@@ -41,8 +41,8 @@ mod tests {
     use crate::event::sequencer::SequencerEvent;
     use crate::state::get_state;
 
-    /// Load a long wait and start it, with the process's event bridges up as
-    /// the host runs them.
+    /// Load a long wait and start it on the rig's device ops (a wait reaches
+    /// no device), with the process's event bridges up as the host runs them.
     async fn start_long_wait() {
         let mut sequence = skotiq_sequencer::SequenceDefinition::new("Long wait".to_string());
         sequence.nodes.push(skotiq_sequencer::NodeDefinition {
@@ -55,13 +55,11 @@ mod tests {
             children: vec![],
         });
         sequence.root_node_id = Some("wait".to_string());
-        {
-            let mut executor = skotiq_sequencer::get_executor().write().await;
-            executor.set_device_ops(std::sync::Arc::new(
-                skotiq_sequencer::device_ops::NullDeviceOps,
-            ));
-            executor.load_sequence(sequence).expect("sequence loads");
-        }
+        skotiq_sequencer::get_executor()
+            .write()
+            .await
+            .load_sequence(sequence)
+            .expect("sequence loads");
         crate::api::sequencer::event_bridge::start_sequencer_event_bridges()
             .expect("the event bridges start");
         crate::api::sequencer::lifecycle::api_sequencer_start()

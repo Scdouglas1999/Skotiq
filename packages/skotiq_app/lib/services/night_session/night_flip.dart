@@ -14,7 +14,7 @@ import 'package:skotiq_core/backend.dart' show kMeridianFlipProgressNodeId;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/bridge_events.dart' as sk_events;
-import 'package:skotiq_bridge/events.dart'
+import 'package:skotiq_core/bridge_events.dart'
     show InstructionProgressDetail_MeridianFlipRetry;
 
 /// Where the run's meridian flip stands.

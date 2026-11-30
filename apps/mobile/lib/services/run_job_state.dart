@@ -1,5 +1,5 @@
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_bridge/events.dart'
+import 'package:skotiq_core/bridge_events.dart'
     show
         InstructionProgressDetail_Center,
         InstructionProgressDetail_Exposure,

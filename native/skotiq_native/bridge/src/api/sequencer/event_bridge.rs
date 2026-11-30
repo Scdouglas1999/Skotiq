@@ -1168,7 +1168,10 @@ mod reader_pin_tests {
             }
             other => {
                 let debug = format!("{other:?}");
-                let name = debug.split([' ', '{', '(']).next().unwrap_or_default();
+                let name = debug
+                    .split([' ', '{', '('])
+                    .next()
+                    .expect("a split has a first piece");
                 format!("{severity:?} {name}")
             }
         }

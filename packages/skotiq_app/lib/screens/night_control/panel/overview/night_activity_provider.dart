@@ -12,7 +12,7 @@ import '../../data/plan/plan_steps_provider.dart';
 import '../../data/session/session_format.dart';
 import '../guide/guide_metrics.dart';
 import '../../night_control_contracts.dart';
-import 'package:skotiq_bridge/events.dart'
+import 'package:skotiq_core/bridge_events.dart'
     show
         InstructionProgressDetail,
         InstructionProgressDetail_Autofocus,

@@ -180,7 +180,7 @@ void main() {
   test('recovery is told as recovered only when it recovered', () {
     bridge.SequencerEvent completed(String phase) =>
         bridge.SequencerEvent.recovery(
-          stage: bridge.RecoveryStage.completed(),
+          stage: const bridge.RecoveryStage.completed(),
           snapshot: bridge.RecoverySnapshot(
             startedAtIso: '2026-11-15T03:00:00Z',
             causeKind: 'GuideStarLost',

@@ -10,7 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
-import 'package:skotiq_bridge/events.dart'
+import 'package:skotiq_core/bridge_events.dart'
     show
         InstructionProgressDetail,
         InstructionProgressDetail_Autofocus,

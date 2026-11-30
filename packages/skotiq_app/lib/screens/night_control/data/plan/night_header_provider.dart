@@ -15,7 +15,7 @@ import '../../../../services/run_control/run_control.dart';
 import 'night_plan_inputs.dart';
 import 'plan_steps_provider.dart';
 import '../../../../services/night_session/night_now.dart';
-import 'package:skotiq_bridge/events.dart'
+import 'package:skotiq_core/bridge_events.dart'
     show
         InstructionProgressDetail_FlipHold,
         InstructionProgressDetail_TargetWaiting;
