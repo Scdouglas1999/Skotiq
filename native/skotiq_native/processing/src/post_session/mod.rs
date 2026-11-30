@@ -52,6 +52,8 @@ mod multi_night;
 #[cfg(test)]
 mod multi_night_tests;
 #[cfg(test)]
+mod normalization_scale_tests;
+#[cfg(test)]
 mod osc_light_tests;
 #[cfg(test)]
 mod pass_view_capture_tests;

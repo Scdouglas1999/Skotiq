@@ -505,9 +505,15 @@ pub(crate) fn channel_dispersions(
         .collect()
 }
 
-/// The dispersions a channel's scale ratio is taken from.
-pub(crate) fn scale_source(_frame: Option<f64>, _reference: Option<f64>) -> ScaleSource {
-    ScaleSource::Planes
+/// The dispersions a channel's scale ratio is taken from: both measured
+/// before placement when both could be. Registration resamples a shifted sub
+/// and smooths its noise (PixInsight evaluates noise before alignment for the
+/// same reason), so dispersions measured on the grid would scale its signal.
+pub(crate) fn scale_source(frame: Option<f64>, reference: Option<f64>) -> ScaleSource {
+    match (frame, reference) {
+        (Some(frame), Some(reference)) => ScaleSource::Measured { frame, reference },
+        _ => ScaleSource::Planes,
+    }
 }
 
 /// What normalizing one sub found: the scale of its last channel, every
