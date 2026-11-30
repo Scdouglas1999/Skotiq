@@ -447,6 +447,41 @@ void main() {
           // -30 15' 30" = -30.2583 degrees
           expect(alerts[0].decDegrees, closeTo(-30.2583, 0.01));
         });
+
+        // Each row: TNS ra, TNS dec, parsed hours, parsed degrees; null means
+        // the only object is malformed, so the fetch fails.
+        const rows = <(String, String, double?, double?)>[
+          ('12:30:45.67', '+45:30:00.0', 12.512686, 45.5),
+          ('12:30', '-00:30:00', 12.5, -0.5),
+          ('12', '45.5', 12.0, 45.5),
+          ('12:30.5', '-12:5.5', 12.508333, -12.091667),
+          ('12.5:30:00', '+10:00:00', 13.0, 10.0),
+          ('24.5', '+10:00:00', null, null),
+          ('12 30 00', '+10:00:00', null, null),
+          ('12h30m00s', '+10:00:00', null, null),
+          ('12:30:00Z', '+10:00:00', null, null),
+          ('24:00:00', '+10:00:00', null, null),
+          ('12:00:00', "+41°16'09\"", null, null),
+          ('12:00:00', '41 16 09', null, null),
+          ('12:00:00', '+90:00:01', null, null),
+          ('12:00:00', '91', null, null),
+        ];
+        for (final (ra, dec, hours, degrees) in rows) {
+          test('ra "$ra" dec "$dec"', () async {
+            stubTns([tnsObject(ra: ra, dec: dec)]);
+
+            if (hours == null) {
+              await expectLater(
+                fetchAll(),
+                throwsA(isA<TransientAlertFetchException>()),
+              );
+            } else {
+              final alerts = await fetchAll();
+              expect(alerts.single.raHours, closeTo(hours, 1e-5));
+              expect(alerts.single.decDegrees, closeTo(degrees!, 1e-5));
+            }
+          });
+        }
       });
 
       group('fetchTnsAlerts', () {

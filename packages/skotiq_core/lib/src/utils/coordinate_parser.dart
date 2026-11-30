@@ -123,4 +123,41 @@ class CoordinateParser {
       return null;
     }
   }
+
+  /// RA from imported data (CSV, calendar, alert feeds) in decimal hours.
+  ///
+  /// Unlike [parseRa], a plain decimal is always hours: a value of 24 or more
+  /// is refused rather than read as degrees, so a malformed row never points
+  /// the run at a different target. A trailing `Z`/`UTC` marker (Telescopius
+  /// writes `HHhMMmSS.SsZZ`) is ignored.
+  static double? parseCatalogRa(String raw) {
+    final text = raw
+        .trim()
+        .replaceFirst(RegExp(r'(?:z|utc)+$', caseSensitive: false), '')
+        .trim();
+    if (text.isEmpty) return null;
+    final decimal = double.tryParse(text);
+    if (decimal != null && !text.contains(RegExp(r'[hHmMsS:]'))) {
+      return decimal.isFinite && decimal >= 0 && decimal < 24 ? decimal : null;
+    }
+    return parseRa(text);
+  }
+
+  /// Dec from imported data in decimal degrees, as [parseDec] with the
+  /// typographic prime and double-prime marks read as `'` and `"`.
+  static double? parseCatalogDec(String raw) {
+    final text = raw
+        .trim()
+        .replaceAll('′', "'")
+        .replaceAll('″', '"')
+        .replaceAll('”', '"');
+    if (text.isEmpty) return null;
+    final decimal = double.tryParse(text);
+    if (decimal != null && !text.contains(RegExp(r'''[°dDmM':\s"]'''))) {
+      return decimal.isFinite && decimal >= -90 && decimal <= 90
+          ? decimal
+          : null;
+    }
+    return parseDec(text);
+  }
 }
