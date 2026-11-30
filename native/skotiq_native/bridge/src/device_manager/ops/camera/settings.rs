@@ -192,6 +192,16 @@ impl DeviceManager {
         }
     }
 
+    /// The setpoint the cooler was last commanded to hold; `None` when it was
+    /// last switched off, switched on without a setpoint, or never commanded.
+    pub async fn camera_commanded_setpoint(&self, device_id: &str) -> Option<f64> {
+        let device_id = self.current_id(device_id);
+        match self.devices.read().await.get(&device_id)?.desired_cooler {
+            Some((true, target)) => target,
+            _ => None,
+        }
+    }
+
     /// Set camera cooler
     pub async fn camera_set_cooler(
         &self,

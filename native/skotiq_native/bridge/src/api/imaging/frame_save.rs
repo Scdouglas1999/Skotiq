@@ -1,3 +1,4 @@
+use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use crate::unified_device_ops::create_unified_device_ops;
 
@@ -69,6 +70,9 @@ pub async fn api_save_fits_from_last_capture(
     })?;
     let exposure_started_at = frame.metadata.timestamp;
     let image = frame;
+    let commanded_setpoint = get_device_manager()
+        .camera_commanded_setpoint(&device_id)
+        .await;
 
     let trimmed =
         |text: Option<String>| text.map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
@@ -114,7 +118,7 @@ pub async fn api_save_fits_from_last_capture(
             exposure_started_at,
             filter: (filter_name.as_deref(), filter_index),
             target_name: object_name.as_deref(),
-            set_temp_c: None,
+            set_temp_c: commanded_setpoint,
         },
         &image,
     )

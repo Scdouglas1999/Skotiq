@@ -664,3 +664,82 @@ async fn a_manual_frame_and_a_sequence_frame_carry_the_same_header() {
     );
     let _ = crate::state::get_state().set_observer_location(previous_site);
 }
+
+/// A manual frame records the setpoint the cooler was last commanded to hold
+/// when the camera does not report one, as a sequence's frame records the
+/// setpoint its cooling step gave.
+#[tokio::test]
+async fn a_manual_frame_records_the_commanded_setpoint_of_a_camera_that_reports_none() {
+    use crate::simulator::camera::get_sim_camera_for;
+
+    let _serialized = sim_singleton_test_lock().lock().await;
+    let camera_id = "sim_camera_commanded_setpoint";
+    attach_sim_device(camera_id, DeviceKind::Camera, "Simulated Camera").await;
+    get_sim_camera_for(camera_id).write().await.status.connected = true;
+    crate::simulator::camera::clear_sim_exposure().await;
+    let cooled = get_device_manager()
+        .camera_set_cooler(camera_id, true, Some(-10.0))
+        .await;
+    get_sim_camera_for(camera_id)
+        .write()
+        .await
+        .status
+        .target_temp = None;
+
+    let dir = tempfile::TempDir::new().unwrap();
+    let path = dir.path().join("dark.fits");
+    let exposed = crate::api::imaging::exposure::camera_start_exposure_configured_opt(
+        camera_id.to_string(),
+        0.1,
+        None,
+        None,
+        1,
+        1,
+        None,
+        skotiq_device::FrameType::Dark,
+    )
+    .await;
+    let saved = match exposed {
+        Ok(()) => Some(
+            crate::api::imaging::frame_save::api_save_fits_from_last_capture(
+                camera_id.to_string(),
+                path.to_string_lossy().to_string(),
+                crate::api::imaging::frame_save::FitsWriteHeader {
+                    object_name: None,
+                    exposure_time: 0.1,
+                    frame_type: "Dark".to_string(),
+                    filter: None,
+                    gain: None,
+                    offset: None,
+                    bin_x: 1,
+                    bin_y: 1,
+                    telescope: None,
+                    instrument: None,
+                    observer: None,
+                    focal_length: None,
+                    aperture: None,
+                    site_latitude: None,
+                    site_longitude: None,
+                    site_elevation: None,
+                    mount_id: None,
+                    focuser_id: None,
+                    filter_wheel_id: None,
+                    rotator_id: None,
+                },
+                false,
+            )
+            .await,
+        ),
+        Err(_) => None,
+    };
+
+    get_sim_camera_for(camera_id).write().await.status.connected = false;
+    get_device_manager().unregister_device(camera_id).await;
+    crate::last_frame::clear(camera_id).await;
+    cooled.expect("cooler commanded");
+    exposed.expect("manual exposure");
+    saved.unwrap().expect("manual save");
+
+    let header = skotiq_imaging::read_fits_header(&path).unwrap();
+    assert_eq!(header.get_float("SET-TEMP"), Some(-10.0));
+}
