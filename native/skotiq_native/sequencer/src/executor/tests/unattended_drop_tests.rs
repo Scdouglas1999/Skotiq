@@ -18,6 +18,9 @@ const WHEEL: &str = "wheel-drop";
 const FOCUSER: &str = "focuser-drop";
 const GUIDER: &str = "guider";
 
+/// 22:00 at the site, with M 1 well up and dawn hours away.
+const NIGHT: &str = "2026-11-30T03:00:00Z";
+
 /// Null devices, each of which drops once at its `drop_at`-th operation.
 struct DroppingOps {
     inner: NullDeviceOps,
@@ -440,6 +443,7 @@ async fn run_unattended(ops: Arc<DroppingOps>) {
     let dir = std::env::temp_dir().join(format!("sk-drops-{}", uuid::Uuid::new_v4()));
     let mut executor = SequenceExecutor::new();
     executor.set_device_ops(ops.clone());
+    executor.set_clock(crate::scheduling::MockClock::at(NIGHT));
     executor
         .load_sequence(dropping_run_sequence())
         .expect("loads");
