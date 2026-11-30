@@ -1,4 +1,5 @@
 use super::*;
+use skotiq_imaging::BayerPattern;
 
 /// Serialises every test that touches the process-global `LIVE_STACKER`
 /// singleton so they don't clobber each other's session under `cargo test`'s
@@ -103,7 +104,10 @@ fn config_keeps_the_sensor_mode_and_parses_the_pattern() {
     };
     let native: LiveStackConfig = stacker_config(&cfg).expect("valid osc config parses");
     assert_eq!(native.sensor_mode, SensorMode::Osc);
-    assert_eq!(native.bayer_pattern, Some(BayerPattern::Grbg));
+    assert_eq!(
+        native.bayer_pattern,
+        Some(ColorFilterArray::Bayer(BayerPattern::Grbg))
+    );
 
     // "auto" is its own first-class mode (debayer only when a pattern
     // resolves), distinct from OSC (which requires one).
@@ -214,6 +218,36 @@ fn osc_start_from_data_produces_three_channel_result() {
         "OSC stack reference must be the canonical debayer of the CFA"
     );
 
+    let _ = api_stacking_stop(None);
+}
+
+/// A Fujifilm X-Trans session (its 36-letter cell in the config, as the
+/// Stack & Share run passes the reference's `BAYERPAT`) stacks in color.
+#[test]
+fn osc_start_from_data_with_an_xtrans_cell_stacks_in_color() {
+    let _g = singleton_guard();
+    let _ = api_stacking_stop(None);
+    const XT3: &str = "GGRGGBGGBGGRBRGRBGGGBGGRGGRGGBRBGBRG";
+    let cfg = ApiLiveStackingConfig {
+        sensor_mode: SensorMode::Osc,
+        bayer_pattern: Some(XT3.to_string()),
+        demosaic_quality: DebayerAlgorithm::VNG,
+        ..base_config()
+    };
+    let cfa = make_star_plane(IMG_W, IMG_H);
+    api_stacking_start_from_data(None, IMG_W, IMG_H, cfa.clone(), 0.0, cfg)
+        .expect("an X-Trans session starts");
+    let result = api_stacking_get_result(None).expect("result available");
+    assert_eq!(result.channels, 3, "an X-Trans stack is RGB");
+    let reference_rgb = debayer_cfa_to_rgb(
+        &ImageData::from_u16(IMG_W, IMG_H, 1, &cfa),
+        ColorFilterArray::parse(XT3).unwrap(),
+        DebayerAlgorithm::VNG,
+    )
+    .expect("reference demosaic")
+    .as_u16()
+    .expect("rgb u16");
+    assert_eq!(result.data, reference_rgb);
     let _ = api_stacking_stop(None);
 }
 

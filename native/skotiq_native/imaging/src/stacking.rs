@@ -8,8 +8,8 @@
 
 use crate::stack_master::{FrameProvenance, StackProvenance};
 use crate::{
-    detect_stars, BayerPattern, ColorFilterArray, DebayerAlgorithm, DetectedStar, ImageData,
-    PixelType, StarDetectionConfig,
+    detect_stars, ColorFilterArray, DebayerAlgorithm, DetectedStar, ImageData, PixelType,
+    StarDetectionConfig,
 };
 use rayon::prelude::*;
 
@@ -63,12 +63,13 @@ pub struct LiveStackConfig {
     pub max_alignment_residual_px: f64,
     /// Star detection config overrides
     pub star_detection: StarDetectionConfig,
-    /// Bayer pattern of the source CFA frames, when the session is OSC.
+    /// Color filter (Bayer or X-Trans) of the source CFA frames, when the
+    /// session is OSC.
     ///
     /// This is provenance only — the stacker is handed already-debayered
     /// 3-channel RGB frames (the bridge owns the CFA → RGB step via
     /// [`debayer_cfa_to_rgb`]). It is `None` for monochrome sessions.
-    pub bayer_pattern: Option<BayerPattern>,
+    pub bayer_pattern: Option<ColorFilterArray>,
     /// Whether the acquiring sensor is monochrome or one-shot-colour.
     ///
     /// Defaults to [`SensorMode::Mono`] so every existing caller (which never
@@ -1446,6 +1447,7 @@ fn apply_transform_bilinear(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::BayerPattern;
 
     /// Create a simple test image with a known star pattern.
     /// Background is 1000 ADU with Gaussian noise (sigma ~30 ADU).
