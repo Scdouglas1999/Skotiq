@@ -637,7 +637,8 @@ mod in_burst_dither_failure {
         );
         let ctx = expose_ctx(ops.clone(), None, live_sun_alt() + 5.0).await;
         if let Some(state) = &ctx.run.trigger_state {
-            state.write().await.settings.stop_on_quality_problems = stop_on_quality_problems;
+            state.write().await.run_config
+            .edit(|config| config.stop_on_quality_problems = stop_on_quality_problems);
         }
         let (event_tx, mut events) = tokio::sync::broadcast::channel(64);
         let (decision_tx, mut decision_rx) = tokio::sync::broadcast::channel(64);

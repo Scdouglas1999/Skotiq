@@ -1246,7 +1246,8 @@ mod tests {
             let manager = trigger_mgr.read().await;
             let state_lock = manager.state();
             let mut state = state_lock.write().await;
-            state.settings.stop_on_quality_problems = stop_on_quality;
+            state.run_config
+            .edit(|config| config.stop_on_quality_problems = stop_on_quality);
             state.set_guiding_enabled(true);
             state.set_guide_star_lost(true);
         }

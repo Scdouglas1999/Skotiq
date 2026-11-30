@@ -1015,8 +1015,8 @@ async fn update_max_sun_altitude_writes_through_runtime_config_and_trigger_state
         let state = mgr.state();
         let guard = state.read().await;
         assert_eq!(
-            guard.settings.max_sun_altitude_degrees,
-            Some(-6.0),
+            guard.run_config.read().max_sun_altitude(),
+            -6.0,
             "the trigger state the gate reads must carry the pushed threshold"
         );
     }
@@ -1038,8 +1038,8 @@ async fn update_max_sun_altitude_writes_through_runtime_config_and_trigger_state
         let state = mgr.state();
         let guard = state.read().await;
         assert_eq!(
-            guard.settings.max_sun_altitude_degrees,
-            Some(crate::instructions::DEFAULT_MAX_SUN_ALTITUDE_DEGREES),
+            guard.run_config.read().max_sun_altitude(),
+            crate::instructions::DEFAULT_MAX_SUN_ALTITUDE_DEGREES,
             "a None push must resolve to the -12° default in the gate's state"
         );
     }
@@ -3698,7 +3698,7 @@ fn waiting_sequence() -> SequenceDefinition {
     sequence
 }
 
-/// The dither settle the trigger state carries after a push, and the
+/// The dither settle the trigger state reads after a push, and the
 /// `RuntimeConfigUpdated` announcements the push produced.
 async fn push_dither_settle(executor: &mut SequenceExecutor) -> (crate::GuiderSettle, Vec<String>) {
     let mut events = executor.handle().subscribe();
@@ -3713,16 +3713,8 @@ async fn push_dither_settle(executor: &mut SequenceExecutor) -> (crate::GuiderSe
         })
         .await
         .unwrap();
-    let settle = executor
-        .shared
-        .trigger_manager
-        .read()
-        .await
-        .state()
-        .read()
-        .await
-        .settings
-        .dither_settle;
+    let state = executor.shared.trigger_manager.read().await.state();
+    let settle = crate::GuiderSettle::from(&state.read().await.run_config.read().dither);
     let mut announced = Vec::new();
     while let Ok(event) = events.try_recv() {
         if let ExecutorEvent::RuntimeConfigUpdated { what } = event {
@@ -3784,19 +3776,20 @@ async fn settings_pushed_while_idle_are_what_the_next_run_starts_with() {
         let manager = executor.shared.trigger_manager.read().await;
         let state = manager.state();
         let state = state.read().await;
-        (
+        let read = (
             (
                 state.settings.observer_latitude,
                 state.settings.observer_longitude,
             ),
-            state.settings.max_sun_altitude_degrees,
-            state.settings.stop_on_quality_problems,
-        )
+            state.run_config.read().max_sun_altitude(),
+            state.stops_on_quality_problems(),
+        );
+        read
     };
     executor.stop().await.expect("run stops");
 
     assert_eq!(site, (Some(41.5), Some(-71.25)));
-    assert_eq!(sun_limit, Some(-6.0));
+    assert_eq!(sun_limit, -6.0);
     assert!(stops);
 }
 

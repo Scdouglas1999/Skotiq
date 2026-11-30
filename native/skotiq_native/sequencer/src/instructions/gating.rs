@@ -237,18 +237,14 @@ pub(crate) async fn wait_for_darkness(
     }
 }
 
-/// Native daylight gate — resolve the effective maximum Sun altitude for a
-/// running sequence. Reads the executor-seeded value from the shared trigger
-/// state (mirrors `RunConfig::max_sun_altitude_degrees`), falling back to
-/// [`DEFAULT_MAX_SUN_ALTITUDE_DEGREES`] when no trigger state is wired (one-shot
-/// instruction sites / tests) or the value has not been seeded.
+/// The daylight gate's limit for a running sequence: the run's settings,
+/// or [`DEFAULT_MAX_SUN_ALTITUDE_DEGREES`] with no run state (one-shot
+/// instructions).
 pub(crate) async fn resolve_max_sun_altitude(ctx: &InstructionContext) -> f64 {
-    if let Some(lock) = &ctx.run.trigger_state {
-        if let Some(v) = lock.read().await.settings.max_sun_altitude_degrees {
-            return v;
-        }
+    match &ctx.run.trigger_state {
+        Some(lock) => lock.read().await.run_config.read().max_sun_altitude(),
+        None => DEFAULT_MAX_SUN_ALTITUDE_DEGREES,
     }
-    DEFAULT_MAX_SUN_ALTITUDE_DEGREES
 }
 
 pub(crate) fn validate_exposure_filter_request(

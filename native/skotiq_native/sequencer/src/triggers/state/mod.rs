@@ -142,6 +142,9 @@ pub struct TriggerState {
     /// The run's focus compensation. See [`FocusCompensationState`].
     pub focus: FocusCompensationState,
     pub settings: TriggerSettings,
+    /// The operator's settings for runs: the executor's store, shared, so a
+    /// change reads here as soon as it is applied.
+    pub run_config: crate::executor::RunConfigStore,
     pub trigger_config: MirroredTriggerConfig,
     /// Flip bookkeeping for the current target. See [`super::MeridianFlipState`].
     pub meridian: super::MeridianFlipState,
@@ -231,7 +234,10 @@ impl TriggerState {
     /// The bar autofocus and a flip restart guiding at; see
     /// [`crate::GuiderSettle::restart_bar`].
     pub fn restart_settle(&self) -> crate::GuiderSettle {
-        crate::GuiderSettle::restart_bar(self.settings.dither_settle, self.settings.guiding_settle)
+        crate::GuiderSettle::restart_bar(
+            crate::GuiderSettle::from(&self.run_config.read().dither),
+            self.settings.guiding_settle,
+        )
     }
 
     pub fn update_hfr(&mut self, hfr: f64) {
@@ -625,15 +631,10 @@ impl TriggerState {
         self.telemetry.dawn_time = None;
     }
 
-    /// Set the maximum Sun altitude (degrees) for on-sky light frames. A
-    /// non-finite value is stored as `None`, so the daylight gate falls back
-    /// to its default instead of switching itself off.
-    pub fn set_max_sun_altitude_degrees(&mut self, degrees: f64) {
-        self.settings.max_sun_altitude_degrees = if degrees.is_finite() {
-            Some(degrees)
-        } else {
-            None
-        };
+    #[cfg(test)]
+    pub(crate) fn set_max_sun_altitude_degrees(&mut self, degrees: f64) {
+        self.run_config
+            .edit(|config| config.max_sun_altitude_degrees = Some(degrees));
     }
 
     /// Store the Dart-side
@@ -869,7 +870,8 @@ mod tests {
         state.telemetry.weather_safe = true;
         state.telemetry.dome_shutter_open_expected = true;
         state.update_weather_verdict(Some(true));
-        state.settings.stop_on_quality_problems = true;
+        state.run_config
+            .edit(|config| config.stop_on_quality_problems = true);
         state.settings.observer_latitude = Some(45.5);
         state.trigger_config.meridian_flip_minutes_past = Some(5.0);
         state.guiding.set_enabled(true);

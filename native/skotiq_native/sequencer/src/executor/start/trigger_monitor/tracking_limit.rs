@@ -862,10 +862,10 @@ mod tests {
         h.dispatcher
             .rig
             .trigger_state
-            .write()
+            .read()
             .await
-            .settings
-            .stop_on_quality_problems = true;
+            .run_config
+            .edit(|config| config.stop_on_quality_problems = true);
         h.ops.guider_start_fails.store(true, Ordering::SeqCst);
         let mut events = h.dispatcher.run.state.subscribe();
         h.tick().await;

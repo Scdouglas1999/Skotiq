@@ -619,8 +619,9 @@ async fn slew_node_off_target(stop_on_quality_problems: bool) -> (NodeStatus, Ve
     context.target_name = Some("Heart Nebula core".to_string());
     context.target_ra = Some(22.7892);
     context.target_dec = Some(58.1324);
-    let mut state = crate::triggers::TriggerState::new();
-    state.settings.stop_on_quality_problems = stop_on_quality_problems;
+    let state = crate::triggers::TriggerState::new();
+    state.run_config
+            .edit(|config| config.stop_on_quality_problems = stop_on_quality_problems);
     context.run.trigger_state = Some(Arc::new(tokio::sync::RwLock::new(state)));
     let (event_tx, mut events) = tokio::sync::broadcast::channel(64);
     context.run.event_tx = Some(event_tx);

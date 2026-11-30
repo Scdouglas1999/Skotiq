@@ -984,7 +984,11 @@ impl Run {
                 dither_barrier: Default::default(),
             },
             device_ops,
-            triggers: Arc::new(RwLock::new(TriggerManager::new())),
+            triggers: Arc::new(RwLock::new({
+                let mut manager = TriggerManager::new();
+                manager.share_run_config(config.clone());
+                manager
+            })),
             decisions: DecisionLog {
                 tx: decisions,
                 run_id: Arc::default(),

@@ -13,7 +13,8 @@ struct Settled {
 async fn settle_with(result: InstructionResult, stop_on_quality_problems: bool) -> Settled {
     let mut ctx = expose_ctx(Arc::new(NullDeviceOps), None, live_sun_alt() + 5.0).await;
     if let Some(state) = &ctx.run.trigger_state {
-        state.write().await.settings.stop_on_quality_problems = stop_on_quality_problems;
+        state.write().await.run_config
+            .edit(|config| config.stop_on_quality_problems = stop_on_quality_problems);
     }
     let (event_tx, mut events) = tokio::sync::broadcast::channel(16);
     ctx.run.event_tx = Some(event_tx);

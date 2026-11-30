@@ -148,8 +148,9 @@ async fn start_guiding_with(
     let ops = Arc::new(ops);
     let mut ec = crate::node::context::ExecutionContext::new_for_test("guide".to_string());
     ec.run.device_ops = ops.clone();
-    let mut state = crate::triggers::TriggerState::new();
-    state.settings.stop_on_quality_problems = stop_on_quality_problems;
+    let state = crate::triggers::TriggerState::new();
+    state.run_config
+            .edit(|config| config.stop_on_quality_problems = stop_on_quality_problems);
     let trigger_state = Arc::new(tokio::sync::RwLock::new(state));
     ec.run.trigger_state = Some(trigger_state.clone());
     let (event_tx, mut events) = tokio::sync::broadcast::channel(64);

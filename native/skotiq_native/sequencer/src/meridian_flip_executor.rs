@@ -3192,8 +3192,9 @@ mod tests {
     /// problems": a post-flip solve with no solution fails the step, and the
     /// flip's retry ladder and failure action take it from there.
     fn make_ctx_stopping_on_quality_problems(state: &Arc<MockDeviceOpsState>) -> FlipSetup {
-        let mut trigger_state = TriggerState::new();
-        trigger_state.settings.stop_on_quality_problems = true;
+        let trigger_state = TriggerState::new();
+        trigger_state.run_config
+            .edit(|config| config.stop_on_quality_problems = true);
         FlipSetup {
             trigger_state: Some(Arc::new(RwLock::new(trigger_state))),
             ..make_ctx(state)
@@ -4873,8 +4874,9 @@ mod tests {
             };
             let (tx, _rx) = broadcast::channel(64);
             let mut executor = flip_reporting_to(config, ops, tx);
-            let mut quality_stops = TriggerState::new();
-            quality_stops.settings.stop_on_quality_problems = true;
+            let quality_stops = TriggerState::new();
+            quality_stops.run_config
+            .edit(|config| config.stop_on_quality_problems = true);
             let ts = Arc::new(RwLock::new(quality_stops));
             let ctx = FlipSetup {
                 trigger_state: Some(ts.clone()),
@@ -4931,11 +4933,11 @@ mod tests {
         // Both settle settings below the rig's 0.64 px: the restart bar is
         // the looser of the two, and still below the measured RMS.
         let mut trigger_state = TriggerState::new();
-        trigger_state.settings.dither_settle = crate::GuiderSettle {
-            pixels: 0.5,
-            time_secs: 30.0,
-            timeout_secs: 30.0,
-        };
+        trigger_state.run_config.edit(|config| {
+            config.dither.settle_pixels = 0.5;
+            config.dither.settle_time = 30.0;
+            config.dither.settle_timeout = 30.0;
+        });
         trigger_state.settings.guiding_settle = Some(crate::GuiderSettle {
             pixels: 0.4,
             time_secs: 10.0,
@@ -5046,7 +5048,8 @@ mod tests {
         let mut executor = TestExecutor::new(config, ops);
         let mut guiding_run = TriggerState::new();
         guiding_run.set_guiding_enabled(true);
-        guiding_run.settings.stop_on_quality_problems = true;
+        guiding_run.run_config
+            .edit(|config| config.stop_on_quality_problems = true);
         let ts = Arc::new(RwLock::new(guiding_run));
         let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
@@ -5217,8 +5220,9 @@ mod tests {
             ..Default::default()
         };
         let mut executor = TestExecutor::new(config, ops);
-        let mut quality_stops = TriggerState::new();
-        quality_stops.settings.stop_on_quality_problems = true;
+        let quality_stops = TriggerState::new();
+        quality_stops.run_config
+            .edit(|config| config.stop_on_quality_problems = true);
         let ts = Arc::new(RwLock::new(quality_stops));
         let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
