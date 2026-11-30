@@ -253,7 +253,7 @@ void main() {
   });
 
   test(
-    'refuses a write of a retired setting and lets one be removed',
+    'refuses a write of a retired or carried setting and lets one be removed',
     () async {
       for (final body in <Map<String, Object?>>[
         {
@@ -264,12 +264,19 @@ void main() {
             'cooling_behavior': {'mode': 'On Connect'},
           },
         },
+        {
+          'settings': {'dark_library.auto_subtract': true},
+        },
       ]) {
         final response = await post(body);
         expect(response.statusCode, HttpStatus.badRequest, reason: '$body');
       }
       expect(await db.settingsDao.getSetting('af_failure_action'), isNull);
       expect(await db.settingsDao.getSetting('cooling_behavior'), isNull);
+      expect(
+        await db.settingsDao.getSetting('dark_library.auto_subtract'),
+        isNull,
+      );
 
       await db.settingsDao.setSetting('auto_save_sequences', 'true');
       final removed = await post({

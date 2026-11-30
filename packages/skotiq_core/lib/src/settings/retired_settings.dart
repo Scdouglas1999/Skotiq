@@ -22,3 +22,11 @@ const Set<String> retiredSettingKeys = {
   // verdict is the run's grader's alone.
   'science.grading.auto_enabled',
 };
+
+/// Keys a schema step carries into the setting that replaced them and then
+/// drops. A backup's copy is restored for that step to carry, so they are not
+/// [retiredSettingKeys], but nothing writes them any more.
+const Set<String> carriedSettingKeys = {
+  // Schema 76 carries it into `calibration.auto_calibrate`.
+  'dark_library.auto_subtract',
+};

@@ -5,7 +5,8 @@ import 'package:skotiq_core/models.dart' as settings_models;
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/settings.dart' show retiredSettingKeys;
+import 'package:skotiq_core/settings.dart'
+    show carriedSettingKeys, retiredSettingKeys;
 import 'package:shelf/shelf.dart';
 
 import '../admin_only_settings.dart';
@@ -442,7 +443,7 @@ class ProfileHandlers implements RouteSource {
   /// Presentation preferences of this computer's screen are refused too, and
   /// so are rows the settings catalog keeps for admin links ([adminOnlyRow])
   /// unless the request has admin access, and writes of [retiredSettingKeys]
-  /// (removing one is allowed).
+  /// and [carriedSettingKeys] (removing one is allowed).
   Future<Response> handleUpdateSettingsStore(Request request) async {
     _logInfo('[API] POST /api/settings/store');
     final payload = await readJsonObject(request);
@@ -494,7 +495,9 @@ class ProfileHandlers implements RouteSource {
       if (key.isEmpty) {
         throw BadRequestError(field: 'settings', expected: 'non-empty keys');
       }
-      if (retiredSettingKeys.contains(key) && !remove.contains(key)) {
+      if ((retiredSettingKeys.contains(key) ||
+              carriedSettingKeys.contains(key)) &&
+          !remove.contains(key)) {
         throw BadRequestError(
           field: 'settings.$key',
           expected: 'a setting this version keeps',
