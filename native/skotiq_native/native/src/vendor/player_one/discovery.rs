@@ -1,7 +1,9 @@
 //! Player One camera discovery.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 
+#[derive(Clone)]
 pub struct PlayerOneCameraInfo {
     pub camera_id: i32,
     pub name: String,
@@ -17,9 +19,17 @@ pub fn is_sdk_available() -> bool {
     PoaSdk::is_available()
 }
 
+static CAMERA_SCANS: SdkScan<Vec<PlayerOneCameraInfo>> = SdkScan::new("Player One camera");
+
 pub async fn discover_devices() -> Result<Vec<PlayerOneCameraInfo>, DriverError> {
-    // An unavailable SDK means no cameras; otherwise hold the lock for the scan.
-    let sdk = match PoaSdk::lock().await {
+    PoaSdk::slot()
+        .scan(&CAMERA_SCANS, SCAN_DEADLINE, scan_cameras)
+        .await
+}
+
+fn scan_cameras(lock: SdkLockGuard<PoaSdk>) -> Result<Vec<PlayerOneCameraInfo>, DriverError> {
+    // An unavailable SDK means no cameras.
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };
@@ -37,7 +47,7 @@ pub async fn discover_devices() -> Result<Vec<PlayerOneCameraInfo>, DriverError>
 
         if result == 0 {
             // Fixed-size fields; userCustomID holds up to 16 bytes with no room for a NUL.
-            let text = |field: &[c_char]| safe_cstr_to_string(field.as_ptr(), field.len());
+            let text = |field: &[c_char]| c_text(field);
             let present = |value: String| (!value.trim().is_empty()).then_some(value);
             let name = text(&info.camera_model_name);
             let serial_number = present(text(&info.sn));

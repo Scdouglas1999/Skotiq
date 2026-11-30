@@ -47,12 +47,12 @@ use crate::buffer_pool::global_u8_pool;
 use crate::camera_core::{
     bayer_from_asi_index, raw16_container_max_adu, square_bin, CameraCore, WindowSteps,
 };
-use crate::utils::{calculate_buffer_size_i32, safe_cstr_to_string, CleanupGuard};
+use crate::utils::{c_static_text, c_text, calculate_buffer_size_i32, CleanupGuard};
 use async_trait::async_trait;
 use skotiq_device::camera::*;
 use skotiq_device::Vendor;
 use skotiq_device::*;
-use std::ffi::{c_char, c_int, c_long, CStr};
+use std::ffi::{c_char, c_int, c_long};
 
 mod camera;
 mod camera_ops;

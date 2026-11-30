@@ -1,7 +1,7 @@
 //! Common utilities for native SDK drivers
 //!
 //! This module provides:
-//! - Safe C string conversion with null-termination validation
+//! - Text from C buffers and SDK-owned strings
 //! - Overflow-safe buffer size calculations
 //! - A cleanup guard for half-opened devices
 //!
@@ -11,25 +11,40 @@
 use skotiq_device::DriverError;
 use std::ffi::c_char;
 
-/// Convert a NUL-terminated C string to a Rust `String`, reading at most
-/// `max_len` bytes. A null pointer yields an empty string; invalid UTF-8 is
-/// replaced rather than rejected.
+/// The text a C API wrote into a fixed-size buffer or struct field: the bytes
+/// up to the first NUL, or the whole buffer when it holds none. Invalid UTF-8
+/// is replaced rather than rejected.
+pub fn c_text(buffer: &[c_char]) -> String {
+    let bytes: Vec<u8> = buffer
+        .iter()
+        .take_while(|&&c| c != 0)
+        .map(|&c| c as u8)
+        .collect();
+    String::from_utf8_lossy(&bytes).into_owned()
+}
+
+/// [`c_text`] trimmed; `None` when the buffer holds only blanks.
+pub fn c_text_present(buffer: &[c_char]) -> Option<String> {
+    present(&c_text(buffer))
+}
+
+/// A string an SDK returns by pointer (a version string compiled into the
+/// library), trimmed; `None` for a null pointer or a blank string.
 ///
 /// # Safety
-/// The caller must ensure that `ptr` points to valid memory of at least `max_len` bytes
-/// if `ptr` is not null.
-pub fn safe_cstr_to_string(ptr: *const c_char, max_len: usize) -> String {
+/// `ptr` is null or points to a NUL-terminated string that stays valid for
+/// the duration of the call.
+pub unsafe fn c_static_text(ptr: *const c_char) -> Option<String> {
     if ptr.is_null() {
-        return String::new();
+        return None;
     }
+    // SAFETY: the caller guarantees a live, NUL-terminated string.
+    present(&unsafe { std::ffi::CStr::from_ptr(ptr) }.to_string_lossy())
+}
 
-    // Safety: We're treating the pointer as a byte slice with bounded length.
-    // The caller guarantees the pointer points to valid memory of at least max_len bytes.
-    unsafe {
-        let slice = std::slice::from_raw_parts(ptr as *const u8, max_len);
-        let null_pos = slice.iter().position(|&c| c == 0).unwrap_or(max_len);
-        String::from_utf8_lossy(&slice[..null_pos]).to_string()
-    }
+fn present(text: &str) -> Option<String> {
+    let text = text.trim();
+    (!text.is_empty()).then(|| text.to_string())
 }
 
 /// Buffer size for image data, computed with checked arithmetic.
@@ -157,20 +172,45 @@ mod tests {
         assert!(calculate_buffer_size_i32(100, 100, 0).is_err());
     }
 
+    fn c(bytes: &[u8]) -> Vec<c_char> {
+        bytes.iter().map(|&b| b as c_char).collect()
+    }
+
     #[test]
-    fn test_safe_cstr_to_string() {
-        // Null pointer
-        assert_eq!(safe_cstr_to_string(std::ptr::null(), 64), "");
+    fn c_text_stops_at_the_first_nul() {
+        assert_eq!(c_text(&c(b"Hello\0World\0")), "Hello");
+        assert_eq!(c_text(&c(b"\0junk")), "");
+    }
 
-        // Normal C string
-        let test = b"Hello\0World\0";
-        let ptr = test.as_ptr() as *const c_char;
-        assert_eq!(safe_cstr_to_string(ptr, 12), "Hello");
+    #[test]
+    fn a_full_buffer_without_a_nul_is_read_to_its_end_and_no_further() {
+        let full = c(b"ZWO ASI2600MC Pro");
+        assert_eq!(c_text(&full), "ZWO ASI2600MC Pro");
+        assert_eq!(c_text(&full[..3]), "ZWO");
+    }
 
-        // No null terminator within bounds
-        let test = b"HelloWorld";
-        let ptr = test.as_ptr() as *const c_char;
-        assert_eq!(safe_cstr_to_string(ptr, 5), "Hello");
+    #[test]
+    fn c_text_keeps_blanks_and_replaces_invalid_utf8() {
+        assert_eq!(c_text(&c(b" name \0")), " name ");
+        assert_eq!(c_text(&c(b"a\xffb\0")), "a\u{fffd}b");
+    }
+
+    #[test]
+    fn present_text_is_trimmed_and_blank_is_none() {
+        assert_eq!(c_text_present(&c(b"  SN123 \0")), Some("SN123".to_string()));
+        assert_eq!(c_text_present(&c(b"   \0x")), None);
+    }
+
+    #[test]
+    fn static_text_reads_through_the_pointer_to_its_nul() {
+        let version = c(b" 1.2.3 \0");
+        assert_eq!(
+            // SAFETY: `version` is NUL-terminated and outlives the call.
+            unsafe { c_static_text(version.as_ptr()) },
+            Some("1.2.3".to_string())
+        );
+        // SAFETY: a null pointer is allowed.
+        assert_eq!(unsafe { c_static_text(std::ptr::null()) }, None);
     }
 
     #[test]

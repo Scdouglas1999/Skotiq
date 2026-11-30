@@ -3,6 +3,7 @@
 use super::*;
 use crate::load_vendor_sdk;
 use crate::vendor::sdk_loader::vendor_library_candidates;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 use std::path::PathBuf;
 
 /// EAF Info structure from SDK
@@ -249,7 +250,7 @@ impl DeviceDriver for ZwoFocuser {
         check_eaf_error(result)?;
 
         self.max_position = info.max_step;
-        self.name = safe_cstr_to_string(info.name.as_ptr(), 64);
+        self.name = c_text(&info.name);
 
         self.step_size_um = crate::quirks::get_focuser_step_size_um(&Vendor::Zwo, &self.name);
         if self.step_size_um.is_none() {
@@ -280,15 +281,8 @@ impl DeviceDriver for ZwoFocuser {
         // Populate the connected-EAF registry so that hot-plug discovery polls
         // can report this device from cache instead of calling EAFOpen/EAFClose
         // on the live handle.
-        // Lock ordering: the EAF SDK guard (`sdk`) is still live here and the
-        // registry lock is taken inside it, the same direction as in
-        // discover_focusers (see the lock-ordering note above the registries
-        // in mod.rs). Nothing takes the registry lock and then waits for the
-        // SDK lock, and no SDK call is made while the registry lock is held,
-        // so there is no cycle.
         {
-            let mut reg = connected_eaf().lock().unwrap_or_else(|e| e.into_inner());
-            reg.insert(
+            CONNECTED_EAF.insert(
                 self.focuser_id,
                 ConnectedEafEntry {
                     focuser_id: self.focuser_id,
@@ -348,11 +342,9 @@ impl DeviceDriver for ZwoFocuser {
 
         // Remove from the connected-EAF registry so that subsequent discovery
         // polls perform a full open/query/close (device may have been physically
-        // replugged). Lock ordering: registry lock acquired with the SDK guard held;
-        // this is the same ordering as inside discover_focusers, so no cycle.
+        // replugged).
         {
-            let mut reg = connected_eaf().lock().unwrap_or_else(|e| e.into_inner());
-            reg.remove(&self.focuser_id);
+            CONNECTED_EAF.remove(&self.focuser_id);
         }
         check_eaf_error(result)?;
 
@@ -462,6 +454,7 @@ impl FocuserDriver for ZwoFocuser {
     }
 }
 
+#[derive(Clone)]
 pub struct ZwoFocuserDiscoveryInfo {
     pub focuser_id: i32,
     pub name: String,
@@ -492,37 +485,29 @@ pub fn get_eaf_sdk_status() -> (bool, String) {
     }
 }
 
-pub(crate) fn sdk_static_cstr(ptr: *const c_char) -> Option<String> {
-    if ptr.is_null() {
-        return None;
-    }
-
-    // SAFETY: vendor SDK version functions return pointers to static,
-    // NUL-terminated strings owned by the loaded SDK library.
-    let value = unsafe { CStr::from_ptr(ptr) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!value.is_empty()).then_some(value)
-}
-
 pub(crate) fn eaf_sdk_version_from_sdk(sdk: &EafSdk) -> Option<String> {
     // SAFETY: EAFGetSDKVersion takes no arguments and returns a static C string.
-    sdk_static_cstr(unsafe { (sdk.get_sdk_version)() })
+    unsafe { c_static_text((sdk.get_sdk_version)()) }
         .map(|version| format!("ZWO EAF SDK v{version}"))
 }
 
+static FOCUSER_SCANS: SdkScan<Vec<ZwoFocuserDiscoveryInfo>> = SdkScan::new("ZWO EAF");
+
 pub async fn discover_focusers() -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverError> {
-    let sdk = match EafSdk::installed() {
+    EafSdk::slot()
+        .scan(&FOCUSER_SCANS, SCAN_DEADLINE, scan_focusers)
+        .await
+}
+
+/// The scan holds the EAF SDK lock throughout.
+fn scan_focusers(lock: SdkLockGuard<EafSdk>) -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => {
             tracing::debug!("ZWO EAF discovery skipped: EAF SDK not loaded");
             return Ok(Vec::new());
         }
     };
-
-    // Hold the EAF SDK lock for the whole scan
-    let sdk = sdk.lock().await;
 
     tracing::debug!("Discovering ZWO EAF focusers via native SDK...");
     let sdk_version = eaf_sdk_version_from_sdk(&sdk);
@@ -545,22 +530,7 @@ pub async fn discover_focusers() -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverE
             continue;
         }
 
-        // Lock-ordering note: the EAF SDK guard is held for the
-        // duration of discover_focusers. The registry lock is acquired briefly
-        // here to read a cached entry, then immediately released before any SDK
-        // call. The connect/disconnect paths acquire the registry lock while the
-        // SDK mutex may or may not be held, but they never hold the registry
-        // lock across an SDK call. So the two acquisition orders are:
-        //   discover: SDK mutex → registry lock (read only, released immediately)
-        //   connect:  SDK mutex held → registry lock (no SDK call while held)
-        //   disconnect: SDK mutex held → registry lock (no SDK call while held)
-        // There is no inverse path (registry → then waiting for SDK mutex), so
-        // no deadlock cycle exists.
-        let cached_entry: Option<ConnectedEafEntry> = {
-            let reg = connected_eaf().lock().unwrap_or_else(|e| e.into_inner());
-            reg.get(&id).cloned()
-        };
-        // Registry lock is released here before any SDK call.
+        let cached_entry: Option<ConnectedEafEntry> = CONNECTED_EAF.get(&id);
 
         if let Some(entry) = cached_entry {
             // This device ID has an active session with its handle open. Skip
@@ -606,7 +576,7 @@ pub async fn discover_focusers() -> Result<Vec<ZwoFocuserDiscoveryInfo>, DriverE
                 let _ = unsafe { (sdk.close)(id) };
                 continue;
             }
-            let name = safe_cstr_to_string(info.name.as_ptr(), 64);
+            let name = c_text(&info.name);
 
             // Try to get serial number (must be done before close)
             // SAFETY: EAFSerialNumber is `#[repr(C)]` POD (just `id: [u8; 8]`); zeroed is valid.

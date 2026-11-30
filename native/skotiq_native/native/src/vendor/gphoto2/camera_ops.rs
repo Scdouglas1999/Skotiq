@@ -322,7 +322,7 @@ impl CameraDriver for GPhoto2Camera {
             }
         };
 
-        let names: Vec<String> = files.iter().map(|f| cstr_from_array(&f.name)).collect();
+        let names: Vec<String> = files.iter().map(|f| c_text(&f.name)).collect();
         let read = raw_file_index(&names);
         // A file that could not be read or decoded is kept, on the camera or
         // in hand, and the next exposure goes ahead. Files on the memory card

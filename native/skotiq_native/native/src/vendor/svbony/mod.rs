@@ -11,14 +11,14 @@ use crate::camera_core::{
     bayer_from_asi_index, roi_dimension, square_bin, unpack_samples, CameraCore, CoolerRead,
     FrameRead, SampleLayout,
 };
-use crate::utils::calculate_buffer_size_i32;
+use crate::utils::{c_static_text, c_text, calculate_buffer_size_i32};
 use async_trait::async_trait;
 use skotiq_device::camera::{
     CameraCapabilities, CameraState, CameraStatus, ExposureParams, ImageData, SensorInfo, SubFrame,
 };
 use skotiq_device::Vendor;
 use skotiq_device::{CameraDriver, DeviceDriver, DriverError};
-use std::ffi::{c_char, c_int, c_long, CStr};
+use std::ffi::{c_char, c_int, c_long};
 
 mod camera;
 mod camera_ops;

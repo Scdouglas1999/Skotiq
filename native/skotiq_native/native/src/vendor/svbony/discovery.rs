@@ -1,6 +1,7 @@
 //! SVBony camera discovery and SDK status.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 
 #[derive(Debug, Clone)]
 pub struct SvbonyDiscoveryInfo {
@@ -11,9 +12,17 @@ pub struct SvbonyDiscoveryInfo {
     pub discovery_index: usize,
 }
 
+static CAMERA_SCANS: SdkScan<Vec<SvbonyDiscoveryInfo>> = SdkScan::new("SVBony camera");
+
 pub async fn discover_devices() -> Result<Vec<SvbonyDiscoveryInfo>, DriverError> {
-    // If SDK is not available, return empty list (not error)
-    let sdk = match SvbonySdk::lock().await {
+    SvbonySdk::slot()
+        .scan(&CAMERA_SCANS, SCAN_DEADLINE, scan_cameras)
+        .await
+}
+
+fn scan_cameras(lock: SdkLockGuard<SvbonySdk>) -> Result<Vec<SvbonyDiscoveryInfo>, DriverError> {
+    // An SDK that is not installed lists no cameras.
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };
@@ -56,16 +65,7 @@ pub(crate) fn listed_cameras(sdk: &SvbonySdk) -> Vec<ListedCamera> {
         if SvbError::from_i32(result) != SvbError::Success {
             continue;
         }
-        let text = |field: &[c_char; 32]| {
-            // The SDK NUL-terminates inside the 32 bytes; a full field is read
-            // to its end rather than past it.
-            let bytes: Vec<u8> = field
-                .iter()
-                .take_while(|&&c| c != 0)
-                .map(|&c| c as u8)
-                .collect();
-            String::from_utf8_lossy(&bytes).trim().to_string()
-        };
+        let text = |field: &[c_char]| c_text(field).trim().to_string();
         let serial = text(&info.camera_sn);
         cameras.push(ListedCamera {
             // `i` is in [0, count) and count is a non-negative c_int.
@@ -98,16 +98,8 @@ pub fn get_sdk_status() -> (bool, String) {
 }
 
 pub(crate) fn sdk_version_from_sdk(sdk: &SvbonySdk) -> Option<String> {
-    // SAFETY: SVBGetSDKVersion returns a pointer to a static, NUL-terminated C string baked into the SDK shared library (per SVBCameraSDK.h); the SDK library is never unloaded, so the pointer is valid for the program's lifetime. We explicitly null-check before reading.
-    let ptr = unsafe { (sdk.get_sdk_version)() };
-    if ptr.is_null() {
-        return None;
-    }
-    // SAFETY: ptr was just null-checked; the SDK returns a static NUL-terminated
-    // version string that outlives this call.
-    let version = unsafe { CStr::from_ptr(ptr) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!version.is_empty()).then_some(format!("SVBony SDK v{version}"))
+    // SAFETY: SVBGetSDKVersion takes no arguments and returns a static,
+    // NUL-terminated C string baked into the SDK shared library (SVBCameraSDK.h).
+    unsafe { c_static_text((sdk.get_sdk_version)()) }
+        .map(|version| format!("SVBony SDK v{version}"))
 }

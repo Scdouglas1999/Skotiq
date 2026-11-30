@@ -908,7 +908,7 @@ impl GPhoto2Camera {
         sdk: &GPhoto2Sdk,
         first: CameraFilePath,
     ) -> Result<Vec<CameraFilePath>, DriverError> {
-        let first_is_raw = is_raw_name(&cstr_from_array(&first.name));
+        let first_is_raw = is_raw_name(&c_text(&first.name));
         let mut files = vec![first];
         if !first_is_raw {
             files.extend(self.collect_files(sdk, SECOND_FILE_WAIT, Duration::from_millis(500))?);
@@ -957,8 +957,8 @@ impl GPhoto2Camera {
         }
         tracing::warn!(
             "gPhoto2: discarded {}/{} from an earlier capture",
-            cstr_from_array(&path.folder),
-            cstr_from_array(&path.name)
+            c_text(&path.folder),
+            c_text(&path.name)
         );
     }
 
@@ -985,8 +985,8 @@ impl GPhoto2Camera {
     pub(crate) fn file_location(path: &CameraFilePath) -> String {
         format!(
             "{}/{}",
-            cstr_from_array(&path.folder).trim_end_matches('/'),
-            cstr_from_array(&path.name)
+            c_text(&path.folder).trim_end_matches('/'),
+            c_text(&path.name)
         )
     }
 
@@ -1079,8 +1079,8 @@ impl GPhoto2Camera {
         sdk: &GPhoto2Sdk,
         path: &CameraFilePath,
     ) -> Result<Vec<u8>, DriverError> {
-        let folder = cstr_from_array(&path.folder);
-        let name = cstr_from_array(&path.name);
+        let folder = c_text(&path.folder);
+        let name = c_text(&path.name);
         let c_folder = CString::new(folder.as_str())
             .map_err(|_| DriverError::SdkError("gPhoto2: Invalid folder path".to_string()))?;
         let c_name = CString::new(name.as_str())
@@ -1135,8 +1135,8 @@ impl GPhoto2Camera {
             );
             return;
         }
-        let folder = cstr_from_array(&path.folder);
-        let name = cstr_from_array(&path.name);
+        let folder = c_text(&path.folder);
+        let name = c_text(&path.name);
         let (Ok(c_folder), Ok(c_name)) =
             (CString::new(folder.as_str()), CString::new(name.as_str()))
         else {

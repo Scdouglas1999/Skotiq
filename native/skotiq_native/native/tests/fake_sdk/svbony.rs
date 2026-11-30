@@ -17,6 +17,7 @@
 //   FAKE_SVB_START_MODE=<n>    the camera mode it was left in (default 1, soft trigger)
 //   FAKE_SVB_NO_TRIGGER=1      the camera refuses soft-trigger mode
 //   FAKE_SVB_FAIL_FRAME=<n>    reading frame n answers SVB_ERROR_GENERAL_ERROR
+//   FAKE_SVB_LIST_STALL_MS=<n> the first SVBGetNumOfConnectedCameras takes n ms
 // Frame n's pixels are all 1000 + n (16-bit) or n (8-bit). FakeSvb* functions
 // let a test read the camera's state.
 #![allow(non_snake_case)]
@@ -154,6 +155,12 @@ fn write_cstr(buf: &mut [c_char], text: &[u8]) {
 }
 
 #[no_mangle] pub extern "C" fn SVBGetNumOfConnectedCameras()->c_int {
+    static STALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if let Some(ms) = env_number("FAKE_SVB_LIST_STALL_MS") {
+        if !STALLED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            std::thread::sleep(std::time::Duration::from_millis(ms as u64));
+        }
+    }
     with(|c| c.listed = true);
     1
 }

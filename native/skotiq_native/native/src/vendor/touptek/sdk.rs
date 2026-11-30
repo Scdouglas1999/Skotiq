@@ -37,14 +37,34 @@ unsafe impl Send for TouptekSdk {}
 // SAFETY: &TouptekSdk only exposes immutable function pointers; the loaded Library is read-only after construction. All FFI calls that mutate camera state go through &TouptekSdk and are wrapped in `TOUPTEK_SDK_LOCK` lock sections, so concurrent &-access never races on shared state.
 unsafe impl Sync for TouptekSdk {}
 
-/// One brand build of the SDK: library base name, function prefix, brand name.
+/// One brand build of the SDK: library base name, function prefix, brand
+/// name, and the slot its function table loads into on first use.
 ///
 /// The brand name is what discovery reports and what device IDs carry
 /// (`native:touptek:<brand>:<index>`, lowercased). Every library here exports
 /// every entry point [`TouptekSdk::load`] requires (checked against the
 /// x64, arm64 and armhf Linux builds INDI ships, SDK 60.32226 to 60.33015);
 /// Meade's build keeps ToupTek's own `Toupcam_` prefix.
-pub(crate) const TOUPTEK_BRANDS: &[(&str, &str, &str)] = &[
+pub(crate) struct Brand {
+    pub(crate) library: &'static str,
+    pub(crate) name: &'static str,
+    slot: SdkSlot<TouptekSdk>,
+}
+
+macro_rules! brands {
+    ($(($library:literal, $prefix:literal, $name:literal)),* $(,)?) => {
+        [$(Brand {
+            library: $library,
+            name: $name,
+            slot: SdkSlot::sharing_lock(
+                || TouptekSdk::load(&brand_library_file($library), $prefix),
+                &TOUPTEK_SDK_LOCK,
+            ),
+        }),*]
+    };
+}
+
+pub(crate) static TOUPTEK_BRANDS: [Brand; 11] = brands![
     ("ogmacam", "Ogmacam", "OGMA"),
     ("toupcam", "Toupcam", "Touptek"),
     ("altaircam", "Altaircam", "Altair"),
@@ -117,124 +137,102 @@ impl TouptekSdk {
             ))
         })?;
 
-        // Build symbol names dynamically from the function prefix
-        let sym = |suffix: &str| -> Vec<u8> {
-            let mut name = format!("{}_{}", func_prefix, suffix);
-            name.push('\0');
-            name.into_bytes()
-        };
-
-        // SAFETY: each `library.get::<FnType>(&sym(...))` returns a `Symbol` that we immediately deref with `*` to copy out the function pointer. `sym()` always emits a NUL-terminated byte string (push('\0') is unconditional) satisfying libloading's contract. The C ABI signatures declared above use `extern "system"` and match the Touptek/Ogmacam SDK header convention. The loaded `library` is moved into the returned TouptekSdk so the function pointers remain valid for the cached SDK's lifetime (stored in `static SDKS: OnceLock<Mutex<HashMap<...>>>`).
+        let name = |suffix: &str| format!("{func_prefix}_{suffix}\0").into_bytes();
+        /// # Safety
+        /// `T` is the vendor header's signature for the entry point `name`.
+        unsafe fn entry<T: Copy>(
+            library: &Library,
+            name: &[u8],
+            dll_name: &str,
+        ) -> Result<T, SdkUnavailable> {
+            // SAFETY: the caller names the entry point's real type; `name`
+            // ends in NUL.
+            unsafe { library.get::<T>(name) }
+                .map(|symbol| *symbol)
+                .map_err(|e| SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e)))
+        }
+        // SAFETY: each type is the vendor header's signature for that entry
+        // point, and `library` moves into the returned table, so the function
+        // pointers live as long as it does.
         unsafe {
             Ok(Self {
-                enum_v2: *library.get::<OgmacamEnumV2>(&sym("EnumV2")).map_err(|e| {
-                    SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                })?,
-                open: *library.get::<OgmacamOpen>(&sym("Open")).map_err(|e| {
-                    SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                })?,
-                close: *library.get::<OgmacamClose>(&sym("Close")).map_err(|e| {
-                    SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                })?,
-                stop: *library.get::<OgmacamStop>(&sym("Stop")).map_err(|e| {
-                    SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                })?,
-                pull_image_v3: *library
-                    .get::<OgmacamPullImageV3>(&sym("PullImageV3"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                put_expo_time: *library
-                    .get::<OgmacamPutExpoTime>(&sym("put_ExpoTime"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_exp_time_range: *library
-                    .get::<OgmacamGetExpTimeRange>(&sym("get_ExpTimeRange"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                put_auto_expo_enable: *library
-                    .get::<OgmacamPutAutoExpoEnable>(&sym("put_AutoExpoEnable"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                put_speed: *library
-                    .get::<OgmacamPutSpeed>(&sym("put_Speed"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_expo_again: *library
-                    .get::<OgmacamGetExpoAGain>(&sym("get_ExpoAGain"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                put_expo_again: *library
-                    .get::<OgmacamPutExpoAGain>(&sym("put_ExpoAGain"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_expo_again_range: *library
-                    .get::<OgmacamGetExpoAGainRange>(&sym("get_ExpoAGainRange"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_temperature: *library
-                    .get::<OgmacamGetTemperature>(&sym("get_Temperature"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                put_temperature: *library
-                    .get::<OgmacamPutTemperature>(&sym("put_Temperature"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_raw_format: *library
-                    .get::<OgmacamGetRawFormat>(&sym("get_RawFormat"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                put_option: *library
-                    .get::<OgmacamPutOption>(&sym("put_Option"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_option: *library
-                    .get::<OgmacamGetOption>(&sym("get_Option"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_size: *library
-                    .get::<OgmacamGetSize>(&sym("get_Size"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                put_roi: *library.get::<OgmacamPutRoi>(&sym("put_Roi")).map_err(|e| {
-                    SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                })?,
-                get_serial_number: *library
-                    .get::<OgmacamGetSerialNumber>(&sym("get_SerialNumber"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                start_pull_mode_with_callback: *library
-                    .get::<OgmacamStartPullModeWithCallback>(&sym("StartPullModeWithCallback"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                trigger: *library
-                    .get::<OgmacamTrigger>(&sym("Trigger"))
-                    .map_err(|e| {
-                        SdkUnavailable::Broken(format!("Symbol error in {}: {}", dll_name, e))
-                    })?,
-                get_final_size: library
-                    .get::<OgmacamGetFinalSize>(&sym("get_FinalSize"))
-                    .ok()
-                    .map(|symbol| *symbol),
-                version: library
-                    .get::<OgmacamVersion>(&sym("Version"))
-                    .ok()
-                    .map(|symbol| *symbol),
+                enum_v2: entry::<OgmacamEnumV2>(&library, &name("EnumV2"), dll_name)?,
+                open: entry::<OgmacamOpen>(&library, &name("Open"), dll_name)?,
+                close: entry::<OgmacamClose>(&library, &name("Close"), dll_name)?,
+                stop: entry::<OgmacamStop>(&library, &name("Stop"), dll_name)?,
+                pull_image_v3: entry::<OgmacamPullImageV3>(
+                    &library,
+                    &name("PullImageV3"),
+                    dll_name,
+                )?,
+                put_expo_time: entry::<OgmacamPutExpoTime>(
+                    &library,
+                    &name("put_ExpoTime"),
+                    dll_name,
+                )?,
+                get_exp_time_range: entry::<OgmacamGetExpTimeRange>(
+                    &library,
+                    &name("get_ExpTimeRange"),
+                    dll_name,
+                )?,
+                put_auto_expo_enable: entry::<OgmacamPutAutoExpoEnable>(
+                    &library,
+                    &name("put_AutoExpoEnable"),
+                    dll_name,
+                )?,
+                put_speed: entry::<OgmacamPutSpeed>(&library, &name("put_Speed"), dll_name)?,
+                get_expo_again: entry::<OgmacamGetExpoAGain>(
+                    &library,
+                    &name("get_ExpoAGain"),
+                    dll_name,
+                )?,
+                put_expo_again: entry::<OgmacamPutExpoAGain>(
+                    &library,
+                    &name("put_ExpoAGain"),
+                    dll_name,
+                )?,
+                get_expo_again_range: entry::<OgmacamGetExpoAGainRange>(
+                    &library,
+                    &name("get_ExpoAGainRange"),
+                    dll_name,
+                )?,
+                get_temperature: entry::<OgmacamGetTemperature>(
+                    &library,
+                    &name("get_Temperature"),
+                    dll_name,
+                )?,
+                put_temperature: entry::<OgmacamPutTemperature>(
+                    &library,
+                    &name("put_Temperature"),
+                    dll_name,
+                )?,
+                get_raw_format: entry::<OgmacamGetRawFormat>(
+                    &library,
+                    &name("get_RawFormat"),
+                    dll_name,
+                )?,
+                put_option: entry::<OgmacamPutOption>(&library, &name("put_Option"), dll_name)?,
+                get_option: entry::<OgmacamGetOption>(&library, &name("get_Option"), dll_name)?,
+                get_size: entry::<OgmacamGetSize>(&library, &name("get_Size"), dll_name)?,
+                put_roi: entry::<OgmacamPutRoi>(&library, &name("put_Roi"), dll_name)?,
+                get_serial_number: entry::<OgmacamGetSerialNumber>(
+                    &library,
+                    &name("get_SerialNumber"),
+                    dll_name,
+                )?,
+                start_pull_mode_with_callback: entry::<OgmacamStartPullModeWithCallback>(
+                    &library,
+                    &name("StartPullModeWithCallback"),
+                    dll_name,
+                )?,
+                trigger: entry::<OgmacamTrigger>(&library, &name("Trigger"), dll_name)?,
+                get_final_size: entry::<OgmacamGetFinalSize>(
+                    &library,
+                    &name("get_FinalSize"),
+                    dll_name,
+                )
+                .ok(),
+                version: entry::<OgmacamVersion>(&library, &name("Version"), dll_name).ok(),
                 _library: library,
             })
         }
@@ -245,46 +243,17 @@ impl TouptekSdk {
 /// The brands are builds of the same SDK and are not safe to run side by side.
 pub(crate) static TOUPTEK_SDK_LOCK: SdkLock = SdkLock::new();
 
-/// Multi-brand SDK storage. Each brand's SDK is loaded lazily on first use.
-///
-/// The tables stay in this map instead of one `SdkSlot` per brand because a
-/// brand is chosen at run time by name; [`with_sdk`] is the only way to reach
-/// a table and it demands the held [`TOUPTEK_SDK_LOCK`].
-pub(crate) static SDKS: OnceLock<Mutex<HashMap<String, Result<TouptekSdk, SdkUnavailable>>>> =
-    OnceLock::new();
-
-pub(crate) fn get_sdks() -> &'static Mutex<HashMap<String, Result<TouptekSdk, SdkUnavailable>>> {
-    SDKS.get_or_init(|| Mutex::new(HashMap::new()))
+fn brand_slot(brand: &str) -> Result<&'static SdkSlot<TouptekSdk>, DriverError> {
+    TOUPTEK_BRANDS
+        .iter()
+        .find(|row| row.name.eq_ignore_ascii_case(brand))
+        .map(|row| &row.slot)
+        .ok_or_else(|| DriverError::SdkError(format!("Unknown Touptek brand: {}", brand)))
 }
 
+/// Load a brand's library on first use; the error says why it is unusable.
 pub(crate) fn get_sdk_for_brand(brand: &str) -> Result<(), DriverError> {
-    let sdks = get_sdks();
-    let mut map = sdks.lock().unwrap_or_else(|e| e.into_inner());
-    if map.contains_key(brand) {
-        return map
-            .get(brand)
-            .unwrap()
-            .as_ref()
-            .map(|_| ())
-            .map_err(SdkUnavailable::to_native_error);
-    }
-
-    let brand_info = TOUPTEK_BRANDS
-        .iter()
-        .find(|(_, _, name)| name.eq_ignore_ascii_case(brand))
-        .ok_or_else(|| DriverError::SdkError(format!("Unknown Touptek brand: {}", brand)))?;
-
-    match TouptekSdk::load(&brand_library_file(brand_info.0), brand_info.1) {
-        Ok(sdk) => {
-            map.insert(brand.to_string(), Ok(sdk));
-            Ok(())
-        }
-        Err(unavailable) => {
-            let error = unavailable.to_native_error();
-            map.insert(brand.to_string(), Err(unavailable));
-            Err(error)
-        }
-    }
+    brand_slot(brand)?.installed().map(drop)
 }
 
 /// Run `f` with a brand's function table. The caller proves it holds
@@ -293,15 +262,9 @@ pub(crate) fn with_sdk<F, R>(_held: &SdkLockHeld, brand: &str, f: F) -> Result<R
 where
     F: FnOnce(&TouptekSdk) -> Result<R, DriverError>,
 {
-    get_sdk_for_brand(brand)?;
-    let sdks = get_sdks();
-    let map = sdks.lock().unwrap_or_else(|e| e.into_inner());
-    let sdk = map
-        .get(brand)
-        .unwrap()
-        .as_ref()
-        .map_err(SdkUnavailable::to_native_error)?;
-    f(sdk)
+    // Unlocked only in name: every brand slot shares TOUPTEK_SDK_LOCK, which
+    // the caller holds.
+    f(brand_slot(brand)?.installed()?.unlocked())
 }
 
 pub(crate) fn open_touptek_device(
@@ -333,24 +296,33 @@ pub(crate) fn open_touptek_device(
     }
 }
 
-/// A NUL-terminated string the SDK owns, in the SDK's character type.
-pub(crate) fn touptek_static_str(ptr: *const OgmacamChar) -> Option<String> {
+/// A string the SDK returns by pointer, in the SDK's character type:
+/// trimmed, `None` for a null pointer or a blank string.
+///
+/// # Safety
+/// `ptr` is null or points to a NUL-terminated string that stays valid for
+/// the duration of the call.
+#[cfg(not(windows))]
+pub(crate) unsafe fn touptek_static_str(ptr: *const OgmacamChar) -> Option<String> {
+    // SAFETY: as the caller guarantees.
+    unsafe { c_static_text(ptr) }
+}
+
+/// See the non-Windows variant; Windows builds of the SDK use UTF-16.
+///
+/// # Safety
+/// As for the non-Windows variant.
+#[cfg(windows)]
+pub(crate) unsafe fn touptek_static_str(ptr: *const OgmacamChar) -> Option<String> {
     if ptr.is_null() {
         return None;
     }
-
-    #[cfg(windows)]
-    // SAFETY: `ptr` is a static, NUL-terminated UTF-16 string owned by the loaded SDK
-    // library; every unit read lies before or at its terminator.
+    // SAFETY: `ptr` is a live, NUL-terminated UTF-16 string; every unit read
+    // lies before or at its terminator.
     let value = unsafe {
         let len = (0..).take_while(|&i| *ptr.add(i) != 0).count();
         String::from_utf16_lossy(std::slice::from_raw_parts(ptr, len))
     };
-    #[cfg(not(windows))]
-    // SAFETY: `ptr` is a static, NUL-terminated C string owned by the loaded SDK library.
-    let value = unsafe { CStr::from_ptr(ptr) }
-        .to_string_lossy()
-        .into_owned();
     let value = value.trim();
     (!value.is_empty()).then(|| value.to_string())
 }
@@ -358,7 +330,7 @@ pub(crate) fn touptek_static_str(ptr: *const OgmacamChar) -> Option<String> {
 pub(crate) fn sdk_version_from_sdk(sdk: &TouptekSdk, brand: &str) -> Option<String> {
     let version = sdk.version?;
     // SAFETY: <Prefix>_Version takes no arguments and returns a static C string.
-    touptek_static_str(unsafe { version() }).map(|value| format!("{brand} SDK v{value}"))
+    unsafe { touptek_static_str(version()) }.map(|value| format!("{brand} SDK v{value}"))
 }
 
 /// What a failed SDK call's HRESULT means, in words a camera owner can act on.

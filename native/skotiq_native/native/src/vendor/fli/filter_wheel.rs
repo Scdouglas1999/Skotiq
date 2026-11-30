@@ -214,15 +214,7 @@ impl FilterWheelDriver for FliFilterWheel {
                 let result = unsafe {
                     (sdk.get_filter_name)(self.handle, i as c_long, buf.as_mut_ptr(), buf.len())
                 };
-                let name = (result == 0)
-                    .then(|| {
-                        // SAFETY: libfli clears the buffer before filling it, so it is NUL-terminated.
-                        unsafe { CStr::from_ptr(buf.as_ptr()) }
-                            .to_string_lossy()
-                            .trim()
-                            .to_string()
-                    })
-                    .filter(|name| !name.is_empty());
+                let name = (result == 0).then(|| c_text_present(&buf)).flatten();
                 name.unwrap_or_else(|| skotiq_device::default_filter_name(i))
             })
             .collect())

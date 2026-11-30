@@ -4,13 +4,14 @@
 //! This is an open-source library with cross-platform support.
 
 use crate::camera_core::CameraCore;
+use crate::utils::{c_text, c_text_present};
 use async_trait::async_trait;
 use skotiq_device::camera::{
     CameraCapabilities, CameraStatus, ExposureParams, ImageData, SensorInfo, SubFrame,
 };
 use skotiq_device::Vendor;
 use skotiq_device::{CameraDriver, DeviceDriver, DriverError, FilterWheelDriver, FocuserDriver};
-use std::ffi::{c_char, c_double, c_long, CStr, CString};
+use std::ffi::{c_char, c_double, c_long, CString};
 
 mod camera;
 mod camera_ops;

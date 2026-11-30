@@ -7,7 +7,10 @@
 //! library is driven by the same code through one function table.
 
 use crate::camera_core::{CameraCore, SdkHandle};
-use crate::vendor::sdk_loader::{SdkLock, SdkLockHeld, SdkUnavailable};
+use crate::utils::c_text_present;
+#[cfg(not(windows))]
+use crate::utils::{c_static_text, c_text};
+use crate::vendor::sdk_loader::{SdkLock, SdkLockHeld, SdkSlot, SdkUnavailable};
 use async_trait::async_trait;
 use libloading::Library;
 use skotiq_device::camera::{
@@ -20,7 +23,7 @@ use skotiq_frame::BayerPattern;
 use std::collections::HashMap;
 #[cfg(not(windows))]
 use std::ffi::CString;
-use std::ffi::{c_char, c_int, c_uint, c_ushort, c_void, CStr};
+use std::ffi::{c_char, c_int, c_uint, c_ushort, c_void};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 

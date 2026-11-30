@@ -9,6 +9,7 @@
 //! Moravian) and NINA `MoravianCamera.cs` (the Windows DLLs).
 
 use crate::camera_core::{CameraCore, CoolerRead, FrameRead, SdkHandle};
+use crate::utils::c_text;
 use async_trait::async_trait;
 use skotiq_device::camera::{
     CameraCapabilities, CameraStatus, ExposureParams, ImageData, ReadoutMode, SensorInfo, SubFrame,

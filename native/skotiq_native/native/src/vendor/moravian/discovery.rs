@@ -1,7 +1,7 @@
 //! Moravian device discovery.
 
 use super::*;
-use std::collections::HashMap;
+use crate::vendor::sdk_loader::{OpenRegistry, SdkScan, SCAN_DEADLINE};
 
 #[derive(Debug, Clone)]
 pub struct MoravianCameraInfo {
@@ -28,25 +28,19 @@ impl MoravianCameraInfo {
 /// describe a second initialize of an open camera as "already used" at best
 /// (MoravianCameraDriver.pdf, Initialize), and the hot-plug watcher searches
 /// every few minutes while a camera is exposing.
-static OPEN: std::sync::Mutex<Option<HashMap<(Library, u32), NameAndSerial>>> =
-    std::sync::Mutex::new(None);
+static OPEN: OpenRegistry<(Library, u32), NameAndSerial> = OpenRegistry::new();
 
 type NameAndSerial = (String, Option<String>);
 
 pub(crate) fn remember_open(camera: &MoravianCamera) {
-    OPEN.lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .get_or_insert_with(HashMap::new)
-        .insert(
-            (camera.library, camera.camera_id),
-            (camera.core.name.clone(), camera.serial.clone()),
-        );
+    OPEN.insert(
+        (camera.library, camera.camera_id),
+        (camera.core.name.clone(), camera.serial.clone()),
+    );
 }
 
 pub(crate) fn forget_open(camera: &MoravianCamera) {
-    if let Some(open) = OPEN.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-        open.remove(&(camera.library, camera.camera_id));
-    }
+    OPEN.remove(&(camera.library, camera.camera_id));
 }
 
 /// Tests that touch the open-camera registry take turns: one test's reset
@@ -56,14 +50,11 @@ pub(crate) static REGISTRY_TEST_TURN: std::sync::Mutex<()> = std::sync::Mutex::n
 
 #[cfg(test)]
 pub(crate) fn forget_every_open_camera() {
-    *OPEN.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    OPEN.clear();
 }
 
 fn open_camera(library: Library, id: u32) -> Option<NameAndSerial> {
-    OPEN.lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .and_then(|open| open.get(&(library, id)).cloned())
+    OPEN.get(&(library, id))
 }
 
 /// The cameras one library reports, each opened briefly for its name and
@@ -105,17 +96,38 @@ pub(crate) fn list_cameras(api: &dyn Api) -> Vec<MoravianCameraInfo> {
     cameras
 }
 
+static GXCCD_SCANS: SdkScan<Vec<MoravianCameraInfo>> = SdkScan::new("Moravian camera (libgxccd)");
+static CXUSB_SCANS: SdkScan<Vec<MoravianCameraInfo>> = SdkScan::new("Moravian camera (cXusb)");
+static GXUSB_SCANS: SdkScan<Vec<MoravianCameraInfo>> = SdkScan::new("Moravian camera (gXusb)");
+
+/// The cameras every library on this platform lists, each library's scan
+/// bounded on its own. A library that timed out is reported when no library
+/// listed a camera.
 pub async fn discover_devices() -> Result<Vec<MoravianCameraInfo>, DriverError> {
     let mut cameras = Vec::new();
     let mut last_error = None;
+    let mut timed_out = None;
     for &library in Library::on_this_platform() {
-        match library.lock().await {
-            Ok(sdk) => cameras.extend(list_cameras(sdk.api())),
+        let scans = match library {
+            Library::Gxccd => &GXCCD_SCANS,
+            Library::CxUsb => &CXUSB_SCANS,
+            Library::GxUsb => &GXUSB_SCANS,
+        };
+        let scan = scans.run(SCAN_DEADLINE, library.lock(), |sdk| {
+            Ok(list_cameras(sdk?.api()))
+        });
+        match scan.await {
+            Ok(listed) => cameras.extend(listed),
+            Err(error @ DriverError::Timeout(_)) => {
+                tracing::warn!("{error}");
+                timed_out = Some(error);
+            }
             Err(error) => last_error = Some(error),
         }
     }
-    match last_error {
-        Some(error) if cameras.is_empty() && !is_sdk_available() => Err(error),
+    match (timed_out, last_error) {
+        (Some(error), _) if cameras.is_empty() => Err(error),
+        (_, Some(error)) if cameras.is_empty() && !is_sdk_available() => Err(error),
         _ => Ok(cameras),
     }
 }

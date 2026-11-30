@@ -6,6 +6,7 @@
 use crate::camera_core::{
     image_dimension, unpack_samples, CameraCore, CoolerRead, FrameRead, SampleLayout, SdkHandle,
 };
+use crate::utils::c_text_present;
 use async_trait::async_trait;
 use skotiq_device::camera::{
     CameraCapabilities, CameraStatus, ExposureParams, ImageData, SensorInfo, SubFrame,

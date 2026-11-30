@@ -286,14 +286,7 @@ impl DeviceDriver for TouptekCamera {
                     let mut serial = None;
                     // SAFETY: `handle_val` was just opened above (null-checked) and the per-camera `handle` mutex is held briefly during the load (handle.lock().unwrap_or_else); `sn_buf.as_mut_ptr()` points to a stack [i8; 64] buffer — Ogmacam_get_SerialNumber writes at most 64 bytes of a NUL-terminated ASCII serial per the SDK header.
                     if unsafe { (sdk.get_serial_number)(handle_val, sn_buf.as_mut_ptr()) } >= 0 {
-                        // SAFETY: Ogmacam_get_SerialNumber populated `sn_buf` as a NUL-terminated C string above (return ≥ 0 confirms success); `sn_buf.as_ptr()` is valid for the duration of this stack [i8; 64] buffer and CStr::from_ptr reads up to the NUL.
-                        let sn = unsafe { CStr::from_ptr(sn_buf.as_ptr()) }
-                            .to_string_lossy()
-                            .trim()
-                            .to_string();
-                        if !sn.is_empty() {
-                            serial = Some(sn);
-                        }
+                        serial = c_text_present(&sn_buf);
                     }
 
                     let mut width: c_int = 0;

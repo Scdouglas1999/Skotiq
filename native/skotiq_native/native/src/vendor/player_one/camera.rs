@@ -219,7 +219,7 @@ impl PlayerOneCamera {
 
     pub(crate) fn camera_name(&self) -> String {
         if let Some(info) = &self.camera_info {
-            safe_cstr_to_string(info.camera_model_name.as_ptr(), 256)
+            c_text(&info.camera_model_name)
         } else {
             format!("Player One Camera {}", self.camera_id)
         }
@@ -227,7 +227,7 @@ impl PlayerOneCamera {
 
     pub(crate) fn serial(&self) -> Option<String> {
         let info = self.camera_info.as_ref()?;
-        let serial = safe_cstr_to_string(info.sn.as_ptr(), info.sn.len());
+        let serial = c_text(&info.sn);
         let serial = serial.trim();
         (!serial.is_empty()).then(|| serial.to_string())
     }
@@ -555,8 +555,8 @@ impl PlayerOneCamera {
                 "GetSensorModeInfo",
             )?;
             modes.push(ReadoutMode {
-                name: safe_cstr_to_string(info.name.as_ptr(), info.name.len()),
-                description: safe_cstr_to_string(info.desc.as_ptr(), info.desc.len()),
+                name: c_text(&info.name),
+                description: c_text(&info.desc),
                 index,
                 gain_min: None,
                 gain_max: None,

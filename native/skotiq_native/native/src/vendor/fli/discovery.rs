@@ -1,6 +1,7 @@
 //! FLI device discovery, opening a device by its id, and SDK status.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 use crate::vendor::serial_link::sanitize_port_name;
 
 #[derive(Debug, Clone)]
@@ -85,14 +86,8 @@ fn list_devices(sdk: &FliSdk, domain: c_long) -> Vec<ListedDevice> {
     };
     while result == 0 {
         devices.push(ListedDevice {
-            // SAFETY: filename is 256 bytes and libfli NUL-terminates it after a successful list call (result == 0).
-            filename: unsafe { CStr::from_ptr(filename.as_ptr()) }
-                .to_string_lossy()
-                .to_string(),
-            // SAFETY: name_buf is 256 bytes and libfli NUL-terminates it after a successful list call.
-            name: unsafe { CStr::from_ptr(name_buf.as_ptr()) }
-                .to_string_lossy()
-                .to_string(),
+            filename: c_text(&filename),
+            name: c_text(&name_buf),
         });
         // SAFETY: same buffer-pointer invariants as FLIListFirst above.
         result = unsafe {
@@ -186,12 +181,7 @@ pub(crate) fn read_model(sdk: &FliSdk, handle: FliDev) -> Option<String> {
     if unsafe { (sdk.get_model)(handle, buf.as_mut_ptr(), buf.len()) } != 0 {
         return None;
     }
-    // SAFETY: libfli NUL-terminates the model on success.
-    let model = unsafe { CStr::from_ptr(buf.as_ptr()) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!model.is_empty()).then_some(model)
+    c_text_present(&buf)
 }
 
 /// FLIGetSerialString for an open device, when it has one.
@@ -201,24 +191,38 @@ pub(crate) fn read_serial(sdk: &FliSdk, handle: FliDev) -> Option<String> {
     if unsafe { (sdk.get_serial_string)(handle, buf.as_mut_ptr(), buf.len()) } != 0 {
         return None;
     }
-    // SAFETY: libfli NUL-terminates the serial on success.
-    let serial = unsafe { CStr::from_ptr(buf.as_ptr()) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!serial.is_empty()).then_some(serial)
+    c_text_present(&buf)
 }
+
+static CAMERA_SCANS: SdkScan<Vec<FliDiscoveryInfo>> = SdkScan::new("FLI camera");
+static FOCUSER_SCANS: SdkScan<Vec<FliDiscoveryInfo>> = SdkScan::new("FLI focuser");
+static WHEEL_SCANS: SdkScan<Vec<FliDiscoveryInfo>> = SdkScan::new("FLI filter wheel");
 
 async fn discover_devices_by_type(
     device_type: FliDeviceType,
 ) -> Result<Vec<FliDiscoveryInfo>, DriverError> {
-    let sdk = match FliSdk::installed() {
+    let scans = match device_type {
+        FliDeviceType::Camera => &CAMERA_SCANS,
+        FliDeviceType::Focuser => &FOCUSER_SCANS,
+        FliDeviceType::FilterWheel => &WHEEL_SCANS,
+    };
+    FliSdk::slot()
+        .scan(scans, SCAN_DEADLINE, move |lock| {
+            scan_devices(lock, device_type)
+        })
+        .await
+}
+
+/// The scan holds the FLI SDK lock throughout: libfli's list opens every
+/// attached device of the kind.
+fn scan_devices(
+    lock: SdkLockGuard<FliSdk>,
+    device_type: FliDeviceType,
+) -> Result<Vec<FliDiscoveryInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };
-
-    // Hold the FLI SDK lock for the whole scan
-    let sdk = sdk.lock().await;
 
     let domain = device_type.domain();
     let sdk_version = sdk_version_from_sdk(&sdk);
@@ -255,12 +259,7 @@ pub(crate) fn sdk_version_from_sdk(sdk: &FliSdk) -> Option<String> {
     if unsafe { (sdk.get_lib_version)(version_buf.as_mut_ptr(), version_buf.len()) } != 0 {
         return None;
     }
-    // SAFETY: version_buf is 64 bytes; FLI SDK guarantees NUL-termination on success.
-    let version = unsafe { CStr::from_ptr(version_buf.as_ptr()) }
-        .to_string_lossy()
-        .trim()
-        .to_string();
-    (!version.is_empty()).then_some(format!("FLI libfli v{version}"))
+    c_text_present(&version_buf).map(|version| format!("FLI libfli v{version}"))
 }
 
 #[cfg(test)]

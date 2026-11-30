@@ -1,6 +1,7 @@
 //! Player One Phoenix filter wheel discovery and implementation.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkLockGuard, SdkScan, SCAN_DEADLINE};
 
 /// Player One Phoenix filter-wheel discovery info.
 #[derive(Debug, Clone)]
@@ -12,9 +13,20 @@ pub struct PlayerOneFilterWheelInfo {
     pub position_count: i32,
 }
 
+static WHEEL_SCANS: SdkScan<Vec<PlayerOneFilterWheelInfo>> =
+    SdkScan::new("Player One filter wheel");
+
 /// Discover Player One Phoenix filter wheels.
 pub async fn discover_filter_wheels() -> Result<Vec<PlayerOneFilterWheelInfo>, DriverError> {
-    let sdk = match PoaPwSdk::lock().await {
+    PoaPwSdk::slot()
+        .scan(&WHEEL_SCANS, SCAN_DEADLINE, scan_filter_wheels)
+        .await
+}
+
+fn scan_filter_wheels(
+    lock: SdkLockGuard<PoaPwSdk>,
+) -> Result<Vec<PlayerOneFilterWheelInfo>, DriverError> {
+    let sdk = match lock.load() {
         Ok(sdk) => sdk,
         Err(_) => return Ok(Vec::new()),
     };
@@ -39,9 +51,9 @@ pub async fn discover_filter_wheels() -> Result<Vec<PlayerOneFilterWheelInfo>, D
 
         wheels.push(PlayerOneFilterWheelInfo {
             handle: props.handle,
-            name: pw_cstr(&props.name),
+            name: c_text(&props.name),
             serial_number: {
-                let sn = pw_cstr(&props.sn);
+                let sn = c_text(&props.sn);
                 if sn.is_empty() {
                     None
                 } else {
@@ -152,9 +164,9 @@ impl DeviceDriver for PlayerOneFilterWheel {
             )));
         }
 
-        self.name = pw_cstr(&props.name);
+        self.name = c_text(&props.name);
         self.filter_count = props.position_count;
-        self.serial_number = Some(pw_cstr(&props.sn)).filter(|sn| !sn.is_empty());
+        self.serial_number = Some(c_text(&props.sn)).filter(|sn| !sn.is_empty());
         cleanup_guard.defuse();
         drop(sdk);
         self.connected = true;
@@ -270,7 +282,7 @@ impl FilterWheelDriver for PlayerOneFilterWheel {
             let result =
                 unsafe { (sdk.get_filter_alias)(self.handle, position, name_buf.as_mut_ptr(), 24) };
             if result == 0 {
-                let name = safe_cstr_to_string(name_buf.as_ptr(), 24);
+                let name = c_text(&name_buf);
                 names.push(if name.is_empty() {
                     skotiq_device::default_filter_name(position)
                 } else {

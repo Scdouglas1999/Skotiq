@@ -10,8 +10,7 @@
 //! 4. A `OnceLock<Option<Self>>` singleton with a `get() -> Option<&'static Self>`
 //!    accessor.
 //!
-//! Across 13 vendors that ~500-line block was copy-pasted 13 times. This module
-//! centralizes the path search and symbol resolution, exposes a typed error
+//! This module centralizes the path search and symbol resolution, exposes a typed error
 //! channel (`VendorLoadError`), and provides the [`load_vendor_sdk!`] macro that
 //! generates the whole struct/static/impl group from a single declarative entry.
 //!
@@ -43,16 +42,19 @@
 //! fail the whole load.
 //!
 //! On the macro: zwo, qhy, fli, svbony, moravian, atik, player_one (camera +
-//! filter wheel), gphoto2, fujifilm. The one exception is touptek, whose
-//! white-label brands are chosen by name at run time: it keeps a map of
-//! per-brand tables behind one [`SdkLock`] and a closure accessor that demands
-//! the held lock. ioptron/lx200/skywatcher are serial protocols with no SDK
-//! to load.
+//! filter wheel), gphoto2, fujifilm. Touptek's white-label brands are chosen
+//! by name at run time and their entry points carry the brand's prefix, so
+//! its table is resolved by hand, but each brand still has an [`SdkSlot`], all
+//! sharing one [`SdkLock`]. ioptron/lx200/skywatcher are serial protocols with
+//! no SDK to load.
 
 use skotiq_device::{DriverError, Vendor};
+use std::future::Future;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
+use std::time::{Duration, Instant};
 use thiserror::Error;
+use tokio::sync::watch;
 
 /// Errors that can occur while locating and loading a vendor SDK shared library.
 ///
@@ -427,6 +429,220 @@ impl<T: 'static> SdkSlot<T> {
     }
 }
 
+impl<S: Send + Sync + 'static> SdkSlot<S> {
+    /// [`SdkScan::run`] under this SDK's lock, taken before the first load so
+    /// the (possibly slow) load runs on the scan's blocking thread.
+    pub async fn scan<T: Clone + Send + Sync + 'static>(
+        &'static self,
+        scans: &'static SdkScan<T>,
+        deadline: Duration,
+        scan: impl FnOnce(SdkLockGuard<S>) -> Result<T, DriverError> + Send + 'static,
+    ) -> Result<T, DriverError> {
+        scans.run(deadline, self.lock_before_load(), scan).await
+    }
+}
+
+/// How long a discovery scan may wait for its SDK's lock and run before it
+/// is reported as timed out.
+pub const SCAN_DEADLINE: Duration = Duration::from_secs(10);
+
+type ScanOutcome<T> = Option<Result<T, DriverError>>;
+
+/// One kind of discovery scan into a vendor SDK (cameras, wheels, ...): at
+/// most one runs at a time, and a caller that arrives while it runs
+/// subscribes to its result instead of starting a second scan. Vendor SDKs
+/// are not thread-safe, and equipment refreshes, the device manager and the
+/// connect flow all discover at once.
+pub struct SdkScan<T> {
+    what: &'static str,
+    running: std::sync::Mutex<Option<watch::Receiver<ScanOutcome<T>>>>,
+}
+
+impl<T: Clone + Send + Sync + 'static> SdkScan<T> {
+    /// `what` names the scan in its errors ("ZWO camera").
+    pub const fn new(what: &'static str) -> Self {
+        Self {
+            what,
+            running: std::sync::Mutex::new(None),
+        }
+    }
+
+    fn clear(&self) {
+        *self.running.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// Run `scan` on a blocking thread once `lock` is held, and share its
+    /// result with everyone who asked while it ran. Both the lock wait and
+    /// the scan are bounded by `deadline`. A scan that overruns keeps its
+    /// lock and its slot until the SDK call actually returns: releasing the
+    /// lock early would allow concurrent calls into a non-thread-safe SDK,
+    /// and freeing the slot would let refreshes pile scans up behind a hung
+    /// driver. Every caller gets a timed-out scan as `Timeout`, and the next
+    /// discovery after the SDK returns scans again.
+    pub async fn run<L: Send + 'static>(
+        &'static self,
+        deadline: Duration,
+        lock: impl Future<Output = L> + Send + 'static,
+        scan: impl FnOnce(L) -> Result<T, DriverError> + Send + 'static,
+    ) -> Result<T, DriverError> {
+        let mut outcome = {
+            let mut running = self.running.lock().unwrap_or_else(PoisonError::into_inner);
+            match running.as_ref() {
+                Some(running) => running.clone(),
+                None => {
+                    let (tx, rx) = watch::channel(None);
+                    *running = Some(rx.clone());
+                    let publisher = Publisher { tx, scans: self };
+                    tokio::spawn(publisher.scan(deadline, lock, scan));
+                    rx
+                }
+            }
+        };
+        let result = outcome.wait_for(Option::is_some).await.map_err(|_| {
+            DriverError::SdkError(format!(
+                "{} discovery stopped before it finished",
+                self.what
+            ))
+        })?;
+        match result.as_ref() {
+            Some(Ok(value)) => Ok(value.clone()),
+            Some(Err(error)) => Err(shared_error(error)),
+            None => unreachable!("wait_for returned before the outcome was published"),
+        }
+    }
+
+    fn timed_out(&self, deadline: Duration) -> DriverError {
+        let after = if deadline.subsec_nanos() == 0 {
+            format!("{} seconds", deadline.as_secs())
+        } else {
+            format!("{} ms", deadline.as_millis())
+        };
+        DriverError::Timeout(format!("{} discovery timed out after {after}", self.what))
+    }
+}
+
+/// Every subscriber gets its own copy of a shared failure, with the variant
+/// callers branch on (a timeout, an SDK that is not installed) and the
+/// message they show.
+fn shared_error(error: &DriverError) -> DriverError {
+    match error {
+        DriverError::Timeout(message) => DriverError::Timeout(message.clone()),
+        DriverError::SdkNotInstalled(message) => DriverError::SdkNotInstalled(message.clone()),
+        DriverError::SdkError(message) => DriverError::SdkError(message.clone()),
+        other => DriverError::SdkError(other.to_string()),
+    }
+}
+
+/// Publishes a scan's outcome to every subscriber. Dropping it without a
+/// result (the task was cancelled) frees the slot and wakes subscribers with
+/// a closed channel.
+struct Publisher<T: Clone + Send + Sync + 'static> {
+    tx: watch::Sender<ScanOutcome<T>>,
+    scans: &'static SdkScan<T>,
+}
+
+impl<T: Clone + Send + Sync + 'static> Publisher<T> {
+    async fn scan<L: Send + 'static>(
+        self,
+        deadline: Duration,
+        lock: impl Future<Output = L> + Send + 'static,
+        scan: impl FnOnce(L) -> Result<T, DriverError> + Send + 'static,
+    ) {
+        let started = Instant::now();
+        let Ok(held) = tokio::time::timeout(deadline, lock).await else {
+            // Another operation owns the SDK for the whole window: give up
+            // without queueing a scan behind it.
+            let timed_out = self.scans.timed_out(deadline);
+            self.finish(Err(timed_out));
+            return;
+        };
+        let mut worker = tokio::task::spawn_blocking(move || scan(held));
+        let remaining = deadline.saturating_sub(started.elapsed());
+        match tokio::time::timeout(remaining, &mut worker).await {
+            Ok(joined) => {
+                let outcome = joined.unwrap_or_else(|error| {
+                    Err(DriverError::SdkError(format!(
+                        "{} discovery worker failed: {error}",
+                        self.scans.what
+                    )))
+                });
+                self.finish(outcome);
+            }
+            Err(_) => {
+                self.publish(Err(self.scans.timed_out(deadline)));
+                // Hold the slot until the stalled SDK call returns; the
+                // publisher's drop frees it.
+                let _ = worker.await;
+            }
+        }
+    }
+
+    /// Send the outcome while the scan still holds the slot, so callers that
+    /// arrive during a stalled SDK call share the timeout instead of queueing
+    /// another scan behind it.
+    fn publish(&self, outcome: Result<T, DriverError>) {
+        self.tx.send_replace(Some(outcome));
+    }
+
+    /// Free the slot first, then publish: a caller arriving after this starts
+    /// a fresh scan rather than reading a finished one.
+    fn finish(self, outcome: Result<T, DriverError>) {
+        self.scans.clear();
+        self.publish(outcome);
+    }
+}
+
+impl<T: Clone + Send + Sync + 'static> Drop for Publisher<T> {
+    fn drop(&mut self) {
+        self.scans.clear();
+    }
+}
+
+/// The devices of one SDK this process holds open, with what discovery
+/// reports for each, so a discovery scan lists them without opening them
+/// again: an SDK that keeps one handle per device closes a live session's
+/// handle when discovery opens and closes the device.
+///
+/// Lock order: the registry's lock is never held while waiting for an SDK
+/// lock or across an SDK call. Callers may take it briefly while they hold
+/// the SDK lock (discovery, connect, disconnect), so no cycle exists.
+pub struct OpenRegistry<K, V>(std::sync::Mutex<Option<std::collections::HashMap<K, V>>>);
+
+impl<K: Eq + std::hash::Hash, V: Clone> OpenRegistry<K, V> {
+    pub const fn new() -> Self {
+        Self(std::sync::Mutex::new(None))
+    }
+
+    fn with<R>(&self, f: impl FnOnce(&mut std::collections::HashMap<K, V>) -> R) -> R {
+        let mut open = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        f(open.get_or_insert_with(std::collections::HashMap::new))
+    }
+
+    pub fn insert(&self, key: K, value: V) {
+        self.with(|open| open.insert(key, value));
+    }
+
+    pub fn remove(&self, key: &K) {
+        self.with(|open| open.remove(key));
+    }
+
+    pub fn get(&self, key: &K) -> Option<V> {
+        self.with(|open| open.get(key).cloned())
+    }
+
+    /// Forget every device; for tests that share one registry.
+    #[cfg(test)]
+    pub fn clear(&self) {
+        self.with(|open| open.clear());
+    }
+}
+
+impl<K: Eq + std::hash::Hash, V: Clone> Default for OpenRegistry<K, V> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Build a deterministic search list for vendor shared libraries.
 ///
 /// Flutter Linux desktop bundles place app-specific shared objects under
@@ -472,13 +688,6 @@ fn push_unique(paths: &mut Vec<PathBuf>, path: PathBuf) {
     }
 }
 
-/// Walk `candidate_paths` and return the first library that loads, along with
-/// the path that produced it (for logging).
-///
-/// This is the runtime workhorse the [`load_vendor_sdk!`] macro calls before
-/// resolving symbols. It is exposed publicly so vendors with unusual loading
-/// semantics (e.g. Touptek's multi-brand storage that needs custom `OnceLock`
-/// keying) can compose path search separately from symbol resolution.
 /// Pre-load libusb into the GLOBAL symbol namespace before any vendor SDK.
 ///
 /// Some vendor camera SDKs (notably SVBony's `libSVBCameraSDK.so`) are built
@@ -529,6 +738,8 @@ pub fn ensure_libusb_global() {
     });
 }
 
+/// Walk `candidate_paths` and return the first library that loads, along with
+/// the path that produced it (for logging).
 pub fn open_vendor_library(
     vendor: &'static str,
     candidate_paths: &[PathBuf],
@@ -1178,5 +1389,123 @@ mod tests {
                 .count(),
             1
         );
+    }
+
+    /// Stands in for an SDK table; the tests only exercise its lock.
+    struct NoSdk;
+
+    fn load_no_sdk() -> Result<NoSdk, SdkUnavailable> {
+        Ok(NoSdk)
+    }
+
+    fn slot_is_free<T>(scans: &SdkScan<T>) -> bool {
+        scans
+            .running
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .is_none()
+    }
+
+    #[tokio::test]
+    async fn discovery_times_out_behind_a_camera_operation_without_queueing_a_scan() {
+        static SDK: SdkSlot<NoSdk> = SdkSlot::new(load_no_sdk);
+        static SCANS: SdkScan<i32> = SdkScan::new("test");
+        let camera_operation = SDK.lock().await.unwrap();
+        let result = SDK
+            .scan(&SCANS, Duration::from_millis(20), |_| {
+                panic!("must not probe while another camera operation owns the SDK");
+            })
+            .await;
+        assert!(matches!(result, Err(DriverError::Timeout(_))));
+        assert!(slot_is_free(&SCANS));
+        drop(camera_operation);
+        assert_eq!(
+            SDK.scan(&SCANS, Duration::from_secs(1), |_| Ok(7))
+                .await
+                .unwrap(),
+            7
+        );
+    }
+
+    #[tokio::test]
+    async fn callers_that_overlap_share_one_scan() {
+        static SDK: SdkSlot<NoSdk> = SdkSlot::new(load_no_sdk);
+        static SCANS: SdkScan<usize> = SdkScan::new("test");
+        static RUNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
+        let first = tokio::spawn(SDK.scan(&SCANS, Duration::from_secs(5), move |_| {
+            started_tx.send(()).unwrap();
+            release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            Ok(RUNS.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1)
+        }));
+        started_rx.await.unwrap();
+        let second = tokio::spawn(SDK.scan(
+            &SCANS,
+            Duration::from_secs(5),
+            |_| -> Result<usize, DriverError> {
+                panic!("an overlapping caller must join the running scan");
+            },
+        ));
+        // Let the second caller subscribe before the scan finishes.
+        tokio::task::yield_now().await;
+        release_tx.send(()).unwrap();
+        assert_eq!(first.await.unwrap().unwrap(), 1);
+        assert_eq!(second.await.unwrap().unwrap(), 1);
+        assert_eq!(RUNS.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert!(slot_is_free(&SCANS));
+    }
+
+    #[tokio::test]
+    async fn stalled_sdk_scan_releases_the_caller_but_keeps_its_lock_and_blocks_duplicates() {
+        static SDK: SdkSlot<NoSdk> = SdkSlot::new(load_no_sdk);
+        static SCANS: SdkScan<i32> = SdkScan::new("test");
+        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let scan = tokio::spawn(SDK.scan(&SCANS, Duration::from_millis(500), move |_| {
+            started_tx.send(()).unwrap();
+            release_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+            Ok(1)
+        }));
+        started_rx.await.unwrap();
+        let result = scan.await.unwrap();
+        let lock_still_held = SDK.installed().unwrap().try_lock().is_none();
+        let duplicate = SDK
+            .scan(&SCANS, Duration::from_secs(1), |_| {
+                panic!("refresh must not start another scan while the first is stalled");
+            })
+            .await;
+        // Release the test worker before asserting so a failed test cannot
+        // leave the runtime waiting for the blocking task at shutdown.
+        release_tx.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while !slot_is_free(&SCANS) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(matches!(result, Err(DriverError::Timeout(_))));
+        assert!(lock_still_held);
+        assert!(matches!(duplicate, Err(DriverError::Timeout(_))));
+        assert_eq!(
+            SDK.scan(&SCANS, Duration::from_secs(1), |_| Ok(9))
+                .await
+                .unwrap(),
+            9
+        );
+    }
+
+    #[test]
+    fn an_open_registry_answers_for_a_device_until_it_is_forgotten() {
+        static OPEN: OpenRegistry<i32, &str> = OpenRegistry::new();
+        assert_eq!(OPEN.get(&7), None);
+        OPEN.insert(7, "EAF");
+        OPEN.insert(8, "EFW");
+        assert_eq!(OPEN.get(&7), Some("EAF"));
+        OPEN.remove(&7);
+        assert_eq!((OPEN.get(&7), OPEN.get(&8)), (None, Some("EFW")));
+        OPEN.clear();
+        assert_eq!(OPEN.get(&8), None);
     }
 }

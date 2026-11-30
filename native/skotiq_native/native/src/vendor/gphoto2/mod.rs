@@ -44,6 +44,7 @@
 //! On macOS: `brew install libgphoto2`
 //! On Windows: Install from https://github.com/gphoto/libgphoto2/releases
 
+use crate::utils::{c_static_text, c_text};
 use async_trait::async_trait;
 use skotiq_device::camera::*;
 use skotiq_device::Vendor;

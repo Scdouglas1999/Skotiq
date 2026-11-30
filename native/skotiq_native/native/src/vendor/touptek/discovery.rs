@@ -1,6 +1,7 @@
 //! ToupTek-family camera discovery.
 
 use super::*;
+use crate::vendor::sdk_loader::{SdkScan, SCAN_DEADLINE};
 
 #[derive(Debug, Clone)]
 pub struct TouptekDeviceInfo {
@@ -39,9 +40,7 @@ pub(crate) fn touptek_device_string(value: &[OgmacamChar; 64]) -> String {
 
 #[cfg(not(windows))]
 pub(crate) fn touptek_device_string(value: &[OgmacamChar; 64]) -> String {
-    let len = value.iter().position(|&c| c == 0).unwrap_or(value.len());
-    let bytes: Vec<u8> = value[..len].iter().map(|&c| c as u8).collect();
-    String::from_utf8_lossy(&bytes).into_owned()
+    c_text(value)
 }
 
 pub(crate) fn enumerate_brand_devices_from_sdk(
@@ -62,7 +61,7 @@ pub(crate) fn enumerate_brand_devices_from_sdk(
         let id = touptek_device_string(&dev.id);
 
         let (flags, max_fan_speed, width, height, pixel_x, pixel_y) = if !dev.model.is_null() {
-            // SAFETY: `dev.model` was just verified non-null on the line above; it points to a `#[repr(C)]` OgmacamModelV2 owned by the SDK shared library (string tables live in the .rdata segment) so the pointer remains valid for the lifetime of the loaded library — which is held by the cached TouptekSdk in `static SDKS`. We borrow a shared reference (no mutation), which is sound for the borrow scope.
+            // SAFETY: `dev.model` was just verified non-null on the line above; it points to a `#[repr(C)]` OgmacamModelV2 owned by the SDK shared library (string tables live in the .rdata segment) so the pointer remains valid for the lifetime of the loaded library — which is held by the brand slot in `TOUPTEK_BRANDS`. We borrow a shared reference (no mutation), which is sound for the borrow scope.
             let model = unsafe { &*dev.model };
             let res = model.res[0];
             (
@@ -117,15 +116,24 @@ pub(crate) fn enumerate_brand_devices_from_sdk(
 /// Iterates over all known Touptek white-label SDKs, attempts to load each,
 /// and enumerates cameras from each successfully loaded SDK.
 pub async fn discover_devices() -> Result<Vec<TouptekDeviceInfo>, DriverError> {
-    let lock = TOUPTEK_SDK_LOCK.lock().await;
+    CAMERA_SCANS
+        .run(SCAN_DEADLINE, TOUPTEK_SDK_LOCK.lock(), |lock| {
+            scan_cameras(&lock)
+        })
+        .await
+}
 
+static CAMERA_SCANS: SdkScan<Vec<TouptekDeviceInfo>> = SdkScan::new("Touptek-family camera");
+
+fn scan_cameras(lock: &SdkLockHeld) -> Result<Vec<TouptekDeviceInfo>, DriverError> {
     let mut devices = Vec::new();
     let mut loaded_sdk_count = 0usize;
     let mut load_errors = Vec::new();
     let mut none_installed = true;
 
-    for &(library_base, _func_prefix, brand_name) in TOUPTEK_BRANDS {
-        let dll_name = brand_library_file(library_base);
+    for brand in &TOUPTEK_BRANDS {
+        let brand_name = brand.name;
+        let dll_name = brand_library_file(brand.library);
         if let Err(err) = get_sdk_for_brand(brand_name) {
             tracing::debug!(
                 "Touptek brand SDK '{}' ({}) not available, skipping",
@@ -138,7 +146,7 @@ pub async fn discover_devices() -> Result<Vec<TouptekDeviceInfo>, DriverError> {
         }
         loaded_sdk_count += 1;
 
-        let brand_devices = with_sdk(&lock, brand_name, |sdk| {
+        let brand_devices = with_sdk(lock, brand_name, |sdk| {
             Ok(enumerate_brand_devices_from_sdk(sdk, brand_name))
         })?;
 
@@ -175,5 +183,5 @@ pub async fn discover_devices_for_brand(
 pub fn is_sdk_available() -> bool {
     TOUPTEK_BRANDS
         .iter()
-        .any(|&(_, _, brand)| get_sdk_for_brand(brand).is_ok())
+        .any(|brand| get_sdk_for_brand(brand.name).is_ok())
 }

@@ -224,12 +224,3 @@ pub(crate) fn discard_buffered_frames(h_camera: XsdkHandle, sdk: &FujifilmSdk) -
     }
     discarded
 }
-
-pub(crate) fn cstr_to_string(arr: &[c_char; 256]) -> String {
-    let bytes: Vec<u8> = arr
-        .iter()
-        .take_while(|&&c| c != 0)
-        .map(|&c| c as u8)
-        .collect();
-    String::from_utf8_lossy(&bytes).into_owned()
-}

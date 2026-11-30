@@ -133,7 +133,7 @@ impl AtikCamera {
         let height = u32::try_from(props.pixels_y).map_err(|_| {
             DriverError::SdkError(format!("Atik reported sensor height {}", props.pixels_y))
         })?;
-        if let Some(model) = c_text(&props.description) {
+        if let Some(model) = c_text_present(&props.description) {
             self.core.name = model;
         }
 
