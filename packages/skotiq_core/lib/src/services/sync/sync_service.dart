@@ -36,6 +36,7 @@ import 'package:path/path.dart' as p;
 
 import '../../database/daos/settings_dao.dart';
 import '../backup_service.dart';
+import '../../utils/file_name_component.dart';
 import '../../utils/logging_service.dart';
 import '../notification/secrets_store.dart';
 import 's3_sync_target.dart';
@@ -234,7 +235,7 @@ class SyncService {
   /// Machine names become remote directory names — keep them path- and
   /// URL-friendly.
   static String sanitizeMachineName(String raw) {
-    final sanitized = raw.trim().replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '-');
+    final sanitized = fileNameComponent(raw);
     return sanitized.isEmpty ? 'skotiq' : sanitized;
   }
 
