@@ -44,7 +44,7 @@ pub(crate) fn not_implemented(member: &str) -> AscomError {
     AscomError::Invoke {
         dispatch: Dispatch::Get,
         member: member.to_string(),
-        cause: "Property not implemented".to_string(),
+        cause: "the driver does not offer this member".to_string(),
         code: Some(0x8004_0400_u32 as i32),
     }
 }

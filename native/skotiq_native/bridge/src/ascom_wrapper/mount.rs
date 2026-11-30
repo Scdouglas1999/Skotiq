@@ -615,7 +615,9 @@ mod tests {
         let mut first = true;
         move |call| {
             if std::mem::take(&mut first) {
-                let _ = release.recv();
+                release
+                    .recv()
+                    .expect_err("the test releases the driver by hanging up");
             }
             inner(call)
         }
@@ -664,10 +666,20 @@ mod tests {
         let (release_tx, release_rx) = std::sync::mpsc::channel::<()>();
         let (mut wrapper, seen) = recording(wedged(release_rx));
         let gave_up = Duration::from_millis(50);
-        let _ = tokio::time::timeout(gave_up, wrapper.get_tracking()).await;
-        let _ = tokio::time::timeout(gave_up, MountDriver::park(&mut wrapper)).await;
-        let _ = tokio::time::timeout(gave_up, wrapper.move_axis(0, 1.0)).await;
-        let _ = tokio::time::timeout(gave_up, wrapper.move_axis(0, 0.0)).await;
+        assert!(tokio::time::timeout(gave_up, wrapper.get_tracking())
+            .await
+            .is_err());
+        assert!(
+            tokio::time::timeout(gave_up, MountDriver::park(&mut wrapper))
+                .await
+                .is_err()
+        );
+        assert!(tokio::time::timeout(gave_up, wrapper.move_axis(0, 1.0))
+            .await
+            .is_err());
+        assert!(tokio::time::timeout(gave_up, wrapper.move_axis(0, 0.0))
+            .await
+            .is_err());
         drop(release_tx);
         wrapper.abort_slew().await.expect("abort after release");
         let seen = seen.lock().expect("lock seen").clone();

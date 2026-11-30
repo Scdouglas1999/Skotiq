@@ -134,12 +134,7 @@ impl<D: 'static> StaDevice<D> {
         T: Send + 'static,
         E: From<DeviceOpError> + Send + 'static,
     {
-        let (reply, answer) = oneshot::channel();
-        self.send(Box::new(move |device: &mut D| {
-            let _ = reply.send(call(device));
-        }))
-        .await?;
-        super::recv_with_timeout(self.kind, answer, timeout, operation).await
+        self.queue(operation, timeout, false, call).await
     }
 
     /// [`Self::run_as`] for a command that starts the device moving. A
@@ -156,16 +151,31 @@ impl<D: 'static> StaDevice<D> {
         T: Send + 'static,
         E: From<DeviceOpError> + Send + 'static,
     {
+        self.queue(operation, timeout, true, call).await
+    }
+
+    async fn queue<T, E>(
+        &self,
+        operation: &str,
+        timeout: Duration,
+        motion: bool,
+        call: impl FnOnce(&mut D) -> Result<T, E> + Send + 'static,
+    ) -> Result<T, E>
+    where
+        T: Send + 'static,
+        E: From<DeviceOpError> + Send + 'static,
+    {
         let (reply, answer) = oneshot::channel();
         let kind = self.kind;
         let command = operation.to_string();
         self.send(Box::new(move |device: &mut D| {
-            if reply.is_closed() {
+            if motion && reply.is_closed() {
                 tracing::warn!(
                     "ASCOM {kind}: dropping {command}, a motion command its caller gave up on"
                 );
                 return;
             }
+            // A caller that stopped waiting has been told of the timeout.
             let _ = reply.send(call(device));
         }))
         .await?;
