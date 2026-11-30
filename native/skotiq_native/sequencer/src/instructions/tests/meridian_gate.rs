@@ -394,13 +394,16 @@ async fn a_node_driven_meridian_flip_reports_its_outcome_to_the_run() {
     ctx.run.event_tx = Some(event_tx);
     ctx.run.rig.mount_id = Some("mount-1".to_string());
     ctx.target_name = Some("M42".to_string());
-    ctx.target_ra = Some(5.59);
+    // An hour past the meridian, so the flip is due whenever the test runs.
+    let lst = crate::meridian::local_sidereal_time(
+        crate::meridian::julian_day(&ctx.run.clock.now_utc()),
+        TEST_LON,
+    );
+    ctx.target_ra = Some((lst - 1.0).rem_euclid(24.0));
     ctx.target_dec = Some(-5.39);
 
     let config = crate::MeridianFlipConfig {
-        // Below every possible hour angle, so the flip is always due and
-        // the test never depends on when it runs.
-        minutes_past_meridian: -720.0,
+        minutes_past_meridian: 5.0,
         pause_guiding: false,
         auto_center: false,
         refocus_after: false,
@@ -798,6 +801,56 @@ async fn the_flip_step_reads_the_runs_site() {
     ctx.target_dec = Some(40.0);
 
     let result = execute_meridian_flip(&crate::MeridianFlipConfig::default(), &ctx, None).await;
+
+    assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
+    assert_eq!(
+        result.message.as_deref(),
+        Some("Meridian flip not yet required")
+    );
+}
+
+/// A flip step set to an hour-angle threshold flips at that hour angle, not
+/// at the minutes-past-meridian value the same config also carries.
+#[tokio::test]
+async fn an_hour_angle_threshold_flip_step_waits_for_its_threshold() {
+    let ops =
+        Arc::new(ScriptedDomeRotatorOps::new().with_pier_side(crate::meridian::PierSide::West));
+    let mut ec = crate::node::context::ExecutionContext::new_for_test("flip".to_string());
+    ec.run.device_ops = ops;
+    ec.run.rig.mount_id = Some("mount-1".to_string());
+    ec.run.rig.latitude = Some(40.0);
+    ec.run.rig.longitude = Some(-75.0);
+    let now = chrono::DateTime::parse_from_rfc3339("2026-10-19T03:00:00Z")
+        .unwrap()
+        .with_timezone(&chrono::Utc);
+    ec.run.clock = crate::scheduling::MockClock::from_datetime(now).into();
+    let mut ctx = ec.to_instruction_context("flip").await;
+    ctx.target_dec = Some(40.0);
+    // 0.2 h past the meridian of date.
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&now), -75.0);
+    let ra_of_date = (lst - 0.2).rem_euclid(24.0);
+    let offset = crate::meridian::target_of_date(ra_of_date, 40.0, now).0 - ra_of_date;
+    ctx.target_ra = Some((ra_of_date - offset).rem_euclid(24.0));
+    let hour_angle = crate::meridian::target_hour_angle(ctx.target_ra.unwrap(), 40.0, -75.0, now);
+    assert!((hour_angle - 0.2).abs() < 0.001, "{hour_angle}");
+
+    let config = crate::MeridianFlipConfig {
+        trigger_method: crate::MeridianTriggerMethod::HourAngleThreshold,
+        hour_angle_threshold: 0.5,
+        minutes_past_meridian: 5.0,
+        ..crate::MeridianFlipConfig::default()
+    };
+    assert!(!crate::triggers::flip_window_open(
+        hour_angle,
+        Some(crate::PierSide::West),
+        0.5
+    ));
+    let result = tokio::time::timeout(
+        std::time::Duration::from_secs(30),
+        execute_meridian_flip(&config, &ctx, None),
+    )
+    .await
+    .expect("the flip step should resolve");
 
     assert_eq!(result.status, NodeStatus::Success, "{:?}", result.message);
     assert_eq!(

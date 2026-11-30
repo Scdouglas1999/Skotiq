@@ -29,7 +29,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-
 /// One leaf or compound condition that can gate a target's start / end.
 ///
 /// `serde(tag = "kind", content = "value")` keeps the JSON shape

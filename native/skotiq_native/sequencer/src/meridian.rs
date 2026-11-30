@@ -1,4 +1,4 @@
-//! When a target crosses the meridian, when a flip is due and which side of
+//! When a target crosses the meridian and which side of
 //! the pier a German equatorial is on. The sky geometry under them is
 //! `skotiq_astro_math`, re-exported here for the sequencer.
 
@@ -46,19 +46,6 @@ pub fn calculate_flip_time(
 ) -> DateTime<Utc> {
     let meridian_crossing = calculate_meridian_crossing(ra_hours, longitude, current_time);
     meridian_crossing + chrono::Duration::seconds((minutes_past_meridian * 60.0) as i64)
-}
-
-/// Check whether a mount needs to flip now, given the target, the observer's
-/// longitude (west-negative) and how many minutes past the meridian the flip
-/// waits for.
-pub fn should_flip_now(
-    ra_hours: f64,
-    longitude: f64,
-    current_time: DateTime<Utc>,
-    minutes_past_meridian: f64,
-) -> bool {
-    let lst = local_sidereal_time(julian_day(&current_time), longitude);
-    hour_angle(ra_hours, lst) >= minutes_past_meridian / 60.0
 }
 
 /// How far the target is from the meridian and on which side, in whole
@@ -118,24 +105,6 @@ mod tests {
         assert_eq!(meridian_offset_phrase(-1.5), "90 min before the meridian");
         assert_eq!(meridian_offset_phrase(0.25), "15 min past the meridian");
         assert_eq!(meridian_offset_phrase(0.0), "0 min past the meridian");
-    }
-
-    #[test]
-    fn test_should_flip_now() {
-        let test_time = Utc.with_ymd_and_hms(2025, 3, 15, 0, 0, 0).unwrap();
-
-        // For a target at RA = 12h, longitude = -75.0 (Eastern US)
-        let jd = julian_day(&test_time);
-        let lst = local_sidereal_time(jd, -75.0);
-
-        // Set RA slightly behind LST (just past meridian)
-        let ra_hours = lst - 0.1; // 6 minutes past meridian (0.1 hours)
-
-        // Should flip if threshold is less than 6 minutes
-        assert!(should_flip_now(ra_hours, -75.0, test_time, 5.0));
-
-        // Should not flip if threshold is more than 6 minutes
-        assert!(!should_flip_now(ra_hours, -75.0, test_time, 10.0));
     }
 
     #[test]

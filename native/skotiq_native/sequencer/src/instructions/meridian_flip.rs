@@ -72,12 +72,15 @@ pub async fn execute_meridian_flip_with_autofocus(
 
     let hour_angle =
         crate::meridian::target_hour_angle(target_ra, target_dec, lon, ctx.run.clock.now_utc());
-    let due = hour_angle >= config.minutes_past_meridian / 60.0;
-    if !due {
+    // The limit-based methods have no hour angle of their own; a step set to
+    // one flips at its minutes past the meridian.
+    let due_hour_angle =
+        crate::triggers::flip_due_hour_angle(config).unwrap_or(config.minutes_past_meridian / 60.0);
+    if !crate::triggers::flip_window_open(hour_angle, None, due_hour_angle) {
         tracing::info!(
-            "Meridian flip not yet required (HA={:.4}h, threshold={:.2} min)",
+            "Meridian flip not yet required (HA={:.4}h, due at {:.4}h)",
             hour_angle,
-            config.minutes_past_meridian
+            due_hour_angle
         );
         if let Some(cb) = progress_callback {
             cb(100.0, "Flip not yet required".to_string());
@@ -170,12 +173,8 @@ async fn flip_not_for_this_mount(
             return Some("the mount already flipped for this target".to_string());
         }
     }
-    if hour_angle > 0.0
-        && matches!(
-            ctx.run.device_ops.mount_side_of_pier(mount_id).await,
-            Ok(crate::meridian::PierSide::East)
-        )
-    {
+    let pier_side = ctx.run.device_ops.mount_side_of_pier(mount_id).await.ok();
+    if !crate::triggers::on_pre_flip_side(hour_angle, pier_side) {
         return Some("the mount is already on the post-flip side (pier East)".to_string());
     }
     None
