@@ -1,0 +1,110 @@
+# connected
+> heartbeat: ok true
+> identity: None
+> position: ok 25000
+> is_moving: ok false
+> is_absolute: ok true
+> temperature: ok Some(20.0)
+> travel: ok (50000, 1.0)
+> capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+> move_to: ok ()
+> position: ok 26000
+> move_by: ok ()
+> position: ok 25500
+> move_to back: ok ()
+> position: ok 25500
+> halt: ok ()
+> capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+# no travel
+> travel: err SkotiqError { kind: NotSupported, message: "the simulated focuser has no travel set", device_id: Some(""), retryable: false } run=Unsupported
+> capabilities: err SkotiqError { kind: NotSupported, message: "the simulated focuser has no travel set", device_id: Some(""), retryable: false }
+# never connected
+> heartbeat: ok false
+> identity: None
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> is_moving: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> is_absolute: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> temperature: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> travel: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+> move_to: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> move_by: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> move_to back: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> halt: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+# disconnected
+> disconnect: ok ()
+> heartbeat: ok false
+> position: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> move_to: err SkotiqError { kind: NotConnected, message: "Simulator focuser is not connected. Call connect_device first.", device_id: Some("Simulator focuser is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+# faults
+focuser.move first > move_to: err SkotiqError { kind: OperationFailed, message: "injected focuser.move", device_id: None, retryable: true } run=Failed
+focuser.move first > move_by: ok ()
+focuser.move first > halt: ok ()
+focuser.move first > position: ok 25000
+focuser.move first > is_moving: ok false
+focuser.move first > is_absolute: ok true
+focuser.move first > temperature: ok Some(20.0)
+focuser.move first > travel: ok (50000, 1.0)
+focuser.move first > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+focuser.move second > move_to: ok ()
+focuser.move second > move_by: ok ()
+focuser.move second > halt: ok ()
+focuser.move second > position: ok 25000
+focuser.move second > is_moving: ok false
+focuser.move second > is_absolute: ok true
+focuser.move second > temperature: ok Some(20.0)
+focuser.move second > travel: ok (50000, 1.0)
+focuser.move second > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+focuser.status first > move_to: ok ()
+focuser.status first > move_by: ok ()
+focuser.status first > halt: ok ()
+focuser.status first > position: err SkotiqError { kind: OperationFailed, message: "injected focuser.status", device_id: None, retryable: true } run=Failed
+focuser.status first > is_moving: err SkotiqError { kind: OperationFailed, message: "injected focuser.status", device_id: None, retryable: true } run=Failed
+focuser.status first > is_absolute: err SkotiqError { kind: OperationFailed, message: "injected focuser.status", device_id: None, retryable: true } run=Failed
+focuser.status first > temperature: err SkotiqError { kind: OperationFailed, message: "injected focuser.status", device_id: None, retryable: true } run=Failed
+focuser.status first > travel: err SkotiqError { kind: OperationFailed, message: "injected focuser.status", device_id: None, retryable: true } run=Failed
+focuser.status first > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+focuser.status second > move_to: ok ()
+focuser.status second > move_by: ok ()
+focuser.status second > halt: ok ()
+focuser.status second > position: ok 25000
+focuser.status second > is_moving: ok false
+focuser.status second > is_absolute: ok true
+focuser.status second > temperature: ok Some(20.0)
+focuser.status second > travel: ok (50000, 1.0)
+focuser.status second > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+focuser.command first > move_to: ok ()
+focuser.command first > move_by: ok ()
+focuser.command first > halt: ok ()
+focuser.command first > position: ok 25000
+focuser.command first > is_moving: ok false
+focuser.command first > is_absolute: ok true
+focuser.command first > temperature: ok Some(20.0)
+focuser.command first > travel: ok (50000, 1.0)
+focuser.command first > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+focuser.command second > move_to: ok ()
+focuser.command second > move_by: ok ()
+focuser.command second > halt: ok ()
+focuser.command second > position: ok 25000
+focuser.command second > is_moving: ok false
+focuser.command second > is_absolute: ok true
+focuser.command second > temperature: ok Some(20.0)
+focuser.command second > travel: ok (50000, 1.0)
+focuser.command second > capabilities: ok FocuserCapabilities { max_position: 50000, max_increment: 50000, step_size: Some(1.0), absolute: true, temp_comp_available: true, temp_comp: false, temperature: None, is_moving: false, position: None, can_halt: true, can_reverse: true, reverse: None }
+# stalled
+> move_to: ok ()
+> position: ok 25000
+> move_by: ok ()
+> position: ok 24500
+# backlash
+> move_to: ok ()
+> position: ok 25970
+> move_to back: ok ()
+> position: ok 25530
+> move_by: ok ()
+> position: ok 25030

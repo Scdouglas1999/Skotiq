@@ -5,6 +5,8 @@ mod camera;
 mod filter_wheel;
 mod focuser;
 mod mount;
+#[cfg(test)]
+mod trace_tests;
 
 use crate::device::{DeviceInfo, DeviceKind};
 use crate::device_manager::handle::DeviceHandle;

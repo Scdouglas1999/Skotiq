@@ -1,0 +1,165 @@
+# connected
+> heartbeat: ok true
+> identity: None
+> status: ok "connected=true tracking=false slewing=false parked=true at_home=Some(false) pier=Some(Unknown) ra=0.0 dec=0.0 alt_known=false az_known=false lst_known=false rate=Some(Sidereal) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+> coordinates: ok "0.000 0.000"
+> unpark: ok ()
+> slew: ok ()
+> slew: err SkotiqError { kind: OperationFailed, message: "Simulated mount is slewing and refused slew. Abort the slew or wait for it to finish.", device_id: None, retryable: true } run=Failed
+> sync: err SkotiqError { kind: OperationFailed, message: "Simulated mount is slewing and refused sync. Abort the slew or wait for it to finish.", device_id: None, retryable: true } run=Failed
+> park: err SkotiqError { kind: OperationFailed, message: "Simulated mount is slewing and refused park. Abort the slew or wait for it to finish.", device_id: None, retryable: true } run=Failed
+> set_park: err SkotiqError { kind: OperationFailed, message: "Simulated mount is slewing and refused set park. Abort the slew or wait for it to finish.", device_id: None, retryable: true } run=Failed
+> find_home: err SkotiqError { kind: OperationFailed, message: "Simulated mount is slewing and refused home. Abort the slew or wait for it to finish.", device_id: None, retryable: true } run=Failed
+> abort: ok ()
+> status: ok "connected=true tracking=false slewing=false parked=false at_home=Some(false) pier=Some(Unknown) ra=0.0 dec=0.0 alt_known=false az_known=false lst_known=false rate=Some(Sidereal) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+> set_tracking: ok ()
+> set_tracking_rate: ok ()
+> set_tracking_rate 9: err SkotiqError { kind: InvalidParameter, message: "Invalid tracking rate: 9", device_id: None, retryable: false } run=Rejected
+> status: ok "connected=true tracking=true slewing=false parked=false at_home=Some(false) pier=Some(Unknown) ra=0.0 dec=0.0 alt_known=false az_known=false lst_known=false rate=Some(Lunar) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+> move_axis: ok ()
+> status: ok "connected=true tracking=true slewing=true parked=false at_home=Some(false) pier=Some(Unknown) ra=0.0 dec=0.0 alt_known=false az_known=false lst_known=false rate=Some(Lunar) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+> move_axis stop: ok ()
+> pulse_guide: ok ()
+> sync: ok ()
+> coordinates: ok "2.000 20.000"
+> can_find_home: ok true
+> can_set_park: ok true
+> set_park: ok ()
+> slew_alt_az: err SkotiqError { kind: NotSupported, message: "Alt/Az slew needs an observer location; set the site first", device_id: Some(""), retryable: false } run=Unsupported
+> site: err SkotiqError { kind: NotSupported, message: "The simulated mount has no site until the observer location is set", device_id: Some(""), retryable: false } run=Unsupported
+> set_site: ok ()
+> time: ok 0.0
+> set_time: ok ()
+> site_capabilities: ok MountSiteCapabilities { can_read_site: true, can_write_site: true, can_read_time: true, can_write_time: true }
+> capabilities: ok Mount(MountCapabilities { can_slew: true, can_slew_async: true, can_sync: true, can_park: true, can_unpark: true, can_set_park: true, can_pulse_guide: true, can_get_side_of_pier: false, can_set_side_of_pier: false, can_set_tracking: true, can_set_tracking_rate: false, supported_tracking_rates: [], is_equatorial: true, supports_alt_az: false, can_get_pointing_state: false, can_find_home: true, tracking: None, tracking_rate: None, can_abort_slew: true, max_slew_rate: None, can_move_axis: false, axis_count: 2, min_pulse_guide_ms: Some(1.0), max_pulse_guide_ms: Some(8000.0) })
+> set_tracking off: ok ()
+> abort: ok ()
+> park: ok ()
+> status: ok "connected=true tracking=false slewing=false parked=true at_home=Some(false) pier=Some(Unknown) ra=2.0 dec=20.0 alt_known=false az_known=false lst_known=false rate=Some(Lunar) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+# never connected
+> heartbeat: ok false
+> identity: None
+> status: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> coordinates: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> unpark: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> slew: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> slew: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> sync: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> park: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> set_park: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> find_home: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> abort: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> status: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> set_tracking: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> set_tracking_rate: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> set_tracking_rate 9: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> status: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> move_axis: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> status: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> move_axis stop: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> pulse_guide: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> sync: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> coordinates: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> can_find_home: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> can_set_park: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> set_park: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> slew_alt_az: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> site: err SkotiqError { kind: NotSupported, message: "The simulated mount has no site until the observer location is set", device_id: Some(""), retryable: false } run=Unsupported
+> set_site: ok ()
+> time: ok 0.0
+> set_time: ok ()
+> site_capabilities: ok MountSiteCapabilities { can_read_site: true, can_write_site: true, can_read_time: true, can_write_time: true }
+> capabilities: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false }
+> set_tracking off: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> abort: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> park: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> status: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+# disconnected
+> disconnect: ok ()
+> heartbeat: ok false
+> status: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> slew: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> abort: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> pulse_guide: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
+> capabilities: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false }
+# faults
+mount.command first > status: ok "connected=true tracking=false slewing=false parked=false at_home=Some(false) pier=Some(Unknown) ra=0.0 dec=0.0 alt_known=false az_known=false lst_known=false rate=Some(Sidereal) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+mount.command first > coordinates: ok "0.000 0.000"
+mount.command first > slew: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > slew_alt_az: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > abort: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > move_axis: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > park: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > unpark: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > find_home: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > can_find_home: ok true
+mount.command first > set_park: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > can_set_park: ok true
+mount.command first > sync: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > set_tracking: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > pulse_guide: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > set_tracking_rate: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > set_tracking_rate 9: err SkotiqError { kind: OperationFailed, message: "injected mount.command", device_id: None, retryable: true } run=Failed
+mount.command first > site: err SkotiqError { kind: NotSupported, message: "The simulated mount has no site until the observer location is set", device_id: Some(""), retryable: false } run=Unsupported
+mount.command first > capabilities: ok Mount(MountCapabilities { can_slew: true, can_slew_async: true, can_sync: true, can_park: true, can_unpark: true, can_set_park: true, can_pulse_guide: true, can_get_side_of_pier: false, can_set_side_of_pier: false, can_set_tracking: true, can_set_tracking_rate: false, supported_tracking_rates: [], is_equatorial: true, supports_alt_az: false, can_get_pointing_state: false, can_find_home: true, tracking: None, tracking_rate: None, can_abort_slew: true, max_slew_rate: None, can_move_axis: false, axis_count: 2, min_pulse_guide_ms: Some(1.0), max_pulse_guide_ms: Some(8000.0) })
+mount.command second > status: ok "connected=true tracking=false slewing=false parked=false at_home=Some(false) pier=Some(Unknown) ra=0.0 dec=0.0 alt_known=false az_known=false lst_known=false rate=Some(Sidereal) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+mount.command second > coordinates: ok "0.000 0.000"
+mount.command second > slew: ok ()
+mount.command second > slew_alt_az: err SkotiqError { kind: NotSupported, message: "Alt/Az slew needs an observer location; set the site first", device_id: Some(""), retryable: false } run=Unsupported
+mount.command second > abort: ok ()
+mount.command second > move_axis: ok ()
+mount.command second > park: ok ()
+mount.command second > unpark: ok ()
+mount.command second > find_home: ok ()
+mount.command second > can_find_home: ok true
+mount.command second > set_park: ok ()
+mount.command second > can_set_park: ok true
+mount.command second > sync: ok ()
+mount.command second > set_tracking: ok ()
+mount.command second > pulse_guide: ok ()
+mount.command second > set_tracking_rate: ok ()
+mount.command second > set_tracking_rate 9: err SkotiqError { kind: InvalidParameter, message: "Invalid tracking rate: 9", device_id: None, retryable: false } run=Rejected
+mount.command second > site: err SkotiqError { kind: NotSupported, message: "The simulated mount has no site until the observer location is set", device_id: Some(""), retryable: false } run=Unsupported
+mount.command second > capabilities: ok Mount(MountCapabilities { can_slew: true, can_slew_async: true, can_sync: true, can_park: true, can_unpark: true, can_set_park: true, can_pulse_guide: true, can_get_side_of_pier: false, can_set_side_of_pier: false, can_set_tracking: true, can_set_tracking_rate: false, supported_tracking_rates: [], is_equatorial: true, supports_alt_az: false, can_get_pointing_state: false, can_find_home: true, tracking: None, tracking_rate: None, can_abort_slew: true, max_slew_rate: None, can_move_axis: false, axis_count: 2, min_pulse_guide_ms: Some(1.0), max_pulse_guide_ms: Some(8000.0) })
+mount.status first > status: err SkotiqError { kind: OperationFailed, message: "injected mount.status", device_id: None, retryable: true } run=Failed
+mount.status first > coordinates: err SkotiqError { kind: OperationFailed, message: "injected mount.status", device_id: None, retryable: true } run=Failed
+mount.status first > slew: ok ()
+mount.status first > slew_alt_az: err SkotiqError { kind: NotSupported, message: "Alt/Az slew needs an observer location; set the site first", device_id: Some(""), retryable: false } run=Unsupported
+mount.status first > abort: ok ()
+mount.status first > move_axis: ok ()
+mount.status first > park: ok ()
+mount.status first > unpark: ok ()
+mount.status first > find_home: ok ()
+mount.status first > can_find_home: err SkotiqError { kind: OperationFailed, message: "injected mount.status", device_id: None, retryable: true } run=Failed
+mount.status first > set_park: ok ()
+mount.status first > can_set_park: err SkotiqError { kind: OperationFailed, message: "injected mount.status", device_id: None, retryable: true } run=Failed
+mount.status first > sync: ok ()
+mount.status first > set_tracking: ok ()
+mount.status first > pulse_guide: ok ()
+mount.status first > set_tracking_rate: ok ()
+mount.status first > set_tracking_rate 9: err SkotiqError { kind: InvalidParameter, message: "Invalid tracking rate: 9", device_id: None, retryable: false } run=Rejected
+mount.status first > site: err SkotiqError { kind: NotSupported, message: "The simulated mount has no site until the observer location is set", device_id: Some(""), retryable: false } run=Unsupported
+mount.status first > capabilities: ok Mount(MountCapabilities { can_slew: true, can_slew_async: true, can_sync: true, can_park: true, can_unpark: true, can_set_park: true, can_pulse_guide: true, can_get_side_of_pier: false, can_set_side_of_pier: false, can_set_tracking: true, can_set_tracking_rate: false, supported_tracking_rates: [], is_equatorial: true, supports_alt_az: false, can_get_pointing_state: false, can_find_home: true, tracking: None, tracking_rate: None, can_abort_slew: true, max_slew_rate: None, can_move_axis: false, axis_count: 2, min_pulse_guide_ms: Some(1.0), max_pulse_guide_ms: Some(8000.0) })
+mount.status second > status: ok "connected=true tracking=false slewing=false parked=false at_home=Some(false) pier=Some(Unknown) ra=0.0 dec=0.0 alt_known=false az_known=false lst_known=false rate=Some(Sidereal) can_park=true can_slew=true can_sync=true can_pulse=true can_rate=true availability=[altitude=Unsupported at_home=Available azimuth=Unsupported side_of_pier=Available sidereal_time=Unsupported tracking_rate=Available]"
+mount.status second > coordinates: ok "0.000 0.000"
+mount.status second > slew: ok ()
+mount.status second > slew_alt_az: err SkotiqError { kind: NotSupported, message: "Alt/Az slew needs an observer location; set the site first", device_id: Some(""), retryable: false } run=Unsupported
+mount.status second > abort: ok ()
+mount.status second > move_axis: ok ()
+mount.status second > park: ok ()
+mount.status second > unpark: ok ()
+mount.status second > find_home: ok ()
+mount.status second > can_find_home: ok true
+mount.status second > set_park: ok ()
+mount.status second > can_set_park: ok true
+mount.status second > sync: ok ()
+mount.status second > set_tracking: ok ()
+mount.status second > pulse_guide: ok ()
+mount.status second > set_tracking_rate: ok ()
+mount.status second > set_tracking_rate 9: err SkotiqError { kind: InvalidParameter, message: "Invalid tracking rate: 9", device_id: None, retryable: false } run=Rejected
+mount.status second > site: err SkotiqError { kind: NotSupported, message: "The simulated mount has no site until the observer location is set", device_id: Some(""), retryable: false } run=Unsupported
+mount.status second > capabilities: ok Mount(MountCapabilities { can_slew: true, can_slew_async: true, can_sync: true, can_park: true, can_unpark: true, can_set_park: true, can_pulse_guide: true, can_get_side_of_pier: false, can_set_side_of_pier: false, can_set_tracking: true, can_set_tracking_rate: false, supported_tracking_rates: [], is_equatorial: true, supports_alt_az: false, can_get_pointing_state: false, can_find_home: true, tracking: None, tracking_rate: None, can_abort_slew: true, max_slew_rate: None, can_move_axis: false, axis_count: 2, min_pulse_guide_ms: Some(1.0), max_pulse_guide_ms: Some(8000.0) })
+# unplugged
+> status: err SkotiqError { kind: NotConnected, message: "Injected simulator fault: the device dropped off the bus (mount.status)", device_id: Some("Injected simulator fault: the device dropped off the bus (mount.status)"), retryable: false } run=NotConnected
+> heartbeat: ok false
+> status: err SkotiqError { kind: NotConnected, message: "Simulator mount is not connected. Call connect_device first.", device_id: Some("Simulator mount is not connected. Call connect_device first."), retryable: false } run=NotConnected
