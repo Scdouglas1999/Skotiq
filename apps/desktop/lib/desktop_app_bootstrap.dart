@@ -300,9 +300,8 @@ class GuiRemoteAccess {
 Future<void> initialiseCatalogManager(LoggingService logger) async {
   try {
     final appDataDir = await resolveSkotiqDataDirectory();
-    final catalogDir = path.join(appDataDir.path, 'catalogs');
-    await CatalogManager.instance.initialize(
-      catalogDir,
+    await initializeCatalogs(
+      appDataDir.path,
       builtIn: builtInCatalogs,
       nebulaLight: builtInNebulaLight,
     );

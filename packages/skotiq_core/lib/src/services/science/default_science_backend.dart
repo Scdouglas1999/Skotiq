@@ -4,7 +4,6 @@ import 'dart:typed_data';
 
 import 'package:skotiq_bridge/skotiq_bridge.dart';
 
-import '../../backend/skotiq_backend.dart';
 import '../../models/plate_solver.dart';
 import '../../models/science/science_models.dart';
 import '../frame_header.dart';
@@ -13,7 +12,6 @@ import '../wcs/plate_solve_data_from_result.dart' show PlateSolveResultWcs;
 import 'science_camera_auto_config.dart' show ScienceCameraAutoConfig;
 import '../../database/daos/images_dao.dart';
 import '../../database/daos/settings_dao.dart';
-import '../../settings/app_settings_state.g.dart' show AppSettingsState;
 import '../../utils/logging_service.dart';
 import '../../utils/sample_stats.dart';
 import '../plate_solve_service.dart';
@@ -39,26 +37,18 @@ const double _residualMatchPx = 10.0;
 
 class DefaultScienceBackend implements ScienceBackend {
   DefaultScienceBackend({
-    required ImagingBackend Function() backend,
     required LoggingService Function() logger,
-    required AppSettingsState? Function() appSettings,
     required PlateSolveService Function() plateSolver,
     required PhotometricCatalogService Function() catalog,
     required ImagesDao Function() imagesDao,
     required SettingsDao Function() settingsDao,
-  }) : _readBackend = backend,
-       _readLogger = logger,
-       _appSettings = appSettings,
+  }) : _readLogger = logger,
        _plateSolver = plateSolver,
        _catalog = catalog,
        _imagesDao = imagesDao,
        _settingsDao = settingsDao;
 
-  final ImagingBackend Function() _readBackend;
   final LoggingService Function() _readLogger;
-
-  /// The app settings once loaded, null before.
-  final AppSettingsState? Function() _appSettings;
   final PlateSolveService Function() _plateSolver;
   final PhotometricCatalogService Function() _catalog;
   final ImagesDao Function() _imagesDao;
@@ -66,7 +56,6 @@ class DefaultScienceBackend implements ScienceBackend {
 
   final Map<String, MovingObjectFrameDetections> _movingObjectCache = {};
 
-  ImagingBackend get _backend => _readBackend();
   LoggingService get _logger => _readLogger();
 
   @override
@@ -89,20 +78,18 @@ class DefaultScienceBackend implements ScienceBackend {
     SolveOptions options,
   ) async {
     try {
-      final settings = _appSettings();
-      final forceBlind = settings?.blindSolve ?? false;
-      final result = await _backend.plateSolve(
+      final result = await _plateSolver().solveForScience(
         imagePath: imagePath,
-        // Science models expose RA in hours; the imaging backend boundary is
-        // explicitly degrees in both local FFI and remote transports.
-        ra: forceBlind || options.raHintHours == null
-            ? null
-            : options.raHintHours! * 15.0,
-        dec: forceBlind ? null : options.decHintDegrees,
-        fovDegrees: options.searchRadiusDegrees,
-        timeoutSeconds: settings?.plateSolveTimeout,
+        hintRaHours: options.raHintHours,
+        hintDecDegrees: options.decHintDegrees,
+        searchRadiusDegrees: options.searchRadiusDegrees,
       );
+      if (result == null) return null;
       if (!result.success) {
+        _logger.warning(
+          'Science solve failed for $imagePath: ${result.error}',
+          source: 'ScienceBackend',
+        );
         await _recordSolveFailure(imagePath);
         return null;
       }

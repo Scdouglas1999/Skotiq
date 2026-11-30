@@ -55,14 +55,14 @@ abstract class ImagingBackend implements BackendRole {
     required FitsWriteHeader headerData,
   });
 
-  /// Solve an image file. [ra] is a solver hint in degrees; [dec] and
-  /// [fovDegrees] are also degrees. [timeoutSeconds] bounds the external
-  /// solver process on the host.
+  /// Solve an image file. [ra] and [dec] are a position hint in degrees, and
+  /// [searchRadiusDegrees] bounds how far from it the solver looks.
+  /// [timeoutSeconds] bounds the external solver process on the host.
   Future<PlateSolveResult> plateSolve({
     required String imagePath,
     double? ra,
     double? dec,
-    double? fovDegrees,
+    double? searchRadiusDegrees,
     int? timeoutSeconds,
   });
 

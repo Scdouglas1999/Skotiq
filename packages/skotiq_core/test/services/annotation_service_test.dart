@@ -104,7 +104,7 @@ void main() {
             imagePath: any(named: 'imagePath'),
             ra: any(named: 'ra'),
             dec: any(named: 'dec'),
-            fovDegrees: any(named: 'fovDegrees'),
+            searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
             timeoutSeconds: any(named: 'timeoutSeconds'),
           ),
         ).thenAnswer((_) async => _successfulSolve());
@@ -118,14 +118,16 @@ void main() {
               TestAnnotationSettingsNotifier.new,
             ),
             annotationServiceProvider.overrideWith(
-              (ref) => AnnotationService(ref, catalogManager: catalogManager),
+              (ref) => AnnotationService(ref, catalogs: () => catalogManager),
             ),
           ],
         );
         addTearDown(container.dispose);
         final deepCatalog = _PendingAnnotationCatalog();
-        final service = container.read(annotationServiceProvider)
-          ..debugAnnotationCatalogOverride = deepCatalog;
+        when(
+          catalogManager.annotationCatalog,
+        ).thenAnswer((_) async => deepCatalog);
+        final service = container.read(annotationServiceProvider);
         final run = service.processNewImage(_image('/tmp/bright-target.fits'));
         await deepCatalog.started.future.timeout(const Duration(seconds: 2));
         final partial = container.read(currentAnnotationProvider);
@@ -253,7 +255,7 @@ void main() {
             imagePath: any(named: 'imagePath'),
             ra: any(named: 'ra'),
             dec: any(named: 'dec'),
-            fovDegrees: any(named: 'fovDegrees'),
+            searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
             timeoutSeconds: any(named: 'timeoutSeconds'),
           ),
         ).thenAnswer(
@@ -344,7 +346,7 @@ void main() {
               imagePath: any(named: 'imagePath'),
               ra: any(named: 'ra'),
               dec: any(named: 'dec'),
-              fovDegrees: any(named: 'fovDegrees'),
+              searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
               timeoutSeconds: any(named: 'timeoutSeconds'),
             ),
           );
@@ -381,6 +383,11 @@ void main() {
       when(
         () => mockCatalogManager.status(SkyCatalog.annotation),
       ).thenAnswer((_) async => _installed(annotationCatalogPath));
+      when(mockCatalogManager.annotationCatalog).thenAnswer(
+        (_) async => AnnotationCatalog(
+          gladeLoader: GladePlusCatalogLoader(annotationCatalogPath),
+        ),
+      );
       when(
         () => mockCatalogManager.searchDsoNearby(
           ra: any(named: 'ra'),
@@ -403,7 +410,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer(
@@ -441,7 +448,7 @@ void main() {
             () => TestAnnotationSettingsNotifier(),
           ),
           annotationServiceProvider.overrideWith(
-            (ref) => AnnotationService(ref, catalogManager: mockCatalogManager),
+            (ref) => AnnotationService(ref, catalogs: () => mockCatalogManager),
           ),
         ],
       );
@@ -492,7 +499,7 @@ void main() {
           imagePath: imagePath,
           ra: 180.0,
           dec: 30.0,
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).called(1);
@@ -520,13 +527,18 @@ void main() {
           annotationSettingsProvider.overrideWith(
             () => TestAnnotationSettingsNotifier(),
           ),
+          // A catalog whose query throws: a genuine failure, not empty data.
+          installedCatalogsProvider.overrideWithValue(
+            _WithAnnotationCatalog(
+              CatalogManager.instance,
+              _ThrowingAnnotationCatalog(),
+            ),
+          ),
         ],
       );
       addTearDown(container.dispose);
 
       final service = container.read(annotationServiceProvider);
-      // Inject a catalog whose query throws — a genuine failure, not empty data.
-      service.debugAnnotationCatalogOverride = _ThrowingAnnotationCatalog();
 
       const plateSolve = PlateSolveData(
         ra: 10.0,
@@ -566,6 +578,11 @@ void main() {
       when(
         () => mockCatalogManager.status(SkyCatalog.annotation),
       ).thenAnswer((_) async => _installed('/tmp/annotation.csv'));
+      when(mockCatalogManager.annotationCatalog).thenAnswer(
+        (_) async => AnnotationCatalog(
+          gladeLoader: GladePlusCatalogLoader('/tmp/annotation.csv'),
+        ),
+      );
 
       final backend = MockSkotiqBackend();
       stubSolverDetection(backend);
@@ -576,7 +593,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((invocation) {
@@ -596,7 +613,7 @@ void main() {
             TestAnnotationSettingsNotifier.new,
           ),
           annotationServiceProvider.overrideWith(
-            (ref) => AnnotationService(ref, catalogManager: mockCatalogManager),
+            (ref) => AnnotationService(ref, catalogs: () => mockCatalogManager),
           ),
         ],
       );
@@ -640,6 +657,7 @@ void main() {
       when(
         () => catalogManager.status(SkyCatalog.annotation),
       ).thenAnswer((_) async => const CatalogStatus.missing(SkyCatalog.dso));
+      when(catalogManager.annotationCatalog).thenAnswer((_) async => null);
 
       final progressiveSearch = Completer<List<DeepSkyObject>>();
       final progressiveSearchStarted = Completer<void>();
@@ -667,7 +685,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((invocation) {
@@ -689,7 +707,7 @@ void main() {
             TestAnnotationSettingsNotifier.new,
           ),
           annotationServiceProvider.overrideWith(
-            (ref) => AnnotationService(ref, catalogManager: catalogManager),
+            (ref) => AnnotationService(ref, catalogs: () => catalogManager),
           ),
         ],
       );
@@ -830,6 +848,55 @@ PlateSolveResult _successfulSolve() => PlateSolveResult(
 /// An [AnnotationCatalog] whose [searchNearby] throws, standing in for a
 /// corrupt/unreadable catalog so the pipeline's genuine-failure path can be
 /// exercised. Reports itself available so the query is actually attempted.
+/// [catalogs] with [annotation] as its annotation catalog.
+class _WithAnnotationCatalog implements InstalledCatalogs {
+  _WithAnnotationCatalog(this.catalogs, this.annotation);
+
+  final InstalledCatalogs catalogs;
+  final AnnotationCatalog annotation;
+
+  @override
+  Future<AnnotationCatalog?> annotationCatalog() async => annotation;
+
+  @override
+  bool get isInitialized => catalogs.isInitialized;
+
+  @override
+  Future<CatalogStatus> status(SkyCatalog catalog) => catalogs.status(catalog);
+
+  @override
+  OpenNgcDsoCatalog get dsos => catalogs.dsos;
+
+  @override
+  HygStarCatalog get stars => catalogs.stars;
+
+  @override
+  Future<List<DeepSkyObject>> searchDsoNearby({
+    required double ra,
+    required double dec,
+    required double radiusDegrees,
+    double? maxMagnitude,
+  }) => catalogs.searchDsoNearby(
+    ra: ra,
+    dec: dec,
+    radiusDegrees: radiusDegrees,
+    maxMagnitude: maxMagnitude,
+  );
+
+  @override
+  Future<List<Star>> searchStarsNearby({
+    required double ra,
+    required double dec,
+    required double radiusDegrees,
+    double? maxMagnitude,
+  }) => catalogs.searchStarsNearby(
+    ra: ra,
+    dec: dec,
+    radiusDegrees: radiusDegrees,
+    maxMagnitude: maxMagnitude,
+  );
+}
+
 class _ThrowingAnnotationCatalog extends AnnotationCatalog {
   @override
   bool get isAvailable => true;

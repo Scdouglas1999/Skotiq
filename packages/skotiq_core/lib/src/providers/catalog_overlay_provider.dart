@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../services/catalog_overlay_service.dart';
 import '../models/imaging/gnomonic_projection.dart';
+import 'installed_catalogs_provider.dart';
 
 /// Whether the catalog overlay is currently displayed on the live preview.
 /// Defaults to off — the overlay is opt-in, similar to the existing star /
@@ -28,8 +29,12 @@ final catalogOverlayIncludeStarsProvider = StateProvider<bool>((_) => false);
 
 /// Catalog overlay service instance. Singleton-per-Riverpod-container so
 /// the underlying planetarium catalogs are loaded once and cached.
-final catalogOverlayServiceProvider = Provider<CatalogOverlayService>((_) {
-  return CatalogOverlayService(source: PlanetariumCatalogOverlaySource());
+final catalogOverlayServiceProvider = Provider<CatalogOverlayService>((ref) {
+  return CatalogOverlayService(
+    source: PlanetariumCatalogOverlaySource(
+      ref.watch(installedCatalogsProvider),
+    ),
+  );
 });
 
 /// Query parameters that uniquely identify a catalog overlay request.

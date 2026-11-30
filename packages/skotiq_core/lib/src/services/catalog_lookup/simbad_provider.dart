@@ -1,28 +1,40 @@
-import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../models/annotation_data.dart';
 import '../sesame_name_resolver.dart';
 import '../../utils/logging_service.dart';
+import 'tap_client.dart';
 
 class SimbadProvider {
-  static const String _baseUrl =
-      'http://simbad.u-strasbg.fr/simbad/sim-tap/sync';
-  static const String _tapUrl =
+  static const _tapEndpoint =
       'https://simbad.cds.unistra.fr/simbad/sim-tap/sync';
 
-  final http.Client? _client;
+  final TapClient _coordinateTap;
+  final TapClient _nameTap;
   final SesameNameResolver _sesame;
 
   SimbadProvider({http.Client? client, SesameNameResolver? sesame})
-    : _client = client,
+    : _coordinateTap = TapClient(
+        service: 'SIMBAD',
+        endpoint: _tapEndpoint,
+        client: client,
+      ),
+      _nameTap = TapClient(
+        service: 'SIMBAD',
+        endpoint: _tapEndpoint,
+        timeout: const Duration(seconds: 15),
+        client: client,
+      ),
       _sesame = sesame ?? SesameNameResolver(client: client);
 
+  /// The SIMBAD object nearest ([ra], [dec]) within [radiusArcmin], or null
+  /// when SIMBAD has none there.
+  ///
+  /// Throws [CatalogLookupUnavailable] when SIMBAD could not be asked.
   Future<ObjectData?> queryByCoordinates(
     double ra,
     double dec, {
     double radiusArcmin = 1.0,
   }) async {
-    // ADQL Query
     final adql =
         '''
       SELECT TOP 1
@@ -37,36 +49,22 @@ class SimbadProvider {
     ''';
 
     try {
-      final response = await http.post(
-        Uri.parse(_baseUrl),
-        body: {
-          'request': 'doQuery',
-          'lang': 'adql',
-          'format': 'json',
-          'query': adql,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final json = jsonDecode(response.body);
-        final data = json['data'];
-
-        if (data != null && (data as List).isNotEmpty) {
-          final row = data[0];
-          // Note: SIMBAD JSON format is [[val1, val2, ...], ...]
-
-          return ObjectData(
-            description: 'Identified via SIMBAD',
-            objectClass: row[6]?.toString(), // otype
-            spectralType: _parseSpectralType(row[7]?.toString()),
-            parallax: _parseDouble(row[11]),
-            distance: _calculateDistance(_parseDouble(row[11])),
-            simbadId: row[0]?.toString(),
-            dataSource: 'SIMBAD',
-            lastUpdated: DateTime.now(),
-          );
-        }
+      final rows = TapClient.rows(await _coordinateTap.query(adql));
+      if (rows.isNotEmpty) {
+        final row = rows.first;
+        return ObjectData(
+          description: 'Identified via SIMBAD',
+          objectClass: row[6]?.toString(), // otype
+          spectralType: _parseSpectralType(row[7]?.toString()),
+          parallax: _parseDouble(row[11]),
+          distance: _calculateDistance(_parseDouble(row[11])),
+          simbadId: row[0]?.toString(),
+          dataSource: 'SIMBAD',
+          lastUpdated: DateTime.now(),
+        );
       }
+    } on CatalogLookupUnavailable {
+      rethrow;
     } catch (e) {
       Log.warning('[SIMBAD] Error: $e', source: 'SimbadProvider', error: e);
     }
@@ -122,7 +120,7 @@ class SimbadProvider {
     final seen = {for (final m in out) _compact(m.mainId)};
     final queryKey = _compact(trimmed);
     partial.removeWhere((m) => !seen.add(_compact(m.mainId)));
-    // Why: TAP returns rows in DB-internal order. An identifier that starts
+    // TAP returns rows in DB-internal order. An identifier that starts
     // with the query reads as a closer match than one that only contains it,
     // and shorter main ids are the canonical ones ("M 31" before "LEDA 2557").
     int rank(SimbadNameMatch m) {
@@ -159,33 +157,14 @@ class SimbadProvider {
       WHERE $where
     ''';
 
-    final client = _client ?? http.Client();
     try {
-      final response = await client
-          .post(
-            Uri.parse(_tapUrl),
-            body: {
-              'request': 'doQuery',
-              'lang': 'adql',
-              'format': 'json',
-              'query': adql,
-            },
-          )
-          .timeout(const Duration(seconds: 15));
-      if (response.statusCode != 200) {
-        Log.warning(
-          '[SIMBAD] name search HTTP ${response.statusCode}',
-          source: 'SimbadProvider',
-        );
-        return null;
-      }
-      final json = jsonDecode(response.body);
-      final data = json is Map ? json['data'] : null;
+      final reply = await _nameTap.query(adql);
+      final data = reply is Map ? reply['data'] : null;
       if (data is! List) return null;
 
       final out = <SimbadNameMatch>[];
-      for (final row in data) {
-        if (row is! List || row.length < 4) continue;
+      for (final row in TapClient.rows(reply)) {
+        if (row.length < 4) continue;
         final mainId = row[0]?.toString().trim();
         if (mainId == null || mainId.isEmpty) continue;
         final raDeg = _parseDouble(row[1]);
@@ -202,6 +181,9 @@ class SimbadProvider {
         );
       }
       return out;
+    } on CatalogLookupUnavailable catch (e) {
+      Log.warning('[SIMBAD] name search: $e', source: 'SimbadProvider');
+      return null;
     } catch (e) {
       Log.warning(
         '[SIMBAD] name search error: $e',
@@ -209,8 +191,6 @@ class SimbadProvider {
         error: e,
       );
       return null;
-    } finally {
-      if (_client == null) client.close();
     }
   }
 

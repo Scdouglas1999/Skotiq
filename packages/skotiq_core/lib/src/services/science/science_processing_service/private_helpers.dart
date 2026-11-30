@@ -181,7 +181,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
   /// of [PhotometryMeasurements] rows actually written, or `0` when the frame
   /// produced no measurements (too few stars, comparison set unusable, etc.).
   /// Callers use the count for status-pipeline reporting.
-  Future<int> _computeAndStorePhotometry({
+  Future<PhotometryStored> _computeAndStorePhotometry({
     required String imagePath,
     required int? capturedImageId,
     required int? sessionId,
@@ -195,7 +195,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     if (!selection.differentialEnabled ||
         selection.target == null ||
         wcs == null) {
-      return 0;
+      return _noPhotometry;
     }
     final stars = await _scienceBackend.measureStars(
       imagePath,
@@ -203,7 +203,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     );
 
     if (stars.length < 3) {
-      return 0;
+      return _noPhotometry;
     }
 
     final sortedByFlux = stars.toList(growable: false)
@@ -286,7 +286,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
           source: 'ScienceProcessingService',
         );
       }
-      return 0;
+      return _noPhotometry;
     }
 
     // Re-measure the target and comparisons in one shared aperture, so the
@@ -324,7 +324,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
         'Differential photometry skipped for $imagePath: ${frame.skipReason}',
         source: 'ScienceProcessingService',
       );
-      return 0;
+      return _noPhotometry;
     }
     final targetFlux = target.flux.clamp(1e-6, double.infinity).toDouble();
     final checkObjectId = frame.checkObjectId;
@@ -349,16 +349,16 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
 
     // A transform with a color term needs each star's own B-V; it comes from
     // the catalog star at the anchor's position.
-    final colorIndexByObject = <String, double>{};
+    var colorIndexByObject = const <String, double>{};
+    var colorCatalogUnavailable = false;
     if (transform != null && transform.colorTerm != 0) {
-      final anchors = [selection.target!, ...selection.comparisons];
-      for (final anchor in anchors) {
-        final bv = await _catalogColorIndex(
-          raDegrees: anchor.raDegrees,
-          decDegrees: anchor.decDegrees,
-        );
-        if (bv != null) colorIndexByObject[anchor.objectId] = bv;
-      }
+      final colors = await ScienceProcessingService.catalogColorIndices(
+        anchors: [selection.target!, ...selection.comparisons],
+        catalog: _ref.read(photometricCatalogServiceProvider),
+        logger: _logger,
+      );
+      colorIndexByObject = colors.byObject;
+      colorCatalogUnavailable = colors.catalogUnavailable;
     }
 
     // Transforms are fitted against exposure-normalized fluxes (see the
@@ -398,7 +398,10 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
     } else {
       await _scienceDao.insertPhotometryMeasurements(entries);
     }
-    return entries.length;
+    return (
+      rows: entries.length,
+      colorCatalogUnavailable: colorCatalogUnavailable,
+    );
   }
 
   StarMeasurement? _findNearestStar(
@@ -419,32 +422,6 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
       }
     }
     return best;
-  }
-
-  /// B-V of the catalog star within 3 arcsec of a position, or null.
-  Future<double?> _catalogColorIndex({
-    required double raDegrees,
-    required double decDegrees,
-  }) async {
-    try {
-      final cone = await _ref
-          .read(photometricCatalogServiceProvider)
-          .coneSearch(
-            raDegrees: raDegrees,
-            decDegrees: decDegrees,
-            radiusDegrees: 0.05,
-            maxMagnitude: 20,
-          );
-      return cone
-          .nearest(
-            raDegrees: raDegrees,
-            decDegrees: decDegrees,
-            maxSeparationArcsec: 3,
-          )
-          ?.colorIndexBv;
-    } catch (_) {
-      return null;
-    }
   }
 
   /// The stored plate solve of [image] as a [WcsSolution], without reading

@@ -95,7 +95,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((_) => completer.future);
@@ -109,7 +109,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       );
@@ -123,7 +123,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).called(1);
@@ -145,7 +145,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((_) => result.future);
@@ -167,7 +167,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       );
@@ -198,7 +198,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenAnswer((_) async => _solveResult());
@@ -221,7 +221,7 @@ void main() {
           imagePath: '/tmp/hinted.fits',
           ra: 157.5,
           dec: 42,
-          fovDegrees: null,
+          searchRadiusDegrees: null,
           timeoutSeconds: 47,
         ),
       ).called(1);
@@ -261,7 +261,7 @@ void main() {
         imagePath: any(named: 'imagePath'),
         ra: any(named: 'ra'),
         dec: any(named: 'dec'),
-        fovDegrees: any(named: 'fovDegrees'),
+        searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
         timeoutSeconds: any(named: 'timeoutSeconds'),
       ),
     ).thenAnswer((_) async => _solveResult());
@@ -289,7 +289,7 @@ void main() {
         imagePath: '/tmp/blind.fits',
         ra: null,
         dec: null,
-        fovDegrees: 30,
+        searchRadiusDegrees: 30,
         timeoutSeconds: 60,
       ),
     ).called(1);
@@ -304,7 +304,7 @@ void main() {
           imagePath: any(named: 'imagePath'),
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
-          fovDegrees: any(named: 'fovDegrees'),
+          searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
           timeoutSeconds: any(named: 'timeoutSeconds'),
         ),
       ).thenThrow(StateError('host disconnected'));

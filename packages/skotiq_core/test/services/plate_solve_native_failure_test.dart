@@ -39,7 +39,7 @@ void main() {
         imagePath: any(named: 'imagePath'),
         ra: any(named: 'ra'),
         dec: any(named: 'dec'),
-        fovDegrees: any(named: 'fovDegrees'),
+        searchRadiusDegrees: any(named: 'searchRadiusDegrees'),
         timeoutSeconds: any(named: 'timeoutSeconds'),
       ),
     ).thenThrow(StateError('Plate solve did not return within 75 seconds'));

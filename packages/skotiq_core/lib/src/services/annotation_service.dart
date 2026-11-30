@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import '../backend/remote_host.dart';
 import '../backend/skotiq_backend.dart';
 import '../models/annotation_data.dart';
@@ -14,6 +15,7 @@ import '../providers/imaging_provider.dart';
 import 'catalog_lookup/exoplanet_provider.dart';
 import 'catalog_lookup/gaia_provider.dart';
 import 'catalog_lookup/simbad_provider.dart';
+import 'catalog_lookup/tap_client.dart';
 import 'imaging_service.dart';
 import '../utils/logging_service.dart';
 import 'plate_solve_service.dart';
@@ -157,21 +159,9 @@ class _SnrAnnotationConstants {
 /// - `click_identify_service.dart` — click-to-identify query logic
 class AnnotationService {
   final Ref _ref;
-  final CatalogManager _catalogManager;
-  AnnotationCatalog? _annotationCatalog;
-  String? _annotationCatalogPath;
-  OpenNgcDsoCatalog? _ngcLoader;
-
-  /// Test-only override for the annotation catalog. When set,
-  /// [_loadAnnotationCatalog] returns this instead of constructing one from the
-  /// installed catalog files. Used to exercise the pipeline's genuine-failure
-  /// path (e.g. a catalog whose `searchNearby` throws). Never set in production.
-  @visibleForTesting
-  AnnotationCatalog? debugAnnotationCatalogOverride;
-
-  final _simbadProvider = SimbadProvider();
-  final _exoplanetProvider = ExoplanetProvider();
-  final _gaiaProvider = GaiaProvider();
+  final SimbadProvider _simbadProvider;
+  final ExoplanetProvider _exoplanetProvider;
+  final GaiaProvider _gaiaProvider;
 
   // Keep track of processed images to avoid duplicates
   String? _lastProcessedImagePath;
@@ -186,11 +176,20 @@ class AnnotationService {
 
   LoggingService get _logger => _ref.read(loggingServiceProvider);
 
+  final InstalledCatalogs Function() _readCatalogs;
+  InstalledCatalogs get _catalogs => _readCatalogs();
+
+  /// [catalogs] reads the installed catalogs; [catalogClient] carries the
+  /// online catalog lookups (null opens one per query).
   AnnotationService(
     this._ref, {
-    CatalogManager? catalogManager,
+    required InstalledCatalogs Function() catalogs,
     bool attachListeners = true,
-  }) : _catalogManager = catalogManager ?? CatalogManager.instance {
+    http.Client? catalogClient,
+  }) : _readCatalogs = catalogs,
+       _simbadProvider = SimbadProvider(client: catalogClient),
+       _exoplanetProvider = ExoplanetProvider(client: catalogClient),
+       _gaiaProvider = GaiaProvider(client: catalogClient) {
     if (attachListeners) {
       _attachListeners();
     }
@@ -262,39 +261,6 @@ class AnnotationService {
       .cast<ImageAnnotation>();
 
   // Catalog & helper methods (kept in main file for shared access)
-
-  Future<AnnotationCatalog?> _loadAnnotationCatalog() async {
-    final override = debugAnnotationCatalogOverride;
-    if (override != null) {
-      return override;
-    }
-
-    final annotationStatus = await _catalogManager.status(
-      SkyCatalog.annotation,
-    );
-    final annotationPath = annotationStatus.installedPath;
-    if (annotationPath == null) return null;
-
-    final dsoStatus = await _catalogManager.status(SkyCatalog.dso);
-    final ngcLoader = dsoStatus.isInstalled ? _catalogManager.dsos : null;
-
-    if (_annotationCatalog != null &&
-        _annotationCatalogPath == annotationPath &&
-        identical(_ngcLoader, ngcLoader)) {
-      return _annotationCatalog;
-    }
-
-    final gladeLoader = GladePlusCatalogLoader(annotationPath);
-
-    _annotationCatalog = AnnotationCatalog(
-      ngcLoader: ngcLoader,
-      gladeLoader: gladeLoader,
-    );
-    _annotationCatalogPath = annotationPath;
-    _ngcLoader = ngcLoader;
-
-    return _annotationCatalog;
-  }
 
   /// The overlay group a catalog object type is drawn and filtered as.
   @visibleForTesting

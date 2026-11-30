@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show CatalogManager;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
@@ -63,6 +64,7 @@ void main() {
       (ref) => PhotometricCatalogService(
         logger: () => ref.read(loggingServiceProvider),
         settingsDao: () => ref.read(settingsDaoProvider),
+        catalogs: CatalogManager.instance,
         client: client,
       ),
     );
@@ -101,6 +103,7 @@ void main() {
         (ref) => PhotometricCatalogService(
           logger: () => ref.read(loggingServiceProvider),
           settingsDao: () => ref.read(settingsDaoProvider),
+          catalogs: CatalogManager.instance,
           client: MockClient((_) async {
             requests++;
             throw TimeoutException('offline');
@@ -132,6 +135,7 @@ void main() {
         (ref) => PhotometricCatalogService(
           logger: () => ref.read(loggingServiceProvider),
           settingsDao: () => ref.read(settingsDaoProvider),
+          catalogs: CatalogManager.instance,
           client: MockClient((r) async {
             hosts.add(r.url.host);
             if (r.url.host == 'vizier.cds.unistra.fr') {
@@ -167,6 +171,7 @@ void main() {
         (ref) => PhotometricCatalogService(
           logger: () => ref.read(loggingServiceProvider),
           settingsDao: () => ref.read(settingsDaoProvider),
+          catalogs: CatalogManager.instance,
           now: () => now,
           client: MockClient((_) async {
             requests++;

@@ -71,7 +71,7 @@ void main() async {
 
   try {
     final appDir = await resolveSkotiqDocumentsDirectory();
-    await CatalogManager.instance.initialize(
+    await initializeCatalogs(
       appDir.path,
       builtIn: builtInCatalogs,
       nebulaLight: builtInNebulaLight,

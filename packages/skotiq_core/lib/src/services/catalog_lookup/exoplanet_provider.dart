@@ -1,11 +1,17 @@
-import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../models/annotation_data.dart';
 import '../../utils/logging_service.dart';
+import 'tap_client.dart';
 
 class ExoplanetProvider {
-  static const String _baseUrl =
-      'https://exoplanetarchive.ipac.caltech.edu/TAP/sync';
+  final TapClient _tap;
+
+  ExoplanetProvider({http.Client? client})
+    : _tap = TapClient(
+        service: 'NASA Exoplanet Archive',
+        endpoint: 'https://exoplanetarchive.ipac.caltech.edu/TAP/sync',
+        client: client,
+      );
 
   Future<List<ExoplanetData>> queryByStarName(String starName) async {
     // Sanitize star name for ADQL
@@ -20,25 +26,12 @@ class ExoplanetProvider {
     ''';
 
     try {
-      final response = await http.post(
-        Uri.parse(_baseUrl),
-        body: {
-          'request': 'doQuery',
-          'lang': 'adql',
-          'format': 'json',
-          'query': adql,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final json = jsonDecode(response.body);
-        // Note: Exoplanet Archive JSON format might differ, usually it's a list of maps or list of lists
-        // Assuming standard TAP JSON output
-
-        // Check if response is list (some TAP services return list of maps)
-        if (json is List) {
-          return json.map((row) => _parseExoplanet(row)).toList();
-        }
+      // The archive answers format=json as a list of row objects.
+      final reply = await _tap.query(adql);
+      if (reply is List) {
+        return reply
+            .map((row) => _parseExoplanet(row as Map<String, dynamic>))
+            .toList();
       }
     } catch (e) {
       Log.warning(

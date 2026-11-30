@@ -1,11 +1,22 @@
-import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../../models/annotation_data.dart';
 import '../../utils/logging_service.dart';
+import 'tap_client.dart';
 
 class GaiaProvider {
-  static const String _baseUrl = 'https://gea.esac.esa.int/tap-server/tap/sync';
+  final TapClient _tap;
 
+  GaiaProvider({http.Client? client})
+    : _tap = TapClient(
+        service: 'Gaia DR3',
+        endpoint: 'https://gea.esac.esa.int/tap-server/tap/sync',
+        client: client,
+      );
+
+  /// The Gaia DR3 source nearest ([ra], [dec]) within [radiusArcsec], or
+  /// null when Gaia has none there.
+  ///
+  /// Throws [CatalogLookupUnavailable] when Gaia could not be asked.
   Future<ObjectData?> queryByCoordinates(
     double ra,
     double dec, {
@@ -21,36 +32,22 @@ class GaiaProvider {
     ''';
 
     try {
-      final response = await http.post(
-        Uri.parse(_baseUrl),
-        body: {
-          'request': 'doQuery',
-          'lang': 'adql',
-          'format': 'json',
-          'query': adql,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final json = jsonDecode(response.body);
-        final data = json['data'];
-
-        if (data != null && (data as List).isNotEmpty) {
-          final row = data[0];
-          // Gaia JSON is usually list of lists
-
-          return ObjectData(
-            description: 'Gaia DR3 Source',
-            parallax: _parseDouble(row[3]),
-            distance: _parseDouble(row[10]), // dist_gspphot
-            temperature: _parseDouble(row[7]), // teff
-            mass: _parseDouble(row[8]), // mass
-            radius: _parseDouble(row[9]), // radius
-            dataSource: 'Gaia DR3',
-            lastUpdated: DateTime.now(),
-          );
-        }
+      final rows = TapClient.rows(await _tap.query(adql));
+      if (rows.isNotEmpty) {
+        final row = rows.first;
+        return ObjectData(
+          description: 'Gaia DR3 Source',
+          parallax: _parseDouble(row[3]),
+          distance: _parseDouble(row[10]), // dist_gspphot
+          temperature: _parseDouble(row[7]), // teff
+          mass: _parseDouble(row[8]), // mass
+          radius: _parseDouble(row[9]), // radius
+          dataSource: 'Gaia DR3',
+          lastUpdated: DateTime.now(),
+        );
       }
+    } on CatalogLookupUnavailable {
+      rethrow;
     } catch (e) {
       Log.warning('[GAIA] Error: $e', source: 'GaiaProvider', error: e);
     }

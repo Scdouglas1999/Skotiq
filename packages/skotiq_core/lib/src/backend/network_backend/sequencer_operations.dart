@@ -25,7 +25,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     required String imagePath,
     double? ra,
     double? dec,
-    double? fovDegrees,
+    double? searchRadiusDegrees,
     int? timeoutSeconds,
   }) async {
     final start = await _post(
@@ -34,7 +34,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
         'imagePath': imagePath,
         if (ra != null) 'ra': ra,
         if (dec != null) 'dec': dec,
-        if (fovDegrees != null) 'fov': fovDegrees,
+        if (searchRadiusDegrees != null) 'fov': searchRadiusDegrees,
         if (timeoutSeconds != null) 'timeoutSeconds': timeoutSeconds,
       },
     );

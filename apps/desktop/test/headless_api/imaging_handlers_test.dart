@@ -822,7 +822,7 @@ class _PendingPlateSolveBackend extends DisconnectedBackend {
     required String imagePath,
     double? ra,
     double? dec,
-    double? fovDegrees,
+    double? searchRadiusDegrees,
     int? timeoutSeconds,
   }) {
     started = true;

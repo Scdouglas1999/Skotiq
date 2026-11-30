@@ -9,7 +9,6 @@ import '../errors/error_text.dart';
 import '../models/imaging/plate_solve_wire.dart';
 import '../models/plate_solver.dart' as ps_model;
 import '../providers/async_scope.dart';
-import '../providers/profiles_provider.dart' show opticalConfigProvider;
 import '../providers/settings_provider.dart';
 import '../providers/logging_service_provider.dart';
 import '../utils/async_scope.dart';
@@ -35,22 +34,11 @@ class PlateSolverConfig {
   final double? hintRa; // hours
   final double? hintDec; // degrees
 
-  /// Field HEIGHT the frame covers, in degrees — the scale hint, distinct from
-  /// [searchRadius] (which bounds WHERE to look, not how big the field is).
-  ///
-  /// ASTAP's `-fov` takes exactly this. Without it the solver has to determine
-  /// the scale itself, which is the slow part of a solve and the part that
-  /// fails on a sparse field, even though the app has known the scale since
-  /// onboarding computed it from the optical train (`arcsec/px × height ÷
-  /// 3600`).
-  final double? fieldHeightDegrees;
-
   const PlateSolverConfig({
     this.timeoutSeconds = 60,
     this.searchRadius,
     this.hintRa,
     this.hintDec,
-    this.fieldHeightDegrees,
   });
 }
 
@@ -63,8 +51,12 @@ class PlateSolveService {
   bool _solveInFlight = false;
   Completer<void>? _solveFinished;
 
-  /// The background solve running now, if any (see [solveInBackground]).
-  Future<PlateSolveResult>? _backgroundSolve;
+  /// Completes when the background solve running now ends, whatever its
+  /// outcome (see [solveInBackground]); null when none runs.
+  Completer<void>? _backgroundFinished;
+
+  /// The newest background-lane solve of each frame, waiting or running.
+  final Map<String, _LaneSolve> _laneByFrame = {};
 
   /// [keepWithFrame] writes a successful solve to the record of the frame it
   /// solved; the provider passes the frame-record writer.
@@ -95,12 +87,8 @@ class PlateSolveService {
     // A background solve of the frame on screen never turns an operator's
     // solve away: the operator's waits for it to finish, which is one solve
     // at most because the background queue keeps only the newest frame.
-    while (_backgroundSolve != null) {
-      try {
-        await _backgroundSolve;
-      } catch (_) {
-        // Its outcome is its own caller's to report.
-      }
+    while (_backgroundFinished != null) {
+      await _backgroundFinished!.future;
     }
     if (_solveInFlight) {
       return _failureResult(
@@ -177,7 +165,7 @@ class PlateSolveService {
         // sequencer DeviceOps contract take solver hints in DEGREES.
         ra: config.hintRa == null ? null : config.hintRa! * 15.0,
         dec: config.hintDec,
-        fovDegrees: config.searchRadius,
+        searchRadiusDegrees: config.searchRadius,
         timeoutSeconds: config.timeoutSeconds,
       );
     } catch (e) {
@@ -390,37 +378,115 @@ class PlateSolveService {
   /// nothing here blocks the UI isolate. Returns null when [isCurrent] says
   /// the frame was replaced before the solve could start.
   ///
+  /// A science solve of the same frame waiting or running at the same time
+  /// is the same solve (see [solveForScience]).
+  ///
   /// Throws [SolverNotAvailableError] when no solver is set up.
   Future<PlateSolveResult?> solveInBackground({
     required String imagePath,
     required bool Function() isCurrent,
     double? hintRaHours,
     double? hintDecDegrees,
+  }) => _solveInLane(
+    _LaneSolve(
+      imagePath,
+      forScience: false,
+      hintRaHours: hintRaHours,
+      hintDecDegrees: hintDecDegrees,
+    ),
+    isCurrent: isCurrent,
+    logPrefix: 'Background ',
+  );
+
+  /// Solve a saved frame for the science pipeline, in the background lane of
+  /// [solveInBackground]: it waits for other solves instead of being turned
+  /// away, does not show as the operator's solve and leaves the frame record
+  /// to the science pipeline. It asks the host to solve without checking for
+  /// a solver first and keeps the caller's search radius. Null only when this
+  /// service was retired before the solve could start.
+  ///
+  /// One frame is solved once: a background solve of the same frame waiting
+  /// or running at the same time answers both, and the caller with a
+  /// position hint lends it to one without, if the solve has not started.
+  Future<PlateSolveResult?> solveForScience({
+    required String imagePath,
+    double? hintRaHours,
+    double? hintDecDegrees,
+    double? searchRadiusDegrees,
+  }) => _solveInLane(
+    _LaneSolve(
+      imagePath,
+      forScience: true,
+      hintRaHours: hintRaHours,
+      hintDecDegrees: hintDecDegrees,
+      searchRadiusDegrees: searchRadiusDegrees,
+    ),
+    isCurrent: () => true,
+  );
+
+  Future<PlateSolveResult?> _solveInLane(
+    _LaneSolve request, {
+    required bool Function() isCurrent,
+    String? logPrefix,
   }) async {
-    while (_solveInFlight || _backgroundSolve != null) {
-      final waitFor = _solveInFlight
-          ? _solveFinished?.future
-          : _backgroundSolve;
-      try {
-        await waitFor;
-      } catch (_) {
-        // Another caller's failure; this solve still runs.
+    final frame = request.imagePath;
+    final other = _laneByFrame[frame];
+    // Two background solves of one path are two frames: a looping capture
+    // writes each frame to the same file.
+    if (other != null && (other.forScience || request.forScience)) {
+      other.lendHint(request);
+      if (!request.forScience && other.forScience) {
+        await ensureSolverAvailable();
+      }
+      final result = await other.result;
+      if (result != null) {
+        if (_hasAuthority && logPrefix != null && other.forScience) {
+          _logSolveResult(result, prefix: logPrefix);
+        }
+        return result;
       }
       if (!_hasAuthority || !isCurrent()) return null;
     }
-    if (!_hasAuthority || !isCurrent()) return null;
-    final run = _solveWithFallbackInternal(
-      imagePath: imagePath,
-      hintRaHours: hintRaHours,
-      hintDecDegrees: hintDecDegrees,
-    );
-    _backgroundSolve = run;
+    _laneByFrame[frame] = request;
+    request.result = _runInLane(request, isCurrent: isCurrent);
     try {
-      final result = await run;
-      if (_hasAuthority) _logSolveResult(result, prefix: 'Background ');
+      final result = await request.result;
+      if (result != null && _hasAuthority && logPrefix != null) {
+        _logSolveResult(result, prefix: logPrefix);
+      }
       return result;
     } finally {
-      if (identical(_backgroundSolve, run)) _backgroundSolve = null;
+      if (identical(_laneByFrame[frame], request)) _laneByFrame.remove(frame);
+    }
+  }
+
+  Future<PlateSolveResult?> _runInLane(
+    _LaneSolve request, {
+    required bool Function() isCurrent,
+  }) async {
+    while (_solveInFlight || _backgroundFinished != null) {
+      await (_solveInFlight ? _solveFinished : _backgroundFinished)?.future;
+      if (!_hasAuthority || !isCurrent()) return null;
+    }
+    if (!_hasAuthority || !isCurrent()) return null;
+    final run = () async {
+      if (!request.forScience) await ensureSolverAvailable();
+      request.started = true;
+      return _solveWithFallbackInternal(
+        imagePath: request.imagePath,
+        hintRaHours: request.hintRaHours,
+        hintDecDegrees: request.hintDecDegrees,
+        searchRadiusDegrees: request.searchRadiusDegrees,
+        radiusFromSettings: !request.forScience,
+        checkSolverFirst: false,
+      );
+    }();
+    final finished = _backgroundFinished = Completer<void>();
+    try {
+      return await run;
+    } finally {
+      if (identical(_backgroundFinished, finished)) _backgroundFinished = null;
+      finished.complete();
     }
   }
 
@@ -461,8 +527,10 @@ class PlateSolveService {
     double? hintDecDegrees,
     double? searchRadiusDegrees,
     int? timeoutSeconds,
+    bool radiusFromSettings = true,
+    bool checkSolverFirst = true,
   }) async {
-    await ensureSolverAvailable();
+    if (checkSolverFirst) await ensureSolverAvailable();
 
     // Fall back to the user-configured defaults (Settings → Plate Solving →
     // Solve parameters) when the caller doesn't pin an explicit value, so the
@@ -470,20 +538,10 @@ class PlateSolveService {
     final appSettings = _ref.read(appSettingsProvider).valueOrNull;
     final effectiveTimeout =
         timeoutSeconds ?? appSettings?.plateSolveTimeout ?? 60;
-    final effectiveRadius =
-        searchRadiusDegrees ?? appSettings?.plateSolveSearchRadius;
+    final effectiveRadius = radiusFromSettings
+        ? searchRadiusDegrees ?? appSettings?.plateSolveSearchRadius
+        : searchRadiusDegrees;
     final forceBlind = appSettings?.blindSolve ?? false;
-    // Scale hint, from the optical train the operator configured: ASTAP's
-    // `-fov` is the field HEIGHT in degrees, and `OpticalConfig.fieldOfView`
-    // is that same number computed from focal length + sensor. The app has
-    // had it since onboarding (it prints `1.29"/px` on the profile card) and
-    // never told the solver — a whole session's log carried no `-fov` at all.
-    // Read here rather than taken as a parameter so EVERY caller of this entry
-    // (annotate, centering, framing, the polar wizard) hints identically.
-    final fieldHeightDegrees = _ref
-        .read(opticalConfigProvider)
-        ?.fieldOfView
-        ?.$2;
     final effectiveHintRa = forceBlind ? null : hintRaHours;
     final effectiveHintDec = forceBlind ? null : hintDecDegrees;
 
@@ -496,9 +554,44 @@ class PlateSolveService {
         searchRadius: effectiveRadius,
         hintRa: effectiveHintRa,
         hintDec: effectiveHintDec,
-        fieldHeightDegrees: fieldHeightDegrees,
       ),
     );
+  }
+}
+
+/// One solve in the background lane: the frame, its position hint until the
+/// solve starts, and its outcome.
+class _LaneSolve {
+  _LaneSolve(
+    this.imagePath, {
+    required this.forScience,
+    this.hintRaHours,
+    this.hintDecDegrees,
+    this.searchRadiusDegrees,
+  });
+
+  final String imagePath;
+
+  /// A science solve keeps its own search radius and does not check for a
+  /// solver first.
+  final bool forScience;
+  double? hintRaHours;
+  double? hintDecDegrees;
+  double? searchRadiusDegrees;
+
+  /// Set once the hint has been read for the solve.
+  bool started = false;
+  late final Future<PlateSolveResult?> result;
+
+  bool get _hinted => hintRaHours != null && hintDecDegrees != null;
+
+  /// Takes [other]'s position hint when this solve has none and has not
+  /// started.
+  void lendHint(_LaneSolve other) {
+    if (started || _hinted || !other._hinted) return;
+    hintRaHours = other.hintRaHours;
+    hintDecDegrees = other.hintDecDegrees;
+    searchRadiusDegrees = other.searchRadiusDegrees;
   }
 }
 
