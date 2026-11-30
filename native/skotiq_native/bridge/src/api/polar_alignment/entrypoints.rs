@@ -66,9 +66,7 @@ pub async fn api_start_all_sky_polar_alignment(
         ));
     }
 
-    let run = try_admit_polar_run().ok_or_else(|| {
-        SkotiqError::operation_failed("Polar alignment already running".to_string())
-    })?;
+    let run = try_admit_polar_run().await?;
     let generation = run.generation;
 
     tracing::info!(

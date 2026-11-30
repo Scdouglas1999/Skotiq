@@ -244,22 +244,24 @@ fn pole_region_target_beside_meridian_and_offset_from_pole() {
 /// One polar alignment at a time: admitting a run clears its cancel and
 /// bumps the generation, a second start is refused while it holds its
 /// admission, and a newer run makes the older generation stale.
-#[test]
-fn generation_admission_and_release_no_overlap() {
-    let _serialized = polar_globals_test_lock().blocking_lock();
+#[tokio::test]
+async fn generation_admission_and_release_no_overlap() {
+    let _serialized = polar_globals_test_lock().lock().await;
     get_polar_align_cancel().store(true, PolarOrdering::Relaxed);
 
-    let first = try_admit_polar_run().expect("first run admitted");
+    let first = try_admit_polar_run().await.expect("first run admitted");
     let g1 = first.generation;
     assert!(POLAR_RUN.is_running());
     assert!(!get_polar_align_cancel().load(PolarOrdering::Relaxed));
     assert!(matches!(polar_loop_control(g1), PolarLoopControl::Continue));
 
-    assert!(try_admit_polar_run().is_none());
+    assert!(try_admit_polar_run().await.is_err());
 
     drop(first);
     assert!(!POLAR_RUN.is_running());
-    let second = try_admit_polar_run().expect("second run admitted after release");
+    let second = try_admit_polar_run()
+        .await
+        .expect("second run admitted after release");
     let g2 = second.generation;
     assert!(g2 > g1, "generation must be monotonic: {g1} -> {g2}");
     assert!(matches!(

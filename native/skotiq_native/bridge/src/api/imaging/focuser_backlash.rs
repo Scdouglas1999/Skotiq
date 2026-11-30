@@ -50,7 +50,8 @@ pub async fn api_run_focuser_backlash_calibration(
         &BACKLASH_CALIBRATION_CANCEL,
         camera_id.clone(),
         device_id.clone(),
-    )?;
+    )
+    .await?;
     tracing::info!(
         "Starting focuser backlash calibration with camera {} and focuser {}",
         camera_id,

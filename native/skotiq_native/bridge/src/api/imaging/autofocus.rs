@@ -1,19 +1,22 @@
 use crate::error::SkotiqError;
 use crate::state::get_state;
-use crate::util::one_shot::{OneShot, OneShotCancel};
+use crate::util::one_shot::{refused, OneShot, OneShotCancel};
 
 static AUTOFOCUS_CANCEL: OneShotCancel = OneShotCancel::new();
 
 /// Admit a one-shot focus operation and build its context: autofocus and
 /// focuser backlash calibration drive the camera and focuser together.
-pub(super) fn admit_focus_operation(
+pub(super) async fn admit_focus_operation(
     action: skotiq_sequencer::ManualAction,
     cancel: &OneShotCancel,
     camera_id: String,
     focuser_id: String,
 ) -> Result<(OneShot, skotiq_sequencer::InstructionContext), SkotiqError> {
-    let run = OneShot::admit(action, cancel)
-        .map_err(|_| SkotiqError::device_busy(focuser_id.clone(), "autofocus"))?;
+    let run = OneShot::admit(action, cancel).await.map_err(|refusal| {
+        refused(refusal, || {
+            SkotiqError::device_busy(focuser_id.clone(), "autofocus")
+        })
+    })?;
     let ctx = run.context(|rig| {
         rig.camera_id = Some(camera_id);
         rig.focuser_id = Some(focuser_id);
@@ -215,7 +218,8 @@ pub async fn api_run_autofocus(
         &AUTOFOCUS_CANCEL,
         camera_id,
         device_id.clone(),
-    )?;
+    )
+    .await?;
     let (autofocus_guard, _hold) = run.split();
 
     let method_str = method_label(config.method).to_string();

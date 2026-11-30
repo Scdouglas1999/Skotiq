@@ -49,11 +49,13 @@ impl OneShot {
     /// Let `action` in, then clear its cancel token. A refused start leaves
     /// the token alone, so it cannot clear a stop asked of the operation
     /// already under way.
-    pub(crate) fn admit(
+    pub(crate) async fn admit(
         action: ManualAction,
         cancel: &OneShotCancel,
     ) -> Result<Self, ManualRefusal> {
-        let admission = skotiq_sequencer::executor_handle().admit_manual(action)?;
+        let admission = skotiq_sequencer::executor_handle()
+            .admit_manual(action)
+            .await?;
         let cancel = cancel.token().clone();
         cancel.store(false, Ordering::Relaxed);
         Ok(Self { admission, cancel })
@@ -76,6 +78,21 @@ impl OneShot {
     /// rest of the admission stays with the returned hold until it drops.
     pub(crate) fn split(self) -> (Admission, skotiq_sequencer::ManualHold) {
         self.admission.split()
+    }
+}
+
+/// The error a refused one-shot start returns: `busy` when another
+/// operation of its kind is under way, the run's reason when the run drives
+/// the rig.
+pub(crate) fn refused(
+    refusal: ManualRefusal,
+    busy: impl FnOnce() -> crate::error::SkotiqError,
+) -> crate::error::SkotiqError {
+    match refusal {
+        ManualRefusal::Busy => busy(),
+        ManualRefusal::RunUnderWay(reason) => {
+            crate::error::SkotiqError::refused(crate::error::ErrorKind::ExecutorNotIdle, reason)
+        }
     }
 }
 
@@ -176,5 +193,23 @@ impl OneShotTask {
             }
         }
         Ok(StopEnd::Stopped)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::{ErrorKind, SkotiqError};
+
+    #[test]
+    fn a_start_the_run_refuses_carries_the_runs_reason() {
+        let busy = || SkotiqError::device_busy("focuser", "autofocus");
+        let error = refused(
+            ManualRefusal::RunUnderWay("A sequence is running.".to_string()),
+            busy,
+        );
+        assert_eq!(error.kind, ErrorKind::ExecutorNotIdle);
+        assert_eq!(error.message, "A sequence is running.");
+        assert_eq!(refused(ManualRefusal::Busy, busy).kind, ErrorKind::Busy);
     }
 }

@@ -1,4 +1,4 @@
-use crate::util::one_shot::{OneShot, OneShotTask};
+use crate::util::one_shot::{refused, OneShot, OneShotTask};
 use skotiq_sequencer::{AdmissionClass, ManualAction};
 use std::sync::atomic::{AtomicU64, Ordering as PolarOrdering};
 use std::time::Duration;
@@ -39,10 +39,18 @@ impl PolarRun {
     }
 }
 
-/// Admit a new run, or `None` while another polar alignment runs.
-pub(crate) fn try_admit_polar_run() -> Option<PolarRun> {
-    let run = OneShot::admit(ManualAction::PolarAlignment, POLAR_RUN.cancel()).ok()?;
-    Some(PolarRun {
+/// Admit a new run, or say why not.
+pub(crate) async fn try_admit_polar_run() -> Result<PolarRun, crate::error::SkotiqError> {
+    let run = OneShot::admit(ManualAction::PolarAlignment, POLAR_RUN.cancel())
+        .await
+        .map_err(|refusal| {
+            refused(refusal, || {
+                crate::error::SkotiqError::operation_failed(
+                    "Polar alignment already running".to_string(),
+                )
+            })
+        })?;
+    Ok(PolarRun {
         generation: polar_generation().fetch_add(1, PolarOrdering::Relaxed) + 1,
         run,
     })

@@ -46,9 +46,7 @@ pub async fn api_start_polar_alignment(
     // the admission→spawn gap and leave an untracked task running.
     let _control = POLAR_RUN.control().await;
 
-    let run = try_admit_polar_run().ok_or_else(|| {
-        SkotiqError::operation_failed("Polar alignment already running".to_string())
-    })?;
+    let run = try_admit_polar_run().await?;
     let generation = run.generation;
 
     tracing::info!(

@@ -7,7 +7,7 @@ use std::sync::atomic::Ordering;
 
 use crate::error::SkotiqError;
 use crate::frb_generated::StreamSink;
-use crate::util::one_shot::{OneShot, OneShotCancel};
+use crate::util::one_shot::{refused, OneShot, OneShotCancel};
 use skotiq_sequencer::instructions::{execute_center, CenterProgress};
 use skotiq_sequencer::{AdmissionClass, CenterConfig, ManualAction, NodeStatus};
 
@@ -62,7 +62,12 @@ pub async fn api_center_on_target(
 ) -> Result<(), SkotiqError> {
     let config = validated_config(&request)?;
     let run = OneShot::admit(ManualAction::Centering, &CENTERING_CANCEL)
-        .map_err(|_| SkotiqError::device_busy(request.mount_id.clone(), "centering"))?;
+        .await
+        .map_err(|refusal| {
+            refused(refusal, || {
+                SkotiqError::device_busy(request.mount_id.clone(), "centering")
+            })
+        })?;
     let ctx = run.context(|rig| {
         rig.mount_id = Some(request.mount_id);
         rig.camera_id = Some(request.camera_id);

@@ -7,7 +7,7 @@ use crate::device_ops::NullDeviceOps;
 use crate::{DelayConfig, NodeType, SequenceDefinition};
 use std::time::{Duration, Instant};
 
-async fn running_executor() -> SequenceExecutor {
+pub(super) async fn running_executor() -> SequenceExecutor {
     let mut sequence = SequenceDefinition::new("Held run".to_string());
     sequence.nodes.push(crate::NodeDefinition {
         id: "wait".to_string(),
@@ -25,7 +25,7 @@ async fn running_executor() -> SequenceExecutor {
     executor
 }
 
-async fn wait_for(executor: &SequenceExecutor, state: ExecutorState) {
+pub(super) async fn wait_for(executor: &SequenceExecutor, state: ExecutorState) {
     let deadline = Instant::now() + Duration::from_secs(10);
     while executor.get_state().await != state {
         assert!(Instant::now() < deadline, "run never reached {state:?}");
