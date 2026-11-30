@@ -412,9 +412,13 @@ fn compatibility_refuses_a_changed_acquisition_and_tolerates_small_temperature_d
 fn master_header(kind: &str, frames: i64) -> FitsHeader {
     let mut h = FitsHeader::new();
     let calstat = format!("Skotiq master {kind}");
-    ProductCards::master(kind, &calstat)
-        .with_frames(frames)
-        .write_to(&mut h);
+    ProductCards {
+        frame_type: true,
+        calstat: Some(&calstat),
+        frames: Some(frames),
+        ..ProductCards::image_type(kind)
+    }
+    .write_to(&mut h);
     h
 }
 

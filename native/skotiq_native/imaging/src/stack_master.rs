@@ -196,7 +196,8 @@ impl StackProvenance {
     /// post-session masters use.
     pub fn to_fits_header(&self) -> FitsHeader {
         let mut header = FitsHeader::new();
-        crate::ProductCards::master("MASTER_LIGHT", "Skotiq live stack")
+        crate::ProductCards::master(crate::MasterFrameKind::Light)
+            .with_calstat("Skotiq live stack")
             .with_frames(self.stacked_frames as i64)
             .write_to(&mut header);
         if let Some(ref filter) = self.filter {

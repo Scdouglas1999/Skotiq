@@ -24,11 +24,11 @@ use skotiq_imaging::master_accumulation::{
 };
 use skotiq_imaging::normalization::{apply_normalization, estimate_normalization, CoverageMask};
 use skotiq_imaging::registration::RegistrationConfig;
-use skotiq_imaging::ProductCards;
 use skotiq_imaging::{
     acquisition, read_frame_header, read_image, write_fits, AgreementPolicy, FitsHeader, ImageData,
     NumberMatch, PixelType, Setting,
 };
+use skotiq_imaging::{MasterFrameKind, ProductCards};
 use std::path::Path;
 
 /// Turn a sidecar deserialize failure into an operator-honest message.
@@ -699,7 +699,8 @@ pub(crate) fn master_finalize(args_json: &str) -> Result<MasterAccumulateResult,
     let master_path = Path::new(&args.master_fits_path);
     ensure_parent_dir(master_path)?;
     let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq accumulating master")
+    ProductCards::master(MasterFrameKind::Light)
+        .with_calstat("Skotiq accumulating master")
         .with_frames(master.metadata.total_frames as i64)
         .with_combined(master.metadata.total_frames as i64)
         .write_to(&mut header);
@@ -1039,7 +1040,8 @@ pub(crate) fn build_master_flat_impl(
     let out_path = Path::new(&args.output_path);
     ensure_parent_dir(out_path)?;
     let mut header = source_headers[0].clone();
-    ProductCards::master("FLAT", "Skotiq master flat")
+    ProductCards::master(MasterFrameKind::Flat)
+        .with_calstat("Skotiq master flat")
         .with_frames(master.frame_count as i64)
         .with_combined(master.frame_count as i64)
         .write_to(&mut header);
@@ -1160,7 +1162,9 @@ pub(crate) fn save_fits_master_impl(
     let out_path = Path::new(&args.output_path);
     ensure_parent_dir(out_path)?;
     let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq master (re-export)").write_to(&mut header);
+    ProductCards::master(MasterFrameKind::Light)
+        .with_calstat("Skotiq master (re-export)")
+        .write_to(&mut header);
     if let Some(o) = &args.object {
         header.set_string("OBJECT", o);
     }

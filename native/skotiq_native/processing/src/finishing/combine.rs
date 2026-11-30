@@ -27,8 +27,8 @@ use skotiq_imaging::drizzle::{
     self, bayer_drizzle_integrate, BayerDrizzleFrame, DrizzleConfig, DrizzleFrame, DrizzleKernel,
 };
 use skotiq_imaging::registration::TransformModel;
-use skotiq_imaging::ProductCards;
 use skotiq_imaging::{read_color_filter_array, read_frame, write_fits, FitsHeader, PixelType};
+use skotiq_imaging::{MasterFrameKind, ProductCards};
 use std::path::Path;
 
 // drizzle_integrate — JSON contracts
@@ -253,7 +253,8 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
     let master_path = Path::new(&args.output_fits);
     ensure_parent_dir(master_path)?;
     let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq drizzle master")
+    ProductCards::master(MasterFrameKind::Light)
+        .with_calstat("Skotiq drizzle master")
         .with_frames(args.frames.len() as i64)
         .write_to(&mut header);
     header.set_float("DRZSCALE", cfg.scale);

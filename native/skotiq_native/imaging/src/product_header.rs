@@ -6,7 +6,7 @@
 //! its own spelling or reading here so the differences are visible in one
 //! place.
 
-use crate::FitsHeader;
+use crate::{FitsHeader, MasterFrameKind};
 use skotiq_frame::{Acquisition, CardReading, FrameKind};
 
 /// The identification cards of a master or other product, written
@@ -26,10 +26,10 @@ pub struct ProductCards<'a> {
     pub combined: Option<i64>,
 }
 
-impl ProductCards<'_> {
+impl<'a> ProductCards<'a> {
     /// A file named only by its `IMAGETYP` (a coverage or rejection map, a
     /// registration reference).
-    pub fn image_type(image_type: &str) -> ProductCards<'_> {
+    pub fn image_type(image_type: &'a str) -> ProductCards<'a> {
         ProductCards {
             image_type,
             frame_type: false,
@@ -41,7 +41,7 @@ impl ProductCards<'_> {
 
     /// A Skotiq product made from a master (a finishing step, an atlas
     /// cutout): `IMAGETYP` and `CALSTAT`.
-    pub fn product<'a>(image_type: &'a str, calstat: &'a str) -> ProductCards<'a> {
+    pub fn product(image_type: &'a str, calstat: &'a str) -> ProductCards<'a> {
         ProductCards {
             image_type,
             frame_type: false,
@@ -51,14 +51,20 @@ impl ProductCards<'_> {
         }
     }
 
-    /// A Skotiq master: `IMAGETYP`, `FRAMETYP = MASTER` and `CALSTAT`.
-    pub fn master<'a>(image_type: &'a str, calstat: &'a str) -> ProductCards<'a> {
+    /// A Skotiq master of `kind`: `IMAGETYP` in
+    /// [`MasterFrameKind::image_type`]'s spelling and `FRAMETYP = MASTER`.
+    pub fn master(kind: MasterFrameKind) -> Self {
         ProductCards {
-            image_type,
             frame_type: true,
-            calstat: Some(calstat),
-            frames: None,
-            combined: None,
+            ..ProductCards::image_type(kind.image_type())
+        }
+    }
+
+    /// `CALSTAT`, naming the step that made it.
+    pub fn with_calstat(self, label: &'a str) -> Self {
+        Self {
+            calstat: Some(label),
+            ..self
         }
     }
 
@@ -213,7 +219,8 @@ mod tests {
     #[test]
     fn master_cards_are_written_in_order_and_read_back() {
         let mut header = FitsHeader::new();
-        ProductCards::master("FLAT", "Skotiq master flat")
+        ProductCards::master(MasterFrameKind::Flat)
+            .with_calstat("Skotiq master flat")
             .with_frames(20)
             .with_combined(20)
             .write_to(&mut header);
@@ -234,6 +241,23 @@ mod tests {
         );
         assert!(read.says_master());
         assert_eq!((read.frames, read.combined), (Some(20), Some(20)));
+    }
+
+    #[test]
+    fn every_master_reads_back_as_its_kind_and_as_a_master() {
+        for kind in MasterFrameKind::ALL {
+            let mut header = FitsHeader::new();
+            ProductCards::master(kind).write_to(&mut header);
+            let read = MasterProvenance::from_header(&header);
+            let base = match kind {
+                MasterFrameKind::Light => FrameType::Light,
+                MasterFrameKind::Bias => FrameType::Bias,
+                MasterFrameKind::Dark => FrameType::Dark,
+                MasterFrameKind::Flat => FrameType::Flat,
+            };
+            assert_eq!(read.kind().map(|k| k.base), Some(base), "{kind:?}");
+            assert!(read.says_master(), "{kind:?}");
+        }
     }
 
     #[test]

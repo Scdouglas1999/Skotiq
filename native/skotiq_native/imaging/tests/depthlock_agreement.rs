@@ -232,9 +232,14 @@ fn reference() -> SipWcs {
 
 fn master_header(kind: &str) -> FitsHeader {
     let mut h = FitsHeader::new();
-    ProductCards::master(kind, &format!("Skotiq master {kind}"))
-        .with_frames(20)
-        .write_to(&mut h);
+    let calstat = format!("Skotiq master {kind}");
+    ProductCards {
+        frame_type: true,
+        calstat: Some(&calstat),
+        frames: Some(20),
+        ..ProductCards::image_type(kind)
+    }
+    .write_to(&mut h);
     h
 }
 

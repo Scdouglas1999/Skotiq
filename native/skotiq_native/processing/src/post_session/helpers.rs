@@ -12,8 +12,8 @@ use skotiq_imaging::normalization::{NormMode, NormalizationConfig};
 use skotiq_imaging::registration::{
     min_registration_stars, registrable_star_count, Interpolator, RegistrationConfig, TransformKind,
 };
-use skotiq_imaging::ProductCards;
 use skotiq_imaging::{read_frame_header, read_image, FitsHeader, ImageData, PixelType};
+use skotiq_imaging::{MasterFrameKind, ProductCards};
 use std::path::Path;
 
 /// Read an optional calibration master by path. Empty / `None` → `Ok(None)`.
@@ -504,7 +504,8 @@ pub(crate) fn build_master_header(
     calibration: &CalibrationReport,
 ) -> FitsHeader {
     let mut header = FitsHeader::new();
-    ProductCards::master("MASTER_LIGHT", "Skotiq post-session integration")
+    ProductCards::master(MasterFrameKind::Light)
+        .with_calstat("Skotiq post-session integration")
         .with_frames(sub_count as i64)
         .write_to(&mut header);
     // FITS keywords are capped at 8 chars (see `fits::is_valid_keyword`).

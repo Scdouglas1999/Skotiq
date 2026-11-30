@@ -215,9 +215,13 @@ fn render_light(
 fn master_header(kind: &str) -> FitsHeader {
     let mut h = FitsHeader::new();
     let calstat = format!("Skotiq master {kind}");
-    ProductCards::master(kind, &calstat)
-        .with_frames(20)
-        .write_to(&mut h);
+    ProductCards {
+        frame_type: true,
+        calstat: Some(&calstat),
+        frames: Some(20),
+        ..ProductCards::image_type(kind)
+    }
+    .write_to(&mut h);
     h
 }
 

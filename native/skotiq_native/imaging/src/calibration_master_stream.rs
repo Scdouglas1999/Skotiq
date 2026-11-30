@@ -32,7 +32,8 @@ use crate::integration::{integrate_columns, Combine, IntegrationConfig, Integrat
 use crate::robust_stats::median_and_sigma_upper;
 use crate::{frame_format, FitsCopy, ImageFormat};
 use crate::{
-    AgreementPolicy, ExposureTolerance, ImageData, NumberMatch, PixelType, ProductCards, Setting,
+    AgreementPolicy, ExposureTolerance, ImageData, MasterFrameKind, NumberMatch, PixelType,
+    ProductCards, Setting,
 };
 use std::fs::File;
 use std::io::BufReader;
@@ -46,10 +47,10 @@ pub enum StreamedMasterKind {
 }
 
 impl StreamedMasterKind {
-    fn image_type(self) -> &'static str {
+    fn master_kind(self) -> MasterFrameKind {
         match self {
-            StreamedMasterKind::Dark => "Master Dark",
-            StreamedMasterKind::Bias => "Master Bias",
+            StreamedMasterKind::Dark => MasterFrameKind::Dark,
+            StreamedMasterKind::Bias => MasterFrameKind::Bias,
         }
     }
 }
@@ -614,12 +615,9 @@ fn build_with_free_space(
     };
 
     let mut header = FitsHeader::new();
-    ProductCards {
-        frame_type: true,
-        frames: Some(kept.len() as i64),
-        ..ProductCards::image_type(config.kind.image_type())
-    }
-    .write_to(&mut header);
+    ProductCards::master(config.kind.master_kind())
+        .with_frames(kept.len() as i64)
+        .write_to(&mut header);
     if let Some(v) = exposure_secs {
         header.set_float("EXPTIME", v);
         header.set_float("EXPOSURE", v);

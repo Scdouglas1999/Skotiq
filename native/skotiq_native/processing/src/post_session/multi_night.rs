@@ -43,8 +43,8 @@ use skotiq_imaging::normalization::{
 };
 use skotiq_imaging::registration::{min_registration_stars, Interpolator, TransformModel};
 use skotiq_imaging::robust_stats::median_and_sigma_upper;
-use skotiq_imaging::ProductCards;
 use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
+use skotiq_imaging::{MasterFrameKind, ProductCards};
 use std::path::Path;
 
 use rayon::prelude::*;
@@ -1087,7 +1087,9 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
     if let Some(source) = fits_header_of(&normalization_path) {
         copy_optics_cards(&mut header, &source);
     }
-    ProductCards::master("MASTER_LIGHT", "Skotiq multi-night master").write_to(&mut header);
+    ProductCards::master(MasterFrameKind::Light)
+        .with_calstat("Skotiq multi-night master")
+        .write_to(&mut header);
     header.set_string("GRIDREF", &grid_id);
     header.set_int("NFRAMES", folded.len() as i64);
     header.set_int("NCOMBINE", folded.len() as i64);

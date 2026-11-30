@@ -45,23 +45,38 @@ use rayon::prelude::*;
 /// What kind of master frame we are building.
 ///
 /// The kind controls the post-combine behaviour:
-/// - `Bias` and `Dark`: take the combined value as-is (no normalisation).
+/// - `Light`, `Bias` and `Dark`: take the combined value as-is (no normalisation).
 /// - `Flat`: normalise so the *mean* of the master equals 1.0 for `F32`
 ///   output or `32768` for `U16` output. Normalising is required because
 ///   the light/flat division step assumes the flat has unit mean; an
 ///   un-normalised flat would otherwise rescale the light frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MasterFrameKind {
+    Light,
     Bias,
     Dark,
     Flat,
 }
 
 impl MasterFrameKind {
+    pub const ALL: [Self; 4] = [Self::Light, Self::Bias, Self::Dark, Self::Flat];
+
     pub fn as_str(&self) -> &'static str {
         match self {
+            MasterFrameKind::Light => "LIGHT",
             MasterFrameKind::Bias => "BIAS",
             MasterFrameKind::Dark => "DARK",
+            MasterFrameKind::Flat => "FLAT",
+        }
+    }
+
+    /// The `IMAGETYP` a Skotiq master of this kind is written with. Files on
+    /// disk carry these spellings, and other tools file masters by them.
+    pub fn image_type(self) -> &'static str {
+        match self {
+            MasterFrameKind::Light => "MASTER_LIGHT",
+            MasterFrameKind::Bias => "Master Bias",
+            MasterFrameKind::Dark => "Master Dark",
             MasterFrameKind::Flat => "FLAT",
         }
     }
@@ -342,7 +357,9 @@ fn combine_master_frames_banded(
             let scaled: Vec<f64> = combined.par_iter().map(|&v| v * scale).collect();
             (scaled, target_mean)
         }
-        MasterFrameKind::Bias | MasterFrameKind::Dark => (combined, input_mean),
+        MasterFrameKind::Light | MasterFrameKind::Bias | MasterFrameKind::Dark => {
+            (combined, input_mean)
+        }
     };
 
     let image = match output_type {
@@ -1427,7 +1444,9 @@ mod master_parity_tests {
                     target_mean,
                 )
             }
-            MasterFrameKind::Bias | MasterFrameKind::Dark => (combined, input_mean),
+            MasterFrameKind::Light | MasterFrameKind::Bias | MasterFrameKind::Dark => {
+                (combined, input_mean)
+            }
         };
 
         let data = match output_type {
