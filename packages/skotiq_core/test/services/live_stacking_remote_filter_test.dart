@@ -11,11 +11,11 @@ class _RecordingHost implements HostLiveStack {
   final List<String?> resets = [];
   final List<String?> stops = [];
   final List<({String? reference, String? filter})> starts = [];
-  final List<LiveStackingConfig> configs = [];
+  final List<Map<String, Object?>> configs = [];
 
   @override
-  Future<void> stackingUpdateConfig(LiveStackingConfig config) async {
-    configs.add(config);
+  Future<void> stackingUpdateConfig(Map<String, Object?> changes) async {
+    configs.add(changes);
   }
 
   @override
@@ -96,10 +96,45 @@ void main() {
     notifier.updateConfig(stricter);
     await Future<void>.delayed(Duration.zero);
 
-    expect(host.configs.map((c) => c.sigmaClipThreshold), [2.25]);
+    expect(host.configs, [
+      {'sigmaClipThreshold': 2.25},
+    ]);
     expect(
       container.read(liveStackingProvider).config.sigmaClipThreshold,
       2.25,
     );
+  });
+
+  test('a settings edit on a client following a stack the host armed sends '
+      'the host only what it changed', () async {
+    final host = _RecordingHost();
+    final container = ProviderContainer(
+      overrides: [
+        loggingServiceProvider.overrideWithValue(LoggingService()),
+        liveStackingServiceProvider.overrideWith(
+          (ref) =>
+              LinkedLiveStackingService(ref.read(loggingServiceProvider), host),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(liveStackingProvider.notifier);
+    notifier.applyHostStack(
+      const LiveStackSummary(armed: true, slots: []),
+      DisconnectedBackend(),
+    );
+    expect(
+      container.read(liveStackingProvider).status,
+      LiveStackingStatus.running,
+    );
+
+    final own = container.read(liveStackingProvider).config;
+    notifier.updateConfig(own.copyWith(sigmaClipThreshold: 2.25));
+    notifier.updateConfig(own.copyWith(sigmaClipThreshold: 2.25));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(host.configs, [
+      {'sigmaClipThreshold': 2.25},
+    ], reason: 'the host keeps every setting the edit did not touch');
   });
 }

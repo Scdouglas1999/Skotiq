@@ -49,6 +49,7 @@ class _FakeStackingService extends LocalLiveStackingService {
   @override
   Future<void> updateLiveConfig(
     LiveStackingConfig config, {
+    LiveStackingConfig? editedFrom,
     String? filterKey,
   }) async {
     if (liveConfigError case final error?) throw error;

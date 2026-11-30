@@ -52,8 +52,13 @@ abstract interface class LiveStackingService {
   Future<LiveStackingStats> getStats({String? filterKey});
 
   /// Apply runtime-mutable config changes to the running stack(s) without
-  /// resetting accumulated frames.
-  Future<void> updateLiveConfig(LiveStackingConfig config, {String? filterKey});
+  /// resetting accumulated frames. [editedFrom] is the config the edit was
+  /// made on; a linked host is sent only what the edit changed.
+  Future<void> updateLiveConfig(
+    LiveStackingConfig config, {
+    LiveStackingConfig? editedFrom,
+    String? filterKey,
+  });
 
   /// Reset the stacker, clearing accumulated data but keeping the reference.
   Future<void> reset({String? filterKey});
@@ -284,6 +289,7 @@ class LocalLiveStackingService implements LiveStackingService {
   @override
   Future<void> updateLiveConfig(
     LiveStackingConfig config, {
+    LiveStackingConfig? editedFrom,
     String? filterKey,
   }) async {
     await bridge.apiStackingUpdateConfig(
@@ -372,12 +378,22 @@ class LinkedLiveStackingService implements LiveStackingService {
   Future<LiveStackingStats> getStats({String? filterKey}) =>
       _host.stackingGetStats();
 
-  /// The host's config route has no filter: every running slot takes it.
+  /// The host's config route has no filter: every running slot takes it. A
+  /// client that did not arm the host's stack holds its own config, not the
+  /// host's, so only the fields the edit changed are sent and the host keeps
+  /// the rest.
   @override
   Future<void> updateLiveConfig(
     LiveStackingConfig config, {
+    LiveStackingConfig? editedFrom,
     String? filterKey,
-  }) => _host.stackingUpdateConfig(config);
+  }) async {
+    final changes = editedFrom == null
+        ? config.toWireJson()
+        : config.wireChangesFrom(editedFrom);
+    if (changes.isEmpty) return;
+    await _host.stackingUpdateConfig(changes);
+  }
 
   @override
   Future<void> reset({String? filterKey}) async {

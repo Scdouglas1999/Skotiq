@@ -1184,11 +1184,12 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   /// host is told too, armed or stacking. Completes with the stacker's error
   /// when the running stack refuses them.
   Future<void> applyConfig(LiveStackingConfig config) async {
+    final before = state.config;
     state = state.copyWith(config: config);
     final service = _sessionService;
     if (state.status != LiveStackingStatus.running || service == null) return;
     if (!service.readsHost && state.filterStacks.isEmpty) return;
-    await service.updateLiveConfig(config);
+    await service.updateLiveConfig(config, editedFrom: before);
   }
 
   /// Reset one specific filter stack while preserving other active filters.

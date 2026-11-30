@@ -65,6 +65,7 @@ class _MultiFilterFakeStackingService implements LiveStackingService {
   @override
   Future<void> updateLiveConfig(
     LiveStackingConfig config, {
+    LiveStackingConfig? editedFrom,
     String? filterKey,
   }) async {
     updatedConfigs.add(
