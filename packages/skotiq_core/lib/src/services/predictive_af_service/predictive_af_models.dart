@@ -63,13 +63,13 @@ class PredictiveAfConfig {
   final int driftRunsBeforeWarn;
 
   const PredictiveAfConfig({
-    this.enabled = true,
-    this.minSamplesForTrust = 8,
-    this.highConfidenceThreshold = 0.8,
-    this.lowConfidenceThreshold = 0.5,
+    this.enabled = PredictiveAfDefaults.enabled,
+    this.minSamplesForTrust = PredictiveAfDefaults.minSamplesForTrust,
+    this.highConfidenceThreshold = PredictiveAfDefaults.highConfidenceThreshold,
+    this.lowConfidenceThreshold = PredictiveAfDefaults.lowConfidenceThreshold,
     this.minCorrectionFactor = 0.4,
-    this.driftThresholdSteps = 200,
-    this.driftRunsBeforeWarn = 5,
+    this.driftThresholdSteps = PredictiveAfDefaults.driftThresholdSteps,
+    this.driftRunsBeforeWarn = PredictiveAfDefaults.driftRunsBeforeWarn,
   });
 
   PredictiveAfConfig copyWith({

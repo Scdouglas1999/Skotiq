@@ -608,6 +608,53 @@ abstract final class StoreSettings {
     sync: SettingSync.hostStore,
   );
 
+  // Predictive autofocus: when a learned focus model may stand in for an
+  // autofocus run, and when its predictions count as drifting. Seeded at
+  // install with the defaults of `PredictiveAfConfig`.
+
+  static const predictiveAfEnabled = BoolSetting(
+    'predictiveAfEnabled',
+    'predictive_af.enabled',
+    PredictiveAfDefaults.enabled,
+    sync: SettingSync.hostStore,
+    seeded: true,
+  );
+  static const predictiveAfMinSamplesForTrust = IntSetting(
+    'predictiveAfMinSamplesForTrust',
+    'predictive_af.min_samples_for_trust',
+    PredictiveAfDefaults.minSamplesForTrust,
+    sync: SettingSync.hostStore,
+    seeded: true,
+  );
+  static const predictiveAfHighConfidenceThreshold = DoubleSetting(
+    'predictiveAfHighConfidenceThreshold',
+    'predictive_af.high_confidence_threshold',
+    PredictiveAfDefaults.highConfidenceThreshold,
+    sync: SettingSync.hostStore,
+    seeded: true,
+  );
+  static const predictiveAfLowConfidenceThreshold = DoubleSetting(
+    'predictiveAfLowConfidenceThreshold',
+    'predictive_af.low_confidence_threshold',
+    PredictiveAfDefaults.lowConfidenceThreshold,
+    sync: SettingSync.hostStore,
+    seeded: true,
+  );
+  static const predictiveAfDriftThresholdSteps = IntSetting(
+    'predictiveAfDriftThresholdSteps',
+    'predictive_af.drift_threshold_steps',
+    PredictiveAfDefaults.driftThresholdSteps,
+    sync: SettingSync.hostStore,
+    seeded: true,
+  );
+  static const predictiveAfDriftRunsBeforeWarn = IntSetting(
+    'predictiveAfDriftRunsBeforeWarn',
+    'predictive_af.drift_runs_before_warn',
+    PredictiveAfDefaults.driftRunsBeforeWarn,
+    sync: SettingSync.hostStore,
+    seeded: true,
+  );
+
   // The decision log a run keeps for replay.
 
   static const replayDebugEnabled = BoolSetting(
@@ -1061,6 +1108,12 @@ abstract final class StoreSettings {
     flatWizard,
     meridianFlip,
     polarAlignment,
+    predictiveAfEnabled,
+    predictiveAfMinSamplesForTrust,
+    predictiveAfHighConfidenceThreshold,
+    predictiveAfLowConfidenceThreshold,
+    predictiveAfDriftThresholdSteps,
+    predictiveAfDriftRunsBeforeWarn,
     replayDebugEnabled,
     replayDebugRetentionDays,
     notificationRouting,
@@ -1188,6 +1241,16 @@ abstract final class StoreSettings {
 }
 
 String _trimmed(String value) => value.trim();
+
+/// The predictive autofocus thresholds a profile starts with.
+abstract final class PredictiveAfDefaults {
+  static const bool enabled = true;
+  static const int minSamplesForTrust = 8;
+  static const double highConfidenceThreshold = 0.8;
+  static const double lowConfidenceThreshold = 0.5;
+  static const int driftThresholdSteps = 200;
+  static const int driftRunsBeforeWarn = 5;
+}
 
 /// The Your Sky atlas size limit, in GB, until the operator picks one. With
 /// compressed tiles this is several hundred hours of a typical field mix;

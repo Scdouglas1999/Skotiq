@@ -55,39 +55,41 @@ extension _PredictiveAfFocusModelStore on PredictiveAfService {
 
   Future<void> _persistConfig(SettingsDao dao, PredictiveAfConfig c) async {
     await dao.setSettings({
-      PredictiveAfService._enabledKey: c.enabled.toString(),
-      PredictiveAfService._minSamplesKey: c.minSamplesForTrust.toString(),
-      PredictiveAfService._highConfidenceKey: c.highConfidenceThreshold
-          .toString(),
-      PredictiveAfService._lowConfidenceKey: c.lowConfidenceThreshold
-          .toString(),
-      PredictiveAfService._driftThresholdKey: c.driftThresholdSteps.toString(),
-      PredictiveAfService._driftRunsKey: c.driftRunsBeforeWarn.toString(),
+      ...StoreSettings.predictiveAfEnabled.toRows(c.enabled),
+      ...StoreSettings.predictiveAfMinSamplesForTrust.toRows(
+        c.minSamplesForTrust,
+      ),
+      ...StoreSettings.predictiveAfHighConfidenceThreshold.toRows(
+        c.highConfidenceThreshold,
+      ),
+      ...StoreSettings.predictiveAfLowConfidenceThreshold.toRows(
+        c.lowConfidenceThreshold,
+      ),
+      ...StoreSettings.predictiveAfDriftThresholdSteps.toRows(
+        c.driftThresholdSteps,
+      ),
+      ...StoreSettings.predictiveAfDriftRunsBeforeWarn.toRows(
+        c.driftRunsBeforeWarn,
+      ),
     });
   }
 
   Future<void> _hydrateFromSettings() async {
     final dao = _settingsDao;
     if (dao == null) return;
-    final String? enabled;
-    final String? minSamples;
-    final String? highConfidence;
-    final String? lowConfidence;
-    final String? driftThreshold;
-    final String? driftRuns;
+    final rows = <String, String>{};
     try {
-      enabled = await dao.getSetting(PredictiveAfService._enabledKey);
-      minSamples = await dao.getSetting(PredictiveAfService._minSamplesKey);
-      highConfidence = await dao.getSetting(
-        PredictiveAfService._highConfidenceKey,
-      );
-      lowConfidence = await dao.getSetting(
-        PredictiveAfService._lowConfidenceKey,
-      );
-      driftThreshold = await dao.getSetting(
-        PredictiveAfService._driftThresholdKey,
-      );
-      driftRuns = await dao.getSetting(PredictiveAfService._driftRunsKey);
+      for (final setting in const <Setting<Object?>>[
+        StoreSettings.predictiveAfEnabled,
+        StoreSettings.predictiveAfMinSamplesForTrust,
+        StoreSettings.predictiveAfHighConfidenceThreshold,
+        StoreSettings.predictiveAfLowConfidenceThreshold,
+        StoreSettings.predictiveAfDriftThresholdSteps,
+        StoreSettings.predictiveAfDriftRunsBeforeWarn,
+      ]) {
+        final raw = await dao.getSetting(setting.key);
+        if (raw != null) rows[setting.key] = raw;
+      }
     } on StateError {
       // Hydration is fired unawaited at provider construction; if the owner
       // is disposed (and the database closed) before it lands, keep the
@@ -96,19 +98,24 @@ extension _PredictiveAfFocusModelStore on PredictiveAfService {
       rethrow;
     }
     if (_disposed) return;
-    final loaded = _config.copyWith(
-      enabled: enabled == null ? null : enabled == 'true',
-      minSamplesForTrust: minSamples == null ? null : int.tryParse(minSamples),
-      highConfidenceThreshold: highConfidence == null
-          ? null
-          : double.tryParse(highConfidence),
-      lowConfidenceThreshold: lowConfidence == null
-          ? null
-          : double.tryParse(lowConfidence),
-      driftThresholdSteps: driftThreshold == null
-          ? null
-          : int.tryParse(driftThreshold),
-      driftRunsBeforeWarn: driftRuns == null ? null : int.tryParse(driftRuns),
+    final current = _config;
+    final loaded = current.copyWith(
+      enabled: StoreSettings.predictiveAfEnabled.fromRows(
+        rows,
+        current.enabled,
+      ),
+      minSamplesForTrust: StoreSettings.predictiveAfMinSamplesForTrust.fromRows(
+        rows,
+        current.minSamplesForTrust,
+      ),
+      highConfidenceThreshold: StoreSettings.predictiveAfHighConfidenceThreshold
+          .fromRows(rows, current.highConfidenceThreshold),
+      lowConfidenceThreshold: StoreSettings.predictiveAfLowConfidenceThreshold
+          .fromRows(rows, current.lowConfidenceThreshold),
+      driftThresholdSteps: StoreSettings.predictiveAfDriftThresholdSteps
+          .fromRows(rows, current.driftThresholdSteps),
+      driftRunsBeforeWarn: StoreSettings.predictiveAfDriftRunsBeforeWarn
+          .fromRows(rows, current.driftRunsBeforeWarn),
     );
     try {
       _validateConfig(loaded);
