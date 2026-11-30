@@ -255,6 +255,49 @@ fn write_field_fits_with_wcs(path: &Path, image: &ImageData, wcs: &SipWcs) {
 /// its FITS header so the mosaic stitcher can place the panel without a
 /// post-hoc plate solve. Without the carry-over the master has NO WCS and
 /// `read_frame` finds no CRVAL/CD keywords — this test fails.
+/// A single-night master carries the camera, telescope and site cards of its
+/// registration reference, as the multi-night master of the same subs does.
+#[test]
+fn integrate_session_carries_the_reference_optics_and_site() {
+    let dir = temp_dir("integrate_session_carries_the_reference_optics_and_site");
+    let size = 256u32;
+    let stars = base_stars(size as f64);
+    let mut light_paths = Vec::new();
+    for (i, (dx, dy)) in [(0.0, 0.0), (3.0, -2.0), (-2.0, 4.0)].iter().enumerate() {
+        let field = render_field(size, &shift_stars(&stars, *dx, *dy), 200.0);
+        let p = dir.join(format!("optics{i}.fits"));
+        let mut h = FitsHeader::new();
+        h.set_string("IMAGETYP", "LIGHT");
+        h.set_string("TELESCOP", "Esprit 100");
+        h.set_float("FOCALLEN", 550.0);
+        h.set_float("XPIXSZ", 3.76);
+        h.set_float("SITELAT", 41.5);
+        h.set_string("OBJCTRA", "05 35 17");
+        write_fits(&p, &field, &h).expect("write light");
+        light_paths.push(p.to_string_lossy().to_string());
+    }
+    let master_path = dir.join("optics_master.fits");
+    let args = serde_json::json!({
+        "lightPaths": light_paths,
+        "reference": light_paths[0],
+        "exposuresSec": [60.0, 60.0, 60.0],
+        "settings": {
+            "align": synthetic_align(),
+            "integration": { "reject": "auto", "outputBitDepth": "f32" }
+        },
+        "output": { "masterFitsPath": master_path.to_string_lossy() }
+    });
+    integrate_session(args.to_string()).expect("integration should succeed");
+    let (_, h) = read_frame(master_path.as_path()).expect("read master");
+    assert_eq!(h.get_string("TELESCOP"), Some("Esprit 100"));
+    assert_eq!(h.get_float("FOCALLEN"), Some(550.0));
+    assert_eq!(h.get_float("XPIXSZ"), Some(3.76));
+    assert_eq!(h.get_float("SITELAT"), Some(41.5));
+    assert_eq!(h.get_string("OBJCTRA"), Some("05 35 17"));
+    assert_eq!(h.get_float("EXPTIME"), Some(180.0));
+    assert_eq!(h.get_string("IMAGETYP"), Some("MASTER_LIGHT"));
+}
+
 #[test]
 fn integrate_session_stamps_reference_wcs_into_master() {
     let dir = temp_dir("integrate_session_stamps_reference_wcs_into_master");

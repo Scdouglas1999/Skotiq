@@ -11,9 +11,10 @@ use crate::post_session::helpers::{
     build_integration_config, build_master_header, build_normalization_config,
     build_registration_config, build_weight_formula, choose_reference, collect_master_provenance,
     derive_luma_f64, exposures_per_light, extract_channel, header_string, image_to_f64,
-    pedestal_free_quality, reference_wcs_from_fits, write_channel,
+    pedestal_free_quality, write_channel,
 };
 use crate::post_session::light_calibration::LightCalibration;
+use crate::post_session::master_cards::fits_header_of;
 use crate::post_session::telemetry::{
     elapsed_ms, emit_pass_telemetry, file_name, master_noise, report_normalized, RunningPreview,
 };
@@ -493,10 +494,10 @@ pub(crate) fn run_integration(
     emit_integration_progress("writing", FRACTION_WRITE, None, None);
     let master_path = Path::new(&args.output.master_fits_path);
     ensure_parent_dir(master_path)?;
-    // Carry the reference frame's plate-solved WCS into the master so the mosaic
-    // stitcher can place this panel without a post-hoc solve. Best-effort: a
-    // reference with no WCS leaves the master WCS-less (the stitch gates it out).
-    let reference_wcs = reference_wcs_from_fits(&loaded[ref_index].path);
+    // The master takes its WCS and optics cards from the registration
+    // reference as written on disk; a reference with no WCS leaves the master
+    // without one, and the mosaic stitch leaves such a panel out.
+    let reference = fits_header_of(&loaded[ref_index].path);
     // Provenance comes from the ACCEPTED subs only: a frame that was rejected
     // contributed no signal and must not name the master's filter or pull
     // DATE-OBS earlier than the data actually integrated.
@@ -514,7 +515,7 @@ pub(crate) fn run_integration(
         &args.settings.integration,
         &int_cfg.reject,
         &provenance,
-        reference_wcs.as_ref(),
+        reference.as_ref(),
         &calibration_report,
     );
     for k in &dark_scales {
