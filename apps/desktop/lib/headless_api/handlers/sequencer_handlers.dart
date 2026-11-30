@@ -22,6 +22,7 @@ import '../sequence_wire_validation.dart';
 import '../validation.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
+import 'sequencer_status_body.dart';
 import 'package:skotiq_core/utils.dart';
 
 part 'sequencer/sequencer_lifecycle_handlers.dart';
