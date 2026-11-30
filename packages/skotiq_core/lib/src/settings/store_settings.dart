@@ -13,8 +13,8 @@ library;
 
 import '../models/notification/notification_categories.dart'
     show NotificationTransportKind;
-import '../models/sequence/sequence_models.dart'
-    show BinningMode, LiveStackingThumbnailSize;
+import '../models/sequence/binning_mode.dart';
+import '../models/sequence/live_stacking_thumbnail_size.dart';
 import '../models/site/learned_obstruction.dart' show ObstructionAction;
 import 'setting.dart';
 import '../models/sync/sync_models.dart';
