@@ -418,6 +418,38 @@ pub fn estimate_normalization(
     height: usize,
     cfg: &NormalizationConfig,
 ) -> Result<NormalizationCoeffs, NormalizationError> {
+    estimate_normalization_with(
+        frame,
+        reference,
+        mask,
+        width,
+        height,
+        cfg,
+        ScaleSource::Planes,
+    )
+}
+
+/// Where the two dispersions of the additive-with-scaling ratio come from.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ScaleSource {
+    /// Measured on the two planes being normalized, over the pixels both cover.
+    Planes,
+    /// Measured elsewhere, from [`plane_dispersion`]: on each frame before it
+    /// was resampled onto the grid. Locations still come from the planes.
+    Measured { frame: f64, reference: f64 },
+}
+
+/// [`estimate_normalization`] with the dispersions taken from `scale`. The
+/// pair-fit estimator ignores `scale`.
+pub fn estimate_normalization_with(
+    frame: &[f64],
+    reference: &[f64],
+    mask: &CoverageMask,
+    width: usize,
+    height: usize,
+    cfg: &NormalizationConfig,
+    scale: ScaleSource,
+) -> Result<NormalizationCoeffs, NormalizationError> {
     if frame.len() != reference.len() {
         return Err(NormalizationError::LengthMismatch {
             frame: frame.len(),
@@ -456,7 +488,7 @@ pub fn estimate_normalization(
     // cells and the reported scalar coefficients.
     let global = match cfg.estimator {
         NormEstimator::AdditiveWithScaling => {
-            fit_global_additive_scaling(frame, reference, mask, 0..frame.len(), cfg)
+            fit_global_additive_scaling(frame, reference, mask, 0..frame.len(), cfg, scale)
         }
         NormEstimator::CoLocatedPairFit => fit_global_pairs(frame, reference, mask, high_cut, cfg),
     };
@@ -475,6 +507,27 @@ pub fn estimate_normalization(
         samples_used: global.samples_used,
         warning: global.warning,
     })
+}
+
+/// The robust dispersion of a plane's finite pixels, as the additive-with-
+/// scaling estimator measures it, for [`ScaleSource::Measured`]. `None` when
+/// fewer than `cfg.min_samples` pixels are finite.
+pub fn plane_dispersion(plane: &[f64], cfg: &NormalizationConfig) -> Option<f64> {
+    let cap = cfg.max_samples.max(1);
+    let stride = (plane.len() / cap).max(1);
+    let mut sample: Vec<f64> = plane
+        .iter()
+        .step_by(stride)
+        .copied()
+        .filter(|v| v.is_finite())
+        .collect();
+    if stride > 1 && sample.len() < cap / 4 {
+        sample = plane.iter().copied().filter(|v| v.is_finite()).collect();
+    }
+    if sample.len() < cfg.min_samples {
+        return None;
+    }
+    Some(robust_location_dispersion(&mut sample, cfg).dispersion)
 }
 
 /// Apply previously-estimated coefficients to a frame in place.
@@ -645,6 +698,7 @@ fn fit_global_additive_scaling(
     mask: &CoverageMask,
     indices: impl Iterator<Item = usize> + Clone,
     cfg: &NormalizationConfig,
+    source: ScaleSource,
 ) -> GlobalFit {
     let (mut frame_sample, mut ref_sample) =
         sample_both(frame, reference, mask, indices, cfg.max_samples);
@@ -653,9 +707,13 @@ fn fit_global_additive_scaling(
         return GlobalFit::insufficient();
     }
 
-    let fs = robust_location_dispersion(&mut frame_sample, cfg);
-    let rs = robust_location_dispersion(&mut ref_sample, cfg);
+    let mut fs = robust_location_dispersion(&mut frame_sample, cfg);
+    let mut rs = robust_location_dispersion(&mut ref_sample, cfg);
     let samples_used = fs.samples.min(rs.samples);
+    if let ScaleSource::Measured { frame, reference } = source {
+        fs.dispersion = frame;
+        rs.dispersion = reference;
+    }
 
     // Additive-only fallback: match the pedestals, leave the gain alone.
     let additive_only = |warning| GlobalFit {

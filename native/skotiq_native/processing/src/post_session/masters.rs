@@ -14,7 +14,9 @@ use crate::post_session::helpers::{
 use crate::post_session::light_calibration::{
     LightCalibration, FLOAT_CALIBRATION_HISTORY, LIGHT_DEMOSAIC,
 };
-use crate::post_session::multi_night::{calibrate_for_fold, OnGrid};
+use crate::post_session::multi_night::{
+    calibrate_for_fold, channel_dispersions, scale_source, OnGrid,
+};
 use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::calibration_masters::{build_master_flat, MasterFlatConfig};
@@ -24,7 +26,9 @@ use skotiq_imaging::integration::IntegrationFrame;
 use skotiq_imaging::master_accumulation::{
     AccumulationMode, IntegratedMaster, MasterCreateConfig, OnlineClip,
 };
-use skotiq_imaging::normalization::{apply_normalization, estimate_normalization, CoverageMask};
+use skotiq_imaging::normalization::{
+    apply_normalization, estimate_normalization_with, plane_dispersion, CoverageMask,
+};
 use skotiq_imaging::registration::RegistrationConfig;
 use skotiq_imaging::stacking::debayer_cfa_to_rgb;
 use skotiq_imaging::{
@@ -459,6 +463,14 @@ fn fold_into(
     };
     open.prepare_reference(&reg_cfg)?;
     let reference = open.reference.as_ref().expect("prepared above");
+    let reference_dispersions: Vec<Option<f64>> = match &norm_cfg {
+        Some(cfg) => reference
+            .planes
+            .iter()
+            .map(|plane| plane_dispersion(plane, cfg))
+            .collect(),
+        None => Vec::new(),
+    };
 
     let mut buffers: Vec<Vec<f64>> = Vec::new();
     let mut coverages: Vec<CoverageMask> = Vec::new();
@@ -499,15 +511,24 @@ fn fold_into(
             &transform,
             reg_cfg.interpolator,
         );
+        let dispersions = match &norm_cfg {
+            Some(cfg) => channel_dispersions(&calibrated.image, cfg),
+            None => Vec::new(),
+        };
         drop(calibrated);
         let coverage = CoverageMask::new(width, height, on_grid.covered.clone())
             .expect("the mask has one entry per pixel");
         if let Some(cfg) = norm_cfg.as_ref() {
             for (ch, ref_plane) in reference.planes.iter().enumerate() {
                 let mut plane = extract_channel(&on_grid.pixels, locations, chan, ch);
-                let coeffs =
-                    estimate_normalization(&plane, ref_plane, &coverage, width, height, cfg)
-                        .map_err(|e| format!("normalization of '{path}' failed: {e}"))?;
+                let source = scale_source(
+                    dispersions.get(ch).copied().flatten(),
+                    reference_dispersions.get(ch).copied().flatten(),
+                );
+                let coeffs = estimate_normalization_with(
+                    &plane, ref_plane, &coverage, width, height, cfg, source,
+                )
+                .map_err(|e| format!("normalization of '{path}' failed: {e}"))?;
                 apply_normalization(&mut plane, &coeffs, width, height);
                 write_channel(&mut on_grid.pixels, locations, chan, ch, &plane);
             }

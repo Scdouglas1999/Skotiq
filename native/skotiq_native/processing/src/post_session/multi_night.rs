@@ -41,8 +41,8 @@ use skotiq_imaging::integration::{
     RejectBounds, RejectChoice,
 };
 use skotiq_imaging::normalization::{
-    apply_normalization, estimate_normalization, CoverageMask, NormalizationCoeffs,
-    NormalizationConfig,
+    apply_normalization, estimate_normalization_with, plane_dispersion, CoverageMask,
+    NormalizationCoeffs, NormalizationConfig, ScaleSource,
 };
 use skotiq_imaging::registration::{
     min_registration_stars, Interpolator, ReferenceStars, RegistrationConfig, RegistrationStats,
@@ -480,13 +480,34 @@ impl OnGrid {
 }
 
 /// The planes every sub of a build is normalized to: the normalization
-/// reference placed on the grid.
+/// reference placed on the grid, with each channel's dispersion measured
+/// before it was placed.
 pub(crate) struct NormalizationReference {
     config: NormalizationConfig,
     planes: Vec<Vec<f64>>,
+    dispersions: Vec<Option<f64>>,
     covered: Vec<bool>,
     width: usize,
     height: usize,
+}
+
+/// Each channel's robust dispersion of a calibrated sub as it was read, before
+/// registration resamples it.
+pub(crate) fn channel_dispersions(
+    image: &ImageData,
+    config: &NormalizationConfig,
+) -> Vec<Option<f64>> {
+    let chan = image.channels as usize;
+    let locations = (image.width as usize) * (image.height as usize);
+    let pixels = image_to_f64(image);
+    (0..chan)
+        .map(|ch| plane_dispersion(&extract_channel(&pixels, locations, chan, ch), config))
+        .collect()
+}
+
+/// The dispersions a channel's scale ratio is taken from.
+pub(crate) fn scale_source(_frame: Option<f64>, _reference: Option<f64>) -> ScaleSource {
+    ScaleSource::Planes
 }
 
 /// What normalizing one sub found: the scale of its last channel, every
@@ -501,6 +522,7 @@ impl NormalizationReference {
     pub(crate) fn new(
         config: NormalizationConfig,
         reference: &OnGrid,
+        dispersions: Vec<Option<f64>>,
         width: u32,
         height: u32,
         channels: u32,
@@ -512,15 +534,26 @@ impl NormalizationReference {
             planes: (0..chan)
                 .map(|ch| extract_channel(&reference.pixels, locations, chan, ch))
                 .collect(),
+            dispersions,
             covered: reference.covered.clone(),
             width,
             height,
         }
     }
 
+    /// [`channel_dispersions`] under this reference's configuration.
+    pub(crate) fn dispersions_of(&self, image: &ImageData) -> Vec<Option<f64>> {
+        channel_dispersions(image, &self.config)
+    }
+
     /// Normalize `on_grid` in place, channel by channel, over the pixels both
-    /// it and the reference cover. A channel whose fit fails fails the sub.
-    pub(crate) fn normalize(&self, on_grid: &mut OnGrid) -> Result<Normalized, String> {
+    /// it and the reference cover; `dispersions` are the sub's own from
+    /// [`channel_dispersions`]. A channel whose fit fails fails the sub.
+    pub(crate) fn normalize(
+        &self,
+        on_grid: &mut OnGrid,
+        dispersions: &[Option<f64>],
+    ) -> Result<Normalized, String> {
         let (width, height) = (self.width, self.height);
         let locations = width * height;
         let chan = self.planes.len();
@@ -540,7 +573,19 @@ impl NormalizationReference {
         let mut failed = None;
         for (ch, ref_plane) in self.planes.iter().enumerate() {
             let mut plane = extract_channel(&on_grid.pixels, locations, chan, ch);
-            match estimate_normalization(&plane, ref_plane, &shared, width, height, &self.config) {
+            let source = scale_source(
+                dispersions.get(ch).copied().flatten(),
+                self.dispersions.get(ch).copied().flatten(),
+            );
+            match estimate_normalization_with(
+                &plane,
+                ref_plane,
+                &shared,
+                width,
+                height,
+                &self.config,
+                source,
+            ) {
                 Ok(coeffs) => {
                     normalized.scale = coeffs.scale;
                     if let Some(warning) = &coeffs.warning {
@@ -964,8 +1009,10 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
         );
         fallback
     });
-    let normalization =
-        norm_cfg.map(|cfg| NormalizationReference::new(cfg, &reference_on_grid, gw, gh, gc));
+    let normalization = norm_cfg.map(|cfg| {
+        let dispersions = channel_dispersions(&reference_light.image, &cfg);
+        NormalizationReference::new(cfg, &reference_on_grid, dispersions, gw, gh, gc)
+    });
     let formula = args.settings.weighting.formula.trim();
     let weighting = if !args.settings.weighting.enabled {
         Weighting::None
@@ -1103,7 +1150,10 @@ fn master_build_inner(args: &MasterBuildArgs) -> Result<MasterBuildResult, Strin
                 scale,
                 coefficients,
                 warning: normalization_warning,
-            } = match normalization.as_ref().map(|n| n.normalize(&mut on_grid)) {
+            } = match normalization
+                .as_ref()
+                .map(|n| n.normalize(&mut on_grid, &n.dispersions_of(&calibrated.image)))
+            {
                 None => Normalized {
                     scale: 1.0,
                     coefficients: vec![NormalizationCoeffs::identity(); chan],
