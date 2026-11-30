@@ -260,7 +260,8 @@ type); backends whose scan failed are listed in `discoveryErrors`.
       "name": "ZWO ASI294MC Pro",
       "deviceType": "camera",
       "driverType": "native",
-      "description": "ZWO native driver"
+      "description": "ZWO native driver",
+      "driverVersion": "1.36"
     }
   ],
   "discoveryErrors": { "indi": "INDI server connection failed: ..." }
