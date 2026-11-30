@@ -10,6 +10,7 @@ import '../../models/imaging/imaging_models.dart' show AutofocusSettings;
 import '../../models/sequence/autofocus_run.dart';
 import '../../models/settings/app_settings.dart' show SafetyFailMode;
 import '../../services/frame_identity.dart';
+import '../../services/temperature_focus_model.dart';
 import '../../settings/app_settings_table.dart';
 import '../backend_provider.dart';
 import '../dark_library_provider.dart' show darkLibraryMatchTolerancesProvider;
@@ -211,9 +212,9 @@ class RunConfigSync {
           .read(darkLibraryMatchTolerancesProvider)
           .temperatureC,
       'frame_watch': _serializer.frameWatchRunConfig(),
-      'temperature_compensation': _serializer.temperatureCompensationRunConfig(
+      'temperature_compensation': TemperatureCompensation.of(
         settings,
-      ),
+      ).runConfig(),
     };
     for (final setting in kAppSettingsTable) {
       final path = setting.runConfig;

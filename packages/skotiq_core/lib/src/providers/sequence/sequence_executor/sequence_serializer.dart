@@ -23,7 +23,6 @@ import '../../meridian_flip_provider.dart';
 import '../../settings_provider.dart';
 import '../exposure_dither.dart';
 import '../sequencer_defaults.dart';
-import '../../../settings/app_settings_state.g.dart';
 
 /// Translates the Dart sequence model into the JSON the Rust executor loads.
 ///
@@ -214,21 +213,6 @@ class SequenceSerializer {
       'metadata': metadata,
     });
   }
-
-  /// The operator's temperature compensation between light frames, as the
-  /// run configuration's `temperature_compensation`. During a run the
-  /// executor applies it before each light frame and
-  /// `focuserTempCompensationProvider` stands down, so one compensator works
-  /// the focuser at a time, on the same settings.
-  Map<String, Object?> temperatureCompensationRunConfig(
-    AppSettingsState settings,
-  ) => {
-    'enabled': settings.tempCompensation,
-    'steps_per_degree': settings.tempCoefficient,
-    'min_steps': AppSettingDefs.tempCompensationMinSteps.clean(
-      settings.tempCompensationMinSteps,
-    ),
-  };
 
   /// The frame watch's settings, as the run configuration's `frame_watch`:
   /// the drift limit, whether obstruction detection runs, and the

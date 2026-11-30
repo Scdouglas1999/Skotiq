@@ -12,6 +12,7 @@ import '../settings_provider.dart';
 import 'focus_compensation_rule.dart';
 import 'focuser_state_provider.dart';
 import 'focuser_temperature_poller.dart';
+import '../../services/temperature_focus_model.dart';
 import '../../settings/app_settings_state.g.dart';
 import '../device_service_providers.dart';
 import '../logging_service_provider.dart';
@@ -188,9 +189,9 @@ class FocuserTempCompensator {
     // runs on the host.
     if (_ref.read(backendProvider).hostPlace.isLinked) return;
     final settings = _ref.read(appSettingsProvider).valueOrNull;
-    if (settings == null || !settings.tempCompensation) {
-      return;
-    }
+    if (settings == null) return;
+    final compensation = TemperatureCompensation.of(settings);
+    if (!compensation.enabled) return;
     if (_sequenceActive) {
       // The executor compensates while a sequence runs. The reference is
       // kept: if the run moved the focuser, the first reading after it reads
@@ -221,8 +222,8 @@ class FocuserTempCompensator {
     }
 
     final step = _rule.step(
-      stepsPerDegree: settings.tempCoefficient,
-      minSteps: settings.tempCompensationMinSteps,
+      stepsPerDegree: compensation.stepsPerDegree,
+      minSteps: compensation.minSteps,
       temperature: temperature,
       position: position,
     );

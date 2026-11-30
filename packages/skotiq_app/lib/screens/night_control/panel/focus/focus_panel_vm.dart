@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show TemperatureCompensation;
 
 import '../../../../services/night_actions/night_action_controller.dart';
 import '../../../../services/run_control/run_control.dart';
@@ -145,9 +146,11 @@ final nightFocusPanelProvider = Provider<NightFocusPanelVm>((ref) {
   );
 
   final position = connected ? focuser.position : null;
-  final tempComp = settings != null && settings.tempCompensation
+  final compensation =
+      settings == null ? null : TemperatureCompensation.of(settings);
+  final tempComp = compensation != null && compensation.enabled
       ? NightTempCompVm(
-          coefficient: settings.tempCoefficient,
+          coefficient: compensation.stepsPerDegree,
           referenceTemp: baseline?.temperature,
           movedSince: baseline != null && position != null
               ? position - baseline.position

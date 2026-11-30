@@ -13,10 +13,10 @@ import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/scheduler_provider.dart';
 import 'package:skotiq_core/src/models/site/horizon_profile.dart' as sched;
 import 'package:skotiq_core/src/providers/sequence/sequence_executor.dart';
-import 'package:skotiq_core/src/providers/sequence/sequence_executor/sequence_serializer.dart';
 import 'package:skotiq_core/src/providers/sequence/sequencer_defaults.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
+import 'package:skotiq_core/src/services/temperature_focus_model.dart';
 
 /// Forces appSettingsProvider into a known state without spinning up
 /// the real AsyncNotifier (which reads from SQLite).
@@ -351,13 +351,8 @@ void main() {
         ditherEveryFrames: 1,
         autofocusSettings: settings,
       );
-      final serializer = Provider(
-        (ref) => SequenceSerializer(ref: ref, warn: (_) {}),
-      );
       final loaded = await container.read(appSettingsProvider.future);
-      return container
-          .read(serializer)
-          .temperatureCompensationRunConfig(loaded);
+      return TemperatureCompensation.of(loaded).runConfig();
     }
 
     test(
