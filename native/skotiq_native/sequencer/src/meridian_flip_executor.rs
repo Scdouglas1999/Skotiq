@@ -261,7 +261,6 @@ pub(crate) const FLIP_SLEW: crate::instructions::SlewWaitBounds =
         poll: std::time::Duration::from_millis(500),
         deadline_inclusive: false,
         read_errors: crate::instructions::SlewReadErrors::Fail,
-        stop_after_read: false,
     };
 
 /// A post-flip centering that did not center.

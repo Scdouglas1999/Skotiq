@@ -22,7 +22,6 @@ fn the_slew_waits_and_their_bounds() {
                 poll: ms(500),
                 deadline_inclusive: false,
                 read_errors: SlewReadErrors::Fail,
-                stop_after_read: false,
             },
         ),
         (
@@ -38,7 +37,6 @@ fn the_slew_waits_and_their_bounds() {
                 poll: ms(500),
                 deadline_inclusive: false,
                 read_errors: SlewReadErrors::Fail,
-                stop_after_read: false,
             },
         ),
         (
@@ -54,7 +52,6 @@ fn the_slew_waits_and_their_bounds() {
                 poll: ms(500),
                 deadline_inclusive: true,
                 read_errors: SlewReadErrors::Retry { label: "Centering" },
-                stop_after_read: false,
             },
         ),
         (
@@ -66,7 +63,6 @@ fn the_slew_waits_and_their_bounds() {
                 poll: ms(500),
                 deadline_inclusive: true,
                 read_errors: SlewReadErrors::Retry { label: "Centering" },
-                stop_after_read: false,
             },
         ),
     ];

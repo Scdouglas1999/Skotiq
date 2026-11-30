@@ -230,8 +230,8 @@ impl WizardCheckpointSink for MemoryCheckpointSink {
     }
 }
 
-/// Wait for a slew a wizard issued to finish, through the shared slew wait
-/// (see [`crate::slew_arrival`]: an idle `Slewing` flag read straight after
+/// Wait for a slew a wizard issued to finish, with the timings of every
+/// slew already under way (see [`crate::slew_arrival`]: an idle `Slewing` flag read straight after
 /// the command is not taken as the end of the slew). A failed read is no
 /// evidence either way and is polled again. On cancellation or after
 /// `timeout_secs` the slew is aborted and the wait errors out.
@@ -241,18 +241,10 @@ pub async fn wait_for_slew_complete(
     timeout_secs: u64,
     timeout_label: &'static str,
 ) -> Result<(), String> {
-    use crate::instructions::{wait_for_slew, SlewReadErrors, SlewWait, SlewWaitBounds};
+    use crate::instructions::{wait_for_slew, SlewWait, SlewWaitBounds};
 
-    let bounds = SlewWaitBounds {
-        start: None,
-        complete: std::time::Duration::from_secs(timeout_secs),
-        poll: std::time::Duration::from_secs(1),
-        deadline_inclusive: true,
-        read_errors: SlewReadErrors::Retry {
-            label: timeout_label,
-        },
-        stop_after_read: true,
-    };
+    let bounds =
+        SlewWaitBounds::in_progress(timeout_label, std::time::Duration::from_secs(timeout_secs));
     let stopped = || {
         ctx.cancellation_token
             .load(std::sync::atomic::Ordering::Relaxed)

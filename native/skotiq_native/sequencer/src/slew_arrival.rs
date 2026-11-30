@@ -78,11 +78,14 @@ pub enum SlewPhase {
     Moving,
 }
 
+/// How often a slew wait reads the mount.
+pub const SLEW_POLL: Duration = Duration::from_millis(500);
+
 impl SlewArrivalTimings {
-    /// A GoTo polled every 500 ms, given up after `timeout`.
+    /// A GoTo polled every [`SLEW_POLL`], given up after `timeout`.
     pub const fn goto(timeout: Duration) -> Self {
         Self {
-            poll_interval: Duration::from_millis(500),
+            poll_interval: SLEW_POLL,
             start_grace: Duration::from_secs(2),
             motion_start_window: Duration::from_secs(15),
             timeout,

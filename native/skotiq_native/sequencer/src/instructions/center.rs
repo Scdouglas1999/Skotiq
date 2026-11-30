@@ -85,14 +85,8 @@ pub(crate) const CENTER_CORRECTION_SLEW: SlewWaitBounds = SlewWaitBounds {
 };
 
 /// A slew already under way when a Center starts.
-pub(crate) const CENTER_SLEW_IN_PROGRESS: SlewWaitBounds = SlewWaitBounds {
-    start: None,
-    complete: Duration::from_secs(300),
-    poll: Duration::from_millis(500),
-    deadline_inclusive: true,
-    read_errors: SlewReadErrors::Retry { label: "Centering" },
-    stop_after_read: false,
-};
+pub(crate) const CENTER_SLEW_IN_PROGRESS: SlewWaitBounds =
+    SlewWaitBounds::in_progress("Centering", Duration::from_secs(300));
 
 /// Wait for an asynchronous correction slew to first report motion and then
 /// report idle. The startup phase is essential for ASCOM/Alpaca/INDI drivers

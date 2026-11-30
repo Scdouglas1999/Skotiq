@@ -5,7 +5,7 @@
 
 use super::*;
 use crate::device_ops::DeviceError;
-use crate::slew_arrival::{watch_slew, SlewArrivalTimings, SlewEnd, SlewSample};
+use crate::slew_arrival::{watch_slew, SlewArrivalTimings, SlewEnd, SlewSample, SLEW_POLL};
 pub(crate) use crate::slew_arrival::{SlewPhase, SlewStartBound};
 
 /// How a caller waits for a slew.
@@ -21,8 +21,6 @@ pub(crate) struct SlewWaitBounds {
     /// passed (`false`).
     pub deadline_inclusive: bool,
     pub read_errors: SlewReadErrors,
-    /// The stop check runs after each read as well as before it.
-    pub stop_after_read: bool,
 }
 
 /// What a failed read of the slewing state does.
@@ -58,6 +56,19 @@ pub(crate) enum SlewWait<S> {
 }
 
 impl SlewWaitBounds {
+    /// A slew already under way: no start phase, polled every
+    /// [`SLEW_POLL`], given up after `complete`, read errors logged under
+    /// `label` and polled again.
+    pub(crate) const fn in_progress(label: &'static str, complete: Duration) -> Self {
+        Self {
+            start: None,
+            complete,
+            poll: SLEW_POLL,
+            deadline_inclusive: true,
+            read_errors: SlewReadErrors::Retry { label },
+        }
+    }
+
     /// The watch these bounds describe: no target, and the evidence rule of
     /// [`crate::slew_arrival`] (two idle reads in a row, and motion seen or
     /// 2 s gone) after the start phase ends the slew.
@@ -75,7 +86,7 @@ impl SlewWaitBounds {
             },
             start: self.start,
             deadline_inclusive: self.deadline_inclusive,
-            stop_after_read: self.stop_after_read,
+            stop_after_read: false,
         }
     }
 }
