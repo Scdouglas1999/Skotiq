@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import '../backend/remote_host.dart';
 import '../backend/skotiq_backend.dart';
 import '../models/annotation_data.dart';
@@ -157,9 +158,9 @@ class _SnrAnnotationConstants {
 /// - `click_identify_service.dart` — click-to-identify query logic
 class AnnotationService {
   final Ref _ref;
-  final _simbadProvider = SimbadProvider();
-  final _exoplanetProvider = ExoplanetProvider();
-  final _gaiaProvider = GaiaProvider();
+  final SimbadProvider _simbadProvider;
+  final ExoplanetProvider _exoplanetProvider;
+  final GaiaProvider _gaiaProvider;
 
   // Keep track of processed images to avoid duplicates
   String? _lastProcessedImagePath;
@@ -177,12 +178,17 @@ class AnnotationService {
   final InstalledCatalogs Function() _readCatalogs;
   InstalledCatalogs get _catalogs => _readCatalogs();
 
-  /// [catalogs] reads the installed catalogs.
+  /// [catalogs] reads the installed catalogs; [catalogClient] carries the
+  /// online catalog lookups (null opens one per query).
   AnnotationService(
     this._ref, {
     required InstalledCatalogs Function() catalogs,
     bool attachListeners = true,
-  }) : _readCatalogs = catalogs {
+    http.Client? catalogClient,
+  }) : _readCatalogs = catalogs,
+       _simbadProvider = SimbadProvider(client: catalogClient),
+       _exoplanetProvider = ExoplanetProvider(client: catalogClient),
+       _gaiaProvider = GaiaProvider(client: catalogClient) {
     if (attachListeners) {
       _attachListeners();
     }

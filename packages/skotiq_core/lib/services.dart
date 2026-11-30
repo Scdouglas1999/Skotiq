@@ -20,6 +20,7 @@ export 'src/services/sesame_name_resolver.dart';
 export 'src/services/site_positioning/geolocation_service.dart';
 export 'src/services/catalog_lookup/exoplanet_provider.dart';
 export 'src/services/catalog_lookup/gaia_provider.dart';
+export 'src/services/catalog_lookup/tap_client.dart';
 export 'src/services/device_commands.dart';
 export 'src/services/device_service.dart';
 export 'src/services/mount_home_watcher.dart';
