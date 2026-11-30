@@ -340,68 +340,83 @@ void main() {
       },
     );
 
+    Future<(DarkroomJobStage, List<String>)> endUnattended(Object error) async {
+      final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final targetId = await db.targetsDao.createTarget(
+        TargetsCompanion.insert(name: 'NGC 891', ra: 2.37, dec: 42.34),
+      );
+      await db.imagesDao.insertSequenceFrame(
+        filePath: '/lights/l1.fits',
+        fileName: 'l1.fits',
+        fileFormat: 'fits',
+        exposureDuration: 120,
+        capturedAt: DateTime.utc(2026, 11, 1),
+        isAccepted: true,
+        producingNodeId: 'n1',
+        targetId: targetId,
+        filter: 'L',
+      );
+      final notifications = _FakeNotificationService();
+      final tempDir = await Directory.systemTemp.createTemp('dr_jobs_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final service = _FakeDarkroomBuildService(
+        onBuildUnattended:
+            ({
+              required target,
+              required frames,
+              required directory,
+              required minRetainedArea,
+              required requireCalibration,
+              required selectedFlats,
+              onPreview,
+              onStep,
+            }) async {
+              throw error;
+            },
+      );
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          darkroomBuildServiceProvider.overrideWithValue(service),
+          darkroomStateStoreProvider.overrideWithValue(
+            _FlakyDarkroomStateStore(),
+          ),
+          postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
+          notificationServiceProvider.overrideWithValue(notifications),
+          targetMastersFolderProvider(
+            'NGC 891',
+          ).overrideWith((_) async => tempDir),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final jobs = container.read(darkroomBuildJobsProvider.notifier);
+      final outcome = await jobs.startUnattended('NGC 891', announce: true);
+
+      return (outcome.stage, notifications.titles);
+    }
+
     test(
-      'startUnattended marks Stopped error as stopped without failure alert',
+      'startUnattended marks a stopped build as stopped without failure alert',
       () async {
-        final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
-        addTearDown(db.close);
-        final targetId = await db.targetsDao.createTarget(
-          TargetsCompanion.insert(name: 'NGC 891', ra: 2.37, dec: 42.34),
+        final (stage, alerts) = await endUnattended(
+          DarkroomBuildStopped(
+            'Stopped. Resume this folder to keep completed filters.',
+          ),
         );
-        await db.imagesDao.insertSequenceFrame(
-          filePath: '/lights/l1.fits',
-          fileName: 'l1.fits',
-          fileFormat: 'fits',
-          exposureDuration: 120,
-          capturedAt: DateTime.utc(2026, 11, 1),
-          isAccepted: true,
-          producingNodeId: 'n1',
-          targetId: targetId,
-          filter: 'L',
-        );
-        final notifications = _FakeNotificationService();
-        final tempDir = await Directory.systemTemp.createTemp('dr_jobs_');
-        addTearDown(() => tempDir.delete(recursive: true));
-        final service = _FakeDarkroomBuildService(
-          onBuildUnattended:
-              ({
-                required target,
-                required frames,
-                required directory,
-                required minRetainedArea,
-                required requireCalibration,
-                required selectedFlats,
-                onPreview,
-                onStep,
-              }) async {
-                throw StateError(
-                  'Stopped. Resume this folder to keep completed filters.',
-                );
-              },
-        );
-        final container = ProviderContainer(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            darkroomBuildServiceProvider.overrideWithValue(service),
-            darkroomStateStoreProvider.overrideWithValue(
-              _FlakyDarkroomStateStore(),
-            ),
-            postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
-            notificationServiceProvider.overrideWithValue(notifications),
-            targetMastersFolderProvider(
-              'NGC 891',
-            ).overrideWith((_) async => tempDir),
-          ],
-        );
-        addTearDown(container.dispose);
-
-        final jobs = container.read(darkroomBuildJobsProvider.notifier);
-        final outcome = await jobs.startUnattended('NGC 891', announce: true);
-
-        expect(outcome.stage, DarkroomJobStage.stopped);
-        expect(notifications.titles, isEmpty);
+        expect(stage, DarkroomJobStage.stopped);
+        expect(alerts, isEmpty);
       },
     );
+
+    test('a failure whose words say Stopped is a failure', () async {
+      final (stage, alerts) = await endUnattended(
+        StateError('Stopped receiving frames from the camera.'),
+      );
+      expect(stage, DarkroomJobStage.failed);
+      expect(alerts, isNotEmpty);
+    });
 
     test(
       'whenIdle completes cleanly on container dispose and restore retries after read failure',
