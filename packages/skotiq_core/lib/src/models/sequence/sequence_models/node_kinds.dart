@@ -1034,7 +1034,6 @@ abstract final class NodeKinds {
     category: NodeCategory.target,
     autoName: (node) => node.displayName,
     isContainer: true,
-    requiredDevices: const {DeviceType.mount},
     create: () => TargetHeaderNode(targetName: '', raHours: 0, decDegrees: 0),
     fields: [
       _targetName,
@@ -1260,7 +1259,6 @@ abstract final class NodeKinds {
     icon: 'scheduler',
     category: NodeCategory.logic,
     isContainer: true,
-    requiredDevices: const {DeviceType.mount},
     create: TargetSchedulerNode.new,
     fields: [
       _schedulerAltitude,
@@ -1372,6 +1370,10 @@ abstract final class NodeKinds {
       return node.copyWith(clearFilter: true).copyWith(filter: rename(filter));
     },
     requiredDevices: const {DeviceType.camera},
+    devicesBySettings: (node) => {
+      if (node.filterIndex != null || (node.filter?.trim().isNotEmpty ?? false))
+        DeviceType.filterWheel,
+    },
     stage: NodeStage.capture,
     activity: NodeActivity.capture,
     create: ExposureNode.new,
@@ -1457,7 +1459,10 @@ abstract final class NodeKinds {
                 ),
       ],
     ),
-    requiredDevices: const {DeviceType.camera, DeviceType.filterWheel},
+    requiredDevices: const {DeviceType.camera},
+    devicesBySettings: (node) => {
+      if (node.plans.isNotEmpty) DeviceType.filterWheel,
+    },
     stage: NodeStage.capture,
     activity: NodeActivity.capture,
     create: SmartExposureNode.new,

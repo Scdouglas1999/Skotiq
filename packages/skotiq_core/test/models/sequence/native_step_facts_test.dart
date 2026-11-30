@@ -3,8 +3,11 @@
 // (sequencer/src/node_type_facts.rs), native_step_facts.g.dart is generated
 // from it by tool/generate_node_facts.dart.
 
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/services.dart';
 
 import '../../harness/fixture.dart';
 
@@ -36,5 +39,42 @@ void main() {
       if (native == null) continue;
       expect(kind.isContainer, native.container, reason: kind.wireName);
     }
+  });
+
+  test("a step needs the devices the run's start check asks for", () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final reader = NativePlanReader(SequenceFileService());
+    final cases = (fixture('node_facts/required_devices.json') as List)
+        .cast<Map<String, dynamic>>();
+    var compared = 0;
+    for (final entry in cases) {
+      final wire = (entry['node'] as Map).cast<String, dynamic>();
+      // The app's Autofocus step carries no filter of its own.
+      if (wire['type'] == 'Autofocus' && wire['filter'] != null) continue;
+      final plan = jsonEncode({
+        'id': 'plan',
+        'name': 'Plan',
+        'nodes': [
+          {
+            'id': 'step',
+            'name': 'Step',
+            'node_type': wire,
+            'enabled': true,
+            'children': <String>[],
+          },
+        ],
+        'root_node_id': 'step',
+      });
+      final node = reader.read(plan, now: DateTime.utc(2026)).nodes['step']!;
+      if (node is PluginInstructionNode) continue;
+      final devices = (entry['devices'] as List).cast<String>().toSet();
+      expect(
+        {for (final device in node.requiredDevices) device.name},
+        devices,
+        reason: jsonEncode(wire),
+      );
+      compared++;
+    }
+    expect(compared, greaterThan(30));
   });
 }

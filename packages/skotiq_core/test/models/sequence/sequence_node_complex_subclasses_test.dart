@@ -62,7 +62,8 @@ void main() {
       expect(n.nodeType, equals('TargetHeader'));
       expect(n.iconName, equals('target'));
       expect(n.category, equals(NodeCategory.target));
-      expect(n.requiredDevices, equals({DeviceType.mount}));
+      // The steps under a target move the mount; the target itself does not.
+      expect(n.requiredDevices, isEmpty);
     });
 
     test('copyWith_no_args_preserves_all_nullable_fields', () {
@@ -514,6 +515,14 @@ void main() {
       expect(n.nodeType, equals('TakeExposure'));
       expect(n.iconName, equals('camera'));
       expect(n.requiredDevices, equals({DeviceType.camera}));
+      expect(
+        n.copyWith(filter: 'Ha').requiredDevices,
+        equals({DeviceType.camera, DeviceType.filterWheel}),
+      );
+      expect(
+        n.copyWith(filterIndex: 2).requiredDevices,
+        equals({DeviceType.camera, DeviceType.filterWheel}),
+      );
     });
 
     test('default_values_match_documented_defaults', () {
@@ -827,7 +836,7 @@ void main() {
       expect(n.nodeType, equals('TargetScheduler'));
       expect(n.iconName, equals('scheduler'));
       expect(n.category, equals(NodeCategory.logic));
-      expect(n.requiredDevices, equals({DeviceType.mount}));
+      expect(n.requiredDevices, isEmpty);
     });
 
     test('weights_normalised_band_is_lenient_around_one', () {
@@ -976,8 +985,15 @@ void main() {
       final n = SmartExposureNode();
       expect(n.nodeType, equals('SmartExposure'));
       expect(n.iconName, equals('layers'));
+      expect(n.requiredDevices, equals({DeviceType.camera}));
       expect(
-        n.requiredDevices,
+        n
+            .copyWith(
+              plans: const [
+                FilterPlan(filterName: 'L', count: 1, durationSecs: 60),
+              ],
+            )
+            .requiredDevices,
         equals({DeviceType.camera, DeviceType.filterWheel}),
       );
     });
