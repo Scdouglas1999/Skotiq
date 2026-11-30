@@ -6,6 +6,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         ApiNightSky,
         ApiNightTarget,
         ApiSchedulerTarget,
+        ApiScoreSkip,
         ApiScoringWeights;
 
 import '../backend/target_scoring.dart';
@@ -21,6 +22,13 @@ class SchedulerTarget {
   final DateTime? endBefore;
   final int priority;
 
+  /// The floor this target is held to; null holds it to the ranking's floor.
+  final AltitudeFloorSamples? floor;
+
+  /// The target cannot run nearer than this to an up, lit Moon; null takes
+  /// the ranking's gate.
+  final double? minMoonSeparationDeg;
+
   const SchedulerTarget({
     required this.id,
     required this.name,
@@ -30,14 +38,27 @@ class SchedulerTarget {
     this.startAfter,
     this.endBefore,
     this.priority = 0,
+    this.floor,
+    this.minMoonSeparationDeg,
   });
 }
 
 /// A TargetScheduler step's target scored now.
 class SchedulerTargetScore {
   final SchedulerTarget target;
+
+  /// 0..100, the weighted mean of the five axes.
   final double totalScore;
+
+  /// Each axis, 0..100.
+  final double altitudeScore;
+  final double moonDistanceScore;
+  final double transitProximityScore;
+  final double darknessScore;
+  final double airmassScore;
+
   final double altitudeDeg;
+  final double azimuthDeg;
 
   /// Null below the horizon.
   final double? airmass;
@@ -47,14 +68,33 @@ class SchedulerTargetScore {
   /// Why the step would not run this target now.
   final String? skipReason;
 
+  /// Which gate keeps it from running now.
+  final ApiScoreSkip? skip;
+
+  /// Hours until the target sinks below its floor; null when it stays above
+  /// it for the next 24 hours.
+  final double? hoursUntilBelowFloor;
+
+  /// The Moon's illuminated percentage at the scoring instant.
+  final double moonIlluminationPercent;
+
   const SchedulerTargetScore({
     required this.target,
     required this.totalScore,
+    required this.altitudeScore,
+    required this.moonDistanceScore,
+    required this.transitProximityScore,
+    required this.darknessScore,
+    required this.airmassScore,
     required this.altitudeDeg,
+    required this.azimuthDeg,
     required this.airmass,
     required this.moonDistanceDeg,
     required this.runnable,
     required this.skipReason,
+    required this.skip,
+    required this.hoursUntilBelowFloor,
+    required this.moonIlluminationPercent,
   });
 }
 
@@ -93,6 +133,11 @@ class TargetScorer {
             startAfterUnixSecs: _unixSeconds(t.startAfter),
             endBeforeUnixSecs: _unixSeconds(t.endBefore),
             priority: t.priority,
+            floor: switch (t.floor) {
+              final floor? => _apiFloor(floor),
+              null => const [],
+            },
+            minMoonSeparationDeg: t.minMoonSeparationDeg,
           ),
       ],
       weights: _apiWeights(weights, minMoonSeparationDeg),
@@ -104,11 +149,20 @@ class TargetScorer {
           SchedulerTargetScore(
             target: target,
             totalScore: s.totalScore,
+            altitudeScore: s.altitudeScore,
+            moonDistanceScore: s.moonDistanceScore,
+            transitProximityScore: s.transitProximityScore,
+            darknessScore: s.darknessScore,
+            airmassScore: s.airmassScore,
             altitudeDeg: s.altitudeDeg,
+            azimuthDeg: s.azimuthDeg,
             airmass: s.airmass.isFinite ? s.airmass : null,
             moonDistanceDeg: s.moonDistanceDeg,
             runnable: s.runnable,
             skipReason: s.skipReason,
+            skip: s.skip,
+            hoursUntilBelowFloor: s.hoursUntilBelowFloor,
+            moonIlluminationPercent: s.moonIlluminationPercent,
           ),
     ];
   }

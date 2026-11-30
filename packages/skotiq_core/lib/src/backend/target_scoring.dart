@@ -5,6 +5,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         ApiNightSky,
         ApiNightTarget,
         ApiSchedulerTarget,
+        ApiScoreSkip,
         ApiScoringWeights,
         ApiTargetScoreNow,
         NativeBridge,
@@ -95,6 +96,8 @@ abstract final class TargetScoringWire {
           'startAfterUnixSecs': t.startAfterUnixSecs,
           'endBeforeUnixSecs': t.endBeforeUnixSecs,
           'priority': t.priority,
+          'floor': _floor(t.floor),
+          'minMoonSeparationDeg': t.minMoonSeparationDeg,
         },
     ],
     'weights': _weights(weights),
@@ -124,6 +127,8 @@ abstract final class TargetScoringWire {
           startAfterUnixSecs: _optionalInt(t, 'startAfterUnixSecs'),
           endBeforeUnixSecs: _optionalInt(t, 'endBeforeUnixSecs'),
           priority: _int(t, 'priority'),
+          floor: t['floor'] == null ? const [] : _readFloor(t),
+          minMoonSeparationDeg: _optionalDouble(t, 'minMoonSeparationDeg'),
         ),
     ],
     weights: _readWeights(_map(json, 'weights')),
@@ -148,6 +153,9 @@ abstract final class TargetScoringWire {
         'moonDistanceDeg': s.moonDistanceDeg,
         'runnable': s.runnable,
         'skipReason': s.skipReason,
+        'skip': s.skip?.name,
+        'hoursUntilBelowFloor': s.hoursUntilBelowFloor,
+        'moonIlluminationPercent': s.moonIlluminationPercent,
       },
   ];
 
@@ -167,6 +175,13 @@ abstract final class TargetScoringWire {
         moonDistanceDeg: _double(s, 'moonDistanceDeg'),
         runnable: s['runnable'] == true,
         skipReason: s['skipReason'] as String?,
+        skip: switch (s['skip']) {
+          null => null,
+          final String name => ApiScoreSkip.values.byName(name),
+          _ => throw const FormatException('"skip" must be text'),
+        },
+        hoursUntilBelowFloor: _optionalDouble(s, 'hoursUntilBelowFloor'),
+        moonIlluminationPercent: _double(s, 'moonIlluminationPercent'),
       ),
   ];
 

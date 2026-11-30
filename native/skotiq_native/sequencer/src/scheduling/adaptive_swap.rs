@@ -425,6 +425,7 @@ mod tests {
             moon_distance_deg: 90.0,
             runnable,
             skip_reason: None,
+            skip: None,
             priority: 0,
         }
     }

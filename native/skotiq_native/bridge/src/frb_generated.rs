@@ -7268,6 +7268,20 @@ const _: fn() = || {
 
 // Section: dart2rust
 
+impl CstDecode<crate::api::target_scoring::ApiScoreSkip> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::api::target_scoring::ApiScoreSkip {
+        match self {
+            0 => crate::api::target_scoring::ApiScoreSkip::Completed,
+            1 => crate::api::target_scoring::ApiScoreSkip::NotStarted,
+            2 => crate::api::target_scoring::ApiScoreSkip::Ended,
+            3 => crate::api::target_scoring::ApiScoreSkip::BelowTargetMinimum,
+            4 => crate::api::target_scoring::ApiScoreSkip::BelowFloor,
+            5 => crate::api::target_scoring::ApiScoreSkip::NearMoon,
+            _ => unreachable!("Invalid variant for ApiScoreSkip: {}", self),
+        }
+    }
+}
 impl CstDecode<crate::api::imaging::autofocus::AutofocusMethod> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> crate::api::imaging::autofocus::AutofocusMethod {
@@ -8438,6 +8452,9 @@ impl SseDecode for crate::api::target_scoring::ApiSchedulerTarget {
         let mut var_startAfterUnixSecs = <Option<i64>>::sse_decode(deserializer);
         let mut var_endBeforeUnixSecs = <Option<i64>>::sse_decode(deserializer);
         let mut var_priority = <i32>::sse_decode(deserializer);
+        let mut var_floor =
+            <Vec<crate::api::target_scoring::ApiFloorSample>>::sse_decode(deserializer);
+        let mut var_minMoonSeparationDeg = <Option<f64>>::sse_decode(deserializer);
         return crate::api::target_scoring::ApiSchedulerTarget {
             id: var_id,
             name: var_name,
@@ -8447,6 +8464,24 @@ impl SseDecode for crate::api::target_scoring::ApiSchedulerTarget {
             start_after_unix_secs: var_startAfterUnixSecs,
             end_before_unix_secs: var_endBeforeUnixSecs,
             priority: var_priority,
+            floor: var_floor,
+            min_moon_separation_deg: var_minMoonSeparationDeg,
+        };
+    }
+}
+
+impl SseDecode for crate::api::target_scoring::ApiScoreSkip {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::target_scoring::ApiScoreSkip::Completed,
+            1 => crate::api::target_scoring::ApiScoreSkip::NotStarted,
+            2 => crate::api::target_scoring::ApiScoreSkip::Ended,
+            3 => crate::api::target_scoring::ApiScoreSkip::BelowTargetMinimum,
+            4 => crate::api::target_scoring::ApiScoreSkip::BelowFloor,
+            5 => crate::api::target_scoring::ApiScoreSkip::NearMoon,
+            _ => unreachable!("Invalid variant for ApiScoreSkip: {}", inner),
         };
     }
 }
@@ -8521,6 +8556,10 @@ impl SseDecode for crate::api::target_scoring::ApiTargetScoreNow {
         let mut var_moonDistanceDeg = <f64>::sse_decode(deserializer);
         let mut var_runnable = <bool>::sse_decode(deserializer);
         let mut var_skipReason = <Option<String>>::sse_decode(deserializer);
+        let mut var_skip =
+            <Option<crate::api::target_scoring::ApiScoreSkip>>::sse_decode(deserializer);
+        let mut var_hoursUntilBelowFloor = <Option<f64>>::sse_decode(deserializer);
+        let mut var_moonIlluminationPercent = <f64>::sse_decode(deserializer);
         return crate::api::target_scoring::ApiTargetScoreNow {
             target_id: var_targetId,
             total_score: var_totalScore,
@@ -8535,6 +8574,9 @@ impl SseDecode for crate::api::target_scoring::ApiTargetScoreNow {
             moon_distance_deg: var_moonDistanceDeg,
             runnable: var_runnable,
             skip_reason: var_skipReason,
+            skip: var_skip,
+            hours_until_below_floor: var_hoursUntilBelowFloor,
+            moon_illumination_percent: var_moonIlluminationPercent,
         };
     }
 }
@@ -11585,6 +11627,19 @@ impl SseDecode for Option<crate::api::depthlock::ApiReferenceGeometry> {
     }
 }
 
+impl SseDecode for Option<crate::api::target_scoring::ApiScoreSkip> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::target_scoring::ApiScoreSkip>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<bool> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -14289,6 +14344,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::target_scoring::ApiSchedulerT
             self.start_after_unix_secs.into_into_dart().into_dart(),
             self.end_before_unix_secs.into_into_dart().into_dart(),
             self.priority.into_into_dart().into_dart(),
+            self.floor.into_into_dart().into_dart(),
+            self.min_moon_separation_deg.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -14301,6 +14358,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::target_scoring::ApiSchedulerT
     for crate::api::target_scoring::ApiSchedulerTarget
 {
     fn into_into_dart(self) -> crate::api::target_scoring::ApiSchedulerTarget {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::target_scoring::ApiScoreSkip {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Completed => 0.into_dart(),
+            Self::NotStarted => 1.into_dart(),
+            Self::Ended => 2.into_dart(),
+            Self::BelowTargetMinimum => 3.into_dart(),
+            Self::BelowFloor => 4.into_dart(),
+            Self::NearMoon => 5.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::target_scoring::ApiScoreSkip
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::target_scoring::ApiScoreSkip>
+    for crate::api::target_scoring::ApiScoreSkip
+{
+    fn into_into_dart(self) -> crate::api::target_scoring::ApiScoreSkip {
         self
     }
 }
@@ -14393,6 +14475,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::target_scoring::ApiTargetScor
             self.moon_distance_deg.into_into_dart().into_dart(),
             self.runnable.into_into_dart().into_dart(),
             self.skip_reason.into_into_dart().into_dart(),
+            self.skip.into_into_dart().into_dart(),
+            self.hours_until_below_floor.into_into_dart().into_dart(),
+            self.moon_illumination_percent.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -19232,6 +19317,28 @@ impl SseEncode for crate::api::target_scoring::ApiSchedulerTarget {
         <Option<i64>>::sse_encode(self.start_after_unix_secs, serializer);
         <Option<i64>>::sse_encode(self.end_before_unix_secs, serializer);
         <i32>::sse_encode(self.priority, serializer);
+        <Vec<crate::api::target_scoring::ApiFloorSample>>::sse_encode(self.floor, serializer);
+        <Option<f64>>::sse_encode(self.min_moon_separation_deg, serializer);
+    }
+}
+
+impl SseEncode for crate::api::target_scoring::ApiScoreSkip {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::target_scoring::ApiScoreSkip::Completed => 0,
+                crate::api::target_scoring::ApiScoreSkip::NotStarted => 1,
+                crate::api::target_scoring::ApiScoreSkip::Ended => 2,
+                crate::api::target_scoring::ApiScoreSkip::BelowTargetMinimum => 3,
+                crate::api::target_scoring::ApiScoreSkip::BelowFloor => 4,
+                crate::api::target_scoring::ApiScoreSkip::NearMoon => 5,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -19284,6 +19391,9 @@ impl SseEncode for crate::api::target_scoring::ApiTargetScoreNow {
         <f64>::sse_encode(self.moon_distance_deg, serializer);
         <bool>::sse_encode(self.runnable, serializer);
         <Option<String>>::sse_encode(self.skip_reason, serializer);
+        <Option<crate::api::target_scoring::ApiScoreSkip>>::sse_encode(self.skip, serializer);
+        <Option<f64>>::sse_encode(self.hours_until_below_floor, serializer);
+        <f64>::sse_encode(self.moon_illumination_percent, serializer);
     }
 }
 
@@ -21671,6 +21781,16 @@ impl SseEncode for Option<crate::api::depthlock::ApiReferenceGeometry> {
     }
 }
 
+impl SseEncode for Option<crate::api::target_scoring::ApiScoreSkip> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::target_scoring::ApiScoreSkip>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<bool> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -23802,6 +23922,8 @@ mod io {
                 start_after_unix_secs: self.start_after_unix_secs.cst_decode(),
                 end_before_unix_secs: self.end_before_unix_secs.cst_decode(),
                 priority: self.priority.cst_decode(),
+                floor: self.floor.cst_decode(),
+                min_moon_separation_deg: self.min_moon_separation_deg.cst_decode(),
             }
         }
     }
@@ -23858,6 +23980,9 @@ mod io {
                 moon_distance_deg: self.moon_distance_deg.cst_decode(),
                 runnable: self.runnable.cst_decode(),
                 skip_reason: self.skip_reason.cst_decode(),
+                skip: self.skip.cst_decode(),
+                hours_until_below_floor: self.hours_until_below_floor.cst_decode(),
+                moon_illumination_percent: self.moon_illumination_percent.cst_decode(),
             }
         }
     }
@@ -24007,6 +24132,13 @@ mod io {
         fn cst_decode(self) -> crate::api::depthlock::ApiReferenceGeometry {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
             CstDecode::<crate::api::depthlock::ApiReferenceGeometry>::cst_decode(*wrap).into()
+        }
+    }
+    impl CstDecode<crate::api::target_scoring::ApiScoreSkip> for *mut i32 {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::target_scoring::ApiScoreSkip {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::api::target_scoring::ApiScoreSkip>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::api::target_scoring::ApiScoringWeights>
@@ -27844,6 +27976,8 @@ mod io {
                 start_after_unix_secs: core::ptr::null_mut(),
                 end_before_unix_secs: core::ptr::null_mut(),
                 priority: Default::default(),
+                floor: core::ptr::null_mut(),
+                min_moon_separation_deg: core::ptr::null_mut(),
             }
         }
     }
@@ -27916,6 +28050,9 @@ mod io {
                 moon_distance_deg: Default::default(),
                 runnable: Default::default(),
                 skip_reason: core::ptr::null_mut(),
+                skip: core::ptr::null_mut(),
+                hours_until_below_floor: core::ptr::null_mut(),
+                moon_illumination_percent: Default::default(),
             }
         }
     }
@@ -32592,6 +32729,13 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_api_score_skip(
+        value: i32,
+    ) -> *mut i32 {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights(
     ) -> *mut wire_cst_api_scoring_weights {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
@@ -33833,6 +33977,8 @@ mod io {
         start_after_unix_secs: *mut i64,
         end_before_unix_secs: *mut i64,
         priority: i32,
+        floor: *mut wire_cst_list_api_floor_sample,
+        min_moon_separation_deg: *mut f64,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -33877,6 +34023,9 @@ mod io {
         moon_distance_deg: f64,
         runnable: bool,
         skip_reason: *mut wire_cst_list_prim_u_8_strict,
+        skip: *mut i32,
+        hours_until_below_floor: *mut f64,
+        moon_illumination_percent: f64,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

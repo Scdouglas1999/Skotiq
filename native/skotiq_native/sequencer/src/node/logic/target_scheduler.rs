@@ -205,6 +205,8 @@ pub async fn execute_target_scheduler(
                         end_before: header.end_before,
                         priority: header.priority,
                         completed: already_done,
+                        floor: None,
+                        min_moon_separation_deg: None,
                     },
                 ))
             })
@@ -974,6 +976,8 @@ mod tests {
                 end_before: None,
                 priority: 0,
                 completed: false,
+                floor: None,
+                min_moon_separation_deg: None,
             },
             crate::scheduling::TargetInput {
                 id: "m101".into(),
@@ -985,6 +989,8 @@ mod tests {
                 end_before: None,
                 priority: 0,
                 completed: false,
+                floor: None,
+                min_moon_separation_deg: None,
             },
         ];
         let ranked = crate::scheduling::score_targets(&inputs, &observer, &weights);
@@ -1294,6 +1300,8 @@ mod tests {
             end_before: None,
             priority: 0,
             completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
         };
         let score = crate::scheduling::score_target(&m42, &observer, &weights);
 
