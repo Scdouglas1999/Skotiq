@@ -356,14 +356,6 @@ pub struct ImageData {
     pub metadata: ImageMetadata,
 }
 
-impl ImageData {
-    /// The 2x2 Bayer cell for the previews that demosaic a frame; `None` for
-    /// a mono frame and for X-Trans, which they show as luminance.
-    pub fn bayer_cell(&self) -> Option<skotiq_frame::BayerPattern> {
-        self.bayer_pattern?.bayer()
-    }
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ImageMetadata {
     /// Seconds. 0 when the camera did not say.

@@ -171,8 +171,7 @@ impl ImageData {
         }
         if self.channels == 3 {
             let rgb = stretch::display_levels(self).unwrap_or_else(|| self.adu_levels());
-            let (r, g, b) = auto_stretch_rgb(&rgb, self.width, self.height);
-            return apply_stretch_rgb_per_channel(&rgb, self.width, self.height, &r, &g, &b);
+            return display_rgb(&rgb, self.width, self.height);
         }
         apply_stretch(self, &auto_stretch_stf(self))
     }

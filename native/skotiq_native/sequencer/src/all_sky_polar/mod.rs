@@ -30,14 +30,13 @@ mod drift_math;
 
 pub use drift_math::{compute_polar_misalignment_from_drift, PolarMisalignment, SolvedFrame};
 
-use crate::polar_align::{prepare_image_for_display, PolarAlignResult, PolarAlignmentImageData};
+use crate::polar_align::{FramePreview, PolarAlignResult, PolarAlignmentImageData};
 use crate::wizard::{
     NoopProgressReporter, NullCheckpointSink, Wizard, WizardExecutor, WizardProgressReporter,
     WizardRunStatus, WizardStepOutcome,
 };
 use crate::InstructionContext;
 use chrono::Utc;
-use skotiq_imaging::{ImageData as ImagingImageData, PixelType};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tokio::time::sleep;
@@ -352,7 +351,12 @@ where
             return Err(PolarAlignError::Cancelled);
         }
 
-        emit_adjustment_preview(&image_data, self.image_callback, None, None);
+        // The all-sky UI draws every preview as a tracking-arrow update:
+        // point zero, phase "adjusting".
+        let preview = FramePreview::of(&image_data).await;
+        if let Some(preview) = &preview {
+            preview.emit(self.image_callback, None, None, 0, "adjusting");
+        }
 
         (self.status_callback)("All-sky: plate-solving...".to_string(), None);
 
@@ -381,12 +385,15 @@ where
             }
         };
 
-        emit_adjustment_preview(
-            &image_data,
-            self.image_callback,
-            Some(solve_result.ra_degrees),
-            Some(solve_result.dec_degrees),
-        );
+        if let Some(preview) = &preview {
+            preview.emit(
+                self.image_callback,
+                Some(solve_result.ra_degrees),
+                Some(solve_result.dec_degrees),
+                0,
+                "adjusting",
+            );
+        }
 
         Ok(SolvedFrame {
             ra_deg: solve_result.ra_degrees,
@@ -453,46 +460,6 @@ where
     let executor = WizardExecutor::new(&progress, &SINK);
     let (outcome, _status) = executor.run(wizard, ctx).await;
     outcome
-}
-
-/// Emit an adjustment preview frame. The all-sky UI renders these callbacks as
-/// tracking-arrow updates, so they use point zero and the `adjusting` phase.
-fn emit_adjustment_preview(
-    image_data: &crate::device_ops::ImageData,
-    image_callback: &impl Fn(PolarAlignmentImageData),
-    solved_ra: Option<f64>,
-    solved_dec: Option<f64>,
-) {
-    // An X-Trans frame has no 2x2 cell to demosaic with; it previews as
-    // luminance.
-    let bayer_pattern = image_data.bayer_cell();
-    let is_color = bayer_pattern.is_some();
-
-    let packed_data: Vec<u8> = image_data
-        .data
-        .iter()
-        .flat_map(|&v| v.to_le_bytes())
-        .collect();
-    let imaging_image = ImagingImageData {
-        width: image_data.width,
-        height: image_data.height,
-        channels: 1,
-        pixel_type: PixelType::U16,
-        data: packed_data,
-        range: skotiq_imaging::SampleRange::ADU,
-    };
-
-    if let Ok(jpeg) = prepare_image_for_display(&imaging_image, is_color, bayer_pattern) {
-        image_callback(PolarAlignmentImageData {
-            image_data: jpeg,
-            width: image_data.width,
-            height: image_data.height,
-            solved_ra,
-            solved_dec,
-            point: 0,
-            phase: "adjusting".to_string(),
-        });
-    }
 }
 
 #[cfg(test)]
