@@ -482,7 +482,9 @@ class DawnAutopilotService {
     }
     for (final job in running) {
       final id = job.id;
-      if (id == null) continue;
+      // A delivery is not this service's to hand back: it is never re-run from
+      // its row, so it stays `running` for the start-up recovery to end.
+      if (id == null || !job.kind.isPass) continue;
       if (await _releaseForShutdown(id, attemptsBefore: job.attempts) != null) {
         released.add(id);
       }

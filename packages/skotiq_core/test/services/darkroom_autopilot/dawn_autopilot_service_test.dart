@@ -1892,6 +1892,25 @@ void main() {
     expect(job.attempts, 1, reason: 'the recovery starts nothing');
   });
 
+  test('an orderly shutdown hands back only passes, so a delivery in flight '
+      'reads as interrupted at the next start', () async {
+    final jobs = DarkroomJobsDao(db);
+    final deliveryId = await jobs.enqueue(
+      kind: DarkroomJobKind.delivery,
+      note: 'Guided master build delivery: M31',
+    );
+    await jobs.markRunning(deliveryId);
+
+    final released = await buildService().releaseRunningJobsForShutdown();
+    expect(released, isEmpty);
+    expect((await jobs.getById(deliveryId))!.state, DarkroomJobState.running);
+
+    await recoverFromPreviousProcessExit(db);
+    final job = await jobs.getById(deliveryId);
+    expect(job!.state, DarkroomJobState.failed);
+    expect(job.errorText, contains('during the delivery'));
+  });
+
   test('a delivery left queued by a dead process is cancelled at the next '
       'start, and the drain never takes a delivery row', () async {
     final jobs = DarkroomJobsDao(db);
