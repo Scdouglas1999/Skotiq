@@ -1623,101 +1623,52 @@ const BURST_FILTER_CHANGE_EXPECTED_SECS: f64 = 30.0;
 
 /// Command the wheel to this burst's filter and apply its focus offset.
 ///
-/// Extracted from `execute_exposure` so the whole move has one
-/// entry and one exit and can therefore be wrapped in a single imaging-train
-/// claim; the several failure exits inside it are exactly why a single
-/// release point was needed.
+/// One entry and one exit, so the whole move sits inside one imaging-train
+/// claim.
 async fn apply_burst_filter(
     config: &ExposureConfig,
     ctx: &InstructionContext,
 ) -> Result<(), InstructionResult> {
-    // Position-index is preferred over name because filter names are
-    // user-editable strings that can drift between profile and device
-    // (e.g. "Ha" vs "H-alpha"); the position is the wheel's stable
-    // hardware addressing.
-    if config
+    let Some(change) = burst_filter_change(config) else {
+        return Ok(());
+    };
+    let Some(fw_id) = &ctx.run.rig.filterwheel_id else {
+        return Ok(());
+    };
+    match change.target {
+        WheelTarget::Position(index) => tracing::info!(
+            "Changing to filter position: {} (name: {:?})",
+            index,
+            config.filter
+        ),
+        WheelTarget::Name(name) => tracing::info!("Changing to filter by name: {}", name),
+    }
+    change_filter(ctx, fw_id, change)
+        .await
+        .map(|_| ())
+        .map_err(|error| error.into_failure("Filter change failed"))
+}
+
+/// The filter change a burst makes before its frames: the position when the
+/// plan gives one (names are user-editable and drift between profile and
+/// device; the position is the wheel's own addressing), else the name. The
+/// command's acceptance is the move, and the frames' filter is read back from
+/// the wheel afterwards (`resolve_frame_filter`). A burst with neither
+/// changes nothing.
+pub(crate) fn burst_filter_change(config: &ExposureConfig) -> Option<FilterChange<'_>> {
+    let name = config
         .filter
         .as_deref()
-        .is_some_and(|name| !name.trim().is_empty())
-        || config.filter_index.is_some()
-    {
-        if let Some(fw_id) = &ctx.run.rig.filterwheel_id {
-            if let Some(index) = config.filter_index {
-                tracing::info!(
-                    "Changing to filter position: {} (name: {:?})",
-                    index,
-                    config.filter
-                );
-                // Retried through transient wheel faults like a Change Filter
-                // node. No arrival wait here: the burst has always taken the
-                // command's success, and the slot the frames are labelled with
-                // is read back from the wheel afterwards
-                // (`resolve_frame_filter`).
-                if let Err(e) =
-                    move_filter_wheel(ctx, fw_id, WheelTarget::Position(index), None).await
-                {
-                    return Err(
-                        InstructionResult::failure(format!("Filter change failed: {e}"))
-                            .caused_by(&e.error),
-                    );
-                }
-                let filter_name = match config.filter.as_deref() {
-                    Some(name) if !name.is_empty() => Some(name.to_string()),
-                    _ if !ctx.run.rig.filter_focus_offsets.is_empty() => {
-                        match ctx.run.device_ops.filterwheel_get_names(fw_id).await {
-                            Ok(names) if index >= 0 => match names.get(index as usize) {
-                                Some(name) => Some(name.clone()),
-                                None => {
-                                    return Err(InstructionResult::failure(format!(
-                                    "Filter position {} has no configured filter name for focus offset lookup",
-                                    index
-                                )));
-                                }
-                            },
-                            Ok(_) => {
-                                return Err(InstructionResult::failure(format!(
-                                    "Invalid negative filter position {} for focus offset lookup",
-                                    index
-                                )));
-                            }
-                            Err(e) => {
-                                return Err(InstructionResult::failure(format!(
-                                    "Failed to read filter names for focus offset lookup: {}",
-                                    e
-                                ))
-                                .caused_by(&e));
-                            }
-                        }
-                    }
-                    _ => None,
-                };
-                if let Some(filter_name) = filter_name {
-                    if let Err(e) = apply_filter_focus_offset(&filter_name, ctx, None).await {
-                        return Err(InstructionResult::failure(format!(
-                            "Focus offset failed for filter \"{}\": {}",
-                            filter_name, e
-                        ))
-                        .caused_by(&e));
-                    }
-                }
-            } else if let Some(filter) = &config.filter {
-                tracing::info!("Changing to filter by name: {}", filter);
-                if let Err(e) = move_filter_wheel(ctx, fw_id, WheelTarget::Name(filter), None).await
-                {
-                    return Err(
-                        InstructionResult::failure(format!("Filter change failed: {e}"))
-                            .caused_by(&e.error),
-                    );
-                }
-                if let Err(e) = apply_filter_focus_offset(filter, ctx, None).await {
-                    return Err(InstructionResult::failure(format!(
-                        "Focus offset failed for filter \"{}\": {}",
-                        filter, e
-                    ))
-                    .caused_by(&e));
-                }
-            }
+        .filter(|name| !name.trim().is_empty());
+    let named = config.filter.as_deref().filter(|name| !name.is_empty());
+    let change = match (config.filter_index, name) {
+        (Some(index), _) => FilterChange::new(WheelTarget::Position(index), WheelArrival::Accepted)
+            .with_offset(named.map_or(OffsetFilter::WheelSlotName, OffsetFilter::Named)),
+        (None, Some(filter)) => {
+            FilterChange::new(WheelTarget::Name(filter), WheelArrival::Accepted)
+                .with_offset(OffsetFilter::Named(filter))
         }
-    }
-    Ok(())
+        (None, None) => return None,
+    };
+    Some(change)
 }

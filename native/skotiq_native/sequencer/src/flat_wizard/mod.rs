@@ -29,8 +29,9 @@ mod panel;
 use crate::device_ops::DeviceError;
 use crate::frame_naming::{frame_namer, BurstNaming};
 use crate::instructions::{
-    execute_exposure, resolve_frame_filter, BurstControl, InstructionContext, InstructionResult,
-    Setback,
+    change_filter, execute_exposure, resolve_frame_filter, BurstControl, FilterChange,
+    FilterChangeError, InstructionContext, InstructionResult, Setback, WheelArrival, WheelRetries,
+    WheelTarget,
 };
 use crate::wizard::{
     BorrowedProgressReporter, Wizard, WizardExecutor, WizardProgressReporter, WizardRunStatus,
@@ -266,28 +267,34 @@ impl<'a> FlatWizardRun<'a> {
                 None => "Changing filter".to_string(),
             },
         );
-        if let Some(index) = self.config.filter_index {
-            tracing::info!(
-                "Changing to filter position: {} (name: {:?})",
-                index,
-                self.config.filter
-            );
-            ctx.run
-                .device_ops
-                .filterwheel_set_position(fw_id, index)
-                .await
-                .map_err(|e| e.context("Failed to change filter"))
-        } else if let Some(filter_name) = &self.config.filter {
-            tracing::info!("Changing to filter by name: {}", filter_name);
-            ctx.run
-                .device_ops
-                .filterwheel_set_filter_by_name(fw_id, filter_name)
-                .await
-                .map(|_| ())
-                .map_err(|e| e.context("Failed to change filter"))
-        } else {
-            Ok(())
-        }
+        let target = match (self.config.filter_index, &self.config.filter) {
+            (Some(index), _) => {
+                tracing::info!(
+                    "Changing to filter position: {} (name: {:?})",
+                    index,
+                    self.config.filter
+                );
+                WheelTarget::Position(index)
+            }
+            (None, Some(name)) => {
+                tracing::info!("Changing to filter by name: {}", name);
+                WheelTarget::Name(name)
+            }
+            (None, None) => return Ok(()),
+        };
+        let change = FilterChange {
+            retries: WheelRetries::Once,
+            ..FilterChange::new(target, WheelArrival::Accepted)
+        };
+        change_filter(ctx, fw_id, change)
+            .await
+            .map(|_| ())
+            .map_err(|error| match error {
+                FilterChangeError::Move(failure) => {
+                    failure.into_error().context("Failed to change filter")
+                }
+                other => DeviceError::Failed(other.to_string()),
+            })
     }
 
     async fn do_binary_search_iteration(
