@@ -73,7 +73,19 @@ void main() {
     expect(server.version, '9.1.0');
     expect(server.scheme, 'https');
     expect(server.fingerprint, 'abcdef0123456789');
-    expect(server.hostMode, 'gui');
+    expect(server.hostMode, SkotiqHostMode.gui);
+  });
+
+  test('a host mode is read as the mode, an unknown word as none', () {
+    for (final mode in SkotiqHostMode.values) {
+      expect(HostTxt.parse({'hostMode': mode.wire}).hostMode, mode);
+      expect(HostAdvertRead.fromJson({'hostMode': mode.wire}).hostMode, mode);
+    }
+    expect(HostTxt.parse(const {'hostMode': 'appliance'}).hostMode, isNull);
+    expect(
+      HostAdvertRead.fromJson(const {'hostMode': 'appliance'}).hostMode,
+      isNull,
+    );
   });
 
   test('a TXT record reads back; missing or unusable values are null', () {
@@ -84,7 +96,7 @@ void main() {
     expect(read.fingerprint, 'abcdef0123456789');
     expect(read.pairingSupported, isTrue);
     expect(read.hostName, 'OBS-PC');
-    expect(read.hostMode, 'gui');
+    expect(read.hostMode, SkotiqHostMode.gui);
     expect(read.signalingPort, isNull);
 
     final sparse = HostTxt.parse(const {

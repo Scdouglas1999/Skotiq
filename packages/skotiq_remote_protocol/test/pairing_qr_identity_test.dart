@@ -27,11 +27,11 @@ void main() {
     expect(qr.serverName, 'Skotiq');
     expect(qr.mode, 'desktop');
     expect(qr.hostName, 'observatory-pi');
-    expect(qr.hostMode, 'headless');
+    expect(qr.hostMode, SkotiqHostMode.headless);
 
     final server = qr.toDiscoveredServer();
     expect(server.displayName, 'observatory-pi');
-    expect(server.hostMode, 'headless');
+    expect(server.hostMode, SkotiqHostMode.headless);
   });
 
   test('a code printed before those keys still names the host by address', () {

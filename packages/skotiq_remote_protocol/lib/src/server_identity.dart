@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:logging/logging.dart';
 
+import 'wire/wire_enum.dart';
+
 final _serverIdentityLog = Logger('skotiq.ServerIdentity');
 
 /// Stable SHA-256 fingerprint for a Skotiq remote-control host.
@@ -42,6 +44,11 @@ enum SkotiqHostMode {
 
   const SkotiqHostMode(this.wire);
   final String wire;
+
+  /// The mode [raw] names, or null for none or a word this build does not
+  /// know (a host of a later release may name another).
+  static SkotiqHostMode? fromWire(String? raw) =>
+      enumFromWire(values, raw, word: (mode) => mode.wire);
 }
 
 /// The computer name a host advertises in discovery and `/api/info`, as a

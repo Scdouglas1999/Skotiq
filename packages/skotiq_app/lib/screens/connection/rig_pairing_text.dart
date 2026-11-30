@@ -1,9 +1,11 @@
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 
 /// A headless host has no Remote access screen to show a code on.
-bool hostHasNoScreen(DiscoveredServer host) => host.hostMode == 'headless';
+bool hostHasNoScreen(DiscoveredServer host) =>
+    host.hostMode == SkotiqHostMode.headless;
 
 /// What a failed pairing with [host] means, in the words the connect flows
 /// show.

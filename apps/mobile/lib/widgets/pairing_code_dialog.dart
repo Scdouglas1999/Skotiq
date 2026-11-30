@@ -4,6 +4,7 @@ import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/screens/connection/rig_pairing_text.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_remote_protocol/client.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// What [PairingCodeDialog] pops: a typed [code], or [scan] when the operator
@@ -59,7 +60,7 @@ class _PairingCodeDialogState extends State<PairingCodeDialog> {
     host: widget.host,
     webPort: widget.port,
     name: widget.serverName ?? widget.host,
-    hostMode: 'headless',
+    hostMode: SkotiqHostMode.headless,
   );
 
   Future<void> _requestCode() async {

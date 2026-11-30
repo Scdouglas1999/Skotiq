@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
+import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 
 import '../../utils/skotiq_data_directory.dart';
 import '../notification/secrets_store.dart' show SecureKeyValueStore;
@@ -45,7 +46,7 @@ class LinkedRig {
 
   final String? version;
   final String? platform;
-  final String? hostMode;
+  final SkotiqHostMode? hostMode;
 
   /// What the host granted: `control` from the one-tap LAN pairing, `admin`
   /// from a pairing code with full access.
@@ -99,7 +100,7 @@ class LinkedRig {
     if (fingerprint != null) 'fingerprint': fingerprint,
     if (version != null) 'hostVersion': version,
     if (platform != null) 'platform': platform,
-    if (hostMode != null) 'hostMode': hostMode,
+    if (hostMode != null) 'hostMode': hostMode!.wire,
     'tokenScope': tokenScope,
     'pairedAt': pairedAt.toUtc().toIso8601String(),
     'active': active,
@@ -129,7 +130,7 @@ class LinkedRig {
       fingerprint: text('fingerprint'),
       version: text('hostVersion'),
       platform: text('platform'),
-      hostMode: text('hostMode'),
+      hostMode: SkotiqHostMode.fromWire(text('hostMode')),
       tokenScope: text('tokenScope') ?? 'control',
       pairedAt:
           (pairedAtText == null ? null : DateTime.tryParse(pairedAtText))

@@ -16,7 +16,7 @@ String _show(DiscoveredServer s) =>
     'name=${s.name} version=${s.version} mode=${s.mode} '
     'auth=${s.authRequired}/${s.authenticationMode} '
     'pairing=${s.pairingSupported} fp=${s.fingerprint} scheme=${s.scheme} '
-    'hostName=${s.hostName} hostMode=${s.hostMode} '
+    'hostName=${s.hostName} hostMode=${s.hostMode?.wire} '
     'display=${s.displayName}';
 
 String _attempt(DiscoveredServer? Function() read) {
