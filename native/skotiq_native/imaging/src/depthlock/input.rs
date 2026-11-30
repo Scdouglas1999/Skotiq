@@ -742,12 +742,7 @@ pub fn validate_master(
         ));
     }
     master_pixels(image)?;
-    let taken = crate::acquisition(header);
-    let master = Acquisition {
-        exposure_s: header.get_float("EXPTIME"),
-        sensor_temp_c: None,
-        ..taken
-    };
+    let master = crate::acquisition(header);
     // A master dark is held to the goal's exposure, a master flat to its filter.
     let agreement = AgreementPolicy {
         filter: kind == MasterKind::Flat,
