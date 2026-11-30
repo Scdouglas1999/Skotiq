@@ -41,7 +41,7 @@ pub(crate) async fn execute(
             name: name.clone(),
             index,
         };
-        context.cursor.apply(&change);
+        context.apply_cursor_move(&change).await;
         ctx.cursor = context.cursor.clone();
         // The app records a frame's filter from this event, not from the
         // context it cannot see.
@@ -1315,6 +1315,50 @@ mod tests {
         );
         assert_eq!(after_calibration, 0);
         assert_eq!(after_light, 2);
+    }
+
+    /// A burst that carries its own filter is the run's filter from its
+    /// first frame: the HFR-triggered autofocus judges its frames against
+    /// that filter's focused HFR, not the previous filter's. Moving the
+    /// filter this way is not a Change Filter step, so it raises no filter
+    /// change for the triggers.
+    #[tokio::test]
+    async fn a_burst_with_its_own_filter_is_the_triggers_filter() {
+        let dir = std::env::temp_dir().join(format!("sk-expose-filter-{}", uuid::Uuid::new_v4()));
+        let mut ctx = ExecutionContext::new_for_test("expose-filter".to_string());
+        ctx.run.rig.camera_id = Some("sim_camera_1".to_string());
+        ctx.run.rig.filterwheel_id = Some("sim_wheel_1".to_string());
+        ctx.run.rig.save_path = Some(dir.clone());
+        let mut state = crate::triggers::TriggerState::default();
+        state.set_filter("L".to_string());
+        state.clear_filter_changed();
+        state
+            .latches
+            .focused_hfr_by_filter
+            .insert("L".to_string(), 2.0);
+        state
+            .latches
+            .focused_hfr_by_filter
+            .insert("R".to_string(), 3.1);
+        state.latches.baseline_hfr = Some(2.0);
+        let trigger_state = std::sync::Arc::new(tokio::sync::RwLock::new(state));
+        ctx.run.trigger_state = Some(trigger_state.clone());
+
+        let red = NodeType::TakeExposure(crate::ExposureConfig {
+            count: 1,
+            duration_secs: 0.01,
+            filter: Some("R".to_string()),
+            filter_index: Some(2),
+            ..Default::default()
+        });
+        let status = crate::node::runtime::run_instruction("expose-red", &red, &mut ctx).await;
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert_eq!(status, NodeStatus::Success);
+        let state = trigger_state.read().await;
+        assert_eq!(state.latches.current_filter.as_deref(), Some("R"));
+        assert_eq!(state.latches.baseline_hfr, Some(3.1));
+        assert!(!state.latches.filter_changed);
     }
 
     /// Two `Parallel` branches exposing on the SAME camera must not overlap.

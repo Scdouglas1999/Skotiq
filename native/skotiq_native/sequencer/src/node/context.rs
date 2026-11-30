@@ -866,14 +866,21 @@ impl ExecutionContext {
         Some(sun_alt < -18.0)
     }
 
-    /// Take what a step moved into the run's cursor. A Change Filter step's
-    /// filter is also the run's triggers' filter.
+    /// Take what a step moved into the run's cursor and the run's triggers:
+    /// the filter in the wheel is one fact for both.
     pub async fn apply_cursor_move(&mut self, change: &CursorMove) {
         self.cursor.apply(change);
-        if let CursorMove::FilterChanged { name, .. } = change {
-            if let Some(trigger_state) = &self.run.trigger_state {
+        let Some(trigger_state) = &self.run.trigger_state else {
+            return;
+        };
+        match change {
+            CursorMove::FilterChanged { name, .. } => {
                 trigger_state.write().await.set_filter(name.clone());
             }
+            CursorMove::BurstFilter {
+                name: Some(name), ..
+            } => trigger_state.write().await.follow_filter(name.clone()),
+            _ => {}
         }
     }
 

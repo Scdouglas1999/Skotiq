@@ -295,21 +295,21 @@ impl TriggerState {
         self.latches.baseline_focuser_position = Some(current_position);
     }
 
+    /// A Change Filter step put the wheel on `filter`: the run follows it
+    /// and the FilterChange trigger sees the change.
     pub fn set_filter(&mut self, filter: String) {
         let changed = self.latches.current_filter.as_ref() != Some(&filter);
         self.latches.filter_changed = changed && self.latches.filter_rotation_owners == 0;
-        if changed {
-            // A new filter needs its own HFR baseline -- Ha and L do not share
-            // one -- but a filter change is not by itself a reason to refocus.
-            // That is the operator's "Auto focus on filter change" setting (off
-            // by default, and honoured by the serializer injecting an Autofocus
-            // node), and filter focus offsets carry the known per-filter shift.
-            // Invalidating autofocus here made the HFR trigger refocus on "L"
-            // every time its cooldown expired while a Smart Exposure node cycled
-            // narrowband filters.
-            // The filter's own focused HFR when it has one: the first frame
-            // after the change may already be out of focus, and adopting it
-            // would make the blur the reference no trigger can see past.
+        self.follow_filter(filter);
+    }
+
+    /// The run's frames are now taken through `filter`. A new filter is
+    /// judged against its own focused HFR when it has one: Ha and L do not
+    /// share a baseline, and the first frame after the change may already be
+    /// out of focus. A filter change is not by itself a reason to refocus
+    /// (that is the operator's "Auto focus on filter change" setting).
+    pub fn follow_filter(&mut self, filter: String) {
+        if self.latches.current_filter.as_ref() != Some(&filter) {
             self.latches.baseline_hfr = self.latches.focused_hfr_by_filter.get(&filter).copied();
             tracing::debug!(
                 "HFR baseline for {} is {:?} after the filter change",
