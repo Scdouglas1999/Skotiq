@@ -224,3 +224,176 @@ class TargetHeaderNode extends SequenceNode {
     catalogTargetId,
   ];
 }
+
+final _targetName = NodeField<TargetHeaderNode, String>(
+  'targetName',
+  (n) => n.targetName,
+  FieldCodec.text,
+  requiredIn: {NodeStore.document},
+);
+
+final _targetRa = NodeField<TargetHeaderNode, double>(
+  'raHours',
+  (n) => n.raHours,
+  FieldCodec.real,
+  requiredIn: {NodeStore.document},
+);
+
+final _targetDec = NodeField<TargetHeaderNode, double>(
+  'decDegrees',
+  (n) => n.decDegrees,
+  FieldCodec.real,
+  requiredIn: {NodeStore.document},
+);
+
+final _targetRotation = NodeField<TargetHeaderNode, double?>(
+  'rotation',
+  (n) => n.rotation,
+  FieldCodec.optionalReal,
+);
+
+final _targetPriority = NodeField<TargetHeaderNode, int>(
+  'priority',
+  (n) => n.priority,
+  FieldCodec.integer,
+);
+
+final _targetMinAltitude = NodeField<TargetHeaderNode, double?>(
+  'minAltitude',
+  (n) => n.minAltitude,
+  FieldCodec.optionalReal,
+);
+
+final _targetMaxAltitude = NodeField<TargetHeaderNode, double?>(
+  'maxAltitude',
+  (n) => n.maxAltitude,
+  FieldCodec.optionalReal,
+);
+
+final _targetStartAfter = NodeField<TargetHeaderNode, DateTime?>(
+  'startAfter',
+  (n) => n.startAfter,
+  FieldCodec.instant,
+);
+
+final _targetEndBefore = NodeField<TargetHeaderNode, DateTime?>(
+  'endBefore',
+  (n) => n.endBefore,
+  FieldCodec.instant,
+);
+
+final _targetMosaicPanel = NodeField<TargetHeaderNode, MosaicPanelInfo?>(
+  'mosaicPanel',
+  (n) => n.mosaicPanel,
+  FieldCodec.json((p) => p!.toJson(), MosaicPanelInfo.fromJson),
+);
+
+final _targetBudget = NodeField<TargetHeaderNode, IntegrationBudget?>(
+  'integrationBudget',
+  (n) => n.integrationBudget,
+  FieldCodec.json((b) => b!.toJson(), IntegrationBudget.fromJson),
+  omitWhenNull: true,
+);
+
+final _targetStartWhen = NodeField<TargetHeaderNode, TargetTrigger?>(
+  'startWhen',
+  (n) => n.startWhen,
+  FieldCodec.json((t) => t!.toJson(), TargetTrigger.fromJson),
+  omitWhenNull: true,
+);
+
+final _targetEndWhen = NodeField<TargetHeaderNode, TargetTrigger?>(
+  'endWhen',
+  (n) => n.endWhen,
+  FieldCodec.json((t) => t!.toJson(), TargetTrigger.fromJson),
+  omitWhenNull: true,
+);
+
+final _targetBrightnessTier = NodeField<TargetHeaderNode, BrightnessTier?>(
+  'brightnessTierHint',
+  (n) => n.brightnessTierHint,
+  FieldCodec.optionalNamed(BrightnessTier.values),
+  omitWhenNull: true,
+);
+
+final _targetPollSecs = NodeField<TargetHeaderNode, int>(
+  'triggerPollIntervalSecs',
+  (n) => n.triggerPollIntervalSecs,
+  FieldCodec.integer,
+);
+
+final _targetHeaderKind = NodeKind<TargetHeaderNode>(
+  wireName: 'TargetHeader',
+  legacyNames: const ['targetGroup'],
+  icon: 'target',
+  category: NodeCategory.target,
+  timed: false,
+  autoName: (node) => node.displayName,
+  isContainer: true,
+  create: () => TargetHeaderNode(targetName: '', raHours: 0, decDegrees: 0),
+  fields: [
+    _targetName,
+    _targetRa,
+    _targetDec,
+    _targetRotation,
+    _targetPriority,
+    _targetMinAltitude,
+    _targetMaxAltitude,
+    _targetStartAfter,
+    _targetEndBefore,
+    _targetMosaicPanel,
+    _targetBudget,
+    _targetStartWhen,
+    _targetEndWhen,
+    _targetPollSecs,
+    _targetBrightnessTier,
+  ],
+  build: (v) => TargetHeaderNode(
+    targetName: v(_targetName),
+    raHours: v(_targetRa),
+    decDegrees: v(_targetDec),
+    rotation: v(_targetRotation),
+    priority: v(_targetPriority),
+    minAltitude: v(_targetMinAltitude),
+    maxAltitude: v(_targetMaxAltitude),
+    startAfter: v(_targetStartAfter),
+    endBefore: v(_targetEndBefore),
+    mosaicPanel: v(_targetMosaicPanel),
+    integrationBudget: v(_targetBudget),
+    startWhen: v(_targetStartWhen),
+    endWhen: v(_targetEndWhen),
+    triggerPollIntervalSecs: v(_targetPollSecs),
+    brightnessTierHint: v(_targetBrightnessTier),
+  ),
+  describe: (n) => 'Target "${n.targetName}"',
+  diff: [
+    NodeDiffLine.of(_targetName, 'Target name'),
+    NodeDiffLine.of(_targetRa, 'RA (hours)', (v) => v.toStringAsFixed(4)),
+    NodeDiffLine.of(_targetDec, 'Dec (degrees)', (v) => v.toStringAsFixed(4)),
+    NodeDiffLine.of(
+      _targetRotation,
+      'Rotation',
+      (v) => v?.toStringAsFixed(2) ?? '(none)',
+    ),
+    NodeDiffLine.of(_targetPriority, 'Priority'),
+    NodeDiffLine.of(
+      _targetMinAltitude,
+      'Min altitude',
+      (v) => v?.toStringAsFixed(0) ?? '(none)',
+    ),
+    NodeDiffLine.of(
+      _targetMaxAltitude,
+      'Max altitude',
+      (v) => v?.toStringAsFixed(0) ?? '(none)',
+    ),
+    NodeDiffLine.summary(
+      'Integration budget',
+      (n) => n.integrationBudget == null ? '(none)' : 'set',
+    ),
+    NodeDiffLine.of(
+      _targetBrightnessTier,
+      'Brightness tier',
+      (v) => v?.name ?? '(none)',
+    ),
+  ],
+);

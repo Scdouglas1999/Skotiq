@@ -435,3 +435,199 @@ class PluginInstructionNode extends SequenceNode {
     iconHint,
   ];
 }
+
+final _scienceTarget = NodeField<SciencePhotometryNode, String>(
+  'targetDesignation',
+  (n) => n.targetDesignation,
+  FieldCodec.text,
+);
+
+final _scienceRefs = NodeField<SciencePhotometryNode, List<String>>(
+  'referenceStars',
+  (n) => n.referenceStars,
+  FieldCodec.texts,
+);
+
+final _scienceCadence = NodeField<SciencePhotometryNode, double>(
+  'maxCadenceGapSecs',
+  (n) => n.maxCadenceGapSecs,
+  FieldCodec.real,
+);
+
+final _scienceFilter = NodeField<SciencePhotometryNode, String>(
+  'filter',
+  (n) => n.filter,
+  FieldCodec.text,
+);
+
+final _scienceExposure = NodeField<SciencePhotometryNode, double>(
+  'exposureSecs',
+  (n) => n.exposureSecs,
+  FieldCodec.real,
+);
+
+final _scienceCount = NodeField<SciencePhotometryNode, int>(
+  'count',
+  (n) => n.count,
+  FieldCodec.integer,
+);
+
+final _scienceReduceLive = NodeField<SciencePhotometryNode, bool>(
+  'reduceLive',
+  (n) => n.reduceLive,
+  FieldCodec.flag,
+);
+
+final _scienceDifferential = NodeField<SciencePhotometryNode, bool>(
+  'applyDifferential',
+  (n) => n.applyDifferential,
+  FieldCodec.flag,
+);
+
+final _scienceQuality =
+    NodeField<SciencePhotometryNode, PhotometryQualityGates>(
+      'quality',
+      (n) => n.quality,
+      FieldCodec.json((q) => q.toJson(), PhotometryQualityGates.fromJson),
+    );
+
+final _scienceGain = NodeField<SciencePhotometryNode, int?>(
+  'gain',
+  (n) => n.gain,
+  FieldCodec.optionalInteger,
+);
+
+final _scienceOffset = NodeField<SciencePhotometryNode, int?>(
+  'offset',
+  (n) => n.offset,
+  FieldCodec.optionalInteger,
+);
+
+final _scienceBinning = NodeField<SciencePhotometryNode, BinningMode>(
+  'binning',
+  (n) => n.binning,
+  FieldCodec.named(BinningMode.values),
+);
+
+final _sciencePhotometryKind = NodeKind<SciencePhotometryNode>(
+  wireName: 'SciencePhotometry',
+  legacyNames: const ['sciencePhotometry', 'science_photometry'],
+  icon: 'analytics',
+  category: NodeCategory.instruction,
+  timed: true,
+  requiredDevices: const {DeviceType.camera, DeviceType.filterWheel},
+  create: SciencePhotometryNode.new,
+  fields: [
+    _scienceTarget,
+    _scienceRefs,
+    _scienceCadence,
+    _scienceFilter,
+    _scienceExposure,
+    _scienceCount,
+    _scienceReduceLive,
+    _scienceDifferential,
+    _scienceQuality,
+    _scienceGain,
+    _scienceOffset,
+    _scienceBinning,
+  ],
+  build: (v) => SciencePhotometryNode(
+    targetDesignation: v(_scienceTarget),
+    referenceStars: v(_scienceRefs),
+    maxCadenceGapSecs: v(_scienceCadence),
+    filter: v(_scienceFilter),
+    exposureSecs: v(_scienceExposure),
+    count: v(_scienceCount),
+    reduceLive: v(_scienceReduceLive),
+    applyDifferential: v(_scienceDifferential),
+    quality: v(_scienceQuality),
+    gain: v(_scienceGain),
+    offset: v(_scienceOffset),
+    binning: v(_scienceBinning),
+  ),
+  describe: (n) =>
+      'Photometry (${n.targetDesignation}, ${n.filter}, '
+      '${n.count}x${QuantityFormat.exposure(n.exposureSecs, space: false)})',
+  diff: [
+    NodeDiffLine.of(_scienceTarget, 'Target designation'),
+    NodeDiffLine.of(_scienceFilter, 'Filter'),
+    NodeDiffLine.of(_scienceExposure, 'Exposure (s)'),
+    NodeDiffLine.of(_scienceCount, 'Count'),
+    NodeDiffLine.of(_scienceCadence, 'Cadence gap (s)'),
+    NodeDiffLine.summary('Reference stars', (n) => n.referenceStars.join(',')),
+  ],
+  captures: (n) => [
+    (filter: n.filter, count: n.count, exposureSecs: n.exposureSecs),
+  ],
+);
+
+final _pluginId = NodeField<PluginInstructionNode, String>(
+  'pluginId',
+  (n) => n.pluginId,
+  FieldCodec.text,
+);
+
+final _pluginNodeTypeId = NodeField<PluginInstructionNode, String>(
+  'nodeTypeId',
+  (n) => n.nodeTypeId,
+  FieldCodec.text,
+);
+
+final _pluginConfig = NodeField<PluginInstructionNode, String>(
+  'configJson',
+  (n) => n.configJson,
+  FieldCodec.text,
+);
+
+final _pluginTimeout = NodeField<PluginInstructionNode, int?>(
+  'timeoutSecs',
+  (n) => n.timeoutSecs,
+  FieldCodec.optionalInteger,
+);
+
+final _pluginName = NodeField<PluginInstructionNode, String>(
+  'pluginName',
+  (n) => n.pluginName,
+  FieldCodec.text,
+);
+
+final _pluginIcon = NodeField<PluginInstructionNode, String>(
+  'iconHint',
+  (n) => n.iconHint,
+  FieldCodec.text,
+);
+
+final _pluginKind = NodeKind<PluginInstructionNode>(
+  wireName: 'PluginNode',
+  legacyNames: const ['pluginNode', 'plugin_node'],
+  icon: 'puzzle',
+  category: NodeCategory.instruction,
+  timed: true,
+  create: () => PluginInstructionNode(pluginId: '', nodeTypeId: ''),
+  fields: [
+    _pluginId,
+    _pluginNodeTypeId,
+    _pluginConfig,
+    _pluginTimeout,
+    _pluginName,
+    _pluginIcon,
+  ],
+  build: (v) => PluginInstructionNode(
+    pluginId: v(_pluginId),
+    nodeTypeId: v(_pluginNodeTypeId),
+    configJson: v(_pluginConfig),
+    timeoutSecs: v(_pluginTimeout),
+    pluginName: v(_pluginName),
+    iconHint: v(_pluginIcon),
+  ),
+  describe: (n) {
+    final source = n.pluginName.isEmpty ? n.pluginId : n.pluginName;
+    return 'Plugin: ${n.name} ($source)';
+  },
+  diff: [
+    NodeDiffLine.of(_pluginId, 'Plugin id'),
+    NodeDiffLine.of(_pluginNodeTypeId, 'Node type id'),
+    NodeDiffLine.of(_pluginConfig, 'Config'),
+    NodeDiffLine.of(_pluginTimeout, 'Timeout (s)', _orDefault),
+  ],
+);

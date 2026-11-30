@@ -193,3 +193,88 @@ class CalibratorOffNode extends SequenceNode {
 /// [TargetSchedulerNode]'s adaptive-swap logic to decide whether the
 /// currently-running target's tier still accepts the live sky-conditions
 /// score.
+
+final _openCoverTimeout = NodeField<OpenCoverNode, int>(
+  'timeoutSecs',
+  (n) => n.timeoutSecs,
+  FieldCodec.integer,
+);
+
+final _openCoverKind = NodeKind<OpenCoverNode>(
+  wireName: 'OpenCover',
+  legacyNames: const ['openCover', 'open_cover'],
+  icon: 'door-open',
+  category: NodeCategory.instruction,
+  timed: false,
+  requiredDevices: const {DeviceType.coverCalibrator},
+  create: OpenCoverNode.new,
+  fields: [_openCoverTimeout],
+  build: (v) => OpenCoverNode(timeoutSecs: v(_openCoverTimeout)),
+  describe: (n) => 'Open dust cover',
+);
+
+final _closeCoverTimeout = NodeField<CloseCoverNode, int>(
+  'timeoutSecs',
+  (n) => n.timeoutSecs,
+  FieldCodec.integer,
+);
+
+final _closeCoverKind = NodeKind<CloseCoverNode>(
+  wireName: 'CloseCover',
+  legacyNames: const ['closeCover', 'close_cover'],
+  icon: 'door-closed',
+  category: NodeCategory.instruction,
+  timed: false,
+  requiredDevices: const {DeviceType.coverCalibrator},
+  create: CloseCoverNode.new,
+  fields: [_closeCoverTimeout],
+  build: (v) => CloseCoverNode(timeoutSecs: v(_closeCoverTimeout)),
+  describe: (n) => 'Close dust cover',
+);
+
+final _calibratorBrightness = NodeField<CalibratorOnNode, int>(
+  'brightness',
+  (n) => n.brightness,
+  FieldCodec.integer,
+);
+
+final _calibratorOnTimeout = NodeField<CalibratorOnNode, int>(
+  'timeoutSecs',
+  (n) => n.timeoutSecs,
+  FieldCodec.integer,
+);
+
+final _calibratorOnKind = NodeKind<CalibratorOnNode>(
+  wireName: 'CalibratorOn',
+  legacyNames: const ['calibratorOn', 'calibrator_on'],
+  icon: 'lightbulb',
+  category: NodeCategory.instruction,
+  timed: false,
+  requiredDevices: const {DeviceType.coverCalibrator},
+  create: CalibratorOnNode.new,
+  fields: [_calibratorBrightness, _calibratorOnTimeout],
+  build: (v) => CalibratorOnNode(
+    brightness: v(_calibratorBrightness),
+    timeoutSecs: v(_calibratorOnTimeout),
+  ),
+  describe: (n) => 'Calibrator on',
+);
+
+final _calibratorOffTimeout = NodeField<CalibratorOffNode, int>(
+  'timeoutSecs',
+  (n) => n.timeoutSecs,
+  FieldCodec.integer,
+);
+
+final _calibratorOffKind = NodeKind<CalibratorOffNode>(
+  wireName: 'CalibratorOff',
+  legacyNames: const ['calibratorOff', 'calibrator_off'],
+  icon: 'lightbulb-off',
+  category: NodeCategory.instruction,
+  timed: false,
+  requiredDevices: const {DeviceType.coverCalibrator},
+  create: CalibratorOffNode.new,
+  fields: [_calibratorOffTimeout],
+  build: (v) => CalibratorOffNode(timeoutSecs: v(_calibratorOffTimeout)),
+  describe: (n) => 'Calibrator off',
+);

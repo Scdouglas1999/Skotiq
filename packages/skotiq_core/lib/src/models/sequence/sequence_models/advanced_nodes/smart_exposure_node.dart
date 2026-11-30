@@ -137,3 +137,109 @@ class SmartExposureNode extends SequenceNode {
     loopUntilStopped,
   ];
 }
+
+final FieldCodec<List<FilterPlan>> _plansCodec = FieldCodec.custom(
+  encode: (plans, store) =>
+      plans.map((p) => p.toJson()).toList(growable: false),
+  decode: (raw, store) => (raw as List)
+      .whereType<Map>()
+      .map((p) => FilterPlan.fromJson(p.cast<String, dynamic>()))
+      .toList(growable: false),
+);
+
+final _smartPlans = NodeField<SmartExposureNode, List<FilterPlan>>(
+  'plans',
+  (n) => n.plans,
+  _plansCodec,
+);
+
+final _smartRotate = NodeField<SmartExposureNode, bool>(
+  'rotateFilters',
+  (n) => n.rotateFilters,
+  FieldCodec.flag,
+);
+
+final _smartDitherOnChange = NodeField<SmartExposureNode, bool>(
+  'ditherOnFilterChange',
+  (n) => n.ditherOnFilterChange,
+  FieldCodec.flag,
+);
+
+final _smartBudget = NodeField<SmartExposureNode, double>(
+  'integrationBudgetSecs',
+  (n) => n.integrationBudgetSecs,
+  FieldCodec.real,
+);
+
+final _smartBatch = NodeField<SmartExposureNode, int>(
+  'batchSize',
+  (n) => n.batchSize,
+  FieldCodec.integer,
+);
+
+final _smartLoop = NodeField<SmartExposureNode, bool>(
+  'loopUntilStopped',
+  (n) => n.loopUntilStopped,
+  FieldCodec.flag,
+);
+
+final _smartExposureKind = NodeKind<SmartExposureNode>(
+  wireName: 'SmartExposure',
+  legacyNames: const ['smartExposure', 'smart_exposure'],
+  icon: 'layers',
+  category: NodeCategory.instruction,
+  timed: true,
+  filters: (node) => [for (final plan in node.plans) plan.filterName],
+  renameFilter: (node, rename) => node.copyWith(
+    plans: [
+      for (final plan in node.plans)
+        rename(plan.filterName) == plan.filterName
+            ? plan
+            : plan.copyWith(
+                filterName: rename(plan.filterName),
+                filterIndex: null,
+              ),
+    ],
+  ),
+  requiredDevices: const {DeviceType.camera},
+  devicesBySettings: (node) => {
+    if (node.plans.isNotEmpty) DeviceType.filterWheel,
+  },
+  stage: NodeStage.capture,
+  activity: NodeActivity.capture,
+  create: SmartExposureNode.new,
+  fields: [
+    _smartPlans,
+    _smartRotate,
+    _smartDitherOnChange,
+    _smartBudget,
+    _smartBatch,
+    _smartLoop,
+  ],
+  build: (v) => SmartExposureNode(
+    plans: v(_smartPlans),
+    rotateFilters: v(_smartRotate),
+    ditherOnFilterChange: v(_smartDitherOnChange),
+    integrationBudgetSecs: v(_smartBudget),
+    batchSize: v(_smartBatch),
+    loopUntilStopped: v(_smartLoop),
+  ),
+  describe: (n) => 'Smart exposure (${n.plans.length} plans)',
+  diff: [
+    NodeDiffLine.summary('Plan count', (n) => '${n.plans.length}'),
+    NodeDiffLine.of(_smartRotate, 'Rotate filters'),
+    NodeDiffLine.of(_smartBudget, 'Integration budget (s)'),
+    NodeDiffLine.of(_smartLoop, 'Loop until stopped'),
+  ],
+  // Looping until stopped, the run ignores the plan counts.
+  captures: (n) => n.loopUntilStopped
+      ? const []
+      : [
+          for (final plan in n.plans)
+            (
+              filter: plan.filterName,
+              count: plan.count,
+              exposureSecs: plan.durationSecs,
+            ),
+        ],
+);

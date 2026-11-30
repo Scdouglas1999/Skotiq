@@ -207,3 +207,154 @@ class ConditionalNode extends SequenceNode {
     safetyMonitorId,
   ];
 }
+
+final _loopCondition = NodeField<LoopNode, LoopConditionType>(
+  'conditionType',
+  (n) => n.conditionType,
+  FieldCodec.named(LoopConditionType.values),
+);
+
+final _loopRepeatCount = NodeField<LoopNode, int?>(
+  'repeatCount',
+  (n) => n.repeatCount,
+  FieldCodec.optionalInteger,
+  absentIn: {NodeStore.database: 1},
+);
+
+final _loopRepeatUntil = NodeField<LoopNode, DateTime?>(
+  'repeatUntil',
+  (n) => n.repeatUntil,
+  FieldCodec.instant,
+);
+
+final _loopUntilAltitude = NodeField<LoopNode, double?>(
+  'repeatUntilAltitude',
+  (n) => n.repeatUntilAltitude,
+  FieldCodec.optionalReal,
+);
+
+final _loopIntegrationTarget = NodeField<LoopNode, double?>(
+  'integrationTimeTarget',
+  (n) => n.integrationTimeTarget,
+  FieldCodec.optionalReal,
+);
+
+final _loopSafetyIterations = NodeField<LoopNode, int?>(
+  'maxSafetyIterations',
+  (n) => n.maxSafetyIterations,
+  FieldCodec.optionalInteger,
+);
+
+final _loopKind = NodeKind<LoopNode>(
+  wireName: 'Loop',
+  legacyNames: const ['loop'],
+  icon: 'repeat',
+  category: NodeCategory.logic,
+  timed: false,
+  isContainer: true,
+  create: LoopNode.new,
+  fields: [
+    _loopCondition,
+    _loopRepeatCount,
+    _loopRepeatUntil,
+    _loopUntilAltitude,
+    _loopIntegrationTarget,
+    _loopSafetyIterations,
+  ],
+  build: (v) => LoopNode(
+    conditionType: v(_loopCondition),
+    repeatCount: v(_loopRepeatCount),
+    repeatUntil: v(_loopRepeatUntil),
+    repeatUntilAltitude: v(_loopUntilAltitude),
+    integrationTimeTarget: v(_loopIntegrationTarget),
+    maxSafetyIterations: v(_loopSafetyIterations),
+  ),
+  describe: (n) =>
+      n.conditionType == LoopConditionType.count && n.repeatCount != null
+      ? 'Loop x${n.repeatCount}'
+      : 'Loop (${n.conditionType.name})',
+  diff: [
+    NodeDiffLine.of(_loopCondition, 'Loop condition', (v) => v.name),
+    NodeDiffLine.of(_loopRepeatCount, 'Repeat count', _orNone),
+    NodeDiffLine.of(_loopUntilAltitude, 'Repeat until altitude', _orNone),
+    NodeDiffLine.of(_loopIntegrationTarget, 'Integration target (s)', _orNone),
+  ],
+);
+
+final _parallelRequired = NodeField<ParallelNode, int?>(
+  'requiredSuccesses',
+  (n) => n.requiredSuccesses,
+  FieldCodec.optionalInteger,
+);
+
+final _parallelKind = NodeKind<ParallelNode>(
+  wireName: 'Parallel',
+  legacyNames: const ['parallel'],
+  icon: 'git-branch',
+  category: NodeCategory.logic,
+  timed: false,
+  isContainer: true,
+  create: ParallelNode.new,
+  fields: [_parallelRequired],
+  build: (v) => ParallelNode(requiredSuccesses: v(_parallelRequired)),
+  describe: (n) => 'Parallel',
+  diff: [
+    NodeDiffLine.of(
+      _parallelRequired,
+      'Required successes',
+      (v) => v?.toString() ?? '(all)',
+    ),
+  ],
+);
+
+final _conditionalType = NodeField<ConditionalNode, ConditionalType>(
+  'conditionType',
+  (n) => n.conditionType,
+  FieldCodec.named(ConditionalType.values),
+);
+
+final _conditionalThreshold = NodeField<ConditionalNode, double?>(
+  'thresholdValue',
+  (n) => n.thresholdValue,
+  FieldCodec.optionalReal,
+);
+
+final _conditionalTime = NodeField<ConditionalNode, DateTime?>(
+  'thresholdTime',
+  (n) => n.thresholdTime,
+  FieldCodec.instant,
+);
+
+final _conditionalMonitor = NodeField<ConditionalNode, String?>(
+  'safetyMonitorId',
+  (n) => n.safetyMonitorId,
+  FieldCodec.optionalText,
+);
+
+final _conditionalKind = NodeKind<ConditionalNode>(
+  wireName: 'Conditional',
+  legacyNames: const ['conditional'],
+  icon: 'git-merge',
+  category: NodeCategory.logic,
+  timed: false,
+  isContainer: true,
+  create: ConditionalNode.new,
+  fields: [
+    _conditionalType,
+    _conditionalThreshold,
+    _conditionalTime,
+    _conditionalMonitor,
+  ],
+  build: (v) => ConditionalNode(
+    conditionType: v(_conditionalType),
+    thresholdValue: v(_conditionalThreshold),
+    thresholdTime: v(_conditionalTime),
+    safetyMonitorId: v(_conditionalMonitor),
+  ),
+  describe: (n) => 'Conditional (${n.conditionType.name})',
+  diff: [
+    NodeDiffLine.of(_conditionalType, 'Condition', (v) => v.name),
+    NodeDiffLine.of(_conditionalThreshold, 'Threshold', _orNone),
+    NodeDiffLine.of(_conditionalMonitor, 'Safety monitor', _orDefault),
+  ],
+);

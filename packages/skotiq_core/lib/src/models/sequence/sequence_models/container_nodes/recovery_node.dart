@@ -357,3 +357,177 @@ class RecoveryNode extends SequenceNode {
     }
   }
 }
+
+final FieldCodec<RecoveryActionType> _recoveryActionCodec = FieldCodec.custom(
+  encode: (action, store) => switch (store) {
+    NodeStore.database => recoveryActionToDbWire(action),
+    NodeStore.document => recoveryActionToFileWire(action),
+  },
+  decode: (raw, store) => raw is String && raw.toLowerCase() == 'continue'
+      ? RecoveryActionType.continueExecution
+      : enumFromWire(RecoveryActionType.values, raw),
+);
+
+final _recoveryAction = NodeField<RecoveryNode, RecoveryActionType>(
+  'recoveryAction',
+  (n) => n.recoveryAction,
+  _recoveryActionCodec,
+  absentIn: {NodeStore.database: RecoveryActionType.continueExecution},
+);
+
+final _recoveryMaxRetries = NodeField<RecoveryNode, int>(
+  'maxRetries',
+  (n) => n.maxRetries,
+  FieldCodec.integer,
+);
+
+final _recoveryTrigger = NodeField<RecoveryNode, TriggerType?>(
+  'triggerType',
+  (n) => n.triggerType,
+  FieldCodec.optionalNamed(TriggerType.values),
+);
+
+NodeField<RecoveryNode, double?> _recoveryOptionalReal(
+  String key,
+  double? Function(RecoveryNode n) read,
+) => NodeField(key, read, FieldCodec.optionalReal);
+
+NodeField<RecoveryNode, double> _recoveryReal(
+  String key,
+  double Function(RecoveryNode n) read,
+) => NodeField(key, read, FieldCodec.real);
+
+NodeField<RecoveryNode, int> _recoveryInt(
+  String key,
+  int Function(RecoveryNode n) read,
+) => NodeField(key, read, FieldCodec.integer);
+
+final _recoveryThreshold = _recoveryOptionalReal(
+  'triggerThreshold',
+  (n) => n.triggerThreshold,
+);
+
+final _recoveryHfrPercent = _recoveryReal(
+  'hfrThresholdPercent',
+  (n) => n.hfrThresholdPercent,
+);
+
+final _recoveryHfrFrames = _recoveryInt(
+  'hfrConsecutiveFrames',
+  (n) => n.hfrConsecutiveFrames,
+);
+
+final _recoveryEveryNFrames = _recoveryInt(
+  'triggerEveryNFrames',
+  (n) => n.triggerEveryNFrames,
+);
+
+final _recoveryDriftWindow = _recoveryInt(
+  'focusDriftWindowSize',
+  (n) => n.focusDriftWindowSize,
+);
+
+final _recoveryDriftCount = _recoveryInt(
+  'focusDriftMinIncreasingCount',
+  (n) => n.focusDriftMinIncreasingCount,
+);
+
+final _recoveryDriftIncrease = _recoveryReal(
+  'focusDriftMinTotalIncrease',
+  (n) => n.focusDriftMinTotalIncrease,
+);
+
+final _recoveryGuidingSecs = _recoveryReal(
+  'guidingFailedDurationSecs',
+  (n) => n.guidingFailedDurationSecs,
+);
+
+final _recoveryCloudMinutes = _recoveryReal(
+  'cloudMinutesBefore',
+  (n) => n.cloudMinutesBefore,
+);
+
+final _recoveryCloudCoverage = _recoveryReal(
+  'cloudCoverageThresholdPercent',
+  (n) => n.cloudCoverageThresholdPercent,
+);
+
+final _recoveryCloudOpening = _recoveryReal(
+  'cloudOpeningMinDurationSecs',
+  (n) => n.cloudOpeningMinDurationSecs,
+);
+
+final _recoveryCloudCoverMax = _recoveryReal(
+  'cloudCoverMaxPercent',
+  (n) => n.cloudCoverMaxPercent,
+);
+
+final _recoveryCloudCoverSecs = _recoveryReal(
+  'cloudCoverDurationSecs',
+  (n) => n.cloudCoverDurationSecs,
+);
+
+final _recoveryTransparency = _recoveryReal(
+  'transparencyBelowThreshold',
+  (n) => n.transparencyBelowThreshold,
+);
+
+final _recoveryTransparencySecs = _recoveryReal(
+  'transparencyDurationSecs',
+  (n) => n.transparencyDurationSecs,
+);
+
+final _recoveryKind = NodeKind<RecoveryNode>(
+  wireName: 'Recovery',
+  legacyNames: const ['recovery'],
+  icon: 'shield-check',
+  category: NodeCategory.logic,
+  timed: false,
+  isContainer: true,
+  create: RecoveryNode.new,
+  fields: [
+    _recoveryAction,
+    _recoveryMaxRetries,
+    _recoveryTrigger,
+    _recoveryThreshold,
+    _recoveryHfrPercent,
+    _recoveryHfrFrames,
+    _recoveryEveryNFrames,
+    _recoveryDriftWindow,
+    _recoveryDriftCount,
+    _recoveryDriftIncrease,
+    _recoveryGuidingSecs,
+    _recoveryCloudMinutes,
+    _recoveryCloudCoverage,
+    _recoveryCloudOpening,
+    _recoveryCloudCoverMax,
+    _recoveryCloudCoverSecs,
+    _recoveryTransparency,
+    _recoveryTransparencySecs,
+  ],
+  build: (v) => RecoveryNode(
+    recoveryAction: v(_recoveryAction),
+    maxRetries: v(_recoveryMaxRetries),
+    triggerType: v(_recoveryTrigger),
+    triggerThreshold: v(_recoveryThreshold),
+    hfrThresholdPercent: v(_recoveryHfrPercent),
+    hfrConsecutiveFrames: v(_recoveryHfrFrames),
+    triggerEveryNFrames: v(_recoveryEveryNFrames),
+    focusDriftWindowSize: v(_recoveryDriftWindow),
+    focusDriftMinIncreasingCount: v(_recoveryDriftCount),
+    focusDriftMinTotalIncrease: v(_recoveryDriftIncrease),
+    guidingFailedDurationSecs: v(_recoveryGuidingSecs),
+    cloudMinutesBefore: v(_recoveryCloudMinutes),
+    cloudCoverageThresholdPercent: v(_recoveryCloudCoverage),
+    cloudOpeningMinDurationSecs: v(_recoveryCloudOpening),
+    cloudCoverMaxPercent: v(_recoveryCloudCoverMax),
+    cloudCoverDurationSecs: v(_recoveryCloudCoverSecs),
+    transparencyBelowThreshold: v(_recoveryTransparency),
+    transparencyDurationSecs: v(_recoveryTransparencySecs),
+  ),
+  describe: (n) => 'Recovery (${n.recoveryAction.name})',
+  diff: [
+    NodeDiffLine.of(_recoveryAction, 'Recovery action', (v) => v.name),
+    NodeDiffLine.of(_recoveryMaxRetries, 'Max retries'),
+  ],
+);

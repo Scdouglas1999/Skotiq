@@ -240,3 +240,97 @@ double? parseHumanDurationSecs(String input) {
   }
   return total;
 }
+
+final _stackMode = NodeField<LiveStackingNode, LiveStackingMode>(
+  'mode',
+  (n) => n.mode,
+  FieldCodec.custom(
+    encode: (mode, store) => mode.storageKey,
+    decode: (raw, store) => LiveStackingMode.fromStorageKey(raw as String?),
+  ),
+);
+
+final _stackMethod = NodeField<LiveStackingNode, LiveStackingMethod>(
+  'stackMethod',
+  (n) => n.stackMethod,
+  FieldCodec.custom(
+    encode: (method, store) => method.storageKey,
+    decode: (raw, store) => LiveStackingMethod.fromStorageKey(raw as String?),
+  ),
+);
+
+final _stackMaxFrames = NodeField<LiveStackingNode, int>(
+  'maxFramesToStack',
+  (n) => n.maxFramesToStack,
+  FieldCodec.integer,
+);
+
+final _stackBroadcast = NodeField<LiveStackingNode, bool>(
+  'broadcastEnabled',
+  (n) => n.broadcastEnabled,
+  FieldCodec.flag,
+);
+
+final _stackToken = NodeField<LiveStackingNode, String?>(
+  'authToken',
+  (n) => n.authToken,
+  FieldCodec.optionalText,
+);
+
+final _stackWatermark = NodeField<LiveStackingNode, String?>(
+  'watermarkText',
+  (n) => n.watermarkText,
+  FieldCodec.optionalText,
+);
+
+final _stackThumbWidth = NodeField<LiveStackingNode, int>(
+  'thumbnailWidth',
+  (n) => n.thumbnailWidth,
+  FieldCodec.integer,
+);
+
+final _stackThumbHeight = NodeField<LiveStackingNode, int>(
+  'thumbnailHeight',
+  (n) => n.thumbnailHeight,
+  FieldCodec.integer,
+);
+
+final _liveStackingKind = NodeKind<LiveStackingNode>(
+  wireName: 'LiveStacking',
+  legacyNames: const ['liveStacking', 'live_stacking'],
+  icon: 'cast_connected',
+  category: NodeCategory.instruction,
+  timed: false,
+  create: LiveStackingNode.new,
+  fields: [
+    _stackMode,
+    _stackMethod,
+    _stackMaxFrames,
+    _stackBroadcast,
+    _stackToken,
+    _stackWatermark,
+    _stackThumbWidth,
+    _stackThumbHeight,
+  ],
+  build: (v) => LiveStackingNode(
+    mode: v(_stackMode),
+    stackMethod: v(_stackMethod),
+    maxFramesToStack: v(_stackMaxFrames),
+    broadcastEnabled: v(_stackBroadcast),
+    authToken: v(_stackToken),
+    watermarkText: v(_stackWatermark),
+    thumbnailWidth: v(_stackThumbWidth),
+    thumbnailHeight: v(_stackThumbHeight),
+  ),
+  describe: (n) {
+    final access = n.isPublic ? 'public' : 'private';
+    return 'Live stacking ($access)';
+  },
+  diff: [
+    NodeDiffLine.of(_stackMode, 'Mode', (v) => v.label),
+    NodeDiffLine.of(_stackMethod, 'Stack method', (v) => v.label),
+    NodeDiffLine.of(_stackBroadcast, 'Broadcast enabled'),
+    NodeDiffLine.summary('Public access', (n) => '${n.isPublic}'),
+    NodeDiffLine.of(_stackWatermark, 'Watermark', _orNone),
+  ],
+);
