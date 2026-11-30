@@ -15,6 +15,8 @@ use tokio::sync::{Mutex, RwLock};
 
 mod alpaca_mount;
 #[cfg(windows)]
+mod ascom_camera;
+#[cfg(windows)]
 mod ascom_mount;
 #[cfg(windows)]
 mod camera_trace;

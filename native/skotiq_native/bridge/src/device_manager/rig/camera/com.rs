@@ -190,10 +190,17 @@ impl Camera for ComCamera {
     }
 
     async fn use_readout_mode(&self, name: &str) -> Result<super::ReadModeUse, DeviceOpError> {
+        let device_id = self.device_id.as_str();
         let mut camera = self.camera.write().await;
         super::use_readout_mode(&mut *camera, name)
             .await
-            .map_err(DeviceOpError::from)
+            .map_err(|e| {
+                DeviceOpError::caused_by(
+                    Some(device_id.to_string()),
+                    format!("Failed to put ASCOM camera {device_id} in read mode {name}: {e}"),
+                    e,
+                )
+            })
     }
 
     async fn set_cooler(

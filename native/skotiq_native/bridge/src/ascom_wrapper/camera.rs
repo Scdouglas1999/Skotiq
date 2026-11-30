@@ -1043,7 +1043,7 @@ pub(crate) fn build_recording_camera_wrapper(
 }
 
 #[cfg(test)]
-fn scripted_camera_wrapper(
+pub(crate) fn scripted_camera_wrapper(
     script: impl FnMut(&crate::ascom_wrapper::fake_com::Call<'_>) -> crate::ascom_wrapper::fake_com::Answer
         + Send
         + 'static,
