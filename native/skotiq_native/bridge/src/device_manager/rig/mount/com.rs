@@ -280,8 +280,12 @@ impl Mount for ComMount {
             );
         }
 
+        // A mount that answers `Unknown` does not report its pier side.
         let side_of_pier_opt = DeviceManager::availability_from_native_result(
-            mount.get_side_of_pier().await,
+            mount.get_side_of_pier().await.and_then(|side| match side {
+                skotiq_device::PierSide::Unknown => Err(DriverError::NotSupported),
+                side => Ok(side),
+            }),
             mount_status_field::SIDE_OF_PIER,
             &mut availability,
         )

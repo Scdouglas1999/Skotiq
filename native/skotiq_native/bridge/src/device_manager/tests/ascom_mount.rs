@@ -8,6 +8,7 @@ use crate::ascom_wrapper::mount::test_support::scripted_mount_wrapper;
 use crate::device::{mount_status_field, DriverType, FieldAvailability};
 use crate::device_manager::tests::mount_home::register_mount;
 use crate::dispatch::error::DeviceOpError;
+use skotiq_ascom::com::{ComValue, Dispatch};
 use std::sync::Mutex as StdMutex;
 
 const ID: &str = "ascom:Ops.Telescope";
@@ -80,6 +81,26 @@ async fn a_capability_probe_the_driver_lacks_is_an_answer() {
     assert_eq!(
         status.availability.get(mount_status_field::CAPABILITIES),
         Some(&FieldAvailability::Available)
+    );
+}
+
+/// `pierUnknown` is a mount that does not report its pier side, as over
+/// Alpaca.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unknown_pier_side_reads_as_not_reported() {
+    let mut inner = telescope(&[]);
+    let (manager, _) = mount_over(move |call| {
+        if call.dispatch == Dispatch::Get && call.member == "SideOfPier" {
+            return Ok(ComValue::I4(-1));
+        }
+        inner(call)
+    })
+    .await;
+    let status = manager.mount_get_status(ID).await.expect("status");
+    assert_eq!(status.side_of_pier, None);
+    assert_eq!(
+        status.availability.get(mount_status_field::SIDE_OF_PIER),
+        Some(&FieldAvailability::Unsupported)
     );
 }
 
