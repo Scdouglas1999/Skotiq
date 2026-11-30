@@ -294,7 +294,8 @@ class DarkroomTargetEdits {
   /// A saved target named [name] at the median plate-solved center of
   /// [frames], else their median pointing.
   Future<int> _createRowFor(String name, List<DbCapturedImage> frames) async {
-    double median(List<double> values) => SampleStats.median(values) ?? 0;
+    double median(List<double> values) =>
+        SampleStats.medianOr(values, ifEmpty: 0);
 
     double circularMedianRaHours(List<double> values) {
       if (values.isEmpty) return 0;

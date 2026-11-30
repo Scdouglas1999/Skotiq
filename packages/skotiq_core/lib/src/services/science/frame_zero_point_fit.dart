@@ -160,7 +160,8 @@ FrameZeroPointFit fitFrameZeroPoint({
   );
 }
 
-double _median(List<double> values) => SampleStats.median(values) ?? double.nan;
+double _median(List<double> values) =>
+    SampleStats.medianOr(values, ifEmpty: double.nan);
 
 /// Iterative clip about the median using the MAD-based sigma.
 List<double> _sigmaClip(

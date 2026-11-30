@@ -34,7 +34,7 @@ double _trimmedMedian(List<double> values, double trimFraction) {
 }
 
 double _median(List<double> values) =>
-    SampleStats.median(values.where((v) => v.isFinite)) ?? 0.0;
+    SampleStats.medianOr(values.where((v) => v.isFinite), ifEmpty: 0);
 
 double _mad(List<double> values, double median) {
   if (values.isEmpty) return 0.0;
@@ -305,7 +305,7 @@ _QualityResult _computeQualityMetricsFromBuffer({
 }
 
 double _percentileSorted(List<double> sortedValues, double p) =>
-    SampleStats.percentileOfSorted(sortedValues, p) ?? 0.0;
+    SampleStats.percentileOfSortedOr(sortedValues, p, ifEmpty: 0);
 
 /// Require valid FITS exposure metadata for physically meaningful
 /// line-ratio normalization.

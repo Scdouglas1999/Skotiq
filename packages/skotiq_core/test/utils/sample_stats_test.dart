@@ -38,4 +38,12 @@ void main() {
       expect(SampleStats.percentileOfSorted(const [], 0.5), isNull);
     });
   });
+
+  test('the Or forms answer the given value for no samples', () {
+    expect(SampleStats.medianOr(const [], ifEmpty: 0), 0);
+    expect(SampleStats.medianOr(const [], ifEmpty: double.nan), isNaN);
+    expect(SampleStats.medianOr([2.0, 1.0], ifEmpty: 0), 1.5);
+    expect(SampleStats.percentileOfSortedOr(const [], 0.5, ifEmpty: 0), 0);
+    expect(SampleStats.percentileOfSortedOr([1.0, 3.0], 0.5, ifEmpty: 0), 2.0);
+  });
 }

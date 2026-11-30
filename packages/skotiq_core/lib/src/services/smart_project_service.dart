@@ -603,7 +603,8 @@ class SmartProjectService {
         DateTime.fromMillisecondsSinceEpoch(epochSeconds * 1000, isUtc: true),
       );
 
-  static double _median(List<double> values) => SampleStats.median(values) ?? 0;
+  static double _median(List<double> values) =>
+      SampleStats.medianOr(values, ifEmpty: 0);
 
   static bool _closeEnough(double a, double b) => (a - b).abs() < 0.5;
 }

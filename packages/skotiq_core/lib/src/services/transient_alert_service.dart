@@ -409,12 +409,14 @@ class TransientAlertService {
   }
 
   TransientAlert? _parseTnsObject(Map<String, dynamic> obj) {
-    final raHours = CoordinateParser.parseCatalogRa(
-      obj['ra']?.toString() ?? '',
-    );
-    final decDegrees = CoordinateParser.parseCatalogDec(
-      obj['dec']?.toString() ?? '',
-    );
+    final ra = obj['ra'];
+    final dec = obj['dec'];
+    final raHours = ra == null
+        ? null
+        : CoordinateParser.parseCatalogRa(ra.toString());
+    final decDegrees = dec == null
+        ? null
+        : CoordinateParser.parseCatalogDec(dec.toString());
     if (raHours == null || decDegrees == null) return null;
 
     final objectType = obj['object_type'];

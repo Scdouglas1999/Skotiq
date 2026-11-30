@@ -8,6 +8,12 @@ abstract final class SampleStats {
   static double? median(Iterable<double> values) =>
       medianOfSorted(values.toList()..sort());
 
+  /// [median] of [values], or [ifEmpty] when there are none.
+  static double medianOr(Iterable<double> values, {required double ifEmpty}) {
+    final sorted = values.toList()..sort();
+    return sorted.isEmpty ? ifEmpty : medianOfSorted(sorted)!;
+  }
+
   /// [median] of [sorted], which is already in ascending order.
   static double? medianOfSorted(List<double> sorted) {
     final n = sorted.length;
@@ -27,4 +33,11 @@ abstract final class SampleStats {
     final t = position - lo;
     return sorted[lo] * (1.0 - t) + sorted[hi] * t;
   }
+
+  /// [percentileOfSorted], or [ifEmpty] when [sorted] is empty.
+  static double percentileOfSortedOr(
+    List<double> sorted,
+    double fraction, {
+    required double ifEmpty,
+  }) => sorted.isEmpty ? ifEmpty : percentileOfSorted(sorted, fraction)!;
 }

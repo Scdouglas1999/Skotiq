@@ -25,7 +25,8 @@ double _listMean(List<double> values) {
   return sum / values.length;
 }
 
-double _listMedian(List<double> values) => SampleStats.median(values) ?? 0.0;
+double _listMedian(List<double> values) =>
+    SampleStats.medianOr(values, ifEmpty: 0);
 
 double _rms(List<double> values) {
   if (values.isEmpty) return 0.0;

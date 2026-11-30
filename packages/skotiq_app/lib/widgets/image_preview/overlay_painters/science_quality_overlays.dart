@@ -132,7 +132,7 @@ class SciencePsfOverlayPainter extends CustomPainter {
   }
 
   double _percentile(List<double> sortedValues, double p) =>
-      SampleStats.percentileOfSorted(sortedValues, p) ?? 0.0;
+      SampleStats.percentileOfSortedOr(sortedValues, p, ifEmpty: 0);
 }
 
 /// Residual vector field: the shaft.
@@ -320,7 +320,7 @@ class ScienceUniformityOverlayPainter extends CustomPainter {
   }
 
   double _percentile(List<double> sortedValues, double p) =>
-      SampleStats.percentileOfSorted(sortedValues, p) ?? 0.0;
+      SampleStats.percentileOfSortedOr(sortedValues, p, ifEmpty: 0);
 }
 
 /// Clip map: pixels hitting the noise floor.

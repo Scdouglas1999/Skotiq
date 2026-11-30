@@ -360,7 +360,7 @@ class _PsfHeatmapGrid extends StatelessWidget {
   }
 
   double _percentile(List<double> sortedValues, double p) =>
-      SampleStats.percentileOfSorted(sortedValues, p) ?? 0.0;
+      SampleStats.percentileOfSortedOr(sortedValues, p, ifEmpty: 0);
 }
 
 class _ResidualCard extends StatelessWidget {

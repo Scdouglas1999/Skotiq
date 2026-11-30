@@ -209,7 +209,7 @@ class SessionChart extends StatelessWidget {
 
   /// Linear-interpolated percentile of an already-sorted list.
   static double _percentile(List<double> sorted, double fraction) =>
-      SampleStats.percentileOfSorted(sorted, fraction) ?? 0;
+      SampleStats.percentileOfSortedOr(sorted, fraction, ifEmpty: 0);
 }
 
 String _twoDecimals(double value) =>

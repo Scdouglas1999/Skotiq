@@ -136,7 +136,7 @@ class LightCurveEventDetector extends NarratorDetector {
         .toList(growable: false);
     // The larger of the stated error bars and the baseline's own scatter, so
     // understated error bars cannot make noise look significant.
-    final stated = SampleStats.median(sigmas) ?? 0.0;
+    final stated = SampleStats.medianOr(sigmas, ifEmpty: 0);
     final scatter = NarratorStats.stdDev(baselineMags) ?? 0.0;
     final sigma = math.max(stated, scatter);
     if (sigma <= 0) return const [];
