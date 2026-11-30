@@ -34,7 +34,8 @@ pub(crate) struct CompositeInputArgs {
     pub(crate) path: String,
     /// The filter name; the FITS `FILTER` card is read when absent.
     pub(crate) filter: Option<String>,
-    /// Total integration seconds; the FITS `EXPTIME` card when absent.
+    /// Total integration seconds; the master's `EXPTIME` (else `EXPOSURE`)
+    /// card when absent.
     pub(crate) integration_seconds: Option<f64>,
 }
 
@@ -104,7 +105,7 @@ pub(crate) fn plan(args: &CompositeArgs) -> Result<CompositeOutcome, String> {
             .or_else(|| header_filter(base));
         let seconds = input
             .integration_seconds
-            .or_else(|| base.header().get_float("EXPTIME"))
+            .or_else(|| skotiq_imaging::acquisition(base.header()).exposure_s)
             .unwrap_or(0.0);
         loaded.push(Loaded {
             path: input.path.trim().to_string(),
