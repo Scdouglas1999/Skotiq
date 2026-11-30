@@ -1151,7 +1151,7 @@ native/skotiq_native/sequencer/src/executor/start/run.rs	send	rust_let_underscor
 native/skotiq_native/sequencer/src/executor/start/run.rs	supervise	rust_let_underscore	1	V0794	let _ = (&mut execution).await;
 native/skotiq_native/sequencer/src/executor/start/run.rs	new	unwrap_or_default	1	V0796	.unwrap_or_default();
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/cloud.rs	slew_to_gap	unwrap_or_default	1	V0315	result.message.unwrap_or_default()
-native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/meridian_flip.rs	run	unwrap_or_default	1	V0892	.unwrap_or_default(),
+native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/meridian_flip.rs	run	unwrap_or_default	1	V0892	.unwrap_or_default();
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/recenter.rs	run	unwrap_or_default	1	V0314	result.message.unwrap_or_default()
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/actions/science.rs	switch_target_or_filter	unwrap_or_default	1	V0316	result.message.unwrap_or_default()
 native/skotiq_native/sequencer/src/executor/start/trigger_monitor/dispatch.rs	new	unwrap_or_default	1	V0885	.unwrap_or_default();
@@ -1227,13 +1227,12 @@ native/skotiq_native/sequencer/src/meridian_flip_executor.rs	MeridianFlipExecuto
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	announce_outcome	rust_let_underscore	1	V0062	let _ = tx.send(event);
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	emit_event	rust_let_underscore	1	R91-07	let _ = tx.send(ExecutorEvent::MeridianFlipProgress { detail_json });
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	emit_event	rust_let_underscore	1	V0062	let _ = tx.send(ExecutorEvent::NodeProgress {
-native/skotiq_native/sequencer/src/meridian_flip_executor.rs	execute	rust_let_underscore	1	V0062	let _ = state.write().await.guiding.begin_motion();
-native/skotiq_native/sequencer/src/meridian_flip_executor.rs	execute_failure_action	rust_let_underscore	1	V0062	let _ = self
+native/skotiq_native/sequencer/src/meridian_flip_executor.rs	execute_failure_action	rust_let_underscore	1	V0062	let _ = ctx
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	record_flip	rust_let_underscore	1	V0062	let _ = tx.send(ExecutorEvent::MeridianFlipOutcome {
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	test_safety_action_retry_count_is_user_configurable	rust_let_underscore	1	V0062	let _ = executor.execute(&ctx).await;
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	warn_operator	rust_let_underscore	1	V0062	let _ = tx.send(ExecutorEvent::Warning { message });
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	a_scheduled_retry_reaches_the_runs_event_stream	simulated_runtime_path	1	V0062	Arc::new(crate::device_ops::NullDeviceOps),
-native/skotiq_native/sequencer/src/meridian_flip_executor.rs	resolve_post_flip_autofocus	unwrap_or_default	1	V0062	ctx.autofocus_config.clone().unwrap_or_default()
+native/skotiq_native/sequencer/src/meridian_flip_executor.rs	refocus_instruction	unwrap_or_default	1	V0062	let af_config = self.refocus.clone().unwrap_or_default();
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	plate_solve	unwrap_or_literal	1	V0062	.unwrap_or(0.0);
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	plate_solve	unwrap_or_literal	1	V0062	dec_degrees: hint_dec.unwrap_or(0.0) + dec_offset,
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	plate_solve	unwrap_or_literal	1	V0062	ra_degrees: hint_ra.unwrap_or(0.0),
@@ -1736,8 +1735,6 @@ packages/skotiq_app/lib/screens/settings/catalog_settings_screen/view_builders.d
 packages/skotiq_app/lib/screens/settings/integrations_settings/discord_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_webhookController.text = url ?? '';
 packages/skotiq_app/lib/screens/settings/integrations_settings/home_assistant_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_baseUrlController.text = baseUrl ?? '';
 packages/skotiq_app/lib/screens/settings/integrations_settings/home_assistant_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_tokenController.text = token ?? '';
-packages/skotiq_app/lib/screens/settings/integrations_settings/pushover_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_apiTokenController.text = token ?? '';
-packages/skotiq_app/lib/screens/settings/integrations_settings/pushover_config_dialog.dart	_prefill	literal_null_coalesce	1	V0121	_userKeyController.text = user ?? '';
 packages/skotiq_app/lib/screens/settings/merged_sections.dart	build	literal_null_coalesce	1	U2-24	_SubHeader(label: thirdLabel ?? '', withTopBorder: true),
 packages/skotiq_app/lib/screens/settings/paired_devices_parts/_notifier.dart	_checkPairingCompleted	empty_catch	1	V0521	} catch (_) {
 packages/skotiq_app/lib/screens/settings/paired_devices_parts/_notifier.dart	_initialize	empty_catch	1	V0520	} catch (_) {
