@@ -26,7 +26,7 @@
 //! the message says "connect first" rather than leaving the caller with an
 //! `Ok(0)` it cannot distinguish from a real reading.
 
-use crate::device::{CameraStatus, FilterWheelStatus, FocuserStatus, MountStatus, RotatorStatus};
+use crate::device::{FilterWheelStatus, FocuserStatus, MountStatus, RotatorStatus};
 use crate::dispatch::error::DeviceOpError;
 use crate::simulator::filter_wheel::get_sim_filterwheel;
 use crate::simulator::focuser::get_sim_focuser;
@@ -70,14 +70,6 @@ async fn faults(key: &str) -> Result<(), DeviceOpError> {
     crate::simulator::faults::check(key).await
 }
 
-/// Per-device-type convenience wrappers around `not_connected` for write-side
-/// arms that take the singleton's write lock themselves (so they cannot use
-/// `require_*_connected`, which would force two separate lock acquisitions).
-#[inline]
-pub(crate) fn not_connected_camera() -> DeviceOpError {
-    not_connected("camera")
-}
-
 #[inline]
 pub(crate) fn not_connected_focuser() -> DeviceOpError {
     not_connected("focuser")
@@ -91,84 +83,6 @@ pub(crate) fn not_connected_filterwheel() -> DeviceOpError {
 #[inline]
 pub(crate) fn not_connected_rotator() -> DeviceOpError {
     not_connected("rotator")
-}
-
-/// Read-side helper for camera ops: clones the singleton status when
-/// connected, otherwise returns `Err`.
-///
-/// Status fields not modelled by `SimulatedCamera` (e.g. sensor dimensions
-/// match the singleton's defaults — see `SimulatedCamera::default`) are
-/// covered by the singleton's defaults and need no special handling at
-/// the call site.
-pub(crate) async fn read_camera_status(device_id: &str) -> Result<CameraStatus, DeviceOpError> {
-    use crate::simulator::camera::{get_sim_camera_for, sim_camera_fault_prefix};
-    let prefix = sim_camera_fault_prefix(device_id);
-    // Faults are consulted before anything else, including the connected gate,
-    // so an armed fault is deterministic for the test that armed it rather than
-    // depending on singleton state left behind by an earlier case.
-    let key = format!("{prefix}.status");
-    if let Err(e) = faults(&key).await {
-        if let Some(reorder) = crate::simulator::faults::take_unplug(&key) {
-            crate::simulator::camera::unplug_sim_camera(device_id, reorder).await;
-        }
-        return Err(e);
-    }
-    // Let the simulated sensor temperature move toward its setpoint before the
-    // caller samples it. Every simulated status read funnels through here, so
-    // this is the one place the ramp needs driving.
-    //
-    // A stalled cooler is a real failure mode (the TEC never reaches setpoint
-    // and the run silently uses warm darks), so the stall latch suppresses the
-    // ramp while leaving every read succeeding.
-    if !crate::simulator::faults::is_stalled(&format!("{prefix}.cooler")) {
-        crate::simulator::camera::advance_sim_cooler(device_id).await;
-    }
-    let state = crate::simulator::camera::sim_camera_state(device_id).await;
-    let cam = get_sim_camera_for(device_id).read().await;
-    if !cam.status.connected {
-        return Err(not_connected("camera"));
-    }
-    let mut status = cam.status.clone();
-    // `state` is derived from the exposure clock rather than stored, because
-    // nothing writes it as the exposure progresses. Reporting the stored
-    // `Idle` left this call contradicting `camera_is_exposure_complete` on the
-    // same polling cycle: one said the camera was idle, the other said the
-    // frame was not ready.
-    status.state = state;
-    Ok(status)
-}
-
-/// What the last exposure the simulator camera was asked for actually was, so
-/// the download path can report a truthful `EXPTIME` and frame type instead of
-/// constants.
-pub(crate) async fn read_camera_last_exposure(
-    device_id: &str,
-) -> Result<crate::simulator::camera::SimExposureRequest, DeviceOpError> {
-    use crate::simulator::camera::{get_sim_camera_for, sim_camera_fault_prefix};
-    // `camera.download` is the highest-value fault key in the file: the INDI
-    // BLOB download timeout and the USB camera that stops answering mid-read
-    // both land here, and both cost a whole frame on real hardware.
-    faults(&format!("{}.download", sim_camera_fault_prefix(device_id))).await?;
-    if !get_sim_camera_for(device_id).read().await.status.connected {
-        return Err(not_connected("camera"));
-    }
-    Ok(
-        crate::simulator::camera::get_sim_last_exposure_for(device_id)
-            .read()
-            .await
-            .clone(),
-    )
-}
-
-/// Write-side gate for camera ops: returns `Ok(())` only when the
-/// simulator camera singleton is currently connected.
-pub(crate) async fn require_camera_connected(device_id: &str) -> Result<(), DeviceOpError> {
-    use crate::simulator::camera::{get_sim_camera_for, sim_camera_fault_prefix};
-    faults(&format!("{}.command", sim_camera_fault_prefix(device_id))).await?;
-    if !get_sim_camera_for(device_id).read().await.status.connected {
-        return Err(not_connected("camera"));
-    }
-    Ok(())
 }
 
 /// Read-side helper for mount ops.
@@ -376,146 +290,6 @@ pub(crate) async fn read_rotator_status() -> Result<RotatorStatus, DeviceOpError
     Ok(rotator.status.clone())
 }
 
-/// End-to-end proof that an armed fault actually reaches the app.
-///
-/// The registry's own tests ([`crate::simulator::faults`]) prove the trigger/effect
-/// bookkeeping. These prove the part that matters: that a fault armed by key
-/// travels through the real gate a connected simulator uses, and that what comes
-/// back out is a truthful error rather than synthetic data. Without this, the
-/// registry could be perfect and still be wired to nothing.
-#[cfg(test)]
-mod fault_injection_tests {
-    use super::*;
-    use crate::simulator::camera::get_sim_camera;
-    use crate::simulator::faults::{self, Effect, FaultSpec, Trigger};
-
-    /// The simulator singletons are process-global, so these serialize against
-    /// the same lock the other simulator tests use and clear the registry after
-    /// themselves — a leaked fault would surface as an unrelated test failing.
-    async fn connected_camera() -> tokio::sync::MutexGuard<'static, ()> {
-        let guard = crate::simulator::sim_singleton_test_lock().lock().await;
-        faults::clear_all();
-        get_sim_camera().write().await.status.connected = true;
-        guard
-    }
-
-    #[tokio::test]
-    async fn an_armed_fault_reaches_the_camera_status_gate() {
-        let _guard = connected_camera().await;
-        faults::arm("camera.status", FaultSpec::not_implemented());
-
-        let err = read_camera_status("sim_camera_1")
-            .await
-            .expect_err("an armed fault must surface, not be swallowed");
-        assert!(
-            err.to_string().contains("0x80020009"),
-            "the driver's own message must reach the app verbatim so the user is \
-             not told something generic: {err}"
-        );
-
-        faults::clear_all();
-        assert!(
-            read_camera_status("sim_camera_1").await.is_ok(),
-            "clearing the registry must restore normal behaviour"
-        );
-    }
-
-    /// A transient fault must not be sticky: the whole point of `Times(1)` is
-    /// that the app's retry succeeds. If this failed, retry logic would be
-    /// untestable.
-    #[tokio::test]
-    async fn a_transient_fault_lets_the_retry_through() {
-        let _guard = connected_camera().await;
-        faults::arm("camera.status", FaultSpec::transient("USB stall"));
-
-        assert!(
-            read_camera_status("sim_camera_1").await.is_err(),
-            "first call must fail"
-        );
-        assert!(
-            read_camera_status("sim_camera_1").await.is_ok(),
-            "the retry must succeed, or 'retry once' can never be verified"
-        );
-        faults::clear_all();
-    }
-
-    /// The failure that actually loses a night: the cooler never reaches
-    /// setpoint. Every read keeps succeeding, so only comparing temperature
-    /// against setpoint over time can detect it.
-    #[tokio::test]
-    async fn a_stalled_cooler_keeps_answering_while_never_cooling() {
-        let _guard = connected_camera().await;
-        {
-            let mut cam = get_sim_camera().write().await;
-            cam.status.target_temp = Some(-10.0);
-            cam.status.sensor_temp = Some(20.0);
-            cam.status.cooler_on = Some(true);
-        }
-        faults::arm(
-            "camera.cooler",
-            FaultSpec::new(Trigger::Always, Effect::Stall),
-        );
-        // Latch the stall (the effect arms on first consultation).
-        faults::check("camera.cooler")
-            .await
-            .expect("stall latching should not fail the status read");
-
-        let first = read_camera_status("sim_camera_1")
-            .await
-            .expect("reads keep succeeding");
-        for _ in 0..5 {
-            read_camera_status("sim_camera_1")
-                .await
-                .expect("reads keep succeeding");
-        }
-        let last = read_camera_status("sim_camera_1")
-            .await
-            .expect("reads keep succeeding");
-
-        assert_eq!(
-            first.sensor_temp, last.sensor_temp,
-            "a stalled cooler must not drift toward setpoint; if it does, the \
-             app can never be tested against warm darks"
-        );
-        let sensor = last
-            .sensor_temp
-            .expect("the sim reports a sensor temperature");
-        let target = last.target_temp.expect("the sim reports a setpoint");
-        assert!(
-            (sensor - target).abs() > 1.0,
-            "the sensor reached setpoint ({sensor}C vs {target}C) despite a stalled cooler"
-        );
-        faults::clear_all();
-    }
-
-    /// A disconnect fault has to be distinguishable from an operation failure,
-    /// because the app is supposed to react differently (reconnect, not retry).
-    #[tokio::test]
-    async fn a_mid_session_disconnect_is_reported_as_a_disconnect() {
-        let _guard = connected_camera().await;
-        faults::arm(
-            "camera.status",
-            FaultSpec::new(Trigger::Always, Effect::NotConnected),
-        );
-        let err = read_camera_status("sim_camera_1")
-            .await
-            .expect_err("must fail");
-        assert!(
-            matches!(err, DeviceOpError::NotConnected { .. }),
-            "a lost handle must read as a disconnection: {err:?}"
-        );
-        faults::clear_all();
-    }
-}
-
-/// Proof that the simulated mount is somewhere real when a COMMAND lands on it,
-/// not just when someone reads its status.
-///
-/// These drive the mount through the device manager rather than calling the
-/// gate directly. The gate, `mount.rs`'s simulator arms and
-/// `crate::simulator::advance_sim_slew` can each be correct on their own and still
-/// wire up to a mount only ever findable at the two endpoints of a slew, so
-/// only the assembled path proves the behaviour.
 #[cfg(test)]
 mod mount_motion_tests {
 

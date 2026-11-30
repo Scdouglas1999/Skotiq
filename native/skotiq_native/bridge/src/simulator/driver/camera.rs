@@ -1,55 +1,135 @@
-//! The simulated camera. The camera itself is the simulator's state for the
-//! device id; this handle holds none, so one built for an id that never went
-//! through connect answers exactly as the connected one does, and the
-//! simulator's own gate says whether the camera is connected.
+//! The simulated camera as a [`CameraDriver`], for
+//! [`crate::device_manager::rig::camera::driver::DriverCamera`].
+//!
+//! The camera is the simulator's state for the device id; a driver value holds
+//! none, so one made for an id that never went through connect answers exactly
+//! as the connected one does, and the simulated camera's own `connected` flag
+//! says whether it is connected. Every operation consults the fault registry
+//! first (`<prefix>.<operation>`, see [`crate::simulator::faults`]).
 
-use crate::device_manager::rig::camera::{Camera, ExposureAborts};
-use crate::device_manager::rig::RigDriver;
-use crate::dispatch::error::DeviceOpError;
-use crate::error::SkotiqError;
-use crate::simulator::camera::get_sim_camera_for;
+use super::refuse;
+use crate::device::CameraStatus;
+use crate::device_manager::error::DeviceOpError;
+use crate::simulator::camera::{get_sim_camera_for, sim_camera_fault_prefix};
+use crate::simulator::faults;
+use crate::simulator::gate::not_connected;
 use async_trait::async_trait;
-use skotiq_device::{DriverError, ImageData, SubFrame};
-use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use skotiq_device::{
+    CameraCapabilities, CameraDescription, CameraDriver, CameraReport, DeviceDriver, DriverError,
+    ExposureParams, ImageData, SensorInfo, SubFrame, Vendor,
+};
+use std::sync::atomic::{AtomicBool, Ordering};
 
-pub(crate) struct SimCamera {
+#[derive(Debug)]
+pub(crate) struct SimCameraDriver {
     device_id: String,
-    aborts: Arc<ExposureAborts>,
+    /// Whether the camera was connected at its last status read; see
+    /// [`DeviceDriver::is_connected`].
+    connected: AtomicBool,
 }
 
-impl SimCamera {
-    fn failed(&self, what: String, error: DeviceOpError) -> DeviceOpError {
-        DeviceOpError::caused_by(
-            Some(self.device_id.clone()),
-            format!("{what}: {error}"),
-            error,
+impl SimCameraDriver {
+    pub(crate) fn new(device_id: &str) -> Self {
+        let connected = get_sim_camera_for(device_id)
+            .try_read()
+            .is_ok_and(|camera| camera.status.connected);
+        Self {
+            device_id: device_id.to_string(),
+            connected: AtomicBool::new(connected),
+        }
+    }
+
+    fn fault_key(&self, operation: &str) -> String {
+        format!("{}.{operation}", sim_camera_fault_prefix(&self.device_id))
+    }
+
+    /// The camera's status now, with its cooler moved toward its setpoint
+    /// and its state read from the exposure clock.
+    async fn read_status(&self) -> Result<CameraStatus, DeviceOpError> {
+        let device_id = self.device_id.as_str();
+        let key = self.fault_key("status");
+        if let Err(e) = faults::check(&key).await {
+            if let Some(reorder) = faults::take_unplug(&key) {
+                crate::simulator::camera::unplug_sim_camera(device_id, reorder).await;
+            }
+            return Err(e);
+        }
+        // A stalled cooler never reaches its setpoint while every read
+        // still succeeds.
+        if !faults::is_stalled(&self.fault_key("cooler")) {
+            crate::simulator::camera::advance_sim_cooler(device_id).await;
+        }
+        let state = crate::simulator::camera::sim_camera_state(device_id).await;
+        let camera = get_sim_camera_for(device_id).read().await;
+        if !camera.status.connected {
+            return Err(not_connected("camera"));
+        }
+        let mut status = camera.status.clone();
+        status.state = state;
+        self.connected.store(true, Ordering::Relaxed);
+        Ok(status)
+    }
+
+    async fn require_connected(&self) -> Result<(), DeviceOpError> {
+        faults::check(&self.fault_key("command")).await?;
+        if !get_sim_camera_for(&self.device_id)
+            .read()
+            .await
+            .status
+            .connected
+        {
+            return Err(not_connected("camera"));
+        }
+        Ok(())
+    }
+
+    async fn start(&self, params: ExposureParams) -> Result<(), DeviceOpError> {
+        let device_id = self.device_id.as_str();
+        faults::check("camera.start").await?;
+        self.require_connected().await?;
+        crate::simulator::camera::begin_sim_exposure_for(
+            device_id,
+            crate::simulator::camera::SimExposureRequest {
+                secs: params.duration_secs,
+                frame_type: params.frame_type,
+                subframe: params
+                    .subframe
+                    .as_ref()
+                    .map(|r| (r.start_x, r.start_y, r.width, r.height)),
+            },
         )
+        .await;
+        let camera = get_sim_camera_for(device_id);
+        let mut camera = camera.write().await;
+        // A camera without the control ignores the request.
+        if let Some(gain) = params.gain.filter(|_| camera.status.can_set_gain) {
+            camera.status.gain = Some(gain);
+        }
+        if let Some(offset) = params.offset.filter(|_| camera.status.can_set_offset) {
+            camera.status.offset = Some(offset);
+        }
+        camera.status.bin_x = params.bin_x;
+        camera.status.bin_y = params.bin_y;
+        tracing::info!("camera_start_exposure: Simulator exposure started");
+        Ok(())
     }
 
     async fn download(&self) -> Result<ImageData, DeviceOpError> {
         let device_id = self.device_id.as_str();
-        // Project gain/offset/bin/temperature from the singleton so a
-        // simulated download reflects whatever the test or UI
-        // configured via set_gain / set_offset / set_binning /
-        // set_cooler, and take the frame geometry from the SAME sensor
-        // declaration the camera advertised.
-        let sim = crate::simulator::gate::read_camera_status(device_id).await?;
-        let request = crate::simulator::gate::read_camera_last_exposure(device_id).await?;
-        // Claim the finished frame, which both refuses a download the
-        // camera cannot honestly satisfy and returns it to idle so a
-        // caller that polls completion afterwards is not told to keep
-        // waiting. Ungated, this synthesized a full frame stamped with
-        // the requested EXPTIME mid-exposure and after an abort, so a
-        // cancelled or raced capture still produced a saved light frame.
+        let sim = self.read_status().await?;
+        faults::check(&self.fault_key("download")).await?;
+        if !get_sim_camera_for(device_id).read().await.status.connected {
+            return Err(not_connected("camera"));
+        }
+        let request = crate::simulator::camera::get_sim_last_exposure_for(device_id)
+            .read()
+            .await
+            .clone();
+        // Claiming the frame refuses a download mid-exposure or after an
+        // abort, and returns the camera to idle.
         crate::simulator::camera::take_sim_exposure_for_download(device_id)
             .await
             .map_err(|detail| DeviceOpError::hardware(Some(device_id.to_string()), detail))?;
-        // Synthetic download: an electron-domain frame whose star PSF
-        // tracks focuser defocus, painting the sky the mount is actually
-        // on. `crate::simulator::capture` is the single renderer for this path
-        // and for the Imaging screen's manual capture, so a simulated
-        // frame is plate-solvable however it was taken.
         let frame = crate::simulator::capture::render_sim_frame(
             crate::simulator::capture::SimCaptureRequest {
                 exposure_secs: request.secs,
@@ -67,10 +147,9 @@ impl SimCamera {
             },
         )
         .await;
-        let (width, height) = (frame.width, frame.height);
         Ok(ImageData {
-            width,
-            height,
+            width: frame.width,
+            height: frame.height,
             data: frame.data,
             bits_per_pixel: 16,
             bayer_pattern: None,
@@ -81,105 +160,75 @@ impl SimCamera {
                 bin_x: sim.bin_x,
                 bin_y: sim.bin_y,
                 temperature: sim.sensor_temp,
-                subframe: request.subframe.map(|(start_x, start_y, width, height)| {
-                    skotiq_device::SubFrame {
+                subframe: request
+                    .subframe
+                    .map(|(start_x, start_y, width, height)| SubFrame {
                         start_x,
                         start_y,
                         width,
                         height,
-                    }
-                }),
+                    }),
                 ..Default::default()
             },
         })
     }
 
-    async fn apply_gain(&self, gain: i32) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        // Mutate the singleton so a subsequent `camera_get_status` /
-        // `camera_download_image` reflects the new gain. A real driver
-        // wouldn't silently drop the value; the simulator must not
-        // either.
-        let cam = crate::simulator::camera::get_sim_camera_for(device_id);
-        let mut cam = cam.write().await;
-        if !cam.status.connected {
-            return Err(DeviceOpError::not_connected(
-                None,
-                crate::simulator::gate::not_connected_camera(),
-            ));
-        }
-        if !cam.status.can_set_gain {
-            return Err(DeviceOpError::unsupported(
-                "This simulated camera has no gain control",
-            ));
-        }
-        cam.status.gain = Some(crate::simulator::camera::sim_camera_accepted_gain(
-            device_id, gain,
-        ));
-        Ok(())
-    }
-
-    async fn apply_offset(&self, offset: i32) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let cam = crate::simulator::camera::get_sim_camera_for(device_id);
-        let mut cam = cam.write().await;
-        if !cam.status.connected {
-            return Err(DeviceOpError::not_connected(
-                None,
-                crate::simulator::gate::not_connected_camera(),
-            ));
-        }
-        if !cam.status.can_set_offset {
-            return Err(DeviceOpError::unsupported(
-                "This simulated camera has no offset control",
-            ));
-        }
-        cam.status.offset = Some(offset);
-        Ok(())
-    }
-
-    async fn apply_cooler(
+    /// Applies `change` to the connected camera's status.
+    async fn command(
         &self,
-        enabled: bool,
-        target_temp: Option<f64>,
-    ) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let cam = crate::simulator::camera::get_sim_camera_for(device_id);
-        let mut cam = cam.write().await;
-        if !cam.status.connected {
-            return Err(DeviceOpError::not_connected(
-                None,
-                crate::simulator::gate::not_connected_camera(),
-            ));
+        change: impl FnOnce(&mut CameraStatus) -> Result<(), DeviceOpError>,
+    ) -> Result<(), DriverError> {
+        let camera = get_sim_camera_for(&self.device_id);
+        let mut camera = camera.write().await;
+        if !camera.status.connected {
+            return Err(refuse(not_connected("camera")));
         }
-        cam.status.cooler_on = Some(enabled);
-        if let Some(t) = target_temp {
-            cam.status.target_temp = Some(t);
-        }
-        Ok(())
+        change(&mut camera.status).map_err(refuse)
     }
+}
 
-    pub(crate) fn new(device_id: &str) -> Self {
-        // Per device id, like the camera's own state, so every handle of one
-        // simulated camera announces and hears the same aborts.
-        static ABORTS: OnceLock<Mutex<HashMap<String, Arc<ExposureAborts>>>> = OnceLock::new();
-        let aborts = ABORTS
-            .get_or_init(Default::default)
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .entry(device_id.to_string())
-            .or_insert_with(|| Arc::new(ExposureAborts::new()))
-            .clone();
-        Self {
-            device_id: device_id.to_string(),
-            aborts,
-        }
+fn device_status(status: &CameraStatus) -> skotiq_device::CameraStatus {
+    skotiq_device::CameraStatus {
+        state: status.state,
+        sensor_temp: status.sensor_temp,
+        cooler_power: status.cooler_power,
+        target_temp: status.target_temp,
+        cooler_on: status.cooler_on,
+        gain: status.gain,
+        offset: status.offset,
+        bin_x: status.bin_x,
+        bin_y: status.bin_y,
     }
 }
 
 #[async_trait]
-impl RigDriver for SimCamera {
-    async fn disconnect(&self) -> Result<(), DriverError> {
+impl DeviceDriver for SimCameraDriver {
+    fn id(&self) -> &str {
+        &self.device_id
+    }
+
+    fn name(&self) -> &str {
+        "Simulated Camera"
+    }
+
+    fn vendor(&self) -> Vendor {
+        Vendor::Other("Simulator".to_string())
+    }
+
+    fn is_connected(&self) -> bool {
+        self.connected.load(Ordering::Relaxed)
+    }
+
+    async fn connect(&mut self) -> Result<(), DriverError> {
+        get_sim_camera_for(&self.device_id)
+            .write()
+            .await
+            .status
+            .connected = true;
+        Ok(())
+    }
+
+    async fn disconnect(&mut self) -> Result<(), DriverError> {
         get_sim_camera_for(&self.device_id)
             .write()
             .await
@@ -188,184 +237,258 @@ impl RigDriver for SimCamera {
         tracing::info!("Simulator disconnected: id={} type=Camera", self.device_id);
         Ok(())
     }
+}
 
-    async fn heartbeat(&self) -> Result<bool, crate::device_manager::failure::DeviceFailure> {
+#[async_trait]
+impl CameraDriver for SimCameraDriver {
+    async fn retrieve_capture(
+        &mut self,
+        _location: &str,
+    ) -> Result<skotiq_device::CameraFile, DriverError> {
+        Err(refuse(DeviceOpError::unsupported(
+            "This camera keeps no captures to retrieve",
+        )))
+    }
+
+    fn capabilities(&self) -> CameraCapabilities {
+        crate::simulator::capabilities::camera_description(&self.device_id).capabilities
+    }
+
+    async fn describe(&self) -> CameraDescription {
+        crate::simulator::capabilities::camera_description(&self.device_id)
+    }
+
+    async fn heartbeat(&self) -> Result<bool, DriverError> {
         Ok(get_sim_camera_for(&self.device_id)
             .read()
             .await
             .status
             .connected)
     }
-}
 
-#[async_trait]
-impl Camera for SimCamera {
-    fn aborts(&self) -> &ExposureAborts {
-        &self.aborts
-    }
-
-    async fn start_exposure(
-        &self,
-        duration: f64,
-        gain: Option<i32>,
-        offset: Option<i32>,
-        bin_x: i32,
-        bin_y: i32,
-        subframe: Option<SubFrame>,
-        frame_type: skotiq_device::FrameType,
-    ) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        let start = async {
-            crate::simulator::faults::check("camera.start").await?;
-            crate::simulator::gate::require_camera_connected(device_id).await?;
-            // Commit the requested settings to the singleton so the download
-            // reports what this exposure was actually taken with. Skipping
-            // this made the simulator answer with its defaults (gain 100 /
-            // offset 10 / 1.0s) regardless of the request, so a simulated
-            // run wrote FITS headers that contradicted the sequence — the
-            // kind of disagreement that makes simulator testing worse than
-            // no testing. `None` gain/offset still means "leave unchanged",
-            // matching the real driver branches above.
-            {
-                // Starts the exposure CLOCK as well as recording the
-                // duration: the simulator integrates for the time it was
-                // asked for, so callers are paced the way real hardware
-                // paces them.
-                crate::simulator::camera::begin_sim_exposure_for(
-                    device_id,
-                    crate::simulator::camera::SimExposureRequest {
-                        secs: duration,
-                        frame_type,
-                        subframe: subframe
-                            .as_ref()
-                            .map(|r| (r.start_x, r.start_y, r.width, r.height)),
-                    },
-                )
-                .await;
-                let sim = crate::simulator::camera::get_sim_camera_for(device_id);
-                let mut guard = sim.write().await;
-                // A camera without the control ignores the request.
-                if let Some(g) = gain.filter(|_| guard.status.can_set_gain) {
-                    guard.status.gain = Some(g);
-                }
-                if let Some(o) = offset.filter(|_| guard.status.can_set_offset) {
-                    guard.status.offset = Some(o);
-                }
-                guard.status.bin_x = bin_x;
-                guard.status.bin_y = bin_y;
-            }
-            tracing::info!("camera_start_exposure: Simulator exposure started");
-            Ok(())
-        };
-        start.await.map_err(|e| {
-            self.failed(
-                format!("Failed to start simulator camera exposure on {device_id}"),
-                e,
-            )
+    async fn report(&self) -> Result<CameraReport, DriverError> {
+        let status = self.read_status().await.map_err(refuse)?;
+        Ok(CameraReport {
+            status: device_status(&status),
+            sensor: SensorInfo {
+                width: status.sensor_width,
+                height: status.sensor_height,
+                pixel_size_x: status.pixel_size_x,
+                pixel_size_y: status.pixel_size_y,
+                max_adu: status.max_adu,
+                saturation_adu: status.saturation_adu,
+                ..self.get_sensor_info()
+            },
+            can_cool: status.can_cool,
+            can_set_gain: status.can_set_gain,
+            can_set_offset: status.can_set_offset,
         })
     }
 
-    async fn is_exposure_complete(&self) -> Result<bool, DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        // Complete only once the requested integration time has
-        // elapsed, so the simulator paces a capture loop the way a real
-        // camera does (see `SIM_EXPOSURE_START`). Refuse the call when
-        // not connected, so callers can distinguish "nothing to expose"
-        // from "no camera attached".
-        crate::simulator::faults::check("camera.exposure_status").await?;
-        crate::simulator::gate::require_camera_connected(device_id).await?;
-        Ok(crate::simulator::camera::sim_exposure_is_complete(device_id).await)
+    async fn get_status(&self) -> Result<skotiq_device::CameraStatus, DriverError> {
+        let status = self.read_status().await.map_err(refuse)?;
+        Ok(device_status(&status))
     }
 
-    async fn stop_exposure(&self) -> Result<(), DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        crate::simulator::gate::require_camera_connected(device_id).await?;
-        // Release a caller polling for completion, but remember that the
-        // frame was abandoned: a download afterwards has nothing to
-        // hand back and must say so.
-        crate::simulator::camera::abort_sim_exposure(device_id).await;
+    async fn start_exposure(&mut self, params: ExposureParams) -> Result<(), DriverError> {
+        self.start(params).await.map_err(refuse)
+    }
+
+    async fn abort_exposure(&mut self) -> Result<(), DriverError> {
+        self.require_connected().await.map_err(refuse)?;
+        // A download after the abort has no frame to hand back and says so.
+        crate::simulator::camera::abort_sim_exposure(&self.device_id).await;
         Ok(())
     }
 
-    async fn read_frame(&self) -> Result<ImageData, DeviceOpError> {
-        self.download().await.map_err(|e| {
-            self.failed(
-                format!(
-                    "Failed to download image from simulator camera {}",
-                    self.device_id
-                ),
-                e,
-            )
-        })
+    async fn is_exposure_complete(&self) -> Result<bool, DriverError> {
+        faults::check("camera.exposure_status")
+            .await
+            .map_err(refuse)?;
+        self.require_connected().await.map_err(refuse)?;
+        Ok(crate::simulator::camera::sim_exposure_is_complete(&self.device_id).await)
     }
 
-    async fn capture_preview(&self) -> Result<Vec<u8>, DeviceOpError> {
-        Err(DeviceOpError::unsupported(format!(
-            "Live view preview is not supported for driver {:?} on camera {}",
-            Some(crate::device::DriverType::Simulator),
-            self.device_id
-        )))
-    }
-
-    async fn status(&self) -> Result<crate::device::CameraStatus, DeviceOpError> {
-        let device_id = self.device_id.as_str();
-        crate::simulator::gate::read_camera_status(device_id).await
-    }
-
-    async fn recommended_settings(
-        &self,
-    ) -> Result<skotiq_device::CameraRecommendedSettings, DeviceOpError> {
-        Ok(skotiq_device::CameraRecommendedSettings::default())
-    }
-
-    async fn set_gain(&self, gain: i32) -> Result<(), DeviceOpError> {
-        self.apply_gain(gain).await.map_err(|e| {
-            self.failed(
-                format!(
-                    "Failed to set simulator camera {} gain to {}",
-                    self.device_id, gain
-                ),
-                e,
-            )
-        })
-    }
-
-    async fn set_offset(&self, offset: i32) -> Result<(), DeviceOpError> {
-        self.apply_offset(offset).await
-    }
-    async fn use_readout_mode(
-        &self,
-        _name: &str,
-    ) -> Result<crate::device_manager::rig::camera::ReadModeUse, DeviceOpError> {
-        Ok(crate::device_manager::rig::camera::ReadModeUse::NoModes)
+    async fn download_image(&mut self) -> Result<ImageData, DriverError> {
+        self.download().await.map_err(refuse)
     }
 
     async fn set_cooler(
-        &self,
+        &mut self,
         enabled: bool,
         target_temp: Option<f64>,
-    ) -> Result<(), DeviceOpError> {
-        self.apply_cooler(enabled, target_temp).await.map_err(|e| {
-            let target = match target_temp {
-                Some(t) => format!("{t}C"),
-                None => "unchanged".to_string(),
-            };
-            self.failed(
-                format!(
-                    "Failed to set simulator camera {} cooler (enabled={enabled}, target={target})",
-                    self.device_id
-                ),
-                e,
-            )
+    ) -> Result<(), DriverError> {
+        self.command(|status| {
+            status.cooler_on = Some(enabled);
+            if let Some(target) = target_temp {
+                status.target_temp = Some(target);
+            }
+            Ok(())
         })
+        .await
     }
 
-    async fn describe(
-        &self,
-        device_id: &str,
-    ) -> Result<skotiq_device::CameraDescription, SkotiqError> {
-        Ok(crate::simulator::capabilities::camera_description(
-            device_id,
-        ))
+    async fn get_temperature(&self) -> Result<f64, DriverError> {
+        let status = self.read_status().await.map_err(refuse)?;
+        status.sensor_temp.ok_or(DriverError::NotSupported)
+    }
+
+    async fn get_cooler_power(&self) -> Result<f64, DriverError> {
+        let status = self.read_status().await.map_err(refuse)?;
+        status.cooler_power.ok_or(DriverError::NotSupported)
+    }
+
+    async fn set_gain(&mut self, gain: i32) -> Result<(), DriverError> {
+        let accepted = crate::simulator::camera::sim_camera_accepted_gain(&self.device_id, gain);
+        self.command(|status| {
+            if !status.can_set_gain {
+                return Err(DeviceOpError::unsupported(
+                    "This simulated camera has no gain control",
+                ));
+            }
+            status.gain = Some(accepted);
+            Ok(())
+        })
+        .await
+    }
+
+    async fn set_offset(&mut self, offset: i32) -> Result<(), DriverError> {
+        self.command(|status| {
+            if !status.can_set_offset {
+                return Err(DeviceOpError::unsupported(
+                    "This simulated camera has no offset control",
+                ));
+            }
+            status.offset = Some(offset);
+            Ok(())
+        })
+        .await
+    }
+
+    async fn set_binning(&mut self, bin_x: i32, bin_y: i32) -> Result<(), DriverError> {
+        self.command(|status| {
+            status.bin_x = bin_x;
+            status.bin_y = bin_y;
+            Ok(())
+        })
+        .await
+    }
+
+    async fn set_subframe(&mut self, _subframe: Option<SubFrame>) -> Result<(), DriverError> {
+        self.command(|_| Ok(())).await
+    }
+
+    fn get_sensor_info(&self) -> SensorInfo {
+        crate::simulator::capabilities::camera_description(&self.device_id).sensor
+    }
+}
+
+#[cfg(test)]
+mod fault_injection_tests {
+    use super::*;
+    use crate::simulator::camera::get_sim_camera;
+    use crate::simulator::faults::{Effect, FaultSpec, Trigger};
+
+    async fn connected_camera() -> tokio::sync::MutexGuard<'static, ()> {
+        let guard = crate::simulator::sim_singleton_test_lock().lock().await;
+        faults::clear_all();
+        get_sim_camera().write().await.status.connected = true;
+        guard
+    }
+
+    fn camera() -> SimCameraDriver {
+        SimCameraDriver::new("sim_camera_1")
+    }
+
+    #[tokio::test]
+    async fn an_armed_fault_reaches_the_camera_status_read() {
+        let _guard = connected_camera().await;
+        faults::arm("camera.status", FaultSpec::not_implemented());
+
+        let err = camera()
+            .read_status()
+            .await
+            .expect_err("an armed fault must surface, not be swallowed");
+        assert!(
+            err.to_string().contains("0x80020009"),
+            "the driver's own message must reach the app verbatim so the user is \
+             not told something generic: {err}"
+        );
+
+        faults::clear_all();
+        assert!(
+            camera().read_status().await.is_ok(),
+            "clearing the registry must restore normal behaviour"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_transient_fault_lets_the_retry_through() {
+        let _guard = connected_camera().await;
+        faults::arm("camera.status", FaultSpec::transient("USB stall"));
+
+        assert!(
+            camera().read_status().await.is_err(),
+            "first call must fail"
+        );
+        assert!(
+            camera().read_status().await.is_ok(),
+            "the retry must succeed, or 'retry once' can never be verified"
+        );
+        faults::clear_all();
+    }
+
+    #[tokio::test]
+    async fn a_stalled_cooler_keeps_answering_while_never_cooling() {
+        let _guard = connected_camera().await;
+        {
+            let mut cam = get_sim_camera().write().await;
+            cam.status.target_temp = Some(-10.0);
+            cam.status.sensor_temp = Some(20.0);
+            cam.status.cooler_on = Some(true);
+        }
+        faults::arm(
+            "camera.cooler",
+            FaultSpec::new(Trigger::Always, Effect::Stall),
+        );
+        faults::check("camera.cooler")
+            .await
+            .expect("stall latching should not fail the status read");
+
+        let first = camera().read_status().await.expect("reads keep succeeding");
+        for _ in 0..5 {
+            camera().read_status().await.expect("reads keep succeeding");
+        }
+        let last = camera().read_status().await.expect("reads keep succeeding");
+
+        assert_eq!(
+            first.sensor_temp, last.sensor_temp,
+            "a stalled cooler must not drift toward setpoint; if it does, the \
+             app can never be tested against warm darks"
+        );
+        let sensor = last
+            .sensor_temp
+            .expect("the sim reports a sensor temperature");
+        let target = last.target_temp.expect("the sim reports a setpoint");
+        assert!(
+            (sensor - target).abs() > 1.0,
+            "the sensor reached setpoint ({sensor}C vs {target}C) despite a stalled cooler"
+        );
+        faults::clear_all();
+    }
+
+    #[tokio::test]
+    async fn a_mid_session_disconnect_is_reported_as_a_disconnect() {
+        let _guard = connected_camera().await;
+        faults::arm(
+            "camera.status",
+            FaultSpec::new(Trigger::Always, Effect::NotConnected),
+        );
+        let err = camera().read_status().await.expect_err("must fail");
+        assert!(
+            matches!(err, DeviceOpError::NotConnected { .. }),
+            "a lost handle must read as a disconnection: {err:?}"
+        );
+        faults::clear_all();
     }
 }

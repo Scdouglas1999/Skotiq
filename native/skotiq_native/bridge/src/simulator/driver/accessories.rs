@@ -9,6 +9,7 @@
 //! share the capability structs are fixed values the capability cache
 //! replaces with live ones on its next read.
 
+use super::refuse;
 use crate::device::{DomeStatus, ShutterState};
 use crate::device_capabilities::types::{
     DomeCapabilities, RotatorCapabilities, SafetyMonitorCapabilities, WeatherCapabilities,
@@ -28,10 +29,6 @@ use skotiq_device::{
     AccessoryDriver, CoverCalibratorDriver, CoverCalibratorState, DomeDriver, DomeState,
     DriverError, RotatorDriver, SafetyMonitorDriver, SwitchDriver, WeatherDriver, WeatherReadings,
 };
-
-fn refuse(error: impl Into<DeviceOpError>) -> DriverError {
-    DriverError::from(error.into())
-}
 
 pub(crate) struct SimDome {
     pub(crate) device_id: String,

@@ -1,5 +1,5 @@
 //! A camera behind a [`CameraDriver`]: a vendor SDK camera, an Alpaca camera,
-//! an INDI camera or an ASCOM camera over COM.
+//! an INDI camera, an ASCOM camera over COM or the simulated camera.
 //!
 //! Which requests an operation makes of the camera is the driver's; this
 //! file adds what is the same for every driver: the sentences an operator
@@ -68,6 +68,13 @@ const INDI: Protocol = Protocol {
     identity: Identity::None,
 };
 
+const SIMULATOR: Protocol = Protocol {
+    name: "Simulator",
+    in_sentence: "simulator",
+    driver_type: DriverType::Simulator,
+    identity: Identity::None,
+};
+
 #[cfg(windows)]
 const ASCOM: Protocol = Protocol {
     name: "ASCOM",
@@ -124,6 +131,21 @@ impl DriverCamera {
             })),
             aborts: ExposureAborts::new(),
             protocol: &INDI,
+        }
+    }
+
+    /// A simulated camera: its state is the simulator's, so a driver value
+    /// is made for every call.
+    pub(crate) fn simulator(device_id: &str) -> Self {
+        let id = device_id.to_string();
+        Self {
+            device_id: device_id.to_string(),
+            give_up: None,
+            driver: Arc::new(Slot::per_call(move || {
+                Box::new(crate::simulator::driver::camera::SimCameraDriver::new(&id)) as Box<Driver>
+            })),
+            aborts: ExposureAborts::new(),
+            protocol: &SIMULATOR,
         }
     }
 
