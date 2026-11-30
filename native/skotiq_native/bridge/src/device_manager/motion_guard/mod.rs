@@ -195,9 +195,12 @@ pub(crate) trait Response: Send + Sync {
 
 static RESPONSE: OnceLock<&'static dyn Response> = OnceLock::new();
 
-/// Attach the run side. The first attach holds.
+/// Attach the run side. The first attach holds; a later one is the same
+/// run side attached again (host start and tests both attach).
 pub(crate) fn attach(response: &'static dyn Response) {
-    let _ = RESPONSE.set(response);
+    if RESPONSE.set(response).is_err() {
+        tracing::debug!("[MOTION GUARD] the run side was already attached");
+    }
 }
 
 #[cfg(test)]
