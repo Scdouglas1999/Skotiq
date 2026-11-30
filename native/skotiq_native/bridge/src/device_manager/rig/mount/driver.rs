@@ -1,5 +1,5 @@
 //! A mount behind a [`MountDriver`]: a serial mount, an Alpaca telescope, an
-//! INDI telescope or an ASCOM telescope over COM.
+//! INDI telescope, an ASCOM telescope over COM or the simulated mount.
 //!
 //! Which requests an operation makes of the mount is the driver's; this file
 //! adds what is the same for every driver: the time a goto may take to be
@@ -40,6 +40,9 @@ struct Protocol {
     in_sentence: &'static str,
     no_alt_az_slew: Option<&'static str>,
     no_axis_move: Option<&'static str>,
+    /// Whether a guide pulse is waited out before the call returns. The
+    /// simulated mount applies a pulse the moment it is sent.
+    waits_out_pulses: bool,
 }
 
 const VENDOR: Protocol = Protocol {
@@ -47,6 +50,7 @@ const VENDOR: Protocol = Protocol {
     in_sentence: "native",
     no_alt_az_slew: Some("Alt/Az slew is not supported for native serial mounts"),
     no_axis_move: Some("Native SDK does not support mount axis movement"),
+    waits_out_pulses: true,
 };
 
 const ALPACA: Protocol = Protocol {
@@ -54,6 +58,7 @@ const ALPACA: Protocol = Protocol {
     in_sentence: "Alpaca",
     no_alt_az_slew: None,
     no_axis_move: None,
+    waits_out_pulses: true,
 };
 
 const INDI: Protocol = Protocol {
@@ -61,6 +66,15 @@ const INDI: Protocol = Protocol {
     in_sentence: "INDI",
     no_alt_az_slew: None,
     no_axis_move: None,
+    waits_out_pulses: true,
+};
+
+const SIMULATOR: Protocol = Protocol {
+    name: "Simulator",
+    in_sentence: "simulator",
+    no_alt_az_slew: None,
+    no_axis_move: None,
+    waits_out_pulses: false,
 };
 
 #[cfg(windows)]
@@ -69,6 +83,7 @@ const ASCOM: Protocol = Protocol {
     in_sentence: "ASCOM",
     no_alt_az_slew: None,
     no_axis_move: None,
+    waits_out_pulses: true,
 };
 
 pub(crate) struct DriverMount {
@@ -112,6 +127,20 @@ impl DriverMount {
                 Box::new(skotiq_indi::IndiMount::new(client.clone(), &device_name)) as Box<Driver>
             }),
             protocol: &INDI,
+            pulse_stopped: Notify::new(),
+        }
+    }
+
+    /// The simulated mount: its state is the simulator's, so a driver value
+    /// is made for every call.
+    pub(crate) fn simulator(device_id: &str) -> Self {
+        let id = device_id.to_string();
+        Self {
+            device_id: device_id.to_string(),
+            driver: Slot::per_call(move || {
+                Box::new(crate::simulator::driver::mount::SimMountDriver::new(&id)) as Box<Driver>
+            }),
+            protocol: &SIMULATOR,
             pulse_stopped: Notify::new(),
         }
     }
@@ -420,6 +449,9 @@ impl Mount for DriverMount {
                 .map_err(|e| super::pulse_error(&self.device_id, e))?;
             sent
         };
+        if !self.protocol.waits_out_pulses {
+            return Ok(());
+        }
         let ends = pulse_nominal_end(sent, Instant::now(), duration_ms);
         let wait = wait_for_pulse_end(ends, duration_ms, || async {
             match self.driver.read().await {

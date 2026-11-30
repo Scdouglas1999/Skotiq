@@ -1,7 +1,6 @@
 //! What the simulated camera and mount say they can do.
 
-use crate::device_capabilities::types::MountCapabilities;
-use skotiq_device::{CameraCapabilities, CameraDescription, SensorInfo};
+use skotiq_device::{CameraCapabilities, CameraDescription, MountDescription, SensorInfo};
 
 /// The simulated camera `device_id` names: the guide camera, a DSLR that
 /// shoots at ISO speeds, or the imaging camera with the traits it was given.
@@ -93,8 +92,8 @@ pub(crate) fn camera_description(device_id: &str) -> CameraDescription {
 }
 
 /// The simulated mount.
-pub(crate) fn mount_capabilities() -> MountCapabilities {
-    MountCapabilities {
+pub(crate) fn mount_description() -> MountDescription {
+    MountDescription {
         can_slew: true,
         can_slew_async: true,
         can_sync: true,
