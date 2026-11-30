@@ -8,6 +8,8 @@
 /// view reads, live or afterwards.
 library;
 
+export 'native_pass_kinds.g.dart';
+
 /// One report.
 class PassLogEntry {
   const PassLogEntry({
@@ -88,9 +90,9 @@ class PassLog {
   }
 }
 
-/// The report kinds a pass makes.
+/// The report kinds the Dart services make; [NativePassKinds] are the
+/// native integration's.
 abstract final class PassKinds {
-  // Made by the Dart services.
   /// `{target, sessionId, lanes: [{lane, subs, exposure}], finishing, color,
   /// drafts}`: what the pass is about to do.
   static const passPlanned = 'pass_planned';
@@ -109,25 +111,6 @@ abstract final class PassKinds {
   /// failed, name, error}`: a stage after the lanes. A `step` is one channel
   /// aligned or one master drafted.
   static const stage = 'stage';
-
-  // Made by the native integration, one lane at a time.
-  static const runStarted = 'run_started';
-  static const calibrated = 'calibrated';
-  static const referenceChoosing = 'reference_choosing';
-  static const referenceChosen = 'reference_chosen';
-  static const registered = 'registered';
-  static const weighted = 'weighted';
-  static const normalized = 'normalized';
-  static const runningPreview = 'running_preview';
-  static const integrating = 'integrating';
-  static const integrated = 'integrated';
-  static const written = 'written';
-  static const runEnded = 'run_ended';
-
-  // Made by the color stage (native or Dart) through the same helper.
-  static const channelAligned = 'channel_aligned';
-  static const combineStarted = 'combine_started';
-  static const combineDone = 'combine_done';
 }
 
 /// Where Dart services send the reports they make about a pass.

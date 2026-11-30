@@ -38,7 +38,7 @@ _Log _twoLanes() {
       'finishing': true,
       'drafts': 2,
     })
-    ..at(0, PassKinds.runStarted, {
+    ..at(0, NativePassKinds.runStarted, {
       'lane': 'L',
       'subs': 4,
       'names': ['a', 'b', 'c', 'd'],
@@ -51,20 +51,20 @@ _Log _twoLanes() {
       },
     });
   for (var i = 1; i <= 4; i++) {
-    b.at(i, PassKinds.calibrated, {
+    b.at(i, NativePassKinds.calibrated, {
       'index': i,
       'dateObs': '2026-10-21T02:5$i:00',
     });
   }
   b
-    ..at(4, PassKinds.referenceChoosing)
-    ..at(6, PassKinds.referenceChosen, {
+    ..at(4, NativePassKinds.referenceChoosing)
+    ..at(6, NativePassKinds.referenceChosen, {
       'index': 2,
       'path': '/p/L_reference.png',
     });
   for (var i = 1; i <= 4; i++) {
     final rejected = i == 4;
-    b.at(6 + i, PassKinds.registered, {
+    b.at(6 + i, NativePassKinds.registered, {
       'index': i,
       'reference': i == 2,
       'accepted': !rejected,
@@ -80,7 +80,7 @@ _Log _twoLanes() {
           : [1, 0, i == 2 ? 0 : 3.0, 0, 1, i == 2 ? 0 : 4.0, 0, 0, 1],
     });
   }
-  b.at(10, PassKinds.weighted, {
+  b.at(10, NativePassKinds.weighted, {
     'weights': [
       {'index': 1, 'weight': 0.9},
       {'index': 2, 'weight': 1.0},
@@ -89,27 +89,27 @@ _Log _twoLanes() {
   });
   for (var i = 1; i <= 3; i++) {
     b
-      ..at(10 + i, PassKinds.normalized, {'index': i})
-      ..at(10 + i, PassKinds.runningPreview, {
+      ..at(10 + i, NativePassKinds.normalized, {'index': i})
+      ..at(10 + i, NativePassKinds.runningPreview, {
         'subs': i,
         'noise': 100 / i,
         'path': i == 2 ? null : '/p/L_running_$i.png',
       });
   }
   b
-    ..at(13, PassKinds.integrating, {'subs': 3})
-    ..at(15, PassKinds.integrated, {'frames': 3, 'noise': 40.0})
-    ..at(16, PassKinds.written, {'previewPath': '/p/L_master.png'})
-    ..at(16, PassKinds.runEnded, {'lane': 'L', 'ok': true})
+    ..at(13, NativePassKinds.integrating, {'subs': 3})
+    ..at(15, NativePassKinds.integrated, {'frames': 3, 'noise': 40.0})
+    ..at(16, NativePassKinds.written, {'previewPath': '/p/L_master.png'})
+    ..at(16, NativePassKinds.runEnded, {'lane': 'L', 'ok': true})
     ..at(16, PassKinds.laneFinishing, {'lane': 'L'})
     ..at(18, PassKinds.laneFinished, {'lane': 'L', 'ok': true})
-    ..at(18, PassKinds.runStarted, {
+    ..at(18, NativePassKinds.runStarted, {
       'lane': 'R',
       'subs': 4,
       'names': ['e', 'f', 'g', 'h'],
       'exposures': [120, 120, 120, 120],
     })
-    ..at(19, PassKinds.calibrated, {'index': 1});
+    ..at(19, NativePassKinds.calibrated, {'index': 1});
   return b;
 }
 
@@ -208,7 +208,7 @@ void main() {
 
     test('a finished record marks what never ran, and rates its stages', () {
       final b = _twoLanes()
-        ..at(21, PassKinds.runEnded, {
+        ..at(21, NativePassKinds.runEnded, {
           'lane': 'R',
           'ok': false,
           'error': 'canceled during registering',
@@ -231,7 +231,7 @@ void main() {
 
     test('channel fits and the drafts stage report through the same log', () {
       final b = _twoLanes()
-        ..at(30, PassKinds.channelAligned, {
+        ..at(30, NativePassKinds.channelAligned, {
           'filter': 'R',
           'error':
               'could not establish a consistent geometry: only 0 '
@@ -244,7 +244,7 @@ void main() {
           'total': 2,
         })
         ..at(35, PassKinds.stage, {'stage': 'draft', 'state': 'step'})
-        ..at(36, PassKinds.combineDone, {'previewPath': '/p/color.png'});
+        ..at(36, NativePassKinds.combineDone, {'previewPath': '/p/color.png'});
       final tl = PassTimeline.fromLog(b.log);
       expect(tl.channelFits.single.failure, contains('0 correspondences'));
       final s = tl.at(_s(35.5));
@@ -295,6 +295,45 @@ void main() {
     expect(
       passReadableReason('weight below the cull floor'),
       'weight below the cull floor',
+    );
+  });
+
+  test('the native kinds keep the words stored pass logs hold', () {
+    expect(
+      [
+        NativePassKinds.runStarted,
+        NativePassKinds.calibrated,
+        NativePassKinds.referenceChoosing,
+        NativePassKinds.referenceChosen,
+        NativePassKinds.registered,
+        NativePassKinds.weighted,
+        NativePassKinds.normalized,
+        NativePassKinds.runningPreview,
+        NativePassKinds.integrating,
+        NativePassKinds.integrated,
+        NativePassKinds.written,
+        NativePassKinds.runEnded,
+        NativePassKinds.channelAligned,
+        NativePassKinds.combineStarted,
+        NativePassKinds.combineDone,
+      ],
+      [
+        'run_started',
+        'calibrated',
+        'reference_choosing',
+        'reference_chosen',
+        'registered',
+        'weighted',
+        'normalized',
+        'running_preview',
+        'integrating',
+        'integrated',
+        'written',
+        'run_ended',
+        'channel_aligned',
+        'combine_started',
+        'combine_done',
+      ],
     );
   });
 

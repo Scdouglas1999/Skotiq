@@ -55,20 +55,24 @@ void main() {
     events.add(
       _telemetry(
         'run-1',
-        PassKinds.runStarted,
+        NativePassKinds.runStarted,
         now.millisecondsSinceEpoch + 5,
         {'lane': 'L'},
       ),
     );
     events.add(
-      _telemetry('other', PassKinds.runStarted, now.millisecondsSinceEpoch + 6),
+      _telemetry(
+        'other',
+        NativePassKinds.runStarted,
+        now.millisecondsSinceEpoch + 6,
+      ),
     );
     await Future<void>.delayed(Duration.zero);
 
     final log = recorder.live('run-1')!;
     expect(log.entries.map((e) => e.kind), [
       PassKinds.passPlanned,
-      PassKinds.runStarted,
+      NativePassKinds.runStarted,
     ]);
     expect(recorder.runningForSession(7), 'run-1');
     expect(recorder.running, containsAll(<String>['run-1', 'other']));
@@ -99,15 +103,15 @@ void main() {
       'target': 'NGC 891',
     });
     now = now.add(const Duration(seconds: 1));
-    recorder.report('run/1', PassKinds.runStarted, {
+    recorder.report('run/1', NativePassKinds.runStarted, {
       'lane': 'L',
       'subs': 2,
       'names': ['a', 'b'],
     });
     now = now.add(const Duration(seconds: 2));
-    recorder.report('run/1', PassKinds.calibrated, {'index': 1});
-    recorder.report('run/1', PassKinds.calibrated, {'index': 2});
-    recorder.report('run/1', PassKinds.referenceChoosing);
+    recorder.report('run/1', NativePassKinds.calibrated, {'index': 1});
+    recorder.report('run/1', NativePassKinds.calibrated, {'index': 2});
+    recorder.report('run/1', NativePassKinds.referenceChoosing);
     now = now.add(const Duration(seconds: 1));
     recorder.report('run/1', PassKinds.passEnded, {'ok': true});
 

@@ -313,7 +313,7 @@ class PassTimeline {
           if (drafts != null && drafts > 0) {
             color(PassStage.draft).total = drafts;
           }
-        case PassKinds.runStarted:
+        case NativePassKinds.runStarted:
           final lane = current = laneNamed(
             '${x['lane'] ?? 'Lane ${tl.lanes.length + 1}'}',
           );
@@ -348,7 +348,7 @@ class PassTimeline {
                       : 'no calibration frames')
                 : '${applied.join(', ')}${cosmetic ? ' and cosmetic correction' : ''}';
           }
-        case PassKinds.calibrated:
+        case NativePassKinds.calibrated:
           final lane = current;
           if (lane == null) break;
           lane.span(PassStage.calibrate).ticks.add(at);
@@ -359,14 +359,14 @@ class PassTimeline {
           f
             ..calibratedAt = at
             ..dateObs = x['dateObs'] as String?;
-        case PassKinds.referenceChoosing:
+        case NativePassKinds.referenceChoosing:
           final lane = current;
           if (lane == null) break;
           lane.span(PassStage.calibrate).end ??= at;
           lane.span(PassStage.reference)
             ..start ??= at
             ..total = lane.subCount;
-        case PassKinds.referenceChosen:
+        case NativePassKinds.referenceChosen:
           final lane = current;
           if (lane == null) break;
           lane.span(PassStage.reference)
@@ -378,7 +378,7 @@ class PassTimeline {
             ..referenceAt = at;
           final idx = i(x['index']);
           if (idx != null) frame(lane, idx).isReference = true;
-        case PassKinds.registered:
+        case NativePassKinds.registered:
           final lane = current;
           if (lane == null) break;
           final reg = lane.span(PassStage.register);
@@ -412,7 +412,7 @@ class PassTimeline {
               ..rotationDeg =
                   math.atan2(t[3].toDouble(), t[0].toDouble()) * 180 / math.pi;
           }
-        case PassKinds.weighted:
+        case NativePassKinds.weighted:
           final lane = current;
           if (lane == null) break;
           lane.weightedAt = at;
@@ -428,13 +428,13 @@ class PassTimeline {
           lane.span(PassStage.normalize)
             ..start = at
             ..total = accepted;
-        case PassKinds.normalized:
+        case NativePassKinds.normalized:
           final lane = current;
           if (lane == null) break;
           lane.span(PassStage.normalize)
             ..start ??= at
             ..ticks.add(at);
-        case PassKinds.runningPreview:
+        case NativePassKinds.runningPreview:
           final lane = current;
           if (lane == null) break;
           lane.depths.add(
@@ -445,12 +445,12 @@ class PassTimeline {
               imagePath: x['path'] as String?,
             ),
           );
-        case PassKinds.integrating:
+        case NativePassKinds.integrating:
           final lane = current;
           if (lane == null) break;
           lane.span(PassStage.normalize).end ??= at;
           lane.span(PassStage.integrate).start = at;
-        case PassKinds.integrated:
+        case NativePassKinds.integrated:
           final lane = current;
           if (lane == null) break;
           lane.span(PassStage.integrate).end = at;
@@ -459,14 +459,14 @@ class PassTimeline {
             ..framesIntegrated = i(x['frames'])
             ..rejectedFraction = d(x['rejectedFraction'])
             ..masterNoise = d(x['noise']);
-        case PassKinds.written:
+        case NativePassKinds.written:
           final lane = current;
           if (lane == null) break;
           lane.span(PassStage.write).end = at;
           lane
             ..masterPreviewPath = x['previewPath'] as String?
             ..rejectionMapPreviewPath = x['rejectionMapPreviewPath'] as String?;
-        case PassKinds.runEnded:
+        case NativePassKinds.runEnded:
           final lane = laneNamed('${x['lane'] ?? current?.lane ?? ''}');
           if (x['ok'] == false) {
             lane.failure = '${x['error'] ?? 'the integration stopped'}';
@@ -490,7 +490,7 @@ class PassTimeline {
             s.failed = true;
             lane.failure ??= '${x['error'] ?? 'the master could not be saved'}';
           }
-        case PassKinds.channelAligned:
+        case NativePassKinds.channelAligned:
           final s = color(PassStage.align);
           s.start ??= at - Duration(milliseconds: i(x['ms']) ?? 0);
           s.ticks.add(at);
@@ -514,10 +514,10 @@ class PassTimeline {
           );
           final want = s.total ?? math.max(0, tl.lanes.length - 1);
           if (want > 0 && s.ticks.length >= want) s.end ??= at;
-        case PassKinds.combineStarted:
+        case NativePassKinds.combineStarted:
           color(PassStage.align).end ??= at;
           color(PassStage.combine).start = at;
-        case PassKinds.combineDone:
+        case NativePassKinds.combineDone:
           final s = color(PassStage.combine);
           s.start ??= at;
           s.end = at;

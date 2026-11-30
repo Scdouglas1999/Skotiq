@@ -1,7 +1,10 @@
 import 'package:drift/drift.dart';
 
 import 'imaging_sessions.dart';
+import 'sky_atlas_order.g.dart';
 import 'targets.dart';
+
+export 'sky_atlas_order.g.dart';
 
 /// Pillar A ("Your Sky") persistence — the personal sky atlas.
 ///
@@ -24,13 +27,6 @@ import 'targets.dart';
 /// `tables/narrator_events.dart`. FK columns are nullable where the referenced
 /// row can legitimately disappear (a deleted session or target), so atlas
 /// history survives the deletion of the thing that produced it.
-
-/// HEALPix order the atlas tiling is built at. Must match
-/// `sky_atlas.rs::ATLAS_HEALPIX_ORDER` (9) — see the constants table in
-/// `docs/skotiq_5_0_contracts.md`. Persisted per-row on tiles/folds so a
-/// future order change can be detected rather than silently mis-addressing
-/// historical tiles.
-const int skyAtlasHealpixOrder = 9;
 
 /// One materialized HEALPix tile of the personal sky atlas.
 ///
