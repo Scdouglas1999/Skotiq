@@ -238,8 +238,7 @@ async fn still_due(config: &crate::MeridianFlipConfig, requested: bool, rig: &Ri
         rig.device_ops().mount_side_of_pier(mount_id),
     )
     .await
-    .ok()
-    .map(super::super::polling::wire_pier_side);
+    .ok();
     let hour_angle = {
         let mut ts = rig.trigger_state.write().await;
         if let Some(pier) = fresh_pier {

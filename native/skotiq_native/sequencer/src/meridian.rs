@@ -61,6 +61,18 @@ pub fn should_flip_now(
     hour_angle(ra_hours, lst) >= minutes_past_meridian / 60.0
 }
 
+/// How far the target is from the meridian and on which side, in whole
+/// minutes of hour angle: "33 min before the meridian", "20 min past the
+/// meridian".
+pub(crate) fn meridian_offset_phrase(hour_angle_hours: f64) -> String {
+    let minutes = (hour_angle_hours * 60.0).abs().round();
+    if hour_angle_hours < 0.0 {
+        format!("{minutes:.0} min before the meridian")
+    } else {
+        format!("{minutes:.0} min past the meridian")
+    }
+}
+
 /// Determine which side of the pier a German equatorial should be on for a
 /// given hour angle, following the ASCOM `SideOfPier` convention: `pierEast`
 /// is the mount body on the EAST side of the pier looking WEST, `pierWest` is
@@ -98,6 +110,14 @@ mod tests {
 
         // Exactly on the meridian counts as past it — the side a flip lands on.
         assert_eq!(expected_pier_side(0.0), PierSide::East);
+    }
+
+    #[test]
+    fn the_offset_phrase_names_the_side_of_the_meridian() {
+        assert_eq!(meridian_offset_phrase(-0.551), "33 min before the meridian");
+        assert_eq!(meridian_offset_phrase(-1.5), "90 min before the meridian");
+        assert_eq!(meridian_offset_phrase(0.25), "15 min past the meridian");
+        assert_eq!(meridian_offset_phrase(0.0), "0 min past the meridian");
     }
 
     #[test]

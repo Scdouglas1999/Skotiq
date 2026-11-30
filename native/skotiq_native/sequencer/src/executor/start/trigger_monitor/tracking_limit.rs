@@ -30,15 +30,6 @@ fn secs_until_window(config: &crate::MeridianFlipConfig, hour_angle: f64) -> f64
         / crate::meridian::SIDEREAL_PER_SOLAR
 }
 
-fn relative_to_meridian(hour_angle: f64) -> String {
-    let minutes = (hour_angle * 60.0).abs().round();
-    if hour_angle < 0.0 {
-        format!("{minutes:.0} min before the meridian")
-    } else {
-        format!("{minutes:.0} min past the meridian")
-    }
-}
-
 impl Dispatcher {
     pub(super) async fn update_tracking_limit_hold(&mut self, calibration_run: bool) {
         if self.run.is_cancelled() {
@@ -207,7 +198,7 @@ impl Dispatcher {
             "Mount tracking stopped {} on the west side of the pier, read as the mount's own \
              tracking limit. {next} A frame that was exposing is marked rejected. If you \
              stopped tracking yourself, pause or stop the run.",
-            relative_to_meridian(hour_angle),
+            crate::meridian::meridian_offset_phrase(hour_angle),
         );
         tracing::warn!("[MERIDIAN] {}", message);
         self.run.state.set_message(message.clone());

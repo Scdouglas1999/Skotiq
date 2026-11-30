@@ -98,7 +98,7 @@ pub(crate) async fn hold_before_meridian(
         motion.end().await;
         let message = format!(
             "Could not stop tracking {} for the pre-meridian hold: {error}",
-            relative_to_meridian(entry_ha_min)
+            crate::meridian::meridian_offset_phrase(entry_ha_min / 60.0)
         );
         tracing::error!("[MERIDIAN] {}", message);
         control.report(&message);
@@ -114,7 +114,7 @@ pub(crate) async fn hold_before_meridian(
     let message = format!(
         "Stopped tracking {}; the flip runs when {target} is {threshold_min:.0} min past it \
          (at about {}).",
-        relative_to_meridian(entry_ha_min),
+        crate::meridian::meridian_offset_phrase(entry_ha_min / 60.0),
         flip_at.format("%H:%M")
     );
     tracing::info!("[MERIDIAN] {}", message);
@@ -256,14 +256,6 @@ async fn end_hold_on_cancel(
     control.report(message);
     ctx.check_cancelled()
         .unwrap_or_else(|| InstructionResult::cancelled("Exposure cancelled"))
-}
-
-fn relative_to_meridian(ha_min: f64) -> String {
-    if ha_min < 0.0 {
-        format!("{:.0} min before the meridian", -ha_min)
-    } else {
-        format!("{:.0} min after the meridian", ha_min)
-    }
 }
 
 fn capitalize_first(text: &str) -> String {

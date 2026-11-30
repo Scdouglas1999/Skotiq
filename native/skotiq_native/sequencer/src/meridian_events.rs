@@ -91,17 +91,6 @@ pub enum MeridianFlipEvent {
     Aborted { reason: String },
 }
 
-/// How far the target is from the meridian, and on which side, as a phrase the
-/// flip banner can put in parentheses after the signed hour angle.
-pub(crate) fn meridian_offset_phrase(hour_angle_hours: f64) -> String {
-    let minutes = hour_angle_hours * 60.0;
-    if minutes < 0.0 {
-        format!("{:.1} minutes BEFORE the meridian", -minutes)
-    } else {
-        format!("{minutes:.1} minutes past the meridian")
-    }
-}
-
 /// Writes a flip's steps to the log.
 pub struct FlipEventEmitter {
     log_prefix: String,
@@ -135,7 +124,7 @@ impl FlipEventEmitter {
                     "{}   Hour Angle: {:+.2}h ({})",
                     self.log_prefix,
                     hour_angle,
-                    meridian_offset_phrase(*hour_angle)
+                    crate::meridian::meridian_offset_phrase(*hour_angle)
                 );
                 tracing::info!(
                     "{}   Current Pier Side: {:?}",
@@ -252,23 +241,6 @@ impl Default for FlipEventEmitter {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The banner has to name the SIDE, not just a signed number. The live
-    /// defect's log line read "-90.0 minutes past meridian" for a target 1.5h
-    /// east of transit, which is the arithmetic being honest and the sentence
-    /// not being.
-    #[test]
-    fn the_offset_phrase_names_the_side_of_the_meridian() {
-        assert_eq!(
-            meridian_offset_phrase(-1.5),
-            "90.0 minutes BEFORE the meridian"
-        );
-        assert_eq!(
-            meridian_offset_phrase(0.25),
-            "15.0 minutes past the meridian"
-        );
-        assert_eq!(meridian_offset_phrase(0.0), "0.0 minutes past the meridian");
-    }
 
     /// The step words are one table with the app's: its
     /// `meridian_flip_event_test.dart` reads the same file.
