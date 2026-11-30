@@ -33,6 +33,5 @@ pub mod utils;
 pub mod vendor;
 
 pub use discovery::{
-    discover_native_devices, invalidate_discovery_cache, serial_port_of_id, DiscoveryScope,
-    NativeDeviceInfo, SerialPorts,
+    discover_native_devices, serial_port_of_id, DiscoveryScope, NativeDeviceInfo, SerialPorts,
 };

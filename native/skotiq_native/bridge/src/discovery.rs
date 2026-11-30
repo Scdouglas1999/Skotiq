@@ -1,45 +1,201 @@
-//! Device discovery: one scan per (device type, driver) pair, remembered for
-//! [`CACHE_TTL`], and the one way to forget what was found.
+//! Device discovery: one scan per (device type, driver) pair, and [`Bus`],
+//! the one owner of what the scans last found.
 
 use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
+use skotiq_native::{DiscoveryScope, NativeDeviceInfo};
 use std::collections::HashMap;
+use std::future::Future;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
 
-/// Outcome of one (device type, driver) scan. A failed scan is remembered as
-/// well, so a broken backend is asked again only after [`CACHE_TTL`] and never
-/// hides what another driver found for the same type.
-pub(crate) struct CacheEntry {
-    pub(crate) result: Result<Vec<DeviceInfo>, String>,
-    pub(crate) timestamp: Instant,
-}
-
-type CacheMap = HashMap<(DeviceKind, DriverType), CacheEntry>;
-
-static CACHE: OnceLock<Mutex<CacheMap>> = OnceLock::new();
-
 pub(crate) const CACHE_TTL: Duration = Duration::from_secs(60);
 
-pub(crate) fn cache() -> &'static Mutex<CacheMap> {
-    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+/// Outcome of one (device type, driver) scan.
+struct Scan {
+    result: Result<Vec<DeviceInfo>, String>,
+    at: Instant,
 }
 
-/// Held across the scan loop of [`discover_devices`], so a second caller
-/// asking at the same moment reads what the first one found instead of
-/// probing every backend again.
-static IN_PROGRESS: Mutex<()> = Mutex::const_new(());
+/// One Alpaca broadcast answers for every device type: when it ran and what
+/// answered, with the kind each device maps to.
+type AlpacaSweep = Option<(Instant, Vec<(DeviceKind, DeviceInfo)>)>;
 
-/// Forgets every discovery result (the per-pair cache, the Alpaca sweep and
-/// the native SDK enumeration), so the next discovery asks every backend
+/// A native enumeration and the scope it was found in.
+struct NativeEnumeration {
+    scope: DiscoveryScope,
+    devices: Vec<NativeDeviceInfo>,
+    at: Instant,
+}
+
+/// What discovery last found on the bus, each answer reused for `ttl`, and
+/// the one way to forget it all.
+pub(crate) struct Bus {
+    ttl: Duration,
+    /// Held across a whole [`discover_devices`], so a second caller asking at
+    /// the same moment reads what the first one found instead of probing
+    /// every backend again.
+    in_progress: Mutex<()>,
+    /// A failed scan is remembered as well, so a broken backend is asked
+    /// again only after `ttl` and never hides what another driver found for
+    /// the same type.
+    scans: Mutex<HashMap<(DeviceKind, DriverType), Scan>>,
+    /// Discovery asks one type at a time; without this one user scan would
+    /// broadcast once per type.
+    alpaca_sweep: Mutex<AlpacaSweep>,
+    /// Held across an enumeration, so asking once per device type enumerates
+    /// once.
+    native: Mutex<Option<NativeEnumeration>>,
+}
+
+pub(crate) fn bus() -> &'static Bus {
+    static BUS: OnceLock<Bus> = OnceLock::new();
+    BUS.get_or_init(|| Bus::new(CACHE_TTL))
+}
+
+impl Bus {
+    fn new(ttl: Duration) -> Self {
+        Self {
+            ttl,
+            in_progress: Mutex::new(()),
+            scans: Mutex::new(HashMap::new()),
+            alpaca_sweep: Mutex::new(None),
+            native: Mutex::new(None),
+        }
+    }
+
+    /// Forgets every answer, so the next discovery asks every backend again.
+    async fn forget(&self) {
+        self.scans.lock().await.clear();
+        *self.alpaca_sweep.lock().await = None;
+        *self.native.lock().await = None;
+    }
+
+    /// The devices of `device_type` each of `drivers` supplies, and the
+    /// drivers that failed. A pair is scanned with `scan` when its answer is
+    /// missing or older than `ttl`.
+    async fn devices_of<S, Fut>(
+        &self,
+        device_type: DeviceKind,
+        drivers: &[DriverType],
+        scan: S,
+    ) -> (Vec<DeviceInfo>, Vec<(DriverType, String)>)
+    where
+        S: Fn(DeviceKind, DriverType) -> Fut,
+        Fut: Future<Output = Result<Vec<DeviceInfo>, String>>,
+    {
+        let _in_progress = self.in_progress.lock().await;
+        let mut found = Vec::new();
+        let mut errors = Vec::new();
+        for &driver in drivers {
+            let key = (device_type, driver);
+            let remembered = self.scans.lock().await.get(&key).and_then(|scan| {
+                (scan.at.elapsed() < self.ttl).then(|| (scan.result.clone(), scan.at.elapsed()))
+            });
+            let result = match remembered {
+                Some((result, age)) => {
+                    tracing::debug!(
+                        "Reusing the {:.1}s old ({:?}, {:?}) scan",
+                        age.as_secs_f32(),
+                        device_type,
+                        driver
+                    );
+                    result
+                }
+                None => {
+                    let result = scan(device_type, driver).await;
+                    match &result {
+                        Ok(devices) => tracing::debug!(
+                            "Scan complete for ({:?}, {:?}): {} devices",
+                            device_type,
+                            driver,
+                            devices.len()
+                        ),
+                        Err(err) => tracing::warn!(
+                            "Scan failed for ({:?}, {:?}): {}",
+                            device_type,
+                            driver,
+                            err
+                        ),
+                    }
+                    self.scans.lock().await.insert(
+                        key,
+                        Scan {
+                            result: result.clone(),
+                            at: Instant::now(),
+                        },
+                    );
+                    result
+                }
+            };
+            match result {
+                Ok(devices) => found.extend(devices),
+                Err(err) => errors.push((driver, err)),
+            }
+        }
+        (found, errors)
+    }
+
+    /// The devices of `device_type` in the Alpaca sweep, running `sweep`
+    /// first when there is none or it is older than `ttl`.
+    async fn alpaca_devices<F, Fut>(&self, device_type: DeviceKind, sweep: F) -> Vec<DeviceInfo>
+    where
+        F: FnOnce() -> Fut,
+        Fut: Future<Output = Vec<(DeviceKind, DeviceInfo)>>,
+    {
+        let mut cached = self.alpaca_sweep.lock().await;
+        let fresh = cached
+            .as_ref()
+            .is_some_and(|(at, _)| at.elapsed() < self.ttl);
+        if !fresh {
+            *cached = Some((Instant::now(), sweep().await));
+        }
+        let (_, devices) = cached
+            .as_ref()
+            .expect("the sweep is cached above when missing or stale");
+        devices
+            .iter()
+            .filter(|(dt, _)| *dt == device_type)
+            .map(|(_, info)| info.clone())
+            .collect()
+    }
+
+    /// The native devices within `scope`, from an enumeration of that scope
+    /// at most `max_age` old, else from `enumerate`.
+    async fn native_devices<F, Fut>(
+        &self,
+        scope: &DiscoveryScope,
+        max_age: Duration,
+        enumerate: F,
+    ) -> Result<Vec<NativeDeviceInfo>, skotiq_device::DriverError>
+    where
+        F: FnOnce(DiscoveryScope) -> Fut,
+        Fut: Future<Output = Result<Vec<NativeDeviceInfo>, skotiq_device::DriverError>>,
+    {
+        let mut cached = self.native.lock().await;
+        if let Some(found) = cached
+            .as_ref()
+            .filter(|found| found.scope == *scope && found.at.elapsed() < max_age)
+        {
+            return Ok(found.devices.clone());
+        }
+        let devices = enumerate(scope.clone()).await?;
+        *cached = Some(NativeEnumeration {
+            scope: scope.clone(),
+            devices: devices.clone(),
+            at: Instant::now(),
+        });
+        Ok(devices)
+    }
+}
+
+/// Forgets every discovery result, so the next discovery asks every backend
 /// again: on a rescan the user asked for, on a hot-plug arrival or removal,
 /// and when a device is not where the last enumeration put it.
 pub(crate) async fn forget() {
-    cache().lock().await.clear();
-    *alpaca_sweep_cache().lock().await = None;
-    skotiq_native::invalidate_discovery_cache().await;
+    bus().forget().await;
     tracing::info!("Discovery cache invalidated");
 }
 
@@ -385,31 +541,6 @@ async fn scan_ascom_for_type(_device_type: DeviceKind) -> Result<Vec<DeviceInfo>
     Ok(Vec::new())
 }
 
-/// Module-level cache for a single Alpaca UDP discovery *sweep*.
-///
-/// Holds the timestamp of the last broadcast plus the full, canonical list of
-/// every Alpaca device it returned, tagged with its mapped [`DeviceKind`]. A
-/// `None` value means "no sweep has run yet (or the last one expired)".
-type AlpacaSweep = Option<(Instant, Vec<(DeviceKind, DeviceInfo)>)>;
-
-static ALPACA_SWEEP_CACHE: OnceLock<Mutex<AlpacaSweep>> = OnceLock::new();
-
-/// Get or initialize the Alpaca sweep cache.
-///
-/// Why: Alpaca discovery is a single network-wide UDP broadcast that returns
-/// devices of *every* type at once. `discover_devices` probes one
-/// `DeviceKind` at a time, so without this cache a single user "scan" would
-/// fire the broadcast once per type — 10× (Camera, Mount, Focuser, FilterWheel,
-/// Rotator, Dome, Weather, SafetyMonitor, CoverCalibrator, Switch) — flooding
-/// the LAN and adding ~2 s of broadcast latency per type. By caching the whole
-/// sweep here, the first type to ask triggers exactly one broadcast and the
-/// remaining types filter the same canonical list within the TTL window. The
-/// device IDs are unchanged, so the downstream per-(type, driver) cache and
-/// the Dart-side dedupe see identical results either way.
-fn alpaca_sweep_cache() -> &'static Mutex<AlpacaSweep> {
-    ALPACA_SWEEP_CACHE.get_or_init(|| Mutex::new(None))
-}
-
 /// Build a `DeviceInfo` from an Alpaca discovery record (shared by the full
 /// sweep so every type maps identically).
 fn alpaca_device_info(
@@ -466,41 +597,7 @@ async fn alpaca_broadcast() -> Vec<skotiq_alpaca::AlpacaDevice> {
 }
 
 async fn scan_alpaca_for_type(device_type: DeviceKind) -> Result<Vec<DeviceInfo>, String> {
-    let mut sweep = alpaca_sweep_cache().lock().await;
-    Ok(devices_from_sweep(&mut sweep, device_type, run_alpaca_sweep).await)
-}
-
-/// The devices of `device_type` in the cached sweep, running `sweep` first
-/// when there is none or it is older than `CACHE_TTL`.
-///
-/// Why: Alpaca discovery is a single broadcast that returns *all* device
-/// types at once. `discover_devices` asks one type at a time, so the full
-/// sweep is cached to prevent a 10× re-broadcast (one per type) for what is
-/// logically a single scan. Every type filters the identical canonical list,
-/// so no device is missed or duplicated and all IDs are unchanged.
-async fn devices_from_sweep<F, Fut>(
-    cached: &mut AlpacaSweep,
-    device_type: DeviceKind,
-    sweep: F,
-) -> Vec<DeviceInfo>
-where
-    F: FnOnce() -> Fut,
-    Fut: std::future::Future<Output = Vec<(DeviceKind, DeviceInfo)>>,
-{
-    let fresh = cached
-        .as_ref()
-        .is_some_and(|(at, _)| at.elapsed() < CACHE_TTL);
-    if !fresh {
-        *cached = Some((Instant::now(), sweep().await));
-    }
-    let (_, devices) = cached
-        .as_ref()
-        .expect("the sweep is cached above when missing or stale");
-    devices
-        .iter()
-        .filter(|(dt, _)| *dt == device_type)
-        .map(|(_, info)| info.clone())
-        .collect()
+    Ok(bus().alpaca_devices(device_type, run_alpaca_sweep).await)
 }
 
 /// Who started a discovery, which decides what it may touch.
@@ -582,30 +679,37 @@ async fn scan_native_for_type(device_type: DeviceKind) -> Result<Vec<DeviceInfo>
 }
 
 #[cfg(not(test))]
-async fn native_devices(
-    scope: &skotiq_native::DiscoveryScope,
-) -> Result<Vec<skotiq_native::NativeDeviceInfo>, skotiq_device::DriverError> {
-    skotiq_native::discover_native_devices(scope).await
+async fn enumerate_native(
+    scope: DiscoveryScope,
+) -> Result<Vec<NativeDeviceInfo>, skotiq_device::DriverError> {
+    skotiq_native::discover_native_devices(&scope).await
 }
 
 /// Tests never enumerate: a vendor SDK or serial port on the machine that
 /// runs them is real hardware. Each scope asked for is recorded instead.
 #[cfg(test)]
-async fn native_devices(
-    scope: &skotiq_native::DiscoveryScope,
-) -> Result<Vec<skotiq_native::NativeDeviceInfo>, skotiq_device::DriverError> {
-    tests::NATIVE_SCOPES_ASKED.with(|asked| asked.borrow_mut().push(scope.clone()));
+async fn enumerate_native(
+    scope: DiscoveryScope,
+) -> Result<Vec<NativeDeviceInfo>, skotiq_device::DriverError> {
+    tests::NATIVE_SCOPES_ASKED.with(|asked| asked.borrow_mut().push(scope));
     Ok(Vec::new())
 }
 
-/// The native devices of `device_type` found within `scope`.
-pub(crate) async fn scan_native_for_type_with(
-    device_type: DeviceKind,
-    scope: &skotiq_native::DiscoveryScope,
-) -> Result<Vec<DeviceInfo>, String> {
-    // The native crate caches one enumeration per scope behind a serializing
-    // mutex, so asking once per device type enumerates once.
+/// What is on the bus within `scope` now, not what an enumeration a few
+/// seconds ago found.
+pub(crate) async fn enumerate_native_now(
+    scope: &DiscoveryScope,
+) -> Result<Vec<NativeDeviceInfo>, skotiq_device::DriverError> {
+    bus()
+        .native_devices(scope, Duration::ZERO, enumerate_native)
+        .await
+}
 
+/// The native devices of `device_type` found within `scope`.
+async fn scan_native_for_type_with(
+    device_type: DeviceKind,
+    scope: &DiscoveryScope,
+) -> Result<Vec<DeviceInfo>, String> {
     // Guider is reported under DriverType::Native but it's the built-in
     // software guider + PHD2, not a vendor SDK.
     if device_type == DeviceKind::Guider {
@@ -654,36 +758,44 @@ pub(crate) async fn scan_native_for_type_with(
         return Ok(out);
     }
 
-    let native_devices = native_devices(scope)
+    let found = bus()
+        .native_devices(scope, bus().ttl, enumerate_native)
         .await
         .map_err(|e| format!("Native SDK discovery failed: {}", e))?;
+    Ok(native_listing(device_type, &found))
+}
 
-    let mut out = Vec::new();
-    for native_dev in native_devices {
-        let dev_type = native_dev.device_type;
-        if dev_type != device_type {
-            continue;
-        }
-        tracing::debug!(
-            "Found native device: {} ({})",
-            native_dev.display_name,
-            native_dev.vendor.as_str()
-        );
-        out.push(DeviceInfo {
-            id: native_dev.id,
-            name: native_dev.name.clone(),
-            device_type: dev_type,
-            driver_type: DriverType::Native,
-            description: format!("{} native driver", native_dev.vendor.as_str()),
-            driver_version: native_dev
-                .sdk_version
-                .unwrap_or_else(|| "Native".to_string()),
-            serial_number: native_dev.serial_number,
-            unique_id: None,
-            display_name: native_dev.display_name,
-        });
-    }
-    Ok(out)
+/// The devices of `device_type` among the native devices `found`, as
+/// discovery lists them.
+pub(crate) fn native_listing(
+    device_type: DeviceKind,
+    found: &[NativeDeviceInfo],
+) -> Vec<DeviceInfo> {
+    found
+        .iter()
+        .filter(|native_dev| native_dev.device_type == device_type)
+        .map(|native_dev| {
+            tracing::debug!(
+                "Found native device: {} ({})",
+                native_dev.display_name,
+                native_dev.vendor.as_str()
+            );
+            DeviceInfo {
+                id: native_dev.id.clone(),
+                name: native_dev.name.clone(),
+                device_type,
+                driver_type: DriverType::Native,
+                description: format!("{} native driver", native_dev.vendor.as_str()),
+                driver_version: native_dev
+                    .sdk_version
+                    .clone()
+                    .unwrap_or_else(|| "Native".to_string()),
+                serial_number: native_dev.serial_number.clone(),
+                unique_id: None,
+                display_name: native_dev.display_name.clone(),
+            }
+        })
+        .collect()
 }
 
 async fn scan_indi_for_type(device_type: DeviceKind) -> Result<Vec<DeviceInfo>, String> {
@@ -763,102 +875,21 @@ fn scan_simulator_for_type(device_type: DeviceKind) -> Vec<DeviceInfo> {
     vec![simulator(id, name, format!("SIM-{}", device_type.as_str()))]
 }
 
-/// Discover available devices of a specific type.
-///
-/// The discovery cache is keyed by `(DeviceKind, DriverType)`. For the
-/// requested `device_type` we look up every driver that can supply it (see
-/// `drivers_for_device_type`) and either reuse the cached entry (when it is
-/// younger than `CACHE_TTL`) or run a fresh per-driver scan for that
-/// specific type. This means:
-///
-///   * Asking for cameras never triggers a mount-driver scan.
-///   * An error in one backend (e.g. ASCOM) cannot poison another (e.g.
-///     Alpaca) for the same type — each (type, driver) entry holds its own
-///     `Result`.
-///   * Errors are surfaced to the caller as `SkotiqError`s; the cache
-///     stores the error so retry-after-TTL semantics still apply (avoids
-///     hammering a broken backend), but successful sibling entries remain
-///     valid.
+/// The devices of `device_type` every driver that can supply it finds,
+/// each (type, driver) pair answered from [`Bus`] while its answer is fresh.
+/// Asking for cameras never scans for mounts, and one backend's error never
+/// hides what another found.
 pub(crate) async fn discover_devices(
     device_type: DeviceKind,
 ) -> Result<Vec<DeviceInfo>, SkotiqError> {
     tracing::debug!("Discovering {} devices", device_type.as_str());
-
-    let drivers = drivers_for_device_type(device_type);
-
-    // Serialize concurrent discovery requests so that two callers asking for
-    // the same device type at the same time do not both run the expensive
-    // backend probes. The second caller will hit the freshly populated cache
-    // entries inside the loop below.
-    let _in_progress = IN_PROGRESS.lock().await;
-
-    let mut aggregated: Vec<DeviceInfo> = Vec::new();
-    let mut errors: Vec<(DriverType, String)> = Vec::new();
-
-    for driver in drivers {
-        let key = (device_type, driver);
-
-        // Fast path: cache hit within TTL.
-        {
-            let cache = cache().lock().await;
-            if let Some(entry) = cache.get(&key) {
-                if entry.timestamp.elapsed() < CACHE_TTL {
-                    match &entry.result {
-                        Ok(devs) => {
-                            tracing::debug!(
-                                "Cache hit for ({:?}, {:?}): {} devices, {:.1}s old",
-                                device_type,
-                                driver,
-                                devs.len(),
-                                entry.timestamp.elapsed().as_secs_f32()
-                            );
-                            aggregated.extend(devs.iter().cloned());
-                        }
-                        Err(err) => {
-                            tracing::debug!(
-                                "Cache hit (error) for ({:?}, {:?}): {} (suppressing rescan for {:.1}s)",
-                                device_type,
-                                driver,
-                                err,
-                                (CACHE_TTL - entry.timestamp.elapsed()).as_secs_f32()
-                            );
-                            errors.push((driver, err.clone()));
-                        }
-                    }
-                    continue;
-                }
-            }
-        }
-
-        // Slow path: run the per-driver scan, then write the result back.
-        let result = scan_devices_for_pair(device_type, driver).await;
-        match &result {
-            Ok(devs) => {
-                tracing::debug!(
-                    "Scan complete for ({:?}, {:?}): {} devices",
-                    device_type,
-                    driver,
-                    devs.len()
-                );
-                aggregated.extend(devs.iter().cloned());
-            }
-            Err(err) => {
-                tracing::warn!("Scan failed for ({:?}, {:?}): {}", device_type, driver, err);
-                errors.push((driver, err.clone()));
-            }
-        }
-
-        let mut cache = cache().lock().await;
-        cache.insert(
-            key,
-            CacheEntry {
-                result,
-                timestamp: Instant::now(),
-            },
-        );
-    }
-
-    drop(_in_progress);
+    let (aggregated, errors) = bus()
+        .devices_of(
+            device_type,
+            &drivers_for_device_type(device_type),
+            scan_devices_for_pair,
+        )
+        .await;
 
     tracing::info!(
         "Discovery complete for {}: {} devices, {} backend errors",
@@ -887,19 +918,9 @@ pub(crate) async fn discover_devices(
 
 #[cfg(test)]
 pub(crate) mod tests {
-    //! Tests for the per-(DeviceKind, DriverType) discovery cache.
-    //!
-    //! These tests exercise the cache machinery directly. They deliberately
-    //! do NOT call `discover_devices` end-to-end, because that function
-    //! talks to real backends (ASCOM registry on Windows, Alpaca network
-    //! broadcast, native vendor SDKs, INDI clients) which are not available
-    //! in a unit-test environment. Instead, they pre-populate the cache and
-    //! observe lookup behavior — the exact behavior `discover_devices`
-    //! relies on.
-    //!
-    //! Tests share a single process-wide cache (via `OnceLock`), so they each
-    //! seed the entries they need with their own private `DeviceKind` /
-    //! `DriverType` combinations to avoid interfering with each other.
+    //! Discovery tests never reach a backend: the Alpaca broadcast and the
+    //! native enumeration are stubbed under `cfg(test)`, and [`Bus`] is
+    //! tested with its own instances and counting scanners.
 
     use super::*;
     use skotiq_device::Vendor;
@@ -1183,298 +1204,230 @@ pub(crate) mod tests {
         }
     }
 
-    /// A fresh cache entry within TTL must be returned without rescanning the
-    /// backend. We seed an entry with a sentinel device, then read it back
-    /// straight from the cache — the per-pair lookup logic that
-    /// `discover_devices` uses.
-    #[tokio::test]
-    async fn cache_hit_within_ttl() {
-        let key = (DeviceKind::Camera, DriverType::Ascom);
-        let sentinel = make_device(
-            "ascom:test:cache-hit",
-            "Sentinel Camera",
-            DeviceKind::Camera,
-            DriverType::Ascom,
-        );
-
-        let mut cache = cache().lock().await;
-        cache.insert(
-            key,
-            CacheEntry {
-                result: Ok(vec![sentinel.clone()]),
-                timestamp: Instant::now(),
-            },
-        );
-
-        // Read back through the same lookup logic discover_devices uses.
-        let entry = cache.get(&key).expect("entry should be present");
-        assert!(
-            entry.timestamp.elapsed() < CACHE_TTL,
-            "freshly seeded entry must be within TTL"
-        );
-        let devs = entry.result.as_ref().expect("entry should be Ok");
-        assert_eq!(devs.len(), 1);
-        assert_eq!(devs[0].id, "ascom:test:cache-hit");
+    fn native(id: &str, device_type: DeviceKind) -> NativeDeviceInfo {
+        NativeDeviceInfo {
+            id: id.to_string(),
+            name: id.to_string(),
+            vendor: Vendor::Zwo,
+            device_type,
+            serial_number: None,
+            sdk_version: None,
+            display_name: id.to_string(),
+        }
     }
 
-    /// An entry whose timestamp is older than CACHE_TTL must be
-    /// treated as stale (cache miss), forcing a rescan.
-    #[tokio::test]
-    async fn cache_miss_after_ttl() {
-        let key = (DeviceKind::Focuser, DriverType::Ascom);
-
-        // Insert a stale entry: timestamp is (now - 2*TTL), so .elapsed() will
-        // exceed CACHE_TTL.
-        let stale_time = Instant::now()
-            .checked_sub(CACHE_TTL * 2)
-            .expect("system uptime should exceed 2*TTL");
-        let mut cache = cache().lock().await;
-        cache.insert(
-            key,
-            CacheEntry {
-                result: Ok(vec![make_device(
-                    "ascom:test:stale",
-                    "Stale Focuser",
-                    DeviceKind::Focuser,
-                    DriverType::Ascom,
-                )]),
-                timestamp: stale_time,
-            },
-        );
-
-        let entry = cache.get(&key).expect("entry should be present");
-        assert!(
-            entry.timestamp.elapsed() >= CACHE_TTL,
-            "stale entry should be older than TTL"
-        );
-        // discover_devices's lookup logic checks
-        // `entry.timestamp.elapsed() < CACHE_TTL` — when that is
-        // false, it falls through to the per-pair scan. Verified above.
+    /// A scanner that counts the scans it runs and answers each pair with
+    /// one device named after it, or an error for the drivers in `failing`.
+    fn counting_scanner<'a>(
+        scans: &'a AtomicU64,
+        failing: &'static [DriverType],
+    ) -> impl Fn(DeviceKind, DriverType) -> std::future::Ready<Result<Vec<DeviceInfo>, String>> + 'a
+    {
+        move |device_type, driver| {
+            scans.fetch_add(1, Ordering::Relaxed);
+            std::future::ready(if failing.contains(&driver) {
+                Err(format!("{driver:?} is broken"))
+            } else {
+                let id = format!("{driver:?}:{device_type:?}");
+                Ok(vec![make_device(&id, &id, device_type, driver)])
+            })
+        }
     }
 
-    /// An error in one driver's entry must not affect another driver's
-    /// entry for the same device type. (The original monolithic cache would
-    /// have invalidated EVERYTHING when any backend errored, because there
-    /// was a single shared `DiscoveryCache`.)
-    #[tokio::test]
-    async fn ascom_error_doesnt_invalidate_alpaca_for_same_type() {
-        let ascom_key = (DeviceKind::Rotator, DriverType::Ascom);
-        let alpaca_key = (DeviceKind::Rotator, DriverType::Alpaca);
-
-        let alpaca_dev = make_device(
-            "alpaca:test:rotator-isolated",
-            "Alpaca Rotator",
-            DeviceKind::Rotator,
-            DriverType::Alpaca,
-        );
-
-        let mut cache = cache().lock().await;
-        // ASCOM errored.
-        cache.insert(
-            ascom_key,
-            CacheEntry {
-                result: Err("ASCOM COM init failed".to_string()),
-                timestamp: Instant::now(),
-            },
-        );
-        // Alpaca succeeded with a real device.
-        cache.insert(
-            alpaca_key,
-            CacheEntry {
-                result: Ok(vec![alpaca_dev.clone()]),
-                timestamp: Instant::now(),
-            },
-        );
-
-        // ASCOM entry still holds its error — retry-after-TTL semantics.
-        let ascom_entry = cache.get(&ascom_key).expect("ascom entry present");
-        assert!(ascom_entry.result.is_err());
-
-        // Alpaca entry is UNTOUCHED by ASCOM's failure.
-        let alpaca_entry = cache.get(&alpaca_key).expect("alpaca entry present");
-        let alpaca_devs = alpaca_entry
-            .result
-            .as_ref()
-            .expect("alpaca entry should still be Ok");
-        assert_eq!(alpaca_devs.len(), 1);
-        assert_eq!(alpaca_devs[0].id, "alpaca:test:rotator-isolated");
+    fn ids(devices: &[DeviceInfo]) -> Vec<&str> {
+        devices.iter().map(|d| d.id.as_str()).collect()
     }
 
-    /// Verifies that error entries respect the TTL — they are NOT treated as
-    /// missing on next call, so retries don't immediately hammer a broken
-    /// backend. (The caller still gets the error surfaced; we just don't
-    /// rescan inside the TTL window.)
     #[tokio::test]
-    async fn error_entry_respects_ttl_for_retry_throttling() {
-        let key = (DeviceKind::Dome, DriverType::Indi);
+    async fn a_fresh_answer_is_reused_and_a_stale_one_scanned_again() {
+        let drivers = [DriverType::Ascom, DriverType::Alpaca];
+        let scans = AtomicU64::new(0);
+        let fresh = Bus::new(CACHE_TTL);
+        for _ in 0..2 {
+            let (found, errors) = fresh
+                .devices_of(DeviceKind::Camera, &drivers, counting_scanner(&scans, &[]))
+                .await;
+            assert_eq!(ids(&found), ["Ascom:Camera", "Alpaca:Camera"]);
+            assert!(errors.is_empty());
+        }
+        assert_eq!(scans.load(Ordering::Relaxed), 2, "one scan per pair");
 
-        let mut cache = cache().lock().await;
-        cache.insert(
-            key,
-            CacheEntry {
-                result: Err("INDI server unreachable".to_string()),
-                timestamp: Instant::now(),
-            },
-        );
-
-        let entry = cache.get(&key).expect("error entry present");
-        // Still within TTL: discover_devices treats this as a cache hit
-        // (returns the error without rescanning).
-        assert!(entry.timestamp.elapsed() < CACHE_TTL);
-        assert!(entry.result.is_err());
+        let scans = AtomicU64::new(0);
+        let stale = Bus::new(Duration::ZERO);
+        for _ in 0..2 {
+            stale
+                .devices_of(DeviceKind::Camera, &drivers, counting_scanner(&scans, &[]))
+                .await;
+        }
+        assert_eq!(scans.load(Ordering::Relaxed), 4);
     }
 
-    /// One Alpaca sweep serves every device type within the TTL: three type
-    /// scans of a fresh sweep run no broadcast, and each returns only its
-    /// own type.
+    /// A broken backend is not asked again within the TTL, and what another
+    /// driver found for the same type is still listed.
     #[tokio::test]
-    async fn alpaca_sweep_cache_serves_multiple_types_from_one_broadcast() {
-        let camera = make_device(
-            "alpaca:http://10.0.0.5:11111:Camera:0",
-            "Sweep Camera",
-            DeviceKind::Camera,
-            DriverType::Alpaca,
-        );
-        let mount = make_device(
-            "alpaca:http://10.0.0.5:11111:Telescope:0",
-            "Sweep Mount",
-            DeviceKind::Mount,
-            DriverType::Alpaca,
-        );
-        let focuser = make_device(
-            "alpaca:http://10.0.0.5:11111:Focuser:0",
-            "Sweep Focuser",
-            DeviceKind::Focuser,
-            DriverType::Alpaca,
-        );
-        let mut cached: AlpacaSweep = Some((
-            Instant::now(),
-            vec![
-                (DeviceKind::Camera, camera.clone()),
-                (DeviceKind::Mount, mount.clone()),
-                (DeviceKind::Focuser, focuser.clone()),
-            ],
-        ));
+    async fn a_failed_scan_is_remembered_and_hides_no_other_drivers_devices() {
+        let bus = Bus::new(CACHE_TTL);
+        let scans = AtomicU64::new(0);
+        let drivers = [DriverType::Ascom, DriverType::Alpaca];
+        for _ in 0..2 {
+            let (found, errors) = bus
+                .devices_of(
+                    DeviceKind::Rotator,
+                    &drivers,
+                    counting_scanner(&scans, &[DriverType::Ascom]),
+                )
+                .await;
+            assert_eq!(ids(&found), ["Alpaca:Rotator"]);
+            assert_eq!(errors, [(DriverType::Ascom, "Ascom is broken".to_string())]);
+        }
+        assert_eq!(scans.load(Ordering::Relaxed), 2);
+    }
+
+    #[tokio::test]
+    async fn each_type_is_answered_by_its_own_scan() {
+        let bus = Bus::new(CACHE_TTL);
+        let scans = AtomicU64::new(0);
+        let (cameras, _) = bus
+            .devices_of(
+                DeviceKind::Camera,
+                &[DriverType::Native],
+                counting_scanner(&scans, &[]),
+            )
+            .await;
+        let (mounts, _) = bus
+            .devices_of(
+                DeviceKind::Mount,
+                &[DriverType::Native],
+                counting_scanner(&scans, &[]),
+            )
+            .await;
+        assert_eq!(ids(&cameras), ["Native:Camera"]);
+        assert_eq!(ids(&mounts), ["Native:Mount"]);
+        assert_eq!(scans.load(Ordering::Relaxed), 2);
+    }
+
+    fn sweep_of(devices: &[(&str, DeviceKind)]) -> Vec<(DeviceKind, DeviceInfo)> {
+        devices
+            .iter()
+            .map(|&(id, kind)| (kind, make_device(id, id, kind, DriverType::Alpaca)))
+            .collect()
+    }
+
+    /// One Alpaca broadcast serves every device type within the TTL, each
+    /// type getting only its own devices.
+    #[tokio::test]
+    async fn one_alpaca_sweep_serves_every_type() {
+        let bus = Bus::new(CACHE_TTL);
         let broadcasts = AtomicU64::new(0);
+        let sweep = || async {
+            broadcasts.fetch_add(1, Ordering::Relaxed);
+            sweep_of(&[
+                ("alpaca:camera", DeviceKind::Camera),
+                ("alpaca:mount", DeviceKind::Mount),
+            ])
+        };
+        let cameras = bus.alpaca_devices(DeviceKind::Camera, sweep).await;
+        let mounts = bus.alpaca_devices(DeviceKind::Mount, sweep).await;
+        let rotators = bus.alpaca_devices(DeviceKind::Rotator, sweep).await;
+        assert_eq!(ids(&cameras), ["alpaca:camera"]);
+        assert_eq!(ids(&mounts), ["alpaca:mount"]);
+        assert!(rotators.is_empty());
+        assert_eq!(broadcasts.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn a_stale_alpaca_sweep_broadcasts_again() {
+        let bus = Bus::new(Duration::ZERO);
+        bus.alpaca_devices(DeviceKind::Camera, || async {
+            sweep_of(&[("alpaca:gone", DeviceKind::Camera)])
+        })
+        .await;
+        let cameras = bus
+            .alpaca_devices(DeviceKind::Camera, || async {
+                sweep_of(&[("alpaca:new", DeviceKind::Camera)])
+            })
+            .await;
+        assert_eq!(ids(&cameras), ["alpaca:new"]);
+    }
+
+    fn counting_enumeration<'a>(
+        enumerations: &'a AtomicU64,
+    ) -> impl FnOnce(
+        DiscoveryScope,
+    )
+        -> std::future::Ready<Result<Vec<NativeDeviceInfo>, skotiq_device::DriverError>>
+           + 'a {
+        move |_| {
+            let n = enumerations.fetch_add(1, Ordering::Relaxed);
+            std::future::ready(Ok(vec![native(
+                &format!("native:zwo:{n}"),
+                DeviceKind::Camera,
+            )]))
+        }
+    }
+
+    /// An enumeration serves every type of one scope within the TTL; another
+    /// scope, or a caller that wants the bus as it is now, enumerates again.
+    #[tokio::test]
+    async fn a_native_enumeration_is_reused_only_for_its_scope_and_age() {
+        let bus = Bus::new(CACHE_TTL);
+        let enumerations = AtomicU64::new(0);
+        let user = DiscoveryScope::default();
+        let background = native_scope(Asker::Background, &[]);
+        for _ in 0..2 {
+            bus.native_devices(&user, CACHE_TTL, counting_enumeration(&enumerations))
+                .await
+                .unwrap();
+        }
+        assert_eq!(enumerations.load(Ordering::Relaxed), 1);
+        bus.native_devices(&background, CACHE_TTL, counting_enumeration(&enumerations))
+            .await
+            .unwrap();
+        assert_eq!(enumerations.load(Ordering::Relaxed), 2);
+        let now = bus
+            .native_devices(
+                &background,
+                Duration::ZERO,
+                counting_enumeration(&enumerations),
+            )
+            .await
+            .unwrap();
+        assert_eq!(enumerations.load(Ordering::Relaxed), 3);
+        assert_eq!(
+            native_listing(DeviceKind::Camera, &now)[0].id,
+            "native:zwo:2"
+        );
+        assert!(native_listing(DeviceKind::Mount, &now).is_empty());
+    }
+
+    /// Rescan forgets every answer: an Alpaca server started or a camera
+    /// plugged in just before Rescan is found by it, not after the TTL.
+    #[tokio::test]
+    async fn forgetting_discovery_forgets_every_answer() {
+        let bus = Bus::new(CACHE_TTL);
+        let scans = AtomicU64::new(0);
+        let broadcasts = AtomicU64::new(0);
+        let enumerations = AtomicU64::new(0);
         let sweep = || async {
             broadcasts.fetch_add(1, Ordering::Relaxed);
             Vec::new()
         };
-
-        let cameras = devices_from_sweep(&mut cached, DeviceKind::Camera, sweep).await;
-        assert_eq!(cameras.len(), 1, "exactly one camera in the seeded sweep");
-        assert_eq!(cameras[0].id, camera.id);
-        let mounts = devices_from_sweep(&mut cached, DeviceKind::Mount, sweep).await;
-        assert_eq!(mounts.len(), 1, "exactly one mount in the seeded sweep");
-        assert_eq!(mounts[0].id, mount.id);
-        let rotators = devices_from_sweep(&mut cached, DeviceKind::Rotator, sweep).await;
-        assert!(rotators.is_empty(), "no rotator in the seeded sweep");
-
-        assert_eq!(broadcasts.load(Ordering::Relaxed), 0);
-        assert_eq!(cached.as_ref().map(|(_, d)| d.len()), Some(3));
-    }
-
-    /// A stale sweep is replaced by a new broadcast.
-    #[tokio::test]
-    async fn a_stale_alpaca_sweep_broadcasts_again() {
-        let old = make_device(
-            "alpaca:http://10.0.0.6:11111:Camera:0",
-            "Gone Camera",
-            DeviceKind::Camera,
-            DriverType::Alpaca,
-        );
-        let new = make_device(
-            "alpaca:http://10.0.0.7:11111:Camera:0",
-            "New Camera",
-            DeviceKind::Camera,
-            DriverType::Alpaca,
-        );
-        let mut cached: AlpacaSweep =
-            Some((Instant::now() - CACHE_TTL, vec![(DeviceKind::Camera, old)]));
-        let cameras = devices_from_sweep(&mut cached, DeviceKind::Camera, || async {
-            vec![(DeviceKind::Camera, new.clone())]
-        })
-        .await;
-        assert_eq!(
-            cameras.iter().map(|d| d.id.as_str()).collect::<Vec<_>>(),
-            [new.id.as_str()]
-        );
-    }
-
-    /// Rescan forgets the Alpaca sweep with every other discovery cache: an
-    /// Alpaca server started just before Rescan is found by it, not after the
-    /// sweep's TTL runs out.
-    #[tokio::test]
-    async fn invalidating_discovery_forgets_the_alpaca_sweep() {
-        let stale_id = "alpaca:http://10.0.0.8:11111:Camera:0";
-        *alpaca_sweep_cache().lock().await = Some((
-            Instant::now(),
-            vec![(
+        let scope = DiscoveryScope::default();
+        for _ in 0..2 {
+            bus.devices_of(
                 DeviceKind::Camera,
-                make_device(
-                    stale_id,
-                    "Stale Camera",
-                    DeviceKind::Camera,
-                    DriverType::Alpaca,
-                ),
-            )],
-        ));
-
-        forget().await;
-
-        let cached = alpaca_sweep_cache().lock().await;
-        let still_listed = cached
-            .as_ref()
-            .is_some_and(|(_, devices)| devices.iter().any(|(_, d)| d.id == stale_id));
-        assert!(
-            !still_listed,
-            "the sweep from before the rescan is still served"
-        );
-    }
-
-    /// Independent (device_type, driver) entries must NOT share storage. A
-    /// camera-Ascom entry must be distinct from a mount-Ascom entry — that's
-    /// the whole point of the per-pair key.
-    #[tokio::test]
-    async fn entries_are_keyed_per_pair() {
-        let cam_key = (DeviceKind::Camera, DriverType::Native);
-        let mount_key = (DeviceKind::Mount, DriverType::Native);
-
-        // One lock scope: another test may forget the shared cache between a
-        // separate write and read.
-        let mut cache = cache().lock().await;
-        cache.insert(
-            cam_key,
-            CacheEntry {
-                result: Ok(vec![make_device(
-                    "native:cam:1",
-                    "Native Cam",
-                    DeviceKind::Camera,
-                    DriverType::Native,
-                )]),
-                timestamp: Instant::now(),
-            },
-        );
-        cache.insert(
-            mount_key,
-            CacheEntry {
-                result: Ok(vec![make_device(
-                    "native:mnt:1",
-                    "Native Mount",
-                    DeviceKind::Mount,
-                    DriverType::Native,
-                )]),
-                timestamp: Instant::now(),
-            },
-        );
-
-        let cam = cache.get(&cam_key).unwrap().result.as_ref().unwrap();
-        let mnt = cache.get(&mount_key).unwrap().result.as_ref().unwrap();
-        assert_eq!(cam.len(), 1);
-        assert_eq!(mnt.len(), 1);
-        assert_eq!(cam[0].id, "native:cam:1");
-        assert_eq!(mnt[0].id, "native:mnt:1");
-        // Different keys, different entries — no leakage.
-        assert_ne!(cam[0].id, mnt[0].id);
+                &[DriverType::Ascom],
+                counting_scanner(&scans, &[]),
+            )
+            .await;
+            bus.alpaca_devices(DeviceKind::Camera, sweep).await;
+            bus.native_devices(&scope, CACHE_TTL, counting_enumeration(&enumerations))
+                .await
+                .unwrap();
+            bus.forget().await;
+        }
+        assert_eq!(scans.load(Ordering::Relaxed), 2);
+        assert_eq!(broadcasts.load(Ordering::Relaxed), 2);
+        assert_eq!(enumerations.load(Ordering::Relaxed), 2);
     }
 }

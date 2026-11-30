@@ -105,21 +105,22 @@ const DBT_DEVICEARRIVAL: usize = 0x8000;
 #[cfg(windows)]
 const DBT_DEVICEREMOVECOMPLETE: usize = 0x8004;
 
-/// Device snapshot keyed by `(DriverType, device_id)`. Held in a
-/// std::sync::Mutex because no `await` happens while it is locked.
-type DeviceCache = HashMap<(DriverType, String), CachedDevice>;
+/// The devices the last poll reported, keyed by `(DriverType, device_id)`:
+/// what the next poll is compared with. Forgetting discovery leaves it, so
+/// a forgotten device is not reported again as arriving.
+type Reported = HashMap<(DriverType, String), ReportedDevice>;
 
 #[derive(Debug, Clone)]
-struct CachedDevice {
+struct ReportedDevice {
     device_type: DeviceKind,
     name: String,
     unique_id: Option<String>,
     display_name: String,
 }
 
-impl From<&DeviceInfo> for CachedDevice {
+impl From<&DeviceInfo> for ReportedDevice {
     fn from(dev: &DeviceInfo) -> Self {
-        CachedDevice {
+        ReportedDevice {
             device_type: dev.device_type,
             name: dev.name.clone(),
             unique_id: dev.unique_id.clone(),
@@ -128,10 +129,9 @@ impl From<&DeviceInfo> for CachedDevice {
     }
 }
 
-static DEVICE_CACHE: OnceLock<StdMutex<DeviceCache>> = OnceLock::new();
-
-fn device_cache() -> &'static StdMutex<DeviceCache> {
-    DEVICE_CACHE.get_or_init(|| StdMutex::new(HashMap::new()))
+fn reported() -> &'static StdMutex<Reported> {
+    static REPORTED: OnceLock<StdMutex<Reported>> = OnceLock::new();
+    REPORTED.get_or_init(|| StdMutex::new(HashMap::new()))
 }
 
 pub(crate) fn start_os_hotplug_listener() {
@@ -184,9 +184,9 @@ fn start_platform_hotplug_listener() {
 /// type, with `connected` connected now. A device the poll does not look
 /// for keeps its entry from `previous`: one the native scope leaves alone,
 /// or one of a type whose ASCOM driver is connected.
-async fn observe(asker: Asker, connected: &[DeviceInfo], previous: &DeviceCache) -> DeviceCache {
+async fn observe(asker: Asker, connected: &[DeviceInfo], previous: &Reported) -> Reported {
     let scope = crate::discovery::native_scope(asker, connected);
-    let mut observed: DeviceCache = previous
+    let mut observed: Reported = previous
         .iter()
         .filter(|((driver, id), _)| *driver == DriverType::Native && scope.leaves_alone(id))
         .map(|(key, dev)| (key.clone(), dev.clone()))
@@ -197,20 +197,16 @@ async fn observe(asker: Asker, connected: &[DeviceInfo], previous: &DeviceCache)
         .map(|d| (d.driver_type, d.device_type))
         .collect();
 
+    let native = crate::discovery::enumerate_native_now(&scope)
+        .await
+        .unwrap_or_else(|err| {
+            tracing::debug!("Hot-plug poll: native scan failed: {}", err);
+            Vec::new()
+        });
+
     for &device_type in POLLED_DEVICE_TYPES {
-        match crate::discovery::scan_native_for_type_with(device_type, &scope).await {
-            Ok(devices) => {
-                for dev in &devices {
-                    observed.insert((DriverType::Native, dev.id.clone()), dev.into());
-                }
-            }
-            Err(err) => {
-                tracing::debug!(
-                    "Hot-plug poll: native scan for {:?} failed: {}",
-                    device_type,
-                    err
-                );
-            }
+        for dev in &crate::discovery::native_listing(device_type, &native) {
+            observed.insert((DriverType::Native, dev.id.clone()), dev.into());
         }
 
         // The ASCOM Profile registry: catches a driver registered through
@@ -242,14 +238,14 @@ async fn observe(asker: Asker, connected: &[DeviceInfo], previous: &DeviceCache)
     observed
 }
 
-type Change = (DriverType, String, CachedDevice);
+type Change = (DriverType, String, ReportedDevice);
 
 /// The devices in `observed` that `previous` lacked, and the ones it held
 /// that `observed` lacks. A connected device is never reported gone: the
 /// disconnect path alone retires it.
 fn diff(
-    previous: &DeviceCache,
-    observed: &DeviceCache,
+    previous: &Reported,
+    observed: &Reported,
     connected_keys: &HashSet<(DriverType, String)>,
 ) -> (Vec<Change>, Vec<Change>) {
     let arrivals = observed
@@ -268,24 +264,21 @@ fn diff(
 /// Poll the device lists and emit one event per device that arrived or
 /// left since the last poll.
 async fn poll_once(asker: Asker) {
-    // A poll asks what is on the bus now, not what an enumeration a few
-    // seconds ago found.
-    skotiq_native::invalidate_discovery_cache().await;
     let connected = get_device_manager().get_connected_device_infos().await;
     let connected_keys: HashSet<(DriverType, String)> = connected
         .iter()
         .map(|d| (d.driver_type, d.id.clone()))
         .collect();
-    let previous = device_cache()
+    let previous = reported()
         .lock()
-        .expect("device cache mutex poisoned")
+        .expect("reported devices mutex poisoned")
         .clone();
     let observed = observe(asker, &connected, &previous).await;
 
     let (arrivals, removals) = {
-        let mut cache = device_cache().lock().expect("device cache mutex poisoned");
-        let changes = diff(&cache, &observed, &connected_keys);
-        *cache = observed;
+        let mut reported = reported().lock().expect("reported devices mutex poisoned");
+        let changes = diff(&reported, &observed, &connected_keys);
+        *reported = observed;
         changes
     };
 
@@ -295,7 +288,7 @@ async fn poll_once(asker: Asker) {
 
     // Real change set — flush the discovery cache so the next user-driven
     // discovery scan picks up the new state instead of serving the stale TTL.
-    invalidate_discovery_caches();
+    forget_discovery();
 
     for (driver, id, dev) in arrivals {
         tracing::info!(
@@ -338,7 +331,7 @@ async fn poll_once(asker: Asker) {
 }
 
 fn publish_device_change(action: &str) {
-    invalidate_discovery_caches();
+    forget_discovery();
     get_state().publish_equipment_event(
         EquipmentEvent::PropertyChanged {
             device_type: "system".to_string(),
@@ -350,7 +343,7 @@ fn publish_device_change(action: &str) {
     );
 }
 
-fn invalidate_discovery_caches() {
+fn forget_discovery() {
     match crate::ensure_runtime() {
         Ok(runtime) => {
             runtime.spawn(async {
@@ -636,8 +629,8 @@ mod tests {
         }
     }
 
-    fn cached(device_type: DeviceKind, name: &str) -> CachedDevice {
-        CachedDevice {
+    fn seen(device_type: DeviceKind, name: &str) -> ReportedDevice {
+        ReportedDevice {
             device_type,
             name: name.to_string(),
             unique_id: None,
@@ -660,14 +653,14 @@ mod tests {
                 DriverType::Ascom,
             ),
         ];
-        let previous: DeviceCache = [
+        let previous: Reported = [
             (
                 (DriverType::Native, "native:zwo:1".to_string()),
-                cached(DeviceKind::Camera, "ZWO ASI1600MM-Cool"),
+                seen(DeviceKind::Camera, "ZWO ASI1600MM-Cool"),
             ),
             (
                 (DriverType::Native, "native:zwo:0".to_string()),
-                cached(DeviceKind::Camera, "ZWO ASI178MM"),
+                seen(DeviceKind::Camera, "ZWO ASI178MM"),
             ),
         ]
         .into_iter()
@@ -700,7 +693,7 @@ mod tests {
         )];
         NATIVE_SCOPES_ASKED.with(|asked| asked.borrow_mut().clear());
 
-        observe(Asker::User, &connected, &DeviceCache::new()).await;
+        observe(Asker::User, &connected, &Reported::new()).await;
 
         let asked = NATIVE_SCOPES_ASKED.with(|asked| asked.borrow().clone());
         assert!(!asked.is_empty());
@@ -772,10 +765,10 @@ mod tests {
     fn a_poll_reports_arrivals_and_removals_once() {
         let gone = (DriverType::Native, "native:test:gone".to_string());
         let new = (DriverType::Native, "native:test:new".to_string());
-        let previous: DeviceCache = [(gone.clone(), cached(DeviceKind::Focuser, "Old Focuser"))]
+        let previous: Reported = [(gone.clone(), seen(DeviceKind::Focuser, "Old Focuser"))]
             .into_iter()
             .collect();
-        let observed: DeviceCache = [(new.clone(), cached(DeviceKind::Mount, "New Mount"))]
+        let observed: Reported = [(new.clone(), seen(DeviceKind::Mount, "New Mount"))]
             .into_iter()
             .collect();
 
@@ -795,12 +788,12 @@ mod tests {
             DriverType::Native,
             "native:skywatcher:COM4:9600".to_string(),
         );
-        let previous: DeviceCache = [(key.clone(), cached(DeviceKind::Mount, "AZ-GTi"))]
+        let previous: Reported = [(key.clone(), seen(DeviceKind::Mount, "AZ-GTi"))]
             .into_iter()
             .collect();
         let connected: HashSet<_> = [key].into_iter().collect();
 
-        let (arrivals, removals) = diff(&previous, &DeviceCache::new(), &connected);
+        let (arrivals, removals) = diff(&previous, &Reported::new(), &connected);
         assert!(arrivals.is_empty() && removals.is_empty(), "{removals:?}");
     }
 }
