@@ -34,8 +34,9 @@ extension _MosaicStitching on MosaicProjectService {
   }
 
   /// The eight CD-matrix scalars as the `StitchMosaicArgs` `wcs` block, or null
-  /// when the master has no persisted WCS (the native side then parses the FITS
-  /// header instead). Mirrors the documented request shape.
+  /// when the master has no persisted WCS. The native side places a panel by
+  /// its FITS header WCS (SIP included) and uses this block only for a panel
+  /// whose header has none.
   Map<String, dynamic>? _wcsArgs(IntegratedMaster master) {
     if (!master.hasWcs) return null;
     return <String, dynamic>{

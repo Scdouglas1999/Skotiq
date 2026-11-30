@@ -27,16 +27,6 @@ pub fn api_integrate_session(args_json: String) -> Result<String, SkotiqError> {
 /// * `add`      `{ op, sidecarPath, lightPaths[], exposuresSec?, calibration?, settings? }`
 /// * `finalize` `{ op, sidecarPath, masterFitsPath, previewPngPath? }`
 /// * `info`     `{ op, sidecarPath }`
-/// * `build`    `{ op, gridReference, normalizationReference?, groups[], filter?, target?,
-///   settings?, clip?, masterFitsPath, previewPngPath?, runId? }` — one filter's master from
-///   every group (night) of subs in one call, folding a sub at a time; a sub that will not
-///   register is skipped and reported ([`MasterBuildResult`]).
-/// * `registrationPreview` `{ op, gridReference, groups[], settings?, minOverlap,
-///   minRetainedArea, runId? }` — register every light from its stars, without
-///   warping, and report each footprint and the common crop it allows.
-/// * `deliver`  `{ op, masters[], referenceFilter?, outputDir, target }` — register a target's
-///   per-filter masters onto one grid and write linear mono masters plus a planar RGB FITS
-///   for PixInsight ([`MasterDeliverResult`]).
 ///
 /// Returns a [`MasterAccumulateResult`]. The running accumulator state lives in
 /// the `.skmaster` sidecar; the FITS is the shareable artifact written on
@@ -48,6 +38,50 @@ pub fn api_integrate_session(args_json: String) -> Result<String, SkotiqError> {
 pub fn api_master_accumulate(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::post_session::entrypoints::master_accumulate(args_json)
         .map_err(SkotiqError::from)
+}
+
+/// One filter's master from every group (night) of subs in one call:
+/// `{ gridReference, normalizationReference?, groups[], filter?, target?, settings?,
+/// rejection?, drizzle?, masterFitsPath, previewPngPath?, coverageFitsPath?, runId? }`.
+/// Subs are calibrated, registered and normalized one at a time and spooled for
+/// batch rejection; a sub that will not read, calibrate or register is skipped
+/// and reported ([`MasterBuildResult`]). Cancellable through
+/// [`api_post_session_cancel`] by `runId`.
+pub fn api_master_build(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::post_session::entrypoints::master_build(args_json).map_err(SkotiqError::from)
+}
+
+/// Check that a group's calibration masters fit its first light before a
+/// build: `{ path, calibration }`. Returns the calibration report, or refuses
+/// with the mismatch (a dark of another exposure passes when a bias can scale it).
+pub fn api_check_build_calibration(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::post_session::entrypoints::check_build_calibration(args_json)
+        .map_err(SkotiqError::from)
+}
+
+/// Register a target's per-filter masters onto one grid and write linear mono
+/// masters plus a planar RGB FITS for PixInsight on their common crop:
+/// `{ masters[], referenceFilter?, outputDir, minRetainedArea?, target }`.
+pub fn api_deliver_uniform_masters(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::post_session::entrypoints::deliver_uniform_masters(args_json)
+        .map_err(SkotiqError::from)
+}
+
+/// Register every light from its stars, without warping, and report each
+/// footprint and the common crop it allows: `{ gridReference, groups[],
+/// gridSize?, settings?, minOverlap, minRetainedArea, runId? }`.
+pub fn api_registration_preview(args_json: String) -> Result<String, SkotiqError> {
+    skotiq_processing::post_session::entrypoints::registration_preview(args_json)
+        .map_err(SkotiqError::from)
+}
+
+/// The rejector an integration of `sub_count` subs runs when its settings name
+/// `reject` (`auto` resolves by the sub count), as its request token
+/// (`percentile`, `winsorizedSigma`, `generalizedEsd`, ...).
+#[flutter_rust_bridge::frb(sync)]
+pub fn api_resolved_rejection(reject: String, sub_count: u32) -> Result<String, SkotiqError> {
+    skotiq_processing::post_session::entrypoints::resolved_rejection(&reject, sub_count as usize)
+        .map_err(SkotiqError::invalid_input)
 }
 
 /// Build a unit-mean master flat from raw flats (+ optional bias / dark-flat

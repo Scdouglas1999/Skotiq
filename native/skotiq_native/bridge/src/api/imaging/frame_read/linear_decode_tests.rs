@@ -59,3 +59,24 @@ fn round_trips_f32_pixels() {
 
     assert_eq!(image.samples_f64(), vec![1.5, -2.25]);
 }
+
+/// A frame that states its exposure as `EXPOSURE` (no `EXPTIME`) reports it
+/// from both readers.
+#[tokio::test]
+async fn a_frame_stating_its_exposure_as_exposure_reports_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("exposure.fits");
+    let mut header = skotiq_imaging::FitsHeader::new();
+    header.set_float("EXPOSURE", 45.0);
+    skotiq_imaging::write_fits(
+        &path,
+        &ImageData::from_u16(2, 2, 1, &[10, 20, 30, 40]),
+        &header,
+    )
+    .unwrap();
+    let path = path.to_string_lossy().into_owned();
+    let display = super::read_fits_file_blocking(&path).unwrap();
+    assert_eq!(display.exposure_time, Some(45.0));
+    let linear = super::api_read_fits_linear_data(path).await.unwrap();
+    assert_eq!(linear.exposure_time, Some(45.0));
+}

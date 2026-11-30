@@ -8,14 +8,24 @@ import '../errors/bridge_error_message.dart';
 
 final darkroomBuildServiceProvider = Provider(
   (ref) => DarkroomBuildService(
-    operation: (request) async => Map<String, dynamic>.from(
-      jsonDecode(
-            await bridgeJsonReply(
-              () => bridge.apiMasterAccumulate(argsJson: jsonEncode(request)),
-            ),
-          )
-          as Map,
-    ),
+    operation: (op, request) async {
+      final argsJson = jsonEncode(request);
+      final reply = await bridgeJsonReply(
+        () => switch (op) {
+          DarkroomNativeOp.checkCalibration => bridge.apiCheckBuildCalibration(
+            argsJson: argsJson,
+          ),
+          DarkroomNativeOp.registrationPreview => bridge.apiRegistrationPreview(
+            argsJson: argsJson,
+          ),
+          DarkroomNativeOp.build => bridge.apiMasterBuild(argsJson: argsJson),
+          DarkroomNativeOp.deliverUniform => bridge.apiDeliverUniformMasters(
+            argsJson: argsJson,
+          ),
+        },
+      );
+      return Map<String, dynamic>.from(jsonDecode(reply) as Map);
+    },
     processingSettings: () =>
         DarkroomProcessingOptions.load(ref.read(settingsDaoProvider)),
     library: ref.watch(calibrationLibraryProvider),

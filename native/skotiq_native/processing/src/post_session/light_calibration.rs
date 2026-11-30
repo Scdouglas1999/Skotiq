@@ -126,9 +126,9 @@ impl LightCalibration {
     /// Calibrate `light`, read with `header`. As PixInsight's ImageCalibration
     /// by default, the pedestal the header states leaves first. A light whose
     /// header says it is calibrated is not calibrated again. The exposure is
-    /// `stated_exposure` when positive, else the header's `EXPTIME`; a dark of
-    /// another exposure is scaled to it, which needs a master bias to tell the
-    /// dark's thermal signal from its pedestal.
+    /// `stated_exposure` when positive, else the header's (`EXPTIME`, else
+    /// `EXPOSURE`); a dark of another exposure is scaled to it, which needs a
+    /// master bias to tell the dark's thermal signal from its pedestal.
     pub fn apply(
         &self,
         light: &ImageData,
@@ -212,11 +212,11 @@ impl LightCalibration {
 }
 
 /// A light's exposure: the one the caller states when positive, else the
-/// light's `EXPTIME`.
+/// one its header states.
 fn light_exposure(stated: Option<f64>, header: &FitsHeader) -> Option<f64> {
     stated
         .filter(|s| *s > 0.0)
-        .or_else(|| header.get_float("EXPTIME"))
+        .or_else(|| skotiq_imaging::acquisition(header).exposure_s)
 }
 
 /// The calibrated samples plus `pedestal`, rounded into 16 bits.
@@ -310,7 +310,7 @@ impl MasterCache {
             dark: self.image(&calibration.dark, "dark")?,
             dark_exposure: present(&calibration.dark)
                 .and_then(fits_header_of)
-                .and_then(|h| h.get_float("EXPTIME")),
+                .and_then(|h| skotiq_imaging::acquisition(&h).exposure_s),
             flat: self.flat(&calibration.flat)?,
             bias: self.image(&calibration.bias, "bias")?,
             scale_dark: calibration.scale_dark,

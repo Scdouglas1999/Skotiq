@@ -11,16 +11,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `SecondaryRigManager`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
 
-/// Arm + start the secondary capture loop. Installs the dither barrier into the
-/// sequencer's process-wide slot so the primary coordinates with it; if a
-/// sequence is already running the executor will pick up the barrier on its
-/// next dither (it reads `active_barrier()` at `start()` — see note below).
-///
-/// Best practice: arm the secondary BEFORE starting the primary sequence so the
-/// barrier is installed when the executor builds its context. Arming mid-run
-/// still coordinates the *secondary* side (it gates on `dither_pending`), but
-/// the *primary* only consults the barrier it captured at start; a future
-/// enhancement could push a live barrier into the running executor.
+/// Arm + start the secondary capture loop. Puts the dither barrier in the
+/// executor's slot, which a running sequence reads at each dither, so the
+/// primary coordinates with it from its next dither.
 Future<void> apiSecondaryRigStart({required SecondaryRigConfigApi config}) =>
     RustLib.instance.api.crateApiSecondaryRigApiSecondaryRigStart(
       config: config,

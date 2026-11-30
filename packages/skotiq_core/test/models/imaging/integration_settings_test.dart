@@ -61,10 +61,9 @@ void main() {
   });
 
   group('smartDefaults', () {
-    test('keeps auto rejection and resolves to percentile for <8 subs', () {
+    test('keeps auto rejection with percentile fractions for <8 subs', () {
       final s = IntegrationSettings.smartDefaults(subCount: 5);
       expect(s.reject, RejectAlgorithm.auto);
-      expect(s.resolvedReject(5), RejectAlgorithm.percentile);
       // Percentile fractions substituted for the sigma defaults.
       expect(s.rejectLow, lessThan(1.0));
       expect(s.rejectHigh, lessThan(1.0));
@@ -72,17 +71,12 @@ void main() {
       expect(s.sourcePreset, isNull);
     });
 
-    test('resolves winsorizedSigma for the 8..24 band', () {
+    test('keeps sigma thresholds from 8 subs', () {
       final s = IntegrationSettings.smartDefaults(subCount: 15);
-      expect(s.resolvedReject(15), RejectAlgorithm.winsorizedSigma);
+      expect(s.reject, RejectAlgorithm.auto);
       // Sigma thresholds retained (not substituted with fractions).
       expect(s.rejectLow, 3.0);
       expect(s.rejectHigh, 3.0);
-    });
-
-    test('resolves linearFit for >=25 subs', () {
-      final s = IntegrationSettings.smartDefaults(subCount: 40);
-      expect(s.resolvedReject(40), RejectAlgorithm.linearFit);
     });
 
     test('longNight enables local normalization', () {
@@ -99,12 +93,6 @@ void main() {
         preferSpeed: true,
       );
       expect(s.resampler, Resampler.bilinear);
-    });
-
-    test('resolvedReject is an identity for a non-auto algorithm', () {
-      const s = IntegrationSettings(reject: RejectAlgorithm.sigmaClip);
-      expect(s.resolvedReject(3), RejectAlgorithm.sigmaClip);
-      expect(s.resolvedReject(100), RejectAlgorithm.sigmaClip);
     });
   });
 
@@ -390,15 +378,11 @@ void main() {
     });
   });
 
-  group('RejectAlgorithm.resolveAuto', () {
-    test('matches the documented native sub-count rule boundaries', () {
-      expect(RejectAlgorithm.resolveAuto(1), RejectAlgorithm.percentile);
-      expect(RejectAlgorithm.resolveAuto(7), RejectAlgorithm.percentile);
-      expect(RejectAlgorithm.resolveAuto(8), RejectAlgorithm.winsorizedSigma);
-      expect(RejectAlgorithm.resolveAuto(24), RejectAlgorithm.winsorizedSigma);
-      expect(RejectAlgorithm.resolveAuto(25), RejectAlgorithm.linearFit);
-      expect(RejectAlgorithm.resolveAuto(1000), RejectAlgorithm.linearFit);
-    });
+  test('every rejection reads back from its wire token', () {
+    for (final algorithm in RejectAlgorithm.values) {
+      expect(RejectAlgorithm.fromWire(algorithm.wire), algorithm);
+    }
+    expect(RejectAlgorithm.generalizedEsd.wire, 'generalizedEsd');
   });
 
   group('pristine master by default (non-destructive defaults)', () {

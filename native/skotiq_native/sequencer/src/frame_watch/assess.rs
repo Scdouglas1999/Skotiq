@@ -155,7 +155,9 @@ fn load_frame(path: &str) -> Result<ImageData, String> {
         data,
         bits_per_pixel: 16,
         metadata: skotiq_device::ImageMetadata {
-            exposure_time: header.get_float("EXPTIME").unwrap_or(0.0),
+            exposure_time: skotiq_imaging::acquisition(&header)
+                .exposure_s
+                .unwrap_or(0.0),
             ..Default::default()
         },
         ..Default::default()
@@ -202,6 +204,24 @@ mod tests {
         }
         assert_eq!(sky_background(&data), Some(1000.0));
         assert_eq!(sky_background(&[]), None);
+    }
+
+    #[test]
+    fn a_frame_stating_its_exposure_as_exposure_reads_it() {
+        let dir = std::env::temp_dir().join(format!("sk-assess-exposure-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("light.fits");
+        let mut header = skotiq_imaging::FitsHeader::new();
+        header.set_float("EXPOSURE", 90.0);
+        skotiq_imaging::write_fits(
+            &path,
+            &skotiq_imaging::ImageData::from_u16(2, 2, 1, &[1, 2, 3, 4]),
+            &header,
+        )
+        .unwrap();
+        let frame = load_frame(path.to_str().unwrap()).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(frame.metadata.exposure_time, 90.0);
     }
 
     #[test]

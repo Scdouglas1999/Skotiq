@@ -8,16 +8,21 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// The panel is a pure controlled widget — it never mutates settings itself;
 /// every change is reported through [onChanged] so the owning controller is the
 /// single source of truth. [subCount] drives the live "this run will use N subs"
-/// readout and the resolved-auto-reject hint so the smart default is transparent.
+/// readout, and [resolvedReject] names the rejector the engine runs for it.
 class IntegrationSettingsPanel extends StatefulWidget {
   final IntegrationSettings settings;
   final int subCount;
+
+  /// The rejector the engine runs for [subCount] subs under [settings]
+  /// (`rejectionResolverProvider`).
+  final RejectAlgorithm resolvedReject;
   final ValueChanged<IntegrationSettings> onChanged;
 
   const IntegrationSettingsPanel({
     super.key,
     required this.settings,
     required this.subCount,
+    required this.resolvedReject,
     required this.onChanged,
   });
 
@@ -84,8 +89,6 @@ class _IntegrationSettingsPanelState extends State<IntegrationSettingsPanel> {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    final resolved = _s.resolvedReject(widget.subCount);
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -102,7 +105,7 @@ class _IntegrationSettingsPanelState extends State<IntegrationSettingsPanel> {
         const SizedBox(height: SkotiqTokens.spaceMd),
         _ReadoutCard(
           subCount: widget.subCount,
-          resolvedReject: resolved,
+          resolvedReject: widget.resolvedReject,
           autoCullPercentile: _s.autoCull ? _s.cullPercentile : null,
           deltas: IntegrationSettingsPanel.deltasFromBalanced(_s),
         ),
@@ -359,6 +362,7 @@ class _IntegrationSettingsPanelState extends State<IntegrationSettingsPanel> {
         RejectAlgorithm.linearFit => 'Linear fit',
         RejectAlgorithm.percentile => 'Percentile',
         RejectAlgorithm.minMax => 'Min/max',
+        RejectAlgorithm.generalizedEsd => 'Generalized ESD',
       };
 }
 
@@ -422,6 +426,7 @@ class _ReadoutCard extends StatelessWidget {
       RejectAlgorithm.sigmaClip => 'Sigma clip',
       RejectAlgorithm.minMax => 'Min/max',
       RejectAlgorithm.none => 'No rejection',
+      RejectAlgorithm.generalizedEsd => 'Generalized ESD',
       RejectAlgorithm.auto => 'Auto',
     };
     final cull = autoCullPercentile;

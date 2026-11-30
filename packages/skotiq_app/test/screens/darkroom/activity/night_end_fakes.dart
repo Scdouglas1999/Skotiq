@@ -18,7 +18,11 @@ class FakeBuildNative {
   double retained = .9;
   List<Map<String, dynamic>> limiting = const [];
 
-  Future<Map<String, dynamic>> call(Map<String, dynamic> args) async {
+  Future<Map<String, dynamic>> call(
+    DarkroomNativeOp op,
+    Map<String, dynamic> request,
+  ) async {
+    final args = <String, dynamic>{'op': op.name, ...request};
     requests.add(jsonDecode(jsonEncode(args)) as Map<String, dynamic>);
     switch (args['op']) {
       case 'checkCalibration':

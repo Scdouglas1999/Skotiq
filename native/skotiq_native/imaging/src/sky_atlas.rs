@@ -686,14 +686,7 @@ impl SkyTileAccumulator {
             },
             norm_frozen: false,
             mode,
-            state: PerPixelAccumulator {
-                sum_w: vec![0.0; len],
-                sum_w2: vec![0.0; len],
-                sum_wx: vec![0.0; len],
-                sum_wx2: vec![0.0; len],
-                coverage: vec![0; len],
-                rejected: vec![0; len],
-            },
+            state: PerPixelAccumulator::zeroed(len),
             provenance: TileProvenance::default(),
         }
     }
@@ -971,7 +964,8 @@ impl SkyTileAccumulator {
         };
         let header_json = serde_json::to_vec(&header).expect("tile header serializes");
         let len = self.slot_count();
-        let mut out = Vec::with_capacity(12 + header_json.len() + len * (8 * 4 + 4 * 2));
+        let mut out =
+            Vec::with_capacity(12 + header_json.len() + len * PerPixelAccumulator::SLOT_BYTES);
         out.extend_from_slice(TILE_MAGIC);
         out.extend_from_slice(&version.to_le_bytes());
         out.extend_from_slice(&(header_json.len() as u32).to_le_bytes());
@@ -1023,15 +1017,7 @@ impl SkyTileAccumulator {
                 "slot count disagrees with declared geometry".into(),
             ));
         }
-        let f64_bytes = len
-            .checked_mul(8)
-            .ok_or_else(|| AtlasError::Corrupt("payload length overflow".into()))?;
-        let u32_bytes = len
-            .checked_mul(4)
-            .ok_or_else(|| AtlasError::Corrupt("payload length overflow".into()))?;
-        let payload_len = f64_bytes
-            .checked_mul(4)
-            .and_then(|x| x.checked_add(u32_bytes.checked_mul(2)?))
+        let payload_len = PerPixelAccumulator::encoded_len(len)
             .ok_or_else(|| AtlasError::Corrupt("payload length overflow".into()))?;
         let inflated;
         let (bytes, header_end) = if version == TILE_STATE_VERSION_COMPRESSED {
@@ -1815,11 +1801,11 @@ pub fn eroded_coverage(
     out
 }
 
-/// Bytes one resident tile accumulator buffer occupies (the six running vectors
-/// for a [`TILE_PIXELS`]² grid with `channels` channels): four f64 + two u32.
+/// Bytes one resident tile accumulator buffer occupies for a [`TILE_PIXELS`]²
+/// grid with `channels` channels.
 fn tile_buffer_bytes(channels: u32) -> u64 {
     let slots = (TILE_PIXELS as u64) * (TILE_PIXELS as u64) * (channels as u64);
-    slots * (8 * 4 + 4 * 2)
+    slots * PerPixelAccumulator::SLOT_BYTES as u64
 }
 
 /// A frame's or a tile's per-channel photometric baseline: what incoming
@@ -1876,9 +1862,6 @@ fn normalize_sample(v: f64, frame_bg: f64, frame_scale: f64, ref_bg: f64, ref_sc
     (v - frame_bg) * (ref_scale / frame_scale) + ref_bg
 }
 
-/// Element sizes of the six payload vectors, in payload order.
-const PAYLOAD_ELEMENT_SIZES: [usize; 6] = [8, 8, 8, 8, 4, 4];
-
 /// Group each vector's bytes by position within the element (all first bytes,
 /// then all second bytes, ...) and deflate the result. Exponent and high
 /// mantissa bytes vary slowly across a tile, so the planes compress far better
@@ -1888,14 +1871,14 @@ fn compress_payload(state: &PerPixelAccumulator) -> Vec<u8> {
     use flate2::Compression;
     use std::io::Write;
 
-    let len = state.sum_w.len();
-    let mut shuffled = Vec::with_capacity(len * (8 * 4 + 4 * 2));
-    for v in [&state.sum_w, &state.sum_w2, &state.sum_wx, &state.sum_wx2] {
+    let len = state.len();
+    let mut shuffled = Vec::with_capacity(len * PerPixelAccumulator::SLOT_BYTES);
+    for v in state.sums() {
         for b in 0..8 {
             shuffled.extend(v.iter().map(|x| x.to_le_bytes()[b]));
         }
     }
-    for v in [&state.coverage, &state.rejected] {
+    for v in state.counts() {
         for b in 0..4 {
             shuffled.extend(v.iter().map(|x| x.to_le_bytes()[b]));
         }
@@ -1928,7 +1911,7 @@ fn decompress_payload(
     }
     let mut out = vec![0u8; payload_len];
     let mut offset = 0;
-    for size in PAYLOAD_ELEMENT_SIZES {
+    for size in PerPixelAccumulator::ELEMENT_SIZES {
         let plane = &shuffled[offset..offset + size * len];
         let dst = &mut out[offset..offset + size * len];
         for b in 0..size {
@@ -2469,6 +2452,59 @@ mod tests {
         assert_eq!(restored, tile);
     }
 
+    /// The stored payload layouts: raw is each array in turn, little-endian
+    /// (sums f64, counts u32); compressed deflates the same arrays with each
+    /// array's bytes grouped by position within the element. Tiles on disk
+    /// are read back by these layouts, so a change here needs a new magic.
+    #[test]
+    fn tile_payload_layout_stays_as_stored() {
+        use std::io::Read;
+        let state = PerPixelAccumulator {
+            sum_w: vec![1.5, -2.25],
+            sum_w2: vec![3.0, 4.0e10],
+            sum_wx: vec![5.0e-3, 6.0],
+            sum_wx2: vec![7.0, 8.125],
+            coverage: vec![9, 0x0102_0304],
+            rejected: vec![11, 12],
+        };
+        let f64s = [[1.5f64, -2.25], [3.0, 4.0e10], [5.0e-3, 6.0], [7.0, 8.125]];
+        let u32s = [[9u32, 0x0102_0304], [11, 12]];
+
+        let mut raw = Vec::new();
+        for v in f64s {
+            raw.extend_from_slice(&v[0].to_le_bytes());
+            raw.extend_from_slice(&v[1].to_le_bytes());
+        }
+        for v in u32s {
+            raw.extend_from_slice(&v[0].to_le_bytes());
+            raw.extend_from_slice(&v[1].to_le_bytes());
+        }
+        let mut written = Vec::new();
+        state.write_le(&mut written);
+        assert_eq!(written, raw);
+
+        let mut grouped = Vec::new();
+        for v in f64s {
+            for b in 0..8 {
+                grouped.push(v[0].to_le_bytes()[b]);
+                grouped.push(v[1].to_le_bytes()[b]);
+            }
+        }
+        for v in u32s {
+            for b in 0..4 {
+                grouped.push(v[0].to_le_bytes()[b]);
+                grouped.push(v[1].to_le_bytes()[b]);
+            }
+        }
+        let compressed = compress_payload(&state);
+        let mut inflated = Vec::new();
+        flate2::read::DeflateDecoder::new(compressed.as_slice())
+            .read_to_end(&mut inflated)
+            .unwrap();
+        assert_eq!(inflated, grouped);
+        assert_eq!(decompress_payload(&compressed, 2, raw.len()).unwrap(), raw);
+    }
+
     #[test]
     fn deserialize_rejects_bad_magic_and_version() {
         assert_eq!(
@@ -2988,14 +3024,7 @@ mod tests {
             },
             norm_frozen: true,
             mode: no_clip(),
-            state: PerPixelAccumulator {
-                sum_w: vec![0.0; len],
-                sum_w2: vec![0.0; len],
-                sum_wx: vec![0.0; len],
-                sum_wx2: vec![0.0; len],
-                coverage: vec![0; len],
-                rejected: vec![0; len],
-            },
+            state: PerPixelAccumulator::zeroed(len),
             provenance: TileProvenance::default(),
         };
         for i in 0..len {

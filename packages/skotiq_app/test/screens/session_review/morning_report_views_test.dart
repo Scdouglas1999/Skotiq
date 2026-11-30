@@ -108,6 +108,9 @@ void main() {
     expect(find.text('Narrowband mixer'), findsNothing);
     expect(find.text('A / B compare'), findsOneWidget);
     expect(find.text('Integration settings'), findsOneWidget);
+    // The readout names the rejector the engine reports (the seeded resolver
+    // answers generalized ESD for auto).
+    expect(find.textContaining('Generalized ESD'), findsOneWidget);
   });
 }
 

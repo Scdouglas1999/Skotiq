@@ -9,7 +9,7 @@ use crate::post_session::masters::{
     build_master_flat_impl, master_add, master_create, master_finalize, master_info,
     save_fits_master_impl, BuildMasterFlatArgs, MasterOp, SaveFitsMasterArgs,
 };
-use crate::post_session::multi_night::{check_build_calibration, master_build};
+use crate::post_session::multi_night;
 use crate::post_session::telemetry::emit_pass_telemetry;
 
 /// The work behind the bridge's `api_integrate_session`, which describes the request
@@ -44,42 +44,83 @@ pub fn integrate_session(args_json: String) -> Result<String, JsonCallError> {
 /// and the reply.
 pub fn master_accumulate(args_json: String) -> Result<String, JsonCallError> {
     let op: MasterOp = json_call::decode("accumulate", &args_json)?;
-    let started = std::time::Instant::now();
-    let result = master_accumulate_op(&op.op, &args_json);
-    match &result {
-        Ok(_) => tracing::info!(
-            "master {} finished in {:.1} s",
-            op.op,
-            started.elapsed().as_secs_f64()
-        ),
-        Err(e) => tracing::warn!(
-            "master {} failed after {:.1} s: {e}",
-            op.op,
-            started.elapsed().as_secs_f64()
-        ),
-    }
-    result
+    timed(&format!("accumulating master {}", op.op), || {
+        match op.op.as_str() {
+            "create" => encode(master_create(&args_json)),
+            "add" => encode(master_add(&args_json)),
+            "finalize" => encode(master_finalize(&args_json)),
+            "info" => encode(master_info(&args_json)),
+            other => Err(JsonCallError::Args(format!(
+                "unknown master op '{other}'; expected create/add/finalize/info"
+            ))),
+        }
+    })
 }
 
-fn master_accumulate_op(op: &str, args_json: &str) -> Result<String, JsonCallError> {
-    let encoded = match op {
-        "create" => serde_json::to_string(&master_create(args_json)?),
-        "add" => serde_json::to_string(&master_add(args_json)?),
-        "finalize" => serde_json::to_string(&master_finalize(args_json)?),
-        "info" => serde_json::to_string(&master_info(args_json)?),
-        "build" => serde_json::to_string(&master_build(args_json)?),
-        "checkCalibration" => serde_json::to_string(&check_build_calibration(args_json)?),
-        "deliverUniform" => serde_json::to_string(&super::uniform_delivery::deliver(args_json)?),
-        "registrationPreview" => serde_json::to_string(
-            &super::registration_preview::registration_preview(args_json)?,
-        ),
-        other => {
-            return Err(JsonCallError::Args(format!(
-                "unknown master op '{other}'; expected create/add/finalize/info/build/checkCalibration/deliverUniform/registrationPreview"
-            )))
-        }
-    };
-    encoded.map_err(|e| JsonCallError::Encode(format!("failed to encode result: {e}")))
+/// The work behind the bridge's `api_master_build`, which describes the request
+/// and the reply.
+pub fn master_build(args_json: String) -> Result<String, JsonCallError> {
+    timed("master build", || {
+        encode(multi_night::master_build(&args_json))
+    })
+}
+
+/// The work behind the bridge's `api_check_build_calibration`, which describes
+/// the request and the reply.
+pub fn check_build_calibration(args_json: String) -> Result<String, JsonCallError> {
+    timed("build calibration check", || {
+        encode(multi_night::check_build_calibration(&args_json))
+    })
+}
+
+/// The work behind the bridge's `api_deliver_uniform_masters`, which describes
+/// the request and the reply.
+pub fn deliver_uniform_masters(args_json: String) -> Result<String, JsonCallError> {
+    timed("uniform delivery", || {
+        encode(super::uniform_delivery::deliver(&args_json))
+    })
+}
+
+/// The work behind the bridge's `api_registration_preview`, which describes the
+/// request and the reply.
+pub fn registration_preview(args_json: String) -> Result<String, JsonCallError> {
+    timed("registration preview", || {
+        encode(super::registration_preview::registration_preview(
+            &args_json,
+        ))
+    })
+}
+
+/// The request token of the rejector an integration of `sub_count` subs runs
+/// when its settings name `reject` (`auto` resolves by the sub count).
+pub fn resolved_rejection(reject: &str, sub_count: usize) -> Result<String, String> {
+    let choice = skotiq_imaging::integration::RejectChoice::from_token(reject)
+        .ok_or_else(|| format!("unknown reject algorithm '{}'", reject.trim()))?;
+    Ok(choice
+        .resolve(sub_count, Default::default())
+        .choice()
+        .token()
+        .to_string())
+}
+
+fn encode<T: serde::Serialize>(result: Result<T, String>) -> Result<String, JsonCallError> {
+    let value = result?;
+    serde_json::to_string(&value)
+        .map_err(|e| JsonCallError::Encode(format!("failed to encode result: {e}")))
+}
+
+fn timed(
+    what: &str,
+    run: impl FnOnce() -> Result<String, JsonCallError>,
+) -> Result<String, JsonCallError> {
+    let started = std::time::Instant::now();
+    let result = run();
+    let seconds = started.elapsed().as_secs_f64();
+    match &result {
+        Ok(_) => tracing::info!("{what} finished in {seconds:.1} s"),
+        Err(e) => tracing::warn!("{what} failed after {seconds:.1} s: {e}"),
+    }
+    result
 }
 
 /// The work behind the bridge's `api_build_master_flat`, which describes the request
@@ -122,4 +163,35 @@ pub fn save_fits_master(args_json: String) -> Result<String, JsonCallError> {
 /// and the reply.
 pub fn post_session_cancel(args_json: String) -> Result<String, JsonCallError> {
     json_call::json_call::<PostSessionCancelArgs, _>("cancel", &args_json, cancel_op)
+}
+
+#[cfg(test)]
+mod resolved_rejection_tests {
+    use super::resolved_rejection;
+    use crate::post_session::args::IntegrationArgs;
+    use crate::post_session::helpers::build_integration_config;
+
+    #[test]
+    fn auto_names_the_rejector_the_engine_runs() {
+        for (subs, token) in [
+            (3, "percentile"),
+            (7, "percentile"),
+            (8, "winsorizedSigma"),
+            (19, "winsorizedSigma"),
+            (20, "generalizedEsd"),
+            (30, "generalizedEsd"),
+        ] {
+            assert_eq!(
+                resolved_rejection("auto", subs).unwrap(),
+                token,
+                "{subs} subs"
+            );
+            let ran = build_integration_config(&IntegrationArgs::default(), subs)
+                .unwrap()
+                .reject;
+            assert_eq!(ran.choice().token(), token, "{subs} subs");
+        }
+        assert_eq!(resolved_rejection("sigmaClip", 40).unwrap(), "sigmaClip");
+        assert!(resolved_rejection("bogus", 10).is_err());
+    }
 }

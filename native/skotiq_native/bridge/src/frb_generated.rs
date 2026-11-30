@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1205467440;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 487218609;
 
 // Section: executor
 
@@ -706,6 +706,30 @@ fn wire__crate__api__centering__api_center_on_target_impl(
         },
     )
 }
+fn wire__crate__api__post_session__entrypoints__api_check_build_calibration_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    args_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_check_build_calibration",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_args_json = args_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
+                    let output_ok =
+                        crate::api::post_session::entrypoints::api_check_build_calibration(
+                            api_args_json,
+                        )?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__imaging__exposure__api_clear_device_image_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
@@ -1305,6 +1329,30 @@ fn wire__crate__api__defect_map__api_defect_map_set_correction_impl(
                     })()
                     .await,
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    args_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_deliver_uniform_masters",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_args_json = args_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
+                    let output_ok =
+                        crate::api::post_session::entrypoints::api_deliver_uniform_masters(
+                            api_args_json,
+                        )?;
+                    Ok(output_ok)
+                })())
             }
         },
     )
@@ -3444,6 +3492,28 @@ fn wire__crate__api__post_session__entrypoints__api_master_accumulate_impl(
         },
     )
 }
+fn wire__crate__api__post_session__entrypoints__api_master_build_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    args_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_master_build",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_args_json = args_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
+                    let output_ok =
+                        crate::api::post_session::entrypoints::api_master_build(api_args_json)?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__mount_guard__api_mount_guard_acknowledge_fault_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     device_id: impl CstDecode<String>,
@@ -4478,6 +4548,30 @@ fn wire__crate__api__finishing_enhance__api_reduce_stars_preview_impl(
         },
     )
 }
+fn wire__crate__api__post_session__entrypoints__api_registration_preview_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    args_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_registration_preview",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_args_json = args_json.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
+                    let output_ok =
+                        crate::api::post_session::entrypoints::api_registration_preview(
+                            api_args_json,
+                        )?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__hotplug__api_rescan_devices_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
 ) {
@@ -4499,6 +4593,29 @@ fn wire__crate__api__hotplug__api_rescan_devices_impl(
                     .await,
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__post_session__entrypoints__api_resolved_rejection_impl(
+    reject: impl CstDecode<String>,
+    sub_count: impl CstDecode<u32>,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_resolved_rejection",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let api_reject = reject.cst_decode();
+            let api_sub_count = sub_count.cst_decode();
+            transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
+                let output_ok = crate::api::post_session::entrypoints::api_resolved_rejection(
+                    api_reject,
+                    api_sub_count,
+                )?;
+                Ok(output_ok)
+            })())
         },
     )
 }
@@ -29669,6 +29786,16 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_check_build_calibration(
+        port_: i64,
+        args_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__post_session__entrypoints__api_check_build_calibration_impl(
+            port_, args_json,
+        )
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_clear_device_image(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
@@ -29941,6 +30068,16 @@ mod io {
             method,
             kernel_diameter,
             save_original,
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters(
+        port_: i64,
+        args_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__post_session__entrypoints__api_deliver_uniform_masters_impl(
+            port_, args_json,
         )
     }
 
@@ -30657,6 +30794,14 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_master_build(
+        port_: i64,
+        args_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__post_session__entrypoints__api_master_build_impl(port_, args_json)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__mount_guard__api_mount_guard_acknowledge_fault(
         port_: i64,
         device_id: *mut wire_cst_list_prim_u_8_strict,
@@ -31052,10 +31197,26 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_registration_preview(
+        port_: i64,
+        args_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__post_session__entrypoints__api_registration_preview_impl(port_, args_json)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__hotplug__api_rescan_devices(
         port_: i64,
     ) {
         wire__crate__api__hotplug__api_rescan_devices_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__post_session__entrypoints__api_resolved_rejection(
+        reject: *mut wire_cst_list_prim_u_8_strict,
+        sub_count: u32,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__post_session__entrypoints__api_resolved_rejection_impl(reject, sub_count)
     }
 
     #[unsafe(no_mangle)]

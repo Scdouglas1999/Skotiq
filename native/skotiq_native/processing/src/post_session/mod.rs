@@ -7,16 +7,19 @@
 //! Each entry point takes and returns JSON, so a setting added later (a new
 //! rejection algorithm, resampler or drizzle parameter) rides inside the
 //! payload and needs no binding regeneration (that needs LLVM + MSVC + WinKit,
-//! see `docs/FRB_TROUBLESHOOTING.md`). The entry points are six
-//! `String -> Result<String, String>` functions:
+//! see `docs/FRB_TROUBLESHOOTING.md`). The entry points
+//! ([`entrypoints`]) are `String -> Result<String, _>` functions:
 //!
-//! * [`integrate_session`] — one-shot batch integration → linear FITS master.
-//! * [`master_accumulate`] — multi-night accumulating master (create / add /
-//!   finalize / info / build / deliver).
-//! * [`build_master_flat`] — build a unit-mean master flat from raw flats.
-//! * [`save_fits_master`] — re-export an in-memory buffer as a FITS master.
-//! * [`build_calibration_master`] — build a dark or bias master from raw frames.
-//! * [`post_session_cancel`] — set / read / clear a run's cancellation flag.
+//! * `integrate_session` — one-shot batch integration → linear FITS master.
+//! * `master_accumulate` — the accumulating master (create / add / finalize /
+//!   info on its sidecar).
+//! * `master_build` — one filter's master from every night of a target.
+//! * `check_build_calibration`, `registration_preview`,
+//!   `deliver_uniform_masters` — the steps around a build.
+//! * `build_master_flat` — build a unit-mean master flat from raw flats.
+//! * `save_fits_master` — re-export an in-memory buffer as a FITS master.
+//! * `build_calibration_master` — build a dark or bias master from raw frames.
+//! * `post_session_cancel` — set / read / clear a run's cancellation flag.
 //!
 //! The pipeline is **stateless per call** (no process-wide singleton): the
 //! post-session engine can run in a Dart isolate without clobbering a live

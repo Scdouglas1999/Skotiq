@@ -34,7 +34,8 @@
 //!    [`Interpolator::CatmullRom`]). Both are flux-approximately-conserving for
 //!    smooth signals; bilinear is offered for parity/speed.
 //!
-//! The public entry point is [`register_frame`].
+//! The entry points are [`solve_registration`] (or [`ReferenceStars`] with
+//! [`solve_registration_against`]) and [`warp_to_grid`].
 
 use crate::numeric::det3;
 pub use crate::resample::{kernel_inside, Interpolator};
@@ -190,17 +191,6 @@ pub struct RegistrationStats {
     pub rms_residual_arcsec: Option<f64>,
 }
 
-/// The complete result of registering one frame onto a reference.
-#[derive(Debug, Clone)]
-pub struct RegisteredFrame {
-    /// Source → reference transform.
-    pub transform: TransformModel,
-    /// The source frame resampled onto the reference grid in 16-bit ADU,
-    /// whatever either frame's pixel type.
-    pub aligned: WarpedFrame,
-    pub stats: RegistrationStats,
-}
-
 /// Tunables for the registration pipeline. [`Default`] values are tuned for
 /// typical deep-sky sub-frames (50–500 stars).
 #[derive(Debug, Clone)]
@@ -277,7 +267,7 @@ pub enum RegistrationError {
     NoConsistentGeometry { found: usize, needed: usize },
 }
 
-/// The number of detected stars [`register_frame`] requires on BOTH the
+/// The number of detected stars registration requires on BOTH the
 /// reference and the frame for `kind`: enough to form triangles and to fit the
 /// minimal model.
 pub fn min_registration_stars(kind: TransformKind) -> usize {
@@ -290,7 +280,7 @@ fn is_linear_type(pixel_type: PixelType) -> bool {
     matches!(pixel_type, PixelType::U16 | PixelType::F32)
 }
 
-/// How many stars [`register_frame`] would actually detect on `image` with
+/// How many stars registration would actually detect on `image` with
 /// `config`: 0 when the image cannot be a registration operand at all (wrong
 /// pixel type or channel layout, as [`ReferenceStars::detect`] checks).
 ///
@@ -307,37 +297,11 @@ pub fn registrable_star_count(image: &ImageData, config: &RegistrationConfig) ->
     detect_stars(image, &config.star_detection).len()
 }
 
-/// Register `frame` (source) onto `reference`, returning the fitted transform,
-/// the resampled aligned frame, and quality statistics.
-///
-/// This is the high-quality alternative to the rigid alignment baked into
-/// [`crate::stacking::LiveStacker`]. It is robust to rotation, scale, and flip
-/// between the two frames and to a large fraction of spurious star detections.
-pub fn register_frame(
-    reference: &ImageData,
-    frame: &ImageData,
-    config: &RegistrationConfig,
-) -> Result<RegisteredFrame, RegistrationError> {
-    let (transform, stats) = solve_registration(reference, frame, config)?;
-    let aligned = warp_to_grid(
-        frame,
-        reference.width,
-        reference.height,
-        &transform,
-        config.interpolator,
-    );
-    Ok(RegisteredFrame {
-        transform,
-        aligned,
-        stats,
-    })
-}
-
 /// The star-based geometry fit on its own: the source→reference transform and
 /// its residual statistics, without resampling the frame.
 ///
-/// [`register_frame`] is this plus the warp. Callers that only need the
-/// geometry — DepthLock composes it with the reference frame's WCS and then
+/// [`warp_to_grid`] with the transform places the frame on the reference grid.
+/// Callers that only need the geometry — DepthLock composes it with the reference frame's WCS and then
 /// samples the *unwarped* signed pixels — skip the full-frame resampling
 /// pass.
 pub fn solve_registration(
@@ -1192,6 +1156,34 @@ impl Rng {
 mod tests {
     use super::*;
     use std::f64::consts::PI;
+
+    /// A frame's fit onto `reference` and the frame warped onto its grid.
+    #[derive(Debug)]
+    struct RegisteredFrame {
+        transform: TransformModel,
+        aligned: WarpedFrame,
+        stats: RegistrationStats,
+    }
+
+    fn register_frame(
+        reference: &ImageData,
+        frame: &ImageData,
+        config: &RegistrationConfig,
+    ) -> Result<RegisteredFrame, RegistrationError> {
+        let (transform, stats) = solve_registration(reference, frame, config)?;
+        let aligned = warp_to_grid(
+            frame,
+            reference.width,
+            reference.height,
+            &transform,
+            config.interpolator,
+        );
+        Ok(RegisteredFrame {
+            transform,
+            aligned,
+            stats,
+        })
+    }
 
     /// Render a synthetic star field: a U16 mono frame with Gaussian PSFs at the
     /// given sub-pixel positions over a flat background with a little noise.

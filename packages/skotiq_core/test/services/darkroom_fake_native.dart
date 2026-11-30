@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:skotiq_core/services.dart' show DarkroomNativeOp;
+
 import '../harness/args_fixture.dart';
 
 /// A native stand-in that records requests and writes the files a real build
@@ -26,11 +28,14 @@ class FakeDarkroomNative {
   /// Completed when a build has started.
   Completer<void> buildStarted = Completer<void>();
 
-  Future<Map<String, dynamic>> call(Map<String, dynamic> args) async {
+  Future<Map<String, dynamic>> call(
+    DarkroomNativeOp op,
+    Map<String, dynamic> request,
+  ) async {
+    final args = <String, dynamic>{'op': op.name, ...request};
     requests.add(jsonDecode(jsonEncode(args)) as Map<String, dynamic>);
-    expectNativeReadsEveryKeyAtEnd(args, [
-      'master_accumulate_op',
-      _argsFixtures[args['op']]!,
+    expectNativeReadsEveryKeyAtEnd(request, [
+      _argsFixtures[op.name]!,
     ], notRead: _passedBack(args));
     switch (args['op']) {
       case 'checkCalibration':

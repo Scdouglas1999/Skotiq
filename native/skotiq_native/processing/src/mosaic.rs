@@ -37,17 +37,16 @@ use std::path::Path;
 /// One panel feeding the mosaic.
 ///
 /// `fits_path` is the integrated, plate-solved panel master. The panel WCS is
-/// normally **read from that FITS header** (`CRVAL1/2`, `CRPIX1/2`,
-/// `CD1_1..CD2_2`, or a `CDELT`/`CROTA` fallback). The optional `wcs` block lets
-/// the caller pass the solved CD matrix explicitly (e.g. from the
-/// `integrated_masters` v44 WCS columns) when it is more authoritative than the
-/// on-disk header; when present it overrides the header WCS entirely.
+/// **read from that FITS header** (`CRVAL1/2`, `CRPIX1/2`, `CD1_1..CD2_2`, or a
+/// `CDELT`/`CROTA` fallback), its SIP distortion included. The optional `wcs`
+/// block (the `integrated_masters` WCS columns, eight linear numbers) places a
+/// panel whose header carries no WCS.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct PanelArgs {
     /// FITS path of the integrated panel master.
     fits_path: String,
-    /// Optional explicit CD-matrix WCS; overrides the header WCS when present.
+    /// A linear WCS for a panel whose header has none.
     wcs: Option<WcsArgs>,
 }
 
@@ -159,15 +158,14 @@ fn stitch_mosaic_impl(args: StitchMosaicArgs) -> Result<StitchMosaicResult, Stri
         }
         let (image, header) = read_frame(Path::new(&pa.fits_path))
             .map_err(|e| format!("failed to read panel '{}': {e:?}", pa.fits_path))?;
-        let wcs = match pa.wcs {
-            Some(w) => w.into(),
-            None => wcs_from_header(&header).ok_or_else(|| {
+        let wcs = wcs_from_header(&header)
+            .or_else(|| pa.wcs.map(SipWcs::from))
+            .ok_or_else(|| {
                 format!(
                     "panel '{}' has no usable WCS (need CRVAL1/2 + CD matrix or CDELT/CROTA)",
                     pa.fits_path
                 )
-            })?,
-        };
+            })?;
         panels.push(MosaicPanel { image, wcs });
     }
 
@@ -492,6 +490,17 @@ mod tests {
     /// solution puts it on the sky, not where its linear part alone would.
     #[test]
     fn a_panel_is_placed_by_its_sip_solution() {
+        place_a_star_by_the_sip_solution("a_panel_is_placed_by_its_sip_solution", false);
+    }
+
+    /// The caller's linear copy of a panel's WCS (the database's eight CD
+    /// numbers) does not replace the SIP solution the panel's header holds.
+    #[test]
+    fn a_linear_wcs_copy_does_not_replace_the_headers_sip_solution() {
+        place_a_star_by_the_sip_solution("a_linear_wcs_copy_does_not_replace", true);
+    }
+
+    fn place_a_star_by_the_sip_solution(name: &str, send_linear_copy: bool) {
         let (w, h) = (64u32, 64u32);
         let wcs = make_wcs(120.0, 10.0, 4.0, w, h);
         let mut header = FitsHeader::new();
@@ -503,12 +512,21 @@ mod tests {
         let (star_x, star_y) = (3usize, 32usize);
         let mut data = vec![100.0f32; (w * h) as usize];
         data[star_y * w as usize + star_x] = 10_000.0;
-        let dir = temp_dir("a_panel_is_placed_by_its_sip_solution");
+        let dir = temp_dir(name);
         let panel = dir.join("panel.fits");
         write_fits(&panel, &ImageData::from_f32(w, h, 1, &data), &header).unwrap();
         let master_out = dir.join("master.fits");
+        let mut entry = serde_json::json!({ "fitsPath": panel.to_string_lossy() });
+        if send_linear_copy {
+            entry["wcs"] = serde_json::json!({
+                "crval1": wcs.crval1, "crval2": wcs.crval2,
+                "crpix1": wcs.crpix1, "crpix2": wcs.crpix2,
+                "cd1_1": wcs.cd1_1, "cd1_2": wcs.cd1_2,
+                "cd2_1": wcs.cd2_1, "cd2_2": wcs.cd2_2
+            });
+        }
         let args = serde_json::json!({
-            "panels": [ { "fitsPath": panel.to_string_lossy() } ],
+            "panels": [ entry ],
             "config": { "normalize": false, "resampler": "bilinear" },
             "output": { "mosaicFitsPath": master_out.to_string_lossy() }
         })
@@ -555,21 +573,15 @@ mod tests {
     }
 
     #[test]
-    fn explicit_wcs_overrides_header() {
-        // Panel FITS with a (deliberately wrong) header WCS; the explicit `wcs`
-        // block must win, so a single-panel stitch succeeds at the explicit
-        // coordinates.
-        let wrong = make_wcs(0.0, 0.0, 99.0, 80, 80);
+    fn explicit_wcs_places_a_panel_whose_header_has_none() {
         let right = make_wcs(250.0, -40.0, 3.0, 80, 80);
         let data = vec![500.0f32; 80 * 80];
         let image = ImageData::from_f32(80, 80, 1, &data);
-        let mut header = FitsHeader::new();
-        wrong.write_to_header(&mut header);
-        let dir = temp_dir("explicit_wcs_overrides_header");
-        let path = dir.join("override.fits");
-        write_fits(&path, &image, &header).unwrap();
+        let dir = temp_dir("explicit_wcs_places_a_panel_whose_header_has_none");
+        let path = dir.join("no_header_wcs.fits");
+        write_fits(&path, &image, &FitsHeader::new()).unwrap();
 
-        let master_out = dir.join("master_override.fits");
+        let master_out = dir.join("master_explicit.fits");
         let args = serde_json::json!({
             "panels": [ {
                 "fitsPath": path.to_string_lossy(),
@@ -585,7 +597,6 @@ mod tests {
         .to_string();
         let resp = stitch_mosaic(args).expect("explicit-WCS stitch succeeds");
         let _: StitchMosaicResult = serde_json::from_str(&resp).unwrap();
-        // Output WCS should be near the explicit centre, not the wrong header.
         let (_img, hdr) = read_frame(&master_out).unwrap();
         let out_ra = hdr.get_float("CRVAL1").unwrap();
         assert!(

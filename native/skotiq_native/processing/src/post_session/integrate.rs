@@ -10,22 +10,23 @@ use crate::post_session::cancel::{check_stage, RUNS};
 use crate::post_session::helpers::{
     build_integration_config, build_master_header, build_normalization_config,
     build_registration_config, build_weight_formula, choose_reference, collect_master_provenance,
-    exposures_per_light, extract_channel, header_string, pedestal_free_quality, write_channel,
+    exposures_per_light, header_string, pedestal_free_quality,
 };
 use crate::post_session::light_calibration::{sixteen_bit_copy, LightCalibration};
 use crate::post_session::master_cards::fits_header_of;
-use crate::post_session::multi_night::OnGrid;
+use crate::post_session::multi_night::{
+    integrate_spool, spool_dir_for, NormalizationReference, OnGrid, DEFAULT_MEMORY_BUDGET,
+};
+use crate::post_session::spool::FrameSpool;
 use crate::post_session::telemetry::{
     elapsed_ms, emit_pass_telemetry, file_name, master_noise, report_normalized, RunningPreview,
 };
 use skotiq_imaging::frame_weighting::{
     weight_frames, CullPolicy, FrameQuality, FrameQualityConfig,
 };
-use skotiq_imaging::integration::{integrate_frames, IntegrationFrame};
-use skotiq_imaging::normalization::{apply_normalization, estimate_normalization, CoverageMask};
 use skotiq_imaging::registration::{solve_registration_against, ReferenceStars, TransformModel};
 use skotiq_imaging::ProductCards;
-use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData};
+use skotiq_imaging::{read_image, write_fits, FitsHeader, ImageData, PixelType};
 use std::path::Path;
 
 /// A light frame loaded, calibrated, and ready to register: kept around so the
@@ -165,10 +166,8 @@ pub(crate) fn run_integration(
 
     struct Registered {
         path: String,
-        // f64 channel-interleaved aligned pixels on the reference grid, NaN
-        // where the sub does not cover it.
-        pixels: Vec<f64>,
-        coverage: CoverageMask,
+        // The sub on the reference grid, NaN where it does not cover it.
+        on_grid: OnGrid,
         rms_residual_px: Option<f64>,
         exposure_sec: f64,
         // Quality measured on the *aligned* luminance plane.
@@ -249,8 +248,10 @@ pub(crate) fn run_integration(
         if i == ref_index {
             registered.push(Registered {
                 path: light.path.clone(),
-                pixels: image.samples_f64(),
-                coverage: CoverageMask::full(width as usize, height as usize),
+                on_grid: OnGrid {
+                    pixels: image.samples_f64(),
+                    covered: vec![true; locations],
+                },
                 rms_residual_px: Some(0.0),
                 exposure_sec: light.exposure_sec,
                 quality: pedestal_free_quality(&reference, pedestal, &q_cfg),
@@ -283,9 +284,7 @@ pub(crate) fn run_integration(
                 );
                 registered.push(Registered {
                     path: light.path.clone(),
-                    coverage: CoverageMask::new(width as usize, height as usize, on_grid.covered)
-                        .expect("the mask has one entry per pixel"),
-                    pixels: on_grid.pixels,
+                    on_grid,
                     rms_residual_px: Some(stats.rms_residual_px),
                     exposure_sec: light.exposure_sec,
                     quality,
@@ -300,8 +299,10 @@ pub(crate) fn run_integration(
                 // UI can show why.
                 registered.push(Registered {
                     path: light.path.clone(),
-                    pixels: Vec::new(),
-                    coverage: CoverageMask::full(0, 0),
+                    on_grid: OnGrid {
+                        pixels: Vec::new(),
+                        covered: Vec::new(),
+                    },
                     rms_residual_px: None,
                     exposure_sec: light.exposure_sec,
                     quality: None,
@@ -361,99 +362,69 @@ pub(crate) fn run_integration(
     if !accepted_idx.contains(&ref_index) {
         return Err("reference frame was dropped during registration".to_string());
     }
-    let ref_pixels = registered[ref_index].pixels.clone();
 
-    // Normalize each accepted sub to the reference, per channel.
-    let norm_total = accepted_idx.len() as u32;
+    // Normalize each accepted sub to the reference, per channel, and hand it
+    // to the banded batch integration the multi-night build runs. The subs are
+    // already in memory for the reference choice, so the spool stays there.
+    let sub_count = accepted_idx.len();
+    let int_cfg = build_integration_config(&args.settings.integration, sub_count)?;
+    let normalization = if args.settings.normalization.enabled {
+        Some(NormalizationReference::new(
+            build_normalization_config(&args.settings.normalization)?,
+            &registered[ref_index].on_grid,
+            width,
+            height,
+            channels,
+        ))
+    } else {
+        None
+    };
+    let mut spool = FrameSpool::new(
+        width as usize,
+        height as usize,
+        chan,
+        sub_count,
+        usize::MAX,
+        &spool_dir_for(None, &args.output.master_fits_path),
+    )?;
+    let norm_total = sub_count as u32;
     emit_integration_progress("normalizing", FRACTION_NORMALIZE, Some(0), Some(norm_total));
-    if args.settings.normalization.enabled {
-        let norm_cfg = build_normalization_config(&args.settings.normalization)?;
-        let ref_planes: Vec<Vec<f64>> = (0..chan)
-            .map(|ch| extract_channel(&ref_pixels, locations, chan, ch))
-            .collect();
-        for (pos, &i) in accepted_idx.iter().enumerate() {
-            check_stage(&cancel, "normalizing", Some(pos as u32), Some(norm_total))?;
-            // Normalize phase spans 0.62..0.80; emit per accepted sub (cheap),
-            // emitted at the top so the reference (`continue`) frame still
-            // advances the bar.
-            let done = (pos + 1) as u32;
-            let frac = if norm_total > 0 {
-                FRACTION_NORMALIZE
-                    + (FRACTION_INTEGRATE - FRACTION_NORMALIZE) * (done as f32 / norm_total as f32)
-            } else {
-                FRACTION_INTEGRATE
-            };
-            emit_integration_progress("normalizing", frac, Some(done), Some(norm_total));
-
-            if i == ref_index {
-                report_normalized(
-                    &run_id,
-                    &mut preview,
-                    i,
-                    &registered[i].pixels,
-                    width,
-                    height,
-                    chan,
-                    done == norm_total,
-                );
-                continue;
+    for (pos, &i) in accepted_idx.iter().enumerate() {
+        check_stage(&cancel, "normalizing", Some(pos as u32), Some(norm_total))?;
+        // Normalize phase spans 0.62..0.80; emitted at the top so the
+        // reference frame still advances the bar.
+        let done = (pos + 1) as u32;
+        let frac = FRACTION_NORMALIZE
+            + (FRACTION_INTEGRATE - FRACTION_NORMALIZE) * (done as f32 / norm_total as f32);
+        emit_integration_progress("normalizing", frac, Some(done), Some(norm_total));
+        if let Some(normalization) = &normalization {
+            if i != ref_index {
+                normalization
+                    .normalize(&mut registered[i].on_grid)
+                    .map_err(|e| {
+                        format!("normalization of '{}' failed: {e}", registered[i].path)
+                    })?;
             }
-            let coverage = registered[i].coverage.clone();
-            for (ch, ref_plane) in ref_planes.iter().enumerate() {
-                let mut plane = extract_channel(&registered[i].pixels, locations, chan, ch);
-                let coeffs = estimate_normalization(
-                    &plane,
-                    ref_plane,
-                    &coverage,
-                    width as usize,
-                    height as usize,
-                    &norm_cfg,
-                )
-                .map_err(|e| format!("normalization of '{}' failed: {e}", registered[i].path))?;
-                apply_normalization(&mut plane, &coeffs, width as usize, height as usize);
-                write_channel(&mut registered[i].pixels, locations, chan, ch, &plane);
-            }
+        }
+        if normalization.is_some() || preview.enabled() {
             report_normalized(
                 &run_id,
                 &mut preview,
                 i,
-                &registered[i].pixels,
+                &registered[i].on_grid.pixels,
                 width,
                 height,
                 chan,
                 done == norm_total,
             );
         }
-    } else if preview.enabled() {
-        for (pos, &i) in accepted_idx.iter().enumerate() {
-            report_normalized(
-                &run_id,
-                &mut preview,
-                i,
-                &registered[i].pixels,
-                width,
-                height,
-                chan,
-                pos + 1 == accepted_idx.len(),
-            );
-        }
+        let samples: Vec<f32> = std::mem::take(&mut registered[i].on_grid.pixels)
+            .into_iter()
+            .map(|v| v as f32)
+            .collect();
+        spool.push(&samples)?;
     }
 
-    let sub_count = accepted_idx.len();
-    let int_cfg = build_integration_config(&args.settings.integration, sub_count)?;
-    let frames: Vec<IntegrationFrame<'_>> = accepted_idx
-        .iter()
-        .zip(weights.iter())
-        .map(|(&i, &w)| IntegrationFrame {
-            pixels: &registered[i].pixels,
-            weight: w,
-            coverage: Some(&registered[i].coverage),
-        })
-        .collect();
-
-    // `integrate_frames` has no inner progress callback, so bracket it: 0.80
-    // before, 0.92 after. It is also the last point a cancellation can be
-    // honoured cheaply — the combine itself runs to completion once entered.
     check_stage(&cancel, "integrating", None, None)?;
     emit_integration_progress("integrating", FRACTION_INTEGRATE, None, None);
     emit_pass_telemetry(
@@ -462,18 +433,45 @@ pub(crate) fn run_integration(
         serde_json::json!({ "subs": sub_count, "reject": format!("{:?}", int_cfg.reject) }),
     );
     let integrating_started = std::time::Instant::now();
-    let output = integrate_frames(&frames, width, height, channels, &int_cfg)
-        .map_err(|e| format!("integration failed: {e}"))?;
+    let integrated = integrate_spool(
+        &spool,
+        None,
+        &weights,
+        &int_cfg,
+        DEFAULT_MEMORY_BUDGET,
+        &cancel,
+        (total_lights, total_lights as usize),
+    )?;
+    drop(spool);
+    let master = match int_cfg.output_type {
+        PixelType::U16 => {
+            let adu: Vec<u16> = integrated
+                .master
+                .iter()
+                .map(|&v| v.round().clamp(0.0, 65535.0) as u16)
+                .collect();
+            ImageData::from_u16(width, height, channels, &adu)
+        }
+        _ => ImageData::from_f32(width, height, channels, &integrated.master),
+    };
+    let rejection_map = integrated
+        .rejection_map
+        .as_ref()
+        .map(|map| ImageData::from_f32(width, height, channels, map));
     emit_integration_progress("integrating", FRACTION_INTEGRATE_DONE, None, None);
     emit_pass_telemetry(
         &run_id,
         "integrated",
         serde_json::json!({
-            "frames": output.stats.frames_integrated,
-            "totalRejected": output.stats.total_rejected,
-            "rejectedFraction": output.stats.rejection_fraction,
-            "uncovered": output.stats.uncovered_pixels,
-            "noise": master_noise(&output.master),
+            "frames": integrated.frames_integrated,
+            "totalRejected": integrated.rejected,
+            "rejectedFraction": if integrated.samples > 0 {
+                integrated.rejected as f64 / integrated.samples as f64
+            } else {
+                0.0
+            },
+            "uncovered": integrated.uncovered,
+            "noise": master_noise(&master),
             "ms": elapsed_ms(integrating_started),
         }),
     );
@@ -515,13 +513,13 @@ pub(crate) fn run_integration(
     if accepted_idx.iter().any(|&i| loaded[i].pedestal != 0.0) {
         header.add_history(skotiq_imaging::calibration::PEDESTAL_REMOVED_HISTORY);
     }
-    write_fits(master_path, &output.master, &header)
+    write_fits(master_path, &master, &header)
         .map_err(|e| format!("failed to write master FITS: {e:?}"))?;
 
     // Optional rejection map FITS.
     let rejection_map_path = if let (Some(p), Some(map)) = (
         args.output.rejection_map_path.as_ref(),
-        output.rejection_map.as_ref(),
+        rejection_map.as_ref(),
     ) {
         if !p.trim().is_empty() {
             let path = Path::new(p);
@@ -544,7 +542,7 @@ pub(crate) fn run_integration(
     // for inspection and emit a real image sibling for Session Review.
     let rejection_map_preview_path = if let (Some(p), Some(map)) = (
         args.output.rejection_map_preview_path.as_ref(),
-        output.rejection_map.as_ref(),
+        rejection_map.as_ref(),
     ) {
         if !p.trim().is_empty() {
             match write_preview_png(map, Path::new(p)) {
@@ -568,7 +566,7 @@ pub(crate) fn run_integration(
     // Optional stretched preview PNG.
     let preview_path = if let Some(p) = args.output.preview_png_path.as_ref() {
         if !p.trim().is_empty() {
-            write_preview_png(&output.master, Path::new(p))?;
+            write_preview_png(&master, Path::new(p))?;
             Some(p.clone())
         } else {
             None
@@ -648,7 +646,7 @@ pub(crate) fn run_integration(
         preview_path,
         rejection_map_path,
         rejection_map_preview_path,
-        frames_integrated: output.stats.frames_integrated,
+        frames_integrated: integrated.frames_integrated,
         frames_rejected,
         total_integration_sec,
         rms_residual,

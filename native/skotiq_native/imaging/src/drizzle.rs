@@ -9,7 +9,7 @@
 //!
 //! ## What drizzle does (and why it beats a plain warp-and-average)
 //!
-//! A classical resampling warp (see [`crate::registration::register_frame`]) maps
+//! A classical resampling warp (see [`crate::registration::warp_to_grid`]) maps
 //! each *output* pixel back to a fractional *input* location and interpolates.
 //! That convolves the data with the interpolation kernel, softening the PSF and
 //! correlating the noise — and for an under-sampled signal (a star whose PSF is

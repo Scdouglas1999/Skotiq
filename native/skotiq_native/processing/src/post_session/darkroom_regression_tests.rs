@@ -1,6 +1,8 @@
 //! Darkroom build regressions: calibration, master flats, coverage,
 //! rejection and the cost of a build on full-size frames.
-use crate::post_session::entrypoints::{build_master_flat, master_accumulate};
+use crate::post_session::entrypoints::{
+    build_master_flat, deliver_uniform_masters, master_accumulate, master_build,
+};
 use crate::post_session::helpers::image_to_f64;
 use crate::post_session::masters::abandon_open_master;
 use crate::post_session::multi_night::NO_SUBS_KIND;
@@ -264,9 +266,9 @@ fn cross_filter_registration_with_shuffled_ranks() {
         );
         lights.push(serde_json::json!({"path":p,"exposureSec":120}));
     }
-    let r = master_accumulate(
+    let r = master_build(
         serde_json::json!({
-            "op":"build","filter":"R","target":"T",
+            "filter":"R","target":"T",
             "gridReference":{"path":grid,"calibration":{}},
             "normalizationReference":{"path":lights[0]["path"],"calibration":{}},
             "groups":[{"label":"n","calibration":{},"lights":lights}],
@@ -335,9 +337,9 @@ fn low_background_build(cosmetic: bool) {
         );
         lights.push(serde_json::json!({"path":p,"exposureSec":300}));
     }
-    let build = master_accumulate(
+    let build = master_build(
         serde_json::json!({
-            "op":"build","filter":"Ha","target":"T",
+            "filter":"Ha","target":"T",
             "gridReference":{"path":grid,"calibration":cal},
             "normalizationReference":{"path":grid,"calibration":cal},
             "groups":[{"label":"n","calibration":cal,"lights":lights}],
@@ -366,9 +368,8 @@ fn low_background_build(cosmetic: bool) {
     let mut m = image_to_f64(&master);
     m.sort_by(f64::total_cmp);
     let sky = m[m.len() / 2];
-    let r = master_accumulate(
-        serde_json::json!({"op":"deliverUniform",
-            "masters":[{"path":v["masterPath"],"coveragePath":v["coveragePath"],"filter":"Ha"}],
+    let r = deliver_uniform_masters(
+        serde_json::json!({"masters":[{"path":v["masterPath"],"coveragePath":v["coveragePath"],"filter":"Ha"}],
             "outputDir":dir.join("export")})
         .to_string(),
     );
@@ -418,9 +419,9 @@ fn satellite_build(dir: &Path, reversed: bool) -> Vec<f64> {
         lights.reverse();
     }
     let master = dir.join(format!("m{reversed}.fits"));
-    master_accumulate(
+    master_build(
         serde_json::json!({
-            "op":"build","filter":"L",
+            "filter":"L",
             "gridReference":{"path":reference["path"],"calibration":{}},
             "normalizationReference":{"path":reference["path"],"calibration":{}},
             "groups":[{"label":"n","calibration":{},"lights":lights}],
@@ -476,9 +477,9 @@ fn a_filter_with_no_usable_sub_reports_a_typed_outcome() {
         &render(200, 100, 30, 1000.0, 10.0, (0.0, 0.0), false, 2, 0),
         &light_header("R"),
     );
-    let err = master_accumulate(
+    let err = master_build(
         serde_json::json!({
-            "op":"build","filter":"R",
+            "filter":"R",
             "gridReference":{"path":grid,"calibration":{}},
             "normalizationReference":{"path":grid,"calibration":{}},
             "groups":[{"label":"n","calibration":{},"lights":[{"path":small,"exposureSec":60}]}],
@@ -618,9 +619,9 @@ fn delivery_writes_linear_masters_and_composites() {
             })
             .collect();
         let built: serde_json::Value = serde_json::from_str(
-            &master_accumulate(
+            &master_build(
                 serde_json::json!({
-                    "op":"build","filter":filter,"target":"T",
+                    "filter":filter,"target":"T",
                     "gridReference":{"path":grid,"calibration":{}},
                     "normalizationReference":{"path":lights[0]["path"],"calibration":{}},
                     "groups":[{"label":"n","calibration":{},"lights":lights}],
@@ -645,9 +646,8 @@ fn delivery_writes_linear_masters_and_composites() {
     }
     let out = dir.join("export");
     let r: serde_json::Value = serde_json::from_str(
-        &master_accumulate(
-            serde_json::json!({"op":"deliverUniform","masters":masters,"outputDir":out})
-                .to_string(),
+        &deliver_uniform_masters(
+            serde_json::json!({"masters":masters,"outputDir":out}).to_string(),
         )
         .unwrap(),
     )
@@ -750,9 +750,9 @@ fn full_size_build_timing() {
     }
     let formula = std::env::var("RV_FORMULA").unwrap_or_else(|_| "snrSquared".into());
     let t = std::time::Instant::now();
-    let r = master_accumulate(
+    let r = master_build(
         serde_json::json!({
-            "op":"build","filter":"L","target":"T",
+            "filter":"L","target":"T",
             "gridReference":{"path":lights[0]["path"],"calibration":cal},
             "normalizationReference":{"path":lights[0]["path"],"calibration":cal},
             "groups":[{"label":"n","calibration":cal,"lights":lights}],

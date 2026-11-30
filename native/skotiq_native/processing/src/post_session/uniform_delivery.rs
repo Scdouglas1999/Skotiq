@@ -101,7 +101,7 @@ pub(super) struct UniformComposites {
     pub(super) rgb_xisf_path: String,
 }
 
-/// Response for `op: "deliverUniform"`. Fields are in name order, the order
+/// Response for `api_deliver_uniform_masters`. Fields are in name order, the order
 /// the reply had when it was built as a JSON value.
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

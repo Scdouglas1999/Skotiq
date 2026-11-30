@@ -675,6 +675,8 @@ String _rejectLabel(RejectAlgorithm r) {
       return 'percentile';
     case RejectAlgorithm.minMax:
       return 'min/max';
+    case RejectAlgorithm.generalizedEsd:
+      return 'ESD';
   }
 }
 

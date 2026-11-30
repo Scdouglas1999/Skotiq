@@ -21,6 +21,7 @@
 use crate::json_call::{self, JsonCallError};
 use crate::output::ensure_parent_dir;
 use crate::post_session::args::CalibrationArgs;
+use crate::post_session::helpers::collect_master_provenance;
 use crate::post_session::LightCalibration;
 use serde::{Deserialize, Serialize};
 use skotiq_imaging::drizzle::{
@@ -159,6 +160,8 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
     let mut dims: Vec<(u32, u32, u32)> = Vec::with_capacity(args.frames.len());
     let mut patterns: Vec<skotiq_imaging::BayerPattern> = Vec::with_capacity(args.frames.len());
     let mut pedestal_removed = false;
+    let mut contributing: Vec<FitsHeader> = Vec::new();
+    let mut exposures: Vec<f64> = Vec::new();
 
     for fa in &args.frames {
         if fa.fits_path.trim().is_empty() {
@@ -203,6 +206,10 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
             ));
         }
         pedestal_removed |= skotiq_imaging::calibration::stated_pedestal(&header) != 0.0;
+        if fa.weight > 0.0 {
+            exposures.extend(skotiq_imaging::acquisition(&header).exposure_s);
+            contributing.push(header.clone());
+        }
         let calibrated = calibration
             .apply(&image, &header, None)
             .map_err(|e| format!("'{}': {e}", fa.fits_path))?;
@@ -252,17 +259,19 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
 
     let master_path = Path::new(&args.output_fits);
     ensure_parent_dir(master_path)?;
+    let provenance = collect_master_provenance(&contributing, &exposures);
     let mut header = MasterHeader {
         cards: ProductCards::master(MasterFrameKind::Light)
             .with_calstat("Skotiq drizzle master")
             .with_frames(args.frames.len() as i64),
         optics: None,
-        integration_s: None,
-        filter: None,
-        object: None,
-        instrument: None,
-        date_obs: None,
-        sub_exposure_s: None,
+        integration_s: (provenance.total_integration_sec > 0.0)
+            .then_some(provenance.total_integration_sec),
+        filter: provenance.filter.as_deref(),
+        object: provenance.object.as_deref(),
+        instrument: provenance.instrument.as_deref(),
+        date_obs: provenance.earliest_date_obs.as_deref(),
+        sub_exposure_s: provenance.sub_exposure_sec,
         rejection: None,
         calibration_warns: None,
     }
@@ -579,6 +588,43 @@ mod tests {
         let coverage_preview = image::open(&cov_png_path).expect("decode coverage preview");
         assert_eq!(coverage_preview.width(), result.out_width);
         assert_eq!(coverage_preview.height(), result.out_height);
+    }
+
+    /// The drizzle master names the filter, target and integration time of
+    /// the frames that went into it, as the standard master does.
+    #[test]
+    fn drizzle_master_carries_the_subs_filter_target_and_exposure() {
+        let dir = temp_dir("drizzle_master_carries_provenance");
+        let size = 32u32;
+        let stars = drizzle_stars(size as f64);
+        let mut paths = Vec::new();
+        for (i, weight) in [1.0, 1.0, 0.0].into_iter().enumerate() {
+            let mut h = FitsHeader::new();
+            h.set_string("IMAGETYP", "LIGHT");
+            h.set_string("FILTER", if weight > 0.0 { "Ha" } else { "OIII" });
+            h.set_string("OBJECT", "M42");
+            h.set_float("EXPOSURE", 120.0);
+            h.set_string("DATE-OBS", &format!("2026-11-0{}T22:00:00", 3 - i));
+            let path = dir.join(format!("sub{i}.fits"));
+            write_fits(&path, &render_mono_f32(size, &stars, 200.0), &h).unwrap();
+            paths.push((path, weight));
+        }
+        let out_path = dir.join("drizzle_provenance_out.fits");
+        let args = serde_json::json!({
+            "frames": paths.iter().map(|(p, w)| serde_json::json!({
+                "fitsPath": p.to_string_lossy(), "transform": translate(0.0, 0.0), "weight": w
+            })).collect::<Vec<_>>(),
+            "refW": size,
+            "refH": size,
+            "config": { "scale": 2.0, "pixfrac": 0.9, "kernel": "square" },
+            "outputFits": out_path.to_string_lossy(),
+        });
+        drizzle_integrate(args.to_string()).expect("drizzle");
+        let (_master, header) = read_frame(out_path.as_path()).unwrap();
+        assert_eq!(header.get_string("FILTER"), Some("Ha"));
+        assert_eq!(header.get_string("OBJECT"), Some("M42"));
+        assert_eq!(header.get_float("EXPTIME"), Some(240.0));
+        assert_eq!(header.get_string("DATE-OBS"), Some("2026-11-02T22:00:00"));
     }
 
     // drizzle_integrate — calibration contract
