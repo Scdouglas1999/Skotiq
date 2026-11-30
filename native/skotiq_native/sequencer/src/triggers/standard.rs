@@ -243,9 +243,7 @@ impl StandardTrigger {
             | Self::TemperatureShift
             | Self::FocusDrift
             | Self::AutofocusInterval => RecoveryAction::Autofocus,
-            Self::MeridianFlip => {
-                RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default())
-            }
+            Self::MeridianFlip => RecoveryAction::MeridianFlip {},
             Self::GuidingFailed => RecoveryAction::Retry { max_attempts: 3 },
             Self::AltitudeLimit => RecoveryAction::NextTarget,
             Self::WeatherUnsafe | Self::DawnApproaching => RecoveryAction::ParkAndAbort,

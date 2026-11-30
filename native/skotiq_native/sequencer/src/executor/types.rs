@@ -43,7 +43,7 @@ impl From<&RecoveryAction> for TriggerFiredAction {
             RecoveryAction::Retry { .. } => Self::Retry,
             RecoveryAction::ParkAndAbort => Self::ParkAndAbort,
             RecoveryAction::CustomBranch => Self::CustomBranch,
-            RecoveryAction::MeridianFlip(_) => Self::MeridianFlip,
+            RecoveryAction::MeridianFlip {} => Self::MeridianFlip,
             RecoveryAction::Dither(_) => Self::Dither,
             RecoveryAction::Recenter => Self::Recenter,
             RecoveryAction::PauseAndWaitForClear => Self::PauseAndWaitForClear,
@@ -279,7 +279,7 @@ mod executor_state_tests {
 #[cfg(test)]
 mod action_word_tests {
     use super::{RecoveryAction, TriggerFiredAction};
-    use crate::{DitherConfig, MeridianFlipConfig};
+    use crate::DitherConfig;
     use skotiq_wire_fixtures::assert_lists_every_variant;
 
     /// Each recovery action a plan may name, with its serde tag and the keys
@@ -295,7 +295,7 @@ mod action_word_tests {
             RecoveryAction::Retry { max_attempts: 3 },
             RecoveryAction::ParkAndAbort,
             RecoveryAction::CustomBranch,
-            RecoveryAction::MeridianFlip(MeridianFlipConfig::default()),
+            RecoveryAction::MeridianFlip {},
             RecoveryAction::Dither(DitherConfig::default()),
             RecoveryAction::Recenter,
             RecoveryAction::PauseAndWaitForClear,
@@ -313,7 +313,7 @@ mod action_word_tests {
                 RecoveryAction::Retry { .. },
                 RecoveryAction::ParkAndAbort,
                 RecoveryAction::CustomBranch,
-                RecoveryAction::MeridianFlip(_),
+                RecoveryAction::MeridianFlip {},
                 RecoveryAction::Dither(_),
                 RecoveryAction::Recenter,
                 RecoveryAction::PauseAndWaitForClear,

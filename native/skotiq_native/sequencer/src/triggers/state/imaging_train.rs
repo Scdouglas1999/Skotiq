@@ -210,7 +210,7 @@ pub(crate) const TRIGGER_CAMERA_CLAIM_SECS: f64 = 10.0 * 60.0;
 pub(crate) fn camera_driving_trigger_action(action: &RecoveryAction) -> Option<&'static str> {
     match action {
         RecoveryAction::Autofocus => Some("autofocus"),
-        RecoveryAction::MeridianFlip(_) => Some("meridian flip"),
+        RecoveryAction::MeridianFlip {} => Some("meridian flip"),
         RecoveryAction::Recenter => Some("recenter"),
         _ => None,
     }

@@ -250,11 +250,16 @@ impl FiredTriggerAction {
     }
 
     /// One plain sentence for the decision log: what fired and what it does.
-    pub(crate) fn decision_summary(&self, trigger_name: &str) -> String {
-        if let (false, false, RecoveryAction::MeridianFlip(config)) =
+    /// A flip names the point `flip` fires at.
+    pub(crate) fn decision_summary(
+        &self,
+        trigger_name: &str,
+        flip: &crate::MeridianFlipConfig,
+    ) -> String {
+        if let (false, false, RecoveryAction::MeridianFlip {}) =
             (self.notify_only, self.end_without_parking, &self.action)
         {
-            return format!("Meridian flip trigger: {}", flip_trigger_point(config));
+            return format!("Meridian flip trigger: {}", flip_trigger_point(flip));
         }
         let action = match self.trigger_action() {
             TriggerFiredAction::Notify => "notify only".to_string(),
@@ -479,11 +484,15 @@ pub(crate) fn quality_trigger_notice(
         _ => "its condition holds".to_string(),
     };
     format!(
-        "{trigger_name}: {detail}. Imaging continues; you will hear about this again only after \
-         it clears and comes back. To have it stop the run instead, turn on Stop the run for \
-         quality problems in Settings > Sequencer."
+        "{trigger_name}: {detail}. {NOTIFY_GOES_ON} To have it stop the run instead, turn on Stop \
+         the run for quality problems in Settings > Sequencer."
     )
 }
+
+/// What the run does after a trigger that only tells: a run trigger the
+/// quality setting holds to notify, or an exposure trigger set to Notify.
+pub(crate) const NOTIFY_GOES_ON: &str =
+    "Imaging continues; you will hear about this again only after it clears and comes back.";
 
 /// The Warning a notify-only Dome Shutter Not Open firing puts in the run's
 /// feed. A closed shutter is not a quality problem, so the quality setting is
@@ -1042,13 +1051,16 @@ mod fired_label_tests {
 
     #[test]
     fn a_meridian_flip_trigger_is_named_and_summarized_in_plain_words() {
-        let flip = fired(RecoveryAction::MeridianFlip(crate::MeridianFlipConfig {
-            minutes_past_meridian: 20.0,
-            ..Default::default()
-        }));
+        let flip = fired(RecoveryAction::MeridianFlip {});
         assert_eq!(flip.trigger_action(), TriggerFiredAction::MeridianFlip);
         assert_eq!(
-            flip.decision_summary("Meridian Flip"),
+            flip.decision_summary(
+                "Meridian Flip",
+                &crate::MeridianFlipConfig {
+                    minutes_past_meridian: 20.0,
+                    ..Default::default()
+                }
+            ),
             "Meridian flip trigger: 20 min past the meridian"
         );
     }
@@ -1058,18 +1070,19 @@ mod fired_label_tests {
         for action in [
             RecoveryAction::Retry { max_attempts: 3 },
             RecoveryAction::Dither(crate::DitherConfig::default()),
-            RecoveryAction::MeridianFlip(crate::MeridianFlipConfig::default()),
+            RecoveryAction::MeridianFlip {},
             RecoveryAction::ParkAndAbort,
         ] {
             let fired = fired(action);
-            let summary = fired.decision_summary("Some Trigger");
+            let summary = fired.decision_summary("Some Trigger", &Default::default());
             assert!(
                 !summary.contains('{') && !summary.contains("Config"),
                 "{summary}"
             );
         }
         assert_eq!(
-            fired(RecoveryAction::Retry { max_attempts: 3 }).decision_summary("Focus Drift"),
+            fired(RecoveryAction::Retry { max_attempts: 3 })
+                .decision_summary("Focus Drift", &Default::default()),
             "Focus Drift fired: retry (up to 3 times)"
         );
     }

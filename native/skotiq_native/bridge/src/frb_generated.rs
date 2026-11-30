@@ -3895,10 +3895,7 @@ fn wire__crate__api__heartbeat__api_native_reconnected_device_types_impl(
 }
 fn wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
-    mount_id: impl CstDecode<String>,
-    camera_id: impl CstDecode<Option<String>>,
-    focuser_id: impl CstDecode<Option<String>>,
-    cover_calibrator_id: impl CstDecode<Option<String>>,
+    devices: impl CstDecode<crate::api::sequencer::runtime_config::AssignedDevices>,
     target_name: impl CstDecode<String>,
     target_ra_hours: impl CstDecode<f64>,
     target_dec_degrees: impl CstDecode<f64>,
@@ -3915,10 +3912,7 @@ fn wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip_impl(
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
         },
         move || {
-            let api_mount_id = mount_id.cst_decode();
-            let api_camera_id = camera_id.cst_decode();
-            let api_focuser_id = focuser_id.cst_decode();
-            let api_cover_calibrator_id = cover_calibrator_id.cst_decode();
+            let api_devices = devices.cst_decode();
             let api_target_name = target_name.cst_decode();
             let api_target_ra_hours = target_ra_hours.cst_decode();
             let api_target_dec_degrees = target_dec_degrees.cst_decode();
@@ -3932,10 +3926,7 @@ fn wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::sequencer::lifecycle::api_perform_meridian_flip(
-                                api_mount_id,
-                                api_camera_id,
-                                api_focuser_id,
-                                api_cover_calibrator_id,
+                                api_devices,
                                 api_target_name,
                                 api_target_ra_hours,
                                 api_target_dec_degrees,
@@ -31069,10 +31060,7 @@ mod io {
     #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip(
         port_: i64,
-        mount_id: *mut wire_cst_list_prim_u_8_strict,
-        camera_id: *mut wire_cst_list_prim_u_8_strict,
-        focuser_id: *mut wire_cst_list_prim_u_8_strict,
-        cover_calibrator_id: *mut wire_cst_list_prim_u_8_strict,
+        devices: *mut wire_cst_assigned_devices,
         target_name: *mut wire_cst_list_prim_u_8_strict,
         target_ra_hours: f64,
         target_dec_degrees: f64,
@@ -31084,10 +31072,7 @@ mod io {
     ) {
         wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip_impl(
             port_,
-            mount_id,
-            camera_id,
-            focuser_id,
-            cover_calibrator_id,
+            devices,
             target_name,
             target_ra_hours,
             target_dec_degrees,

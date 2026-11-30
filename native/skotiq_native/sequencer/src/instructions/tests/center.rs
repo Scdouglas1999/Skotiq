@@ -494,11 +494,9 @@ fn the_centering_policies() {
         ),
         (
             "post-flip centering, outside a run",
-            crate::meridian_flip_executor::MeridianFlipExecutor::new(
-                crate::MeridianFlipConfig::default(),
-                Arc::new(NullDeviceOps),
-            )
-            .centering_policy(),
+            crate::meridian_flip_executor::MeridianFlipExecutor::centering_policy(
+                &crate::instructions::RunShared::new(Arc::new(NullDeviceOps)),
+            ),
             CenterPolicy {
                 tolerance_arcsec: 5.0,
                 max_attempts: 3,

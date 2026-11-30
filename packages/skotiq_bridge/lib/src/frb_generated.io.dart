@@ -13641,10 +13641,7 @@ class RustLibWire implements BaseWire {
 
   void wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip(
     int port_,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id,
+    ffi.Pointer<wire_cst_assigned_devices> devices,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> target_name,
     double target_ra_hours,
     double target_dec_degrees,
@@ -13656,10 +13653,7 @@ class RustLibWire implements BaseWire {
   ) {
     return _wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip(
       port_,
-      mount_id,
-      camera_id,
-      focuser_id,
-      cover_calibrator_id,
+      devices,
       target_name,
       target_ra_hours,
       target_dec_degrees,
@@ -13676,10 +13670,7 @@ class RustLibWire implements BaseWire {
         ffi.NativeFunction<
           ffi.Void Function(
             ffi.Int64,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_assigned_devices>,
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Double,
             ffi.Double,
@@ -13698,10 +13689,7 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(
               int,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_assigned_devices>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               double,
               double,
@@ -19068,6 +19056,22 @@ final class wire_cst_mount_guard_settings extends ffi.Struct {
   external double solve_mismatch_degrees;
 }
 
+final class wire_cst_assigned_devices extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filterwheel_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> dome_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id;
+}
+
 final class wire_cst_plate_solver_preference extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> astap_path;
 
@@ -19354,22 +19358,6 @@ final class wire_cst_secondary_rig_config_api extends ffi.Struct {
   external ffi.Pointer<ffi.Double> site_longitude_deg;
 
   external ffi.Pointer<ffi.Double> site_elevation_m;
-}
-
-final class wire_cst_assigned_devices extends ffi.Struct {
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> camera_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> mount_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> focuser_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> filterwheel_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> rotator_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> dome_id;
-
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_calibrator_id;
 }
 
 final class wire_cst_record_string_f_64 extends ffi.Struct {

@@ -87,9 +87,11 @@ pub(crate) const CENTER_CORRECTION_SLEW: SlewWaitBounds = SlewWaitBounds {
 pub(crate) const CENTER_SLEW_IN_PROGRESS: SlewWaitBounds =
     SlewWaitBounds::in_progress("Centering", Duration::from_secs(300));
 
-/// Wait for an asynchronous correction slew to first report motion and then
-/// report idle. The startup phase is essential for ASCOM/Alpaca/INDI drivers
-/// that acknowledge the command before their `Slewing` property changes.
+/// A Center's correction-slew wait as [`center_on`] runs it and `center`
+/// reads it: first report motion, then idle. The startup phase is essential
+/// for ASCOM/Alpaca/INDI drivers that acknowledge the command before their
+/// `Slewing` property changes.
+#[cfg(test)]
 pub(crate) async fn wait_for_centering_correction_slew(
     mount_id: &str,
     ctx: &InstructionContext,
@@ -111,11 +113,19 @@ async fn centering_slew_wait(
     ctx: &InstructionContext,
     bounds: SlewWaitBounds,
 ) -> Result<(), InstructionResult> {
-    match wait_for_slew(&ctx.run.device_ops, mount_id, bounds, &|| {
+    let outcome = wait_for_slew(&ctx.run.device_ops, mount_id, bounds, &|| {
         ctx.check_cancelled()
     })
-    .await
-    {
+    .await;
+    slew_wait_result(outcome, bounds)
+}
+
+/// A Center's answer to how its slew wait under `bounds` went.
+fn slew_wait_result(
+    outcome: SlewWait<InstructionResult>,
+    bounds: SlewWaitBounds,
+) -> Result<(), InstructionResult> {
+    match outcome {
         SlewWait::Done => Ok(()),
         SlewWait::Stopped {
             reason,
@@ -357,15 +367,9 @@ async fn center(
         ),
     }
 
-    let target_ra_deg = target_ra_hours * 15.0;
-    // Where the mount was last sent. Without sync each correction offsets
-    // this by the measured error; re-deriving it from the target would throw
-    // the earlier corrections away.
-    let mut commanded = (target_ra_hours, target_dec);
-
     tracing::info!(
         "Centering on RA: {:.4}°, Dec: {:.4}° (accuracy: {:.1}\")",
-        target_ra_deg,
+        target_ra_hours * 15.0,
         target_dec,
         accuracy_arcsec
     );
@@ -374,32 +378,271 @@ async fn center(
         cb(0.0, &CenterProgress::Starting { accuracy_arcsec });
     }
 
+    let frame_what = |attempt: u32| format!("on the centering frame (attempt {})", attempt);
+    let end = center_on(
+        ctx,
+        CenterOn {
+            mount_id: &mount_id,
+            camera_id: &camera_id,
+            target: (target_ra_hours, target_dec),
+            policy,
+            exposure_secs: config.exposure_duration,
+            site: CaptureSite::CenterFrame,
+            frame_what: &frame_what,
+            settle: CenterSettle::AfterCorrection {
+                min: CENTER_SETTLE_MIN,
+            },
+            correction_slew: CENTER_CORRECTION_SLEW,
+            correction_stop: ("centering correction", crate::GuidingStopReason::MountMove),
+            no_solver_ends: true,
+        },
+        progress_callback,
+    )
+    .await
+    .end;
+    match end {
+        CenterEnd::Centered {
+            attempt,
+            separation_arcsec,
+            solve,
+        } => {
+            // Only the solve centering ends on is drift for the DriftLimit
+            // trigger: an attempt about to be corrected is routinely far off.
+            if let Some(trigger_state_lock) = &ctx.run.trigger_state {
+                trigger_state_lock.write().await.update_plate_solve(
+                    solve.ra_degrees,
+                    solve.dec_degrees,
+                    solve.pixel_scale,
+                );
+            }
+            if let Some(cb) = progress_callback {
+                cb(95.0, &CenterProgress::Centered { separation_arcsec });
+            }
+            // The target's framing rotation is part of centering; with none
+            // set, or no rotator, it is a clean skip.
+            if let Err(rotate_err) = apply_center_rotation(ctx, attempt, progress_callback).await {
+                return rotate_err;
+            }
+            if let Some(cb) = progress_callback {
+                cb(100.0, &CenterProgress::Centered { separation_arcsec });
+            }
+            InstructionResult::success_with_message(format!(
+                "Centered within {:.1}\" after {} attempt{}",
+                separation_arcsec,
+                attempt,
+                if attempt == 1 { "" } else { "s" }
+            ))
+        }
+        CenterEnd::NotConverged { .. } => InstructionResult::failure_because(
+            format!(
+                "Failed to center within {:.1}\" after {} attempts ({CENTERING_TOLERANCE_SETTING})",
+                accuracy_arcsec, policy.max_attempts
+            ),
+            Setback::CenterNotConverged,
+        ),
+        CenterEnd::Stopped(CenterStop::Frame(FrameEnd::Stopped { abort })) => {
+            if let Err(error) = abort {
+                tracing::warn!(
+                    "Center: abort-exposure failed on cancel ({}); the camera may still be \
+                     integrating and the next instruction can find it busy",
+                    error
+                );
+            }
+            InstructionResult::cancelled("Center cancelled")
+        }
+        CenterEnd::Stopped(CenterStop::CorrectionSlewCommand { abort }) => {
+            if let Err(error) = abort {
+                tracing::warn!(
+                    "Center: abort-slew failed while cancelling the correction slew ({}); \
+                     the mount may still be moving",
+                    error
+                );
+            }
+            InstructionResult::cancelled("Center cancelled")
+        }
+        CenterEnd::Stopped(CenterStop::Attempt) => ctx
+            .check_cancelled()
+            .unwrap_or_else(|| InstructionResult::cancelled("Center cancelled")),
+        CenterEnd::Stopped(_) => InstructionResult::cancelled("Center cancelled"),
+        CenterEnd::FrameFailed(failure) => {
+            InstructionResult::failure(format!("Failed to capture image: {failure}"))
+                .caused_by(&failure.error)
+        }
+        CenterEnd::NoSolver(e) => InstructionResult::failure(e.to_string()).caused_by(&e),
+        CenterEnd::SyncFailed { attempt, error } => InstructionResult::failure(format!(
+            "Mount sync failed during centering on attempt {}: {}",
+            attempt, error
+        ))
+        .caused_by(&error),
+        CenterEnd::SlewCommandFailed { attempt, error } => InstructionResult::failure(format!(
+            "Correction slew command failed during centering on attempt {}: {}",
+            attempt, error
+        ))
+        .caused_by(&error),
+        CenterEnd::CorrectionSlew(outcome) => {
+            match slew_wait_result(outcome, CENTER_CORRECTION_SLEW) {
+                Ok(()) => {
+                    unreachable!("center_on ends on a correction slew only when it did not finish")
+                }
+                Err(result) => result,
+            }
+        }
+    }
+}
+
+/// When a centering loop lets the mount settle before a frame.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum CenterSettle {
+    /// After each correction slew, at least `min`.
+    AfterCorrection { min: Duration },
+    /// Before every frame, the first one too, at least `min`.
+    BeforeEveryFrame { min: Duration },
+}
+
+/// One centering loop's target, devices and policy. A Center step and the
+/// post-flip centering each pass their own.
+pub(crate) struct CenterOn<'a> {
+    pub mount_id: &'a str,
+    pub camera_id: &'a str,
+    /// RA hours, Dec degrees (J2000).
+    pub target: (f64, f64),
+    pub policy: CenterPolicy,
+    pub exposure_secs: f64,
+    pub site: CaptureSite,
+    /// Names attempt `n`'s frame in a camera retry's warning.
+    pub frame_what: &'a (dyn Fn(u32) -> String + Sync),
+    pub settle: CenterSettle,
+    pub correction_slew: SlewWaitBounds,
+    /// What a guider stopped before a correction is told, and why.
+    pub correction_stop: (&'static str, crate::GuidingStopReason),
+    /// A machine with no plate solver ends the centering (`true`), or each
+    /// attempt counts it as a frame that did not solve.
+    pub no_solver_ends: bool,
+}
+
+/// Why a frame did not solve.
+#[derive(Debug, Clone)]
+pub(crate) enum SolveMiss {
+    NoSolution,
+    TimedOut(Duration),
+    Error(crate::device_ops::DeviceError),
+}
+
+/// Where a centering loop saw the run stop.
+#[derive(Debug)]
+pub(crate) enum CenterStop {
+    /// Before an attempt began.
+    Attempt,
+    Settle,
+    Frame(FrameEnd),
+    Solve,
+    /// While the correction slew was commanded; `abort` is how its abort went.
+    CorrectionSlewCommand {
+        abort: Result<(), crate::device_ops::DeviceError>,
+    },
+}
+
+/// How a centering loop ended.
+#[derive(Debug)]
+pub(crate) enum CenterEnd {
+    Centered {
+        attempt: u32,
+        separation_arcsec: f64,
+        solve: crate::device_ops::PlateSolveResult,
+    },
+    /// Every attempt ran. `last_miss` is the last frame that did not solve.
+    NotConverged {
+        last_miss: Option<SolveMiss>,
+    },
+    Stopped(CenterStop),
+    FrameFailed(crate::DeviceFailure),
+    NoSolver(crate::device_ops::DeviceError),
+    SyncFailed {
+        attempt: u32,
+        error: crate::device_ops::DeviceError,
+    },
+    SlewCommandFailed {
+        attempt: u32,
+        error: crate::device_ops::DeviceError,
+    },
+    /// The correction slew did not finish (never started, overran, a read
+    /// failed, or the run stopped while it moved).
+    CorrectionSlew(SlewWait<InstructionResult>),
+}
+
+/// How a centering loop ended, and whether any of its frames solved: with
+/// none, where the mount points is unknown.
+#[derive(Debug)]
+pub(crate) struct Centering {
+    pub end: CenterEnd,
+    pub solved: bool,
+}
+
+/// Center `plan.target`: take a frame, solve it, and correct the pointing
+/// until a solve lands within the policy's tolerance or the attempts run out.
+/// The run's Stop ends it wherever it is.
+pub(crate) async fn center_on(
+    ctx: &InstructionContext,
+    plan: CenterOn<'_>,
+    progress_callback: CenterProgressSink<'_>,
+) -> Centering {
+    let mut solved = false;
+    let end = center_attempts(ctx, plan, progress_callback, &mut solved).await;
+    Centering { end, solved }
+}
+
+async fn center_attempts(
+    ctx: &InstructionContext,
+    plan: CenterOn<'_>,
+    progress_callback: CenterProgressSink<'_>,
+    solved_any: &mut bool,
+) -> CenterEnd {
+    let CenterOn {
+        mount_id,
+        camera_id,
+        target,
+        policy,
+        exposure_secs,
+        site,
+        frame_what,
+        settle,
+        correction_slew,
+        correction_stop,
+        no_solver_ends,
+    } = plan;
+    let (target_ra_hours, target_dec) = target;
+    // Where the mount was last sent. Without sync each correction offsets
+    // this by the measured error; re-deriving it from the target would throw
+    // the earlier corrections away.
+    let mut commanded = target;
+    let mut last_miss = None;
+
     for attempt in 1..=policy.max_attempts {
-        if let Some(result) = ctx.check_cancelled() {
-            return result;
+        if ctx.check_cancelled().is_some() {
+            return CenterEnd::Stopped(CenterStop::Attempt);
+        }
+        if let CenterSettle::BeforeEveryFrame { min } = settle {
+            if settle_before_frame(mount_id, ctx, min).await.is_err() {
+                return CenterEnd::Stopped(CenterStop::Settle);
+            }
         }
 
         // Why: attempt is a u32 loop counter bounded by max_attempts (also u32);
         // both lossless to f64.
         let attempt_progress = (f64::from(attempt - 1) / f64::from(policy.max_attempts)) * 100.0;
         tracing::info!("Center attempt {}/{}", attempt, policy.max_attempts);
-
         if let Some(cb) = progress_callback {
             cb(attempt_progress, &CenterProgress::Capturing { attempt });
         }
 
         // A transient camera fault retries the capture under the run's camera
-        // retry budget; it is not a centering attempt, which is about the
-        // solve and the pointing.
-        //
-        // Full resolution + 1x1 binning gives the plate solver the highest
-        // possible star count; binning would reduce SNR enough to fail on
-        // sparse fields.
+        // retry budget; it is not a centering attempt. Full resolution and
+        // 1x1 binning give the solver the most stars.
         let image_data = match take_frame(
             ctx,
-            CaptureSite::CenterFrame,
-            crate::device_ops::ExposureRequest::new(&camera_id, config.exposure_duration),
-            &format!("on the centering frame (attempt {})", attempt),
+            site,
+            crate::device_ops::ExposureRequest::new(camera_id, exposure_secs),
+            &frame_what(attempt),
         )
         .await
         {
@@ -412,95 +655,51 @@ async fn center(
                 );
                 data
             }
-            Err(FrameEnd::Stopped { abort, .. }) => {
-                if let Err(error) = abort {
-                    tracing::warn!(
-                        "Center: abort-exposure failed on cancel ({}); the camera may still be \
-                         integrating and the next instruction can find it busy",
-                        error
-                    );
-                }
-                return InstructionResult::cancelled("Center cancelled");
-            }
-            Err(FrameEnd::Cancelled) => return InstructionResult::cancelled("Center cancelled"),
-            Err(FrameEnd::Failed(failure)) => {
-                return InstructionResult::failure(format!("Failed to capture image: {failure}"))
-                    .caused_by(&failure.error)
-            }
+            Err(FrameEnd::Failed(failure)) => return CenterEnd::FrameFailed(failure),
+            Err(stopped) => return CenterEnd::Stopped(CenterStop::Frame(stopped)),
         };
 
-        // A solve that runs out of time counts as a failed one, so the
-        // attempt loop's retry applies.
+        // The target hint lets a local solver search near it instead of the
+        // whole sky. A solve that runs out of time counts as a failed one.
         let solve_result = tokio::select! {
             result = tokio::time::timeout(
                 CENTER_SOLVE_TIMEOUT,
                 ctx.run.device_ops.plate_solve(
                     &image_data,
-                    Some(target_ra_deg),
+                    Some(target_ra_hours * 15.0),
                     Some(target_dec),
                     None,
                 ),
             ) => {
-                match result {
-                    Ok(Ok(result)) if result.success => result,
-                    Ok(Ok(_)) => {
-                        tracing::warn!("Plate solve failed on attempt {}", attempt);
-                        continue;
+                let miss = match result {
+                    Ok(Ok(result)) if result.success => Ok(result),
+                    Ok(Ok(_)) => Err(SolveMiss::NoSolution),
+                    Ok(Err(e @ crate::device_ops::DeviceError::NO_PLATE_SOLVER)) if no_solver_ends => {
+                        return CenterEnd::NoSolver(e);
                     }
-                    Ok(Err(e @ crate::device_ops::DeviceError::NO_PLATE_SOLVER)) => {
-                        return InstructionResult::failure(e.to_string()).caused_by(&e);
-                    }
-                    Ok(Err(e)) => {
-                        tracing::warn!("Plate solve error on attempt {}: {}", attempt, e);
-                        continue;
-                    }
-                    Err(_) => {
-                        tracing::warn!(
-                            "Plate solve timed out after {}s on attempt {}",
-                            CENTER_SOLVE_TIMEOUT.as_secs(),
-                            attempt
-                        );
+                    Ok(Err(e)) => Err(SolveMiss::Error(e)),
+                    Err(_) => Err(SolveMiss::TimedOut(CENTER_SOLVE_TIMEOUT)),
+                };
+                match miss {
+                    Ok(result) => result,
+                    Err(miss) => {
+                        tracing::warn!("Plate solve on attempt {} did not solve: {:?}", attempt, miss);
+                        last_miss = Some(miss);
                         continue;
                     }
                 }
             }
             _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                tracing::info!("Center cancelled during plate solve");
-                return InstructionResult::cancelled("Center cancelled");
+                tracing::info!("Centering stopped during plate solve");
+                return CenterEnd::Stopped(CenterStop::Solve);
             }
         };
+        *solved_any = true;
 
-        let separation_arcsec = pointing_error(
-            (target_ra_hours, target_dec),
-            (solve_result.ra_degrees, solve_result.dec_degrees),
-        )
-        .total_arcsec;
+        let separation_arcsec =
+            pointing_error(target, (solve_result.ra_degrees, solve_result.dec_degrees))
+                .total_arcsec;
         tracing::info!("Current separation: {:.1}\" from target", separation_arcsec);
-
-        // Feeding the solve back into trigger state is what enables the
-        // DriftLimit trigger to detect cumulative drift across exposures
-        // without re-solving on every frame -- but only the solve centering
-        // ends on. An attempt that is about to be corrected is not drift: the
-        // first solve of a target is routinely degrees away, and publishing it
-        // fired DriftLimit's own recenter in the middle of this one, which then
-        // exposed over this loop's next frame and failed the node with "No
-        // exposure is available to download" (found by the simulator soak).
-        if policy.is_centered(separation_arcsec) {
-            if let Some(trigger_state_lock) = &ctx.run.trigger_state {
-                let mut trigger_state = trigger_state_lock.write().await;
-                trigger_state.update_plate_solve(
-                    solve_result.ra_degrees,
-                    solve_result.dec_degrees,
-                    solve_result.pixel_scale,
-                );
-                tracing::debug!(
-                    "Updated trigger state with plate solve: RA={:.4}°, Dec={:.4}°, scale={:.2}\"/px",
-                    solve_result.ra_degrees,
-                    solve_result.dec_degrees,
-                    solve_result.pixel_scale
-                );
-            }
-        }
 
         if let Some(cb) = progress_callback {
             cb(
@@ -514,62 +713,38 @@ async fn center(
             );
         }
 
+        // A correction is verified by the next frame, not assumed.
         if policy.is_centered(separation_arcsec) {
-            if let Some(cb) = progress_callback {
-                cb(95.0, &CenterProgress::Centered { separation_arcsec });
-            }
-
-            // Apply the target's framing rotation as part of centering. On a
-            // rig with a rotator, imaging at the wrong camera angle breaks
-            // mosaics / framing, so the rotator must be moved to the target
-            // mechanical angle and VERIFIED before we declare the target
-            // centered. If the target specifies no rotation, or no rotator is
-            // configured, this is a clean skip (not an error).
-            if let Err(rotate_err) = apply_center_rotation(ctx, attempt, progress_callback).await {
-                return rotate_err;
-            }
-
-            if let Some(cb) = progress_callback {
-                cb(100.0, &CenterProgress::Centered { separation_arcsec });
-            }
-            return InstructionResult::success_with_message(format!(
-                "Centered within {:.1}\" after {} attempt{}",
-                separation_arcsec,
+            return CenterEnd::Centered {
                 attempt,
-                if attempt == 1 { "" } else { "s" }
-            ));
+                separation_arcsec,
+                solve: solve_result,
+            };
         }
 
-        // The center stopped the guider when it began; a guider started since
-        // (from the guider controls, say) is stopped again before each
-        // correction, because one left guiding pulls the mount back toward
-        // its lock point after it.
+        // A guider started since the centering began is stopped before each
+        // correction: one left guiding pulls the mount back toward its lock
+        // point after it.
         crate::guiding_stop::stop_guider_for_move(
             &ctx.run.device_ops,
-            "centering correction",
-            crate::GuidingStopReason::MountMove,
+            correction_stop.0,
+            correction_stop.1,
         )
         .await;
         // Synced, the mount is told where it really points, so the slew to
         // the target moves by the true pointing error.
         commanded = match correct_pointing(
             &ctx.run.device_ops,
-            &mount_id,
+            mount_id,
             policy.sync_mount,
             commanded,
-            (target_ra_hours, target_dec),
+            target,
             (solve_result.ra_degrees / 15.0, solve_result.dec_degrees),
         )
         .await
         {
             Ok(commanded) => commanded,
-            Err(e) => {
-                return InstructionResult::failure(format!(
-                    "Mount sync failed during centering on attempt {}: {}",
-                    attempt, e
-                ))
-                .caused_by(&e)
-            }
+            Err(error) => return CenterEnd::SyncFailed { attempt, error },
         };
 
         tracing::info!("Slewing to correct position...");
@@ -581,70 +756,58 @@ async fn center(
         }
 
         tokio::select! {
-            result = ctx.run.device_ops.mount_slew_to_coordinates(&mount_id, commanded.0, commanded.1) => {
-                if let Err(e) = result {
-                    return InstructionResult::failure(format!(
-                        "Correction slew command failed during centering on attempt {}: {}",
-                        attempt, e
-                    )).caused_by(&e);
+            result = ctx.run.device_ops.mount_slew_to_coordinates(mount_id, commanded.0, commanded.1) => {
+                if let Err(error) = result {
+                    return CenterEnd::SlewCommandFailed { attempt, error };
                 }
             }
             _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-                tracing::info!("Center cancelled during correction slew, aborting...");
-                if let Err(error) = ctx.run.device_ops.mount_abort_slew(&mount_id).await {
-                    tracing::warn!(
-                        "Center: abort-slew failed while cancelling the correction slew ({}); \
-                         the mount may still be moving",
-                        error
-                    );
-                }
-                return InstructionResult::cancelled("Center cancelled");
+                tracing::info!("Centering stopped during the correction slew, aborting it");
+                let abort = ctx.run.device_ops.mount_abort_slew(mount_id).await;
+                return CenterEnd::Stopped(CenterStop::CorrectionSlewCommand { abort });
             }
         }
 
-        // Wait for the correction slew to ACTUALLY FINISH before settling and
-        // re-imaging. The slew command above returns as soon as it is issued
-        // (ASCOM/Alpaca async slews, INDI set-coords) — it does NOT block until
-        // the mount stops. Without this poll the next plate-solve exposure
-        // fires ~2 s later while the mount is still moving (real offsets take
-        // 10-60+ s), so the frame is motion-blurred / off-target, the solve
-        // mis-corrects or fails, and the loop burns all attempts without
-        // converging. Mirrors the meridian-flip slew-completion poll.
-        if let Err(result) = wait_for_centering_correction_slew(&mount_id, ctx).await {
-            return result;
+        // The slew command returns once issued (ASCOM/Alpaca async slews, INDI
+        // set-coords), not when the mount stops; a frame taken before it stops
+        // trails, the solve mis-corrects and the attempts burn out.
+        match wait_for_slew(&ctx.run.device_ops, mount_id, correction_slew, &|| {
+            ctx.check_cancelled()
+        })
+        .await
+        {
+            SlewWait::Done => {}
+            unfinished => return CenterEnd::CorrectionSlew(unfinished),
         }
 
-        if let Err(result) = settle_before_next_frame(&mount_id, ctx).await {
-            return result;
+        if let CenterSettle::AfterCorrection { min } = settle {
+            if settle_before_frame(mount_id, ctx, min).await.is_err() {
+                return CenterEnd::Stopped(CenterStop::Settle);
+            }
         }
     }
 
-    InstructionResult::failure_because(
-        format!(
-            "Failed to center within {:.1}\" after {} attempts ({CENTERING_TOLERANCE_SETTING})",
-            accuracy_arcsec, policy.max_attempts
-        ),
-        Setback::CenterNotConverged,
-    )
+    CenterEnd::NotConverged { last_miss }
 }
 
 /// The least a Center waits after a correction slew before its next frame.
 const CENTER_SETTLE_MIN: Duration = Duration::from_secs(2);
 
-/// Wait for the mount to come to rest after a correction slew: a mount can
-/// report the slew done while it still swings in, and a frame taken then
+/// Wait for the mount to come to rest before a frame, at least `min`: a mount
+/// can report a slew done while it still swings in, and a frame taken then
 /// trails. Bounded; on the bound the frame is taken anyway and the solve
-/// judges.
-async fn settle_before_next_frame(
+/// judges. `Err` is a stopped run.
+async fn settle_before_frame(
     mount_id: &str,
     ctx: &InstructionContext,
-) -> Result<(), InstructionResult> {
-    let max = crate::tracking_check::settle_bound(CENTER_SETTLE_MIN);
+    min: Duration,
+) -> Result<(), ()> {
+    let max = crate::tracking_check::settle_bound(min);
     let cancelled = || ctx.cancellation_token.load(Ordering::Relaxed);
     match crate::tracking_check::wait_until_mount_settled(
         &ctx.run.device_ops,
         mount_id,
-        CENTER_SETTLE_MIN,
+        min,
         max,
         &cancelled,
     )
@@ -662,9 +825,7 @@ async fn settle_before_next_frame(
             );
             Ok(())
         }
-        crate::tracking_check::SettleOutcome::Cancelled => {
-            Err(InstructionResult::cancelled("Center cancelled"))
-        }
+        crate::tracking_check::SettleOutcome::Cancelled => Err(()),
     }
 }
 

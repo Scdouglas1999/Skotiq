@@ -384,10 +384,12 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
     await _native(
       'performMeridianFlip',
       () => bridge.apiPerformMeridianFlip(
-        mountId: mountId,
-        cameraId: cameraId,
-        focuserId: focuserId,
-        coverCalibratorId: coverCalibratorId,
+        devices: bridge.AssignedDevices(
+          mountId: mountId,
+          cameraId: cameraId,
+          focuserId: focuserId,
+          coverCalibratorId: coverCalibratorId,
+        ),
         targetName: targetName,
         targetRaHours: targetRaHours,
         targetDecDegrees: targetDecDegrees,

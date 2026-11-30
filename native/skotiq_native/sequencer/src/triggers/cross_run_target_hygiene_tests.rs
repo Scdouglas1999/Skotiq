@@ -105,7 +105,7 @@ async fn meridian_flip_does_not_fire_for_a_run_with_no_target() {
         TriggerType::MeridianFlip {
             config: config.clone(),
         },
-        RecoveryAction::MeridianFlip(config.clone()),
+        RecoveryAction::MeridianFlip {},
     );
     assert!(
         previous_run.check(&state).await,
@@ -124,7 +124,7 @@ async fn meridian_flip_does_not_fire_for_a_run_with_no_target() {
         TriggerType::MeridianFlip {
             config: config.clone(),
         },
-        RecoveryAction::MeridianFlip(config),
+        RecoveryAction::MeridianFlip {},
     );
     assert!(
         !next_run.check(&state).await,
@@ -162,7 +162,7 @@ fn meridian_trigger(config: crate::MeridianFlipConfig) -> Trigger {
         TriggerType::MeridianFlip {
             config: config.clone(),
         },
-        RecoveryAction::MeridianFlip(config),
+        RecoveryAction::MeridianFlip {},
     )
 }
 

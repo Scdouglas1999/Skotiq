@@ -5,32 +5,29 @@ use super::*;
 const NEARBY_SOLVE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(60);
 
 impl MeridianFlipExecutor {
-    pub(super) async fn plate_solve_and_center(&self, ctx: &FlipContext) -> Result<(), String> {
-        if ctx.simulate {
-            return Ok(());
-        }
+    pub(super) async fn plate_solve_and_center(&self, ctx: &Flip<'_>) -> Result<(), String> {
         let extended = self.attempts_made > 1;
-        let wheel = ctx
-            .autofocus_config
+        let wheel = self
+            .refocus
             .as_ref()
-            .and_then(|a| a.filterwheel_id.as_deref());
+            .and(ctx.run.rig.filterwheel_id.as_deref());
         // Read the actual slot, not the plan's next filter. Always restore it,
         // including failed solving and cancellation, before releasing capture.
         if extended && self.original_recovery_filter.lock().is_none() {
             if let Some(id) = wheel {
-                let position = self.run.device_ops.filterwheel_get_position(id).await?;
+                let position = ctx.run.device_ops.filterwheel_get_position(id).await?;
                 *self.original_recovery_filter.lock() = Some((id.to_string(), position));
             }
         }
         let original = self.original_recovery_filter.lock().clone();
         let result = async {
             if let Some(id) = wheel.filter(|_| extended) {
-                let names = self.run.device_ops.filterwheel_get_names(id).await?;
+                let names = ctx.run.device_ops.filterwheel_get_names(id).await?;
                 if let Some(index) = names.iter().position(|name| {
                     matches!(name.trim().to_ascii_lowercase().as_str(), "l" | "lum" | "luminance")
                 }) {
                     // Wheel slots are numbered from 0, as the names are.
-                    self.recovery_filter(id, index as i32).await?;
+                    self.recovery_filter(ctx, id, index as i32).await?;
                 }
             }
             let exposure = if extended { 15.0 } else { 5.0 };
@@ -47,7 +44,7 @@ impl MeridianFlipExecutor {
             {
                 return Err(failure.message);
             }
-            self.warn_operator("Target acquisition still failed; trying one nearby higher field to correct pointing before returning.".into());
+            self.warn_operator(ctx, "Target acquisition still failed; trying one nearby higher field to correct pointing before returning.".into());
             self.say(format!(
                 "Meridian flip for '{}' (attempt {} of {}): centering did not solve; solving a \
                  nearby higher field to correct the pointing.",
@@ -64,7 +61,7 @@ impl MeridianFlipExecutor {
         }
         .await;
         if let Some((id, position)) = original {
-            if let Err(error) = self.recovery_filter(&id, position).await {
+            if let Err(error) = self.recovery_filter(ctx, &id, position).await {
                 return Err(format!(
                     "Could not restore the science filter: {error}; recovery result: {result:?}"
                 ));
@@ -73,15 +70,15 @@ impl MeridianFlipExecutor {
         result
     }
 
-    async fn recovery_filter(&self, id: &str, position: i32) -> Result<(), String> {
+    async fn recovery_filter(&self, ctx: &Flip<'_>, id: &str, position: i32) -> Result<(), String> {
         // Cleanup uses this too, so cancellation cannot skip restoration.
         tokio::time::timeout(std::time::Duration::from_secs(120), async {
-            self.run
+            ctx.run
                 .device_ops
                 .filterwheel_set_position(id, position)
                 .await?;
             loop {
-                if self.run.device_ops.filterwheel_get_position(id).await? == position {
+                if ctx.run.device_ops.filterwheel_get_position(id).await? == position {
                     return Ok(());
                 }
                 tokio::time::sleep(std::time::Duration::from_millis(200)).await;
@@ -91,8 +88,8 @@ impl MeridianFlipExecutor {
         .map_err(|_| "Filter wheel did not reach its recovery position in 120s".to_string())?
     }
 
-    async fn nearby_pointing_reference(&self, ctx: &FlipContext) -> Result<(), String> {
-        let (Some(lat), Some(lon)) = (self.run.rig.latitude, self.run.rig.longitude) else {
+    async fn nearby_pointing_reference(&self, ctx: &Flip<'_>) -> Result<(), String> {
+        let (Some(lat), Some(lon)) = (ctx.run.rig.latitude, ctx.run.rig.longitude) else {
             return Err(
                 "Cannot attempt nearby-field recovery without an observing location".into(),
             );
@@ -106,7 +103,7 @@ impl MeridianFlipExecutor {
             );
         }
         let (ra, dec) = meridian::alt_az_to_ra_dec((alt + 15.0).min(80.0), az, lat, lon, now);
-        let original_side = self.get_pier_side(&ctx.mount_id).await?;
+        let original_side = self.get_pier_side(ctx).await?;
         if matches!(original_side, PierSide::Unknown) {
             return Err("Nearby recovery requires a known pier side".into());
         }
@@ -116,13 +113,13 @@ impl MeridianFlipExecutor {
             if self.is_cancelled(ctx) {
                 return Err("Recovery cancelled".into());
             }
-            if self.get_pier_side(&ctx.mount_id).await? != original_side {
+            if self.get_pier_side(ctx).await? != original_side {
                 return Err("Nearby recovery changed pier side; refusing to sync".into());
             }
-            let camera = ctx.camera_id.as_deref().ok_or("No camera configured")?;
+            let camera = ctx.run.rig.camera_id.as_deref().ok_or("No camera configured")?;
             let image = crate::instructions::take_run_frame(
                 crate::instructions::RetryScope {
-                    run: &self.run,
+                    run: &ctx.run,
                     stop: &|| {
                         self.is_cancelled(ctx)
                             .then_some(crate::instructions::FrameStop::Cancel)
@@ -148,8 +145,8 @@ impl MeridianFlipExecutor {
             if separation > 5.0 {
                 return Err(format!("Nearby solution is {separation:.2} degrees from the requested field; refusing to sync"));
             }
-            self.stop_guider_before_move("nearby-field sync").await;
-            self.run.device_ops.mount_sync(&ctx.mount_id, solved.ra_degrees / 15.0, solved.dec_degrees).await
+            self.stop_guider_before_move(ctx, "nearby-field sync").await;
+            ctx.run.device_ops.mount_sync(ctx.mount_id, solved.ra_degrees / 15.0, solved.dec_degrees).await
                 .map_err(|e| format!("Nearby-field sync unavailable or failed: {e}"))
         }
         .await;
@@ -161,7 +158,7 @@ impl MeridianFlipExecutor {
         self.slew_to_target(ctx, ctx.target_ra_hours, ctx.target_dec_degrees)
             .await?;
         self.confirm_tracking(ctx).await?;
-        if self.get_pier_side(&ctx.mount_id).await? != original_side {
+        if self.get_pier_side(ctx).await? != original_side {
             return Err(
                 "Recovery return changed pier side; target acquisition remains unverified".into(),
             );
@@ -171,7 +168,7 @@ impl MeridianFlipExecutor {
 
     pub(super) async fn recovery_solve(
         &self,
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         image: &crate::device_ops::ImageData,
         ra: f64,
         dec: f64,
@@ -179,7 +176,7 @@ impl MeridianFlipExecutor {
     ) -> Result<crate::device_ops::PlateSolveResult, String> {
         let solve = tokio::time::timeout(
             bound,
-            self.run
+            ctx.run
                 .device_ops
                 .plate_solve(image, Some(ra), Some(dec), None),
         );
@@ -198,7 +195,7 @@ impl MeridianFlipExecutor {
 
     /// Reacquire after a probe without ever requesting another meridian flip.
     /// The caller owns the imaging train until this returns and handles failure.
-    pub(crate) async fn recover_target(&mut self, ctx: &FlipContext) -> Result<(), String> {
+    pub(crate) async fn recover_target(&mut self, ctx: &Flip<'_>) -> Result<(), String> {
         if self.config.max_retries > 0 && self.config.retry_delays_secs.is_empty() {
             return Err("Target recovery configuration error: retry_delays_secs is empty".into());
         }
@@ -231,7 +228,7 @@ impl MeridianFlipExecutor {
                     .or_else(|| self.config.retry_delays_secs.last())
                     .copied()
                     .ok_or("Target recovery configuration error: retry_delays_secs is empty")?;
-                self.warn_operator(format!("Target recovery attempt {attempt} failed: {problem}. Retrying in {delay:.0}s; light capture remains held."));
+                self.warn_operator(ctx, format!("Target recovery attempt {attempt} failed: {problem}. Retrying in {delay:.0}s; light capture remains held."));
                 let until = tokio::time::Instant::now() + std::time::Duration::from_secs_f64(delay);
                 while tokio::time::Instant::now() < until {
                     if self.is_cancelled(ctx) {

@@ -96,18 +96,16 @@ pub async fn execute_meridian_flip_with_autofocus(
         }
     }
 
-    let Some(flip_ctx) =
-        crate::meridian_flip_executor::FlipContext::for_instruction(ctx, autofocus_config.cloned())
-            .await
-    else {
+    let Some(flip) = crate::meridian_flip_executor::Flip::of(ctx) else {
         return InstructionResult::failure("No target coordinates available for meridian flip");
     };
-    let mut flip_executor = crate::meridian_flip_executor::MeridianFlipExecutor::in_run(
-        config.clone(),
-        ctx.run.clone(),
-    );
+    let mut flip_executor =
+        crate::meridian_flip_executor::MeridianFlipExecutor::new(config.clone());
+    if let Some(autofocus) = autofocus_config {
+        flip_executor = flip_executor.with_refocus(autofocus.clone());
+    }
 
-    match flip_executor.execute(&flip_ctx).await {
+    match flip_executor.execute(&flip).await {
         crate::meridian_flip_executor::FlipResult::Success {
             new_pier_side,
             duration_secs,

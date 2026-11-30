@@ -786,10 +786,7 @@ abstract class RustLibApi extends BaseApi {
   List<DeviceKind> crateApiHeartbeatApiNativeReconnectedDeviceTypes();
 
   Future<void> crateApiSequencerLifecycleApiPerformMeridianFlip({
-    required String mountId,
-    String? cameraId,
-    String? focuserId,
-    String? coverCalibratorId,
+    required AssignedDevices devices,
     required String targetName,
     required double targetRaHours,
     required double targetDecDegrees,
@@ -6185,10 +6182,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @override
   Future<void> crateApiSequencerLifecycleApiPerformMeridianFlip({
-    required String mountId,
-    String? cameraId,
-    String? focuserId,
-    String? coverCalibratorId,
+    required AssignedDevices devices,
     required String targetName,
     required double targetRaHours,
     required double targetDecDegrees,
@@ -6201,18 +6195,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
-          var arg0 = cst_encode_String(mountId);
-          var arg1 = cst_encode_opt_String(cameraId);
-          var arg2 = cst_encode_opt_String(focuserId);
-          var arg3 = cst_encode_opt_String(coverCalibratorId);
-          var arg4 = cst_encode_String(targetName);
-          var arg5 = cst_encode_f_64(targetRaHours);
-          var arg6 = cst_encode_f_64(targetDecDegrees);
-          var arg7 = cst_encode_bool(pauseGuiding);
-          var arg8 = cst_encode_bool(autoCenter);
-          var arg9 = cst_encode_bool(refocusAfter);
-          var arg10 = cst_encode_bool(resumeGuiding);
-          var arg11 = cst_encode_f_64(settleTimeSecs);
+          var arg0 = cst_encode_box_autoadd_assigned_devices(devices);
+          var arg1 = cst_encode_String(targetName);
+          var arg2 = cst_encode_f_64(targetRaHours);
+          var arg3 = cst_encode_f_64(targetDecDegrees);
+          var arg4 = cst_encode_bool(pauseGuiding);
+          var arg5 = cst_encode_bool(autoCenter);
+          var arg6 = cst_encode_bool(refocusAfter);
+          var arg7 = cst_encode_bool(resumeGuiding);
+          var arg8 = cst_encode_f_64(settleTimeSecs);
           return wire
               .wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip(
                 port_,
@@ -6225,9 +6216,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
                 arg6,
                 arg7,
                 arg8,
-                arg9,
-                arg10,
-                arg11,
               );
         },
         codec: DcoCodec(
@@ -6236,10 +6224,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         ),
         constMeta: kCrateApiSequencerLifecycleApiPerformMeridianFlipConstMeta,
         argValues: [
-          mountId,
-          cameraId,
-          focuserId,
-          coverCalibratorId,
+          devices,
           targetName,
           targetRaHours,
           targetDecDegrees,
@@ -6259,10 +6244,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "api_perform_meridian_flip",
         argNames: [
-          "mountId",
-          "cameraId",
-          "focuserId",
-          "coverCalibratorId",
+          "devices",
           "targetName",
           "targetRaHours",
           "targetDecDegrees",

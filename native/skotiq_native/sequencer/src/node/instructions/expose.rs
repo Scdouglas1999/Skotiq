@@ -568,9 +568,7 @@ fn exposure_trigger_measurement(
     }
 }
 
-/// What the run does after a trigger that only tells.
-const NOTIFY_GOES_ON: &str = "Imaging continues; you will hear about this trigger again only \
-                              after it clears and fires again.";
+use crate::executor::NOTIFY_GOES_ON;
 
 /// What the run does after a pause trigger on its step's last frame.
 const LAST_FRAME_GOES_ON: &str =

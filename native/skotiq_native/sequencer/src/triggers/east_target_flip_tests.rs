@@ -32,7 +32,7 @@ fn flip_trigger(method: MeridianTriggerMethod, threshold: f64) -> Trigger {
         TriggerType::MeridianFlip {
             config: config.clone(),
         },
-        RecoveryAction::MeridianFlip(config),
+        RecoveryAction::MeridianFlip {},
     )
 }
 

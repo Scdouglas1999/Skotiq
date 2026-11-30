@@ -7,6 +7,7 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import '../sequencer.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+import 'runtime_config.dart';
 
 // These functions are ignored because they are not marked as `pub`: `acquire_run_start_guard`, `install_rig_device_ops`, `run_command_refused`, `start_loaded_run`, `start_refused`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`
@@ -162,10 +163,7 @@ Future<void> apiSequencerRequestMeridianFlip() => RustLib.instance.api
 /// Recovering — two engines commanding one mount is how pier crashes
 /// happen; the in-sequence trigger owns flips there.
 Future<void> apiPerformMeridianFlip({
-  required String mountId,
-  String? cameraId,
-  String? focuserId,
-  String? coverCalibratorId,
+  required AssignedDevices devices,
   required String targetName,
   required double targetRaHours,
   required double targetDecDegrees,
@@ -175,10 +173,7 @@ Future<void> apiPerformMeridianFlip({
   required bool resumeGuiding,
   required double settleTimeSecs,
 }) => RustLib.instance.api.crateApiSequencerLifecycleApiPerformMeridianFlip(
-  mountId: mountId,
-  cameraId: cameraId,
-  focuserId: focuserId,
-  coverCalibratorId: coverCalibratorId,
+  devices: devices,
   targetName: targetName,
   targetRaHours: targetRaHours,
   targetDecDegrees: targetDecDegrees,
