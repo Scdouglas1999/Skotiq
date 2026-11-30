@@ -1871,6 +1871,45 @@ void main() {
     },
   );
 
+  test('a delivery a dead process left running is ended at the next start, '
+      'never re-queued and drained as a dawn pass', () async {
+    final jobs = DarkroomJobsDao(db);
+    final deliveryId = await jobs.enqueue(
+      kind: DarkroomJobKind.delivery,
+      note: 'Guided master build delivery: M31',
+    );
+    await jobs.markRunning(deliveryId);
+
+    await recoverFromPreviousProcessExit(db);
+    final outcomes = await buildService().drainQueue();
+
+    expect(outcomes, isEmpty);
+    final job = await jobs.getById(deliveryId);
+    expect(job!.state, DarkroomJobState.failed);
+    expect(job.kind, DarkroomJobKind.delivery);
+    expect(job.errorText, isNot(contains('names no imaging session')));
+    expect(job.errorText, contains('delivery retry'));
+    expect(job.attempts, 1, reason: 'the recovery starts nothing');
+  });
+
+  test('a delivery left queued by a dead process is cancelled at the next '
+      'start, and the drain never takes a delivery row', () async {
+    final jobs = DarkroomJobsDao(db);
+    final queuedId = await jobs.enqueue(
+      kind: DarkroomJobKind.delivery,
+      note: 'Guided master build delivery: M42',
+    );
+
+    final drainedBefore = await buildService().drainQueue();
+    expect(drainedBefore, isEmpty);
+    expect((await jobs.getById(queuedId))!.state, DarkroomJobState.queued);
+
+    await recoverFromPreviousProcessExit(db);
+    final job = await jobs.getById(queuedId);
+    expect(job!.state, DarkroomJobState.cancelled);
+    expect(job.attempts, 0);
+  });
+
   test(
     'a job that names no session fails instead of drafting nothing quietly',
     () async {

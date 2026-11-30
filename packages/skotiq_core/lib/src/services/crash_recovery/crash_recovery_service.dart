@@ -136,22 +136,24 @@ class CrashRecoveryService {
     );
   }
 
-  /// Re-queue the Darkroom jobs a previous process left `running`, or fail the
-  /// ones that already used [kDarkroomJobMaxAttempts] starts so a job that
-  /// kills the process cannot re-queue itself forever.
+  /// Re-queue the Darkroom passes a previous process left `running`, or fail
+  /// the ones that already used [kDarkroomJobMaxAttempts] starts so a job that
+  /// kills the process cannot re-queue itself forever. Deliveries are ended
+  /// instead (see [_endInterruptedDeliveries]).
   ///
   /// A re-queued row keeps its progress (the report states how far the dead
   /// attempt got) and its attempts (they count starts; the restart adds one).
   /// A failed row's note is replaced too: the step the dead attempt was on, or
   /// an earlier re-queue line, would read on a failed row as work still going.
   ///
-  /// Returns the rows as found before either write: they tell the post-session
-  /// report which stage of the night the process died in.
+  /// Returns the passes as found before either write: they tell the
+  /// post-session report which stage of the night the process died in.
   Future<List<InterruptedDarkroomJob>> _recoverInterruptedDarkroomJobs() async {
     final residue = await _jobs.listByState(DarkroomJobState.running);
+    await _endInterruptedDeliveries(residue);
     final interrupted = [
       for (final job in residue)
-        if (job.id != null) InterruptedDarkroomJob.of(job),
+        if (job.id != null && job.kind.isPass) InterruptedDarkroomJob.of(job),
     ];
     var failed = 0;
     var requeued = 0;
@@ -182,6 +184,44 @@ class CrashRecoveryService {
       );
     }
     return interrupted;
+  }
+
+  /// End the guided-build deliveries a previous process left unfinished. A
+  /// delivery row is live only while its delivery call runs, so none is run
+  /// again from its row: the delivery retry re-attempts every file whose
+  /// attempt was recorded, and a night-end run that still owes the delivery
+  /// sends it again.
+  Future<void> _endInterruptedDeliveries(List<DarkroomJob> running) async {
+    var ended = 0;
+    for (final job in running) {
+      final id = job.id;
+      if (id == null || job.kind.isPass) continue;
+      await _jobs.markFailed(
+        id,
+        'Interrupted when the previous process exited during the delivery. '
+        'It is not run again from this row: the delivery retry re-attempts '
+        'every file it had started.',
+      );
+      ended++;
+    }
+    for (final job in await _jobs.listByState(DarkroomJobState.queued)) {
+      final id = job.id;
+      if (id == null || job.kind.isPass) continue;
+      await _jobs.markCancelled(
+        id,
+        reason:
+            'The previous process exited before this delivery started; it is '
+            'not run from this row.',
+      );
+      ended++;
+    }
+    if (ended > 0) {
+      Log.info(
+        'Ended $ended guided-build deliver${ended == 1 ? 'y' : 'ies'} left '
+        'unfinished by a previous process.',
+        source: _source,
+      );
+    }
   }
 }
 

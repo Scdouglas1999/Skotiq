@@ -419,7 +419,10 @@ class DawnAutopilotService {
         // A row an explicit caller already submitted is running, or waiting its
         // turn behind the same gate this drain uses. Taking it again would run
         // one job twice.
-        if (id == null || tried.contains(id) || _submitted.contains(id)) {
+        if (id == null ||
+            !job.kind.isPass ||
+            tried.contains(id) ||
+            _submitted.contains(id)) {
           continue;
         }
         next = id;

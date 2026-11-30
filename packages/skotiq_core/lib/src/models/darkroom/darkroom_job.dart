@@ -126,6 +126,10 @@ enum DarkroomJobKind {
   /// The lowercase wire string stored in the DB.
   String get wire => name;
 
+  /// Whether the job is a Darkroom pass over a session, which the dawn
+  /// autopilot drains and the crash recovery re-queues.
+  bool get isPass => this != DarkroomJobKind.delivery;
+
   /// Parse a stored kind string, throwing [DarkroomWireFormatException] on a
   /// value outside the column's `CHECK` constraint.
   static DarkroomJobKind fromWire(String? value) {
