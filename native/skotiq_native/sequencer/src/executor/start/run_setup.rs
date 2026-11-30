@@ -39,7 +39,7 @@ impl SequenceExecutor {
                     settings.min_steps
                 );
             }
-            manager.state().write().await.latches.focus_compensation =
+            manager.state().write().await.focus.between_frames =
                 compensation.map(crate::temperature_compensation::FocusCompensation::new);
         }
         if self.devices().focuser_id.is_none() {

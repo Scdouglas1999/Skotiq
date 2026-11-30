@@ -10,12 +10,15 @@
 //!   when a fresh run starts.
 //! - [`RunLatches`]: what a run measured, counted and latched. Reset at the
 //!   start of every run.
+//! - [`FocusCompensationState`]: the run's focus compensation for
+//!   temperature. Reset at the start of every run.
 //! - [`TriggerSettings`], [`MirroredTriggerConfig`]: operator settings and
 //!   values mirrored from the armed triggers. Not reset by a run.
 //! - the sub-states that own their rules ([`super::MeridianFlipState`],
 //!   [`super::RunState`], [`super::GuidingState`],
 //!   [`super::TrackingLossState`]) and the [`ImagingTrain`] claim.
 
+mod focus;
 mod imaging_train;
 mod latches;
 mod part;
@@ -23,6 +26,7 @@ mod settings;
 mod target;
 mod telemetry;
 
+pub use focus::*;
 pub use imaging_train::*;
 pub use latches::*;
 pub use settings::*;
@@ -135,6 +139,8 @@ pub struct TriggerState {
     pub telemetry: RigTelemetry,
     pub target: TargetState,
     pub latches: RunLatches,
+    /// The run's focus compensation. See [`FocusCompensationState`].
+    pub focus: FocusCompensationState,
     pub settings: TriggerSettings,
     pub trigger_config: MirroredTriggerConfig,
     /// Flip bookkeeping for the current target. See [`super::MeridianFlipState`].
@@ -168,6 +174,8 @@ pub struct PersistedTriggerState {
     #[serde(flatten)]
     pub latches: LatchesSnapshot,
     #[serde(flatten)]
+    pub focus: FocusCompensationSnapshot,
+    #[serde(flatten)]
     pub trigger_config: TriggerConfigSnapshot,
     #[serde(flatten)]
     pub meridian: super::MeridianFlipSnapshot,
@@ -198,6 +206,7 @@ impl TriggerState {
             telemetry: self.telemetry.snapshot(),
             target: self.target.snapshot(),
             latches: self.latches.snapshot(),
+            focus: self.focus.snapshot(),
             trigger_config: self.trigger_config.snapshot(),
             meridian: self.meridian.snapshot(),
             guiding: self.guiding.snapshot(),
@@ -212,6 +221,7 @@ impl TriggerState {
         self.telemetry.restore(&persisted.telemetry);
         self.target.restore(&persisted.target);
         self.latches.restore(&persisted.latches);
+        self.focus.restore(&persisted.focus);
         self.trigger_config.restore(&persisted.trigger_config);
         self.meridian.restore(&persisted.meridian);
         self.guiding.restore_snapshot(&persisted.guiding);
@@ -285,14 +295,11 @@ impl TriggerState {
             self.latches.baseline_temperature = Some(temp);
         }
         self.latches.current_temperature = Some(temp);
+        self.focus.temperature_read(temp);
     }
 
     pub fn reset_baseline_temperature(&mut self) {
         self.latches.baseline_temperature = self.latches.current_temperature;
-    }
-
-    pub fn reset_baseline_focuser_position(&mut self, current_position: i32) {
-        self.latches.baseline_focuser_position = Some(current_position);
     }
 
     /// A Change Filter step put the wheel on `filter`: the run follows it
@@ -338,7 +345,8 @@ impl TriggerState {
         self.latches.autofocus_invalidated = false;
         self.latches.autofocus_invalidation_reason = None;
         self.reset_baseline_temperature();
-        self.forget_focus_compensation_reference();
+        self.focus
+            .autofocus_found_focus(self.latches.current_temperature);
     }
 
     /// Mark that autofocus was ATTEMPTED at this frame and did not converge.
@@ -361,16 +369,8 @@ impl TriggerState {
         self.latches.last_autofocus_frame = self.latches.completed_exposures;
         self.clear_autofocus_invalidation();
         self.reset_baseline_temperature();
-    }
-
-    /// Temperature compensation measures from the focus an autofocus found,
-    /// even one that landed where the focuser already was. A sweep that did
-    /// not converge returns to the focus it started from, which compensation
-    /// goes on holding.
-    fn forget_focus_compensation_reference(&mut self) {
-        if let Some(compensation) = self.latches.focus_compensation.as_mut() {
-            compensation.forget_reference();
-        }
+        self.focus
+            .autofocus_attempted(self.latches.current_temperature);
     }
 
     /// Drop a pending "autofocus is stale" latch WITHOUT claiming an autofocus
@@ -412,6 +412,7 @@ impl TriggerState {
             grid_dither_index: self.latches.grid_dither_index,
             ..RunLatches::default()
         };
+        self.focus = FocusCompensationState::default();
         self.meridian.reset_for_new_run();
         self.run.reset_for_new_run();
         let resumed = std::mem::take(&mut self.restored_from_checkpoint);
@@ -560,9 +561,7 @@ impl TriggerState {
     pub fn set_last_applied_filter_offset(&mut self, offset: i32) {
         let moved = offset - self.latches.last_applied_filter_offset;
         self.latches.last_applied_filter_offset = offset;
-        if let Some(compensation) = self.latches.focus_compensation.as_mut() {
-            compensation.shifted_by(moved);
-        }
+        self.focus.filter_offset_moved(moved);
     }
 
     /// Store the latest cloud-motion analyzer reading. Every argument is

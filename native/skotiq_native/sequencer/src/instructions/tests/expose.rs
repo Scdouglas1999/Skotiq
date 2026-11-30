@@ -400,6 +400,57 @@ mod light_frame_grading {
         assert_eq!(ctx.run.grading.frames_rejected.load(Ordering::Relaxed), 10);
     }
 
+    /// Ha stars are larger than L stars. Before Ha has frames of its own, an
+    /// Ha frame is not judged against the HFR of the run's first L frames.
+    #[tokio::test]
+    async fn a_filter_is_not_graded_against_another_filters_first_frames() {
+        let scratch = scratch_dir("first-frames-per-filter");
+        let (event_tx, mut events) = tokio::sync::broadcast::channel(256);
+        let l_ops =
+            Arc::new(ScriptedDomeRotatorOps::new().with_scripted_frame_metrics(2.0, 60, 0.1));
+        let mut ctx = saving_expose_ctx(l_ops, scratch.0.clone(), event_tx).await;
+        let mut ts = crate::triggers::TriggerState::new();
+        ts.set_max_sun_altitude_degrees(live_sun_alt() + 5.0);
+        ctx.run.trigger_state = Some(std::sync::Arc::new(tokio::sync::RwLock::new(ts)));
+        let burst = |count| ExposureConfig {
+            duration_secs: 0.01,
+            count,
+            frame_type: crate::FrameType::Light,
+            quality_check: Some(check(|c| c.hfr_baseline_percent = Some(50.0))),
+            ..ExposureConfig::default()
+        };
+
+        ctx.current_filter = Some("L".to_string());
+        let l_frames = expose_burst(&burst(5), &ctx, |_, _, _| {}).await;
+        assert_eq!(
+            l_frames.status,
+            NodeStatus::Success,
+            "{:?}",
+            l_frames.message
+        );
+
+        ctx.run.device_ops =
+            Arc::new(ScriptedDomeRotatorOps::new().with_scripted_frame_metrics(3.5, 60, 0.1));
+        ctx.current_filter = Some("Ha".to_string());
+        let ha_frame = expose_burst(&burst(1), &ctx, |_, _, _| {}).await;
+        assert_eq!(
+            ha_frame.status,
+            NodeStatus::Success,
+            "{:?}",
+            ha_frame.message
+        );
+
+        let mut rejected = Vec::new();
+        while let Ok(event) = events.try_recv() {
+            if let crate::executor::ExecutorEvent::NodeProgress { detail, .. } = event {
+                if let crate::node::ProgressDetail::FrameRejected { reason, .. } = *detail {
+                    rejected.push(reason);
+                }
+            }
+        }
+        assert_eq!(rejected, vec![]);
+    }
+
     /// Live 2026-11-17: the operator loosened grading mid-run ("Run setting
     /// changed: default_quality_check") and the Smart Exposure step went on
     /// rejecting at its start-time 3.50 px limit for hours. A long step's
@@ -1303,8 +1354,8 @@ async fn compensating_ctx(ops: Arc<ScriptedDomeRotatorOps>) -> InstructionContex
         .unwrap()
         .write()
         .await
-        .latches
-        .focus_compensation = Some(compensation);
+        .focus
+        .between_frames = Some(compensation);
     ctx
 }
 

@@ -421,10 +421,8 @@ pub struct GradingState {
     /// Where rejected frames go, relative to the save folder or absolute.
     /// `None` is a `Reject/` folder beside the frames.
     pub reject_folder_path: Option<String>,
-    /// Median HFR of the first accepted frames; `None` until established.
-    pub hfr_baseline: Arc<tokio::sync::RwLock<Option<f64>>>,
-    /// HFR samples collected toward the baseline.
-    pub hfr_baseline_samples: Arc<tokio::sync::RwLock<Vec<f64>>>,
+    /// The HFR of the run's first accepted frames of each filter.
+    pub first_frames_hfr: Arc<parking_lot::Mutex<crate::quality::FirstFramesHfrByFilter>>,
     /// Star-count (and HFR) baselines, one per target and filter.
     pub star_count_baselines: crate::quality::StarCountBaselines,
     /// Rejected frames in a row; reset by every accepted frame.
@@ -442,8 +440,7 @@ impl Default for GradingState {
         Self {
             default_quality_check: None,
             reject_folder_path: None,
-            hfr_baseline: Arc::default(),
-            hfr_baseline_samples: Arc::default(),
+            first_frames_hfr: Arc::default(),
             star_count_baselines: Default::default(),
             consecutive_rejects: Arc::default(),
             frames_accepted: Arc::default(),

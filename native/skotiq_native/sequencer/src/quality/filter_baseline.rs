@@ -28,14 +28,13 @@ pub const BASELINE_MIN_SAMPLES: usize = 3;
 /// correction on the conservative side of that.
 pub const STAR_COUNT_EXTINCTION_PER_AIRMASS: f64 = 1.0;
 
-/// Airmass from apparent altitude (Kasten and Young 1989). `None` below the
-/// horizon or for a non-finite altitude.
+/// Airmass at an altitude, the value a frame's `AIRMASS` card carries. `None`
+/// on or below the horizon, where a star count is not scaled.
 pub fn airmass(altitude_deg: f64) -> Option<f64> {
-    if !altitude_deg.is_finite() || altitude_deg <= 0.0 {
+    if altitude_deg <= 0.0 {
         return None;
     }
-    let alt = altitude_deg.min(90.0);
-    Some(1.0 / (alt.to_radians().sin() + 0.50572 * (alt + 6.07995).powf(-1.6364)))
+    skotiq_imaging::calculate_airmass(altitude_deg).ok()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
