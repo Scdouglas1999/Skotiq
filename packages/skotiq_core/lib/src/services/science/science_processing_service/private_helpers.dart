@@ -617,8 +617,10 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
       );
     }
 
-    final exposureRaw =
-        capturedImage?.exposureDuration ?? header?.number('EXPTIME');
+    final exposureRaw = ScienceProcessingService.frameExposureSeconds(
+      capturedImage,
+      header,
+    );
     if (exposureRaw == null || !exposureRaw.isFinite || exposureRaw <= 0.0) {
       throw StateError(
         'Exposure duration unavailable for $imagePath. Need captured image metadata or FITS exposure time.',
