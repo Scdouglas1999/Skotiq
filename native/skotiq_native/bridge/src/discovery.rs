@@ -217,37 +217,10 @@ pub(crate) async fn alpaca_at_address(
         )
     })?;
 
-    let mut devices = Vec::new();
-    for alpaca_dev in alpaca_devices {
-        let device_type = alpaca_dev.device_type.kind();
-
-        // Generate display name using unique_id for disambiguation
-        let unique_id = if alpaca_dev.unique_id.is_empty() {
-            None
-        } else {
-            Some(alpaca_dev.unique_id.clone())
-        };
-        let display_name = DeviceInfo::generate_display_name(
-            &alpaca_dev.device_name,
-            None,
-            unique_id.as_deref(),
-            None,
-        );
-
-        devices.push(DeviceInfo {
-            id: alpaca_dev.id(),
-            name: alpaca_dev.device_name.clone(),
-            device_type,
-            driver_type: DriverType::Alpaca,
-            description: format!("Alpaca device at {}", alpaca_dev.base_url),
-            driver_version: "Alpaca".to_string(),
-            serial_number: None,
-            unique_id,
-            display_name,
-        });
-    }
-
-    Ok(devices)
+    Ok(alpaca_devices
+        .iter()
+        .map(|dev| alpaca_device_info(dev, dev.device_type.kind()))
+        .collect())
 }
 
 /// Discover INDI devices at a specific server address
@@ -541,8 +514,7 @@ async fn scan_ascom_for_type(_device_type: DeviceKind) -> Result<Vec<DeviceInfo>
     Ok(Vec::new())
 }
 
-/// Build a `DeviceInfo` from an Alpaca discovery record (shared by the full
-/// sweep so every type maps identically).
+/// How every Alpaca discovery path lists a device.
 fn alpaca_device_info(
     alpaca_dev: &skotiq_alpaca::AlpacaDevice,
     device_type: DeviceKind,
