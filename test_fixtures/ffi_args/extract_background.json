@@ -1,11 +1,7 @@
 {
   "config": {
-    "grid": "number",
     "polyDegree": "number",
-    "preserveMean": "bool",
-    "sampleBox": "number",
-    "sigmaHigh": "number",
-    "sigmaLow": "number"
+    "preserveMean": "bool"
   },
   "inputFits": "string",
   "outputFits": "string"
