@@ -96,7 +96,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     if (discoveryName != null) {
       return discoveryName;
     }
-    return _friendlyNameFromId(deviceId);
+    return friendlyNameFromDeviceId(deviceId);
   }
 
   /// The model the active profile's [type] slot expects at [deviceId], or
@@ -104,6 +104,13 @@ extension _DeviceServiceEventHandling on DeviceService {
   String? _expectedSlotName(DeviceType type, String deviceId) {
     final slot = type.slot;
     return slot.checksModel ? _expectedModelFor(slot.noun, deviceId) : null;
+  }
+
+  /// The host record's name a connect event carries, or null when it only
+  /// repeats the id or is blank.
+  String? _eventRecordName(String recordName, String deviceId) {
+    final name = recordName.trim();
+    return name.isEmpty || name == deviceId ? null : name;
   }
 
   /// The friendly model name for [deviceId] from the last device-discovery
@@ -139,12 +146,20 @@ extension _DeviceServiceEventHandling on DeviceService {
     final data = event.data;
     switch (equipment) {
       // Connection events
-      case bridge.EquipmentEvent_Connecting(:final deviceType, :final deviceId):
-        _applyDeviceConnecting(deviceType, deviceId);
+      case bridge.EquipmentEvent_Connecting(
+        :final deviceType,
+        :final deviceId,
+        :final deviceName,
+      ):
+        _applyDeviceConnecting(deviceType, deviceId, deviceName);
         break;
 
-      case bridge.EquipmentEvent_Connected(:final deviceType, :final deviceId):
-        _applyDeviceConnected(deviceType, deviceId);
+      case bridge.EquipmentEvent_Connected(
+        :final deviceType,
+        :final deviceId,
+        :final deviceName,
+      ):
+        _applyDeviceConnected(deviceType, deviceId, deviceName);
         break;
 
       case bridge.EquipmentEvent_Disconnected(
@@ -390,20 +405,19 @@ extension _DeviceServiceEventHandling on DeviceService {
   }
 
   /// Handle device connection event from the native EventBus.
-  void _applyDeviceConnected(String deviceType, String deviceId) {
+  void _applyDeviceConnected(
+    String deviceType,
+    String deviceId,
+    String recordName,
+  ) {
     if (_isGuideCameraEvent(deviceType, deviceId)) return;
-    // Resolve a friendly model name so the authoritative backend 'Connected'
-    // event does not overwrite the device name with the raw device id.
-    // Prefer the startup-discovery model name (e.g. "ZWO ASI1600MM-Cool");
-    // when discovery hasn't seen the device, fall back to the id-pattern
-    // formatter rather than the bare id.
-    // Unknown wire types leave every notifier untouched, exactly as the
-    // eleven-case switch this replaced did (it had no default branch).
+    // Unknown wire types leave every notifier untouched.
     final type = deviceTypeFromWireName(deviceType);
     final resolvedName =
         (type == null ? null : _expectedSlotName(type, deviceId)) ??
+        _eventRecordName(recordName, deviceId) ??
         _discoveryNameFromId(deviceId) ??
-        _friendlyNameFromId(deviceId);
+        friendlyNameFromDeviceId(deviceId);
     final meaning = _attempts.onConnected(deviceId);
     if (meaning == ConnectedMeaning.stale) {
       // The connect this event belongs to has failed and the device is being
@@ -440,15 +454,19 @@ extension _DeviceServiceEventHandling on DeviceService {
     }
   }
 
-  void _applyDeviceConnecting(String deviceType, String deviceId) {
+  void _applyDeviceConnecting(
+    String deviceType,
+    String deviceId,
+    String recordName,
+  ) {
     if (_isGuideCameraEvent(deviceType, deviceId)) return;
     // This service's own connect has already set the slot, and may since
     // have failed.
     if (_attempts.isOwn(deviceId)) return;
-    // See _applyDeviceConnected: prefer the discovery model name over the raw
-    // id so the "Connecting…" label and card show the friendly name.
     final resolvedName =
-        _discoveryNameFromId(deviceId) ?? _friendlyNameFromId(deviceId);
+        _eventRecordName(recordName, deviceId) ??
+        _discoveryNameFromId(deviceId) ??
+        friendlyNameFromDeviceId(deviceId);
     final type = deviceTypeFromWireName(deviceType);
     if (type != null) {
       readDeviceConnectionNotifier(

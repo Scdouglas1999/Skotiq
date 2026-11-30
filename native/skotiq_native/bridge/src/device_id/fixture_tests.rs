@@ -75,3 +75,21 @@ fn simulator_names_fixture() {
         "a simulator's name changed; regenerate the fixture and the app follows it",
     );
 }
+
+/// `test_fixtures/device_id/simulator_camera_names.json`: the imaging
+/// simulator's id and the names its record and its `Connecting`/`Connected`
+/// events carry as an astro camera and in DSLR mode. Regenerate with
+/// `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_bridge --lib simulator_camera_names_fixture`.
+#[test]
+fn simulator_camera_names_fixture() {
+    use crate::simulator::camera::{SIM_CAMERA_NAME, SIM_DSLR_NAME, SIM_IMAGING_CAMERA_ID};
+    skotiq_wire_fixtures::pin_json(
+        "device_id/simulator_camera_names.json",
+        &json!({
+            "id": SIM_IMAGING_CAMERA_ID,
+            "camera": SIM_CAMERA_NAME,
+            "dslr": SIM_DSLR_NAME,
+        }),
+        "the imaging simulator's names changed; regenerate the fixture",
+    );
+}
