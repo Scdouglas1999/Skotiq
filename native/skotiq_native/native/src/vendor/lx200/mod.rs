@@ -434,6 +434,30 @@ mod park_state_file_tests {
         );
     }
 
+    /// The park file is keyed `native:<dialect>:<port as ids write it>`,
+    /// without the baud rate, for every dialect. Saved files hold these keys.
+    #[test]
+    fn a_mount_reads_its_park_flag_under_the_saved_key() {
+        let file = scratch("key").join("lx200_park_state.json");
+        for (dialect, key) in [
+            (Lx200MountType::OnStep, "native:onstep:_dev_ttyUSB0"),
+            (Lx200MountType::Meade, "native:meade:_dev_ttyUSB0"),
+            (Lx200MountType::Losmandy, "native:losmandy:_dev_ttyUSB0"),
+            (Lx200MountType::TenMicron, "native:10micron:_dev_ttyUSB0"),
+            (Lx200MountType::Generic, "native:lx200:_dev_ttyUSB0"),
+        ] {
+            write_persisted_park_state(&file, key, true).unwrap();
+            let mount = Lx200Mount::keeping_park_state_in(
+                "/dev/ttyUSB0".to_string(),
+                dialect.clone(),
+                Some(115200),
+                file.clone(),
+            );
+            assert_eq!(*mount.park_state.lock().unwrap(), Some(true), "{dialect:?}");
+            write_persisted_park_state(&file, key, false).unwrap();
+        }
+    }
+
     #[test]
     fn with_neither_file_nothing_is_known_and_without_a_root_the_old_file_is_used() {
         let legacy = scratch("none").join("lx200_park_state.json");

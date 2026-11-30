@@ -538,7 +538,10 @@ pub static FAMILIES: &[Family] = &[
         }),
         open: Open::Now(|r| {
             Ok(NativeHandle::Focuser(Box::new(
-                crate::vendor::zwo::ZwoFocuser::new(number(r.address, "Invalid ZWO focuser ID")?),
+                crate::vendor::zwo::ZwoFocuser::new(
+                    format!("{ID_PREFIX}:zwo_eaf:{}", r.address),
+                    number(r.address, "Invalid ZWO focuser ID")?,
+                ),
             )))
         }),
     },
@@ -576,10 +579,10 @@ pub static FAMILIES: &[Family] = &[
         }),
         open: Open::Now(|r| {
             Ok(NativeHandle::FilterWheel(Box::new(
-                crate::vendor::zwo::ZwoFilterWheel::new(number(
-                    r.address,
-                    "Invalid ZWO filter wheel ID",
-                )?),
+                crate::vendor::zwo::ZwoFilterWheel::new(
+                    format!("{ID_PREFIX}:zwo_efw:{}", r.address),
+                    number(r.address, "Invalid ZWO filter wheel ID")?,
+                ),
             )))
         }),
     },
