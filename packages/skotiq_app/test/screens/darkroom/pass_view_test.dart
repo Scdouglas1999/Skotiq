@@ -25,7 +25,7 @@ PassLog _log({bool ended = false}) {
     ],
     'finishing': true,
   });
-  at(0, PassKinds.runStarted, {
+  at(0, NativePassKinds.runStarted, {
     'lane': 'L',
     'subs': 5,
     'names': ['a', 'b', 'c', 'd', 'e'],
@@ -33,13 +33,13 @@ PassLog _log({bool ended = false}) {
     'calibration': {'cosmetic': true},
   });
   for (var i = 1; i <= 5; i++) {
-    at(i, PassKinds.calibrated, {'index': i});
+    at(i, NativePassKinds.calibrated, {'index': i});
   }
-  at(5, PassKinds.referenceChoosing);
-  at(6, PassKinds.referenceChosen, {'index': 1});
+  at(5, NativePassKinds.referenceChoosing);
+  at(6, NativePassKinds.referenceChosen, {'index': 1});
   for (var i = 1; i <= 5; i++) {
     final bad = i == 5;
-    at(6 + i, PassKinds.registered, {
+    at(6 + i, NativePassKinds.registered, {
       'index': i,
       'reference': i == 1,
       'accepted': !bad,
@@ -56,18 +56,18 @@ PassLog _log({bool ended = false}) {
       'transform': bad ? null : [1, 0, i * 2.0, 0, 1, i * 1.0, 0, 0, 1],
     });
   }
-  at(11, PassKinds.weighted, {
+  at(11, NativePassKinds.weighted, {
     'weights': [
       for (var i = 1; i <= 4; i++) {'index': i, 'weight': 0.8 + i / 50},
     ],
   });
   for (var i = 1; i <= 4; i++) {
-    at(11 + i, PassKinds.normalized, {'index': i});
-    at(11 + i, PassKinds.runningPreview, {'subs': i, 'noise': 200 / i});
+    at(11 + i, NativePassKinds.normalized, {'index': i});
+    at(11 + i, NativePassKinds.runningPreview, {'subs': i, 'noise': 200 / i});
   }
-  at(15, PassKinds.integrating, {'subs': 4});
-  at(17, PassKinds.integrated, {'frames': 4, 'noise': 60.0});
-  at(18, PassKinds.written, {});
+  at(15, NativePassKinds.integrating, {'subs': 4});
+  at(17, NativePassKinds.integrated, {'frames': 4, 'noise': 60.0});
+  at(18, NativePassKinds.written, {});
   at(18, PassKinds.laneFinishing, {'lane': 'L'});
   at(20, PassKinds.laneFinished, {'lane': 'L', 'ok': true});
   if (ended) at(21, PassKinds.passEnded, {'ok': true});

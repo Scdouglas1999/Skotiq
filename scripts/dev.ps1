@@ -145,8 +145,22 @@ if (-not $SkipFrb) {
         Write-Err "Native step facts generation failed"
         exit 1
     }
-    Set-Location (Join-Path $PSScriptRoot "..")
     Write-Ok "Native step facts regenerated"
+
+    # The interpolation catalog and the native word tables are generated from
+    # the fixtures the native tests pin.
+    dart run tool/generate_interpolation_catalog.dart | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Err "Interpolation catalog generation failed"
+        exit 1
+    }
+    dart run tool/generate_wire_tables.dart | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Err "Wire table generation failed"
+        exit 1
+    }
+    Set-Location (Join-Path $PSScriptRoot "..")
+    Write-Ok "Interpolation catalog and wire tables regenerated"
 } else {
     Write-Warn "Skipping FRB regeneration (SkipFrb flag set)"
 }

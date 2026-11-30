@@ -2,52 +2,15 @@ import 'package:equatable/equatable.dart';
 import 'package:skotiq_remote_protocol/codec.dart'
     show wireMap, wireOptDouble, wireOptInt, wireOptString;
 
-/// The step name a native `FlipStep` serializes as (`EnablingTracking`),
-/// as the Dart enum (`enablingTracking`).
-FlipStep? flipStepFromNativeName(String stepName) {
-  if (stepName.isEmpty) return null;
-  final camel = '${stepName[0].toLowerCase()}${stepName.substring(1)}';
-  return FlipStep.values.where((step) => step.name == camel).firstOrNull;
-}
+import 'flip_step.g.dart';
 
-enum FlipStep {
-  pausingGuider,
-  enablingTracking,
-  confirmingTracking,
-  slewingToTarget,
-  verifyingPierSide,
-  plateSolvingAndCentering,
-  refocusing,
-  resumingGuider,
-  settling,
-}
+export 'flip_step.g.dart';
+
+/// The step a native `FlipStep` name (`EnablingTracking`) names.
+FlipStep? flipStepFromNativeName(String stepName) =>
+    FlipStep.values.where((step) => step.wire == stepName).firstOrNull;
 
 extension FlipStepExtension on FlipStep {
-  /// The step's words, the native executor's words for it too
-  /// (`test_fixtures/wire_words/flip_step_words.json`).
-  String get displayName {
-    switch (this) {
-      case FlipStep.enablingTracking:
-        return 'Turning tracking on';
-      case FlipStep.confirmingTracking:
-        return 'Confirming tracking';
-      case FlipStep.pausingGuider:
-        return 'Pausing Guider';
-      case FlipStep.slewingToTarget:
-        return 'Slewing to Target';
-      case FlipStep.verifyingPierSide:
-        return 'Verifying Pier Side';
-      case FlipStep.plateSolvingAndCentering:
-        return 'Plate Solving & Centering';
-      case FlipStep.refocusing:
-        return 'Refocusing';
-      case FlipStep.resumingGuider:
-        return 'Resuming Guider';
-      case FlipStep.settling:
-        return 'Settling';
-    }
-  }
-
   String get description {
     switch (this) {
       case FlipStep.enablingTracking:

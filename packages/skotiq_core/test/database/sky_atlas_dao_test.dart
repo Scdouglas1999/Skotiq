@@ -86,6 +86,23 @@ void main() {
     expect(outside, isNull);
   });
 
+  test('a tile stored at order 9 is read by the default lookup', () async {
+    // Every tile and fold row already stored carries healpix_order 9.
+    await dao.upsertTile(
+      tileId: 7,
+      healpixOrder: 9,
+      channels: 1,
+      centerRaDeg: 10.0,
+      centerDecDeg: 41.0,
+      coverageMean: 1.0,
+      totalFrames: 3,
+      integrationSeconds: 900,
+      sidecarPath: '/atlas/9/7.skt',
+    );
+    final tile = await dao.getTile(7);
+    expect(tile?.totalFrames, 3);
+  });
+
   test('upsertTile is keyed by (tileId, healpixOrder)', () async {
     final first = await dao.upsertTile(
       tileId: 42,

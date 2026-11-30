@@ -10,7 +10,7 @@ use crate::post_session::masters::{
     save_fits_master_impl, BuildMasterFlatArgs, MasterOp, SaveFitsMasterArgs,
 };
 use crate::post_session::multi_night;
-use crate::post_session::telemetry::emit_pass_telemetry;
+use crate::post_session::telemetry::{emit_pass_telemetry, PassKind};
 
 /// The work behind the bridge's `api_integrate_session`, which describes the request
 /// and the reply.
@@ -29,7 +29,7 @@ pub fn integrate_session(args_json: String) -> Result<String, JsonCallError> {
     }
     emit_pass_telemetry(
         &run_id,
-        "run_ended",
+        PassKind::RunEnded,
         serde_json::json!({
             "lane": lane,
             "ok": result.is_ok(),

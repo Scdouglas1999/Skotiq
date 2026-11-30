@@ -75,6 +75,10 @@ if [[ $SKIP_FRB -eq 0 ]]; then
     # The app's step-kind table is generated from the sequencer's pinned facts.
     ( cd "$SCRIPT_DIR/../packages/skotiq_core" && dart run tool/generate_node_facts.dart >/dev/null )
     ok "Native step facts regenerated"
+    # The interpolation catalog and the native word tables are generated from
+    # the fixtures the native tests pin.
+    ( cd "$SCRIPT_DIR/../packages/skotiq_core" && dart run tool/generate_interpolation_catalog.dart >/dev/null && dart run tool/generate_wire_tables.dart >/dev/null )
+    ok "Interpolation catalog and wire tables regenerated"
   else
     echo "  flutter_rust_bridge_codegen not found; install with:" >&2
     echo "    cargo install flutter_rust_bridge_codegen --version 2.11.1 --locked" >&2

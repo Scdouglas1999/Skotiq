@@ -1,0 +1,14 @@
+[
+  "run_started",
+  "calibrated",
+  "reference_choosing",
+  "reference_chosen",
+  "registered",
+  "weighted",
+  "normalized",
+  "running_preview",
+  "integrating",
+  "integrated",
+  "written",
+  "run_ended"
+]

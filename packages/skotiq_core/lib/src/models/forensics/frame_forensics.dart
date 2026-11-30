@@ -1,52 +1,14 @@
-/// Frame-Failure Forensics: Dart-side data model.
-///
-/// Mirrors the Rust `LikelyCause` enum + the forensic payload that the
-/// sequencer attaches to every rejected frame. The wire-stable
-/// snake_case labels are the contract between Rust and Dart; see
-/// `LikelyCauseExt.fromLabel` for parsing and `.label` for the inverse.
+/// Frame-Failure Forensics: the payload the sequencer attaches to every
+/// rejected frame, with its [LikelyCause].
 library;
 
 import 'dart:convert';
 
-/// Eight classified rejection causes plus the explicit "we don't know"
-/// fallback. The variants line up 1:1 with
-/// `skotiq_sequencer::quality::LikelyCause`.
-enum LikelyCause {
-  cloudPassage,
-  seeingSpike,
-  guidingFailure,
-  windGust,
-  satellitePass,
-  hotPixelOrCosmic,
-  focusDrift,
-  unknown,
-}
+import 'likely_cause.g.dart';
+
+export 'likely_cause.g.dart';
 
 extension LikelyCauseExt on LikelyCause {
-  /// Wire-stable snake_case label. Matches the Rust `LikelyCause::label()`
-  /// output exactly; persisted in the `frame_forensics.likely_cause`
-  /// column and emitted on the `SequencerEvent::FrameRejected` payload.
-  String get label {
-    switch (this) {
-      case LikelyCause.cloudPassage:
-        return 'cloud_passage';
-      case LikelyCause.seeingSpike:
-        return 'seeing_spike';
-      case LikelyCause.guidingFailure:
-        return 'guiding_failure';
-      case LikelyCause.windGust:
-        return 'wind_gust';
-      case LikelyCause.satellitePass:
-        return 'satellite_pass';
-      case LikelyCause.hotPixelOrCosmic:
-        return 'hot_pixel_or_cosmic';
-      case LikelyCause.focusDrift:
-        return 'focus_drift';
-      case LikelyCause.unknown:
-        return 'unknown';
-    }
-  }
-
   /// Human-friendly title surfaced in the Forensics panel + Frame
   /// Detail dialog headers.
   String get humanLabel {
@@ -70,34 +32,12 @@ extension LikelyCauseExt on LikelyCause {
     }
   }
 
-  /// Parse a wire label back to the enum. Returns `null` when the input
-  /// does not match any known variant — callers treat `null` as
-  /// equivalent to "classifier did not run", NOT as an alias for
-  /// `LikelyCause.unknown` (which is the explicit "we tried but no
-  /// signal cleared the heuristics" verdict).
-  static LikelyCause? fromLabel(String? label) {
-    if (label == null) return null;
-    switch (label) {
-      case 'cloud_passage':
-        return LikelyCause.cloudPassage;
-      case 'seeing_spike':
-        return LikelyCause.seeingSpike;
-      case 'guiding_failure':
-        return LikelyCause.guidingFailure;
-      case 'wind_gust':
-        return LikelyCause.windGust;
-      case 'satellite_pass':
-        return LikelyCause.satellitePass;
-      case 'hot_pixel_or_cosmic':
-        return LikelyCause.hotPixelOrCosmic;
-      case 'focus_drift':
-        return LikelyCause.focusDrift;
-      case 'unknown':
-        return LikelyCause.unknown;
-      default:
-        return null;
-    }
-  }
+  /// The cause a stored or reported label names. Null when the input
+  /// does not match any known variant: callers treat null as "classifier
+  /// did not run", NOT as [LikelyCause.unknown] (the explicit "we tried but
+  /// no signal cleared the heuristics" verdict).
+  static LikelyCause? fromLabel(String? label) =>
+      LikelyCause.values.where((cause) => cause.label == label).firstOrNull;
 }
 
 /// Environmental snapshot taken at the instant a frame was captured.

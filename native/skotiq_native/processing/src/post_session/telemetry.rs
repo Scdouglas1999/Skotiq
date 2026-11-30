@@ -7,14 +7,8 @@
 //! binned to 1/[`PREVIEW_BIN`] scale and written to disk at most once every
 //! [`PREVIEW_INTERVAL`].
 //!
-//! Kinds the integration emits, in order: `run_started`, `calibrated` (per
-//! sub), `reference_choosing`, `reference_chosen`, `registered` (per sub),
-//! `weighted`, `normalized` (per accepted sub), `running_preview` (per accepted
-//! sub; `path` only when a PNG was written), `integrating`, `integrated`,
-//! `written`, and `run_ended` from the entry point. Stages that run after the
-//! lanes (channel alignment, color combination) report through
-//! [`emit_pass_telemetry`] with the kinds `channel_aligned`, `combine_started`
-//! and `combine_done`; the Dart pass view reads all of them.
+//! The kinds are [`PassKind`]; `test_fixtures/wire_words/pass_kinds.json`
+//! holds their words and the app's pass view constants are generated from it.
 
 use crate::output::{ensure_parent_dir, write_preview_png};
 use crate::post_session::helpers::image_to_f64;
@@ -43,11 +37,52 @@ pub(crate) struct TelemetryArgs {
     pub(crate) preview_dir: Option<String>,
 }
 
+/// What a pass report is about, in the order an integration reports them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PassKind {
+    RunStarted,
+    /// Once per sub.
+    Calibrated,
+    ReferenceChoosing,
+    ReferenceChosen,
+    /// Once per sub.
+    Registered,
+    Weighted,
+    /// Once per accepted sub.
+    Normalized,
+    /// Once per accepted sub; `path` only when a PNG was written.
+    RunningPreview,
+    Integrating,
+    Integrated,
+    Written,
+    RunEnded,
+}
+
+impl PassKind {
+    /// The word a report carries as its `kind`, stored in the pass log.
+    pub(crate) fn word(self) -> &'static str {
+        match self {
+            PassKind::RunStarted => "run_started",
+            PassKind::Calibrated => "calibrated",
+            PassKind::ReferenceChoosing => "reference_choosing",
+            PassKind::ReferenceChosen => "reference_chosen",
+            PassKind::Registered => "registered",
+            PassKind::Weighted => "weighted",
+            PassKind::Normalized => "normalized",
+            PassKind::RunningPreview => "running_preview",
+            PassKind::Integrating => "integrating",
+            PassKind::Integrated => "integrated",
+            PassKind::Written => "written",
+            PassKind::RunEnded => "run_ended",
+        }
+    }
+}
+
 /// Publish one pass report for `run_id`.
-pub(crate) fn emit_pass_telemetry(run_id: &str, kind: &str, detail: serde_json::Value) {
+pub(crate) fn emit_pass_telemetry(run_id: &str, kind: PassKind, detail: serde_json::Value) {
     report(PassReport::Telemetry {
         run_id: run_id.to_string(),
-        kind: kind.to_string(),
+        kind: kind.word().to_string(),
         detail_json: detail.to_string(),
     });
 }
@@ -227,7 +262,7 @@ impl RunningPreview {
         }
         emit_pass_telemetry(
             run_id,
-            "running_preview",
+            PassKind::RunningPreview,
             serde_json::json!({ "subs": self.subs, "noise": noise, "path": path }),
         );
     }
@@ -268,7 +303,7 @@ pub(crate) fn report_normalized(
 ) {
     emit_pass_telemetry(
         run_id,
-        "normalized",
+        PassKind::Normalized,
         serde_json::json!({ "index": index + 1 }),
     );
     preview.add(
@@ -309,6 +344,50 @@ fn sanitize(lane: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// `test_fixtures/wire_words/pass_kinds.json`: every report kind's word,
+    /// which the app's pass view reads and the pass log stores. Regenerate with
+    /// `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_processing pass_kinds_fixture`.
+    #[test]
+    fn pass_kinds_fixture() {
+        let kinds = [
+            PassKind::RunStarted,
+            PassKind::Calibrated,
+            PassKind::ReferenceChoosing,
+            PassKind::ReferenceChosen,
+            PassKind::Registered,
+            PassKind::Weighted,
+            PassKind::Normalized,
+            PassKind::RunningPreview,
+            PassKind::Integrating,
+            PassKind::Integrated,
+            PassKind::Written,
+            PassKind::RunEnded,
+        ];
+        skotiq_wire_fixtures::assert_lists_every_variant!(
+            kinds,
+            [
+                PassKind::RunStarted,
+                PassKind::Calibrated,
+                PassKind::ReferenceChoosing,
+                PassKind::ReferenceChosen,
+                PassKind::Registered,
+                PassKind::Weighted,
+                PassKind::Normalized,
+                PassKind::RunningPreview,
+                PassKind::Integrating,
+                PassKind::Integrated,
+                PassKind::Written,
+                PassKind::RunEnded,
+            ]
+        );
+        let words: Vec<&str> = kinds.iter().map(|kind| kind.word()).collect();
+        skotiq_wire_fixtures::pin_json(
+            "wire_words/pass_kinds.json",
+            &serde_json::json!(words),
+            "a pass report kind changed; regenerate the fixture and the app's pass kinds",
+        );
+    }
 
     /// What the preview costs per sub at this sensor's size, against the
     /// normalization it runs beside. Opt-in: it times work, not behavior.
