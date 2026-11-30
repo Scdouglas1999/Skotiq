@@ -64,7 +64,6 @@ abstract class LanPushDatagramSink {
 /// still represented — the broadcaster is marked inactive and every
 /// subsequent [sendCriticalPush] logs a warning.
 class LanPushBroadcaster {
-  /// UDP port the broadcaster targets.
   final int port;
 
   /// SHA-256 server fingerprint. Used both to derive the HMAC key and to
@@ -78,8 +77,6 @@ class LanPushBroadcaster {
   /// bound on every active interface during [start].
   final LanPushDatagramSink? overrideSink;
 
-  /// Logger sink. Production wires this to `LoggingService` via a
-  /// closure; tests inject a recording closure.
   final void Function(
     LanPushLogLevel level,
     String message, {
@@ -89,12 +86,9 @@ class LanPushBroadcaster {
 
   late final List<int> _hmacKey = derivePushHmacKey(serverFingerprint);
 
-  // One sink per bound interface. Each sink hides the socket detail so
-  // tests can swap them out wholesale.
   final List<LanPushDatagramSink> _sinks = [];
 
-  // Real socket handles — kept separately so close() can call them
-  // directly. Empty when [overrideSink] is supplied.
+  /// Empty when [overrideSink] is supplied.
   final List<RawDatagramSocket> _sockets = [];
 
   bool _started = false;
@@ -113,12 +107,9 @@ class LanPushBroadcaster {
   /// fan-out failure via this flag instead of by guessing from logs.
   bool get isActive => _active;
 
-  /// True after [start] has been called at least once. Used to make the
-  /// method idempotent.
   bool get isStarted => _started;
 
-  /// Number of currently-active sinks (interfaces). Tests use this to
-  /// assert the bind succeeded.
+  /// One per bound interface.
   int get activeSinkCount => _sinks.length;
 
   Future<void> start() async {
@@ -275,12 +266,8 @@ class LanPushBroadcaster {
     }
   }
 
-  /// Send through [sink], swallowing transport-layer failures so one bad
-  /// interface doesn't abort the fan-out to the others. The default
-  /// `_RawSocketSink` already catches `socket.send` errors internally;
-  /// this is a belt-and-braces guard for custom sinks (tests, future
-  /// overrides) so a sink that throws from its `send` doesn't take down
-  /// the broadcaster.
+  /// Send through [sink], swallowing a sink's failure so one bad interface
+  /// does not abort the fan-out to the others.
   void _safeSend(
     LanPushDatagramSink sink,
     Uint8List bytes,

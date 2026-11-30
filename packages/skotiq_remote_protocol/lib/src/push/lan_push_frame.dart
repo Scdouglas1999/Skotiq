@@ -66,13 +66,10 @@ const String kLanPushMagic = 'NSPP';
 /// Protocol version. Bump on a wire-format change.
 const int kLanPushProtocolVersion = 0x01;
 
-/// Severity code for `info`-class notifications.
 const int kLanPushSeverityInfo = 0;
 
-/// Severity code for `warning`-class notifications.
 const int kLanPushSeverityWarning = 1;
 
-/// Severity code for `critical`-class notifications.
 const int kLanPushSeverityCritical = 2;
 
 /// Maximum total datagram size (header + payload). Conservative to stay
@@ -103,10 +100,8 @@ class PushNotificationFrame {
   /// Severity label. One of `info`, `warning`, `critical`.
   final String severity;
 
-  /// Short title surfaced as the notification's primary line.
   final String title;
 
-  /// Longer body text.
   final String body;
 
   /// Free-form data payload. Keep this small — the whole frame must fit in
@@ -264,9 +259,7 @@ Uint8List encodePushFrame(
   return out;
 }
 
-/// Outcome of a [decodePushFrame] attempt. Tests need to distinguish the
-/// failure modes (truncated header, bad HMAC, malformed payload) without
-/// matching on exception messages.
+/// Why [decodePushFrame] rejected a datagram.
 enum LanPushDecodeFailure {
   truncatedHeader,
   badMagic,
@@ -290,9 +283,8 @@ class LanPushDecodeResult {
   bool get isOk => frame != null;
 }
 
-/// Verify HMAC and decode a wire-format datagram. Returns a failure
-/// result rather than throwing so the calling receive loop can log-and-
-/// continue without a try/catch (kept hot-path branch-free).
+/// Verify HMAC and decode a wire-format datagram. A rejected datagram is a
+/// failure result, not an exception: LAN noise on the port is routine.
 LanPushDecodeResult decodePushFrame(
   Uint8List bytes, {
   required List<int> hmacKey,
