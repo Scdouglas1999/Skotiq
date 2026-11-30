@@ -376,20 +376,6 @@ pub(crate) async fn read_rotator_status() -> Result<RotatorStatus, DeviceOpError
     Ok(rotator.status.clone())
 }
 
-/// Loud-error helper for a simulator device type with no matching singleton in
-/// `api::devices::simulation`.
-///
-/// Centralising the wording keeps the refusal identical across device types,
-/// so a call site that gains a singleton swaps helpers rather than rewriting
-/// its error message.
-pub(crate) fn unsupported_simulator_device(kind: &'static str) -> String {
-    format!(
-        "Simulator {} devices are disabled (no simulator implementation). \
-         Connect real hardware or use INDI/ASCOM/Alpaca simulators for testing.",
-        kind
-    )
-}
-
 /// End-to-end proof that an armed fault actually reaches the app.
 ///
 /// The registry's own tests ([`crate::simulator::faults`]) prove the trigger/effect
