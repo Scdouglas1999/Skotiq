@@ -146,6 +146,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
 
   return [
     NodePaletteCategory(
+      group: PaletteGroup.target,
       name: 'Target',
       icon: 'target',
       items: [
@@ -162,6 +163,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.imaging,
       name: 'Imaging',
       icon: 'camera',
       items: [
@@ -241,6 +243,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.science,
       name: 'Science',
       icon: 'lineChart',
       items: [
@@ -281,6 +284,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.guiding,
       name: 'Guiding',
       icon: 'crosshair',
       items: [
@@ -302,6 +306,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.mount,
       name: 'Mount',
       icon: 'compass',
       items: [
@@ -354,6 +359,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.dome,
       name: 'Dome',
       icon: 'home',
       items: [
@@ -378,6 +384,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.flatPanel,
       name: 'Flat panel',
       icon: 'lightbulb',
       items: [
@@ -408,6 +415,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.focus,
       name: 'Focus',
       icon: 'focus',
       items: [
@@ -424,6 +432,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.camera,
       name: 'Camera',
       icon: 'aperture',
       items: [
@@ -448,6 +457,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.logic,
       name: 'Logic',
       icon: 'workflow',
       items: [
@@ -503,6 +513,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.timing,
       name: 'Timing',
       icon: 'clock',
       items: [
@@ -521,6 +532,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
       ],
     ),
     NodePaletteCategory(
+      group: PaletteGroup.utilities,
       name: 'Utilities',
       icon: 'wrench',
       items: [
@@ -588,12 +600,14 @@ List<NodePaletteCategory> _buildPluginPaletteCategories(
         final items = grouped[categoryName]!
           ..sort((a, b) => a.name.compareTo(b.name));
         return NodePaletteCategory(
+          group: PaletteGroup.plugins,
           name: 'Plugins / $categoryName',
           icon: 'puzzle',
           items: items
               .map(
                 (blueprint) => NodePaletteItem(
                   name: blueprint.name,
+                  label: paletteSentenceCase(blueprint.name),
                   icon: blueprint.iconHint,
                   description: blueprint.description.isEmpty
                       ? '${blueprint.pluginName} plugin node'
@@ -614,12 +628,33 @@ List<NodePaletteCategory> _buildPluginPaletteCategories(
       .toList(growable: false);
 }
 
+/// The palette's groups of steps; the app colors each one.
+enum PaletteGroup {
+  target,
+  imaging,
+  science,
+  guiding,
+  mount,
+  dome,
+  flatPanel,
+  focus,
+  camera,
+  logic,
+  timing,
+  utilities,
+
+  /// Every group a plugin contributes.
+  plugins,
+}
+
 class NodePaletteCategory {
+  final PaletteGroup group;
   final String name;
   final String icon;
   final List<NodePaletteItem> items;
 
   NodePaletteCategory({
+    required this.group,
     required this.name,
     required this.icon,
     required this.items,
@@ -627,17 +662,89 @@ class NodePaletteCategory {
 }
 
 class NodePaletteItem {
+  /// The name a node added from this item gets, which is saved with it.
   final String name;
   final String icon;
   final String description;
   final SequenceNode Function() createNode;
   final List<SequenceNode> Function()? createChildren;
+  final String? _label;
 
   NodePaletteItem({
     required this.name,
+    String? label,
     required this.icon,
     required this.description,
     required this.createNode,
     this.createChildren,
-  });
+  }) : _label = label;
+
+  /// What the palette shows for the item, in sentence case.
+  String get label => _label ?? name;
+}
+
+/// Words that keep their capital: acronyms, proper nouns and protocol names.
+const Set<String> _keepCapitalized = <String>{
+  'AF',
+  'HFR',
+  'FWHM',
+  'RMS',
+  'ASCOM',
+  'INDI',
+  'PHD2',
+  'AI',
+  'NINA',
+  'SGP',
+  'FITS',
+  'XISF',
+  'RA',
+  'Dec',
+  'DSO',
+  'NGC',
+  'IC',
+  'UTC',
+  'LST',
+  'AAVSO',
+  'TNS',
+  'MPC',
+  'OSC',
+  'LRGB',
+  'SHO',
+  'DSLR',
+  'CMOS',
+  'CCD',
+  'USB',
+  'GPS',
+  'Alpaca',
+  'Skotiq',
+  'Telegram',
+  'Discord',
+  'Slack',
+  'Pushover',
+};
+
+final RegExp _plainWord = RegExp(r'^[A-Z][a-z]+$');
+
+/// [label] with every word after the first lowered, unless it is an acronym or
+/// a proper noun: "HFR Triggered AF" -> "HFR triggered AF". The palette shows
+/// a plugin's node names this way; the node keeps the name the plugin gave it.
+String paletteSentenceCase(String label) {
+  if (label.isEmpty) return label;
+  final words = label.split(' ');
+  final out = <String>[words.first];
+  for (final word in words.skip(1)) {
+    final core = word.replaceAll(RegExp(r'^[(\[]+|[)\],.:;]+$'), '');
+    if (_keepCapitalized.contains(core) || !_plainWord.hasMatch(core)) {
+      out.add(word);
+      continue;
+    }
+    final at = word.indexOf(core);
+    out.add(
+      word.substring(0, at) +
+          core[0].toLowerCase() +
+          core.substring(1) +
+          word.substring(at + core.length),
+    );
+  }
+  return out.join(' ');
 }

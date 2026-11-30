@@ -163,6 +163,7 @@ void main() {
     test('an exact name match outranks a description-only match', () {
       final categories = [
         NodePaletteCategory(
+          group: PaletteGroup.imaging,
           name: 'Imaging',
           icon: 'camera',
           items: [
@@ -189,6 +190,7 @@ void main() {
     test('a later category holding the exact match is hoisted first', () {
       final categories = [
         NodePaletteCategory(
+          group: PaletteGroup.science,
           name: 'Science',
           icon: 'flask',
           items: [
@@ -201,6 +203,7 @@ void main() {
           ],
         ),
         NodePaletteCategory(
+          group: PaletteGroup.guiding,
           name: 'Guiding',
           icon: 'crosshair',
           items: [
@@ -221,14 +224,18 @@ void main() {
 
     test('an empty query is passed through untouched', () {
       final categories = [
-        NodePaletteCategory(name: 'Logic', icon: 'git', items: [
-          NodePaletteItem(
-            name: 'Loop',
-            icon: 'repeat',
-            description: 'Repeat',
-            createNode: () => DelayNode(seconds: 1),
-          ),
-        ]),
+        NodePaletteCategory(
+            group: PaletteGroup.logic,
+            name: 'Logic',
+            icon: 'git',
+            items: [
+              NodePaletteItem(
+                name: 'Loop',
+                icon: 'repeat',
+                description: 'Repeat',
+                createNode: () => DelayNode(seconds: 1),
+              ),
+            ]),
       ];
       expect(rankNodePaletteMatches(categories, '   '), same(categories));
     });

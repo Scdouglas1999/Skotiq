@@ -89,12 +89,9 @@ class _NarrowNodePaletteRail extends ConsumerWidget {
               itemCount: flat.length,
               itemBuilder: (context, index) {
                 final entry = flat[index];
-                // Resolve the category tint per-row from the live theme; the
-                // provider only carries the category name. Icons reuse
-                // the shared palette icon map (no duplicate switch).
                 return _RailDraggable(
                   item: entry.item,
-                  tint: nodePaletteCategoryColor(entry.categoryName, colors),
+                  tint: nodePaletteCategoryColor(entry.group, colors),
                   icon: nodeIcon(entry.item.icon),
                   colors: colors,
                 );
