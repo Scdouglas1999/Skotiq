@@ -259,7 +259,7 @@ class DarkroomBuildService {
       headers[f.id] = await _readHeader(f.filePath);
     }
     String camera(DbCapturedImage f) =>
-        headers[f.id]!.string('INSTRUME') ?? 'unknown camera';
+        headers[f.id]!.instrument ?? 'unknown camera';
     String optics(DbCapturedImage f) =>
         headers[f.id]!.string('TELESCOP') ?? 'unknown optics';
     final cameras = lights.map(camera).toSet().length;
@@ -305,8 +305,8 @@ class DarkroomBuildService {
         ].join(' · ');
         final matches = await library.match(
           LightFrameContext(
-            cameraId: headers[f.id]!.string('INSTRUME'),
-            readoutMode: headers[f.id]!.string('READOUTM'),
+            cameraId: headers[f.id]!.instrument,
+            readoutMode: headers[f.id]!.readMode,
             gain: f.comparableGain,
             gainIsUnknownIso: f.hasUnknownIso,
             offset: f.offset,

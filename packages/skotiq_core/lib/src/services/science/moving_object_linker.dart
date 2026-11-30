@@ -53,8 +53,8 @@ Future<FitsFrameSummary?> readFitsFrameSummary(String path) async {
       header.string('DATE-OBS'),
       offsetless: Offsetless.utc,
     ),
-    exposureSeconds: header.firstNumber(const ['EXPTIME', 'EXPOSURE']),
-    filter: header.string('FILTER'),
+    exposureSeconds: header.exposureSeconds,
+    filter: header.filter,
   );
 }
 

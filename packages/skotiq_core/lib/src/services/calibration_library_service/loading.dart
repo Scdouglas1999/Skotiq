@@ -121,9 +121,9 @@ extension _CalibrationLibraryLoading on CalibrationLibraryService {
       return record;
     }
 
-    final camera = needsCamera ? header.string('INSTRUME') : record.cameraId;
+    final camera = needsCamera ? header.instrument : record.cameraId;
     final temperature = needsTemp ? header.libraryTempC : record.temperature;
-    final filterName = needsFilter ? header.string('FILTER') : record.filter;
+    final filterName = needsFilter ? header.filter : record.filter;
 
     if (needsCamera && camera != null) {
       // Cache so the header is parsed at most once per artifact.
@@ -141,7 +141,7 @@ extension _CalibrationLibraryLoading on CalibrationLibraryService {
       cameraId: camera,
       temperature: temperature,
       filter: filterName,
-      readoutMode: judged ? header.string('READOUTM') : null,
+      readoutMode: judged ? header.readMode : null,
       setPointC: judged ? header.setPointC : null,
       offSetPoint: judged
           ? masterOffSetPoint(
@@ -172,7 +172,7 @@ extension _CalibrationLibraryLoading on CalibrationLibraryService {
   Future<String?> _readoutModeOf(String path) async {
     try {
       if (!await File(path).exists()) return null;
-      return (await readHeader(path)).string('READOUTM');
+      return (await readHeader(path)).readMode;
     } catch (e) {
       Log.warning(
         'Read mode of $path not read: $e',

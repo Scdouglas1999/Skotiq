@@ -625,7 +625,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
       );
     }
     final exposureSeconds = exposureRaw.clamp(0.001, 1e6).toDouble();
-    final filterName = capturedImage?.filter ?? header?.string('FILTER');
+    final filterName = capturedImage?.filter ?? header?.filter;
     final width = header?.imageSize?.width ?? 0;
     final height = header?.imageSize?.height ?? 0;
 
