@@ -4,7 +4,7 @@
 //! provide INDI-only logic: the shared server connections, device discovery,
 //! connection and the per-device health check.
 
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::handle::DeviceHandle;
 use crate::device_manager::DeviceManager;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ pub(crate) fn indi_device_info(
     DeviceInfo {
         id: format!("indi:{}:{}:{}", host, port, device.name),
         name: device.name.clone(),
-        device_type: DeviceType::from(device.kind),
+        device_type: device.kind,
         driver_type: DriverType::Indi,
         description: format!("INDI device on {}:{}", host, port),
         driver_version: "INDI".to_string(),
@@ -47,34 +47,34 @@ fn handle(
         IndiWeather,
     };
     Some(match info.device_type {
-        DeviceType::Camera => {
+        DeviceKind::Camera => {
             DeviceHandle::Camera(Arc::new(DriverCamera::indi(&info.id, client, device_name)))
         }
-        DeviceType::Mount => {
+        DeviceKind::Mount => {
             DeviceHandle::Mount(Arc::new(DriverMount::indi(&info.id, client, device_name)))
         }
-        DeviceType::Focuser => {
+        DeviceKind::Focuser => {
             DeviceHandle::Focuser(Arc::new(DriverFocuser::indi(&info.id, client, device_name)))
         }
-        DeviceType::FilterWheel => DeviceHandle::FilterWheel(Arc::new(DriverFilterWheel::indi(
+        DeviceKind::FilterWheel => DeviceHandle::FilterWheel(Arc::new(DriverFilterWheel::indi(
             &info.id,
             client,
             device_name,
         ))),
-        DeviceType::Dome => DeviceHandle::Dome(Arc::new(IndiDome::new(client, device_name))),
-        DeviceType::Rotator => {
+        DeviceKind::Dome => DeviceHandle::Dome(Arc::new(IndiDome::new(client, device_name))),
+        DeviceKind::Rotator => {
             DeviceHandle::Rotator(Arc::new(IndiRotator::new(client, device_name)))
         }
-        DeviceType::Switch => {
+        DeviceKind::Switch => {
             DeviceHandle::Switch(Arc::new(IndiSwitchDevice::new(client, device_name)))
         }
-        DeviceType::Weather => {
+        DeviceKind::Weather => {
             DeviceHandle::Weather(Arc::new(IndiWeather::new(client, device_name)))
         }
-        DeviceType::SafetyMonitor => {
+        DeviceKind::SafetyMonitor => {
             DeviceHandle::SafetyMonitor(Arc::new(IndiSafetyMonitor::new(client, device_name)))
         }
-        DeviceType::CoverCalibrator => {
+        DeviceKind::CoverCalibrator => {
             DeviceHandle::CoverCalibrator(Arc::new(IndiCoverCalibrator::new(client, device_name)))
         }
         _ => return None,
@@ -108,7 +108,7 @@ impl DeviceManager {
         let mut locked_client = client.write().await;
 
         // Enable BLOB for cameras
-        if info.device_type == DeviceType::Camera {
+        if info.device_type == DeviceKind::Camera {
             if let Err(e) = locked_client.enable_blob(&device_name).await {
                 tracing::warn!("Failed to enable BLOB for {}: {}", device_name, e);
             }

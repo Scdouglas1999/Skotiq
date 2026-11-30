@@ -39,7 +39,7 @@ Future<List<DeviceInfo>> apiDiscoverIndiNetwork() =>
     RustLib.instance.api.crateApiDiscoveryApiDiscoverIndiNetwork();
 
 /// Discover available devices of a specific type.
-Future<List<DeviceInfo>> apiDiscoverDevices({required DeviceType deviceType}) =>
+Future<List<DeviceInfo>> apiDiscoverDevices({required DeviceKind deviceType}) =>
     RustLib.instance.api.crateApiDiscoveryApiDiscoverDevices(
       deviceType: deviceType,
     );

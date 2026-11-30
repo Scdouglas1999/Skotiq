@@ -9,7 +9,7 @@ use crate::simulator::mount::get_sim_mount;
 
 async fn sim_mount(manager: &DeviceManager, id: &str) {
     manager
-        .register_device(build_sim_info(id, DeviceType::Mount), false)
+        .register_device(build_sim_info(id, DeviceKind::Mount), false)
         .await;
     {
         let mut mount = get_sim_mount().write().await;
@@ -70,7 +70,7 @@ async fn a_first_connect_adopts_the_mounts_state() {
     for (id, tracking) in [("sim_mount_adopt_off", false), ("sim_mount_adopt_on", true)] {
         let manager = build_device_manager();
         manager
-            .register_device(build_sim_info(id, DeviceType::Mount), false)
+            .register_device(build_sim_info(id, DeviceKind::Mount), false)
             .await;
         {
             let mut mount = get_sim_mount().write().await;

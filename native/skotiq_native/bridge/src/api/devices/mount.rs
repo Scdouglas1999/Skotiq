@@ -346,7 +346,7 @@ pub async fn mount_set_time(
 mod tests {
     use super::api_mount_set_tracking;
     use crate::api::sequencer::lifecycle::{api_sequencer_start, api_sequencer_stop};
-    use crate::device::{DeviceInfo, DeviceType, DriverType};
+    use crate::device::{DeviceInfo, DeviceKind, DriverType};
     use crate::device_manager::get_device_manager;
     use crate::simulator::guiding::{reset_sim_guide_offset, sim_guide_offset};
     use crate::simulator::mount::get_sim_mount;
@@ -361,7 +361,7 @@ mod tests {
         let info = DeviceInfo {
             id: MOUNT.to_string(),
             name: "Simulated Mount".to_string(),
-            device_type: DeviceType::Mount,
+            device_type: DeviceKind::Mount,
             driver_type: DriverType::Simulator,
             description: "Simulator under test".to_string(),
             driver_version: "1.0".to_string(),
@@ -451,7 +451,7 @@ mod tests {
         let info = DeviceInfo {
             id: device_id.to_string(),
             name: "Simulated Mount".to_string(),
-            device_type: DeviceType::Mount,
+            device_type: DeviceKind::Mount,
             driver_type: DriverType::Simulator,
             description: "Simulated mount".to_string(),
             driver_version: "1.0".to_string(),

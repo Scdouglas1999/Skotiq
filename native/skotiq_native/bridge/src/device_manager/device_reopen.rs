@@ -16,7 +16,7 @@
 //! first ([`DeviceManager::restore_camera_state`]). A reopened wheel or
 //! focuser has its slot or position read again, never set.
 
-use crate::device::{DeviceInfo, DeviceType};
+use crate::device::{DeviceInfo, DeviceKind};
 use crate::device_manager::failure::DeviceFailure;
 use crate::device_manager::{DeviceManager, HeldCameraState};
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
@@ -126,7 +126,7 @@ impl DeviceManager {
         let current = {
             let devices = self.devices.read().await;
             match devices.get(device_id) {
-                Some(dev) if dev.info.device_type == DeviceType::Camera => {
+                Some(dev) if dev.info.device_type == DeviceKind::Camera => {
                     dev.held_camera_state.unwrap_or_default()
                 }
                 _ => return,
@@ -184,9 +184,9 @@ impl DeviceManager {
         };
         let bus_changed = crate::hotplug::bus_changed_within(BUS_CHANGE_SUSPECT_WINDOW);
         match device_type {
-            DeviceType::Camera => error.session_lost() || bus_changed,
-            DeviceType::FilterWheel | DeviceType::Focuser => bus_changed && error.gone(),
-            DeviceType::SafetyMonitor => self.failing_status_reads(device_id).is_some(),
+            DeviceKind::Camera => error.session_lost() || bus_changed,
+            DeviceKind::FilterWheel | DeviceKind::Focuser => bus_changed && error.gone(),
+            DeviceKind::SafetyMonitor => self.failing_status_reads(device_id).is_some(),
             _ => false,
         }
     }
@@ -302,7 +302,7 @@ impl DeviceManager {
         use crate::device_manager::ops::backstop::Reading;
         let id = &info.id;
         let reading = match info.device_type {
-            DeviceType::Rotator => match self.rotator_get_position(id).await {
+            DeviceKind::Rotator => match self.rotator_get_position(id).await {
                 Ok(angle) => {
                     tracing::info!("Rotator {id} connected at {angle:.2} degrees");
                     Some(Reading::Rotator(angle))
@@ -312,7 +312,7 @@ impl DeviceManager {
                     None
                 }
             },
-            DeviceType::FilterWheel => match self.filter_wheel_get_position(id).await {
+            DeviceKind::FilterWheel => match self.filter_wheel_get_position(id).await {
                 Ok(slot) => {
                     tracing::info!("Filter wheel {id} connected at slot {slot}");
                     Some(Reading::Filter(slot))
@@ -322,7 +322,7 @@ impl DeviceManager {
                     None
                 }
             },
-            DeviceType::Focuser => match self.focuser_get_position(id).await {
+            DeviceKind::Focuser => match self.focuser_get_position(id).await {
                 Ok(position) => {
                     tracing::info!("Focuser {id} connected at position {position}");
                     Some(Reading::Focuser(position))

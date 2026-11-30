@@ -17,7 +17,7 @@ async fn reconnect_reapplies_mount_tracking() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let device_id = "sim_mount_reapply";
-    let info = build_sim_info(device_id, DeviceType::Mount);
+    let info = build_sim_info(device_id, DeviceKind::Mount);
     manager.register_device(info.clone(), false).await;
     manager
         .connect_device(device_id)
@@ -85,7 +85,7 @@ async fn reconnect_reapplies_camera_cooler() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let device_id = "sim_camera_reapply";
-    let info = build_sim_info(device_id, DeviceType::Camera);
+    let info = build_sim_info(device_id, DeviceKind::Camera);
     manager.register_device(info.clone(), false).await;
     manager
         .connect_device(device_id)
@@ -314,7 +314,7 @@ fn build_native_camera_info(id: &str) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: "Recording Cooler Camera".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Native,
         description: "Native camera under test".to_string(),
         driver_version: "1.0".to_string(),
@@ -830,7 +830,7 @@ async fn connect_sim_camera_reading_cooler_off(manager: &DeviceManager, device_i
         cam.status.target_temp = None;
     }
     manager
-        .register_device(build_sim_info(device_id, DeviceType::Camera), false)
+        .register_device(build_sim_info(device_id, DeviceKind::Camera), false)
         .await;
     manager.connect_device(device_id).await.expect("connect");
 }

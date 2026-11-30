@@ -125,7 +125,7 @@ async fn an_unplugged_guide_camera_registered_as_a_guider_fails_its_heartbeat() 
     let info = DeviceInfo {
         id: "native:zwo:1".to_string(),
         name: "ZWO ASI120MM Mini".to_string(),
-        device_type: DeviceType::Guider,
+        device_type: DeviceKind::Guider,
         driver_type: DriverType::Native,
         description: String::new(),
         driver_version: String::new(),

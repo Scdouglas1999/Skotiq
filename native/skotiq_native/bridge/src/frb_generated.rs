@@ -892,7 +892,7 @@ fn wire__crate__api__imaging__quality__api_compute_last_capture_quality_maps_imp
 }
 fn wire__crate__api__connection__api_connect_device_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
-    device_type: impl CstDecode<crate::device::DeviceType>,
+    device_type: impl CstDecode<crate::device::DeviceKind>,
     device_id: impl CstDecode<String>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
@@ -922,7 +922,7 @@ fn wire__crate__api__connection__api_connect_device_impl(
 }
 fn wire__crate__api__connection__api_connect_device_expecting_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
-    device_type: impl CstDecode<crate::device::DeviceType>,
+    device_type: impl CstDecode<crate::device::DeviceKind>,
     device_id: impl CstDecode<String>,
     expected_model: impl CstDecode<Option<String>>,
 ) {
@@ -1813,7 +1813,7 @@ fn wire__crate__api__difference_image__api_difference_tile_center_impl(
 }
 fn wire__crate__api__connection__api_disconnect_device_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
-    device_type: impl CstDecode<crate::device::DeviceType>,
+    device_type: impl CstDecode<crate::device::DeviceKind>,
     device_id: impl CstDecode<String>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
@@ -1872,7 +1872,7 @@ fn wire__crate__api__discovery__api_discover_alpaca_at_address_impl(
 }
 fn wire__crate__api__discovery__api_discover_devices_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
-    device_type: impl CstDecode<crate::device::DeviceType>,
+    device_type: impl CstDecode<crate::device::DeviceKind>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -7388,17 +7388,17 @@ impl CstDecode<bool> for bool {
         self
     }
 }
-impl CstDecode<crate::device::CalibratorState> for i32 {
+impl CstDecode<crate::device::CalibratorStatus> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    fn cst_decode(self) -> crate::device::CalibratorState {
+    fn cst_decode(self) -> crate::device::CalibratorStatus {
         match self {
-            0 => crate::device::CalibratorState::NotPresent,
-            1 => crate::device::CalibratorState::Off,
-            2 => crate::device::CalibratorState::NotReady,
-            3 => crate::device::CalibratorState::Ready,
-            4 => crate::device::CalibratorState::Unknown,
-            5 => crate::device::CalibratorState::Error,
-            _ => unreachable!("Invalid variant for CalibratorState: {}", self),
+            0 => crate::device::CalibratorStatus::NotPresent,
+            1 => crate::device::CalibratorStatus::Off,
+            2 => crate::device::CalibratorStatus::NotReady,
+            3 => crate::device::CalibratorStatus::Ready,
+            4 => crate::device::CalibratorStatus::Unknown,
+            5 => crate::device::CalibratorStatus::Error,
+            _ => unreachable!("Invalid variant for CalibratorStatus: {}", self),
         }
     }
 }
@@ -7410,42 +7410,42 @@ impl CstDecode<crate::device::CameraState> for i32 {
             1 => crate::device::CameraState::Waiting,
             2 => crate::device::CameraState::Exposing,
             3 => crate::device::CameraState::Reading,
-            4 => crate::device::CameraState::Download,
+            4 => crate::device::CameraState::Downloading,
             5 => crate::device::CameraState::Error,
             _ => unreachable!("Invalid variant for CameraState: {}", self),
         }
     }
 }
-impl CstDecode<crate::device::CoverState> for i32 {
+impl CstDecode<crate::device::CoverStatus> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    fn cst_decode(self) -> crate::device::CoverState {
+    fn cst_decode(self) -> crate::device::CoverStatus {
         match self {
-            0 => crate::device::CoverState::NotPresent,
-            1 => crate::device::CoverState::Closed,
-            2 => crate::device::CoverState::Moving,
-            3 => crate::device::CoverState::Open,
-            4 => crate::device::CoverState::Unknown,
-            5 => crate::device::CoverState::Error,
-            _ => unreachable!("Invalid variant for CoverState: {}", self),
+            0 => crate::device::CoverStatus::NotPresent,
+            1 => crate::device::CoverStatus::Closed,
+            2 => crate::device::CoverStatus::Moving,
+            3 => crate::device::CoverStatus::Open,
+            4 => crate::device::CoverStatus::Unknown,
+            5 => crate::device::CoverStatus::Error,
+            _ => unreachable!("Invalid variant for CoverStatus: {}", self),
         }
     }
 }
-impl CstDecode<crate::device::DeviceType> for i32 {
+impl CstDecode<crate::device::DeviceKind> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    fn cst_decode(self) -> crate::device::DeviceType {
+    fn cst_decode(self) -> crate::device::DeviceKind {
         match self {
-            0 => crate::device::DeviceType::Camera,
-            1 => crate::device::DeviceType::Mount,
-            2 => crate::device::DeviceType::Focuser,
-            3 => crate::device::DeviceType::FilterWheel,
-            4 => crate::device::DeviceType::Guider,
-            5 => crate::device::DeviceType::Dome,
-            6 => crate::device::DeviceType::Rotator,
-            7 => crate::device::DeviceType::Weather,
-            8 => crate::device::DeviceType::SafetyMonitor,
-            9 => crate::device::DeviceType::Switch,
-            10 => crate::device::DeviceType::CoverCalibrator,
-            _ => unreachable!("Invalid variant for DeviceType: {}", self),
+            0 => crate::device::DeviceKind::Camera,
+            1 => crate::device::DeviceKind::Mount,
+            2 => crate::device::DeviceKind::Focuser,
+            3 => crate::device::DeviceKind::FilterWheel,
+            4 => crate::device::DeviceKind::Guider,
+            5 => crate::device::DeviceKind::Dome,
+            6 => crate::device::DeviceKind::Rotator,
+            7 => crate::device::DeviceKind::Weather,
+            8 => crate::device::DeviceKind::SafetyMonitor,
+            9 => crate::device::DeviceKind::Switch,
+            10 => crate::device::DeviceKind::CoverCalibrator,
+            _ => unreachable!("Invalid variant for DeviceKind: {}", self),
         }
     }
 }
@@ -8716,18 +8716,18 @@ impl SseDecode for crate::api::guiding::BuiltinGuiderConfig {
     }
 }
 
-impl SseDecode for crate::device::CalibratorState {
+impl SseDecode for crate::device::CalibratorStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::device::CalibratorState::NotPresent,
-            1 => crate::device::CalibratorState::Off,
-            2 => crate::device::CalibratorState::NotReady,
-            3 => crate::device::CalibratorState::Ready,
-            4 => crate::device::CalibratorState::Unknown,
-            5 => crate::device::CalibratorState::Error,
-            _ => unreachable!("Invalid variant for CalibratorState: {}", inner),
+            0 => crate::device::CalibratorStatus::NotPresent,
+            1 => crate::device::CalibratorStatus::Off,
+            2 => crate::device::CalibratorStatus::NotReady,
+            3 => crate::device::CalibratorStatus::Ready,
+            4 => crate::device::CalibratorStatus::Unknown,
+            5 => crate::device::CalibratorStatus::Error,
+            _ => unreachable!("Invalid variant for CalibratorStatus: {}", inner),
         };
     }
 }
@@ -8839,7 +8839,7 @@ impl SseDecode for crate::device::CameraState {
             1 => crate::device::CameraState::Waiting,
             2 => crate::device::CameraState::Exposing,
             3 => crate::device::CameraState::Reading,
-            4 => crate::device::CameraState::Download,
+            4 => crate::device::CameraState::Downloading,
             5 => crate::device::CameraState::Error,
             _ => unreachable!("Invalid variant for CameraState: {}", inner),
         };
@@ -8953,9 +8953,9 @@ impl SseDecode for crate::device_capabilities::types::CoverCalibratorCapabilitie
         let mut var_maxBrightness = <i32>::sse_decode(deserializer);
         let mut var_coverPresent = <bool>::sse_decode(deserializer);
         let mut var_calibratorPresent = <bool>::sse_decode(deserializer);
-        let mut var_coverState = <Option<crate::device::CoverState>>::sse_decode(deserializer);
+        let mut var_coverState = <Option<crate::device::CoverStatus>>::sse_decode(deserializer);
         let mut var_calibratorState =
-            <Option<crate::device::CalibratorState>>::sse_decode(deserializer);
+            <Option<crate::device::CalibratorStatus>>::sse_decode(deserializer);
         let mut var_brightness = <Option<i32>>::sse_decode(deserializer);
         return crate::device_capabilities::types::CoverCalibratorCapabilities {
             max_brightness: var_maxBrightness,
@@ -8972,8 +8972,8 @@ impl SseDecode for crate::device::CoverCalibratorStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_connected = <bool>::sse_decode(deserializer);
-        let mut var_coverState = <crate::device::CoverState>::sse_decode(deserializer);
-        let mut var_calibratorState = <crate::device::CalibratorState>::sse_decode(deserializer);
+        let mut var_coverState = <crate::device::CoverStatus>::sse_decode(deserializer);
+        let mut var_calibratorState = <crate::device::CalibratorStatus>::sse_decode(deserializer);
         let mut var_brightness = <i32>::sse_decode(deserializer);
         let mut var_maxBrightness = <i32>::sse_decode(deserializer);
         return crate::device::CoverCalibratorStatus {
@@ -8986,18 +8986,18 @@ impl SseDecode for crate::device::CoverCalibratorStatus {
     }
 }
 
-impl SseDecode for crate::device::CoverState {
+impl SseDecode for crate::device::CoverStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::device::CoverState::NotPresent,
-            1 => crate::device::CoverState::Closed,
-            2 => crate::device::CoverState::Moving,
-            3 => crate::device::CoverState::Open,
-            4 => crate::device::CoverState::Unknown,
-            5 => crate::device::CoverState::Error,
-            _ => unreachable!("Invalid variant for CoverState: {}", inner),
+            0 => crate::device::CoverStatus::NotPresent,
+            1 => crate::device::CoverStatus::Closed,
+            2 => crate::device::CoverStatus::Moving,
+            3 => crate::device::CoverStatus::Open,
+            4 => crate::device::CoverStatus::Unknown,
+            5 => crate::device::CoverStatus::Error,
+            _ => unreachable!("Invalid variant for CoverStatus: {}", inner),
         };
     }
 }
@@ -9215,7 +9215,7 @@ impl SseDecode for crate::device::DeviceInfo {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
-        let mut var_deviceType = <crate::device::DeviceType>::sse_decode(deserializer);
+        let mut var_deviceType = <crate::device::DeviceKind>::sse_decode(deserializer);
         let mut var_driverType = <crate::device::DriverType>::sse_decode(deserializer);
         let mut var_description = <String>::sse_decode(deserializer);
         let mut var_driverVersion = <String>::sse_decode(deserializer);
@@ -9236,23 +9236,23 @@ impl SseDecode for crate::device::DeviceInfo {
     }
 }
 
-impl SseDecode for crate::device::DeviceType {
+impl SseDecode for crate::device::DeviceKind {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <i32>::sse_decode(deserializer);
         return match inner {
-            0 => crate::device::DeviceType::Camera,
-            1 => crate::device::DeviceType::Mount,
-            2 => crate::device::DeviceType::Focuser,
-            3 => crate::device::DeviceType::FilterWheel,
-            4 => crate::device::DeviceType::Guider,
-            5 => crate::device::DeviceType::Dome,
-            6 => crate::device::DeviceType::Rotator,
-            7 => crate::device::DeviceType::Weather,
-            8 => crate::device::DeviceType::SafetyMonitor,
-            9 => crate::device::DeviceType::Switch,
-            10 => crate::device::DeviceType::CoverCalibrator,
-            _ => unreachable!("Invalid variant for DeviceType: {}", inner),
+            0 => crate::device::DeviceKind::Camera,
+            1 => crate::device::DeviceKind::Mount,
+            2 => crate::device::DeviceKind::Focuser,
+            3 => crate::device::DeviceKind::FilterWheel,
+            4 => crate::device::DeviceKind::Guider,
+            5 => crate::device::DeviceKind::Dome,
+            6 => crate::device::DeviceKind::Rotator,
+            7 => crate::device::DeviceKind::Weather,
+            8 => crate::device::DeviceKind::SafetyMonitor,
+            9 => crate::device::DeviceKind::Switch,
+            10 => crate::device::DeviceKind::CoverCalibrator,
+            _ => unreachable!("Invalid variant for DeviceKind: {}", inner),
         };
     }
 }
@@ -10806,13 +10806,13 @@ impl SseDecode for Vec<crate::device::DeviceInfo> {
     }
 }
 
-impl SseDecode for Vec<crate::device::DeviceType> {
+impl SseDecode for Vec<crate::device::DeviceKind> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut len_ = <i32>::sse_decode(deserializer);
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
-            ans_.push(<crate::device::DeviceType>::sse_decode(deserializer));
+            ans_.push(<crate::device::DeviceKind>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -11514,11 +11514,11 @@ impl SseDecode for Option<bool> {
     }
 }
 
-impl SseDecode for Option<crate::device::CalibratorState> {
+impl SseDecode for Option<crate::device::CalibratorStatus> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::device::CalibratorState>::sse_decode(deserializer));
+            return Some(<crate::device::CalibratorStatus>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -11538,11 +11538,11 @@ impl SseDecode for Option<crate::api::sequencer::lifecycle::CheckpointInfoApi> {
     }
 }
 
-impl SseDecode for Option<crate::device::CoverState> {
+impl SseDecode for Option<crate::device::CoverStatus> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
-            return Some(<crate::device::CoverState>::sse_decode(deserializer));
+            return Some(<crate::device::CoverStatus>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -14504,28 +14504,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::guiding::BuiltinGuiderConfig>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::device::CalibratorState {
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::device::CalibratorStatus> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::NotPresent => 0.into_dart(),
-            Self::Off => 1.into_dart(),
-            Self::NotReady => 2.into_dart(),
-            Self::Ready => 3.into_dart(),
-            Self::Unknown => 4.into_dart(),
-            Self::Error => 5.into_dart(),
+        match self.0 {
+            crate::device::CalibratorStatus::NotPresent => 0.into_dart(),
+            crate::device::CalibratorStatus::Off => 1.into_dart(),
+            crate::device::CalibratorStatus::NotReady => 2.into_dart(),
+            crate::device::CalibratorStatus::Ready => 3.into_dart(),
+            crate::device::CalibratorStatus::Unknown => 4.into_dart(),
+            crate::device::CalibratorStatus::Error => 5.into_dart(),
             _ => unreachable!(),
         }
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
-    for crate::device::CalibratorState
+    for FrbWrapper<crate::device::CalibratorStatus>
 {
 }
-impl flutter_rust_bridge::IntoIntoDart<crate::device::CalibratorState>
-    for crate::device::CalibratorState
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::device::CalibratorStatus>>
+    for crate::device::CalibratorStatus
 {
-    fn into_into_dart(self) -> crate::device::CalibratorState {
-        self
+    fn into_into_dart(self) -> FrbWrapper<crate::device::CalibratorStatus> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -14612,23 +14612,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device_capabilities::types::Camera
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::device::CameraState {
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::device::CameraState> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Idle => 0.into_dart(),
-            Self::Waiting => 1.into_dart(),
-            Self::Exposing => 2.into_dart(),
-            Self::Reading => 3.into_dart(),
-            Self::Download => 4.into_dart(),
-            Self::Error => 5.into_dart(),
+        match self.0 {
+            crate::device::CameraState::Idle => 0.into_dart(),
+            crate::device::CameraState::Waiting => 1.into_dart(),
+            crate::device::CameraState::Exposing => 2.into_dart(),
+            crate::device::CameraState::Reading => 3.into_dart(),
+            crate::device::CameraState::Downloading => 4.into_dart(),
+            crate::device::CameraState::Error => 5.into_dart(),
             _ => unreachable!(),
         }
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::device::CameraState {}
-impl flutter_rust_bridge::IntoIntoDart<crate::device::CameraState> for crate::device::CameraState {
-    fn into_into_dart(self) -> crate::device::CameraState {
-        self
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::device::CameraState>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::device::CameraState>>
+    for crate::device::CameraState
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::device::CameraState> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -14775,23 +14780,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device::CoverCalibratorStatus>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::device::CoverState {
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::device::CoverStatus> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::NotPresent => 0.into_dart(),
-            Self::Closed => 1.into_dart(),
-            Self::Moving => 2.into_dart(),
-            Self::Open => 3.into_dart(),
-            Self::Unknown => 4.into_dart(),
-            Self::Error => 5.into_dart(),
+        match self.0 {
+            crate::device::CoverStatus::NotPresent => 0.into_dart(),
+            crate::device::CoverStatus::Closed => 1.into_dart(),
+            crate::device::CoverStatus::Moving => 2.into_dart(),
+            crate::device::CoverStatus::Open => 3.into_dart(),
+            crate::device::CoverStatus::Unknown => 4.into_dart(),
+            crate::device::CoverStatus::Error => 5.into_dart(),
             _ => unreachable!(),
         }
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::device::CoverState {}
-impl flutter_rust_bridge::IntoIntoDart<crate::device::CoverState> for crate::device::CoverState {
-    fn into_into_dart(self) -> crate::device::CoverState {
-        self
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::device::CoverStatus>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::device::CoverStatus>>
+    for crate::device::CoverStatus
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::device::CoverStatus> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -15011,28 +15021,33 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device::DeviceInfo> for crate::dev
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::device::DeviceType {
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::device::DeviceKind> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Camera => 0.into_dart(),
-            Self::Mount => 1.into_dart(),
-            Self::Focuser => 2.into_dart(),
-            Self::FilterWheel => 3.into_dart(),
-            Self::Guider => 4.into_dart(),
-            Self::Dome => 5.into_dart(),
-            Self::Rotator => 6.into_dart(),
-            Self::Weather => 7.into_dart(),
-            Self::SafetyMonitor => 8.into_dart(),
-            Self::Switch => 9.into_dart(),
-            Self::CoverCalibrator => 10.into_dart(),
+        match self.0 {
+            crate::device::DeviceKind::Camera => 0.into_dart(),
+            crate::device::DeviceKind::Mount => 1.into_dart(),
+            crate::device::DeviceKind::Focuser => 2.into_dart(),
+            crate::device::DeviceKind::FilterWheel => 3.into_dart(),
+            crate::device::DeviceKind::Guider => 4.into_dart(),
+            crate::device::DeviceKind::Dome => 5.into_dart(),
+            crate::device::DeviceKind::Rotator => 6.into_dart(),
+            crate::device::DeviceKind::Weather => 7.into_dart(),
+            crate::device::DeviceKind::SafetyMonitor => 8.into_dart(),
+            crate::device::DeviceKind::Switch => 9.into_dart(),
+            crate::device::DeviceKind::CoverCalibrator => 10.into_dart(),
             _ => unreachable!(),
         }
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::device::DeviceType {}
-impl flutter_rust_bridge::IntoIntoDart<crate::device::DeviceType> for crate::device::DeviceType {
-    fn into_into_dart(self) -> crate::device::DeviceType {
-        self
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::device::DeviceKind>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::device::DeviceKind>>
+    for crate::device::DeviceKind
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::device::DeviceKind> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -16772,20 +16787,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::storage::ObserverLocation>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::device::PierSide {
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::device::PierSide> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::East => 0.into_dart(),
-            Self::West => 1.into_dart(),
-            Self::Unknown => 2.into_dart(),
+        match self.0 {
+            crate::device::PierSide::East => 0.into_dart(),
+            crate::device::PierSide::West => 1.into_dart(),
+            crate::device::PierSide::Unknown => 2.into_dart(),
             _ => unreachable!(),
         }
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::device::PierSide {}
-impl flutter_rust_bridge::IntoIntoDart<crate::device::PierSide> for crate::device::PierSide {
-    fn into_into_dart(self) -> crate::device::PierSide {
-        self
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::device::PierSide>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::device::PierSide>>
+    for crate::device::PierSide
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::device::PierSide> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -18460,24 +18480,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::guider::TrackedGuideStar>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
-impl flutter_rust_bridge::IntoDart for crate::device::TrackingRate {
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::device::TrackingRate> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        match self {
-            Self::Sidereal => 0.into_dart(),
-            Self::Lunar => 1.into_dart(),
-            Self::Solar => 2.into_dart(),
-            Self::King => 3.into_dart(),
-            Self::Custom => 4.into_dart(),
+        match self.0 {
+            crate::device::TrackingRate::Sidereal => 0.into_dart(),
+            crate::device::TrackingRate::Lunar => 1.into_dart(),
+            crate::device::TrackingRate::Solar => 2.into_dart(),
+            crate::device::TrackingRate::King => 3.into_dart(),
+            crate::device::TrackingRate::Custom => 4.into_dart(),
             _ => unreachable!(),
         }
     }
 }
-impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::device::TrackingRate {}
-impl flutter_rust_bridge::IntoIntoDart<crate::device::TrackingRate>
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::device::TrackingRate>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::device::TrackingRate>>
     for crate::device::TrackingRate
 {
-    fn into_into_dart(self) -> crate::device::TrackingRate {
-        self
+    fn into_into_dart(self) -> FrbWrapper<crate::device::TrackingRate> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -19162,17 +19185,17 @@ impl SseEncode for crate::api::guiding::BuiltinGuiderConfig {
     }
 }
 
-impl SseEncode for crate::device::CalibratorState {
+impl SseEncode for crate::device::CalibratorStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::device::CalibratorState::NotPresent => 0,
-                crate::device::CalibratorState::Off => 1,
-                crate::device::CalibratorState::NotReady => 2,
-                crate::device::CalibratorState::Ready => 3,
-                crate::device::CalibratorState::Unknown => 4,
-                crate::device::CalibratorState::Error => 5,
+                crate::device::CalibratorStatus::NotPresent => 0,
+                crate::device::CalibratorStatus::Off => 1,
+                crate::device::CalibratorStatus::NotReady => 2,
+                crate::device::CalibratorStatus::Ready => 3,
+                crate::device::CalibratorStatus::Unknown => 4,
+                crate::device::CalibratorStatus::Error => 5,
                 _ => {
                     unimplemented!("");
                 }
@@ -19244,7 +19267,7 @@ impl SseEncode for crate::device::CameraState {
                 crate::device::CameraState::Waiting => 1,
                 crate::device::CameraState::Exposing => 2,
                 crate::device::CameraState::Reading => 3,
-                crate::device::CameraState::Download => 4,
+                crate::device::CameraState::Downloading => 4,
                 crate::device::CameraState::Error => 5,
                 _ => {
                     unimplemented!("");
@@ -19318,8 +19341,8 @@ impl SseEncode for crate::device_capabilities::types::CoverCalibratorCapabilitie
         <i32>::sse_encode(self.max_brightness, serializer);
         <bool>::sse_encode(self.cover_present, serializer);
         <bool>::sse_encode(self.calibrator_present, serializer);
-        <Option<crate::device::CoverState>>::sse_encode(self.cover_state, serializer);
-        <Option<crate::device::CalibratorState>>::sse_encode(self.calibrator_state, serializer);
+        <Option<crate::device::CoverStatus>>::sse_encode(self.cover_state, serializer);
+        <Option<crate::device::CalibratorStatus>>::sse_encode(self.calibrator_state, serializer);
         <Option<i32>>::sse_encode(self.brightness, serializer);
     }
 }
@@ -19328,24 +19351,24 @@ impl SseEncode for crate::device::CoverCalibratorStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.connected, serializer);
-        <crate::device::CoverState>::sse_encode(self.cover_state, serializer);
-        <crate::device::CalibratorState>::sse_encode(self.calibrator_state, serializer);
+        <crate::device::CoverStatus>::sse_encode(self.cover_state, serializer);
+        <crate::device::CalibratorStatus>::sse_encode(self.calibrator_state, serializer);
         <i32>::sse_encode(self.brightness, serializer);
         <i32>::sse_encode(self.max_brightness, serializer);
     }
 }
 
-impl SseEncode for crate::device::CoverState {
+impl SseEncode for crate::device::CoverStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::device::CoverState::NotPresent => 0,
-                crate::device::CoverState::Closed => 1,
-                crate::device::CoverState::Moving => 2,
-                crate::device::CoverState::Open => 3,
-                crate::device::CoverState::Unknown => 4,
-                crate::device::CoverState::Error => 5,
+                crate::device::CoverStatus::NotPresent => 0,
+                crate::device::CoverStatus::Closed => 1,
+                crate::device::CoverStatus::Moving => 2,
+                crate::device::CoverStatus::Open => 3,
+                crate::device::CoverStatus::Unknown => 4,
+                crate::device::CoverStatus::Error => 5,
                 _ => {
                     unimplemented!("");
                 }
@@ -19533,7 +19556,7 @@ impl SseEncode for crate::device::DeviceInfo {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.name, serializer);
-        <crate::device::DeviceType>::sse_encode(self.device_type, serializer);
+        <crate::device::DeviceKind>::sse_encode(self.device_type, serializer);
         <crate::device::DriverType>::sse_encode(self.driver_type, serializer);
         <String>::sse_encode(self.description, serializer);
         <String>::sse_encode(self.driver_version, serializer);
@@ -19543,22 +19566,22 @@ impl SseEncode for crate::device::DeviceInfo {
     }
 }
 
-impl SseEncode for crate::device::DeviceType {
+impl SseEncode for crate::device::DeviceKind {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(
             match self {
-                crate::device::DeviceType::Camera => 0,
-                crate::device::DeviceType::Mount => 1,
-                crate::device::DeviceType::Focuser => 2,
-                crate::device::DeviceType::FilterWheel => 3,
-                crate::device::DeviceType::Guider => 4,
-                crate::device::DeviceType::Dome => 5,
-                crate::device::DeviceType::Rotator => 6,
-                crate::device::DeviceType::Weather => 7,
-                crate::device::DeviceType::SafetyMonitor => 8,
-                crate::device::DeviceType::Switch => 9,
-                crate::device::DeviceType::CoverCalibrator => 10,
+                crate::device::DeviceKind::Camera => 0,
+                crate::device::DeviceKind::Mount => 1,
+                crate::device::DeviceKind::Focuser => 2,
+                crate::device::DeviceKind::FilterWheel => 3,
+                crate::device::DeviceKind::Guider => 4,
+                crate::device::DeviceKind::Dome => 5,
+                crate::device::DeviceKind::Rotator => 6,
+                crate::device::DeviceKind::Weather => 7,
+                crate::device::DeviceKind::SafetyMonitor => 8,
+                crate::device::DeviceKind::Switch => 9,
+                crate::device::DeviceKind::CoverCalibrator => 10,
                 _ => {
                     unimplemented!("");
                 }
@@ -20815,12 +20838,12 @@ impl SseEncode for Vec<crate::device::DeviceInfo> {
     }
 }
 
-impl SseEncode for Vec<crate::device::DeviceType> {
+impl SseEncode for Vec<crate::device::DeviceKind> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
-            <crate::device::DeviceType>::sse_encode(item, serializer);
+            <crate::device::DeviceKind>::sse_encode(item, serializer);
         }
     }
 }
@@ -21320,12 +21343,12 @@ impl SseEncode for Option<bool> {
     }
 }
 
-impl SseEncode for Option<crate::device::CalibratorState> {
+impl SseEncode for Option<crate::device::CalibratorStatus> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
-            <crate::device::CalibratorState>::sse_encode(value, serializer);
+            <crate::device::CalibratorStatus>::sse_encode(value, serializer);
         }
     }
 }
@@ -21340,12 +21363,12 @@ impl SseEncode for Option<crate::api::sequencer::lifecycle::CheckpointInfoApi> {
     }
 }
 
-impl SseEncode for Option<crate::device::CoverState> {
+impl SseEncode for Option<crate::device::CoverStatus> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
-            <crate::device::CoverState>::sse_encode(value, serializer);
+            <crate::device::CoverStatus>::sse_encode(value, serializer);
         }
     }
 }
@@ -23737,11 +23760,11 @@ mod io {
             unsafe { *flutter_rust_bridge::for_generated::box_from_leak_ptr(self) }
         }
     }
-    impl CstDecode<crate::device::CalibratorState> for *mut i32 {
+    impl CstDecode<crate::device::CalibratorStatus> for *mut i32 {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::device::CalibratorState {
+        fn cst_decode(self) -> crate::device::CalibratorStatus {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::device::CalibratorState>::cst_decode(*wrap).into()
+            CstDecode::<crate::device::CalibratorStatus>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::device_capabilities::types::CameraCapabilities>
@@ -23776,11 +23799,11 @@ mod io {
             .into()
         }
     }
-    impl CstDecode<crate::device::CoverState> for *mut i32 {
+    impl CstDecode<crate::device::CoverStatus> for *mut i32 {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> crate::device::CoverState {
+        fn cst_decode(self) -> crate::device::CoverStatus {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
-            CstDecode::<crate::device::CoverState>::cst_decode(*wrap).into()
+            CstDecode::<crate::device::CoverStatus>::cst_decode(*wrap).into()
         }
     }
     impl CstDecode<crate::event::depthlock_events::DepthLockEvent> for *mut wire_cst_depth_lock_event {
@@ -25471,9 +25494,9 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
-    impl CstDecode<Vec<crate::device::DeviceType>> for *mut wire_cst_list_device_type {
+    impl CstDecode<Vec<crate::device::DeviceKind>> for *mut wire_cst_list_device_kind {
         // Codec=Cst (C-struct based), see doc to use other codecs
-        fn cst_decode(self) -> Vec<crate::device::DeviceType> {
+        fn cst_decode(self) -> Vec<crate::device::DeviceKind> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -32325,7 +32348,7 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_state(
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status(
         value: i32,
     ) -> *mut i32 {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
@@ -32356,7 +32379,9 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_cover_state(value: i32) -> *mut i32 {
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status(
+        value: i32,
+    ) -> *mut i32 {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
     }
 
@@ -32853,10 +32878,10 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
-    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_device_type(
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_device_kind(
         len: i32,
-    ) -> *mut wire_cst_list_device_type {
-        let wrap = wire_cst_list_device_type {
+    ) -> *mut wire_cst_list_device_kind {
+        let wrap = wire_cst_list_device_kind {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(Default::default(), len),
             len,
         };
@@ -34800,7 +34825,7 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
-    pub struct wire_cst_list_device_type {
+    pub struct wire_cst_list_device_kind {
         ptr: *mut i32,
         len: i32,
     }

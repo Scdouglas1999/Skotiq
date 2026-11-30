@@ -10,33 +10,33 @@ void main() {
     var sweeps = 0;
     final discovery = NativeDiscovery(() async {
       sweeps++;
-      return {bridge.DeviceType.camera: const <bridge.DeviceInfo>[]};
+      return {bridge.DeviceKind.camera: const <bridge.DeviceInfo>[]};
     });
 
-    await discovery.devices(bridge.DeviceType.camera);
-    await discovery.devices(bridge.DeviceType.camera);
+    await discovery.devices(bridge.DeviceKind.camera);
+    await discovery.devices(bridge.DeviceKind.camera);
     expect(sweeps, 1, reason: 'callers inside the time to live share a sweep');
 
     discovery.forget();
-    await discovery.devices(bridge.DeviceType.camera);
+    await discovery.devices(bridge.DeviceKind.camera);
     expect(sweeps, 2);
   });
 
   test('an in-flight sweep invalidated by forget is not reused, and a sweep '
       'taken before native init is not cached', () async {
     final firstSweep =
-        Completer<Map<bridge.DeviceType, List<bridge.DeviceInfo>>>();
+        Completer<Map<bridge.DeviceKind, List<bridge.DeviceInfo>>>();
     var calls = 0;
     var ready = false;
     final discovery = NativeDiscovery(() async {
       calls++;
       if (calls == 1) return firstSweep.future;
       return {
-        bridge.DeviceType.camera: [
+        bridge.DeviceKind.camera: [
           const bridge.DeviceInfo(
             id: 'cam-fresh',
             name: 'Fresh Cam',
-            deviceType: bridge.DeviceType.camera,
+            deviceType: bridge.DeviceKind.camera,
             driverType: bridge.DriverType.simulator,
             description: 'Simulator camera',
             driverVersion: '1.0',
@@ -46,21 +46,21 @@ void main() {
       };
     }, canCache: () => ready);
 
-    final pending = discovery.devices(bridge.DeviceType.camera);
+    final pending = discovery.devices(bridge.DeviceKind.camera);
     await Future<void>.delayed(Duration.zero);
     discovery.forget();
-    firstSweep.complete({bridge.DeviceType.camera: const []});
+    firstSweep.complete({bridge.DeviceKind.camera: const []});
 
     final cams = await pending;
     expect(calls, 2);
     expect(cams.map((c) => c.id), ['cam-fresh']);
 
-    await discovery.devices(bridge.DeviceType.camera);
+    await discovery.devices(bridge.DeviceKind.camera);
     expect(calls, 3, reason: 'an uncached sweep is not reused');
 
     ready = true;
-    await discovery.devices(bridge.DeviceType.camera);
-    await discovery.devices(bridge.DeviceType.camera);
+    await discovery.devices(bridge.DeviceKind.camera);
+    await discovery.devices(bridge.DeviceKind.camera);
     expect(calls, 4, reason: 'a ready sweep is reused within the time to live');
   });
 }

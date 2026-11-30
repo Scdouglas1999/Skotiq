@@ -124,7 +124,7 @@ async fn manager_with(device_id: &str, camera: ThermometerlessCamera) -> Arc<Dev
             DeviceInfo {
                 id: device_id.to_string(),
                 name: "Mirrorless body".to_string(),
-                device_type: DeviceType::Camera,
+                device_type: DeviceKind::Camera,
                 driver_type: DriverType::Native,
                 description: "Native camera without a thermometer".to_string(),
                 driver_version: "1.0".to_string(),
@@ -147,7 +147,7 @@ async fn a_connected_camera_without_a_thermometer_is_healthy() {
     let device_id = "native:test:mirrorless_ok";
     let manager = manager_with(device_id, ThermometerlessCamera { status: idle }).await;
     let healthy = manager
-        .perform_health_check(device_id, &DeviceType::Camera, &DriverType::Native)
+        .perform_health_check(device_id, &DeviceKind::Camera, &DriverType::Native)
         .await;
     assert_eq!(healthy, Ok(true));
 }
@@ -157,7 +157,7 @@ async fn a_camera_whose_status_read_finds_it_gone_fails_the_probe() {
     let device_id = "native:test:mirrorless_gone";
     let manager = manager_with(device_id, ThermometerlessCamera { status: unplugged }).await;
     let result = manager
-        .perform_health_check(device_id, &DeviceType::Camera, &DriverType::Native)
+        .perform_health_check(device_id, &DeviceKind::Camera, &DriverType::Native)
         .await;
     assert!(
         matches!(&result, Err(e) if e.to_string().contains("disconnected")),
@@ -169,7 +169,7 @@ fn camera_info(device_id: &str) -> DeviceInfo {
     DeviceInfo {
         id: device_id.to_string(),
         name: "Mirrorless body".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Native,
         description: "Native camera without a thermometer".to_string(),
         driver_version: "1.0".to_string(),

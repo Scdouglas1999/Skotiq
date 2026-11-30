@@ -27,7 +27,7 @@ use crate::builtin_guider::state::{
     BuiltinGuiderState, DecDirection, GuideCalibration, GuideReferenceStar, GuideSnapshot,
     SettleSpec, RMS_HISTORY_LEN,
 };
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::error::SkotiqError;
 use crate::event::guiding::GuidingEvent;
 use crate::guider::GuiderActivity;
@@ -1576,9 +1576,9 @@ async fn the_builtin_guider_calibrates_and_guides_on_the_simulated_guide_camera(
 
     let manager = crate::device_manager::get_device_manager();
     for (id, device_type) in [
-        (SIM_IMAGING_CAMERA_ID, DeviceType::Camera),
-        (SIM_GUIDE_CAMERA_ID, DeviceType::Camera),
-        ("sim_mount_1", DeviceType::Mount),
+        (SIM_IMAGING_CAMERA_ID, DeviceKind::Camera),
+        (SIM_GUIDE_CAMERA_ID, DeviceKind::Camera),
+        ("sim_mount_1", DeviceKind::Mount),
     ] {
         manager
             .register_device(
@@ -1739,7 +1739,7 @@ async fn the_profile_names_the_runs_guider() {
         .await;
     assert_eq!(
         state
-            .get_profile_device_id(DeviceType::Guider)
+            .get_profile_device_id(DeviceKind::Guider)
             .await
             .as_deref(),
         Some(BUILTIN_GUIDER_ID)

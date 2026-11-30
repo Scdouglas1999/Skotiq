@@ -37,7 +37,7 @@ mod tests {
     use super::*;
     use crate::device::ConnectionState;
     use crate::device::DeviceInfo;
-    use crate::device::DeviceType;
+    use crate::device::DeviceKind;
     use crate::device::DriverType;
     use crate::device_manager::handle::DeviceHandle;
     use crate::device_manager::ManagedDevice;
@@ -50,7 +50,7 @@ mod tests {
         DeviceInfo {
             id: id.to_string(),
             name: "Test Weather".to_string(),
-            device_type: DeviceType::Weather,
+            device_type: DeviceKind::Weather,
             driver_type: DriverType::Indi,
             description: "Test INDI weather station".to_string(),
             driver_version: "1.0".to_string(),

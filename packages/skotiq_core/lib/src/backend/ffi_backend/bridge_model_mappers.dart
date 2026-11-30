@@ -1,56 +1,56 @@
 part of '../ffi_backend.dart';
 
 extension _FfiBackendBridgeModelMappers on _FfiBackendBase {
-  bridge.DeviceType _toBridgeDeviceType(DeviceType type) {
+  bridge.DeviceKind _toBridgeDeviceType(DeviceType type) {
     switch (type) {
       case DeviceType.camera:
-        return bridge.DeviceType.camera;
+        return bridge.DeviceKind.camera;
       case DeviceType.mount:
-        return bridge.DeviceType.mount;
+        return bridge.DeviceKind.mount;
       case DeviceType.focuser:
-        return bridge.DeviceType.focuser;
+        return bridge.DeviceKind.focuser;
       case DeviceType.filterWheel:
-        return bridge.DeviceType.filterWheel;
+        return bridge.DeviceKind.filterWheel;
       case DeviceType.guider:
-        return bridge.DeviceType.guider;
+        return bridge.DeviceKind.guider;
       case DeviceType.dome:
-        return bridge.DeviceType.dome;
+        return bridge.DeviceKind.dome;
       case DeviceType.rotator:
-        return bridge.DeviceType.rotator;
+        return bridge.DeviceKind.rotator;
       case DeviceType.weather:
-        return bridge.DeviceType.weather;
+        return bridge.DeviceKind.weather;
       case DeviceType.safetyMonitor:
-        return bridge.DeviceType.safetyMonitor;
+        return bridge.DeviceKind.safetyMonitor;
       case DeviceType.switch_:
-        return bridge.DeviceType.switch_;
+        return bridge.DeviceKind.switch_;
       case DeviceType.coverCalibrator:
-        return bridge.DeviceType.coverCalibrator;
+        return bridge.DeviceKind.coverCalibrator;
     }
   }
 
-  DeviceType _fromBridgeDeviceType(bridge.DeviceType type) {
+  DeviceType _fromBridgeDeviceType(bridge.DeviceKind type) {
     switch (type) {
-      case bridge.DeviceType.camera:
+      case bridge.DeviceKind.camera:
         return DeviceType.camera;
-      case bridge.DeviceType.mount:
+      case bridge.DeviceKind.mount:
         return DeviceType.mount;
-      case bridge.DeviceType.focuser:
+      case bridge.DeviceKind.focuser:
         return DeviceType.focuser;
-      case bridge.DeviceType.filterWheel:
+      case bridge.DeviceKind.filterWheel:
         return DeviceType.filterWheel;
-      case bridge.DeviceType.guider:
+      case bridge.DeviceKind.guider:
         return DeviceType.guider;
-      case bridge.DeviceType.dome:
+      case bridge.DeviceKind.dome:
         return DeviceType.dome;
-      case bridge.DeviceType.rotator:
+      case bridge.DeviceKind.rotator:
         return DeviceType.rotator;
-      case bridge.DeviceType.weather:
+      case bridge.DeviceKind.weather:
         return DeviceType.weather;
-      case bridge.DeviceType.safetyMonitor:
+      case bridge.DeviceKind.safetyMonitor:
         return DeviceType.safetyMonitor;
-      case bridge.DeviceType.switch_:
+      case bridge.DeviceKind.switch_:
         return DeviceType.switch_;
-      case bridge.DeviceType.coverCalibrator:
+      case bridge.DeviceKind.coverCalibrator:
         return DeviceType.coverCalibrator;
     }
   }

@@ -11,7 +11,7 @@ use crate::device_manager::DeviceManager;
 // that also closes a rogue modal (headless never shows one).
 #[cfg(windows)]
 use {
-    crate::ascom_wrapper::sta_worker::interactive_dialogs_allowed, crate::device::DeviceType,
+    crate::ascom_wrapper::sta_worker::interactive_dialogs_allowed, crate::device::DeviceKind,
     crate::device_manager::handle::DeviceHandle, skotiq_device::DeviceDriver, std::sync::Arc,
 };
 
@@ -24,7 +24,7 @@ impl DeviceManager {
             .ok_or_else(|| "Invalid ASCOM device ID".to_string())?;
 
         match info.device_type {
-            DeviceType::Camera => {
+            DeviceKind::Camera => {
                 use crate::ascom_wrapper::camera::AscomCameraWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "camera ")
                     .await;
@@ -48,7 +48,7 @@ impl DeviceManager {
                     )),
                 );
             }
-            DeviceType::Mount => {
+            DeviceKind::Mount => {
                 use crate::ascom_wrapper::mount::AscomMountWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "mount ")
                     .await;
@@ -66,7 +66,7 @@ impl DeviceManager {
                     )),
                 );
             }
-            DeviceType::Focuser => {
+            DeviceKind::Focuser => {
                 use crate::ascom_wrapper::focuser::AscomFocuserWrapper;
                 use crate::device_manager::rig::ascom::AscomFocuser;
                 use crate::device_manager::rig::Exclusive;
@@ -80,7 +80,7 @@ impl DeviceManager {
                 self.handles
                     .insert(&info.id, DeviceHandle::Focuser(Arc::new(focuser)));
             }
-            DeviceType::FilterWheel => {
+            DeviceKind::FilterWheel => {
                 use crate::ascom_wrapper::filterwheel::AscomFilterWheelWrapper;
                 use crate::device_manager::rig::ascom::AscomFilterWheel;
                 use crate::device_manager::rig::Exclusive;
@@ -94,7 +94,7 @@ impl DeviceManager {
                 self.handles
                     .insert(&info.id, DeviceHandle::FilterWheel(Arc::new(fw)));
             }
-            DeviceType::Rotator => {
+            DeviceKind::Rotator => {
                 use crate::ascom_wrapper::rotator::AscomRotatorWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "").await;
                 let rotator = AscomRotatorWrapper::new(prog_id.to_string())?;
@@ -102,7 +102,7 @@ impl DeviceManager {
                 self.handles
                     .insert(&info.id, DeviceHandle::Rotator(Arc::new(rotator)));
             }
-            DeviceType::Dome => {
+            DeviceKind::Dome => {
                 use crate::ascom_wrapper::dome::AscomDomeWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "").await;
                 let dome = AscomDomeWrapper::new(prog_id.to_string())?;
@@ -110,7 +110,7 @@ impl DeviceManager {
                 self.handles
                     .insert(&info.id, DeviceHandle::Dome(Arc::new(dome)));
             }
-            DeviceType::Switch => {
+            DeviceKind::Switch => {
                 use crate::ascom_wrapper::switch::AscomSwitchWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "").await;
                 let sw = AscomSwitchWrapper::new(prog_id.to_string())?;
@@ -118,7 +118,7 @@ impl DeviceManager {
                 self.handles
                     .insert(&info.id, DeviceHandle::Switch(Arc::new(sw)));
             }
-            DeviceType::Weather => {
+            DeviceKind::Weather => {
                 use crate::ascom_wrapper::weather::AscomObservingConditionsWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "").await;
                 let weather = AscomObservingConditionsWrapper::new(prog_id.to_string())?;
@@ -126,7 +126,7 @@ impl DeviceManager {
                 self.handles
                     .insert(&info.id, DeviceHandle::Weather(Arc::new(weather)));
             }
-            DeviceType::SafetyMonitor => {
+            DeviceKind::SafetyMonitor => {
                 use crate::ascom_wrapper::safetymonitor::AscomSafetyMonitorWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "").await;
                 let safety = AscomSafetyMonitorWrapper::new(prog_id.to_string())?;
@@ -134,7 +134,7 @@ impl DeviceManager {
                 self.handles
                     .insert(&info.id, DeviceHandle::SafetyMonitor(Arc::new(safety)));
             }
-            DeviceType::CoverCalibrator => {
+            DeviceKind::CoverCalibrator => {
                 use crate::ascom_wrapper::covercalibrator::AscomCoverCalibratorWrapper;
                 self.disconnect_previous_ascom_handle(&info.id, "").await;
                 let cover_cal = AscomCoverCalibratorWrapper::new(prog_id.to_string())?;

@@ -12,7 +12,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Connect to a device
 Future<void> apiConnectDevice({
-  required DeviceType deviceType,
+  required DeviceKind deviceType,
   required String deviceId,
 }) => RustLib.instance.api.crateApiConnectionApiConnectDevice(
   deviceType: deviceType,
@@ -24,7 +24,7 @@ Future<void> apiConnectDevice({
 /// another model is refused, whatever answered at the id before. See
 /// `DeviceManager::connect_device_expecting`.
 Future<void> apiConnectDeviceExpecting({
-  required DeviceType deviceType,
+  required DeviceKind deviceType,
   required String deviceId,
   String? expectedModel,
 }) => RustLib.instance.api.crateApiConnectionApiConnectDeviceExpecting(
@@ -35,7 +35,7 @@ Future<void> apiConnectDeviceExpecting({
 
 /// Disconnect from a device
 Future<void> apiDisconnectDevice({
-  required DeviceType deviceType,
+  required DeviceKind deviceType,
   required String deviceId,
 }) => RustLib.instance.api.crateApiConnectionApiDisconnectDevice(
   deviceType: deviceType,

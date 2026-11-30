@@ -43,7 +43,7 @@ CameraState cameraStateFromBridge(bridge.CameraState s) {
       return CameraState.exposing;
     case bridge.CameraState.reading:
       return CameraState.reading;
-    case bridge.CameraState.download:
+    case bridge.CameraState.downloading:
       return CameraState.download;
     case bridge.CameraState.error:
       return CameraState.error;

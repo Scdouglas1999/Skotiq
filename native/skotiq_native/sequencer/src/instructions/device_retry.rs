@@ -165,6 +165,7 @@ pub(crate) fn classify_device_fault(error: &DeviceError) -> DeviceFault {
         // A frame that fails image validation is the operator's exposure to
         // fix (saturated, blank), not a fault.
         DeviceError::NotConfigured { .. }
+        | DeviceError::NoPlateSolver
         | DeviceError::Unsupported(_)
         | DeviceError::Rejected(_)
         | DeviceError::InvalidFrame(_) => DeviceFault::Refused,

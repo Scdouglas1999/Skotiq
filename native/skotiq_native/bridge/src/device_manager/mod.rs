@@ -36,7 +36,7 @@ pub(crate) mod read_health;
 pub(crate) mod rig;
 pub(crate) mod roles;
 
-use crate::device::{ConnectionState, DeviceInfo, DeviceType};
+use crate::device::{ConnectionState, DeviceInfo, DeviceKind};
 use crate::state::SharedAppState;
 use skotiq_device::DeviceDriver;
 use std::collections::HashMap;
@@ -462,7 +462,7 @@ impl DeviceManager {
     }
 
     /// Get devices by type, in [`listing_order`].
-    pub async fn get_devices_by_type(&self, device_type: DeviceType) -> Vec<ManagedDevice> {
+    pub async fn get_devices_by_type(&self, device_type: DeviceKind) -> Vec<ManagedDevice> {
         let devices = self.devices.read().await;
         let mut of_type: Vec<ManagedDevice> = devices
             .values()
@@ -535,7 +535,7 @@ impl DeviceManager {
     }
 
     /// Whether a device of the given type and id is in the `Connected` state.
-    pub async fn is_device_connected(&self, device_type: DeviceType, device_id: &str) -> bool {
+    pub async fn is_device_connected(&self, device_type: DeviceKind, device_id: &str) -> bool {
         let devices = self.devices.read().await;
         devices
             .get(device_id)
@@ -551,7 +551,7 @@ impl DeviceManager {
     /// opening counts: for that moment its state reads disconnected, and a
     /// role must not pass to another device (a second safety monitor, the
     /// guide camera) for it.
-    pub async fn first_connected_device_id(&self, device_type: DeviceType) -> Option<String> {
+    pub async fn first_connected_device_id(&self, device_type: DeviceKind) -> Option<String> {
         let devices = self.devices.read().await;
         devices
             .values()
@@ -578,7 +578,7 @@ impl DeviceManager {
     }
 }
 
-/// The order devices are listed in: by kind, in [`DeviceType`] declaration
+/// The order devices are listed in: by kind, in [`DeviceKind`] declaration
 /// order, then by id.
 ///
 /// The registry is a hash map, so its own iteration order differs from one

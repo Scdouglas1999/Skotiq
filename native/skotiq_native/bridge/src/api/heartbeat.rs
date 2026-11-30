@@ -1,11 +1,11 @@
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 
 /// The device types the native side reconnects by itself once their
 /// heartbeat is lost. A caller that reconnects devices leaves these alone.
 #[flutter_rust_bridge::frb(sync)]
-pub fn api_native_reconnected_device_types() -> Vec<DeviceType> {
+pub fn api_native_reconnected_device_types() -> Vec<DeviceKind> {
     crate::device_manager::policy::reconnected_by_heartbeat()
 }
 

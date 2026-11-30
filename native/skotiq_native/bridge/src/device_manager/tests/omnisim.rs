@@ -110,11 +110,11 @@ async fn alpaca_put(base: &str, device: &str, member: &str, form: &str) {
 }
 
 /// Registers and connects OmniSim's device 0 of `device_type`.
-async fn connect(manager: &DeviceManager, base: &str, device_type: DeviceType) -> String {
+async fn connect(manager: &DeviceManager, base: &str, device_type: DeviceKind) -> String {
     let path = match device_type {
-        DeviceType::Focuser => "focuser",
-        DeviceType::FilterWheel => "filterwheel",
-        DeviceType::Rotator => "rotator",
+        DeviceKind::Focuser => "focuser",
+        DeviceKind::FilterWheel => "filterwheel",
+        DeviceKind::Rotator => "rotator",
         other => panic!("not one of the OmniSim devices tested here: {other:?}"),
     };
     let id = format!("alpaca:{base}:{path}:0");
@@ -164,7 +164,7 @@ async fn an_absolute_focuser_moves_to_positions_and_reports_its_properties() {
     let _guard = omnisim_lock().lock().await;
     simulate(&base, "focuser", "absolute", "Absolute=true").await;
     let manager = build_device_manager();
-    let id = connect(&manager, &base, DeviceType::Focuser).await;
+    let id = connect(&manager, &base, DeviceKind::Focuser).await;
     focuser_at_rest(&manager, &id).await;
 
     assert!(manager.focuser_is_absolute(&id).await.expect("Absolute"));
@@ -255,7 +255,7 @@ async fn a_relative_focuser_is_moved_by_steps_and_has_a_counted_position() {
     let _guard = omnisim_lock().lock().await;
     simulate(&base, "focuser", "absolute", "Absolute=false").await;
     let manager = build_device_manager();
-    let id = connect(&manager, &base, DeviceType::Focuser).await;
+    let id = connect(&manager, &base, DeviceKind::Focuser).await;
     focuser_at_rest(&manager, &id).await;
 
     assert!(!manager.focuser_is_absolute(&id).await.expect("Absolute"));
@@ -331,7 +331,7 @@ async fn a_filter_change_ends_when_the_wheel_is_at_the_slot() {
     )
     .await;
     let manager = build_device_manager();
-    let id = connect(&manager, &base, DeviceType::FilterWheel).await;
+    let id = connect(&manager, &base, DeviceKind::FilterWheel).await;
     wait_until("wheel at rest", Duration::from_secs(30), || async {
         manager.filter_wheel_get_position(&id).await.unwrap_or(-1) >= 0
     })
@@ -393,7 +393,7 @@ async fn a_rotator_move_ends_at_the_angle_and_a_sync_moves_only_the_sky_angle() 
     simulate(&base, "rotator", "rotationrate", "RotationRate=60").await;
     simulate(&base, "rotator", "interfaceversion", "InterfaceVersion=4").await;
     let manager = build_device_manager();
-    let id = connect(&manager, &base, DeviceType::Rotator).await;
+    let id = connect(&manager, &base, DeviceKind::Rotator).await;
     let rotator = manager.rotator(&id).await.unwrap();
     wait_until("rotator at rest", Duration::from_secs(30), || async {
         !rotator.is_moving().await.unwrap()
@@ -451,7 +451,7 @@ async fn a_rotator_move_ends_at_the_angle_and_a_sync_moves_only_the_sky_angle() 
 
     // Sync arrived with IRotatorV3.
     simulate(&base, "rotator", "interfaceversion", "InterfaceVersion=2").await;
-    let id = connect(&manager, &base, DeviceType::Rotator).await;
+    let id = connect(&manager, &base, DeviceKind::Rotator).await;
     let caps = manager
         .rotator(&id)
         .await
@@ -475,9 +475,9 @@ async fn a_device_the_server_reports_disconnected_fails_its_heartbeat() {
     simulate(&base, "focuser", "absolute", "Absolute=true").await;
     let manager = build_device_manager();
     for (device_type, path) in [
-        (DeviceType::Focuser, "focuser"),
-        (DeviceType::FilterWheel, "filterwheel"),
-        (DeviceType::Rotator, "rotator"),
+        (DeviceKind::Focuser, "focuser"),
+        (DeviceKind::FilterWheel, "filterwheel"),
+        (DeviceKind::Rotator, "rotator"),
     ] {
         let id = connect(&manager, &base, device_type).await;
         let handle = manager.handles.get(&id).expect("a handle");

@@ -71,7 +71,7 @@ async fn focuser_answering(manager: &DeviceManager, id: &str, answer: &'static s
         .register_connected_device(DeviceInfo {
             id: id.to_string(),
             name: id.to_string(),
-            device_type: DeviceType::Focuser,
+            device_type: DeviceKind::Focuser,
             driver_type: DriverType::Native,
             description: String::new(),
             driver_version: String::new(),

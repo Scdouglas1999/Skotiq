@@ -154,7 +154,7 @@ impl SwitchDriver for Hub {
     }
 }
 
-fn info(id: &str, device_type: DeviceType) -> DeviceInfo {
+fn info(id: &str, device_type: DeviceKind) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: id.to_string(),
@@ -173,7 +173,7 @@ async fn a_native_panel_reconnects_without_a_command_and_fails_its_heartbeat_unp
     let manager = build_device_manager();
     let info = info(
         "native:gemini_panel:_dev_ttyUSB0:9600",
-        DeviceType::CoverCalibrator,
+        DeviceKind::CoverCalibrator,
     );
     manager.register_connected_device(info.clone()).await;
     let recorder = Arc::new(Recorder::default());
@@ -201,7 +201,7 @@ async fn a_native_panel_reconnects_without_a_command_and_fails_its_heartbeat_unp
 #[tokio::test]
 async fn a_native_switch_is_held_as_a_switch_and_reconnects_without_a_command() {
     let manager = build_device_manager();
-    let info = info("native:gemini_hub:_dev_ttyUSB1:19200", DeviceType::Switch);
+    let info = info("native:gemini_hub:_dev_ttyUSB1:19200", DeviceKind::Switch);
     manager.register_connected_device(info.clone()).await;
     let recorder = Arc::new(Recorder::default());
     for _ in 0..2 {

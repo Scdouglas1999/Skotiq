@@ -157,6 +157,7 @@ fn classify_exposure_failure(device_id: &str, error: skotiq_sequencer::DeviceErr
         DeviceError::Timeout(reason) => SkotiqError::timeout(reason),
         DeviceError::Cancelled(_) => SkotiqError::exposure_cancelled(),
         other @ (DeviceError::NotConfigured { .. }
+        | DeviceError::NoPlateSolver
         | DeviceError::Failed(_)
         | DeviceError::SessionLost(_)) => SkotiqError::operation_failed(other.to_string()),
     }

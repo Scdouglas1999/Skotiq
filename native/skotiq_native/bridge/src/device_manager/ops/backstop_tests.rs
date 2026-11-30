@@ -5,7 +5,7 @@
 //! what a hand controller or the vendor's app does to a real device: the
 //! device moves and the `DeviceManager` hears nothing.
 
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::EquipmentEvent;
@@ -19,7 +19,7 @@ const FOCUSER: &str = "sim_focuser_1";
 const ROTATOR: &str = "sim_rotator_1";
 const CAMERA: &str = "sim_camera_1";
 
-async fn attach(id: &str, device_type: DeviceType) {
+async fn attach(id: &str, device_type: DeviceKind) {
     let info = DeviceInfo {
         id: id.to_string(),
         name: format!("Simulated {}", device_type.as_str()),
@@ -71,13 +71,13 @@ fn focuser_completions(events: &[EquipmentEvent]) -> Vec<(String, i32)> {
 #[tokio::test]
 async fn a_focuser_moved_outside_skotiq_is_published_once() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(FOCUSER, DeviceType::Focuser).await;
+    attach(FOCUSER, DeviceKind::Focuser).await;
     let manager = get_device_manager();
     manager.focuser_move_abs(FOCUSER, 24_000).await.unwrap();
     let mut rx = get_state().event_bus.subscribe();
 
     // The command's own result is not announced again.
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert!(focuser_completions(&drain(&mut rx)).is_empty());
 
     // The hand controller turns it.
@@ -86,14 +86,14 @@ async fn a_focuser_moved_outside_skotiq_is_published_once() {
         .await
         .status
         .position = 24_350;
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert_eq!(
         focuser_completions(&drain(&mut rx)),
         vec![(FOCUSER.to_string(), 24_350)]
     );
 
     // Once announced, the same reading is quiet.
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert!(focuser_completions(&drain(&mut rx)).is_empty());
 }
 
@@ -118,7 +118,7 @@ impl Drop for TravelingFocuser {
 #[tokio::test]
 async fn a_move_that_returns_before_the_focuser_arrives_is_not_an_outside_change() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(FOCUSER, DeviceType::Focuser).await;
+    attach(FOCUSER, DeviceKind::Focuser).await;
     let manager = get_device_manager();
     manager.focuser_move_abs(FOCUSER, 27_000).await.unwrap();
     let _traveling = TravelingFocuser::at(2_000.0);
@@ -132,7 +132,7 @@ async fn a_move_that_returns_before_the_focuser_arrives_is_not_an_outside_change
     );
 
     tokio::time::sleep(std::time::Duration::from_millis(400)).await;
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert!(
         focuser_completions(&drain(&mut rx)).is_empty(),
         "Skotiq's own move is not a change made outside Skotiq"
@@ -142,7 +142,7 @@ async fn a_move_that_returns_before_the_focuser_arrives_is_not_an_outside_change
 #[tokio::test]
 async fn a_device_with_a_command_in_flight_is_skipped() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(FOCUSER, DeviceType::Focuser).await;
+    attach(FOCUSER, DeviceKind::Focuser).await;
     let manager = get_device_manager();
     manager.focuser_move_abs(FOCUSER, 25_000).await.unwrap();
     let mut rx = get_state().event_bus.subscribe();
@@ -153,7 +153,7 @@ async fn a_device_with_a_command_in_flight_is_skipped() {
         .await
         .status
         .position = 25_400;
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert!(
         focuser_completions(&drain(&mut rx)).is_empty(),
         "a reading taken while a command runs belongs to that command"
@@ -162,7 +162,7 @@ async fn a_device_with_a_command_in_flight_is_skipped() {
 
     // The command ended without announcing the new position (it was not
     // its doing), so the next round does.
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert_eq!(
         focuser_completions(&drain(&mut rx)),
         vec![(FOCUSER.to_string(), 25_400)]
@@ -172,7 +172,7 @@ async fn a_device_with_a_command_in_flight_is_skipped() {
 #[tokio::test]
 async fn a_moving_focuser_is_left_alone_until_it_stops() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(FOCUSER, DeviceType::Focuser).await;
+    attach(FOCUSER, DeviceKind::Focuser).await;
     let manager = get_device_manager();
     manager.focuser_move_abs(FOCUSER, 26_000).await.unwrap();
     let mut rx = get_state().event_bus.subscribe();
@@ -183,11 +183,11 @@ async fn a_moving_focuser_is_left_alone_until_it_stops() {
         focuser.status.position = 26_200;
         focuser.status.moving = true;
     }
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert!(focuser_completions(&drain(&mut rx)).is_empty());
 
     sim::focuser::get_sim_focuser().write().await.status.moving = false;
-    manager.backstop_check(FOCUSER, DeviceType::Focuser).await;
+    manager.backstop_check(FOCUSER, DeviceKind::Focuser).await;
     assert_eq!(
         focuser_completions(&drain(&mut rx)),
         vec![(FOCUSER.to_string(), 26_200)]
@@ -197,18 +197,18 @@ async fn a_moving_focuser_is_left_alone_until_it_stops() {
 #[tokio::test]
 async fn a_wheel_moved_outside_skotiq_publishes_filter_changed_with_its_name() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(WHEEL, DeviceType::FilterWheel).await;
+    attach(WHEEL, DeviceKind::FilterWheel).await;
     let manager = get_device_manager();
     manager.filter_wheel_set_position(WHEEL, 1).await.unwrap();
     let mut rx = get_state().event_bus.subscribe();
 
-    manager.backstop_check(WHEEL, DeviceType::FilterWheel).await;
+    manager.backstop_check(WHEEL, DeviceKind::FilterWheel).await;
     sim::filter_wheel::get_sim_filterwheel()
         .write()
         .await
         .status
         .position = 3;
-    manager.backstop_check(WHEEL, DeviceType::FilterWheel).await;
+    manager.backstop_check(WHEEL, DeviceKind::FilterWheel).await;
 
     let names = manager
         .filter_wheel_get_config(WHEEL)
@@ -239,13 +239,13 @@ async fn a_wheel_moved_outside_skotiq_publishes_filter_changed_with_its_name() {
 #[tokio::test]
 async fn a_rotator_synced_by_skotiq_is_not_reannounced() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(ROTATOR, DeviceType::Rotator).await;
+    attach(ROTATOR, DeviceKind::Rotator).await;
     let manager = get_device_manager();
     manager.rotator_move_absolute(ROTATOR, 10.0).await.unwrap();
     manager.rotator_sync(ROTATOR, 42.0).await.unwrap();
     let mut rx = get_state().event_bus.subscribe();
 
-    manager.backstop_check(ROTATOR, DeviceType::Rotator).await;
+    manager.backstop_check(ROTATOR, DeviceKind::Rotator).await;
     let events = drain(&mut rx);
     assert!(
         !events
@@ -258,7 +258,7 @@ async fn a_rotator_synced_by_skotiq_is_not_reannounced() {
 #[tokio::test]
 async fn camera_temperature_is_published_when_the_reading_changes() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(CAMERA, DeviceType::Camera).await;
+    attach(CAMERA, DeviceKind::Camera).await;
     let manager = get_device_manager();
     // A known starting point for this camera, whatever earlier tests read.
     manager.publish_camera_temperature(CAMERA, 50.0, None);

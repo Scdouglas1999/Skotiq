@@ -634,8 +634,8 @@ impl CoverCalibratorDriver for SimCoverCalibrator {
             .await
             .map_err(refuse)?;
         Ok(CoverCalibratorState {
-            cover: status.cover_state.to_i32().into(),
-            calibrator: status.calibrator_state.to_i32().into(),
+            cover: status.cover_state,
+            calibrator: status.calibrator_state,
             brightness: status.brightness,
             max_brightness: status.max_brightness,
         })

@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// The device types the native side reconnects by itself once their
 /// heartbeat is lost. A caller that reconnects devices leaves these alone.
-List<DeviceType> apiNativeReconnectedDeviceTypes() =>
+List<DeviceKind> apiNativeReconnectedDeviceTypes() =>
     RustLib.instance.api.crateApiHeartbeatApiNativeReconnectedDeviceTypes();
 
 /// Device health as `(last_successful_comm_ms, is_healthy)`: when the device last

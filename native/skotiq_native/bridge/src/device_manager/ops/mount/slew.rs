@@ -1,4 +1,4 @@
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
 use crate::event::equipment::EquipmentEvent;
@@ -130,7 +130,7 @@ impl DeviceManager {
         self.mount_slew_alt_az_dispatch(device_id, altitude, azimuth)
             .await?;
         self.publish_property_changed(
-            DeviceType::Mount,
+            DeviceKind::Mount,
             device_id,
             crate::device_manager::ops::state_events::property::MOUNT_SLEW_ALT_AZ,
             format!("{altitude} {azimuth}"),
@@ -157,7 +157,7 @@ impl DeviceManager {
         );
         self.mount_abort_dispatch(device_id).await?;
         self.publish_property_changed(
-            DeviceType::Mount,
+            DeviceKind::Mount,
             device_id,
             crate::device_manager::ops::state_events::property::MOUNT_ABORT,
             String::new(),

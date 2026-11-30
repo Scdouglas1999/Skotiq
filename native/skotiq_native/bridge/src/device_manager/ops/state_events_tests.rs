@@ -8,7 +8,7 @@
 //! showed the old filter), two would double-log and double-toast.
 
 use super::property;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::event::bus::{EventPayload, SkotiqEvent};
 use crate::event::equipment::EquipmentEvent;
@@ -25,7 +25,7 @@ const MOUNT: &str = "sim_mount_1";
 const SWITCH: &str = "sim_switch_1";
 const COVER: &str = "sim_cover_calibrator_1";
 
-async fn attach(id: &str, device_type: DeviceType) {
+async fn attach(id: &str, device_type: DeviceKind) {
     let info = DeviceInfo {
         id: id.to_string(),
         name: format!("Simulated {}", device_type.as_str()),
@@ -101,7 +101,7 @@ fn assert_one_filter_move(events: &[EquipmentEvent], to: i32, path: &str) {
 #[tokio::test]
 async fn every_filter_wheel_path_publishes_one_move() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(WHEEL, DeviceType::FilterWheel).await;
+    attach(WHEEL, DeviceKind::FilterWheel).await;
     let mut rx = get_state().event_bus.subscribe();
     let ops = crate::unified_device_ops::create_unified_device_ops();
 
@@ -142,7 +142,7 @@ async fn every_filter_wheel_path_publishes_one_move() {
 #[tokio::test]
 async fn the_filter_move_events_name_the_slots() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(WHEEL, DeviceType::FilterWheel).await;
+    attach(WHEEL, DeviceKind::FilterWheel).await;
     get_device_manager()
         .filter_wheel_set_position(WHEEL, 0)
         .await
@@ -174,7 +174,7 @@ async fn the_filter_move_events_name_the_slots() {
 #[tokio::test]
 async fn a_failed_filter_move_reports_where_the_wheel_is() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(WHEEL, DeviceType::FilterWheel).await;
+    attach(WHEEL, DeviceKind::FilterWheel).await;
     get_device_manager()
         .filter_wheel_set_position(WHEEL, 2)
         .await
@@ -236,7 +236,7 @@ async fn an_unknown_device_publishes_nothing() {
 #[tokio::test]
 async fn filter_names_publish_once() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(WHEEL, DeviceType::FilterWheel).await;
+    attach(WHEEL, DeviceKind::FilterWheel).await;
     let before = sim::filter_wheel::get_sim_filterwheel()
         .read()
         .await
@@ -283,7 +283,7 @@ fn assert_one_focuser_move(events: &[EquipmentEvent], to: i32, path: &str) {
 #[tokio::test]
 async fn every_focuser_path_publishes_one_move() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(FOCUSER, DeviceType::Focuser).await;
+    attach(FOCUSER, DeviceKind::Focuser).await;
     get_device_manager()
         .focuser_move_abs(FOCUSER, 20_000)
         .await
@@ -336,7 +336,7 @@ async fn every_focuser_path_publishes_one_move() {
 #[tokio::test]
 async fn camera_settings_publish_once_per_change() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(CAMERA, DeviceType::Camera).await;
+    attach(CAMERA, DeviceKind::Camera).await;
     let mut rx = get_state().event_bus.subscribe();
 
     crate::api::devices::camera::set_camera_gain(CAMERA.to_string(), 139)
@@ -373,7 +373,7 @@ async fn camera_settings_publish_once_per_change() {
 #[tokio::test]
 async fn every_cooler_path_publishes_once() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(CAMERA, DeviceType::Camera).await;
+    attach(CAMERA, DeviceKind::Camera).await;
     let mut rx = get_state().event_bus.subscribe();
     let ops = crate::unified_device_ops::create_unified_device_ops();
     let cooling = |events: &[EquipmentEvent], target: f64| {
@@ -433,7 +433,7 @@ fn assert_one_rotator_move(events: &[EquipmentEvent], to: f64, path: &str) {
 #[tokio::test]
 async fn every_rotator_path_publishes_once() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(ROTATOR, DeviceType::Rotator).await;
+    attach(ROTATOR, DeviceKind::Rotator).await;
     let mut rx = get_state().event_bus.subscribe();
     let ops = crate::unified_device_ops::create_unified_device_ops();
 
@@ -471,7 +471,7 @@ async fn stop_sim_slew() {
 #[tokio::test]
 async fn every_mount_path_publishes_once() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(MOUNT, DeviceType::Mount).await;
+    attach(MOUNT, DeviceKind::Mount).await;
     stop_sim_slew().await;
     {
         let mut mount = sim::mount::get_sim_mount().write().await;
@@ -611,8 +611,8 @@ async fn every_mount_path_publishes_once() {
 #[tokio::test]
 async fn switch_and_cover_commands_publish_once() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(SWITCH, DeviceType::Switch).await;
-    attach(COVER, DeviceType::CoverCalibrator).await;
+    attach(SWITCH, DeviceKind::Switch).await;
+    attach(COVER, DeviceKind::CoverCalibrator).await;
     let mut rx = get_state().event_bus.subscribe();
 
     crate::api::devices::switch::api_switch_set_state(SWITCH.to_string(), 0, true)
@@ -649,7 +649,7 @@ async fn a_camera_connect_names_it_and_publishes_its_settings() {
     let info = DeviceInfo {
         id: CAMERA.to_string(),
         name: "Simulated Camera".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Simulator,
         description: String::new(),
         driver_version: String::new(),
@@ -793,7 +793,7 @@ impl tracing::Subscriber for LogCapture {
 #[tokio::test]
 async fn a_slew_is_logged_with_its_target_and_its_arrival() {
     let _serialized = sim::sim_singleton_test_lock().lock().await;
-    attach(MOUNT, DeviceType::Mount).await;
+    attach(MOUNT, DeviceKind::Mount).await;
     stop_sim_slew().await;
     {
         let mut mount = sim::mount::get_sim_mount().write().await;

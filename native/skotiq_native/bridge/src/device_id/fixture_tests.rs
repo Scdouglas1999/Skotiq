@@ -54,15 +54,15 @@ fn the_bridge_parses_every_fixture_id_as_recorded() {
 /// `SKOTIQ_WRITE_FIXTURES=1 cargo test -p skotiq_bridge --lib simulator_names_fixture`.
 #[test]
 fn simulator_names_fixture() {
-    use crate::device::DeviceType;
+    use crate::device::DeviceKind;
     use crate::simulator::camera::{
         SIM_CAMERA_NAME, SIM_GUIDE_CAMERA_ID, SIM_GUIDE_CAMERA_NAME, SIM_IMAGING_CAMERA_ID,
     };
     let mut names = serde_json::Map::new();
     names.insert(SIM_IMAGING_CAMERA_ID.into(), SIM_CAMERA_NAME.into());
     names.insert(SIM_GUIDE_CAMERA_ID.into(), SIM_GUIDE_CAMERA_NAME.into());
-    for device_type in DeviceType::ALL {
-        if device_type == DeviceType::Camera {
+    for device_type in DeviceKind::ALL {
+        if device_type == DeviceKind::Camera {
             continue;
         }
         if let Some((id, name)) = crate::simulator::listed_simulator(device_type) {

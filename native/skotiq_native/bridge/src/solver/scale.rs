@@ -1,6 +1,6 @@
 //! The field scale a solve is told, and what a solve measures of it.
 
-use crate::device::{ConnectionState, DeviceType};
+use crate::device::{ConnectionState, DeviceKind};
 
 /// The field-scale facts a solve can be told up front.
 ///
@@ -323,7 +323,7 @@ async fn gather(camera_id: Option<&str>) -> (SolveScale, Option<(u32, u32)>) {
             Some(id) => Some(id),
             None => {
                 let connected: Vec<String> = crate::device_manager::get_device_manager()
-                    .get_devices_by_type(DeviceType::Camera)
+                    .get_devices_by_type(DeviceKind::Camera)
                     .await
                     .into_iter()
                     .filter(|d| d.connection_state == ConnectionState::Connected)

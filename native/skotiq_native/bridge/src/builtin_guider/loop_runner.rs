@@ -10,7 +10,7 @@ use crate::builtin_guider::state::{
     binned_guide_pixel_scale, guide_offset_arcsec, guide_pixel_scale_arcsec, op_lock, state,
     BuiltinGuiderState, GuideFrame, SettleSpec,
 };
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
 use crate::device_manager::roles::RigRole;
 use crate::error::SkotiqError;
@@ -95,7 +95,7 @@ pub(crate) async fn resolve_devices() -> Result<(String, String), SkotiqError> {
         .get_connected_device_infos()
         .await
         .into_iter()
-        .filter(|info| info.device_type == DeviceType::Camera)
+        .filter(|info| info.device_type == DeviceKind::Camera)
         .map(|info| info.id)
         .collect();
     let camera_id = choose_guide_camera(
@@ -116,13 +116,13 @@ pub(crate) async fn resolve_devices() -> Result<(String, String), SkotiqError> {
 
     let device_manager = get_device_manager();
     if !device_manager
-        .is_device_connected(DeviceType::Camera, &camera_id)
+        .is_device_connected(DeviceKind::Camera, &camera_id)
         .await
     {
         return Err(SkotiqError::not_connected(camera_id));
     }
     if !device_manager
-        .is_device_connected(DeviceType::Mount, &mount_id)
+        .is_device_connected(DeviceKind::Mount, &mount_id)
         .await
     {
         return Err(SkotiqError::not_connected(mount_id));

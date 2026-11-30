@@ -250,7 +250,7 @@ async fn a_focuser_that_moved_while_disconnected_is_reported_and_left_where_it_i
     let info = crate::device::DeviceInfo {
         id: id.to_string(),
         name: "Simulated focuser".to_string(),
-        device_type: crate::device::DeviceType::Focuser,
+        device_type: crate::device::DeviceKind::Focuser,
         driver_type: DriverType::Simulator,
         description: String::new(),
         driver_version: String::new(),
@@ -398,7 +398,7 @@ async fn a_mount_that_lies_about_tracking_is_reported_and_not_touched() {
     let info = crate::device::DeviceInfo {
         id: id.to_string(),
         name: "Meade LX200".to_string(),
-        device_type: crate::device::DeviceType::Mount,
+        device_type: crate::device::DeviceKind::Mount,
         driver_type: DriverType::Native,
         description: String::new(),
         driver_version: String::new(),
@@ -430,7 +430,7 @@ fn a_check_with_nothing_found_says_nothing() {
     let info = crate::device::DeviceInfo {
         id: "x".into(),
         name: "x".into(),
-        device_type: crate::device::DeviceType::Focuser,
+        device_type: crate::device::DeviceKind::Focuser,
         driver_type: DriverType::Simulator,
         description: String::new(),
         driver_version: String::new(),

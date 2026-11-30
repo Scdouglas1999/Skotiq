@@ -72,7 +72,7 @@ async fn drive(manager: &DeviceManager, id: &str, driver_type: DriverType, trace
 
     op!(
         "heartbeat",
-        manager.perform_health_check_once(id, &DeviceType::Mount, &driver_type)
+        manager.perform_health_check_once(id, &DeviceKind::Mount, &driver_type)
     );
     op!("site_capabilities", manager.mount_site_capabilities(id));
     op!("get_site", manager.mount_get_site(id));

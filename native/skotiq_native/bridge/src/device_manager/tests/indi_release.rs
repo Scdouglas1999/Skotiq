@@ -46,7 +46,7 @@ fn focuser_info(id: &str) -> DeviceInfo {
     DeviceInfo {
         id: id.to_string(),
         name: FOCUSER.to_string(),
-        device_type: DeviceType::Focuser,
+        device_type: DeviceKind::Focuser,
         driver_type: DriverType::Indi,
         description: "INDI device on 127.0.0.1".to_string(),
         driver_version: "INDI".to_string(),
@@ -150,7 +150,7 @@ async fn an_indi_focuser_heartbeat_goes_through_its_handle() {
     );
 
     let healthy = manager
-        .perform_health_check_once(&id, &DeviceType::Focuser, &DriverType::Indi)
+        .perform_health_check_once(&id, &DeviceKind::Focuser, &DriverType::Indi)
         .await;
 
     assert_eq!(healthy, Ok(true));

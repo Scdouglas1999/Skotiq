@@ -2,7 +2,7 @@
 //! the wheel's handle (see [`crate::device_manager::rig::filter_wheel`]).
 
 use crate::adaptive_polling::ConsecutiveFailureBackoff;
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::busy::Busy;
 use crate::device_manager::ops::state_events::property;
 use crate::device_manager::DeviceManager;
@@ -162,7 +162,7 @@ impl DeviceManager {
             .map(|(_, names)| names)
             .unwrap_or(names);
         self.publish_property_changed(
-            DeviceType::FilterWheel,
+            DeviceKind::FilterWheel,
             device_id,
             property::FILTER_NAMES,
             serde_json::to_string(&stored).unwrap_or_else(|_| "[]".to_string()),

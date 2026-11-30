@@ -316,7 +316,7 @@ fn polar_globals_test_lock() -> &'static tokio::sync::Mutex<()> {
 /// declination axis where it was.
 #[tokio::test]
 async fn a_rotation_step_leaves_an_of_date_mounts_declination_alone() {
-    use crate::device::{DeviceInfo, DeviceType, DriverType};
+    use crate::device::{DeviceInfo, DeviceKind, DriverType};
     use crate::device_manager::epoch::{SimFrameGuard, SimMountFrame};
     use crate::device_manager::get_device_manager;
     use crate::simulator::mount::get_sim_mount;
@@ -331,7 +331,7 @@ async fn a_rotation_step_leaves_an_of_date_mounts_declination_alone() {
         DeviceInfo {
             id: mount_id.to_string(),
             name: "Simulated Mount".to_string(),
-            device_type: DeviceType::Mount,
+            device_type: DeviceKind::Mount,
             driver_type: DriverType::Simulator,
             description: "Simulated mount".to_string(),
             driver_version: "1.0".to_string(),
@@ -403,7 +403,7 @@ async fn a_rotation_step_leaves_an_of_date_mounts_declination_alone() {
 /// and off Dec 60 by the precession.
 #[tokio::test]
 async fn the_pole_region_slew_lands_on_the_meridian_of_date() {
-    use crate::device::{DeviceInfo, DeviceType, DriverType};
+    use crate::device::{DeviceInfo, DeviceKind, DriverType};
     use crate::device_manager::epoch::{SimFrameGuard, SimMountFrame};
     use crate::device_manager::get_device_manager;
     use crate::simulator::mount::get_sim_mount;
@@ -419,7 +419,7 @@ async fn the_pole_region_slew_lands_on_the_meridian_of_date() {
         DeviceInfo {
             id: mount_id.to_string(),
             name: "Simulated Mount".to_string(),
-            device_type: DeviceType::Mount,
+            device_type: DeviceKind::Mount,
             driver_type: DriverType::Simulator,
             description: "Simulated mount".to_string(),
             driver_version: "1.0".to_string(),

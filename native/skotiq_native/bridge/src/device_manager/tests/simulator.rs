@@ -1,5 +1,5 @@
 use super::*;
-use crate::device::{CoverState, DriverType, ShutterState};
+use crate::device::{CoverStatus, DriverType, ShutterState};
 
 #[tokio::test]
 async fn connect_simulator_marks_singleton_connected() {
@@ -7,7 +7,7 @@ async fn connect_simulator_marks_singleton_connected() {
 
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
-    let info = build_sim_info("sim_focuser_1", DeviceType::Focuser);
+    let info = build_sim_info("sim_focuser_1", DeviceKind::Focuser);
 
     // Reset the singleton to disconnected so this test is independent of
     // any earlier test that may have left state behind.
@@ -35,7 +35,7 @@ async fn connect_simulator_marks_singleton_connected() {
     assert!(get_sim_focuser().read().await.status.connected);
 
     // Unrecognized id (no `sim_` prefix) must surface a descriptive error.
-    let bogus = build_sim_info("not_a_sim", DeviceType::Focuser);
+    let bogus = build_sim_info("not_a_sim", DeviceKind::Focuser);
     let err = manager
         .connect_simulator(&bogus)
         .await
@@ -49,7 +49,7 @@ async fn connect_simulator_marks_singleton_connected() {
     // Unsupported device type (no simulator singleton) must error.
     // Guider is the remaining one; switch and cover calibrator now have
     // simulators and are covered by their own test below.
-    let guider = build_sim_info("sim_guider_1", DeviceType::Guider);
+    let guider = build_sim_info("sim_guider_1", DeviceKind::Guider);
     let err = manager
         .connect_simulator(&guider)
         .await
@@ -72,9 +72,9 @@ async fn observatory_accessory_simulators_support_status_and_safe_controls() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let devices = [
-        build_sim_info("sim_dome_1", DeviceType::Dome),
-        build_sim_info("sim_weather_1", DeviceType::Weather),
-        build_sim_info("sim_safety_monitor_1", DeviceType::SafetyMonitor),
+        build_sim_info("sim_dome_1", DeviceKind::Dome),
+        build_sim_info("sim_weather_1", DeviceKind::Weather),
+        build_sim_info("sim_safety_monitor_1", DeviceKind::SafetyMonitor),
     ];
 
     for info in &devices {
@@ -160,7 +160,7 @@ async fn disconnecting_a_simulator_marks_its_singleton_disconnected() {
 
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
-    let info = build_sim_info("sim_filterwheel_1", DeviceType::FilterWheel);
+    let info = build_sim_info("sim_filterwheel_1", DeviceKind::FilterWheel);
 
     // Pre-condition: bring the singleton to connected.
     manager
@@ -193,7 +193,7 @@ async fn heartbeat_reflects_simulator_singleton_state() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let device_id = "sim_mount_1";
-    let info = build_sim_info(device_id, DeviceType::Mount);
+    let info = build_sim_info(device_id, DeviceKind::Mount);
 
     // Register and connect the simulator so the heartbeat target exists.
     manager.register_device(info.clone(), false).await;
@@ -207,7 +207,7 @@ async fn heartbeat_reflects_simulator_singleton_state() {
     // surface that exists. Because `perform_health_check` is private to
     // the device_manager module we can call it from this in-module test.
     let healthy = manager
-        .perform_health_check(device_id, &DeviceType::Mount, &DriverType::Simulator)
+        .perform_health_check(device_id, &DeviceKind::Mount, &DriverType::Simulator)
         .await
         .expect("simulator health check should not error for a valid sim mount");
     assert!(
@@ -220,7 +220,7 @@ async fn heartbeat_reflects_simulator_singleton_state() {
     get_sim_mount().write().await.status.connected = false;
 
     let unhealthy = manager
-        .perform_health_check(device_id, &DeviceType::Mount, &DriverType::Simulator)
+        .perform_health_check(device_id, &DeviceKind::Mount, &DriverType::Simulator)
         .await
         .expect("simulator health check should not error when the singleton is disconnected");
     assert!(
@@ -231,7 +231,7 @@ async fn heartbeat_reflects_simulator_singleton_state() {
     // Restoring the flag must restore healthy reporting.
     get_sim_mount().write().await.status.connected = true;
     let healthy_again = manager
-        .perform_health_check(device_id, &DeviceType::Mount, &DriverType::Simulator)
+        .perform_health_check(device_id, &DeviceKind::Mount, &DriverType::Simulator)
         .await
         .expect("simulator health check should succeed after re-connect");
     assert!(
@@ -276,7 +276,7 @@ async fn indi_health_check_attempts_reader_recovery_when_server_disconnected() {
         .insert(format!("127.0.0.1:{}", port), Arc::new(RwLock::new(client)));
 
     let err = manager
-        .perform_health_check(&device_id, &DeviceType::Mount, &DriverType::Indi)
+        .perform_health_check(&device_id, &DeviceKind::Mount, &DriverType::Indi)
         .await
         .expect_err("disconnected INDI client must attempt recovery and surface failure")
         .to_string();
@@ -382,7 +382,7 @@ async fn indi_health_check_reissues_device_connect_after_server_recovery() {
         .insert(format!("127.0.0.1:{}", port), Arc::new(RwLock::new(client)));
 
     let healthy = manager
-        .perform_health_check(&device_id, &DeviceType::Mount, &DriverType::Indi)
+        .perform_health_check(&device_id, &DeviceKind::Mount, &DriverType::Indi)
         .await
         .expect("INDI health check should send device reconnect command");
     assert!(
@@ -419,7 +419,7 @@ async fn camera_ops_simulator_gates_on_singleton_connected() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let device_id = "sim_camera_ops_1";
-    let info = build_sim_info(device_id, DeviceType::Camera);
+    let info = build_sim_info(device_id, DeviceKind::Camera);
     manager.register_device(info.clone(), false).await;
 
     // Pre-condition: singleton starts disconnected.
@@ -488,7 +488,7 @@ async fn focuser_ops_simulator_gates_on_singleton_connected() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let device_id = "sim_focuser_ops_1";
-    let info = build_sim_info(device_id, DeviceType::Focuser);
+    let info = build_sim_info(device_id, DeviceKind::Focuser);
     manager.register_device(info.clone(), false).await;
 
     get_sim_focuser().write().await.status.connected = false;
@@ -552,8 +552,8 @@ async fn switch_and_cover_simulators_answer_only_while_connected() {
     crate::simulator::switch::reset_sim_switch().await;
     let manager = build_device_manager();
 
-    let switch_info = build_sim_info("sim_switch_1", DeviceType::Switch);
-    let cover_info = build_sim_info("sim_cover_calibrator_1", DeviceType::CoverCalibrator);
+    let switch_info = build_sim_info("sim_switch_1", DeviceKind::Switch);
+    let cover_info = build_sim_info("sim_cover_calibrator_1", DeviceKind::CoverCalibrator);
     manager.register_device(switch_info.clone(), false).await;
     manager.register_device(cover_info.clone(), false).await;
 
@@ -600,7 +600,7 @@ async fn switch_and_cover_simulators_answer_only_while_connected() {
             .cover_calibrator_get_cover_state("sim_cover_calibrator_1")
             .await
             .expect("a connected sim panel reports its cover state"),
-        CoverState::Closed.to_i32(),
+        CoverStatus::Closed as i32,
         "a freshly connected flat panel must report its cover closed"
     );
 

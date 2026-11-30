@@ -6,7 +6,7 @@
 //! `can_write` could only ever answer `true` and the UI's read-only
 //! rendering would ship unexercised.
 
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::accessory::switch_value_on_step;
 use crate::device_manager::handle::device_error;
 use crate::device_manager::DeviceManager;
@@ -34,7 +34,7 @@ impl DeviceManager {
             );
         });
         self.publish_property_changed(
-            DeviceType::Switch,
+            DeviceKind::Switch,
             device_id,
             property::SWITCH_STATE,
             format!("{switch_id} {state}"),
@@ -59,7 +59,7 @@ impl DeviceManager {
             );
         });
         self.publish_property_changed(
-            DeviceType::Switch,
+            DeviceKind::Switch,
             device_id,
             property::SWITCH_VALUE,
             format!("{switch_id} {value}"),
@@ -160,7 +160,7 @@ impl DeviceManager {
 /// cannot pass against zero discoverable devices.
 #[cfg(test)]
 mod simulator_tests {
-    use crate::device::{DeviceType, DriverType};
+    use crate::device::{DeviceKind, DriverType};
     use crate::device_manager::get_device_manager;
     use crate::device_manager::DeviceManager;
     use crate::discovery::discover_devices;
@@ -177,7 +177,7 @@ mod simulator_tests {
 
     async fn connect_simulated_switch() -> (String, Arc<DeviceManager>) {
         reset_sim_switch().await;
-        let devices = discover_devices(DeviceType::Switch)
+        let devices = discover_devices(DeviceKind::Switch)
             .await
             .expect("switch discovery should succeed");
         let info = devices

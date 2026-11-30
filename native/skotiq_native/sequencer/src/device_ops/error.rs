@@ -1,43 +1,9 @@
 //! Why a device operation did not happen.
 
-use std::fmt;
-
 /// Result type for device operations
 pub type DeviceResult<T> = Result<T, DeviceError>;
 
-/// The kinds of device a rig can have.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DeviceKind {
-    Mount,
-    Camera,
-    Focuser,
-    FilterWheel,
-    Rotator,
-    Guider,
-    Dome,
-    CoverCalibrator,
-    /// A safety monitor, or the weather station that stands in for one.
-    SafetyMonitor,
-    /// The plate solver program (ASTAP or astrometry.net).
-    PlateSolver,
-}
-
-impl fmt::Display for DeviceKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Mount => "mount",
-            Self::Camera => "camera",
-            Self::Focuser => "focuser",
-            Self::FilterWheel => "filter wheel",
-            Self::Rotator => "rotator",
-            Self::Guider => "guider",
-            Self::Dome => "dome",
-            Self::CoverCalibrator => "cover calibrator",
-            Self::SafetyMonitor => "safety monitor",
-            Self::PlateSolver => "plate solver",
-        })
-    }
-}
+pub use skotiq_device::DeviceKind;
 
 /// Why a device operation did not happen.
 ///
@@ -53,8 +19,13 @@ pub enum DeviceError {
 
     /// The device is configured but not connected, or its connection was
     /// lost. `message` is the driver's own account.
-    #[error("The {device} is not connected ({message})")]
+    #[error("The {} is not connected ({message})", device.noun())]
     NotConnected { device: DeviceKind, message: String },
+
+    /// No plate solver program (ASTAP or astrometry.net) is installed on
+    /// this computer. Like [`Self::NotConfigured`], a configuration.
+    #[error("{NO_PLATE_SOLVER_INSTALLED}")]
+    NoPlateSolver,
 
     /// The device layer or the driver behind it cannot do this.
     #[error("{0}")]
@@ -103,8 +74,7 @@ fn not_configured_text(device: DeviceKind) -> String {
     match device {
         DeviceKind::Guider => NO_GUIDER_CONFIGURED.to_string(),
         DeviceKind::SafetyMonitor => NO_SAFETY_DEVICE_CONFIGURED.to_string(),
-        DeviceKind::PlateSolver => NO_PLATE_SOLVER_INSTALLED.to_string(),
-        other => format!("No {other} configured"),
+        other => format!("No {} configured", other.noun()),
     }
 }
 
@@ -115,9 +85,7 @@ impl DeviceError {
     };
 
     /// No plate solver program is installed on this computer.
-    pub const NO_PLATE_SOLVER: Self = Self::NotConfigured {
-        device: DeviceKind::PlateSolver,
-    };
+    pub const NO_PLATE_SOLVER: Self = Self::NoPlateSolver;
 
     /// The rig has no safety monitor or weather device.
     pub const NO_SAFETY_DEVICE: Self = Self::NotConfigured {
@@ -138,6 +106,7 @@ impl DeviceError {
     pub fn reworded(self, words: impl FnOnce(String) -> String) -> Self {
         match self {
             Self::NotConfigured { device } => Self::NotConfigured { device },
+            Self::NoPlateSolver => Self::NoPlateSolver,
             Self::NotConnected { device, message } => Self::NotConnected {
                 device,
                 message: words(message),
@@ -194,6 +163,44 @@ mod tests {
         assert_eq!(
             DeviceError::InvalidFrame("fully saturated".to_string()).to_string(),
             "Image validation failed: fully saturated"
+        );
+    }
+
+    #[test]
+    fn a_missing_or_lost_device_is_named_in_words() {
+        assert_eq!(
+            DeviceError::NO_PLATE_SOLVER.to_string(),
+            "No plate solver is installed (ASTAP or astrometry.net), so frames are not plate solved"
+        );
+        for (device, words) in [
+            (DeviceKind::Mount, "mount"),
+            (DeviceKind::Camera, "camera"),
+            (DeviceKind::Focuser, "focuser"),
+            (DeviceKind::FilterWheel, "filter wheel"),
+            (DeviceKind::Rotator, "rotator"),
+            (DeviceKind::Dome, "dome"),
+            (DeviceKind::CoverCalibrator, "cover calibrator"),
+        ] {
+            assert_eq!(
+                DeviceError::NotConfigured { device }.to_string(),
+                format!("No {words} configured")
+            );
+            assert_eq!(
+                DeviceError::NotConnected {
+                    device,
+                    message: "cable".to_string(),
+                }
+                .to_string(),
+                format!("The {words} is not connected (cable)")
+            );
+        }
+        assert_eq!(
+            DeviceError::NotConnected {
+                device: DeviceKind::SafetyMonitor,
+                message: "cable".to_string(),
+            }
+            .to_string(),
+            "The safety monitor is not connected (cable)"
         );
     }
 

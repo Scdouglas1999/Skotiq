@@ -1824,10 +1824,10 @@ typedef struct wire_cst_list_device_info {
   int32_t len;
 } wire_cst_list_device_info;
 
-typedef struct wire_cst_list_device_type {
+typedef struct wire_cst_list_device_kind {
   int32_t *ptr;
   int32_t len;
-} wire_cst_list_device_type;
+} wire_cst_list_device_kind;
 
 typedef struct wire_cst_focus_data_point {
   int32_t position;
@@ -3682,7 +3682,7 @@ struct wire_cst_autofocus_config_api *frbgen_skotiq_bridge_cst_new_box_autoadd_a
 
 bool *frbgen_skotiq_bridge_cst_new_box_autoadd_bool(bool value);
 
-int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_state(int32_t value);
+int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status(int32_t value);
 
 struct wire_cst_camera_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_camera_capabilities(void);
 
@@ -3690,7 +3690,7 @@ struct wire_cst_checkpoint_info_api *frbgen_skotiq_bridge_cst_new_box_autoadd_ch
 
 struct wire_cst_cover_calibrator_capabilities *frbgen_skotiq_bridge_cst_new_box_autoadd_cover_calibrator_capabilities(void);
 
-int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_cover_state(int32_t value);
+int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status(int32_t value);
 
 struct wire_cst_depth_lock_event *frbgen_skotiq_bridge_cst_new_box_autoadd_depth_lock_event(void);
 
@@ -3806,7 +3806,7 @@ struct wire_cst_list_detected_star_info *frbgen_skotiq_bridge_cst_new_list_detec
 
 struct wire_cst_list_device_info *frbgen_skotiq_bridge_cst_new_list_device_info(int32_t len);
 
-struct wire_cst_list_device_type *frbgen_skotiq_bridge_cst_new_list_device_type(int32_t len);
+struct wire_cst_list_device_kind *frbgen_skotiq_bridge_cst_new_list_device_kind(int32_t len);
 
 struct wire_cst_list_focus_data_point *frbgen_skotiq_bridge_cst_new_list_focus_data_point(int32_t len);
 
@@ -3873,11 +3873,11 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_autofocus_config_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_bool);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_state);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_camera_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_checkpoint_info_api);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_cover_calibrator_capabilities);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_cover_state);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_depth_lock_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_dome_capabilities);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_equipment_event);
@@ -3935,7 +3935,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_api_target_score_now);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_detected_star_info);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_device_info);
-    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_device_type);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_device_kind);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_focus_data_point);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_frame_card);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_frame_card_update);

@@ -247,8 +247,8 @@ final _switchCaps = bridge.SwitchCapabilities(
 );
 
 bridge.CoverCalibratorStatus _coverStatus({
-  bridge.CoverState cover = bridge.CoverState.open,
-  bridge.CalibratorState calibrator = bridge.CalibratorState.ready,
+  bridge.CoverStatus cover = bridge.CoverStatus.open,
+  bridge.CalibratorStatus calibrator = bridge.CalibratorStatus.ready,
   bool connected = true,
 }) => bridge.CoverCalibratorStatus(
   connected: connected,
@@ -653,7 +653,7 @@ final Map<String, _Row> _rows = {
     '/api/cover/status?deviceId=cover-1',
     script: {'CoverCalibratorGetStatus': () async => _coverStatus()},
   ),
-  for (final cover in bridge.CoverState.values)
+  for (final cover in bridge.CoverStatus.values)
     'cover.status.cover_${cover.name}': _Row(
       'aux',
       'GET',
@@ -662,7 +662,7 @@ final Map<String, _Row> _rows = {
         'CoverCalibratorGetStatus': () async => _coverStatus(cover: cover),
       },
     ),
-  for (final calibrator in bridge.CalibratorState.values)
+  for (final calibrator in bridge.CalibratorStatus.values)
     'cover.status.calibrator_${calibrator.name}': _Row(
       'aux',
       'GET',

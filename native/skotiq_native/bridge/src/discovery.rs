@@ -1,7 +1,7 @@
 //! Device discovery: one scan per (device type, driver) pair, remembered for
 //! [`CACHE_TTL`], and the one way to forget what was found.
 
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
 use std::collections::HashMap;
@@ -17,7 +17,7 @@ pub(crate) struct CacheEntry {
     pub(crate) timestamp: Instant,
 }
 
-type CacheMap = HashMap<(DeviceType, DriverType), CacheEntry>;
+type CacheMap = HashMap<(DeviceKind, DriverType), CacheEntry>;
 
 static CACHE: OnceLock<Mutex<CacheMap>> = OnceLock::new();
 
@@ -63,7 +63,7 @@ pub(crate) async fn alpaca_at_address(
 
     let mut devices = Vec::new();
     for alpaca_dev in alpaca_devices {
-        let device_type = DeviceType::from(alpaca_dev.device_type.kind());
+        let device_type = alpaca_dev.device_type.kind();
 
         // Generate display name using unique_id for disambiguation
         let unique_id = if alpaca_dev.unique_id.is_empty() {
@@ -263,50 +263,50 @@ pub(crate) async fn indi_network() -> Result<Vec<DeviceInfo>, SkotiqError> {
 /// type. Only these (type, driver) pairs will be probed when the user asks for
 /// `device_type` — for example, asking for cameras does not trigger a mount
 /// SDK scan.
-pub(crate) fn drivers_for_device_type(device_type: DeviceType) -> Vec<DriverType> {
+pub(crate) fn drivers_for_device_type(device_type: DeviceKind) -> Vec<DriverType> {
     match device_type {
-        DeviceType::Camera => vec![
+        DeviceKind::Camera => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
-        DeviceType::Mount => vec![
+        DeviceKind::Mount => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
-        DeviceType::Focuser => vec![
+        DeviceKind::Focuser => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
-        DeviceType::FilterWheel => vec![
+        DeviceKind::FilterWheel => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
-        DeviceType::Rotator => vec![
+        DeviceKind::Rotator => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Native,
             DriverType::Indi,
             DriverType::Simulator,
         ],
-        DeviceType::Dome | DeviceType::Weather | DeviceType::SafetyMonitor => vec![
+        DeviceKind::Dome | DeviceKind::Weather | DeviceKind::SafetyMonitor => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Indi,
             DriverType::Simulator,
         ],
-        DeviceType::CoverCalibrator => vec![
+        DeviceKind::CoverCalibrator => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Native,
@@ -315,10 +315,10 @@ pub(crate) fn drivers_for_device_type(device_type: DeviceType) -> Vec<DriverType
         ],
         // The Built-in guider and PHD2 are reported under DriverType::Native;
         // INDI guiders also fall under (Guider, Indi).
-        DeviceType::Guider => vec![DriverType::Native, DriverType::Indi],
+        DeviceKind::Guider => vec![DriverType::Native, DriverType::Indi],
         // ASCOM exposes a Switch interface; Alpaca and INDI do too (INDI via
         // generic switch properties), and native serial power boxes.
-        DeviceType::Switch => vec![
+        DeviceKind::Switch => vec![
             DriverType::Ascom,
             DriverType::Alpaca,
             DriverType::Native,
@@ -333,7 +333,7 @@ pub(crate) fn drivers_for_device_type(device_type: DeviceType) -> Vec<DriverType
 /// branch only scans the backend identified by `driver_type`, so e.g. asking
 /// for (Camera, Ascom) never touches the Alpaca network or the INDI clients.
 pub(crate) async fn scan_devices_for_pair(
-    device_type: DeviceType,
+    device_type: DeviceKind,
     driver_type: DriverType,
 ) -> Result<Vec<DeviceInfo>, String> {
     match driver_type {
@@ -383,7 +383,7 @@ fn ascom_device_is_hidden(prog_id_lower: &str, name_lower: &str) -> bool {
 
 #[cfg(windows)]
 pub(crate) async fn scan_ascom_for_type(
-    device_type: DeviceType,
+    device_type: DeviceKind,
 ) -> Result<Vec<DeviceInfo>, String> {
     use skotiq_ascom::discover_devices as ascom_discover;
     use skotiq_device::ascom::AscomDeviceType;
@@ -424,7 +424,7 @@ pub(crate) async fn scan_ascom_for_type(
 }
 
 #[cfg(not(windows))]
-async fn scan_ascom_for_type(_device_type: DeviceType) -> Result<Vec<DeviceInfo>, String> {
+async fn scan_ascom_for_type(_device_type: DeviceKind) -> Result<Vec<DeviceInfo>, String> {
     // ASCOM is Windows-only.
     Ok(Vec::new())
 }
@@ -432,9 +432,9 @@ async fn scan_ascom_for_type(_device_type: DeviceType) -> Result<Vec<DeviceInfo>
 /// Module-level cache for a single Alpaca UDP discovery *sweep*.
 ///
 /// Holds the timestamp of the last broadcast plus the full, canonical list of
-/// every Alpaca device it returned, tagged with its mapped [`DeviceType`]. A
+/// every Alpaca device it returned, tagged with its mapped [`DeviceKind`]. A
 /// `None` value means "no sweep has run yet (or the last one expired)".
-type AlpacaSweep = Option<(Instant, Vec<(DeviceType, DeviceInfo)>)>;
+type AlpacaSweep = Option<(Instant, Vec<(DeviceKind, DeviceInfo)>)>;
 
 static ALPACA_SWEEP_CACHE: OnceLock<Mutex<AlpacaSweep>> = OnceLock::new();
 
@@ -442,7 +442,7 @@ static ALPACA_SWEEP_CACHE: OnceLock<Mutex<AlpacaSweep>> = OnceLock::new();
 ///
 /// Why: Alpaca discovery is a single network-wide UDP broadcast that returns
 /// devices of *every* type at once. `discover_devices` probes one
-/// `DeviceType` at a time, so without this cache a single user "scan" would
+/// `DeviceKind` at a time, so without this cache a single user "scan" would
 /// fire the broadcast once per type — 10× (Camera, Mount, Focuser, FilterWheel,
 /// Rotator, Dome, Weather, SafetyMonitor, CoverCalibrator, Switch) — flooding
 /// the LAN and adding ~2 s of broadcast latency per type. By caching the whole
@@ -458,7 +458,7 @@ fn alpaca_sweep_cache() -> &'static Mutex<AlpacaSweep> {
 /// sweep so every type maps identically).
 fn alpaca_device_info(
     alpaca_dev: &skotiq_alpaca::AlpacaDevice,
-    device_type: DeviceType,
+    device_type: DeviceKind,
 ) -> DeviceInfo {
     let unique_id = if alpaca_dev.unique_id.is_empty() {
         None
@@ -486,13 +486,13 @@ fn alpaca_device_info(
 }
 
 /// Run the Alpaca UDP broadcast once and map every returned device into the
-/// canonical `(DeviceType, DeviceInfo)` list.
-async fn run_alpaca_sweep() -> Vec<(DeviceType, DeviceInfo)> {
+/// canonical `(DeviceKind, DeviceInfo)` list.
+async fn run_alpaca_sweep() -> Vec<(DeviceKind, DeviceInfo)> {
     alpaca_broadcast()
         .await
         .iter()
         .map(|dev| {
-            let dt = DeviceType::from(dev.device_type.kind());
+            let dt = dev.device_type.kind();
             (dt, alpaca_device_info(dev, dt))
         })
         .collect()
@@ -509,7 +509,7 @@ async fn alpaca_broadcast() -> Vec<skotiq_alpaca::AlpacaDevice> {
     Vec::new()
 }
 
-async fn scan_alpaca_for_type(device_type: DeviceType) -> Result<Vec<DeviceInfo>, String> {
+async fn scan_alpaca_for_type(device_type: DeviceKind) -> Result<Vec<DeviceInfo>, String> {
     let mut sweep = alpaca_sweep_cache().lock().await;
     Ok(devices_from_sweep(&mut sweep, device_type, run_alpaca_sweep).await)
 }
@@ -524,12 +524,12 @@ async fn scan_alpaca_for_type(device_type: DeviceType) -> Result<Vec<DeviceInfo>
 /// so no device is missed or duplicated and all IDs are unchanged.
 async fn devices_from_sweep<F, Fut>(
     cached: &mut AlpacaSweep,
-    device_type: DeviceType,
+    device_type: DeviceKind,
     sweep: F,
 ) -> Vec<DeviceInfo>
 where
     F: FnOnce() -> Fut,
-    Fut: std::future::Future<Output = Vec<(DeviceType, DeviceInfo)>>,
+    Fut: std::future::Future<Output = Vec<(DeviceKind, DeviceInfo)>>,
 {
     let fresh = cached
         .as_ref()
@@ -577,7 +577,7 @@ pub(crate) fn native_scope(
         .filter(|d| d.driver_type == DriverType::Native)
         .collect();
     let mount_port_unknown = connected.iter().any(|d| {
-        d.device_type == DeviceType::Mount
+        d.device_type == DeviceKind::Mount
             && !matches!(d.driver_type, DriverType::Native | DriverType::Simulator)
     });
     let serial = if asker == Asker::Background || mount_port_unknown {
@@ -620,7 +620,7 @@ pub(crate) fn native_scope(
     }
 }
 
-async fn scan_native_for_type(device_type: DeviceType) -> Result<Vec<DeviceInfo>, String> {
+async fn scan_native_for_type(device_type: DeviceKind) -> Result<Vec<DeviceInfo>, String> {
     let connected = get_device_manager().get_connected_device_infos().await;
     scan_native_for_type_with(device_type, &native_scope(Asker::User, &connected)).await
 }
@@ -644,7 +644,7 @@ async fn native_devices(
 
 /// The native devices of `device_type` found within `scope`.
 pub(crate) async fn scan_native_for_type_with(
-    device_type: DeviceType,
+    device_type: DeviceKind,
     scope: &skotiq_native::DiscoveryScope,
 ) -> Result<Vec<DeviceInfo>, String> {
     // The native crate caches one enumeration per scope behind a serializing
@@ -652,14 +652,14 @@ pub(crate) async fn scan_native_for_type_with(
 
     // Guider is reported under DriverType::Native but it's the built-in
     // software guider + PHD2, not a vendor SDK.
-    if device_type == DeviceType::Guider {
+    if device_type == DeviceKind::Guider {
         let mut out = Vec::new();
 
         // Built-in guider (always available).
         out.push(DeviceInfo {
             id: crate::builtin_guider::control::device_id().to_string(),
             name: "Built-in Multi-Star Guider".to_string(),
-            device_type: DeviceType::Guider,
+            device_type: DeviceKind::Guider,
             driver_type: DriverType::Native,
             description: "Software guider using Skotiq star tracking and mount pulse guide"
                 .to_string(),
@@ -680,7 +680,7 @@ pub(crate) async fn scan_native_for_type_with(
             out.push(DeviceInfo {
                 id: crate::guider::phd2::DEVICE_ID.to_string(),
                 name: "PHD2 Guiding".to_string(),
-                device_type: DeviceType::Guider,
+                device_type: DeviceKind::Guider,
                 driver_type: DriverType::Native,
                 description: if is_running {
                     "PHD2 Guiding (Running)"
@@ -704,7 +704,7 @@ pub(crate) async fn scan_native_for_type_with(
 
     let mut out = Vec::new();
     for native_dev in native_devices {
-        let dev_type = DeviceType::from(native_dev.device_type);
+        let dev_type = native_dev.device_type;
         if dev_type != device_type {
             continue;
         }
@@ -730,7 +730,7 @@ pub(crate) async fn scan_native_for_type_with(
     Ok(out)
 }
 
-async fn scan_indi_for_type(device_type: DeviceType) -> Result<Vec<DeviceInfo>, String> {
+async fn scan_indi_for_type(device_type: DeviceKind) -> Result<Vec<DeviceInfo>, String> {
     // INDI discovery here only enumerates devices on already-connected INDI
     // clients owned by the device manager — no network probing happens here.
     // Filtering by device_type keeps this entry's cache scoped to one type.
@@ -747,12 +747,12 @@ async fn scan_indi_for_type(device_type: DeviceType) -> Result<Vec<DeviceInfo>, 
 
 /// The name discovery gives the simulator with [device_id], so a device
 /// reads the same in discovery, the connected list and on a linked client.
-pub(crate) fn simulator_display_name(device_id: &str, device_type: DeviceType) -> Option<String> {
-    if device_type == DeviceType::Camera && crate::simulator::camera::is_sim_guide_camera(device_id)
+pub(crate) fn simulator_display_name(device_id: &str, device_type: DeviceKind) -> Option<String> {
+    if device_type == DeviceKind::Camera && crate::simulator::camera::is_sim_guide_camera(device_id)
     {
         return Some(crate::simulator::camera::SIM_GUIDE_CAMERA_NAME.to_string());
     }
-    if device_type == DeviceType::Camera
+    if device_type == DeviceKind::Camera
         && device_id == crate::simulator::camera::SIM_GUIDE_CAMERA_ID
     {
         // The imaging camera, re-enumerated at the guide camera's id.
@@ -762,7 +762,7 @@ pub(crate) fn simulator_display_name(device_id: &str, device_type: DeviceType) -
     (id == device_id).then(|| name.to_string())
 }
 
-fn scan_simulator_for_type(device_type: DeviceType) -> Vec<DeviceInfo> {
+fn scan_simulator_for_type(device_type: DeviceKind) -> Vec<DeviceInfo> {
     let Some((id, name)) = crate::simulator::listed_simulator(device_type) else {
         return Vec::new();
     };
@@ -785,7 +785,7 @@ fn scan_simulator_for_type(device_type: DeviceType) -> Vec<DeviceInfo> {
     // A second camera, so the built-in guider has a guide camera of its own.
     // Each camera's name and serial follow the body, not the id: the bus can
     // re-enumerate them in the other order (see `unplug_sim_camera`).
-    if device_type == DeviceType::Camera {
+    if device_type == DeviceKind::Camera {
         use crate::simulator::camera::{
             is_sim_guide_camera, SIM_GUIDE_CAMERA_ID, SIM_GUIDE_CAMERA_NAME,
         };
@@ -809,7 +809,7 @@ fn scan_simulator_for_type(device_type: DeviceType) -> Vec<DeviceInfo> {
 
 /// Discover available devices of a specific type.
 ///
-/// The discovery cache is keyed by `(DeviceType, DriverType)`. For the
+/// The discovery cache is keyed by `(DeviceKind, DriverType)`. For the
 /// requested `device_type` we look up every driver that can supply it (see
 /// `drivers_for_device_type`) and either reuse the cached entry (when it is
 /// younger than `CACHE_TTL`) or run a fresh per-driver scan for that
@@ -824,7 +824,7 @@ fn scan_simulator_for_type(device_type: DeviceType) -> Vec<DeviceInfo> {
 ///     hammering a broken backend), but successful sibling entries remain
 ///     valid.
 pub(crate) async fn discover_devices(
-    device_type: DeviceType,
+    device_type: DeviceKind,
 ) -> Result<Vec<DeviceInfo>, SkotiqError> {
     tracing::debug!("Discovering {} devices", device_type.as_str());
 
@@ -931,7 +931,7 @@ pub(crate) async fn discover_devices(
 
 #[cfg(test)]
 pub(crate) mod tests {
-    //! Tests for the per-(DeviceType, DriverType) discovery cache.
+    //! Tests for the per-(DeviceKind, DriverType) discovery cache.
     //!
     //! These tests exercise the cache machinery directly. They deliberately
     //! do NOT call `discover_devices` end-to-end, because that function
@@ -942,7 +942,7 @@ pub(crate) mod tests {
     //! relies on.
     //!
     //! Tests share a single process-wide cache (via `OnceLock`), so they each
-    //! seed the entries they need with their own private `DeviceType` /
+    //! seed the entries they need with their own private `DeviceKind` /
     //! `DriverType` combinations to avoid interfering with each other.
 
     use super::*;
@@ -956,7 +956,7 @@ pub(crate) mod tests {
             const { std::cell::RefCell::new(Vec::new()) };
     }
 
-    fn connected(id: &str, device_type: DeviceType, driver_type: DriverType) -> DeviceInfo {
+    fn connected(id: &str, device_type: DeviceKind, driver_type: DriverType) -> DeviceInfo {
         make_device(id, id, device_type, driver_type)
     }
 
@@ -967,10 +967,10 @@ pub(crate) mod tests {
         let scope = native_scope(
             Asker::Background,
             &[
-                connected("native:zwo:1", DeviceType::Camera, DriverType::Native),
+                connected("native:zwo:1", DeviceKind::Camera, DriverType::Native),
                 connected(
                     "native:zwo_efw:0",
-                    DeviceType::FilterWheel,
+                    DeviceKind::FilterWheel,
                     DriverType::Native,
                 ),
             ],
@@ -990,10 +990,10 @@ pub(crate) mod tests {
             &[
                 connected(
                     "native:ioptron:COM5:115200",
-                    DeviceType::Mount,
+                    DeviceKind::Mount,
                     DriverType::Native,
                 ),
-                connected("native:zwo:1", DeviceType::Camera, DriverType::Native),
+                connected("native:zwo:1", DeviceKind::Camera, DriverType::Native),
             ],
         );
         assert_eq!(scope.serial, SerialPorts::AllBut(vec!["COM5".to_string()]));
@@ -1007,7 +1007,7 @@ pub(crate) mod tests {
             Asker::User,
             &[connected(
                 "ascom:ASCOM.PegasusAstroNYX101.Telescope",
-                DeviceType::Mount,
+                DeviceKind::Mount,
                 DriverType::Ascom,
             )],
         );
@@ -1020,10 +1020,10 @@ pub(crate) mod tests {
     #[test]
     fn the_identity_scans_run_while_a_mount_of_unknown_port_is_connected() {
         let connected_devices = [
-            connected("indi:Pegasus NYX-101", DeviceType::Mount, DriverType::Indi),
+            connected("indi:Pegasus NYX-101", DeviceKind::Mount, DriverType::Indi),
             connected(
                 "native:gemini_panel:_dev_ttyUSB2:9600",
-                DeviceType::CoverCalibrator,
+                DeviceKind::CoverCalibrator,
                 DriverType::Native,
             ),
         ];
@@ -1112,7 +1112,7 @@ pub(crate) mod tests {
         }
     }
 
-    fn make_device(id: &str, name: &str, dt: DeviceType, drv: DriverType) -> DeviceInfo {
+    fn make_device(id: &str, name: &str, dt: DeviceKind, drv: DriverType) -> DeviceInfo {
         DeviceInfo {
             id: id.to_string(),
             name: name.to_string(),
@@ -1134,9 +1134,9 @@ pub(crate) mod tests {
     /// ASCOM+Alpaca+Native+INDI scan across every type).
     #[test]
     fn cameras_dont_trigger_mount_driver_scan() {
-        let camera_drivers = drivers_for_device_type(DeviceType::Camera);
-        let mount_drivers = drivers_for_device_type(DeviceType::Mount);
-        let guider_drivers = drivers_for_device_type(DeviceType::Guider);
+        let camera_drivers = drivers_for_device_type(DeviceKind::Camera);
+        let mount_drivers = drivers_for_device_type(DeviceKind::Mount);
+        let guider_drivers = drivers_for_device_type(DeviceKind::Guider);
 
         // Cameras: ASCOM + Alpaca + Native + INDI + Simulator. No more, no less.
         assert!(camera_drivers.contains(&DriverType::Ascom));
@@ -1153,13 +1153,13 @@ pub(crate) mod tests {
         // Hardware-like simulator singletons are discoverable for the device
         // types the simulator implements.
         assert!(mount_drivers.contains(&DriverType::Simulator));
-        assert!(drivers_for_device_type(DeviceType::Focuser).contains(&DriverType::Simulator));
-        assert!(drivers_for_device_type(DeviceType::FilterWheel).contains(&DriverType::Simulator));
-        assert!(drivers_for_device_type(DeviceType::Rotator).contains(&DriverType::Simulator));
+        assert!(drivers_for_device_type(DeviceKind::Focuser).contains(&DriverType::Simulator));
+        assert!(drivers_for_device_type(DeviceKind::FilterWheel).contains(&DriverType::Simulator));
+        assert!(drivers_for_device_type(DeviceKind::Rotator).contains(&DriverType::Simulator));
 
-        assert!(drivers_for_device_type(DeviceType::Dome).contains(&DriverType::Simulator));
-        assert!(drivers_for_device_type(DeviceType::SafetyMonitor).contains(&DriverType::Simulator));
-        assert!(drivers_for_device_type(DeviceType::Weather).contains(&DriverType::Simulator));
+        assert!(drivers_for_device_type(DeviceKind::Dome).contains(&DriverType::Simulator));
+        assert!(drivers_for_device_type(DeviceKind::SafetyMonitor).contains(&DriverType::Simulator));
+        assert!(drivers_for_device_type(DeviceKind::Weather).contains(&DriverType::Simulator));
 
         // Guider has its own focused driver set (Native covers the built-in
         // guider + PHD2; INDI covers INDI guiders). It must not request
@@ -1170,7 +1170,7 @@ pub(crate) mod tests {
 
     #[test]
     fn simulator_discovery_offers_an_imaging_and_a_guide_camera() {
-        let cameras = scan_simulator_for_type(DeviceType::Camera);
+        let cameras = scan_simulator_for_type(DeviceKind::Camera);
         let ids: Vec<&str> = cameras.iter().map(|c| c.id.as_str()).collect();
         assert_eq!(ids, vec!["sim_camera_1", "sim_camera_2"]);
         assert_eq!(cameras[1].name, "Simulated Guide Camera");
@@ -1178,30 +1178,30 @@ pub(crate) mod tests {
 
     #[test]
     fn simulator_discovery_only_advertises_implemented_singletons() {
-        let filter_wheels = scan_simulator_for_type(DeviceType::FilterWheel);
+        let filter_wheels = scan_simulator_for_type(DeviceKind::FilterWheel);
         assert_eq!(filter_wheels.len(), 1);
         assert_eq!(filter_wheels[0].id, "sim_filterwheel_1");
         assert_eq!(filter_wheels[0].driver_type, DriverType::Simulator);
 
-        let rotators = scan_simulator_for_type(DeviceType::Rotator);
+        let rotators = scan_simulator_for_type(DeviceKind::Rotator);
         assert_eq!(rotators.len(), 1);
         assert_eq!(rotators[0].id, "sim_rotator_1");
         assert_eq!(rotators[0].driver_type, DriverType::Simulator);
 
-        let dome = scan_simulator_for_type(DeviceType::Dome);
+        let dome = scan_simulator_for_type(DeviceKind::Dome);
         assert_eq!(dome[0].id, "sim_dome_1");
 
-        let weather = scan_simulator_for_type(DeviceType::Weather);
+        let weather = scan_simulator_for_type(DeviceKind::Weather);
         assert_eq!(weather[0].id, "sim_weather_1");
 
-        let safety = scan_simulator_for_type(DeviceType::SafetyMonitor);
+        let safety = scan_simulator_for_type(DeviceKind::SafetyMonitor);
         assert_eq!(safety[0].id, "sim_safety_monitor_1");
 
         // Advertising the device is only half of it: a type whose driver list
         // omits `Simulator` never runs the simulator scan, which is why the app
         // logged "Discovery complete for Switch: 0 devices" while this function
         // was perfectly willing to return one.
-        for device_type in [DeviceType::Switch, DeviceType::CoverCalibrator] {
+        for device_type in [DeviceKind::Switch, DeviceKind::CoverCalibrator] {
             let scanned = scan_simulator_for_type(device_type);
             assert_eq!(scanned.len(), 1, "{:?} has no simulator", device_type);
             assert!(
@@ -1218,11 +1218,11 @@ pub(crate) mod tests {
     /// `discover_devices` uses.
     #[tokio::test]
     async fn cache_hit_within_ttl() {
-        let key = (DeviceType::Camera, DriverType::Ascom);
+        let key = (DeviceKind::Camera, DriverType::Ascom);
         let sentinel = make_device(
             "ascom:test:cache-hit",
             "Sentinel Camera",
-            DeviceType::Camera,
+            DeviceKind::Camera,
             DriverType::Ascom,
         );
 
@@ -1250,7 +1250,7 @@ pub(crate) mod tests {
     /// treated as stale (cache miss), forcing a rescan.
     #[tokio::test]
     async fn cache_miss_after_ttl() {
-        let key = (DeviceType::Focuser, DriverType::Ascom);
+        let key = (DeviceKind::Focuser, DriverType::Ascom);
 
         // Insert a stale entry: timestamp is (now - 2*TTL), so .elapsed() will
         // exceed CACHE_TTL.
@@ -1264,7 +1264,7 @@ pub(crate) mod tests {
                 result: Ok(vec![make_device(
                     "ascom:test:stale",
                     "Stale Focuser",
-                    DeviceType::Focuser,
+                    DeviceKind::Focuser,
                     DriverType::Ascom,
                 )]),
                 timestamp: stale_time,
@@ -1287,13 +1287,13 @@ pub(crate) mod tests {
     /// was a single shared `DiscoveryCache`.)
     #[tokio::test]
     async fn ascom_error_doesnt_invalidate_alpaca_for_same_type() {
-        let ascom_key = (DeviceType::Rotator, DriverType::Ascom);
-        let alpaca_key = (DeviceType::Rotator, DriverType::Alpaca);
+        let ascom_key = (DeviceKind::Rotator, DriverType::Ascom);
+        let alpaca_key = (DeviceKind::Rotator, DriverType::Alpaca);
 
         let alpaca_dev = make_device(
             "alpaca:test:rotator-isolated",
             "Alpaca Rotator",
-            DeviceType::Rotator,
+            DeviceKind::Rotator,
             DriverType::Alpaca,
         );
 
@@ -1335,7 +1335,7 @@ pub(crate) mod tests {
     /// rescan inside the TTL window.)
     #[tokio::test]
     async fn error_entry_respects_ttl_for_retry_throttling() {
-        let key = (DeviceType::Dome, DriverType::Indi);
+        let key = (DeviceKind::Dome, DriverType::Indi);
 
         let mut cache = cache().lock().await;
         cache.insert(
@@ -1361,27 +1361,27 @@ pub(crate) mod tests {
         let camera = make_device(
             "alpaca:http://10.0.0.5:11111:Camera:0",
             "Sweep Camera",
-            DeviceType::Camera,
+            DeviceKind::Camera,
             DriverType::Alpaca,
         );
         let mount = make_device(
             "alpaca:http://10.0.0.5:11111:Telescope:0",
             "Sweep Mount",
-            DeviceType::Mount,
+            DeviceKind::Mount,
             DriverType::Alpaca,
         );
         let focuser = make_device(
             "alpaca:http://10.0.0.5:11111:Focuser:0",
             "Sweep Focuser",
-            DeviceType::Focuser,
+            DeviceKind::Focuser,
             DriverType::Alpaca,
         );
         let mut cached: AlpacaSweep = Some((
             Instant::now(),
             vec![
-                (DeviceType::Camera, camera.clone()),
-                (DeviceType::Mount, mount.clone()),
-                (DeviceType::Focuser, focuser.clone()),
+                (DeviceKind::Camera, camera.clone()),
+                (DeviceKind::Mount, mount.clone()),
+                (DeviceKind::Focuser, focuser.clone()),
             ],
         ));
         let broadcasts = AtomicU64::new(0);
@@ -1390,13 +1390,13 @@ pub(crate) mod tests {
             Vec::new()
         };
 
-        let cameras = devices_from_sweep(&mut cached, DeviceType::Camera, sweep).await;
+        let cameras = devices_from_sweep(&mut cached, DeviceKind::Camera, sweep).await;
         assert_eq!(cameras.len(), 1, "exactly one camera in the seeded sweep");
         assert_eq!(cameras[0].id, camera.id);
-        let mounts = devices_from_sweep(&mut cached, DeviceType::Mount, sweep).await;
+        let mounts = devices_from_sweep(&mut cached, DeviceKind::Mount, sweep).await;
         assert_eq!(mounts.len(), 1, "exactly one mount in the seeded sweep");
         assert_eq!(mounts[0].id, mount.id);
-        let rotators = devices_from_sweep(&mut cached, DeviceType::Rotator, sweep).await;
+        let rotators = devices_from_sweep(&mut cached, DeviceKind::Rotator, sweep).await;
         assert!(rotators.is_empty(), "no rotator in the seeded sweep");
 
         assert_eq!(broadcasts.load(Ordering::Relaxed), 0);
@@ -1409,19 +1409,19 @@ pub(crate) mod tests {
         let old = make_device(
             "alpaca:http://10.0.0.6:11111:Camera:0",
             "Gone Camera",
-            DeviceType::Camera,
+            DeviceKind::Camera,
             DriverType::Alpaca,
         );
         let new = make_device(
             "alpaca:http://10.0.0.7:11111:Camera:0",
             "New Camera",
-            DeviceType::Camera,
+            DeviceKind::Camera,
             DriverType::Alpaca,
         );
         let mut cached: AlpacaSweep =
-            Some((Instant::now() - CACHE_TTL, vec![(DeviceType::Camera, old)]));
-        let cameras = devices_from_sweep(&mut cached, DeviceType::Camera, || async {
-            vec![(DeviceType::Camera, new.clone())]
+            Some((Instant::now() - CACHE_TTL, vec![(DeviceKind::Camera, old)]));
+        let cameras = devices_from_sweep(&mut cached, DeviceKind::Camera, || async {
+            vec![(DeviceKind::Camera, new.clone())]
         })
         .await;
         assert_eq!(
@@ -1439,11 +1439,11 @@ pub(crate) mod tests {
         *alpaca_sweep_cache().lock().await = Some((
             Instant::now(),
             vec![(
-                DeviceType::Camera,
+                DeviceKind::Camera,
                 make_device(
                     stale_id,
                     "Stale Camera",
-                    DeviceType::Camera,
+                    DeviceKind::Camera,
                     DriverType::Alpaca,
                 ),
             )],
@@ -1466,8 +1466,8 @@ pub(crate) mod tests {
     /// the whole point of the per-pair key.
     #[tokio::test]
     async fn entries_are_keyed_per_pair() {
-        let cam_key = (DeviceType::Camera, DriverType::Native);
-        let mount_key = (DeviceType::Mount, DriverType::Native);
+        let cam_key = (DeviceKind::Camera, DriverType::Native);
+        let mount_key = (DeviceKind::Mount, DriverType::Native);
 
         // One lock scope: another test may forget the shared cache between a
         // separate write and read.
@@ -1478,7 +1478,7 @@ pub(crate) mod tests {
                 result: Ok(vec![make_device(
                     "native:cam:1",
                     "Native Cam",
-                    DeviceType::Camera,
+                    DeviceKind::Camera,
                     DriverType::Native,
                 )]),
                 timestamp: Instant::now(),
@@ -1490,7 +1490,7 @@ pub(crate) mod tests {
                 result: Ok(vec![make_device(
                     "native:mnt:1",
                     "Native Mount",
-                    DeviceType::Mount,
+                    DeviceKind::Mount,
                     DriverType::Native,
                 )]),
                 timestamp: Instant::now(),

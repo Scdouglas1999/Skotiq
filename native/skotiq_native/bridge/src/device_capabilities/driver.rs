@@ -3,7 +3,6 @@
 
 use crate::device::CameraStatus;
 use crate::device_capabilities::types::{CameraCapabilities, MountCapabilities};
-use crate::device_manager::DeviceManager;
 use skotiq_device::{CameraDescription, MountDescription};
 
 /// The one shape every camera's description reaches the application in.
@@ -108,10 +107,7 @@ pub(crate) fn mount_capabilities(
         can_set_side_of_pier: false,
         can_set_tracking,
         can_set_tracking_rate: !tracking_rates.is_empty(),
-        supported_tracking_rates: tracking_rates
-            .into_iter()
-            .map(DeviceManager::tracking_rate_from_native)
-            .collect(),
+        supported_tracking_rates: tracking_rates,
         is_equatorial,
         supports_alt_az,
         can_get_pointing_state: false,

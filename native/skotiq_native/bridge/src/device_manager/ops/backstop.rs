@@ -23,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use crate::device::{ConnectionState, DeviceType};
+use crate::device::{ConnectionState, DeviceKind};
 use crate::device_manager::policy::policy;
 use crate::device_manager::DeviceManager;
 use crate::event::equipment::EquipmentEvent;
@@ -181,7 +181,7 @@ impl DeviceManager {
     /// One backstop round over every connected focuser, filter wheel and
     /// rotator.
     pub(crate) async fn backstop_round(&self) {
-        let devices: Vec<(String, DeviceType)> = {
+        let devices: Vec<(String, DeviceKind)> = {
             let devices = self.devices.read().await;
             devices
                 .iter()
@@ -200,7 +200,7 @@ impl DeviceManager {
         }
     }
 
-    async fn backstop_check(&self, device_id: &str, device_type: DeviceType) {
+    async fn backstop_check(&self, device_id: &str, device_type: DeviceKind) {
         let (in_flight, generation) = self.command_activity.snapshot(device_id);
         if in_flight > 0 || self.is_operation_active(device_id) {
             return;
@@ -228,9 +228,9 @@ impl DeviceManager {
     }
 
     /// The device's settled state, or `None` while it moves or cannot be read.
-    async fn backstop_read(&self, device_id: &str, device_type: DeviceType) -> Option<Reading> {
+    async fn backstop_read(&self, device_id: &str, device_type: DeviceKind) -> Option<Reading> {
         match device_type {
-            DeviceType::Focuser => {
+            DeviceKind::Focuser => {
                 if self.focuser_is_moving(device_id).await.ok()? {
                     return None;
                 }
@@ -239,12 +239,12 @@ impl DeviceManager {
                     .ok()
                     .map(Reading::Focuser)
             }
-            DeviceType::FilterWheel => {
+            DeviceKind::FilterWheel => {
                 // Wheels report -1 while the slot is changing.
                 let position = self.filter_wheel_get_position(device_id).await.ok()?;
                 (position >= 0).then_some(Reading::Filter(position))
             }
-            DeviceType::Rotator => {
+            DeviceKind::Rotator => {
                 if self.rotator_is_moving(device_id).await.ok()? {
                     return None;
                 }

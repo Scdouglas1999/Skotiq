@@ -6,9 +6,11 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
+pub use skotiq_device::DeviceKind;
+
 /// Types of devices supported by Skotiq
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub enum DeviceType {
+#[flutter_rust_bridge::frb(mirror(DeviceKind))]
+pub enum _DeviceKind {
     Camera,
     Mount,
     Focuser,
@@ -21,90 +23,6 @@ pub enum DeviceType {
     Switch,
     CoverCalibrator,
 }
-
-impl DeviceType {
-    /// Every device type, in declaration order.
-    pub(crate) const ALL: [DeviceType; 11] = [
-        DeviceType::Camera,
-        DeviceType::Mount,
-        DeviceType::Focuser,
-        DeviceType::FilterWheel,
-        DeviceType::Guider,
-        DeviceType::Dome,
-        DeviceType::Rotator,
-        DeviceType::Weather,
-        DeviceType::SafetyMonitor,
-        DeviceType::Switch,
-        DeviceType::CoverCalibrator,
-    ];
-
-    /// The type as the hotplug events name it (`device_class`), which the
-    /// app keys off.
-    pub(crate) fn wire_name(self) -> &'static str {
-        match self {
-            DeviceType::Camera => "camera",
-            DeviceType::Mount => "mount",
-            DeviceType::Focuser => "focuser",
-            DeviceType::FilterWheel => "filterWheel",
-            DeviceType::Rotator => "rotator",
-            DeviceType::Dome => "dome",
-            DeviceType::Weather => "weather",
-            DeviceType::SafetyMonitor => "safetyMonitor",
-            DeviceType::CoverCalibrator => "coverCalibrator",
-            DeviceType::Switch => "switch",
-            DeviceType::Guider => "guider",
-        }
-    }
-
-    /// The type in a sentence: "dome", "safety monitor".
-    pub(crate) fn noun(self) -> String {
-        self.as_str().to_lowercase()
-    }
-
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            DeviceType::Camera => "Camera",
-            DeviceType::Mount => "Mount",
-            DeviceType::Focuser => "Focuser",
-            DeviceType::FilterWheel => "Filter Wheel",
-            DeviceType::Guider => "Guider",
-            DeviceType::Dome => "Dome",
-            DeviceType::Rotator => "Rotator",
-            DeviceType::Weather => "Weather",
-            DeviceType::SafetyMonitor => "Safety Monitor",
-            DeviceType::Switch => "Switch",
-            DeviceType::CoverCalibrator => "Cover Calibrator",
-        }
-    }
-}
-
-macro_rules! same_kinds {
-    ($($kind:ident),*) => {
-        impl From<skotiq_device::DeviceKind> for DeviceType {
-            fn from(kind: skotiq_device::DeviceKind) -> Self {
-                match kind { $(skotiq_device::DeviceKind::$kind => DeviceType::$kind,)* }
-            }
-        }
-        impl From<DeviceType> for skotiq_device::DeviceKind {
-            fn from(kind: DeviceType) -> Self {
-                match kind { $(DeviceType::$kind => skotiq_device::DeviceKind::$kind,)* }
-            }
-        }
-    };
-}
-same_kinds!(
-    Camera,
-    Mount,
-    Focuser,
-    FilterWheel,
-    Guider,
-    Dome,
-    Rotator,
-    Weather,
-    SafetyMonitor,
-    Switch,
-    CoverCalibrator
-);
 
 /// Connection state of a device
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -120,7 +38,7 @@ pub enum ConnectionState {
 pub struct DeviceInfo {
     pub id: String,
     pub name: String,
-    pub device_type: DeviceType,
+    pub device_type: DeviceKind,
     pub driver_type: DriverType,
     pub description: String,
     pub driver_version: String,
@@ -230,14 +148,16 @@ pub struct CameraStatus {
     pub can_set_offset: bool,
 }
 
+pub use skotiq_device::CameraState;
+
 /// Camera operational state
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CameraState {
+#[flutter_rust_bridge::frb(mirror(CameraState))]
+pub enum _CameraState {
     Idle,
     Waiting,
     Exposing,
     Reading,
-    Download,
+    Downloading,
     Error,
 }
 
@@ -355,49 +275,26 @@ pub struct MountStatus {
     pub availability: HashMap<String, FieldAvailability>,
 }
 
+pub use skotiq_device::PierSide;
+
 /// Side of pier for German Equatorial mounts
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum PierSide {
+#[flutter_rust_bridge::frb(mirror(PierSide))]
+pub enum _PierSide {
     East,
     West,
     Unknown,
 }
 
+pub use skotiq_device::TrackingRate;
+
 /// Tracking rate for mount
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum TrackingRate {
+#[flutter_rust_bridge::frb(mirror(TrackingRate))]
+pub enum _TrackingRate {
     Sidereal,
     Lunar,
     Solar,
     King,
     Custom,
-}
-
-impl TrackingRate {
-    /// The rate `mount_set_tracking_rate` takes as `wire` (ASCOM
-    /// `DriveRates`, with 4 for a custom rate).
-    pub(crate) fn from_wire(wire: i32) -> Option<Self> {
-        Some(match wire {
-            0 => Self::Sidereal,
-            1 => Self::Lunar,
-            2 => Self::Solar,
-            3 => Self::King,
-            4 => Self::Custom,
-            _ => return None,
-        })
-    }
-
-    /// [`Self::from_wire`] the other way; `None` for a custom rate, which
-    /// has no value to set it back with.
-    pub(crate) fn to_wire(self) -> Option<i32> {
-        match self {
-            Self::Sidereal => Some(0),
-            Self::Lunar => Some(1),
-            Self::Solar => Some(2),
-            Self::King => Some(3),
-            Self::Custom => None,
-        }
-    }
 }
 
 /// Current status of a focuser
@@ -490,119 +387,36 @@ pub enum ShutterState {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CoverCalibratorStatus {
     pub connected: bool,
-    pub cover_state: CoverState,
-    pub calibrator_state: CalibratorState,
+    pub cover_state: CoverStatus,
+    pub calibrator_state: CalibratorStatus,
     pub brightness: i32,
     pub max_brightness: i32,
 }
 
-/// Cover (dust cap) state
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CoverState {
+pub use skotiq_device::ascom::{CalibratorStatus, CoverStatus};
+
+/// Cover (dust cap) state, in ASCOM's `CoverStatus` numbering.
+#[flutter_rust_bridge::frb(mirror(CoverStatus))]
+pub enum _CoverStatus {
     /// Device does not have a cover
     NotPresent,
-    /// Cover is closed
     Closed,
-    /// Cover is moving
     Moving,
-    /// Cover is open
     Open,
-    /// Cover state is unknown
     Unknown,
-    /// Error condition
     Error,
 }
 
-impl CoverState {
-    /// Create from ASCOM/Alpaca integer value
-    pub fn from_i32(value: i32) -> Self {
-        match value {
-            0 => CoverState::NotPresent,
-            1 => CoverState::Closed,
-            2 => CoverState::Moving,
-            3 => CoverState::Open,
-            4 => CoverState::Unknown,
-            5 => CoverState::Error,
-            _ => CoverState::Unknown,
-        }
-    }
-
-    /// Convert to ASCOM/Alpaca integer value
-    pub fn to_i32(self) -> i32 {
-        match self {
-            CoverState::NotPresent => 0,
-            CoverState::Closed => 1,
-            CoverState::Moving => 2,
-            CoverState::Open => 3,
-            CoverState::Unknown => 4,
-            CoverState::Error => 5,
-        }
-    }
-}
-
-/// Calibrator (flat light) state
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum CalibratorState {
+/// Calibrator (flat light) state, in ASCOM's `CalibratorStatus` numbering.
+#[flutter_rust_bridge::frb(mirror(CalibratorStatus))]
+pub enum _CalibratorStatus {
     /// Device does not have a calibrator
     NotPresent,
-    /// Calibrator is off
     Off,
-    /// Calibrator is stabilizing (warming up)
+    /// Stabilizing (warming up)
     NotReady,
-    /// Calibrator is on and stable
+    /// On and stable
     Ready,
-    /// Calibrator state is unknown
     Unknown,
-    /// Error condition
     Error,
-}
-
-impl CalibratorState {
-    /// Create from ASCOM/Alpaca integer value
-    pub fn from_i32(value: i32) -> Self {
-        match value {
-            0 => CalibratorState::NotPresent,
-            1 => CalibratorState::Off,
-            2 => CalibratorState::NotReady,
-            3 => CalibratorState::Ready,
-            4 => CalibratorState::Unknown,
-            5 => CalibratorState::Error,
-            _ => CalibratorState::Unknown,
-        }
-    }
-
-    /// Convert to ASCOM/Alpaca integer value
-    pub fn to_i32(self) -> i32 {
-        match self {
-            CalibratorState::NotPresent => 0,
-            CalibratorState::Off => 1,
-            CalibratorState::NotReady => 2,
-            CalibratorState::Ready => 3,
-            CalibratorState::Unknown => 4,
-            CalibratorState::Error => 5,
-        }
-    }
-}
-
-#[cfg(test)]
-mod all_list_tests {
-    #[test]
-    fn all_names_every_variant() {
-        skotiq_wire_fixtures::assert_lists_every_variant!(
-            super::DeviceType::ALL,
-            [
-                super::DeviceType::Camera,
-                super::DeviceType::Mount,
-                super::DeviceType::Focuser,
-                super::DeviceType::FilterWheel,
-                super::DeviceType::Guider,
-                super::DeviceType::Dome,
-                super::DeviceType::Rotator,
-                super::DeviceType::Weather,
-                super::DeviceType::SafetyMonitor,
-                super::DeviceType::Switch,
-                super::DeviceType::CoverCalibrator
-            ]
-        );
-    }
 }

@@ -142,19 +142,11 @@ pub(crate) fn camera_status(
     report: skotiq_device::CameraReport,
     connected: bool,
 ) -> crate::device::CameraStatus {
-    use crate::device::CameraState;
     use crate::device_manager::ops::camera::camera_setting_or_unknown;
     let (status, sensor) = (report.status, report.sensor);
     crate::device::CameraStatus {
         connected,
-        state: match status.state {
-            skotiq_device::CameraState::Idle => CameraState::Idle,
-            skotiq_device::CameraState::Waiting => CameraState::Waiting,
-            skotiq_device::CameraState::Exposing => CameraState::Exposing,
-            skotiq_device::CameraState::Reading => CameraState::Reading,
-            skotiq_device::CameraState::Downloading => CameraState::Download,
-            skotiq_device::CameraState::Error => CameraState::Error,
-        },
+        state: status.state,
         sensor_temp: status.sensor_temp,
         cooler_power: status.cooler_power,
         target_temp: status.target_temp,

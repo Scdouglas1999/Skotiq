@@ -224,13 +224,13 @@ fn normalized_model(name: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::device::{DeviceType, DriverType};
+    use crate::device::{DeviceKind, DriverType};
 
     fn info_named(name: &str) -> DeviceInfo {
         DeviceInfo {
             id: "native:zwo:1".to_string(),
             name: name.to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Native,
             description: "Native zwo driver".to_string(),
             driver_version: "Native".to_string(),

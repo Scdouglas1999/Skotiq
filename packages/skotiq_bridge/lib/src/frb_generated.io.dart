@@ -280,7 +280,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_box_autoadd_bool(dynamic raw);
 
   @protected
-  CalibratorState dco_decode_box_autoadd_calibrator_state(dynamic raw);
+  CalibratorStatus dco_decode_box_autoadd_calibrator_status(dynamic raw);
 
   @protected
   CameraCapabilities dco_decode_box_autoadd_camera_capabilities(dynamic raw);
@@ -293,7 +293,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_box_autoadd_cover_calibrator_capabilities(dynamic raw);
 
   @protected
-  CoverState dco_decode_box_autoadd_cover_state(dynamic raw);
+  CoverStatus dco_decode_box_autoadd_cover_status(dynamic raw);
 
   @protected
   DepthLockEvent dco_decode_box_autoadd_depth_lock_event(dynamic raw);
@@ -458,7 +458,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BuiltinGuiderConfig dco_decode_builtin_guider_config(dynamic raw);
 
   @protected
-  CalibratorState dco_decode_calibrator_state(dynamic raw);
+  CalibratorStatus dco_decode_calibrator_status(dynamic raw);
 
   @protected
   CameraCapabilities dco_decode_camera_capabilities(dynamic raw);
@@ -487,7 +487,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CoverCalibratorStatus dco_decode_cover_calibrator_status(dynamic raw);
 
   @protected
-  CoverState dco_decode_cover_state(dynamic raw);
+  CoverStatus dco_decode_cover_status(dynamic raw);
 
   @protected
   DarkroomPreview dco_decode_darkroom_preview(dynamic raw);
@@ -505,7 +505,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo dco_decode_device_info(dynamic raw);
 
   @protected
-  DeviceType dco_decode_device_type(dynamic raw);
+  DeviceKind dco_decode_device_kind(dynamic raw);
 
   @protected
   DomeCapabilities dco_decode_dome_capabilities(dynamic raw);
@@ -660,7 +660,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceInfo> dco_decode_list_device_info(dynamic raw);
 
   @protected
-  List<DeviceType> dco_decode_list_device_type(dynamic raw);
+  List<DeviceKind> dco_decode_list_device_kind(dynamic raw);
 
   @protected
   List<FocusDataPoint> dco_decode_list_focus_data_point(dynamic raw);
@@ -816,7 +816,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
-  CalibratorState? dco_decode_opt_box_autoadd_calibrator_state(dynamic raw);
+  CalibratorStatus? dco_decode_opt_box_autoadd_calibrator_status(dynamic raw);
 
   @protected
   CheckpointInfoApi? dco_decode_opt_box_autoadd_checkpoint_info_api(
@@ -824,7 +824,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState? dco_decode_opt_box_autoadd_cover_state(dynamic raw);
+  CoverStatus? dco_decode_opt_box_autoadd_cover_status(dynamic raw);
 
   @protected
   EquipmentProfile? dco_decode_opt_box_autoadd_equipment_profile(dynamic raw);
@@ -1338,7 +1338,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CalibratorState sse_decode_box_autoadd_calibrator_state(
+  CalibratorStatus sse_decode_box_autoadd_calibrator_status(
     SseDeserializer deserializer,
   );
 
@@ -1359,7 +1359,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState sse_decode_box_autoadd_cover_state(SseDeserializer deserializer);
+  CoverStatus sse_decode_box_autoadd_cover_status(SseDeserializer deserializer);
 
   @protected
   DepthLockEvent sse_decode_box_autoadd_depth_lock_event(
@@ -1574,7 +1574,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CalibratorState sse_decode_calibrator_state(SseDeserializer deserializer);
+  CalibratorStatus sse_decode_calibrator_status(SseDeserializer deserializer);
 
   @protected
   CameraCapabilities sse_decode_camera_capabilities(
@@ -1613,7 +1613,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState sse_decode_cover_state(SseDeserializer deserializer);
+  CoverStatus sse_decode_cover_status(SseDeserializer deserializer);
 
   @protected
   DarkroomPreview sse_decode_darkroom_preview(SseDeserializer deserializer);
@@ -1633,7 +1633,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DeviceInfo sse_decode_device_info(SseDeserializer deserializer);
 
   @protected
-  DeviceType sse_decode_device_type(SseDeserializer deserializer);
+  DeviceKind sse_decode_device_kind(SseDeserializer deserializer);
 
   @protected
   DomeCapabilities sse_decode_dome_capabilities(SseDeserializer deserializer);
@@ -1814,7 +1814,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<DeviceInfo> sse_decode_list_device_info(SseDeserializer deserializer);
 
   @protected
-  List<DeviceType> sse_decode_list_device_type(SseDeserializer deserializer);
+  List<DeviceKind> sse_decode_list_device_kind(SseDeserializer deserializer);
 
   @protected
   List<FocusDataPoint> sse_decode_list_focus_data_point(
@@ -2006,7 +2006,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
-  CalibratorState? sse_decode_opt_box_autoadd_calibrator_state(
+  CalibratorStatus? sse_decode_opt_box_autoadd_calibrator_status(
     SseDeserializer deserializer,
   );
 
@@ -2016,7 +2016,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  CoverState? sse_decode_opt_box_autoadd_cover_state(
+  CoverStatus? sse_decode_opt_box_autoadd_cover_status(
     SseDeserializer deserializer,
   );
 
@@ -2561,12 +2561,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_calibrator_state(
-    CalibratorState raw,
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_calibrator_status(
+    CalibratorStatus raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    return wire.cst_new_box_autoadd_calibrator_state(
-      cst_encode_calibrator_state(raw),
+    return wire.cst_new_box_autoadd_calibrator_status(
+      cst_encode_calibrator_status(raw),
     );
   }
 
@@ -2600,9 +2600,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_cover_state(CoverState raw) {
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_cover_status(CoverStatus raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    return wire.cst_new_box_autoadd_cover_state(cst_encode_cover_state(raw));
+    return wire.cst_new_box_autoadd_cover_status(cst_encode_cover_status(raw));
   }
 
   @protected
@@ -3155,13 +3155,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<wire_cst_list_device_type> cst_encode_list_device_type(
-    List<DeviceType> raw,
+  ffi.Pointer<wire_cst_list_device_kind> cst_encode_list_device_kind(
+    List<DeviceKind> raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    final ans = wire.cst_new_list_device_type(raw.length);
+    final ans = wire.cst_new_list_device_kind(raw.length);
     for (var i = 0; i < raw.length; ++i) {
-      ans.ref.ptr[i] = cst_encode_device_type(raw[i]);
+      ans.ref.ptr[i] = cst_encode_device_kind(raw[i]);
     }
     return ans;
   }
@@ -3531,13 +3531,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_calibrator_state(
-    CalibratorState? raw,
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_calibrator_status(
+    CalibratorStatus? raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw == null
         ? ffi.nullptr
-        : cst_encode_box_autoadd_calibrator_state(raw);
+        : cst_encode_box_autoadd_calibrator_status(raw);
   }
 
   @protected
@@ -3550,11 +3550,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
-  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_cover_state(
-    CoverState? raw,
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_cover_status(
+    CoverStatus? raw,
   ) {
     // Codec=Cst (C-struct based), see doc to use other codecs
-    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_cover_state(raw);
+    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_cover_status(raw);
   }
 
   @protected
@@ -4927,10 +4927,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.max_brightness = cst_encode_i_32(apiObj.maxBrightness);
     wireObj.cover_present = cst_encode_bool(apiObj.coverPresent);
     wireObj.calibrator_present = cst_encode_bool(apiObj.calibratorPresent);
-    wireObj.cover_state = cst_encode_opt_box_autoadd_cover_state(
+    wireObj.cover_state = cst_encode_opt_box_autoadd_cover_status(
       apiObj.coverState,
     );
-    wireObj.calibrator_state = cst_encode_opt_box_autoadd_calibrator_state(
+    wireObj.calibrator_state = cst_encode_opt_box_autoadd_calibrator_status(
       apiObj.calibratorState,
     );
     wireObj.brightness = cst_encode_opt_box_autoadd_i_32(apiObj.brightness);
@@ -4942,8 +4942,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wire_cst_cover_calibrator_status wireObj,
   ) {
     wireObj.connected = cst_encode_bool(apiObj.connected);
-    wireObj.cover_state = cst_encode_cover_state(apiObj.coverState);
-    wireObj.calibrator_state = cst_encode_calibrator_state(
+    wireObj.cover_state = cst_encode_cover_status(apiObj.coverState);
+    wireObj.calibrator_state = cst_encode_calibrator_status(
       apiObj.calibratorState,
     );
     wireObj.brightness = cst_encode_i_32(apiObj.brightness);
@@ -5148,7 +5148,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ) {
     wireObj.id = cst_encode_String(apiObj.id);
     wireObj.name = cst_encode_String(apiObj.name);
-    wireObj.device_type = cst_encode_device_type(apiObj.deviceType);
+    wireObj.device_type = cst_encode_device_kind(apiObj.deviceType);
     wireObj.driver_type = cst_encode_driver_type(apiObj.driverType);
     wireObj.description = cst_encode_String(apiObj.description);
     wireObj.driver_version = cst_encode_String(apiObj.driverVersion);
@@ -7841,16 +7841,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool cst_encode_bool(bool raw);
 
   @protected
-  int cst_encode_calibrator_state(CalibratorState raw);
+  int cst_encode_calibrator_status(CalibratorStatus raw);
 
   @protected
   int cst_encode_camera_state(CameraState raw);
 
   @protected
-  int cst_encode_cover_state(CoverState raw);
+  int cst_encode_cover_status(CoverStatus raw);
 
   @protected
-  int cst_encode_device_type(DeviceType raw);
+  int cst_encode_device_kind(DeviceKind raw);
 
   @protected
   int cst_encode_driver_type(DriverType raw);
@@ -8246,8 +8246,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_bool(bool self, SseSerializer serializer);
 
   @protected
-  void sse_encode_box_autoadd_calibrator_state(
-    CalibratorState self,
+  void sse_encode_box_autoadd_calibrator_status(
+    CalibratorStatus self,
     SseSerializer serializer,
   );
 
@@ -8270,8 +8270,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_box_autoadd_cover_state(
-    CoverState self,
+  void sse_encode_box_autoadd_cover_status(
+    CoverStatus self,
     SseSerializer serializer,
   );
 
@@ -8540,8 +8540,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_calibrator_state(
-    CalibratorState self,
+  void sse_encode_calibrator_status(
+    CalibratorStatus self,
     SseSerializer serializer,
   );
 
@@ -8588,7 +8588,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_cover_state(CoverState self, SseSerializer serializer);
+  void sse_encode_cover_status(CoverStatus self, SseSerializer serializer);
 
   @protected
   void sse_encode_darkroom_preview(
@@ -8618,7 +8618,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_device_info(DeviceInfo self, SseSerializer serializer);
 
   @protected
-  void sse_encode_device_type(DeviceType self, SseSerializer serializer);
+  void sse_encode_device_kind(DeviceKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_dome_capabilities(
@@ -8858,8 +8858,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_list_device_type(
-    List<DeviceType> self,
+  void sse_encode_list_device_kind(
+    List<DeviceKind> self,
     SseSerializer serializer,
   );
 
@@ -9122,8 +9122,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_bool(bool? self, SseSerializer serializer);
 
   @protected
-  void sse_encode_opt_box_autoadd_calibrator_state(
-    CalibratorState? self,
+  void sse_encode_opt_box_autoadd_calibrator_status(
+    CalibratorStatus? self,
     SseSerializer serializer,
   );
 
@@ -9134,8 +9134,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
-  void sse_encode_opt_box_autoadd_cover_state(
-    CoverState? self,
+  void sse_encode_opt_box_autoadd_cover_status(
+    CoverStatus? self,
     SseSerializer serializer,
   );
 
@@ -17634,16 +17634,16 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_bool = _cst_new_box_autoadd_boolPtr
       .asFunction<ffi.Pointer<ffi.Bool> Function(bool)>();
 
-  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_calibrator_state(int value) {
-    return _cst_new_box_autoadd_calibrator_state(value);
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_calibrator_status(int value) {
+    return _cst_new_box_autoadd_calibrator_status(value);
   }
 
-  late final _cst_new_box_autoadd_calibrator_statePtr =
+  late final _cst_new_box_autoadd_calibrator_statusPtr =
       _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
-        'frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_state',
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_calibrator_status',
       );
-  late final _cst_new_box_autoadd_calibrator_state =
-      _cst_new_box_autoadd_calibrator_statePtr
+  late final _cst_new_box_autoadd_calibrator_status =
+      _cst_new_box_autoadd_calibrator_statusPtr
           .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
   ffi.Pointer<wire_cst_camera_capabilities>
@@ -17691,16 +17691,16 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_cover_calibrator_capabilities> Function()
           >();
 
-  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_cover_state(int value) {
-    return _cst_new_box_autoadd_cover_state(value);
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_cover_status(int value) {
+    return _cst_new_box_autoadd_cover_status(value);
   }
 
-  late final _cst_new_box_autoadd_cover_statePtr =
+  late final _cst_new_box_autoadd_cover_statusPtr =
       _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
-        'frbgen_skotiq_bridge_cst_new_box_autoadd_cover_state',
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_cover_status',
       );
-  late final _cst_new_box_autoadd_cover_state =
-      _cst_new_box_autoadd_cover_statePtr
+  late final _cst_new_box_autoadd_cover_status =
+      _cst_new_box_autoadd_cover_statusPtr
           .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
   ffi.Pointer<wire_cst_depth_lock_event>
@@ -18503,18 +18503,18 @@ class RustLibWire implements BaseWire {
   late final _cst_new_list_device_info = _cst_new_list_device_infoPtr
       .asFunction<ffi.Pointer<wire_cst_list_device_info> Function(int)>();
 
-  ffi.Pointer<wire_cst_list_device_type> cst_new_list_device_type(int len) {
-    return _cst_new_list_device_type(len);
+  ffi.Pointer<wire_cst_list_device_kind> cst_new_list_device_kind(int len) {
+    return _cst_new_list_device_kind(len);
   }
 
-  late final _cst_new_list_device_typePtr =
+  late final _cst_new_list_device_kindPtr =
       _lookup<
         ffi.NativeFunction<
-          ffi.Pointer<wire_cst_list_device_type> Function(ffi.Int32)
+          ffi.Pointer<wire_cst_list_device_kind> Function(ffi.Int32)
         >
-      >('frbgen_skotiq_bridge_cst_new_list_device_type');
-  late final _cst_new_list_device_type = _cst_new_list_device_typePtr
-      .asFunction<ffi.Pointer<wire_cst_list_device_type> Function(int)>();
+      >('frbgen_skotiq_bridge_cst_new_list_device_kind');
+  late final _cst_new_list_device_kind = _cst_new_list_device_kindPtr
+      .asFunction<ffi.Pointer<wire_cst_list_device_kind> Function(int)>();
 
   ffi.Pointer<wire_cst_list_focus_data_point> cst_new_list_focus_data_point(
     int len,
@@ -22077,7 +22077,7 @@ final class wire_cst_list_device_info extends ffi.Struct {
   external int len;
 }
 
-final class wire_cst_list_device_type extends ffi.Struct {
+final class wire_cst_list_device_kind extends ffi.Struct {
   external ffi.Pointer<ffi.Int32> ptr;
 
   @ffi.Int32()

@@ -10,7 +10,7 @@
 //! `crate::simulator` and the ASCOM wrappers in `ascom_wrapper::accessory`,
 //! next to their operations.
 
-use crate::device::{CalibratorState, CoverState};
+use crate::device::{CalibratorStatus, CoverStatus};
 use crate::device_capabilities::types::{
     CoverCalibratorCapabilities, DomeCapabilities, RotatorCapabilities, SafetyMonitorCapabilities,
     ShutterStatus, SwitchCapabilities, SwitchInfo, WeatherCapabilities,
@@ -193,20 +193,12 @@ pub(crate) fn switch_value_on_step(requested: f64, min: f64, max: f64, step: f64
 pub(crate) async fn cover_calibrator_capabilities(
     device: &dyn CoverCalibratorDriver,
 ) -> Result<CoverCalibratorCapabilities, DriverError> {
-    let cover_state = device
-        .cover_status()
-        .await
-        .ok()
-        .map(|s| CoverState::from_i32(s as i32));
-    let calibrator_state = device
-        .calibrator_status()
-        .await
-        .ok()
-        .map(|s| CalibratorState::from_i32(s as i32));
+    let cover_state = device.cover_status().await.ok();
+    let calibrator_state = device.calibrator_status().await.ok();
     Ok(CoverCalibratorCapabilities {
         max_brightness: ascom_optional(device.max_brightness().await)?.unwrap_or(0),
-        cover_present: cover_state.is_some_and(|s| s != CoverState::NotPresent),
-        calibrator_present: calibrator_state.is_some_and(|s| s != CalibratorState::NotPresent),
+        cover_present: cover_state.is_some_and(|s| s != CoverStatus::NotPresent),
+        calibrator_present: calibrator_state.is_some_and(|s| s != CalibratorStatus::NotPresent),
         cover_state,
         calibrator_state,
         brightness: device.brightness().await.ok(),

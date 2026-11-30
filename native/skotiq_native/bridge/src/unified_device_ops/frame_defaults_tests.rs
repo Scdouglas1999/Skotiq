@@ -10,7 +10,7 @@
 //! app calls.
 
 use crate::api::devices::camera::api_camera_state_frame_defaults;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use skotiq_device::{
     CameraCapabilities, CameraDriver, CameraState, CameraStatus, DeviceDriver, DriverError,
@@ -239,7 +239,7 @@ async fn camera_left_at_gain_600(device_id: &str) -> Arc<Mutex<Sensor>> {
         DeviceInfo {
             id: device_id.to_string(),
             name: "Settings Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Native,
             description: "Settings camera".to_string(),
             driver_version: "test".to_string(),

@@ -1,6 +1,6 @@
 //! Device discovery exposed to Dart.
 
-use crate::device::{DeviceInfo, DeviceType};
+use crate::device::{DeviceInfo, DeviceKind};
 use crate::discovery;
 use crate::error::SkotiqError;
 
@@ -36,6 +36,6 @@ pub async fn api_discover_indi_network() -> Result<Vec<DeviceInfo>, SkotiqError>
 }
 
 /// Discover available devices of a specific type.
-pub async fn api_discover_devices(device_type: DeviceType) -> Result<Vec<DeviceInfo>, SkotiqError> {
+pub async fn api_discover_devices(device_type: DeviceKind) -> Result<Vec<DeviceInfo>, SkotiqError> {
     discovery::discover_devices(device_type).await
 }

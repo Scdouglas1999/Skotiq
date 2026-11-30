@@ -1,5 +1,5 @@
 use super::*;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::capture::exposure_wait::{
     exposure_abort_generation, wait_for_camera_exposure_complete,
 };
@@ -202,7 +202,7 @@ async fn exposure_polling_short_circuits_when_complete() {
     let info = DeviceInfo {
         id: device_id.clone(),
         name: "Test Camera".to_string(),
-        device_type: DeviceType::Camera,
+        device_type: DeviceKind::Camera,
         driver_type: DriverType::Native,
         description: "Test camera".to_string(),
         driver_version: "test".to_string(),
@@ -266,7 +266,7 @@ async fn a_camera_without_gain_control_writes_no_gain_or_offset_card() {
             DeviceInfo {
                 id: device_id.clone(),
                 name: "Test Camera".to_string(),
-                device_type: DeviceType::Camera,
+                device_type: DeviceKind::Camera,
                 driver_type: DriverType::Native,
                 description: "Test camera".to_string(),
                 driver_version: "test".to_string(),
@@ -346,7 +346,7 @@ async fn a_frame_records_the_read_mode_it_was_read_out_in() {
         DeviceInfo {
             id: device_id.clone(),
             name: "Test Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Native,
             description: "Test camera".to_string(),
             driver_version: "test".to_string(),
@@ -389,7 +389,7 @@ async fn an_exposure_given_up_mid_frame_announces_that_it_ended() {
         DeviceInfo {
             id: device_id.clone(),
             name: "Test Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Native,
             description: "Test camera".to_string(),
             driver_version: "test".to_string(),
@@ -509,7 +509,7 @@ async fn slew_targets_are_compared_in_the_frame_each_mount_reports() {
     let mount = |id: &str, driver_type| DeviceInfo {
         id: id.to_string(),
         name: "Frame Test Mount".to_string(),
-        device_type: DeviceType::Mount,
+        device_type: DeviceKind::Mount,
         driver_type,
         description: "Frame test mount".to_string(),
         driver_version: "test".to_string(),

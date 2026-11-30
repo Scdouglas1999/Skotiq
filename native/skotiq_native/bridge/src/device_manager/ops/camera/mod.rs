@@ -130,7 +130,7 @@ mod camera_setting_tests {
 
 #[cfg(test)]
 mod sim_camera_tests {
-    use crate::device::{CameraState, DeviceInfo, DeviceType, DriverType};
+    use crate::device::{CameraState, DeviceInfo, DeviceKind, DriverType};
     use crate::device_manager::get_device_manager;
     use crate::simulator::camera::{clear_sim_exposure, get_sim_camera};
     use crate::simulator::sim_singleton_test_lock;
@@ -153,7 +153,7 @@ mod sim_camera_tests {
         let info = DeviceInfo {
             id: device_id.to_string(),
             name: "Simulated Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Simulator,
             description: "Simulated camera".to_string(),
             driver_version: "1.0".to_string(),
@@ -361,7 +361,7 @@ mod sim_camera_tests {
 #[cfg(test)]
 mod sim_sky_wiring_tests {
     use super::*;
-    use crate::device::{DeviceInfo, DeviceType, DriverType};
+    use crate::device::{DeviceInfo, DeviceKind, DriverType};
     use crate::device_manager::get_device_manager;
     use crate::simulator::camera::{clear_sim_exposure, get_sim_camera};
     use crate::simulator::mount::get_sim_mount;
@@ -493,7 +493,7 @@ mod sim_sky_wiring_tests {
         let info = DeviceInfo {
             id: device_id.to_string(),
             name: "Simulated Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Simulator,
             description: "Simulated camera".to_string(),
             driver_version: "1.0".to_string(),
@@ -609,7 +609,7 @@ mod sim_sky_wiring_tests {
         let info = DeviceInfo {
             id: device_id.to_string(),
             name: "Simulated Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Simulator,
             description: "Simulated camera".to_string(),
             driver_version: "1.0".to_string(),

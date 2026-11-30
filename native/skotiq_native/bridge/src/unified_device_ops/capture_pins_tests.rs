@@ -8,7 +8,7 @@
 //! driver that hands back exactly those samples.
 
 use super::*;
-use crate::device::{DeviceInfo, DeviceType, DriverType};
+use crate::device::{DeviceInfo, DeviceKind, DriverType};
 use crate::device_manager::get_device_manager;
 use skotiq_device::{
     BayerPattern, CameraCapabilities, CameraDriver, CameraState, CameraStatus, DeviceDriver,
@@ -193,7 +193,7 @@ async fn connect_fixed_camera(
         DeviceInfo {
             id: device_id.to_string(),
             name: "Fixed Frame Camera".to_string(),
-            device_type: DeviceType::Camera,
+            device_type: DeviceKind::Camera,
             driver_type: DriverType::Native,
             description: "Fixed frame camera".to_string(),
             driver_version: "test".to_string(),

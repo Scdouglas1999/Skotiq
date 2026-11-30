@@ -329,10 +329,10 @@ class CoverCalibratorCapabilities {
   final bool calibratorPresent;
 
   /// Current cover state
-  final CoverState? coverState;
+  final CoverStatus? coverState;
 
   /// Current calibrator state
-  final CalibratorState? calibratorState;
+  final CalibratorStatus? calibratorState;
 
   /// Current brightness level
   final int? brightness;

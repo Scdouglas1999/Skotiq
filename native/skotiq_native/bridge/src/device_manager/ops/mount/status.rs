@@ -1,4 +1,4 @@
-use crate::device::{DeviceType, FieldAvailability, MountStatus, TrackingRate};
+use crate::device::{DeviceKind, FieldAvailability, MountStatus};
 use crate::device_manager::DeviceManager;
 use crate::dispatch::error::DeviceOpError;
 use std::collections::HashMap;
@@ -29,7 +29,7 @@ impl DeviceManager {
         );
         self.mount_sync_dispatch(device_id, ra, dec).await?;
         self.publish_property_changed(
-            DeviceType::Mount,
+            DeviceKind::Mount,
             device_id,
             crate::device_manager::ops::state_events::property::MOUNT_SYNCED,
             format!("{ra} {dec}"),
@@ -132,24 +132,6 @@ impl DeviceManager {
                 );
                 None
             }
-        }
-    }
-
-    pub(crate) fn pier_side_from_native(side: skotiq_device::PierSide) -> crate::device::PierSide {
-        match side {
-            skotiq_device::PierSide::East => crate::device::PierSide::East,
-            skotiq_device::PierSide::West => crate::device::PierSide::West,
-            skotiq_device::PierSide::Unknown => crate::device::PierSide::Unknown,
-        }
-    }
-
-    pub(crate) fn tracking_rate_from_native(rate: skotiq_device::TrackingRate) -> TrackingRate {
-        match rate {
-            skotiq_device::TrackingRate::Sidereal => TrackingRate::Sidereal,
-            skotiq_device::TrackingRate::Lunar => TrackingRate::Lunar,
-            skotiq_device::TrackingRate::Solar => TrackingRate::Solar,
-            skotiq_device::TrackingRate::King => TrackingRate::King,
-            skotiq_device::TrackingRate::Custom => TrackingRate::Custom,
         }
     }
 }

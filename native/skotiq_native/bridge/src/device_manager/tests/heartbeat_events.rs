@@ -151,7 +151,7 @@ async fn manual_disconnect_trips_in_flight_reconnect_cancel_token() {
     let info = DeviceInfo {
         id: device_id.to_string(),
         name: "Sim Cancel Mount".to_string(),
-        device_type: DeviceType::Mount,
+        device_type: DeviceKind::Mount,
         driver_type: DriverType::Simulator,
         description: "Test mount for cancel token wiring".to_string(),
         driver_version: "1.0".to_string(),
@@ -251,7 +251,7 @@ async fn requested_connect_after_manual_disconnect_is_not_canceled() {
     let info = DeviceInfo {
         id: device_id.to_string(),
         name: "Simulated Mount".to_string(),
-        device_type: DeviceType::Mount,
+        device_type: DeviceKind::Mount,
         driver_type: DriverType::Simulator,
         description: "Simulator device".to_string(),
         driver_version: "Simulator".to_string(),
@@ -276,7 +276,7 @@ async fn requested_connect_after_manual_disconnect_is_not_canceled() {
             .unwrap_or_else(|e| panic!("requested connect {attempt} failed: {e}"));
         assert!(
             manager
-                .is_device_connected(DeviceType::Mount, device_id)
+                .is_device_connected(DeviceKind::Mount, device_id)
                 .await
         );
         manager.disconnect_device(device_id).await.unwrap();
@@ -298,7 +298,7 @@ async fn disconnect_during_requested_connect_still_cancels_it() {
     let info = DeviceInfo {
         id: device_id.to_string(),
         name: "Simulated Mount".to_string(),
-        device_type: DeviceType::Mount,
+        device_type: DeviceKind::Mount,
         driver_type: DriverType::Simulator,
         description: "Simulator device".to_string(),
         driver_version: "Simulator".to_string(),
@@ -343,7 +343,7 @@ async fn failing_mount_status_reads_are_recorded_for_the_heartbeat() {
     let manager = build_device_manager();
     let device_id = "sim_mount_1";
     manager
-        .register_device(super::build_sim_info(device_id, DeviceType::Mount), false)
+        .register_device(super::build_sim_info(device_id, DeviceKind::Mount), false)
         .await;
     manager.connect_device(device_id).await.unwrap();
     faults::arm(
@@ -384,7 +384,7 @@ async fn a_failed_reconnect_attempt_publishes_one_event() {
     let _guard = super::simulator_singleton_test_lock().lock().await;
     let manager = build_device_manager();
     let device_id = "sim_mount_1";
-    let info = super::build_sim_info(device_id, DeviceType::Mount);
+    let info = super::build_sim_info(device_id, DeviceKind::Mount);
     manager.register_device(info.clone(), true).await;
     faults::arm(
         "mount.connect",
@@ -434,7 +434,7 @@ async fn connect_starts_the_policy_heartbeat_and_disconnect_stops_it() {
     let manager = build_device_manager();
     let device_id = "sim_rotator_1";
     manager
-        .register_device(build_sim_info(device_id, DeviceType::Rotator), false)
+        .register_device(build_sim_info(device_id, DeviceKind::Rotator), false)
         .await;
     let mut rx = manager.app_state.event_bus.subscribe();
 
@@ -469,7 +469,7 @@ async fn connect_starts_the_policy_heartbeat_and_disconnect_stops_it() {
     assert_eq!(
         started,
         vec![
-            crate::device_manager::policy::policy(DeviceType::Rotator)
+            crate::device_manager::policy::policy(DeviceKind::Rotator)
                 .heartbeat
                 .base_interval_secs
         ]

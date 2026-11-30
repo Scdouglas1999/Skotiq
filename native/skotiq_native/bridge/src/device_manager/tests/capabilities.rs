@@ -9,7 +9,7 @@ use crate::error::SkotiqError;
 
 /// Registers and connects `id` on the app's device manager, the one the
 /// capability API reads, with no capability cached for it.
-async fn connect_sim(id: &str, device_type: DeviceType) -> &'static DeviceManager {
+async fn connect_sim(id: &str, device_type: DeviceKind) -> &'static DeviceManager {
     let manager = crate::device_manager::get_device_manager();
     manager
         .register_device(build_sim_info(id, device_type), false)
@@ -31,7 +31,7 @@ async fn release(manager: &DeviceManager, id: &str) {
 async fn a_simulated_focuser_reports_the_travel_it_moves_within() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let id = "sim_focuser_41";
-    let manager = connect_sim(id, DeviceType::Focuser).await;
+    let manager = connect_sim(id, DeviceKind::Focuser).await;
 
     let caps = get_device_capabilities(id).await;
     let travel = manager.focuser_get_details(id).await;
@@ -49,7 +49,7 @@ async fn a_simulated_focuser_reports_the_travel_it_moves_within() {
 async fn a_simulated_switch_box_lists_the_channels_it_switches() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let id = "sim_switch_41";
-    let manager = connect_sim(id, DeviceType::Switch).await;
+    let manager = connect_sim(id, DeviceKind::Switch).await;
 
     let caps = get_device_capabilities(id).await;
     let count = manager.switch_get_max(id).await.expect("switch count");
@@ -82,7 +82,7 @@ async fn a_simulated_switch_box_lists_the_channels_it_switches() {
 async fn a_simulated_wheel_reports_the_slots_it_turns_between() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let id = "sim_filterwheel_41";
-    let manager = connect_sim(id, DeviceType::FilterWheel).await;
+    let manager = connect_sim(id, DeviceKind::FilterWheel).await;
 
     let caps = get_device_capabilities(id).await;
     let config = manager.filter_wheel_get_config(id).await;
@@ -102,7 +102,7 @@ async fn a_registered_accessory_that_is_not_connected_answers_not_connected() {
     let id = "sim_rotator_42";
     let manager = crate::device_manager::get_device_manager();
     manager
-        .register_device(build_sim_info(id, DeviceType::Rotator), false)
+        .register_device(build_sim_info(id, DeviceKind::Rotator), false)
         .await;
 
     let answer = get_device_capabilities(id).await;
@@ -149,11 +149,11 @@ async fn an_unregistered_camera_or_mount_is_not_found() {
 async fn every_connected_simulated_accessory_answers_through_its_handle() {
     let _guard = simulator_singleton_test_lock().lock().await;
     let cases = [
-        ("sim_dome_44", DeviceType::Dome),
-        ("sim_rotator_44", DeviceType::Rotator),
-        ("sim_weather_44", DeviceType::Weather),
-        ("sim_safety_monitor_44", DeviceType::SafetyMonitor),
-        ("sim_cover_calibrator_44", DeviceType::CoverCalibrator),
+        ("sim_dome_44", DeviceKind::Dome),
+        ("sim_rotator_44", DeviceKind::Rotator),
+        ("sim_weather_44", DeviceKind::Weather),
+        ("sim_safety_monitor_44", DeviceKind::SafetyMonitor),
+        ("sim_cover_calibrator_44", DeviceKind::CoverCalibrator),
     ];
     for (id, device_type) in cases {
         let manager = connect_sim(id, device_type).await;
@@ -161,16 +161,16 @@ async fn every_connected_simulated_accessory_answers_through_its_handle() {
         release(manager, id).await;
         let matches_type = matches!(
             (&answer, device_type),
-            (Ok(DeviceCapabilities::Dome(_)), DeviceType::Dome)
-                | (Ok(DeviceCapabilities::Rotator(_)), DeviceType::Rotator)
-                | (Ok(DeviceCapabilities::Weather(_)), DeviceType::Weather)
+            (Ok(DeviceCapabilities::Dome(_)), DeviceKind::Dome)
+                | (Ok(DeviceCapabilities::Rotator(_)), DeviceKind::Rotator)
+                | (Ok(DeviceCapabilities::Weather(_)), DeviceKind::Weather)
                 | (
                     Ok(DeviceCapabilities::SafetyMonitor(_)),
-                    DeviceType::SafetyMonitor
+                    DeviceKind::SafetyMonitor
                 )
                 | (
                     Ok(DeviceCapabilities::CoverCalibrator(_)),
-                    DeviceType::CoverCalibrator
+                    DeviceKind::CoverCalibrator
                 )
         );
         assert!(matches_type, "{id}: got {answer:?}");

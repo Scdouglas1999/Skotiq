@@ -1,4 +1,4 @@
-use crate::device::DeviceType;
+use crate::device::DeviceKind;
 use crate::device_manager::get_device_manager;
 
 /// Telescope pointing sampled from the mount at save time, for the FITS
@@ -82,7 +82,7 @@ pub(crate) async fn connected_camera_label(camera_id: &str) -> Option<String> {
         .get_connected_device_infos()
         .await
         .into_iter()
-        .find(|d| d.id == camera_id && d.device_type == DeviceType::Camera)
+        .find(|d| d.id == camera_id && d.device_type == DeviceKind::Camera)
         .and_then(|d| {
             let display = d.display_name.trim();
             let label = if display.is_empty() {
