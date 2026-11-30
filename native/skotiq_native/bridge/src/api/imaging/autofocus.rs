@@ -1,32 +1,24 @@
 use crate::error::SkotiqError;
 use crate::state::get_state;
-use crate::unified_device_ops::create_unified_device_ops;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use crate::util::one_shot::{OneShot, OneShotCancel};
 
-pub(crate) static AUTOFOCUS_CANCEL_TOKEN: OnceLock<Arc<AtomicBool>> = OnceLock::new();
+static AUTOFOCUS_CANCEL: OneShotCancel = OneShotCancel::new();
 
-pub(crate) fn get_autofocus_cancel_token() -> &'static Arc<AtomicBool> {
-    AUTOFOCUS_CANCEL_TOKEN.get_or_init(|| Arc::new(AtomicBool::new(false)))
-}
-
-/// The [`InstructionContext`] a one-shot focus operation driven from the API
-/// needs: standalone autofocus and focuser backlash calibration drive the
-/// camera and focuser for an operator, outside any sequence run, and report
-/// through the executor-event bridge.
-pub(super) fn one_shot_focus_context(
+/// Admit a one-shot focus operation and build its context: autofocus and
+/// focuser backlash calibration drive the camera and focuser together.
+pub(super) fn admit_focus_operation(
+    action: skotiq_sequencer::ManualAction,
+    cancel: &OneShotCancel,
     camera_id: String,
     focuser_id: String,
-    cancellation_token: Arc<AtomicBool>,
-    event_tx: tokio::sync::broadcast::Sender<skotiq_sequencer::ExecutorEvent>,
-    device_ops: skotiq_sequencer::SharedDeviceOps,
-) -> skotiq_sequencer::instructions::InstructionContext {
-    let mut run = skotiq_sequencer::instructions::RunShared::new(device_ops);
-    run.admissions = skotiq_sequencer::executor_handle().admissions();
-    run.rig.camera_id = Some(camera_id);
-    run.rig.focuser_id = Some(focuser_id);
-    run.event_tx = Some(event_tx);
-    skotiq_sequencer::instructions::InstructionContext::new(run, cancellation_token)
+) -> Result<(OneShot, skotiq_sequencer::InstructionContext), SkotiqError> {
+    let run = OneShot::admit(action, cancel)
+        .map_err(|_| SkotiqError::device_busy(focuser_id.clone(), "autofocus"))?;
+    let ctx = run.context(|rig| {
+        rig.camera_id = Some(camera_id);
+        rig.focuser_id = Some(focuser_id);
+    });
+    Ok((run, ctx))
 }
 
 pub use skotiq_sequencer::AutofocusMethod;
@@ -218,39 +210,25 @@ pub async fn api_run_autofocus(
 
     let af_config = sequencer_autofocus_config(&config)?;
 
-    let (autofocus_guard, _hold) = skotiq_sequencer::executor_handle()
-        .admit_manual(skotiq_sequencer::ManualAction::Autofocus)
-        .map_err(|_| SkotiqError::device_busy(device_id.clone(), "autofocus"))?
-        .split();
-
-    // Reset cancellation token only after admission. A rejected second Start
-    // must never clear the active run's pending cancellation request.
-    let cancel_token = get_autofocus_cancel_token();
-    cancel_token.store(false, Ordering::Relaxed);
+    let (run, ctx) = admit_focus_operation(
+        skotiq_sequencer::ManualAction::Autofocus,
+        &AUTOFOCUS_CANCEL,
+        camera_id,
+        device_id.clone(),
+    )?;
+    let (autofocus_guard, _hold) = run.split();
 
     let method_str = method_label(config.method).to_string();
 
-    let device_ops = create_unified_device_ops();
-
-    let temperature = device_ops
+    let temperature = ctx
+        .run
+        .device_ops
         .focuser_get_temperature(&device_id)
         .await
         .ok()
         .flatten();
 
-    // Instruction-level emergencies (a failed FITS save of a sweep frame, a
-    // drive gone) reach the Dart event stream through this bridge.
-    let event_tx =
-        crate::util::executor_event_bridge::spawn_executor_event_bridge(get_state().clone());
     let progress_focuser_id = device_id.clone();
-
-    let ctx = one_shot_focus_context(
-        camera_id,
-        device_id,
-        cancel_token.clone(),
-        event_tx.clone(),
-        device_ops,
-    );
 
     let progress_fn = |_: f64, progress: &AutofocusProgress| {
         let Some(sweep) = progress.sweep() else {
@@ -318,8 +296,7 @@ pub async fn api_run_autofocus(
 
 pub async fn api_cancel_autofocus() -> Result<(), SkotiqError> {
     tracing::info!("Cancelling autofocus...");
-    let cancel_token = get_autofocus_cancel_token();
-    cancel_token.store(true, Ordering::Relaxed);
+    AUTOFOCUS_CANCEL.request();
     Ok(())
 }
 

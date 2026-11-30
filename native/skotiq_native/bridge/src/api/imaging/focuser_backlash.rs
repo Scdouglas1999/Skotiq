@@ -1,22 +1,13 @@
-use super::autofocus::one_shot_focus_context;
+use super::autofocus::admit_focus_operation;
 use crate::error::SkotiqError;
 use crate::event::equipment::{EquipmentEvent, EventSeverity};
 use crate::state::get_state;
-use crate::unified_device_ops::create_unified_device_ops;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, OnceLock};
+use crate::util::one_shot::OneShotCancel;
 
-/// Cancellation for a backlash calibration run.
-///
-/// Separate from the autofocus token even though the two share the hardware
-/// admission gate and can never run at once: cancelling the calibration from
-/// its own wizard must not read as cancelling an autofocus, in the UI or in
-/// the log.
-static BACKLASH_CALIBRATION_CANCEL_TOKEN: OnceLock<Arc<AtomicBool>> = OnceLock::new();
-
-fn get_backlash_calibration_cancel_token() -> &'static Arc<AtomicBool> {
-    BACKLASH_CALIBRATION_CANCEL_TOKEN.get_or_init(|| Arc::new(AtomicBool::new(false)))
-}
+/// Separate from the autofocus cancel although the two never run at once:
+/// cancelling the calibration from its wizard must not read as cancelling an
+/// autofocus, in the UI or in the log.
+static BACKLASH_CALIBRATION_CANCEL: OneShotCancel = OneShotCancel::new();
 
 /// Measure this focuser's mechanical backlash by scanning focus twice, once
 /// approaching every point from below and once from above.
@@ -54,34 +45,19 @@ pub async fn api_run_focuser_backlash_calibration(
         })?;
     validate_backlash_calibration_config(&config).map_err(SkotiqError::invalid_parameter)?;
 
-    // The calibration drives the same camera and focuser as a sweep, so it
-    // takes the autofocus admission gate rather than a gate of its own.
-    let (guard, _hold) = skotiq_sequencer::executor_handle()
-        .admit_manual(skotiq_sequencer::ManualAction::BacklashCalibration)
-        .map_err(|_| SkotiqError::device_busy(device_id.clone(), "autofocus"))?
-        .split();
-
-    // Only after admission, so a rejected second start cannot clear a pending
-    // cancellation belonging to the run that is already going.
-    let cancel_token = get_backlash_calibration_cancel_token();
-    cancel_token.store(false, Ordering::Relaxed);
-
+    let (run, ctx) = admit_focus_operation(
+        skotiq_sequencer::ManualAction::BacklashCalibration,
+        &BACKLASH_CALIBRATION_CANCEL,
+        camera_id.clone(),
+        device_id.clone(),
+    )?;
     tracing::info!(
         "Starting focuser backlash calibration with camera {} and focuser {}",
         camera_id,
         device_id
     );
-
-    let event_tx =
-        crate::util::executor_event_bridge::spawn_executor_event_bridge(get_state().clone());
+    let (guard, _hold) = run.split();
     let progress_focuser_id = device_id.clone();
-    let ctx = one_shot_focus_context(
-        camera_id,
-        device_id.clone(),
-        cancel_token.clone(),
-        event_tx.clone(),
-        create_unified_device_ops(),
-    );
 
     let progress_fn = move |_: f64, detail: String| {
         get_state().publish_equipment_event(
@@ -154,6 +130,6 @@ pub async fn api_plan_focuser_backlash_calibration(
 /// to where the operator left it before reporting the cancellation.
 pub async fn api_cancel_focuser_backlash_calibration() -> Result<(), SkotiqError> {
     tracing::info!("Cancelling focuser backlash calibration...");
-    get_backlash_calibration_cancel_token().store(true, Ordering::Relaxed);
+    BACKLASH_CALIBRATION_CANCEL.request();
     Ok(())
 }

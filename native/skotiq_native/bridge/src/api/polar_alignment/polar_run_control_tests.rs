@@ -5,8 +5,8 @@ use crate::api::polar_alignment::pole_slew::{
     POLE_REGION_OFFSET_DEG,
 };
 use crate::api::polar_alignment::run_control::{
-    get_polar_align_cancel, get_polar_align_flag, polar_generation, polar_loop_control,
-    release_polar_run_if_current, try_admit_polar_run, PolarLoopControl,
+    get_polar_align_cancel, polar_generation, polar_loop_control, try_admit_polar_run,
+    PolarLoopControl, POLAR_RUN,
 };
 use std::sync::atomic::Ordering as PolarOrdering;
 
@@ -241,32 +241,26 @@ fn pole_region_target_beside_meridian_and_offset_from_pole() {
     );
 }
 
-/// The generation + owned-run primitives that back the no-overlap guarantee:
-/// admitting a run bumps the generation and sets the flag; a superseding run
-/// makes the old generation stale; and a *stale* release must never clear a
-/// newer run's flag (which would let a third Start overlap the live run).
-///
-/// All the global-state assertions live in ONE test so they can't race with
-/// each other over the process-wide statics.
+/// One polar alignment at a time: admitting a run clears its cancel and
+/// bumps the generation, a second start is refused while it holds its
+/// admission, and a newer run makes the older generation stale.
 #[test]
 fn generation_admission_and_release_no_overlap() {
     let _serialized = polar_globals_test_lock().blocking_lock();
-    // Clean baseline.
-    get_polar_align_flag().store(false, PolarOrdering::Relaxed);
-    get_polar_align_cancel().store(false, PolarOrdering::Relaxed);
+    get_polar_align_cancel().store(true, PolarOrdering::Relaxed);
 
-    // Admitting a run flips the flag and clears cancel.
-    let g1 = try_admit_polar_run().expect("first run admitted");
-    assert!(get_polar_align_flag().load(PolarOrdering::Relaxed));
+    let first = try_admit_polar_run().expect("first run admitted");
+    let g1 = first.generation;
+    assert!(POLAR_RUN.is_running());
     assert!(!get_polar_align_cancel().load(PolarOrdering::Relaxed));
     assert!(matches!(polar_loop_control(g1), PolarLoopControl::Continue));
 
-    // Atomic admission rejects a concurrent second owner.
     assert!(try_admit_polar_run().is_none());
 
-    // Once the first run releases, a new generation can be admitted.
-    release_polar_run_if_current(g1);
-    let g2 = try_admit_polar_run().expect("second run admitted after release");
+    drop(first);
+    assert!(!POLAR_RUN.is_running());
+    let second = try_admit_polar_run().expect("second run admitted after release");
+    let g2 = second.generation;
     assert!(g2 > g1, "generation must be monotonic: {g1} -> {g2}");
     assert!(matches!(
         polar_loop_control(g1),
@@ -274,8 +268,7 @@ fn generation_admission_and_release_no_overlap() {
     ));
     assert!(matches!(polar_loop_control(g2), PolarLoopControl::Continue));
 
-    // Cancellation only cancels the *current* generation; a stale gen still
-    // reports Superseded (generation is checked before cancel).
+    // The generation is checked before the cancel.
     get_polar_align_cancel().store(true, PolarOrdering::Relaxed);
     assert!(matches!(
         polar_loop_control(g2),
@@ -286,23 +279,9 @@ fn generation_admission_and_release_no_overlap() {
         PolarLoopControl::Superseded
     ));
 
-    // A stale-generation release must NOT clear the live run's flag —
-    // otherwise a superseded/aborted task could unblock a third Start while
-    // the current run still owns the hardware.
-    release_polar_run_if_current(g1);
-    assert!(
-        get_polar_align_flag().load(PolarOrdering::Relaxed),
-        "stale release cleared the live run's flag"
-    );
-
-    // The current generation's release clears the flag.
-    release_polar_run_if_current(g2);
-    assert!(!get_polar_align_flag().load(PolarOrdering::Relaxed));
-
-    // Leave globals clean for any other test.
+    drop(second);
+    assert!(!POLAR_RUN.is_running());
     get_polar_align_cancel().store(false, PolarOrdering::Relaxed);
-    // Nudge the generation so a later admission is still strictly greater.
-    let _ = polar_generation().load(PolarOrdering::Relaxed);
 }
 
 /// Serializes the tests that touch the process-wide run generation and cancel
