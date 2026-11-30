@@ -497,11 +497,18 @@ pub(crate) fn channel_dispersions(
     image: &ImageData,
     config: &NormalizationConfig,
 ) -> Vec<Option<f64>> {
+    let (width, height) = (image.width as usize, image.height as usize);
     let chan = image.channels as usize;
-    let locations = (image.width as usize) * (image.height as usize);
-    let pixels = image_to_f64(image);
+    let mut row = Vec::new();
     (0..chan)
-        .map(|ch| plane_dispersion(&extract_channel(&pixels, locations, chan, ch), config))
+        .map(|ch| {
+            let mut plane = Vec::with_capacity(width * height);
+            for y in 0..height {
+                image.samples_f64_into(y * width * chan, width * chan, &mut row);
+                plane.extend(row.iter().skip(ch).step_by(chan));
+            }
+            plane_dispersion(&plane, width, height, config)
+        })
         .collect()
 }
 

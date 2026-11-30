@@ -467,7 +467,7 @@ fn fold_into(
         Some(cfg) => reference
             .planes
             .iter()
-            .map(|plane| plane_dispersion(plane, cfg))
+            .map(|plane| plane_dispersion(plane, width, height, cfg))
             .collect(),
         None => Vec::new(),
     };

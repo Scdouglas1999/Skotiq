@@ -32,15 +32,16 @@
 //! which is stored in the equivalent `scale · f + offset` form with
 //! `scale = σ_ref/σ_f` and `offset = m_ref − m_f·scale`.
 //!
-//! - **Location `m`** — the *median* of the frame (over a deterministic sample
-//!   of the covered, finite pixels). Matching medians puts the two sky pedestals
-//!   on top of each other, correcting skyglow / light-pollution drift.
-//! - **Scale `σ`** — a *robust dispersion* (MAD × 1.4826, optionally refined by
-//!   iterative k-sigma clipping — the IKSS family). Their ratio corrects
-//!   transparency / exposure differences.
+//! - **Location `m`** — the IKSS location: the median of the frame's covered,
+//!   finite pixels (a deterministic sample) after IKSS clipping. Matching
+//!   medians puts the two sky pedestals on top of each other, correcting
+//!   skyglow / light-pollution drift.
+//! - **Scale `σ`** — PixInsight's IKSS scale estimate (the biweight
+//!   midvariance under iterative 4-sigma clipping, its default scale
+//!   estimator). Their ratio corrects transparency / exposure differences.
 //!
 //! Both statistics come from each frame's **own global pixel population**. That
-//! is the load-bearing property. Median and MAD are inherently star-resistant
+//! is the load-bearing property. Median and biweight are star-resistant
 //! (stars are a tiny fraction of the pixels), so the estimate needs no
 //! star-exclusion cut, and for two same-night equal-exposure subs the dispersion
 //! ratio lands at ≈ 1 — which is the correct answer.
@@ -80,14 +81,16 @@
 //! interpolated per pixel when applied. This is the `LocalNormalization`
 //! analogue. It is **off by default** (global is correct for stable skies and
 //! avoids over-fitting low-signal cells); callers enable it for the
-//! "long night / moving moon" preset.
+//! "long night / moving moon" preset. Its one scale is measured about each
+//! frame's own cell-median sky surface, so the changing gradient it removes
+//! is not read as a gain.
 //!
 //! ## Limitations
 //!
-//! The constants (clipping κ and iteration count for the IKSS refinement, the
-//! plausible-ratio band, the minimum sample count per local cell, the sample
-//! cap) are defensible defaults matched to PixInsight's behaviour, not values
-//! tuned against a corpus of real sub sets. They are exposed as knobs.
+//! The IKSS constants are PixInsight's. The others (the plausible-ratio band,
+//! the minimum sample count per local cell, the sample cap) are defensible
+//! defaults matched to PixInsight's behaviour, not values tuned against a
+//! corpus of real sub sets. They are exposed as knobs.
 //!
 //! A single global `(m, σ)` pair assumes the frame-to-frame difference is a
 //! global affine one. It cannot describe a *spatially varying* gradient; that is
@@ -98,7 +101,7 @@
 //! depends on across sessions and processes.
 
 use crate::numeric::LineSums;
-use crate::robust_stats::{mad_sigma, median_in_place};
+use crate::robust_stats::median_in_place;
 
 /// Marks, per pixel, whether a frame contributes a valid sample.
 ///
@@ -242,10 +245,10 @@ pub struct NormalizationConfig {
     /// estimator ignores it: median and MAD are already star-resistant.
     /// Default 0.92.
     pub high_reject_percentile: f64,
-    /// Sigma-clip threshold (κ) — for the pair fit, the residual cut; for
-    /// additive-with-scaling, the IKSS refinement cut. Default 2.5.
+    /// The pair fit's residual sigma-clip threshold (κ). Default 2.5.
+    /// Additive-with-scaling uses PixInsight's IKSS constants instead.
     pub clip_kappa: f64,
-    /// Number of robust-refit / IKSS iterations. Default 3.
+    /// The pair fit's number of robust refits. Default 3.
     pub clip_iterations: usize,
     /// Minimum number of valid samples required to fit a model (global) or a
     /// single local cell. Below this the fit falls back to identity (global) or
@@ -486,6 +489,16 @@ pub fn estimate_normalization_with(
 
     // Always fit the global model first: it is the fallback for sparse local
     // cells and the reported scalar coefficients.
+    let scale = match (scale, cfg.mode) {
+        (ScaleSource::Planes, NormMode::Local { .. }) => match (
+            dispersion_over(frame, mask, cfg),
+            dispersion_over(reference, mask, cfg),
+        ) {
+            (Some(frame), Some(reference)) => ScaleSource::Measured { frame, reference },
+            _ => ScaleSource::Planes,
+        },
+        (source, _) => source,
+    };
     let global = match cfg.estimator {
         NormEstimator::AdditiveWithScaling => {
             fit_global_additive_scaling(frame, reference, mask, 0..frame.len(), cfg, scale)
@@ -509,25 +522,109 @@ pub fn estimate_normalization_with(
     })
 }
 
-/// The robust dispersion of a plane's finite pixels, as the additive-with-
-/// scaling estimator measures it, for [`ScaleSource::Measured`]. `None` when
-/// fewer than `cfg.min_samples` pixels are finite.
-pub fn plane_dispersion(plane: &[f64], cfg: &NormalizationConfig) -> Option<f64> {
+/// The robust dispersion of a `width × height` plane's finite pixels, as the
+/// additive-with-scaling estimator measures it, for [`ScaleSource::Measured`].
+/// `None` when fewer than `cfg.min_samples` pixels are finite.
+pub fn plane_dispersion(
+    plane: &[f64],
+    width: usize,
+    height: usize,
+    cfg: &NormalizationConfig,
+) -> Option<f64> {
+    dispersion_over(plane, &CoverageMask::full(width, height), cfg)
+}
+
+/// The IKSS dispersion of `plane`'s covered, finite pixels. In local mode it is
+/// measured about the plane's own cell-median surface (the sky the local
+/// offsets match), so a gradient that changes from sub to sub is not read as
+/// a gain. PixInsight's LocalNormalization takes its scale from star
+/// photometry for the same reason, not from the whole-frame IKSS.
+fn dispersion_over(plane: &[f64], mask: &CoverageMask, cfg: &NormalizationConfig) -> Option<f64> {
+    let flattened;
+    let values = match cfg.mode {
+        NormMode::Global => plane,
+        NormMode::Local { rows, cols } => {
+            flattened = without_cell_surface(plane, mask, rows, cols);
+            &flattened
+        }
+    };
     let cap = cfg.max_samples.max(1);
-    let stride = (plane.len() / cap).max(1);
-    let mut sample: Vec<f64> = plane
-        .iter()
-        .step_by(stride)
-        .copied()
-        .filter(|v| v.is_finite())
-        .collect();
+    let take = |stride: usize| -> Vec<f64> {
+        (0..values.len())
+            .step_by(stride)
+            .filter(|&i| mask.is_valid(i) && values[i].is_finite())
+            .map(|i| values[i])
+            .collect()
+    };
+    let stride = (values.len() / cap).max(1);
+    let mut sample = take(stride);
     if stride > 1 && sample.len() < cap / 4 {
-        sample = plane.iter().copied().filter(|v| v.is_finite()).collect();
+        sample = take(1);
     }
     if sample.len() < cfg.min_samples {
         return None;
     }
-    Some(robust_location_dispersion(&mut sample, cfg).dispersion)
+    Some(robust_location_dispersion(&mut sample).dispersion)
+}
+
+/// `plane` minus the bilinear surface through its `rows × cols` cell medians
+/// of covered, finite pixels. A cell with none takes the median of the rest.
+fn without_cell_surface(plane: &[f64], mask: &CoverageMask, rows: usize, cols: usize) -> Vec<f64> {
+    let (width, height) = (mask.width, mask.height);
+    if rows == 0 || cols == 0 || width == 0 || height == 0 {
+        return plane.to_vec();
+    }
+    let mut medians = vec![f64::NAN; rows * cols];
+    for cell_row in 0..rows {
+        let y0 = cell_row * height / rows;
+        let y1 = ((cell_row + 1) * height / rows).max(y0 + 1).min(height);
+        for cell_col in 0..cols {
+            let x0 = cell_col * width / cols;
+            let x1 = ((cell_col + 1) * width / cols).max(x0 + 1).min(width);
+            let mut cell: Vec<f64> = (y0..y1)
+                .flat_map(|y| (x0..x1).map(move |x| y * width + x))
+                .filter(|&i| mask.is_valid(i) && plane[i].is_finite())
+                .map(|i| plane[i])
+                .collect();
+            if !cell.is_empty() {
+                medians[cell_row * cols + cell_col] = median_in_place(&mut cell);
+            }
+        }
+    }
+    let mut known: Vec<f64> = medians.iter().copied().filter(|m| m.is_finite()).collect();
+    if known.is_empty() {
+        return plane.to_vec();
+    }
+    let fill = median_in_place(&mut known);
+    for m in medians.iter_mut().filter(|m| !m.is_finite()) {
+        *m = fill;
+    }
+    // Past the outer cell centres the surface extends linearly, so a ramp
+    // leaves no residual in the border half-cells.
+    let axis = |pixel: usize, extent: usize, cells: usize| -> (usize, usize, f64) {
+        if cells <= 1 {
+            return (0, 0, 0.0);
+        }
+        let g = (pixel as f64 + 0.5) * cells as f64 / extent as f64 - 0.5;
+        let i0 = (g.floor().max(0.0) as usize).min(cells - 2);
+        (i0, i0 + 1, g - i0 as f64)
+    };
+    let mut out = vec![f64::NAN; plane.len()];
+    for y in 0..height {
+        let (r0, r1, fy) = axis(y, height, rows);
+        for x in 0..width {
+            let (c0, c1, fx) = axis(x, width, cols);
+            let at = |r: usize, c: usize| medians[r * cols + c];
+            let surface = lerp(
+                lerp(at(r0, c0), at(r0, c1), fx),
+                lerp(at(r1, c0), at(r1, c1), fx),
+                fy,
+            );
+            let i = y * width + x;
+            out[i] = plane[i] - surface;
+        }
+    }
+    out
 }
 
 /// Apply previously-estimated coefficients to a frame in place.
@@ -643,14 +740,20 @@ fn sample_both(
     (fs, rs)
 }
 
-/// Robust location (median) and dispersion (MAD·1.4826) of a sample, refined by
-/// iterative k-sigma clipping — the IKSS family PixInsight uses.
+/// PixInsight's IKSS estimator of location and scale: the median and the
+/// square root of the biweight midvariance, iterated under 4-sigma clipping
+/// until the scale changes by less than one part in a million, the scale
+/// times 0.991 (consistent with a normal distribution's sigma).
 ///
-/// Median and MAD are computed over the frame's whole pixel population on
-/// purpose. Stars occupy a tiny fraction of the pixels, so neither statistic
-/// needs them excluded; excluding them (as the previous estimator did) is what
-/// removed all the dynamic range and broke the fit.
-fn robust_location_dispersion(sample: &mut Vec<f64>, cfg: &NormalizationConfig) -> RobustStats {
+/// Both come from the frame's whole pixel population: stars are a tiny
+/// fraction of the pixels and the estimator resists them. The biweight
+/// weighs every sample, so data recorded in steps (a 12-bit sensor writes
+/// multiples of 16 ADU) keeps a continuous scale where a median absolute
+/// deviation would itself snap to a multiple of the step.
+fn robust_location_dispersion(sample: &mut Vec<f64>) -> RobustStats {
+    const KAPPA: f64 = 4.0;
+    const ACCURACY: f64 = 1e-6;
+    const MAX_ITERATIONS: usize = 100;
     if sample.is_empty() {
         return RobustStats {
             location: 0.0,
@@ -658,30 +761,48 @@ fn robust_location_dispersion(sample: &mut Vec<f64>, cfg: &NormalizationConfig) 
             samples: 0,
         };
     }
-
-    let mut location = median_in_place(sample);
-    let mut dispersion = mad_sigma(sample, location);
-
-    for _ in 0..cfg.clip_iterations {
-        if dispersion <= 0.0 || !dispersion.is_finite() {
-            break;
+    let mut previous = f64::INFINITY;
+    let mut iteration = 0;
+    loop {
+        iteration += 1;
+        let location = median_in_place(sample);
+        let scale = biweight_midvariance(sample, location).sqrt();
+        let degenerate = scale.is_nan() || scale <= f64::MIN_POSITIVE;
+        if degenerate || (previous - scale) / scale < ACCURACY || iteration == MAX_ITERATIONS {
+            return RobustStats {
+                location,
+                dispersion: if degenerate { 0.0 } else { 0.991 * scale },
+                samples: sample.len(),
+            };
         }
-        let limit = cfg.clip_kappa.max(0.0) * dispersion;
-        let before = sample.len();
-        sample.retain(|v| (v - location).abs() <= limit);
-        // Never clip away the population we are trying to describe.
-        if sample.len() < cfg.min_samples.min(before) || sample.len() == before {
-            break;
-        }
-        location = median_in_place(sample);
-        dispersion = mad_sigma(sample, location);
+        previous = scale;
+        sample.retain(|v| (v - location).abs() <= KAPPA * scale);
     }
+}
 
-    RobustStats {
-        location,
-        dispersion,
-        samples: sample.len(),
+/// The biweight midvariance of `sample` about `location` (Wilcox 2012, 3.12;
+/// the tuning constant 9 times the median absolute deviation, as PixInsight's
+/// ImageIntegration uses it). 0 when half the samples sit on the location.
+fn biweight_midvariance(sample: &[f64], location: f64) -> f64 {
+    let mut deviations: Vec<f64> = sample.iter().map(|v| (v - location).abs()).collect();
+    let mad = median_in_place(&mut deviations);
+    if mad.is_nan() || mad <= 0.0 {
+        return 0.0;
     }
+    let reach = 9.0 * mad;
+    let (mut numerator, mut denominator) = (0.0, 0.0);
+    for &v in sample {
+        let d = v - location;
+        let u2 = (d / reach).powi(2);
+        if u2 < 1.0 {
+            numerator += d * d * (1.0 - u2).powi(4);
+            denominator += (1.0 - u2) * (1.0 - 5.0 * u2);
+        }
+    }
+    if denominator == 0.0 {
+        return 0.0;
+    }
+    sample.len() as f64 * numerator / (denominator * denominator)
 }
 
 /// Fit `x' = m_ref + (x − m_f)·(σ_ref/σ_f)` over the given index range and
@@ -707,8 +828,8 @@ fn fit_global_additive_scaling(
         return GlobalFit::insufficient();
     }
 
-    let mut fs = robust_location_dispersion(&mut frame_sample, cfg);
-    let mut rs = robust_location_dispersion(&mut ref_sample, cfg);
+    let mut fs = robust_location_dispersion(&mut frame_sample);
+    let mut rs = robust_location_dispersion(&mut ref_sample);
     let samples_used = fs.samples.min(rs.samples);
     if let ScaleSource::Measured { frame, reference } = source {
         fs.dispersion = frame;
@@ -1005,27 +1126,28 @@ fn grid_coord(pixel: f64, extent: usize, cells: usize) -> f64 {
 /// Bilinearly interpolate `(scale, offset)` at fractional grid coordinate
 /// `(gx, gy)` where integer coordinates address cell centres.
 fn bilinear_coeffs(grid: &LocalGrid, gx: f64, gy: f64) -> (f64, f64) {
-    let x0 = gx.floor() as usize;
-    let y0 = gy.floor() as usize;
-    let x1 = (x0 + 1).min(grid.cols - 1);
-    let y1 = (y0 + 1).min(grid.rows - 1);
-    let fx = gx - x0 as f64;
-    let fy = gy - y0 as f64;
+    (
+        bilinear(&grid.scale, grid.rows, grid.cols, gx, gy),
+        bilinear(&grid.offset, grid.rows, grid.cols, gx, gy),
+    )
+}
 
-    let at = |r: usize, c: usize| -> (f64, f64) {
-        let i = r * grid.cols + c;
-        (grid.scale[i], grid.offset[i])
-    };
+fn lerp(a: f64, b: f64, t: f64) -> f64 {
+    a + (b - a) * t
+}
 
-    let (s00, o00) = at(y0, x0);
-    let (s10, o10) = at(y0, x1);
-    let (s01, o01) = at(y1, x0);
-    let (s11, o11) = at(y1, x1);
-
-    let lerp = |a: f64, b: f64, t: f64| a + (b - a) * t;
-    let s = lerp(lerp(s00, s10, fx), lerp(s01, s11, fx), fy);
-    let o = lerp(lerp(o00, o10, fx), lerp(o01, o11, fx), fy);
-    (s, o)
+/// Bilinear interpolation of row-major cell-centre `values` at fractional grid
+/// coordinate `(gx, gy)`, where integer coordinates address cell centres.
+fn bilinear(values: &[f64], rows: usize, cols: usize, gx: f64, gy: f64) -> f64 {
+    let (x0, y0) = (gx.floor() as usize, gy.floor() as usize);
+    let (x1, y1) = ((x0 + 1).min(cols - 1), (y0 + 1).min(rows - 1));
+    let (fx, fy) = (gx - x0 as f64, gy - y0 as f64);
+    let at = |r: usize, c: usize| values[r * cols + c];
+    lerp(
+        lerp(at(y0, x0), at(y0, x1), fx),
+        lerp(at(y1, x0), at(y1, x1), fx),
+        fy,
+    )
 }
 
 /// The reference value above which a pixel is treated as bright structure and
@@ -1766,5 +1888,74 @@ mod tests {
             err < 1.0,
             "local norm on uniform data should match reference closely, RMS {err}"
         );
+    }
+
+    /// A camera that records in steps (a 12-bit sensor in 16-bit FITS writes
+    /// multiples of 16 ADU) must not snap the scale: the median absolute
+    /// deviation of stepped data is itself a multiple of the step, so two skies
+    /// of 80 and 85 ADU noise read as 48 against 64.
+    #[test]
+    fn stepped_samples_keep_their_dispersion_ratio() {
+        let (w, h) = (256usize, 256usize);
+        let stepped = |seed: u64, sigma: f64| -> Vec<f64> {
+            let mut rng = Lcg::new(seed);
+            (0..w * h)
+                .map(|_| {
+                    let (a, b) = (0.5 * (rng.next_signed() + 1.0), rng.next_signed());
+                    let g = (-2.0 * a.max(1e-300).ln()).sqrt() * (std::f64::consts::PI * b).cos();
+                    ((640.0 + sigma * g) / 16.0).round() * 16.0
+                })
+                .collect()
+        };
+        let reference = stepped(21, 85.0);
+        let frame = stepped(22, 80.0);
+        let coeffs = estimate_normalization(
+            &frame,
+            &reference,
+            &CoverageMask::full(w, h),
+            w,
+            h,
+            &NormalizationConfig::default(),
+        )
+        .unwrap();
+        assert!(
+            (coeffs.scale / (85.0 / 80.0) - 1.0).abs() < 0.02,
+            "scale {:.4}, the noise ratio is {:.4}",
+            coeffs.scale,
+            85.0 / 80.0
+        );
+    }
+
+    /// Local normalization exists for a sky whose gradient changes through the
+    /// night, so its scale must not read the gradient as gain: a sub with the
+    /// reference's noise under a 300 ADU ramp keeps a scale of 1, measured on
+    /// the planes or before placement.
+    #[test]
+    fn local_scale_ignores_a_changing_gradient() {
+        let (w, h) = (192usize, 192usize);
+        let sky = |seed: u64, ramp: f64| -> Vec<f64> {
+            let mut rng = Lcg::new(seed);
+            (0..w * h)
+                .map(|i| 900.0 + ramp * (i % w) as f64 / w as f64 + 10.0 * rng.next_signed())
+                .collect()
+        };
+        let reference = sky(31, 0.0);
+        let frame = sky(32, 300.0);
+        let cfg = NormalizationConfig {
+            mode: NormMode::Local { rows: 8, cols: 8 },
+            ..NormalizationConfig::default()
+        };
+        let coeffs =
+            estimate_normalization(&frame, &reference, &CoverageMask::full(w, h), w, h, &cfg)
+                .unwrap();
+        assert_eq!(coeffs.warning, None);
+        assert!(
+            (coeffs.scale - 1.0).abs() < 0.03,
+            "scale {:.4}",
+            coeffs.scale
+        );
+        let ratio = plane_dispersion(&reference, w, h, &cfg).unwrap()
+            / plane_dispersion(&frame, w, h, &cfg).unwrap();
+        assert!((ratio - 1.0).abs() < 0.03, "measured ratio {ratio:.4}");
     }
 }

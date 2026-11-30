@@ -245,12 +245,12 @@ no_stars_L.fits/registrable_star_count 0000000000000000
 no_stars_L.fits/star_crops 09612b07b5ecb5a5
 no_stars_L.fits/stats e78329966dcb65ab
 no_stars_L.fits/stf 26fd268ec8d3ee31
-normalization/Global.AdditiveWithScaling.applied c4cb6f7581997c4a
-normalization/Global.AdditiveWithScaling.coeffs 10d72535c934ba26
+normalization/Global.AdditiveWithScaling.applied 0da2cce844ffb0d9
+normalization/Global.AdditiveWithScaling.coeffs 6b26ffee87026602
 normalization/Global.CoLocatedPairFit.applied 85772acdfbd4e130
 normalization/Global.CoLocatedPairFit.coeffs db0388e9a39787e4
-normalization/Local { rows: 4, cols: 4 }.AdditiveWithScaling.applied 4a22a41559fa7e8c
-normalization/Local { rows: 4, cols: 4 }.AdditiveWithScaling.coeffs 345bc713a1a3e931
+normalization/Local { rows: 4, cols: 4 }.AdditiveWithScaling.applied e908f4b4c54061c2
+normalization/Local { rows: 4, cols: 4 }.AdditiveWithScaling.coeffs 5d8d134723301dfc
 normalization/Local { rows: 4, cols: 4 }.CoLocatedPairFit.applied 897a67459d72ff40
 normalization/Local { rows: 4, cols: 4 }.CoLocatedPairFit.coeffs 302e0e0667d6495f
 recipe/mono.background.outcomes 0a0a468f9ff90b5d

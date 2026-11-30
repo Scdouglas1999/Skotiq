@@ -294,6 +294,11 @@ fn a_normalized_bayer_night_keeps_its_star_color() {
     keeps_star_color_when_normalized("RGGB", 0.09);
 }
 
+#[test]
+fn a_normalized_xtrans_night_keeps_its_star_color() {
+    keeps_star_color_when_normalized(XTRANS, 0.03);
+}
+
 /// An accumulating master that holds a mosaic (one made before its lights
 /// were demosaiced) keeps folding mosaics rather than refusing them.
 #[test]
