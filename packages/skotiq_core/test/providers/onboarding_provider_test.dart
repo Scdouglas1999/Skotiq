@@ -8,6 +8,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/src/services/hardware_presets/built_in_camera_presets.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/src/models/equipment_profile.dart'
     as remote_profile;

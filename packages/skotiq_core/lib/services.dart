@@ -302,4 +302,5 @@ export 'src/services/hips/hips_tile_cache.dart';
 export 'src/services/stacking_engine_seam.dart';
 export 'src/services/hips/hips_tile_fetcher.dart';
 export 'src/services/science/narrator/narrator_detectors.dart';
+export 'src/services/hardware_presets/built_in_camera_presets.dart';
 export 'src/services/hardware_presets/hardware_presets_service.dart';

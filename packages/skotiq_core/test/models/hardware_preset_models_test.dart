@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/hardware_presets/hardware_preset_models.dart';
+import 'package:skotiq_core/src/services/hardware_presets/built_in_camera_presets.dart';
 
 void main() {
   group('OpticalDesign', () {

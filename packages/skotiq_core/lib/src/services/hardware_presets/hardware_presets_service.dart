@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../models/hardware_presets/hardware_preset_models.dart';
+import 'built_in_camera_presets.dart';
 
 /// Merges the built-in hardware catalogs (telescopes + camera defaults) with
 /// user-saved overrides, and exposes search + camera auto-match for the
@@ -20,13 +21,13 @@ class HardwarePresetsService {
   final List<TelescopePreset> _telescopeOverrides;
   final List<CameraDefaultsPreset> _cameraOverrides;
   final List<TelescopePreset> _telescopeCatalog;
-  final List<CameraDefaultsPreset> _cameraCatalog;
+  final List<CameraDefaultsPreset>? _cameraCatalog;
 
   const HardwarePresetsService({
     List<TelescopePreset> telescopeOverrides = const [],
     List<CameraDefaultsPreset> cameraOverrides = const [],
     List<TelescopePreset> telescopeCatalog = builtInTelescopePresets,
-    List<CameraDefaultsPreset> cameraCatalog = builtInCameraDefaultsPresets,
+    List<CameraDefaultsPreset>? cameraCatalog,
   }) : _telescopeOverrides = telescopeOverrides,
        _cameraOverrides = cameraOverrides,
        _telescopeCatalog = telescopeCatalog,
@@ -54,8 +55,11 @@ class HardwarePresetsService {
 
   /// All camera-defaults presets: overrides first, then built-ins, de-duped by
   /// [id] with the override winning.
-  List<CameraDefaultsPreset> allCameras() =>
-      _merge(_cameraOverrides, _cameraCatalog, (preset) => preset.id);
+  List<CameraDefaultsPreset> allCameras() => _merge(
+    _cameraOverrides,
+    _cameraCatalog ?? builtInCameraDefaultsPresets,
+    (preset) => preset.id,
+  );
 
   /// Case-insensitive substring search over a telescope's display name, brand,
   /// and model. Results are ranked exact > startsWith > contains, ties broken by
