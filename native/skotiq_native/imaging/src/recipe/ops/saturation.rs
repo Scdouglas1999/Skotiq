@@ -45,7 +45,9 @@ use rayon::prelude::*;
 use serde_json::Value;
 
 use crate::numeric::{LUMA_B, LUMA_G, LUMA_R};
-use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    DarkroomOp, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 
 const OP_ID: &str = "saturation";
 const OP_VERSION: u32 = 1;
@@ -69,6 +71,22 @@ const PROTECTION_MAX: f64 = 1.0;
 /// Protection when the parameter is absent.
 const PROTECTION_DEFAULT: f64 = 0.5;
 
+const SUMMARY: &str =
+    "Scales each pixel's departure from its own luminance, protecting the brightest tones.";
+
+const AMOUNT: ParamSpec = ParamSpec::number("amount", "Saturation change", AMOUNT_MIN, AMOUNT_MAX)
+    .or(ParamValue::Number(AMOUNT_DEFAULT))
+    .about("Saturation change; 0 is the identity and -1 is fully desaturated.");
+const PROTECTION: ParamSpec = ParamSpec::number(
+    "protection",
+    "Highlight protection",
+    PROTECTION_MIN,
+    PROTECTION_MAX,
+)
+.or(ParamValue::Number(PROTECTION_DEFAULT))
+.about("How strongly highlights are held back from the change.");
+const PARAMS: &[ParamSpec] = &[AMOUNT, PROTECTION];
+
 /// Moves colour away from luminance, protecting both ends of the display range.
 pub struct SaturationV1;
 
@@ -91,6 +109,14 @@ impl DarkroomOp for SaturationV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Stretched
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn three_channels_expected(&self) -> Option<&'static str> {
@@ -149,14 +175,10 @@ impl DarkroomOp for SaturationV1 {
 /// this, so the two can never disagree about a default.
 fn read_settings(params: &Value) -> Result<Settings, OpError> {
     let p = Params::new(&SaturationV1, params)?;
-    p.allow(&["amount", "protection"])?;
+    p.allow_only(PARAMS)?;
     Ok(Settings {
-        amount: p.f64_or("amount", AMOUNT_MIN..=AMOUNT_MAX, AMOUNT_DEFAULT)?,
-        protection: p.f64_or(
-            "protection",
-            PROTECTION_MIN..=PROTECTION_MAX,
-            PROTECTION_DEFAULT,
-        )?,
+        amount: p.number(&AMOUNT)?,
+        protection: p.number(&PROTECTION)?,
     })
 }
 

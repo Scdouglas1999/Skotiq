@@ -29,6 +29,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use super::params::ParamSpec;
 use crate::fits::FitsHeader;
 use crate::wcs_sip::SipWcs;
 use crate::{ImageData, PixelType};
@@ -1104,6 +1105,14 @@ pub trait DarkroomOp: Send + Sync {
 
     /// The pixel domain this operation emits.
     fn stage(&self) -> OpStage;
+
+    /// What the operation does, in the words the editor shows.
+    fn summary(&self) -> &'static str;
+
+    /// Every parameter the operation reads, in the order the editor lists
+    /// them. [`Params`](super::Params) reads a payload against this table and
+    /// the operation catalogue publishes it.
+    fn params(&self) -> &'static [ParamSpec];
 
     /// For an operation that runs on three-channel images only, the
     /// `expected` clause of its [`OpError::UnsupportedChannels`] refusal, so

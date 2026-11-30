@@ -26,7 +26,9 @@
 use rayon::prelude::*;
 use serde_json::Value;
 
-use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    Choice, DarkroomOp, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 
 const OP_ID: &str = "scnr";
 const OP_VERSION: u32 = 1;
@@ -40,6 +42,29 @@ const AMOUNT_MIN: f64 = 0.0;
 const AMOUNT_MAX: f64 = 1.0;
 /// Amount when the parameter is absent, PixInsight's default.
 const AMOUNT_DEFAULT: f64 = 1.0;
+
+const SUMMARY: &str = "Removes a green cast by limiting green to a neutral built from red and blue (PixInsight SCNR).";
+
+const AMOUNT: ParamSpec = ParamSpec::number("amount", "Amount", AMOUNT_MIN, AMOUNT_MAX)
+    .or(ParamValue::Number(AMOUNT_DEFAULT))
+    .about("How far green moves to the neutral; 0 is the identity.");
+const NEUTRAL: ParamSpec = ParamSpec::choice(
+    "neutral",
+    "Neutral reference",
+    &[
+        Choice::new("average", "Average of red and blue"),
+        Choice::new(NEUTRAL_MAXIMUM, "Larger of red and blue"),
+    ],
+)
+.or(ParamValue::Text("average"))
+.about("average limits green to the mean of red and blue; maximum to the larger of them, which removes less.");
+const PRESERVE_LIGHTNESS: ParamSpec = ParamSpec::flag("preserveLightness", "Preserve lightness")
+    .or(ParamValue::Bool(true))
+    .about("Rescales a pixel whose green was lowered so its brightness is unchanged.");
+const PARAMS: &[ParamSpec] = &[AMOUNT, NEUTRAL, PRESERVE_LIGHTNESS];
+
+/// The `neutral` that limits green to the larger of red and blue.
+const NEUTRAL_MAXIMUM: &str = "maximum";
 
 /// Limits the green channel to a neutral reference built from red and blue.
 pub struct ScnrV1;
@@ -71,6 +96,14 @@ impl DarkroomOp for ScnrV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn three_channels_expected(&self) -> Option<&'static str> {
@@ -142,14 +175,14 @@ impl DarkroomOp for ScnrV1 {
 /// Read and range-check one step's payload.
 fn read_settings(params: &Value) -> Result<Settings, OpError> {
     let p = Params::new(&ScnrV1, params)?;
-    p.allow(&["amount", "neutral", "preserveLightness"])?;
+    p.allow_only(PARAMS)?;
     Ok(Settings {
-        amount: p.f64_or("amount", AMOUNT_MIN..=AMOUNT_MAX, AMOUNT_DEFAULT)?,
-        neutral: match p.enum_or("neutral", &["average", "maximum"], "average")? {
-            "maximum" => Neutral::Maximum,
+        amount: p.number(&AMOUNT)?,
+        neutral: match p.choice(&NEUTRAL)? {
+            NEUTRAL_MAXIMUM => Neutral::Maximum,
             _ => Neutral::Average,
         },
-        preserve_lightness: p.bool_or("preserveLightness", true)?,
+        preserve_lightness: p.flag(&PRESERVE_LIGHTNESS)?,
     })
 }
 

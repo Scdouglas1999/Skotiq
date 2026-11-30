@@ -38,7 +38,9 @@ use rayon::prelude::*;
 use serde_json::Value;
 
 use crate::numeric::{LUMA_B, LUMA_G, LUMA_R};
-use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    Choice, DarkroomOp, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 
 const OP_ID: &str = "curves";
 const OP_VERSION: u32 = 1;
@@ -52,13 +54,46 @@ const POINTS_MAX: usize = 16;
 const MODE_LUMINANCE: &str = "luminance";
 /// The curve applied to each channel independently.
 const MODE_PER_CHANNEL: &str = "perChannel";
-/// Modes this version accepts.
-const MODES: [&str; 2] = [MODE_LUMINANCE, MODE_PER_CHANNEL];
 
 /// Control-point inputs when the parameter is absent: the identity curve.
 const X_DEFAULT: [f64; 2] = [0.0, 1.0];
 /// Control-point outputs when the parameter is absent: the identity curve.
 const Y_DEFAULT: [f64; 2] = [0.0, 1.0];
+
+const SUMMARY: &str =
+    "Applies a monotone spline through the given control points, on luminance or per channel.";
+
+const MODE: ParamSpec = ParamSpec::choice(
+    "mode",
+    "Curve mode",
+    &[
+        Choice::new(MODE_LUMINANCE, "Luminance"),
+        Choice::new(MODE_PER_CHANNEL, "Each channel"),
+    ],
+)
+.or(ParamValue::Text(MODE_LUMINANCE))
+.about("Whether the curve moves luminance alone or each channel.");
+const X: ParamSpec = ParamSpec::number_list(
+    "x",
+    "Control-point inputs",
+    (POINTS_MIN, POINTS_MAX),
+    0.0,
+    1.0,
+)
+.or(ParamValue::Numbers(&X_DEFAULT))
+.joint()
+.about("Control-point inputs, strictly increasing from 0 to 1.");
+const Y: ParamSpec = ParamSpec::number_list(
+    "y",
+    "Control-point outputs",
+    (POINTS_MIN, POINTS_MAX),
+    0.0,
+    1.0,
+)
+.or(ParamValue::Numbers(&Y_DEFAULT))
+.joint()
+.about("Control-point outputs, one per entry of x.");
+const PARAMS: &[ParamSpec] = &[MODE, X, Y];
 
 /// Applies a monotone tone curve to luminance or to each channel.
 pub struct CurvesV1;
@@ -162,6 +197,14 @@ impl DarkroomOp for CurvesV1 {
         OpStage::Stretched
     }
 
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
+    }
+
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
         read_settings(params).map(|_| ())
     }
@@ -232,10 +275,10 @@ impl DarkroomOp for CurvesV1 {
 /// the display domain is rejected before any pixel is read.
 fn read_settings(params: &Value) -> Result<Settings, OpError> {
     let p = Params::new(&CurvesV1, params)?;
-    p.allow(&["mode", "x", "y"])?;
-    let mode = p.enum_or("mode", &MODES, MODE_LUMINANCE)?;
-    let x = p.f64_list_or("x", POINTS_MIN..=POINTS_MAX, 0.0..=1.0, &X_DEFAULT)?;
-    let y = p.f64_list_or("y", POINTS_MIN..=POINTS_MAX, 0.0..=1.0, &Y_DEFAULT)?;
+    p.allow_only(PARAMS)?;
+    let mode = p.choice(&MODE)?;
+    let x = p.number_list(&X)?;
+    let y = p.number_list(&Y)?;
 
     if y.len() != x.len() {
         return Err(range_error(

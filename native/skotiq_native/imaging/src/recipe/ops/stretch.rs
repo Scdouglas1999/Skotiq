@@ -64,7 +64,9 @@
 use rayon::prelude::*;
 use serde_json::{json, Value};
 
-use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    Choice, DarkroomOp, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 use crate::robust_stats::{mad_sigma, percentile_nearest_rank};
 
 const OP_ID: &str = "stretch";
@@ -125,6 +127,47 @@ const AUTO_BISECTION_STEPS: u32 = 64;
 /// fading a pixel's color to white; it is white at the white point.
 const HIGHLIGHT_FADE_START: f64 = 0.85;
 
+const SUMMARY: &str = "Applies a generalised hyperbolic stretch, leaving the linear stage.";
+
+const BLACK_POINT: ParamSpec =
+    ParamSpec::number("blackPoint", "Black point (ADU)", -POINT_BOUND, POINT_BOUND)
+        .required(ParamValue::Number(0.0))
+        .joint()
+        .about("ADU mapped to 0. Must sit below whitePoint.");
+const WHITE_POINT: ParamSpec =
+    ParamSpec::number("whitePoint", "White point (ADU)", -POINT_BOUND, POINT_BOUND)
+        .required(ParamValue::Number(1.0))
+        .joint()
+        .about("ADU mapped to 1. Must sit above blackPoint.");
+const D: ParamSpec = ParamSpec::number("d", "Stretch intensity", D_MIN, D_MAX)
+    .or(ParamValue::Number(D_DEFAULT))
+    .about("Stretch intensity; 0 is the identity ramp.");
+const B: ParamSpec = ParamSpec::number("b", "Local intensity", B_MIN, B_MAX)
+    .or(ParamValue::Number(B_DEFAULT))
+    .about("Local intensity: the generalised-hyperbolic family selector.");
+const SYMMETRY_POINT: ParamSpec = ParamSpec::number(
+    "symmetryPoint",
+    "Symmetry point (normalised)",
+    SYMMETRY_MIN,
+    SYMMETRY_MAX,
+)
+.or(ParamValue::Number(SYMMETRY_DEFAULT))
+.about("Normalised position the curve is symmetric about.");
+const COLOR_MODE: ParamSpec = ParamSpec::choice(
+    "colorMode",
+    "Color handling",
+    &[
+        Choice::new("linked", "Linked channels"),
+        Choice::new(COLOR_MODE_LUMINANCE, "Luminance (keeps color)"),
+    ],
+)
+.or(ParamValue::Text("linked"))
+.about("linked applies the curve to each channel, which washes bright color toward white; luminance stretches each pixel's channel mean and keeps its channel ratios, so hue and saturation survive the stretch.");
+const PARAMS: &[ParamSpec] = &[BLACK_POINT, WHITE_POINT, D, B, SYMMETRY_POINT, COLOR_MODE];
+
+/// The `colorMode` that stretches a color pixel through its channel mean.
+const COLOR_MODE_LUMINANCE: &str = "luminance";
+
 /// Applies a generalised hyperbolic stretch, leaving the linear stage.
 pub struct StretchV1;
 
@@ -155,6 +198,14 @@ impl DarkroomOp for StretchV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Stretched
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -225,16 +276,9 @@ impl StretchV1 {
     /// share this, so the two can never disagree about a default.
     fn read_settings(&self, params: &Value) -> Result<Settings, OpError> {
         let p = Params::new(self, params)?;
-        p.allow(&[
-            "blackPoint",
-            "whitePoint",
-            "d",
-            "b",
-            "symmetryPoint",
-            "colorMode",
-        ])?;
-        let black_point = p.f64_required("blackPoint", -POINT_BOUND..=POINT_BOUND)?;
-        let white_point = p.f64_required("whitePoint", -POINT_BOUND..=POINT_BOUND)?;
+        p.allow_only(PARAMS)?;
+        let black_point = p.number(&BLACK_POINT)?;
+        let white_point = p.number(&WHITE_POINT)?;
         if white_point <= black_point {
             return Err(OpError::ParamRange {
                 op_id: self.id(),
@@ -247,15 +291,10 @@ impl StretchV1 {
         Ok(Settings {
             black_point,
             white_point,
-            d: p.f64_or("d", D_MIN..=D_MAX, D_DEFAULT)?,
-            b: p.f64_or("b", B_MIN..=B_MAX, B_DEFAULT)?,
-            symmetry_point: p.f64_or(
-                "symmetryPoint",
-                SYMMETRY_MIN..=SYMMETRY_MAX,
-                SYMMETRY_DEFAULT,
-            )?,
-            luminance_mode: p.enum_or("colorMode", &["linked", "luminance"], "linked")?
-                == "luminance",
+            d: p.number(&D)?,
+            b: p.number(&B)?,
+            symmetry_point: p.number(&SYMMETRY_POINT)?,
+            luminance_mode: p.choice(&COLOR_MODE)? == COLOR_MODE_LUMINANCE,
         })
     }
 }

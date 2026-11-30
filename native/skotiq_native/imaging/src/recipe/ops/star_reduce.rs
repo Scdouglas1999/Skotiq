@@ -37,7 +37,9 @@ use rayon::prelude::*;
 use serde_json::Value;
 
 use crate::recipe::ops::star_detect;
-use crate::recipe::{DarkroomOp, OpContext, OpError, OpImage, OpStage, Params};
+use crate::recipe::{
+    DarkroomOp, OpContext, OpError, OpImage, OpStage, ParamSpec, ParamValue, Params,
+};
 use crate::{DetectedStar, FitsHeader, ImageData, StarDetectionConfig};
 
 const OP_ID: &str = "star_reduce";
@@ -82,6 +84,29 @@ const MAX_CORE_RADIUS_FRACTION: f64 = 0.1;
 /// Structuring-disk radius of the erosion, in pixels at full resolution.
 const EROSION_RADIUS_PX: f64 = 2.0;
 
+const SUMMARY: &str = "De-emphasises detected stars morphologically. It removes no star and leaves mask-zero pixels byte-identical.";
+
+const AMOUNT: ParamSpec = ParamSpec::number("amount", "Amount", AMOUNT_MIN, AMOUNT_MAX)
+    .or(ParamValue::Number(AMOUNT_DEFAULT))
+    .about("How far a star core is pulled toward its surroundings; 0 is an exact clone.");
+const MASK_THRESHOLD_SIGMA: ParamSpec = ParamSpec::number(
+    "maskThresholdSigma",
+    "Mask threshold (noise sigmas)",
+    MASK_THRESHOLD_SIGMA_MIN,
+    MASK_THRESHOLD_SIGMA_MAX,
+)
+.or(ParamValue::Number(MASK_THRESHOLD_SIGMA_DEFAULT))
+.about("Detection threshold above the background, in noise sigmas.");
+const MASK_DILATE_PX: ParamSpec = ParamSpec::number(
+    "maskDilatePx",
+    "Mask dilation (render pixels)",
+    MASK_DILATE_MIN,
+    MASK_DILATE_MAX,
+)
+.or(ParamValue::Number(MASK_DILATE_DEFAULT))
+.about("Pixels the star mask grows by before it is feathered.");
+const PARAMS: &[ParamSpec] = &[AMOUNT, MASK_THRESHOLD_SIGMA, MASK_DILATE_PX];
+
 /// Shrinks detected stars and leaves everything outside the mask byte-identical.
 pub struct StarReduceV1;
 
@@ -118,6 +143,14 @@ impl DarkroomOp for StarReduceV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Stretched
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
@@ -217,19 +250,11 @@ pub fn reduce_stars_in_frame(
 /// this, so the two can never disagree about a default.
 fn read_settings(params: &Value) -> Result<Settings, OpError> {
     let p = Params::new(&StarReduceV1, params)?;
-    p.allow(&["amount", "maskThresholdSigma", "maskDilatePx"])?;
+    p.allow_only(PARAMS)?;
     Ok(Settings {
-        amount: p.f64_or("amount", AMOUNT_MIN..=AMOUNT_MAX, AMOUNT_DEFAULT)?,
-        mask_threshold_sigma: p.f64_or(
-            "maskThresholdSigma",
-            MASK_THRESHOLD_SIGMA_MIN..=MASK_THRESHOLD_SIGMA_MAX,
-            MASK_THRESHOLD_SIGMA_DEFAULT,
-        )?,
-        mask_dilate_px: p.f64_or(
-            "maskDilatePx",
-            MASK_DILATE_MIN..=MASK_DILATE_MAX,
-            MASK_DILATE_DEFAULT,
-        )?,
+        amount: p.number(&AMOUNT)?,
+        mask_threshold_sigma: p.number(&MASK_THRESHOLD_SIGMA)?,
+        mask_dilate_px: p.number(&MASK_DILATE_PX)?,
     })
 }
 

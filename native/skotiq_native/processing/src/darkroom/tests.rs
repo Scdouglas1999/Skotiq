@@ -6,14 +6,17 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
-use skotiq_imaging::recipe::{canonical_json, fingerprint_hex, OpRegistry, RECIPE_SCHEMA_VERSION};
+use skotiq_imaging::recipe::ops::channel_combine::ChannelCombineV1;
+use skotiq_imaging::recipe::{
+    builtin_ops, canonical_json, example_params, fingerprint_hex, DarkroomOp, OpRegistry,
+    ParamKind, ParamSpec, RECIPE_SCHEMA_VERSION,
+};
 use skotiq_imaging::{read_frame, write_fits, FitsHeader, ImageData};
 
 use crate::darkroom::entrypoints::{
     darkroom_cancel, darkroom_registry, darkroom_render_export, darkroom_render_preview,
     darkroom_validate,
 };
-use crate::darkroom::schema::{example_params, ParamKind, OP_DOCS};
 use crate::run_cancel::MAX_TRACKED as MAX_TRACKED_RENDERS;
 
 // ---------------------------------------------------------------------------
@@ -1410,28 +1413,15 @@ fn registry_publishes_every_registered_operation() {
     );
 }
 
-#[test]
-fn every_registered_operation_is_documented() {
-    let registry = OpRegistry::builtin().expect("the builtin registry must build");
-    for (id, version) in registry.keys() {
-        assert!(
-            OP_DOCS
-                .iter()
-                .any(|doc| doc.id == id && doc.version == version),
-            "{id}@{version} is registered and must carry a schema row"
-        );
-    }
-}
-
 /// The Combination list offered every palette by its wire token (`sho`,
 /// `haLrgb`, `custom`); each choice carries the name the engine reports it by.
 #[test]
 fn the_combination_choices_are_every_palette_by_its_name() {
     use skotiq_imaging::recipe::composite::Palette;
-    let palette = OP_DOCS
+    let palette = ChannelCombineV1
+        .params()
         .iter()
-        .find(|doc| doc.id == "channel_combine")
-        .and_then(|doc| doc.params.iter().find(|p| p.name == "palette"))
+        .find(|p| p.name == "palette")
         .expect("channel_combine documents its palette");
     let wires: Vec<&str> = palette.allowed.iter().map(|c| c.wire).collect();
     assert_eq!(wires, Palette::WIRE);
@@ -1457,29 +1447,22 @@ fn the_combination_choices_are_every_palette_by_its_name() {
 
 #[test]
 fn the_published_schema_matches_each_operations_own_validation() {
-    let registry = OpRegistry::builtin().expect("the builtin registry must build");
-    for doc in OP_DOCS {
-        let op = registry
-            .get(doc.id, doc.version)
-            .unwrap_or_else(|| panic!("{}@{} must be registered", doc.id, doc.version));
-        let example = example_params(doc).expect("the example payload must parse");
-        op.validate_params(&example).unwrap_or_else(|error| {
-            panic!(
-                "{}@{} rejects its own example: {error}",
-                doc.id, doc.version
-            )
-        });
+    for op in builtin_ops() {
+        let doc = (op.id(), op.version());
+        let example = example_params(op.params()).expect("the example payload must parse");
+        op.validate_params(&example)
+            .unwrap_or_else(|error| panic!("{}@{} rejects its own example: {error}", doc.0, doc.1));
 
         let mut unknown = example.clone();
         unknown["notAParameterOfThisOperation"] = json!(1);
         assert!(
             op.validate_params(&unknown).is_err(),
             "{}@{} must reject an undeclared key",
-            doc.id,
-            doc.version
+            doc.0,
+            doc.1
         );
 
-        for param in doc.params {
+        for param in op.params() {
             let mut without = example.clone();
             let object = without.as_object_mut().expect("example is an object");
             object.remove(param.name);
@@ -1488,15 +1471,15 @@ fn the_published_schema_matches_each_operations_own_validation() {
                 assert!(
                     verdict.is_err(),
                     "{}@{}: '{}' is documented as required and must be rejected when absent",
-                    doc.id,
-                    doc.version,
+                    doc.0,
+                    doc.1,
                     param.name
                 );
             } else {
                 verdict.unwrap_or_else(|error| {
                     panic!(
                         "{}@{}: '{}' is documented as optional and must be accepted when absent: {error}",
-                        doc.id, doc.version, param.name
+                        doc.0, doc.1, param.name
                     )
                 });
             }
@@ -1518,8 +1501,8 @@ fn the_published_schema_matches_each_operations_own_validation() {
                         verdict.is_ok(),
                         accepted,
                         "{}@{}: '{}' at {value} must be {}",
-                        doc.id,
-                        doc.version,
+                        doc.0,
+                        doc.1,
                         param.name,
                         if accepted { "accepted" } else { "rejected" }
                     );
@@ -1533,7 +1516,7 @@ fn the_published_schema_matches_each_operations_own_validation() {
                     op.validate_params(&probe).unwrap_or_else(|error| {
                         panic!(
                             "{}@{}: '{token}' is documented as allowed: {error}",
-                            doc.id, doc.version
+                            doc.0, doc.1
                         )
                     });
                 }
@@ -1542,8 +1525,8 @@ fn the_published_schema_matches_each_operations_own_validation() {
                 assert!(
                     op.validate_params(&probe).is_err(),
                     "{}@{}: an undocumented token must be rejected",
-                    doc.id,
-                    doc.version
+                    doc.0,
+                    doc.1
                 );
             }
         }
@@ -1607,7 +1590,7 @@ fn the_stretch_states_the_unit_its_points_are_measured_in() {
 }
 
 /// One probe value in the shape the parameter's kind takes.
-fn bounded(param: &super::schema::ParamDoc, value: f64) -> Value {
+fn bounded(param: &ParamSpec, value: f64) -> Value {
     match param.kind {
         ParamKind::Integer => {
             if value < 0.0 {

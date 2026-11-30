@@ -1,9 +1,12 @@
-//! Parameter reading with one error taxonomy for every operation.
+//! What an operation's parameters are, and reading them with one error
+//! taxonomy for every operation.
 //!
-//! An operation's parameters are a JSON object. Every key is declared once via
-//! [`Params::allow`]; every read states its type, its range and its default in
-//! the same call, so [`DarkroomOp::validate_params`] and [`DarkroomOp::apply`]
-//! cannot disagree about what a payload means.
+//! An operation's parameters are a JSON object. Each operation declares every
+//! key once as a [`ParamSpec`] (name, type, range, default, the words an editor
+//! shows) and lists them in [`DarkroomOp::params`]. The same table is what
+//! [`Params`] reads against and what the operation catalogue publishes, so the
+//! editor, the autopilot draft and the operation cannot disagree about a range
+//! or a default.
 //!
 //! Defaults live in code, not in the stored recipe: a recipe written before a
 //! parameter existed renders with that parameter's documented default, and the
@@ -13,7 +16,305 @@ use std::ops::RangeInclusive;
 
 use serde_json::{Map, Value};
 
+use super::composite::Palette;
 use super::model::{DarkroomOp, OpError};
+
+/// One value an enumerated parameter accepts: the token a recipe stores and
+/// what the editor calls it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Choice {
+    pub wire: &'static str,
+    pub label: &'static str,
+}
+
+impl Choice {
+    pub const fn new(wire: &'static str, label: &'static str) -> Self {
+        Self { wire, label }
+    }
+
+    /// A combination, named as the recipe engine names it.
+    pub const fn palette(palette: Palette) -> Self {
+        Self::new(palette.as_wire(), palette.display_name())
+    }
+}
+
+/// The JSON type of a parameter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParamKind {
+    /// A finite float.
+    Number,
+    /// A non-negative integer.
+    Integer,
+    /// One of `allowed`.
+    Enumerated,
+    /// A fixed-length array of finite floats.
+    NumberArray,
+    /// A variable-length array of finite floats.
+    NumberList,
+    /// `true` or `false`.
+    Boolean,
+    /// A structured value the draft measures and the editor shows read-only.
+    Object,
+    /// Weights of a step's narrowband masters in red, green and blue:
+    /// `{"red": {"hAlpha": 1.0}, ...}`, each weight inside `min..=max`.
+    ChannelMix,
+}
+
+impl ParamKind {
+    /// The `camelCase` wire token.
+    pub fn as_wire(&self) -> &'static str {
+        match self {
+            Self::Number => "number",
+            Self::Integer => "integer",
+            Self::Enumerated => "enum",
+            Self::NumberArray => "numberArray",
+            Self::NumberList => "numberList",
+            Self::Boolean => "boolean",
+            Self::Object => "object",
+            Self::ChannelMix => "channelMix",
+        }
+    }
+}
+
+/// A parameter value written in an operation's declaration.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ParamValue {
+    Number(f64),
+    Integer(u32),
+    Bool(bool),
+    Text(&'static str),
+    Numbers(&'static [f64]),
+    /// A structured value, as JSON text.
+    Json(&'static str),
+}
+
+impl ParamValue {
+    /// The value as JSON. Only [`ParamValue::Json`] can fail, when its text is
+    /// not JSON.
+    pub fn to_json(&self) -> Result<Value, serde_json::Error> {
+        Ok(match self {
+            Self::Number(n) => Value::from(*n),
+            Self::Integer(n) => Value::from(*n),
+            Self::Bool(b) => Value::Bool(*b),
+            Self::Text(s) => Value::from(*s),
+            Self::Numbers(values) => Value::from(values.to_vec()),
+            Self::Json(text) => serde_json::from_str(text)?,
+        })
+    }
+}
+
+/// One parameter of one operation version.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ParamSpec {
+    /// Wire key.
+    pub name: &'static str,
+    /// What an operator calls this parameter, with its unit where it has one.
+    /// The wire key is the recipe's own vocabulary (`d`, `b`, `blackPoint`);
+    /// the editor labels a control with this instead.
+    pub display_name: &'static str,
+    pub kind: ParamKind,
+    /// Whether the payload must carry it.
+    pub required: bool,
+    /// Lowest accepted value, for a number or each element of an array.
+    pub min: Option<f64>,
+    /// Highest accepted value.
+    pub max: Option<f64>,
+    /// Exact element count for a `numberArray`.
+    pub length: Option<usize>,
+    /// Element-count bounds for a `numberList`.
+    pub length_range: Option<(usize, usize)>,
+    /// The values an `enum` accepts.
+    pub allowed: &'static [Choice],
+    /// The value the operation reads when the key is absent. `None` for a
+    /// required parameter, and for one whose absence means something other
+    /// than a value.
+    pub default: Option<ParamValue>,
+    /// A value inside every constraint. The editor seeds a new step with it and
+    /// the tests probe with it.
+    pub example: ParamValue,
+    /// Whether this parameter is validated on its own. `false` means it is
+    /// constrained jointly with another parameter (`whitePoint` above
+    /// `blackPoint`, `y` matching the length of `x`), so the editor validates
+    /// the pair together.
+    pub independent: bool,
+    /// What the parameter does, in the words the editor shows.
+    pub summary: &'static str,
+}
+
+impl ParamSpec {
+    const fn of(name: &'static str, display_name: &'static str, kind: ParamKind) -> Self {
+        Self {
+            name,
+            display_name,
+            kind,
+            required: false,
+            min: None,
+            max: None,
+            length: None,
+            length_range: None,
+            allowed: &[],
+            default: None,
+            example: ParamValue::Json("null"),
+            independent: true,
+            summary: "",
+        }
+    }
+
+    pub const fn number(
+        name: &'static str,
+        display_name: &'static str,
+        min: f64,
+        max: f64,
+    ) -> Self {
+        Self {
+            min: Some(min),
+            max: Some(max),
+            ..Self::of(name, display_name, ParamKind::Number)
+        }
+    }
+
+    pub const fn integer(
+        name: &'static str,
+        display_name: &'static str,
+        min: u32,
+        max: u32,
+    ) -> Self {
+        Self {
+            min: Some(min as f64),
+            max: Some(max as f64),
+            ..Self::of(name, display_name, ParamKind::Integer)
+        }
+    }
+
+    pub const fn choice(
+        name: &'static str,
+        display_name: &'static str,
+        allowed: &'static [Choice],
+    ) -> Self {
+        Self {
+            allowed,
+            ..Self::of(name, display_name, ParamKind::Enumerated)
+        }
+    }
+
+    pub const fn flag(name: &'static str, display_name: &'static str) -> Self {
+        Self::of(name, display_name, ParamKind::Boolean)
+    }
+
+    /// An array of exactly `length` numbers, each inside `min..=max`.
+    pub const fn numbers(
+        name: &'static str,
+        display_name: &'static str,
+        length: usize,
+        min: f64,
+        max: f64,
+    ) -> Self {
+        Self {
+            min: Some(min),
+            max: Some(max),
+            length: Some(length),
+            ..Self::of(name, display_name, ParamKind::NumberArray)
+        }
+    }
+
+    /// An array of `lengths.0..=lengths.1` numbers, each inside `min..=max`.
+    pub const fn number_list(
+        name: &'static str,
+        display_name: &'static str,
+        lengths: (usize, usize),
+        min: f64,
+        max: f64,
+    ) -> Self {
+        Self {
+            min: Some(min),
+            max: Some(max),
+            length_range: Some(lengths),
+            ..Self::of(name, display_name, ParamKind::NumberList)
+        }
+    }
+
+    pub const fn object(name: &'static str, display_name: &'static str) -> Self {
+        Self::of(name, display_name, ParamKind::Object)
+    }
+
+    /// Narrowband weights per output channel, each inside `min..=max`.
+    pub const fn channel_mix(
+        name: &'static str,
+        display_name: &'static str,
+        min: f64,
+        max: f64,
+    ) -> Self {
+        Self {
+            min: Some(min),
+            max: Some(max),
+            ..Self::of(name, display_name, ParamKind::ChannelMix)
+        }
+    }
+
+    /// The value read when the key is absent, which is also the example.
+    pub const fn or(self, default: ParamValue) -> Self {
+        Self {
+            default: Some(default),
+            example: default,
+            ..self
+        }
+    }
+
+    /// The payload must carry this key; `example` is a valid value for it.
+    pub const fn required(self, example: ParamValue) -> Self {
+        Self {
+            required: true,
+            example,
+            ..self
+        }
+    }
+
+    pub const fn example(self, example: ParamValue) -> Self {
+        Self { example, ..self }
+    }
+
+    /// Constrained together with another parameter.
+    pub const fn joint(self) -> Self {
+        Self {
+            independent: false,
+            ..self
+        }
+    }
+
+    pub const fn about(self, summary: &'static str) -> Self {
+        Self { summary, ..self }
+    }
+
+    fn range_f64(&self) -> RangeInclusive<f64> {
+        self.min.unwrap_or(f64::NEG_INFINITY)..=self.max.unwrap_or(f64::INFINITY)
+    }
+
+    fn range_u32(&self) -> RangeInclusive<u32> {
+        self.min.map_or(0, |m| m as u32)..=self.max.map_or(u32::MAX, |m| m as u32)
+    }
+}
+
+/// The parameter object built from every default in `specs`, for a step the
+/// caller wants written out in full.
+pub fn default_params(specs: &[ParamSpec]) -> Result<Value, serde_json::Error> {
+    let mut map = Map::new();
+    for spec in specs {
+        if let Some(default) = spec.default {
+            map.insert(spec.name.to_string(), default.to_json()?);
+        }
+    }
+    Ok(Value::Object(map))
+}
+
+/// The parameter object built from every example in `specs`, which satisfies
+/// every constraint of every parameter at once.
+pub fn example_params(specs: &[ParamSpec]) -> Result<Value, serde_json::Error> {
+    let mut map = Map::new();
+    for spec in specs {
+        map.insert(spec.name.to_string(), spec.example.to_json()?);
+    }
+    Ok(Value::Object(map))
+}
 
 /// A validated view over one step's parameter object.
 pub struct Params<'a> {
@@ -70,6 +371,86 @@ impl<'a> Params<'a> {
             }
         }
         Ok(())
+    }
+
+    /// Reject any key `specs` does not declare.
+    pub fn allow_only(&self, specs: &[ParamSpec]) -> Result<(), OpError> {
+        let keys: Vec<&str> = specs.iter().map(|spec| spec.name).collect();
+        self.allow(&keys)
+    }
+
+    /// The number `spec` declares: its default when absent, unless required.
+    pub fn number(&self, spec: &ParamSpec) -> Result<f64, OpError> {
+        match spec.default {
+            Some(ParamValue::Number(default)) if !spec.required => {
+                self.f64_or(spec.name, spec.range_f64(), default)
+            }
+            _ => self.f64_required(spec.name, spec.range_f64()),
+        }
+    }
+
+    /// The integer `spec` declares: its default when absent, unless required.
+    pub fn integer(&self, spec: &ParamSpec) -> Result<u32, OpError> {
+        match spec.default {
+            Some(ParamValue::Integer(default)) if !spec.required => {
+                self.u32_or(spec.name, spec.range_u32(), default)
+            }
+            _ => self.u32_required(spec.name, spec.range_u32()),
+        }
+    }
+
+    /// The boolean `spec` declares, `false` when absent without a default.
+    pub fn flag(&self, spec: &ParamSpec) -> Result<bool, OpError> {
+        let default = matches!(spec.default, Some(ParamValue::Bool(true)));
+        self.bool_or(spec.name, default)
+    }
+
+    /// The choice `spec` declares, as its wire token.
+    pub fn choice(&self, spec: &ParamSpec) -> Result<&'static str, OpError> {
+        let allowed: Vec<&'static str> = spec.allowed.iter().map(|c| c.wire).collect();
+        let default = match spec.default {
+            Some(ParamValue::Text(text)) => allowed.iter().copied().find(|w| *w == text),
+            _ => None,
+        };
+        match default {
+            Some(default) => self.enum_or(spec.name, &allowed, default),
+            None => {
+                let value = self.get(spec.name).ok_or_else(|| self.missing(spec.name))?;
+                let s = value
+                    .as_str()
+                    .ok_or_else(|| self.type_error(spec.name, "a string", value))?;
+                allowed.iter().copied().find(|w| *w == s).ok_or_else(|| {
+                    self.range_error(spec.name, format!("\"{s}\""), format!("one of {allowed:?}"))
+                })
+            }
+        }
+    }
+
+    /// The fixed-length array `spec` declares; `None` when it is absent and
+    /// has no default.
+    pub fn numbers(&self, spec: &ParamSpec) -> Result<Option<Vec<f64>>, OpError> {
+        let default: &[f64] = match spec.default {
+            Some(ParamValue::Numbers(values)) => values,
+            _ if !self.has(spec.name) => return Ok(None),
+            _ => &[],
+        };
+        self.f64_array_or(
+            spec.name,
+            spec.length.unwrap_or(default.len()),
+            spec.range_f64(),
+            default,
+        )
+        .map(Some)
+    }
+
+    /// The variable-length array `spec` declares.
+    pub fn number_list(&self, spec: &ParamSpec) -> Result<Vec<f64>, OpError> {
+        let default: &[f64] = match spec.default {
+            Some(ParamValue::Numbers(values)) => values,
+            _ => &[],
+        };
+        let (shortest, longest) = spec.length_range.unwrap_or((0, usize::MAX));
+        self.f64_list_or(spec.name, shortest..=longest, spec.range_f64(), default)
     }
 
     pub fn has(&self, key: &str) -> bool {

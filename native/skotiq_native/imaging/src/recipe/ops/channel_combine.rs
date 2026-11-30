@@ -86,7 +86,10 @@ use crate::recipe::composite::mix::{
     apply_luminance, background_and_noise, blend, psf_match_sigmas, robust_fit, weighted_mean,
     LinearFit,
 };
-use crate::recipe::{DarkroomOp, ImagePyramid, OpApplied, OpContext, OpError, OpImage, OpStage};
+use crate::recipe::{
+    Choice, DarkroomOp, ImagePyramid, OpApplied, OpContext, OpError, OpImage, OpStage, ParamSpec,
+    ParamValue,
+};
 
 const OP_ID: &str = "channel_combine";
 const OP_VERSION: u32 = 1;
@@ -100,6 +103,79 @@ const CHROMA_SMOOTHING_MAX: f64 = 8.0;
 const HA_RED_WEIGHT_DEFAULT: f64 = 0.5;
 /// Default share of Ha in the luminance.
 const HA_LUMINANCE_WEIGHT_DEFAULT: f64 = 0.3;
+
+const SUMMARY: &str = "Combines a target's per-filter masters, registered onto the base master, into one color image: RGB, LRGB (luminance over RGB color), HaRGB, SHO, HOO, a custom mix of the narrowband masters, or one-shot color.";
+
+const PARAMS: &[ParamSpec] = &[
+    ParamSpec::choice(
+        "palette",
+        "Combination",
+        &[
+            Choice::palette(Palette::Lrgb),
+            Choice::palette(Palette::Rgb),
+            Choice::palette(Palette::HaRgb),
+            Choice::palette(Palette::HaLrgb),
+            Choice::palette(Palette::Sho),
+            Choice::palette(Palette::Hoo),
+            Choice::palette(Palette::Osc),
+            Choice::palette(Palette::Custom),
+        ],
+    )
+    .required(ParamValue::Text("rgb"))
+    .joint()
+    .about("Which filters go to which color channel."),
+    ParamSpec::channel_mix(
+        "mix",
+        "Channel mix",
+        ChannelMix::WEIGHT_RANGE.0,
+        ChannelMix::WEIGHT_RANGE.1,
+    )
+    .example(ParamValue::Json(
+        r#"{"red": {"sii": 1.0}, "green": {"hAlpha": 1.0}, "blue": {"oiii": 1.0}}"#,
+    ))
+    .joint()
+    .about("How much of each narrowband master goes into red, green and blue. The masters are matched on their stars first; a weight then scales that master's signal above the sky."),
+    ParamSpec::object("inputs", "Masters and registration")
+        .required(ParamValue::Json(
+            r#"[{"role": "red", "path": "r.fits", "width": 16, "height": 16, "reference": true}, {"role": "green", "path": "g.fits", "width": 16, "height": 16, "transform": [1, 0, 0, 0, 1, 0]}, {"role": "blue", "path": "b.fits", "width": 16, "height": 16, "transform": [1, 0, 0, 0, 1, 0]}]"#,
+        ))
+        .joint()
+        .about("Each master's filter role, path, size and its measured registration onto the base master."),
+    ParamSpec::object("crop", "Common area (master pixels)")
+        .required(ParamValue::Json(
+            r#"{"x": 0, "y": 0, "width": 16, "height": 16}"#,
+        ))
+        .joint()
+        .about("The rectangle every master covers, in base-master pixels."),
+    ParamSpec::object("fits", "Flux matching")
+        .example(ParamValue::Json(r#"{}"#))
+        .joint()
+        .about("Measured scale and offset matching one master onto another. Absent measures them from the image."),
+    ParamSpec::number(
+        "chromaSmoothing",
+        "Color smoothing (master pixels)",
+        0.0,
+        CHROMA_SMOOTHING_MAX,
+    )
+    .or(ParamValue::Number(CHROMA_SMOOTHING_DEFAULT))
+    .about("Blur applied to the color, not the luminance, when a luminance master is laid over RGB."),
+    ParamSpec::object("starSigma", "Star profile per channel (master pixels)")
+        .example(ParamValue::Json(
+            r#"{"red": 1.2, "green": 1.1, "blue": 1.1}"#,
+        ))
+        .joint()
+        .about("Measured Gaussian sigma of each color master's stars. With a luminance master, the color of the sharper channels is blurred to the widest profile so star cores and wings take one color."),
+    ParamSpec::number("haRedWeight", "Ha share of red", 0.0, 1.0)
+        .or(ParamValue::Number(HA_RED_WEIGHT_DEFAULT))
+        .about("How much of the red channel the matched Ha master replaces in HaRGB."),
+    ParamSpec::number("haLuminanceWeight", "Ha share of luminance", 0.0, 1.0)
+        .or(ParamValue::Number(HA_LUMINANCE_WEIGHT_DEFAULT))
+        .about("How much of the luminance the matched Ha master replaces in HaLRGB."),
+    ParamSpec::object("flatten", "Per-master flattening")
+        .example(ParamValue::Json(r#"{"chromaBox": 64}"#))
+        .joint()
+        .about("Flattens each master before the channels are combined: its throughput across the field, measured from the stars, and its sky gradient, each a measured polynomial surface, then the sky's color on a lattice of chromaBox-pixel boxes. Absent leaves the masters as registered; surfaces not given are measured."),
+];
 
 /// Combines registered per-filter masters into a color image.
 pub struct ChannelCombineV1;
@@ -617,6 +693,14 @@ impl DarkroomOp for ChannelCombineV1 {
 
     fn stage(&self) -> OpStage {
         OpStage::Linear
+    }
+
+    fn summary(&self) -> &'static str {
+        SUMMARY
+    }
+
+    fn params(&self) -> &'static [ParamSpec] {
+        PARAMS
     }
 
     fn validate_params(&self, params: &Value) -> Result<(), OpError> {
