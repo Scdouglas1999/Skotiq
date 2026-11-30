@@ -37,12 +37,9 @@
 // `skotiq/push` channel, so a `MissingPluginException` can never be
 // thrown.
 //
-// Server contract note: the endpoint validates `platform` against the set
-// {'fcm', 'apns'} (see apps/desktop/lib/headless_api/handlers/push_handlers.dart),
-// NOT {'ios','android'} — iOS registers as `apns`, Android as `fcm`. The
-// `deviceId` MUST be the same id the device paired with
-// (MobilePairingService.deviceId()), or the server returns 404 unknown_device
-// and the token is rejected.
+// The `deviceId` must be the id the device paired with
+// (MobilePairingService.deviceId()), or the server answers 404 unknown_device
+// and the token is refused.
 
 import 'dart:async';
 import 'dart:convert';
@@ -52,7 +49,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:skotiq_core/backend.dart';
-import 'package:skotiq_remote_protocol/wire.dart' show LinkVersion, PushApi;
+import 'package:skotiq_remote_protocol/wire.dart'
+    show LinkVersion, PushApi, PushPlatform, PushTokenRegistration;
 import 'package:skotiq_core/utils.dart';
 
 /// Registers this device's push token (APNs on iOS, FCM on Android) with a
@@ -84,8 +82,7 @@ class PushRegistrationService {
   final bool _isIos;
   final bool _isAndroid;
 
-  /// Wire platform id the server's register-token endpoint expects.
-  String get _platform => _isIos ? 'apns' : 'fcm';
+  PushPlatform get _platform => _isIos ? PushPlatform.apns : PushPlatform.fcm;
 
   /// The most recent server target + identity, captured on [ensureRegistered]
   /// so a late-arriving `onApnsToken` (pushed by the host after we returned)
@@ -127,7 +124,7 @@ class PushRegistrationService {
     }
     if (deviceId.isEmpty) {
       Log.debug(
-        'Skipping $_platform registration: empty deviceId (not paired yet)',
+        'Skipping ${_platform.wire} registration: empty deviceId (not paired yet)',
         source: 'PushRegistration',
       );
       return;
@@ -151,7 +148,7 @@ class PushRegistrationService {
       // registers the channel). Treat as "host has no push support" rather
       // than crashing.
       Log.debug(
-        'skotiq/push channel unavailable; $_platform registration skipped',
+        'skotiq/push channel unavailable; ${_platform.wire} registration skipped',
         source: 'PushRegistration',
       );
       return;
@@ -223,7 +220,7 @@ class PushRegistrationService {
       case 'onApnsRegistrationError':
       case 'onFcmRegistrationError':
         Log.warning(
-          '$_platform registration error from host: ${call.arguments}',
+          '${_platform.wire} registration error from host: ${call.arguments}',
           source: 'PushRegistration',
         );
         return null;
@@ -249,7 +246,7 @@ class PushRegistrationService {
       // Token arrived before any `ensureRegistered` captured a server. Hold it
       // implicitly: the next ensureRegistered pulls it via getApnsToken.
       Log.debug(
-        '$_platform token received before a registration target was set; '
+        '${_platform.wire} token received before a registration target was set; '
         'will register on next connect',
         source: 'PushRegistration',
       );
@@ -281,18 +278,20 @@ class PushRegistrationService {
               token: target.authToken,
               headers: const {'Content-Type': 'application/json'},
             ),
-            body: jsonEncode({
-              'deviceId': target.deviceId,
-              'platform': _platform,
-              'token': token,
-            }),
+            body: jsonEncode(
+              PushTokenRegistration(
+                deviceId: target.deviceId,
+                platform: _platform,
+                token: token,
+              ).toJson(),
+            ),
           )
           .timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
         _lastRegistered = registrationKey;
         Log.debug(
-          'Registered $_platform token with ${target.host}:${target.port}',
+          'Registered ${_platform.wire} token with ${target.host}:${target.port}',
           source: 'PushRegistration',
         );
       } else {

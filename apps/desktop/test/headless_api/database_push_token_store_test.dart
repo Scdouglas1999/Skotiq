@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_desktop/headless_api/push/database_push_token_store.dart';
 import 'package:skotiq_remote_protocol/host.dart';
+import 'package:skotiq_remote_protocol/wire.dart';
 
 /// The DB-backed [PushTokenStore] adapter.
 ///
@@ -52,7 +53,7 @@ void main() {
 
       await (store as StalePushTokenSink).removeStaleToken('DEAD');
 
-      final remaining = await store.tokensForPlatform('fcm');
+      final remaining = await store.tokensForPlatform(PushPlatform.fcm);
       expect(remaining.map((t) => t.token), ['LIVE']);
     },
   );
@@ -69,7 +70,9 @@ void main() {
 
     // Both reachable while active.
     expect(
-      (await store.tokensForPlatform('fcm')).map((t) => t.deviceId).toSet(),
+      (await store.tokensForPlatform(
+        PushPlatform.fcm,
+      )).map((t) => t.deviceId).toSet(),
       {'keep', 'revoked'},
     );
 
@@ -77,7 +80,7 @@ void main() {
 
     // revokeDevice deletes the push row, and the fan-out query additionally
     // joins on is_active — so the deauthorized phone is gone from the set.
-    final after = await store.tokensForPlatform('fcm');
+    final after = await store.tokensForPlatform(PushPlatform.fcm);
     expect(after.map((t) => t.deviceId), ['keep']);
     expect(await db.getPushTokensForDevice('revoked'), isEmpty);
   });

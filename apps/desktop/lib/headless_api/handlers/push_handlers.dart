@@ -37,9 +37,6 @@ import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
 import 'package:skotiq_core/utils.dart';
 
-/// Recognised cellular-push platforms. Mirrors the `platform` column domain.
-const Set<String> _kPushPlatforms = {'fcm', 'apns'};
-
 /// HTTP handlers for the `/api/push/*` endpoints.
 class PushHandlers implements RouteSource {
   @override
@@ -152,14 +149,15 @@ class PushHandlers implements RouteSource {
     final requestId = requestIdFrom(request);
     final payload = await readJsonObject(request);
     final deviceId = requireString(payload, 'deviceId', maxLength: 128);
-    final platform = requireString(payload, 'platform', maxLength: 16);
+    final platformWord = requireString(payload, 'platform', maxLength: 16);
     final token = requireString(payload, 'token', maxLength: 4096);
-
-    if (!_kPushPlatforms.contains(platform)) {
+    final platform = PushPlatform.fromWire(platformWord);
+    if (platform == null) {
+      final words = PushPlatform.values.map((p) => p.wire);
       throw BadRequestError(
         field: 'platform',
-        expected: "'fcm' | 'apns'",
-        message: "platform must be one of: ${_kPushPlatforms.join(', ')}",
+        expected: words.map((w) => "'$w'").join(' | '),
+        message: 'platform must be one of: ${words.join(', ')}',
       );
     }
 
@@ -188,14 +186,15 @@ class PushHandlers implements RouteSource {
 
     await db.upsertPushToken(
       deviceId: deviceId,
-      platform: platform,
+      platform: platform.wire,
       token: token,
     );
     _logInfo(
-      '[push][$requestId] registered $platform token for device=$deviceId',
+      '[push][$requestId] registered ${platform.wire} token for '
+      'device=$deviceId',
     );
     return jsonOk(
-      {'status': 'registered', 'deviceId': deviceId, 'platform': platform},
+      {'status': 'registered', 'deviceId': deviceId, 'platform': platform.wire},
       headers: {requestIdHeader: requestId},
     );
   }
@@ -346,11 +345,12 @@ class PushHandlers implements RouteSource {
     var apns = 0;
     for (final token in tokens) {
       deviceIds.add(token.deviceId);
-      switch (token.platform) {
-        case 'fcm':
+      switch (PushPlatform.fromWire(token.platform)) {
+        case PushPlatform.fcm:
           fcm++;
-        case 'apns':
+        case PushPlatform.apns:
           apns++;
+        case null:
       }
     }
 

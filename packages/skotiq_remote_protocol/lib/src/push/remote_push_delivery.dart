@@ -32,6 +32,7 @@ import 'package:http/http.dart' as http;
 import 'package:http2/http2.dart';
 import 'package:logging/logging.dart';
 
+import '../rest/push.dart';
 import 'lan_push_frame.dart';
 import 'push_config.dart';
 import 'push_jwt.dart';
@@ -325,7 +326,7 @@ class FcmRemotePushDelivery implements RemotePushDelivery {
 
   @override
   Future<void> deliver(PushNotificationFrame frame) async {
-    final tokens = await store.tokensForPlatform('fcm');
+    final tokens = await store.tokensForPlatform(PushPlatform.fcm);
     if (tokens.isEmpty) return;
     final accessToken = await _ensureAccessToken();
     // The per-device mute gate keys on the per-event `eventType`
@@ -562,7 +563,7 @@ class ApnsRemotePushDelivery implements RemotePushDelivery {
 
   @override
   Future<void> deliver(PushNotificationFrame frame) async {
-    final tokens = await store.tokensForPlatform('apns');
+    final tokens = await store.tokensForPlatform(PushPlatform.apns);
     if (tokens.isEmpty) return;
     final jwt = providerToken();
     // The per-device mute gate keys on the per-event `eventType`

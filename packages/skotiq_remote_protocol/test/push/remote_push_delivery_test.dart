@@ -44,8 +44,9 @@ class _RecordingStore implements PushTokenStore, StalePushTokenSink {
   _RecordingStore({required this.tokens, this.prefs = const {}});
 
   @override
-  Future<List<RegisteredPushToken>> tokensForPlatform(String platform) async =>
-      tokens.where((t) => t.platform == platform).toList();
+  Future<List<RegisteredPushToken>> tokensForPlatform(
+    PushPlatform platform,
+  ) async => tokens.where((t) => t.platform == platform.wire).toList();
 
   @override
   Future<DevicePushPreferences> preferencesFor(String deviceId) async =>

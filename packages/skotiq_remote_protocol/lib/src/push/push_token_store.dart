@@ -8,6 +8,7 @@
 // from Drift so the abstract surface stays dependency-free; the desktop wiring
 // supplies a `PairingDatabase`-backed implementation.
 
+import '../rest/push.dart';
 import 'lan_push_frame.dart';
 import 'remote_push_delivery.dart';
 
@@ -94,8 +95,8 @@ class DevicePushPreferences {
 /// desktop's `PairingDatabase`. The desktop bootstrap supplies a concrete
 /// adapter backed by that database.
 abstract class PushTokenStore {
-  /// Every registered token for [platform] (`fcm` | `apns`).
-  Future<List<RegisteredPushToken>> tokensForPlatform(String platform);
+  /// Every registered token for [platform].
+  Future<List<RegisteredPushToken>> tokensForPlatform(PushPlatform platform);
 
   /// The preferences for [deviceId], or [DevicePushPreferences.allEnabled]
   /// when the device has no row yet.
@@ -115,8 +116,10 @@ class InMemoryPushTokenStore implements PushTokenStore {
        prefs = prefs ?? <String, DevicePushPreferences>{};
 
   @override
-  Future<List<RegisteredPushToken>> tokensForPlatform(String platform) async {
-    return tokens.where((t) => t.platform == platform).toList();
+  Future<List<RegisteredPushToken>> tokensForPlatform(
+    PushPlatform platform,
+  ) async {
+    return tokens.where((t) => t.platform == platform.wire).toList();
   }
 
   @override
@@ -150,7 +153,7 @@ class MockRemotePushDelivery implements RemotePushDelivery {
 
   /// Which platforms to fan out to. Defaults to both so a single mock proves
   /// the Android + iOS recipient paths at once.
-  final List<String> platforms;
+  final List<PushPlatform> platforms;
 
   /// Optional log sink for "would-send" breadcrumbs in local dev. Frames are
   /// always recorded into [delivered] regardless.
@@ -161,7 +164,7 @@ class MockRemotePushDelivery implements RemotePushDelivery {
 
   MockRemotePushDelivery({
     required this.store,
-    this.platforms = const ['fcm', 'apns'],
+    this.platforms = PushPlatform.values,
     this.log,
   });
 

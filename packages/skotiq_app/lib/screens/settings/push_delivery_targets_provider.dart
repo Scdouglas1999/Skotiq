@@ -107,11 +107,12 @@ Future<PushDeliveryTargets> _pairedHere(Ref ref) async {
     var apns = 0;
     for (final token in tokens) {
       deviceIds.add(token.deviceId);
-      switch (token.platform) {
-        case 'fcm':
+      switch (PushPlatform.fromWire(token.platform)) {
+        case PushPlatform.fcm:
           fcm++;
-        case 'apns':
+        case PushPlatform.apns:
           apns++;
+        case null:
       }
     }
     final cloudConfigured =
