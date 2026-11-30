@@ -32,6 +32,14 @@ void main() {
     });
   }
 
+  test('a refusal the FFI fallback read from its text reads as denied', () {
+    final device = DeviceError.fromException(
+      SkotiqError.fromString('Connect failed: Access denied'),
+    );
+    expect(device.type, DeviceErrorType.permissionDenied);
+    expect(device.recoverable, isFalse);
+  });
+
   test('the category stays connection', () {
     expect(skotiqErrorFromBridge(native).kind, SkotiqErrorKind.notFound);
     expect(

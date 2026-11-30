@@ -119,7 +119,7 @@ void main() {
   });
 
   group('a typed core error keeps its own answers on a device card', () {
-    test('category picks the type, the flag the recoverability', () {
+    test("category's kind picks the type, the flag the recoverability", () {
       const expected = {
         BackendErrorCategory.connection: DeviceErrorType.connectionFailed,
         BackendErrorCategory.hardware: DeviceErrorType.communicationError,
