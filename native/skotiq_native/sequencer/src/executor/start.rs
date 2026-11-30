@@ -133,6 +133,11 @@ impl SequenceExecutor {
         // A Try now or Abort left from an earlier run must not fire this
         // run's first recovery.
         self.shared.recovery_signals.arm();
+        // The live-stack broadcast belongs to the run whose LiveStacking step
+        // armed it: none at the start, and none once the run has ended,
+        // however it ended.
+        let broadcast = self.shared.broadcast.clone();
+        broadcast.take();
 
         let run = self.build_run(
             device_ops,
@@ -148,6 +153,7 @@ impl SequenceExecutor {
         let state = self.shared.run_state.clone();
         tokio::spawn(async move {
             run::supervised(state, run.execute(root_node, commands, seed)).await;
+            broadcast.take();
             run_completion_tx.send_replace(true);
         });
 

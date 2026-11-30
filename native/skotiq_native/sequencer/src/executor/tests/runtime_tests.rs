@@ -3860,3 +3860,75 @@ async fn settings_pushed_while_idle_are_what_the_next_run_starts_with() {
     assert_eq!(sun_limit, Some(-6.0));
     assert!(stops);
 }
+
+/// A run's live-stack broadcast ends with the run, and a start does not
+/// inherit one an earlier run left.
+#[tokio::test]
+async fn a_live_stack_broadcast_ends_with_its_run() {
+    let mut executor = SequenceExecutor::new();
+    executor.set_device_ops(Arc::new(crate::device_ops::NullDeviceOps));
+    let broadcast = executor.handle().broadcast().clone();
+    broadcast.replace(crate::broadcast::BroadcastSession::from_config(
+        "earlier",
+        &crate::LiveStackingConfig::default(),
+    ));
+
+    let mut sequence = SequenceDefinition::new("Broadcast".to_string());
+    sequence.nodes = vec![
+        crate::NodeDefinition {
+            id: "night".to_string(),
+            name: "Night".to_string(),
+            node_type: crate::NodeType::Loop(crate::LoopConfig {
+                iterations: Some(1),
+                condition: crate::LoopCondition::Count,
+                ..Default::default()
+            }),
+            enabled: true,
+            children: vec!["wait".to_string(), "stack".to_string()],
+        },
+        crate::NodeDefinition {
+            id: "wait".to_string(),
+            name: "Wait".to_string(),
+            node_type: crate::NodeType::Delay(crate::DelayConfig { seconds: 0.5 }),
+            enabled: true,
+            children: vec![],
+        },
+        crate::NodeDefinition {
+            id: "stack".to_string(),
+            name: "Live stack".to_string(),
+            node_type: crate::NodeType::LiveStacking(crate::LiveStackingConfig::default()),
+            enabled: true,
+            children: vec![],
+        },
+    ];
+    sequence.root_node_id = Some("night".to_string());
+    executor.load_sequence(sequence).expect("sequence loads");
+
+    executor.start().await.expect("run starts");
+    assert!(
+        broadcast.get().is_none(),
+        "the run started with an earlier broadcast armed"
+    );
+    let ended = tokio::time::timeout(std::time::Duration::from_secs(30), async {
+        loop {
+            match executor.get_state().await {
+                ExecutorState::Completed | ExecutorState::Failed | ExecutorState::Cancelled => {
+                    break
+                }
+                _ => tokio::time::sleep(std::time::Duration::from_millis(20)).await,
+            }
+        }
+    })
+    .await;
+    assert!(ended.is_ok(), "the run did not end");
+    assert_eq!(executor.get_state().await, ExecutorState::Completed);
+    let mut completion = executor.run_completion_rx.clone().expect("a run started");
+    completion
+        .wait_for(|done| *done)
+        .await
+        .expect("the run task ends");
+    assert!(
+        broadcast.get().is_none(),
+        "the ended run left its broadcast armed"
+    );
+}

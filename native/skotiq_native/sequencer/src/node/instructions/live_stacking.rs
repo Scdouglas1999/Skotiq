@@ -23,8 +23,8 @@
 //!     `LiveStacking` node above an `Exposure` burst doesn't accidentally
 //!     block the executor for the duration of the burst.
 //!
-//! The session lives in the executor's broadcast slot; the bridge clears it
-//! when the user stops the sequence or turns the broadcast off.
+//! The session lives in the executor's broadcast slot and ends with the run
+//! (or when the user turns the broadcast off).
 
 pub(crate) mod wire;
 

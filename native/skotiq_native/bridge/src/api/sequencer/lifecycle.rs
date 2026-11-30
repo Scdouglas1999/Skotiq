@@ -190,16 +190,6 @@ pub async fn api_sequencer_stop(origin: Option<String>) -> Result<(), SkotiqErro
         .await
         .map_err(|e| SkotiqError::operation_failed(format!("Failed to stop sequence: {}", e)))?;
 
-    // A stopped sequence does not leave a stale `/broadcast` page
-    // advertising itself as live.
-    if skotiq_sequencer::executor_handle()
-        .broadcast()
-        .take()
-        .is_some()
-    {
-        tracing::info!("LiveStacking broadcast deactivated on sequence stop");
-    }
-
     // Dual-rig — stop any piggybacking secondary capture loop so a stopped
     // primary sequence doesn't leave the secondary camera exposing forever.
     if let Err(e) = crate::api::secondary_rig::api_secondary_rig_stop().await {
