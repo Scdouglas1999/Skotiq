@@ -210,12 +210,11 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
 
   @override
   Future<AutofocusResult> autofocusStart(AutofocusRequest request) async {
-    final config = autofocusConfigForBridge(request);
     try {
       final bridgeResult = await bridge.apiRunAutofocus(
         deviceId: request.deviceId,
         cameraId: request.cameraId,
-        config: config,
+        config: autofocusConfigForBridge(request),
       );
       return _fromBridgeAutofocusResult(bridgeResult);
     } catch (error) {

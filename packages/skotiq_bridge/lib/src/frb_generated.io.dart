@@ -222,6 +222,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AutofocusConfigApi dco_decode_autofocus_config_api(dynamic raw);
 
   @protected
+  AutofocusMethod dco_decode_autofocus_method(dynamic raw);
+
+  @protected
   AutofocusResultApi dco_decode_autofocus_result_api(dynamic raw);
 
   @protected
@@ -1260,6 +1263,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AutofocusConfigApi sse_decode_autofocus_config_api(
     SseDeserializer deserializer,
   );
+
+  @protected
+  AutofocusMethod sse_decode_autofocus_method(SseDeserializer deserializer);
 
   @protected
   AutofocusResultApi sse_decode_autofocus_result_api(
@@ -4330,7 +4336,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.exposure_time = cst_encode_f_64(apiObj.exposureTime);
     wireObj.step_size = cst_encode_i_32(apiObj.stepSize);
     wireObj.steps_out = cst_encode_i_32(apiObj.stepsOut);
-    wireObj.method = cst_encode_String(apiObj.method);
+    wireObj.method = cst_encode_autofocus_method(apiObj.method);
     wireObj.binning = cst_encode_i_32(apiObj.binning);
     wireObj.gain = cst_encode_opt_box_autoadd_i_32(apiObj.gain);
     wireObj.offset = cst_encode_opt_box_autoadd_i_32(apiObj.offset);
@@ -4343,7 +4349,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.focuser_settle_time_ms = cst_encode_u_64(
       apiObj.focuserSettleTimeMs,
     );
-    wireObj.backlash_comp_method = cst_encode_String(apiObj.backlashCompMethod);
+    wireObj.backlash_compensation = cst_encode_bool(
+      apiObj.backlashCompensation,
+    );
     wireObj.backlash_in = cst_encode_i_32(apiObj.backlashIn);
     wireObj.backlash_out = cst_encode_i_32(apiObj.backlashOut);
     wireObj.measured_backlash_in = cst_encode_opt_box_autoadd_i_32(
@@ -7838,6 +7846,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  int cst_encode_autofocus_method(AutofocusMethod raw);
+
+  @protected
   bool cst_encode_bool(bool raw);
 
   @protected
@@ -8152,6 +8163,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_autofocus_config_api(
     AutofocusConfigApi self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_autofocus_method(
+    AutofocusMethod self,
     SseSerializer serializer,
   );
 
@@ -10183,7 +10200,7 @@ class RustLibWire implements BaseWire {
     ffi.Pointer<ffi.Uint32> start_y,
     ffi.Pointer<ffi.Uint32> width,
     ffi.Pointer<ffi.Uint32> height,
-    ffi.Pointer<wire_cst_list_prim_u_8_strict> frame_type,
+    int frame_type,
   ) {
     return _wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
       port_,
@@ -10216,7 +10233,7 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<ffi.Uint32>,
             ffi.Pointer<ffi.Uint32>,
             ffi.Pointer<ffi.Uint32>,
-            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Int32,
           )
         >
       >(
@@ -10237,7 +10254,7 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<ffi.Uint32>,
               ffi.Pointer<ffi.Uint32>,
               ffi.Pointer<ffi.Uint32>,
-              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              int,
             )
           >();
 
@@ -19036,7 +19053,8 @@ final class wire_cst_autofocus_config_api extends ffi.Struct {
   @ffi.Int32()
   external int steps_out;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> method;
+  @ffi.Int32()
+  external int method;
 
   @ffi.Int32()
   external int binning;
@@ -19066,7 +19084,8 @@ final class wire_cst_autofocus_config_api extends ffi.Struct {
   @ffi.Uint64()
   external int focuser_settle_time_ms;
 
-  external ffi.Pointer<wire_cst_list_prim_u_8_strict> backlash_comp_method;
+  @ffi.Bool()
+  external bool backlash_compensation;
 
   @ffi.Int32()
   external int backlash_in;

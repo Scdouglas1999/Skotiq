@@ -7,7 +7,7 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `get_autofocus_cancel_token`, `one_shot_focus_context`, `sequencer_autofocus_config`
+// These functions are ignored because they are not marked as `pub`: `get_autofocus_cancel_token`, `method_label`, `one_shot_focus_context`, `sequencer_autofocus_config`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`
 
 Future<AutofocusResultApi> apiRunAutofocus({
@@ -27,7 +27,7 @@ class AutofocusConfigApi {
   final double exposureTime;
   final int stepSize;
   final int stepsOut;
-  final String method;
+  final AutofocusMethod method;
   final int binning;
   final int? gain;
   final int? offset;
@@ -38,14 +38,16 @@ class AutofocusConfigApi {
   final double innerCropRatio;
   final int useBrightestNStars;
   final BigInt focuserSettleTimeMs;
-  final String backlashCompMethod;
+
+  /// Whether the sweep's moves overshoot by `backlash_in`/`backlash_out`.
+  final bool backlashCompensation;
   final int backlashIn;
   final int backlashOut;
 
   /// Backlash this app measured on THIS focuser, from its stored
   /// calibration. `None` when it has never been calibrated.
   ///
-  /// Never gated on `backlash_comp_method`, unlike `backlash_in`. That
+  /// Never gated on `backlash_compensation`, unlike `backlash_in`. That
   /// selector governs the overshoot moves during the sweep; this figure only
   /// sizes the final run-up, which happens either way because best focus has
   /// to be reached from the same side it was measured from. All this does is
@@ -73,7 +75,7 @@ class AutofocusConfigApi {
     required this.innerCropRatio,
     required this.useBrightestNStars,
     required this.focuserSettleTimeMs,
-    required this.backlashCompMethod,
+    required this.backlashCompensation,
     required this.backlashIn,
     required this.backlashOut,
     this.measuredBacklashIn,
@@ -96,7 +98,7 @@ class AutofocusConfigApi {
       innerCropRatio.hashCode ^
       useBrightestNStars.hashCode ^
       focuserSettleTimeMs.hashCode ^
-      backlashCompMethod.hashCode ^
+      backlashCompensation.hashCode ^
       backlashIn.hashCode ^
       backlashOut.hashCode ^
       measuredBacklashIn.hashCode ^
@@ -121,12 +123,15 @@ class AutofocusConfigApi {
           innerCropRatio == other.innerCropRatio &&
           useBrightestNStars == other.useBrightestNStars &&
           focuserSettleTimeMs == other.focuserSettleTimeMs &&
-          backlashCompMethod == other.backlashCompMethod &&
+          backlashCompensation == other.backlashCompensation &&
           backlashIn == other.backlashIn &&
           backlashOut == other.backlashOut &&
           measuredBacklashIn == other.measuredBacklashIn &&
           failureHfrToleranceRatio == other.failureHfrToleranceRatio;
 }
+
+/// The curve an autofocus sweep fits.
+enum AutofocusMethod { vCurve, quadratic, hyperbolic }
 
 /// Autofocus result containing all data for display and analysis
 class AutofocusResultApi {

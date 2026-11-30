@@ -260,7 +260,7 @@ typedef struct wire_cst_autofocus_config_api {
   double exposure_time;
   int32_t step_size;
   int32_t steps_out;
-  struct wire_cst_list_prim_u_8_strict *method;
+  int32_t method;
   int32_t binning;
   int32_t *gain;
   int32_t *offset;
@@ -271,7 +271,7 @@ typedef struct wire_cst_autofocus_config_api {
   double inner_crop_ratio;
   uint32_t use_brightest_n_stars;
   uint64_t focuser_settle_time_ms;
-  struct wire_cst_list_prim_u_8_strict *backlash_comp_method;
+  bool backlash_compensation;
   int32_t backlash_in;
   int32_t backlash_out;
   int32_t *measured_backlash_in;
@@ -2711,7 +2711,7 @@ void frbgen_skotiq_bridge_wire__crate__api__imaging__exposure__api_camera_start_
                                                                                                     uint32_t *start_y,
                                                                                                     uint32_t *width,
                                                                                                     uint32_t *height,
-                                                                                                    struct wire_cst_list_prim_u_8_strict *frame_type);
+                                                                                                    int32_t frame_type);
 
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__devices__camera__api_camera_state_frame_defaults(struct wire_cst_list_prim_u_8_strict *device_id,
                                                                                                              int32_t *gain,

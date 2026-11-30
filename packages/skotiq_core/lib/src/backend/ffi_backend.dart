@@ -55,16 +55,28 @@ part 'ffi_backend/depthlock_operations.dart';
 part 'ffi_backend/mount_guard_operations.dart';
 part 'ffi_backend/accessory_operations.dart';
 
-/// Map user-facing curve-fitting labels onto the native bridge's actual
-/// autofocus method enum strings. "Trend Lines" is the V-curve/trend-line
-/// implementation; "V-Curve" and "Quadratic" are labels earlier releases
-/// stored. Any other label is passed as it is, and the bridge refuses it.
-String autofocusCurveMethodForNativeBridge(String curveFitting) {
+/// The native curve an autofocus label names. "Trend Lines" is the
+/// V-curve/trend-line implementation; "V-Curve" and "Quadratic" are labels
+/// earlier releases stored. An unknown label is refused, never run as a
+/// V-curve.
+bridge.AutofocusMethod autofocusCurveMethodForNativeBridge(
+  String curveFitting,
+) {
   return switch (curveFitting.trim().toLowerCase()) {
-    'hyperbolic' => 'Hyperbolic',
-    'parabolic' || 'quadratic' => 'Parabolic',
-    'trend lines' || 'v-curve' || 'vcurve' || 'v_curve' || '' => 'VCurve',
-    _ => curveFitting,
+    'hyperbolic' => bridge.AutofocusMethod.hyperbolic,
+    'parabolic' || 'quadratic' => bridge.AutofocusMethod.quadratic,
+    'trend lines' ||
+    'v-curve' ||
+    'vcurve' ||
+    'v_curve' ||
+    '' => bridge.AutofocusMethod.vCurve,
+    final other => throw bridge.SkotiqError(
+      kind: bridge.ErrorKind.invalidParameter,
+      message:
+          "Unknown autofocus method '$other' "
+          '(expected VCurve, Hyperbolic, or Parabolic)',
+      retryable: false,
+    ),
   };
 }
 
@@ -104,7 +116,8 @@ bridge.AutofocusConfigApi autofocusConfigForBridge(AutofocusRequest request) =>
       innerCropRatio: request.innerCropRatio,
       useBrightestNStars: request.useBrightestNStars,
       focuserSettleTimeMs: BigInt.from(request.focuserSettleTimeMs),
-      backlashCompMethod: request.backlashCompMethod,
+      backlashCompensation:
+          request.backlashCompMethod.trim().toLowerCase() != 'none',
       backlashIn: request.backlashIn,
       backlashOut: request.backlashOut,
       measuredBacklashIn: request.measuredBacklashIn,

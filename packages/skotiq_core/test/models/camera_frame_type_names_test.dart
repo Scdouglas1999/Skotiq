@@ -7,10 +7,9 @@ void main() {
   test(
     'every frame type a capture sends is a name the native capture knows',
     () {
-      // The FFI capture takes `FrameType.name`. The same file
-      // `every_name_the_app_sends_is_known` in frame_type.rs reads, so a frame
-      // type added here without a native name fails one side or the other
-      // instead of being taken as a light at night.
+      // The same file `every_frame_type_the_app_sends_asks_for_its_frame` in
+      // frame_type.rs reads: each name is the native frame type of that name,
+      // and the frame the camera is asked for.
       final pinned =
           fixture('wire_words/camera_frame_type_names.json')
               as Map<String, dynamic>;

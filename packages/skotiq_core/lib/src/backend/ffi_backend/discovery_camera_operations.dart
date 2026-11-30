@@ -263,7 +263,14 @@ mixin _FfiDiscoveryCameraOperations on _FfiBackendBase {
       startY: y,
       width: width,
       height: height,
-      frameType: frameType.name,
+      frameType: switch (frameType) {
+        FrameType.light => bridge.FrameType.light,
+        FrameType.dark => bridge.FrameType.dark,
+        FrameType.flat => bridge.FrameType.flat,
+        FrameType.bias => bridge.FrameType.bias,
+        FrameType.darkFlat => bridge.FrameType.darkFlat,
+        FrameType.snapshot => bridge.FrameType.snapshot,
+      },
     );
   }
 

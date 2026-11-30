@@ -602,7 +602,7 @@ fn wire__crate__api__imaging__exposure__api_camera_start_exposure_configured_imp
     start_y: impl CstDecode<Option<u32>>,
     width: impl CstDecode<Option<u32>>,
     height: impl CstDecode<Option<u32>>,
-    frame_type: impl CstDecode<String>,
+    frame_type: impl CstDecode<crate::device::FrameType>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -7158,6 +7158,17 @@ fn wire__crate__api__imaging__stars__star_detection_config_api_default_impl(
 
 // Section: dart2rust
 
+impl CstDecode<crate::api::imaging::autofocus::AutofocusMethod> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::api::imaging::autofocus::AutofocusMethod {
+        match self {
+            0 => crate::api::imaging::autofocus::AutofocusMethod::VCurve,
+            1 => crate::api::imaging::autofocus::AutofocusMethod::Quadratic,
+            2 => crate::api::imaging::autofocus::AutofocusMethod::Hyperbolic,
+            _ => unreachable!("Invalid variant for AutofocusMethod: {}", self),
+        }
+    }
+}
 impl CstDecode<bool> for bool {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> bool {
@@ -8396,7 +8407,8 @@ impl SseDecode for crate::api::imaging::autofocus::AutofocusConfigApi {
         let mut var_exposureTime = <f64>::sse_decode(deserializer);
         let mut var_stepSize = <i32>::sse_decode(deserializer);
         let mut var_stepsOut = <i32>::sse_decode(deserializer);
-        let mut var_method = <String>::sse_decode(deserializer);
+        let mut var_method =
+            <crate::api::imaging::autofocus::AutofocusMethod>::sse_decode(deserializer);
         let mut var_binning = <i32>::sse_decode(deserializer);
         let mut var_gain = <Option<i32>>::sse_decode(deserializer);
         let mut var_offset = <Option<i32>>::sse_decode(deserializer);
@@ -8407,7 +8419,7 @@ impl SseDecode for crate::api::imaging::autofocus::AutofocusConfigApi {
         let mut var_innerCropRatio = <f64>::sse_decode(deserializer);
         let mut var_useBrightestNStars = <u32>::sse_decode(deserializer);
         let mut var_focuserSettleTimeMs = <u64>::sse_decode(deserializer);
-        let mut var_backlashCompMethod = <String>::sse_decode(deserializer);
+        let mut var_backlashCompensation = <bool>::sse_decode(deserializer);
         let mut var_backlashIn = <i32>::sse_decode(deserializer);
         let mut var_backlashOut = <i32>::sse_decode(deserializer);
         let mut var_measuredBacklashIn = <Option<i32>>::sse_decode(deserializer);
@@ -8427,11 +8439,24 @@ impl SseDecode for crate::api::imaging::autofocus::AutofocusConfigApi {
             inner_crop_ratio: var_innerCropRatio,
             use_brightest_n_stars: var_useBrightestNStars,
             focuser_settle_time_ms: var_focuserSettleTimeMs,
-            backlash_comp_method: var_backlashCompMethod,
+            backlash_compensation: var_backlashCompensation,
             backlash_in: var_backlashIn,
             backlash_out: var_backlashOut,
             measured_backlash_in: var_measuredBacklashIn,
             failure_hfr_tolerance_ratio: var_failureHfrToleranceRatio,
+        };
+    }
+}
+
+impl SseDecode for crate::api::imaging::autofocus::AutofocusMethod {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::imaging::autofocus::AutofocusMethod::VCurve,
+            1 => crate::api::imaging::autofocus::AutofocusMethod::Quadratic,
+            2 => crate::api::imaging::autofocus::AutofocusMethod::Hyperbolic,
+            _ => unreachable!("Invalid variant for AutofocusMethod: {}", inner),
         };
     }
 }
@@ -14203,7 +14228,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::imaging::autofocus::Autofocus
             self.inner_crop_ratio.into_into_dart().into_dart(),
             self.use_brightest_n_stars.into_into_dart().into_dart(),
             self.focuser_settle_time_ms.into_into_dart().into_dart(),
-            self.backlash_comp_method.into_into_dart().into_dart(),
+            self.backlash_compensation.into_into_dart().into_dart(),
             self.backlash_in.into_into_dart().into_dart(),
             self.backlash_out.into_into_dart().into_dart(),
             self.measured_backlash_in.into_into_dart().into_dart(),
@@ -14223,6 +14248,28 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::imaging::autofocus::Autofocus
 {
     fn into_into_dart(self) -> crate::api::imaging::autofocus::AutofocusConfigApi {
         self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::api::imaging::autofocus::AutofocusMethod> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::api::imaging::autofocus::AutofocusMethod::VCurve => 0.into_dart(),
+            crate::api::imaging::autofocus::AutofocusMethod::Quadratic => 1.into_dart(),
+            crate::api::imaging::autofocus::AutofocusMethod::Hyperbolic => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::api::imaging::autofocus::AutofocusMethod>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::api::imaging::autofocus::AutofocusMethod>>
+    for crate::api::imaging::autofocus::AutofocusMethod
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::api::imaging::autofocus::AutofocusMethod> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -18904,7 +18951,7 @@ impl SseEncode for crate::api::imaging::autofocus::AutofocusConfigApi {
         <f64>::sse_encode(self.exposure_time, serializer);
         <i32>::sse_encode(self.step_size, serializer);
         <i32>::sse_encode(self.steps_out, serializer);
-        <String>::sse_encode(self.method, serializer);
+        <crate::api::imaging::autofocus::AutofocusMethod>::sse_encode(self.method, serializer);
         <i32>::sse_encode(self.binning, serializer);
         <Option<i32>>::sse_encode(self.gain, serializer);
         <Option<i32>>::sse_encode(self.offset, serializer);
@@ -18915,11 +18962,28 @@ impl SseEncode for crate::api::imaging::autofocus::AutofocusConfigApi {
         <f64>::sse_encode(self.inner_crop_ratio, serializer);
         <u32>::sse_encode(self.use_brightest_n_stars, serializer);
         <u64>::sse_encode(self.focuser_settle_time_ms, serializer);
-        <String>::sse_encode(self.backlash_comp_method, serializer);
+        <bool>::sse_encode(self.backlash_compensation, serializer);
         <i32>::sse_encode(self.backlash_in, serializer);
         <i32>::sse_encode(self.backlash_out, serializer);
         <Option<i32>>::sse_encode(self.measured_backlash_in, serializer);
         <f64>::sse_encode(self.failure_hfr_tolerance_ratio, serializer);
+    }
+}
+
+impl SseEncode for crate::api::imaging::autofocus::AutofocusMethod {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::imaging::autofocus::AutofocusMethod::VCurve => 0,
+                crate::api::imaging::autofocus::AutofocusMethod::Quadratic => 1,
+                crate::api::imaging::autofocus::AutofocusMethod::Hyperbolic => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -23399,7 +23463,7 @@ mod io {
                 inner_crop_ratio: self.inner_crop_ratio.cst_decode(),
                 use_brightest_n_stars: self.use_brightest_n_stars.cst_decode(),
                 focuser_settle_time_ms: self.focuser_settle_time_ms.cst_decode(),
-                backlash_comp_method: self.backlash_comp_method.cst_decode(),
+                backlash_compensation: self.backlash_compensation.cst_decode(),
                 backlash_in: self.backlash_in.cst_decode(),
                 backlash_out: self.backlash_out.cst_decode(),
                 measured_backlash_in: self.measured_backlash_in.cst_decode(),
@@ -27399,7 +27463,7 @@ mod io {
                 exposure_time: Default::default(),
                 step_size: Default::default(),
                 steps_out: Default::default(),
-                method: core::ptr::null_mut(),
+                method: Default::default(),
                 binning: Default::default(),
                 gain: core::ptr::null_mut(),
                 offset: core::ptr::null_mut(),
@@ -27410,7 +27474,7 @@ mod io {
                 inner_crop_ratio: Default::default(),
                 use_brightest_n_stars: Default::default(),
                 focuser_settle_time_ms: Default::default(),
-                backlash_comp_method: core::ptr::null_mut(),
+                backlash_compensation: Default::default(),
                 backlash_in: Default::default(),
                 backlash_out: Default::default(),
                 measured_backlash_in: core::ptr::null_mut(),
@@ -29433,7 +29497,7 @@ mod io {
         start_y: *mut u32,
         width: *mut u32,
         height: *mut u32,
-        frame_type: *mut wire_cst_list_prim_u_8_strict,
+        frame_type: i32,
     ) {
         wire__crate__api__imaging__exposure__api_camera_start_exposure_configured_impl(
             port_,
@@ -33314,7 +33378,7 @@ mod io {
         exposure_time: f64,
         step_size: i32,
         steps_out: i32,
-        method: *mut wire_cst_list_prim_u_8_strict,
+        method: i32,
         binning: i32,
         gain: *mut i32,
         offset: *mut i32,
@@ -33325,7 +33389,7 @@ mod io {
         inner_crop_ratio: f64,
         use_brightest_n_stars: u32,
         focuser_settle_time_ms: u64,
-        backlash_comp_method: *mut wire_cst_list_prim_u_8_strict,
+        backlash_compensation: bool,
         backlash_in: i32,
         backlash_out: i32,
         measured_backlash_in: *mut i32,

@@ -258,7 +258,7 @@ abstract class RustLibApi extends BaseApi {
     int? startY,
     int? width,
     int? height,
-    required String frameType,
+    required FrameType frameType,
   });
 
   void crateApiDevicesCameraApiCameraStateFrameDefaults({
@@ -2083,7 +2083,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     int? startY,
     int? width,
     int? height,
-    required String frameType,
+    required FrameType frameType,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -2098,7 +2098,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg7 = cst_encode_opt_box_autoadd_u_32(startY);
           var arg8 = cst_encode_opt_box_autoadd_u_32(width);
           var arg9 = cst_encode_opt_box_autoadd_u_32(height);
-          var arg10 = cst_encode_String(frameType);
+          var arg10 = cst_encode_frame_type(frameType);
           return wire
               .wire__crate__api__imaging__exposure__api_camera_start_exposure_configured(
                 port_,
@@ -11112,7 +11112,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       exposureTime: dco_decode_f_64(arr[0]),
       stepSize: dco_decode_i_32(arr[1]),
       stepsOut: dco_decode_i_32(arr[2]),
-      method: dco_decode_String(arr[3]),
+      method: dco_decode_autofocus_method(arr[3]),
       binning: dco_decode_i_32(arr[4]),
       gain: dco_decode_opt_box_autoadd_i_32(arr[5]),
       offset: dco_decode_opt_box_autoadd_i_32(arr[6]),
@@ -11123,12 +11123,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       innerCropRatio: dco_decode_f_64(arr[11]),
       useBrightestNStars: dco_decode_u_32(arr[12]),
       focuserSettleTimeMs: dco_decode_u_64(arr[13]),
-      backlashCompMethod: dco_decode_String(arr[14]),
+      backlashCompensation: dco_decode_bool(arr[14]),
       backlashIn: dco_decode_i_32(arr[15]),
       backlashOut: dco_decode_i_32(arr[16]),
       measuredBacklashIn: dco_decode_opt_box_autoadd_i_32(arr[17]),
       failureHfrToleranceRatio: dco_decode_f_64(arr[18]),
     );
+  }
+
+  @protected
+  AutofocusMethod dco_decode_autofocus_method(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return AutofocusMethod.values[raw as int];
   }
 
   @protected
@@ -15569,7 +15575,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_exposureTime = sse_decode_f_64(deserializer);
     var var_stepSize = sse_decode_i_32(deserializer);
     var var_stepsOut = sse_decode_i_32(deserializer);
-    var var_method = sse_decode_String(deserializer);
+    var var_method = sse_decode_autofocus_method(deserializer);
     var var_binning = sse_decode_i_32(deserializer);
     var var_gain = sse_decode_opt_box_autoadd_i_32(deserializer);
     var var_offset = sse_decode_opt_box_autoadd_i_32(deserializer);
@@ -15580,7 +15586,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_innerCropRatio = sse_decode_f_64(deserializer);
     var var_useBrightestNStars = sse_decode_u_32(deserializer);
     var var_focuserSettleTimeMs = sse_decode_u_64(deserializer);
-    var var_backlashCompMethod = sse_decode_String(deserializer);
+    var var_backlashCompensation = sse_decode_bool(deserializer);
     var var_backlashIn = sse_decode_i_32(deserializer);
     var var_backlashOut = sse_decode_i_32(deserializer);
     var var_measuredBacklashIn = sse_decode_opt_box_autoadd_i_32(deserializer);
@@ -15600,12 +15606,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       innerCropRatio: var_innerCropRatio,
       useBrightestNStars: var_useBrightestNStars,
       focuserSettleTimeMs: var_focuserSettleTimeMs,
-      backlashCompMethod: var_backlashCompMethod,
+      backlashCompensation: var_backlashCompensation,
       backlashIn: var_backlashIn,
       backlashOut: var_backlashOut,
       measuredBacklashIn: var_measuredBacklashIn,
       failureHfrToleranceRatio: var_failureHfrToleranceRatio,
     );
+  }
+
+  @protected
+  AutofocusMethod sse_decode_autofocus_method(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return AutofocusMethod.values[inner];
   }
 
   @protected
@@ -20540,6 +20553,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int cst_encode_autofocus_method(AutofocusMethod raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_i_32(raw.index);
+  }
+
+  @protected
   bool cst_encode_bool(bool raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw;
@@ -21351,7 +21370,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.exposureTime, serializer);
     sse_encode_i_32(self.stepSize, serializer);
     sse_encode_i_32(self.stepsOut, serializer);
-    sse_encode_String(self.method, serializer);
+    sse_encode_autofocus_method(self.method, serializer);
     sse_encode_i_32(self.binning, serializer);
     sse_encode_opt_box_autoadd_i_32(self.gain, serializer);
     sse_encode_opt_box_autoadd_i_32(self.offset, serializer);
@@ -21362,11 +21381,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.innerCropRatio, serializer);
     sse_encode_u_32(self.useBrightestNStars, serializer);
     sse_encode_u_64(self.focuserSettleTimeMs, serializer);
-    sse_encode_String(self.backlashCompMethod, serializer);
+    sse_encode_bool(self.backlashCompensation, serializer);
     sse_encode_i_32(self.backlashIn, serializer);
     sse_encode_i_32(self.backlashOut, serializer);
     sse_encode_opt_box_autoadd_i_32(self.measuredBacklashIn, serializer);
     sse_encode_f_64(self.failureHfrToleranceRatio, serializer);
+  }
+
+  @protected
+  void sse_encode_autofocus_method(
+    AutofocusMethod self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
