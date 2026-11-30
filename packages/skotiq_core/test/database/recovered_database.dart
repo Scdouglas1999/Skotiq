@@ -1,6 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:skotiq_core/src/database/database.dart';
-import 'package:skotiq_core/src/database/recovery/crash_recovery.dart';
+import 'package:skotiq_core/src/services/crash_recovery/crash_recovery_service.dart';
 
 /// A database as a host process sees it: opened, then put through the
 /// start-up recovery before the first query of the test returns.

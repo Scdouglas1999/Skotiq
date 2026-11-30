@@ -246,6 +246,7 @@ export 'src/services/night_review_master.dart';
 export 'src/services/file_trash.dart';
 export 'src/services/target_standing_settings.dart';
 export 'src/services/output_locations.dart';
+export 'src/services/crash_recovery/crash_recovery_service.dart';
 export 'src/services/darkroom_state_store.dart';
 export 'src/services/night_end/night_end_run.dart';
 export 'src/services/night_end/night_end_runner.dart';

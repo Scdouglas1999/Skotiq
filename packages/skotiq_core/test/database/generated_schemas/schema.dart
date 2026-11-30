@@ -8,6 +8,7 @@ import 'schema_v73.dart' as v73;
 import 'schema_v74.dart' as v74;
 import 'schema_v75.dart' as v75;
 import 'schema_v76.dart' as v76;
+import 'schema_v77.dart' as v77;
 
 class GeneratedHelper implements SchemaInstantiationHelper {
   @override
@@ -21,10 +22,12 @@ class GeneratedHelper implements SchemaInstantiationHelper {
         return v75.DatabaseAtV75(db);
       case 76:
         return v76.DatabaseAtV76(db);
+      case 77:
+        return v77.DatabaseAtV77(db);
       default:
         throw MissingSchemaException(version, versions);
     }
   }
 
-  static const versions = const [73, 74, 75, 76];
+  static const versions = const [73, 74, 75, 76, 77];
 }

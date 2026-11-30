@@ -15,19 +15,18 @@ part 'darkroom_jobs_dao.g.dart';
 /// [DarkroomJobMissingException], never a silent zero-row update: a coordinator
 /// that thinks it holds a job it does not must find out.
 ///
-/// CRASH RECOVERY is NOT here. Re-queueing rows left `running` by a dead
-/// process happens once, at start-up (`recoverFromPreviousProcessExit`),
-/// because the rule that makes it sound — nothing can still be running when
-/// the process has only just opened the database — only holds then. A second
-/// implementation reachable at other times would re-queue a job a live
-/// executor is holding.
+/// CRASH RECOVERY decides here only through [requeueAfterProcessExit] and
+/// [markFailed]; the decision that a `running` row belongs to a dead process is
+/// the start-up `CrashRecoveryService`'s, because the rule that makes it sound
+/// (nothing can still be running when the process has only just started) only
+/// holds then.
 ///
 /// LOCK CONTENTION. Every state-changing write runs under
 /// [retryDatabaseWrite], on top of the connection-wide
 /// [kSqliteBusyTimeout]. The two together are what stop an external reader —
 /// a 3am backup script holding a transaction over the file — from failing one
 /// `UPDATE` and stranding a job in `running` for the rest of the process's
-/// life, since the open-time recovery that would rescue it does not run again
+/// life, since the start-up recovery that would rescue it does not run again
 /// until the next launch. Contention that outlives both budgets is reported,
 /// not swallowed: the [SqliteException] propagates with its result code.
 @DriftAccessor(include: {'../schema/darkroom.drift'})
@@ -194,10 +193,15 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
     });
   }
 
-  /// Fail a running job with [errorText]. Progress is left where it stopped, so
-  /// the report can state how far the attempt got. Returns the job as it now
-  /// stands.
-  Future<DarkroomJob> markFailed(int id, String errorText, {DateTime? now}) {
+  /// Fail a running job with [errorText], replacing its note with [note] when
+  /// one is given. Progress is left where it stopped, so the report can state
+  /// how far the attempt got. Returns the job as it now stands.
+  Future<DarkroomJob> markFailed(
+    int id,
+    String errorText, {
+    String? note,
+    DateTime? now,
+  }) {
     final at = toEpochSeconds(now ?? DateTime.now());
     return retryDatabaseWrite(() async {
       await _requireTransition(id, DarkroomJobState.failed);
@@ -207,6 +211,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
           state: Value(DarkroomJobState.failed.wire),
           finishedAt: Value(at),
           errorText: Value(errorText),
+          note: Value.absentIfNull(note),
         ),
       );
       return _reread(id);
@@ -241,7 +246,7 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
   /// [markRunning] made is returned here, and three ordinary service restarts
   /// during a pass can no longer exhaust [kDarkroomJobMaxAttempts] and fail the
   /// night's job. A crash still cannot reach this — it leaves the row
-  /// `running` for the open-time recovery, which does charge the attempt.
+  /// `running` for the start-up recovery, which does charge the attempt.
   ///
   /// `progress` is left where the pass reached, so the next attempt's note can
   /// say how far the interrupted one got.
@@ -274,6 +279,51 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
           );
       return _reread(id);
     });
+  }
+
+  /// Hand a job a dead process left running back to the queue, replacing its
+  /// note with [note]. Returns the job as it now stands.
+  ///
+  /// The start the dead attempt took stays counted, unlike
+  /// [releaseForOrderlyStop]: a crash spent it, and a job that kills the
+  /// process on every start must reach [kDarkroomJobMaxAttempts]. `progress`
+  /// is left where the dead attempt reached.
+  ///
+  /// The caller owns the liveness claim: this cannot tell a row a dead process
+  /// left from one a live executor holds. Only the start-up crash recovery,
+  /// which runs before anything in the process takes a job, may call it.
+  Future<DarkroomJob> requeueAfterProcessExit(int id, {required String note}) {
+    return retryDatabaseWrite(() async {
+      await _requireTransition(id, DarkroomJobState.queued);
+      await _write(
+        id,
+        DarkroomJobsCompanion(
+          state: Value(DarkroomJobState.queued.wire),
+          startedAt: const Value(null),
+          note: Value(note),
+        ),
+      );
+      return _reread(id);
+    });
+  }
+
+  /// The newest job for [sessionId] created at or after [since], floored to
+  /// the whole second `created_at` is stored in, or null when there is none.
+  Future<DarkroomJob?> newestForSessionSince(int sessionId, DateTime since) {
+    final from = toEpochSeconds(since);
+    return (select(darkroomJobs)
+          ..where(
+            (j) =>
+                j.sessionId.equals(sessionId) &
+                j.createdAt.isBiggerOrEqualValue(from),
+          )
+          ..orderBy([
+            (j) => OrderingTerm.desc(j.createdAt),
+            (j) => OrderingTerm.desc(j.id),
+          ])
+          ..limit(1))
+        .getSingleOrNull()
+        .then((row) => row == null ? null : _map(row));
   }
 
   /// Delete a job by id. Its `delivery_journal` rows cascade. Returns the

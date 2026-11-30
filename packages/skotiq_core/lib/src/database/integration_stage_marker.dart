@@ -26,10 +26,10 @@ import 'package:path/path.dart' as p;
 /// consumes theirs.
 const String kIntegrationMarkerName = '.integration-in-flight.json';
 
-/// `narrator_events.event_type` the open-time report writes when it finds a
+/// `narrator_events.event_type` the start-up report writes when it finds a
 /// marker a dead process left behind.
 ///
-/// Shared so the writer (the `beforeOpen` reporter) and the readers (the
+/// Shared so the writer (the crash recovery's report) and the readers (the
 /// morning feed, and Session Review's own banner) cannot drift onto two
 /// spellings of one event — a session whose interruption is recorded but
 /// matches nothing on screen is the silence this whole mechanism exists to

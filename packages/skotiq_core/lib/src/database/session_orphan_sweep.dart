@@ -2,7 +2,7 @@
 /// process that is no longer driving it.
 ///
 /// **Why one rule shared by two callers.** The row is closed from two places
-/// and they must not drift: the boot sweep in `beforeOpen`, which runs before
+/// and they must not drift: the start-up crash recovery, which runs before
 /// anything in the process can open a session, and [SessionService] at
 /// sequence start, which runs it when this process holds no live session of
 /// its own. Both are answering the same question — "this row says a night is
@@ -103,7 +103,7 @@ String resumedSessionNote(DateTime resumedAt) =>
     'Session. The interruption above stands for the gap; frames captured from '
     'here belong to this session again.';
 
-/// What the boot sweep in `beforeOpen` passes as [interruptedSessionNote]'s
+/// What the start-up crash recovery passes as [interruptedSessionNote]'s
 /// cause: a previous process opened this row and is gone.
 const String kInterruptedBySessionShutdownCause =
     'Skotiq closed without ending it';

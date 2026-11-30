@@ -1,4 +1,4 @@
-/// The durable dawn-job record — one unit of overnight Darkroom work whose
+/// The durable Darkroom job record: one unit of overnight Darkroom work whose
 /// state survives a crash, a force quit, or safing mid-run.
 ///
 /// A [DarkroomJob] maps 1:1 to a row of the `darkroom_jobs` table (see
@@ -12,7 +12,7 @@ library;
 
 import 'recipe.dart' show DarkroomWireFormatException;
 
-/// How many times a job may be started before the open-time crash recovery
+/// How many times a job may be started before the start-up crash recovery
 /// stops re-queueing it and marks it failed.
 ///
 /// A job that kills the process on every attempt would otherwise be re-queued
@@ -35,9 +35,9 @@ const int kDarkroomJobMaxAttempts = 3;
 ///
 /// `running -> queued` is the interruption edge, and only these two take it:
 ///
-///   - the open-time crash recovery, for a row still marked `running` when the
-///     database opens — that belongs to a process that died, and the re-queue
-///     charges the attempt it spent;
+///   - the start-up crash recovery, for a pass still marked `running` when the
+///     process starts: it belongs to a process that died, and the re-queue
+///     charges the attempt it spent (a delivery is ended instead);
 ///   - an orderly shutdown, through `DarkroomJobsDao.releaseForOrderlyStop`,
 ///     which hands the row back BEFORE the process exits and returns the start
 ///     it took, because a polite stop spends no attempt.
@@ -116,10 +116,19 @@ enum DarkroomJobKind {
   dawn,
 
   /// Queued by an operator ("process tonight now").
-  manual;
+  manual,
+
+  /// The delivery of a finished guided build. It carries no session and runs
+  /// no draft pass; it keys the delivery journal so the retry sweep can finish
+  /// an interrupted copy.
+  delivery;
 
   /// The lowercase wire string stored in the DB.
   String get wire => name;
+
+  /// Whether the job is a Darkroom pass over a session, which the dawn
+  /// autopilot drains and the crash recovery re-queues.
+  bool get isPass => this != DarkroomJobKind.delivery;
 
   /// Parse a stored kind string, throwing [DarkroomWireFormatException] on a
   /// value outside the column's `CHECK` constraint.
@@ -129,6 +138,8 @@ enum DarkroomJobKind {
         return DarkroomJobKind.dawn;
       case 'manual':
         return DarkroomJobKind.manual;
+      case 'delivery':
+        return DarkroomJobKind.delivery;
       default:
         throw DarkroomWireFormatException('darkroom_jobs.kind', value);
     }
@@ -183,7 +194,7 @@ class DarkroomJobMissingException implements Exception {
   String toString() => 'Darkroom job $jobId does not exist';
 }
 
-/// One durable dawn job: what to process, how far it got, and how it ended.
+/// One durable Darkroom job: what to process, how far it got, and how it ended.
 class DarkroomJob {
   /// DB primary key (`darkroom_jobs.id`). Null for an unsaved record.
   final int? id;
@@ -203,7 +214,7 @@ class DarkroomJob {
   final double progress;
 
   /// The most recent human-readable statement about this job: the current step
-  /// while it runs, and the recovery note after an open-time crash reset. Null
+  /// while it runs, and the recovery note after an start-up crash reset. Null
   /// until something is worth saying.
   final String? note;
 

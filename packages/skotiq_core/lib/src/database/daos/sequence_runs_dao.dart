@@ -106,6 +106,21 @@ class SequenceRunsDao extends DatabaseAccessor<SkotiqDatabase>
     );
   }
 
+  /// Mark every run still in a live status as interrupted and return how many
+  /// were. `ended_at` stays null: when such a run stopped is unknown.
+  ///
+  /// The caller owns the liveness claim: only the start-up crash recovery,
+  /// before any executor in the process holds a run, may call it.
+  Future<int> markLiveRunsInterrupted() {
+    final live = [
+      for (final status in SequenceRunStatus.values)
+        if (status.isLive) status.token,
+    ];
+    return (update(sequenceRuns)..where((r) => r.status.isIn(live))).write(
+      SequenceRunsCompanion(status: Value(SequenceRunStatus.interrupted.token)),
+    );
+  }
+
   Future<void> finishRun(
     int runId,
     SequenceRunStatus status,

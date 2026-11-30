@@ -18893,7 +18893,7 @@ class DarkroomJobs extends Table with TableInfo<DarkroomJobs, DarkroomJobRow> {
 
   @override
   List<String> get customConstraints => const [
-    'CHECK(kind IN (\'dawn\', \'manual\'))',
+    'CHECK(kind IN (\'dawn\', \'manual\', \'delivery\'))',
     'CHECK(state IN (\'queued\', \'running\', \'cancelled\', \'done\', \'failed\'))',
     'CHECK(progress >= 0.0 AND progress <= 1.0)',
     'CHECK(attempts >= 0)',

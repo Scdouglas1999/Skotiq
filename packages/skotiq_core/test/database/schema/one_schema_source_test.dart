@@ -111,6 +111,15 @@ const _columnsDroppedAfterBase = {
   },
 };
 
+/// CHECK constraints schema steps after the base build replaced in the tables
+/// they rebuilt, as `dumpSchema` prints them. Schema 77: a guided build's
+/// delivery is a job kind of its own.
+const _checksChangedAfterBase = {
+  'darkroom_jobs': {
+    "kindin('dawn','manual')": "kindin('dawn','manual','delivery')",
+  },
+};
+
 /// [tables] (a `dumpSchema` table map) as the later rebuilds leave it.
 Map<dynamic, dynamic> _withRebuilds(Map<dynamic, dynamic> tables) {
   final out = jsonDecode(jsonEncode(tables)) as Map;
@@ -129,6 +138,12 @@ Map<dynamic, dynamic> _withRebuilds(Map<dynamic, dynamic> tables) {
       (check) => dropped.any((column) => (check as String).startsWith(column)),
     );
   });
+  _checksChangedAfterBase.forEach((table, changed) {
+    final entry = out[table] as Map;
+    entry['checks'] = [
+      for (final check in entry['checks'] as List) changed[check] ?? check,
+    ]..sort();
+  });
   return out;
 }
 
@@ -140,6 +155,7 @@ Map<String, String?> _outsideRebuilt(
   final names = {
     ..._rebuiltColumns.keys,
     ..._columnsDroppedAfterBase.keys,
+    ..._checksChangedAfterBase.keys,
     ..._tablesAddedAfterBase,
   }.map((t) => "'$t'").join(', ');
   final rebuilt = {
@@ -207,7 +223,7 @@ void main() {
       _withRaw(file, (db) {
         expect(db.select('PRAGMA integrity_check').first.values, ['ok']);
         expect(db.select('PRAGMA foreign_key_check'), isEmpty);
-        expect(db.select('PRAGMA user_version').first.values, [76]);
+        expect(db.select('PRAGMA user_version').first.values, [77]);
       });
       // Same tables, same indexes, same SQL text: nothing was rebuilt,
       // altered or added but the tables later steps rebuilt, which keep their
@@ -240,6 +256,7 @@ void main() {
       for (final table in [
         ..._rebuiltColumns.keys,
         ..._columnsDroppedAfterBase.keys,
+        ..._checksChangedAfterBase.keys,
         ..._columnsAddedAfterBase.keys,
       ]) {
         expect(tablesAfter[table], expected[table], reason: table);
@@ -431,7 +448,7 @@ void main() {
     await _openAndClose(file);
 
     _withRaw(file, (db) {
-      expect(db.select('PRAGMA user_version').first.values, [76]);
+      expect(db.select('PRAGMA user_version').first.values, [77]);
       expect(db.select('SELECT COUNT(*) AS n FROM sky_tiles').first['n'], 2);
       expect(
         db.select(

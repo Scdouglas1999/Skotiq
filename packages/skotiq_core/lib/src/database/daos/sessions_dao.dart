@@ -103,17 +103,16 @@ class SessionsDao extends DatabaseAccessor<SkotiqDatabase>
 
   /// Close every session still `active`, and return the ids that were closed.
   ///
-  /// The boot sweep's twin, running the same [kCloseOrphanedSessionsSql] with
-  /// the same back-dated `end_time` and the same appended note. It exists as a
-  /// second call site because a row can be stranded WITHIN a process too — a
-  /// run that failed after opening its session and could not finalize it — and
-  /// the next `beforeOpen` is a relaunch away.
+  /// The start-up crash recovery calls it for rows a dead process left, and
+  /// [SessionService] at sequence start for a row stranded within a process (a
+  /// run that failed after opening its session and could not finalize it).
   ///
   /// **The caller owns the liveness claim.** This method cannot tell a row a
   /// dead process left from the row a live run is filling; it closes whatever
-  /// is `active`. Only call it having established that no session is live —
-  /// [SessionService] does that from `_currentSessionId`, which is set for the
-  /// whole life of a session it owns.
+  /// is `active`. Only call it having established that no session is live:
+  /// the crash recovery runs before anything in the process opens one, and
+  /// [SessionService] checks `_currentSessionId`, which is set for the whole
+  /// life of a session it owns.
   Future<List<int>> closeOrphanedSessions({required String cause}) {
     return transaction(() async {
       final orphans = await customSelect(
@@ -248,6 +247,68 @@ class SessionsDao extends DatabaseAccessor<SkotiqDatabase>
     await (update(
       imagingSessions,
     )..where((s) => s.id.equals(id))).write(updates);
+  }
+
+  /// Rebuild the frame counters of sessions a dead process never flushed, from
+  /// the frames on record. Returns how many sessions were rebuilt and how many
+  /// had rejected frames taken back out of their integration.
+  ///
+  /// `total_exposures`, `successful_exposures` and `total_integration_secs` are
+  /// accumulated in memory by `SessionService` and written when the session
+  /// ends, so a session that never ended cleanly keeps zeros. Only accepted
+  /// frames count toward `successful_exposures` and `total_integration_secs`.
+  /// Only sessions that under-report and have the frames are touched, so a
+  /// richer count written by a clean end (which also counts failed exposures,
+  /// which leave no frame) is never overwritten; `failed_exposures` is left
+  /// alone for the same reason.
+  ///
+  /// The second statement undoes an earlier rebuild that counted every frame
+  /// regardless of acceptance: a session with no accepted frame whose counters
+  /// equal "every frame on record and all their seconds" got them from there.
+  Future<({int rebuilt, int corrected})> rebuildStatisticsFromFrames() async {
+    const frames =
+        'FROM captured_images c WHERE c.session_id = imaging_sessions.id';
+    final rebuilt = await customUpdate(
+      'UPDATE imaging_sessions SET '
+      'total_exposures = MAX(total_exposures, (SELECT COUNT(*) $frames)), '
+      'successful_exposures = '
+      '(SELECT COUNT(*) $frames AND c.is_accepted = 1), '
+      'total_integration_secs = '
+      '(SELECT IFNULL(SUM(c.exposure_duration), 0) $frames '
+      'AND c.is_accepted = 1) '
+      'WHERE (total_exposures = 0 AND EXISTS (SELECT 1 $frames)) '
+      'OR (successful_exposures = 0 '
+      'AND EXISTS (SELECT 1 $frames AND c.is_accepted = 1))',
+      updates: {imagingSessions},
+      updateKind: UpdateKind.update,
+    );
+    final corrected = await customUpdate(
+      'UPDATE imaging_sessions SET successful_exposures = 0, '
+      'total_integration_secs = 0 '
+      'WHERE successful_exposures > 0 '
+      'AND NOT EXISTS (SELECT 1 $frames AND c.is_accepted = 1) '
+      'AND successful_exposures = (SELECT COUNT(*) $frames) '
+      'AND ABS(total_integration_secs - '
+      '(SELECT IFNULL(SUM(c.exposure_duration), 0) $frames)) < 0.001',
+      updates: {imagingSessions},
+      updateKind: UpdateKind.update,
+    );
+    return (rebuilt: rebuilt, corrected: corrected);
+  }
+
+  /// Append [line] to the session's notes on a line of its own.
+  Future<void> appendNote(int id, String line) {
+    final notes = imagingSessions.notes;
+    return (update(imagingSessions)..where((s) => s.id.equals(id))).write(
+      ImagingSessionsCompanion.custom(
+        notes: CaseWhenExpression(
+          cases: [
+            CaseWhen(notes.isNull() | notes.equals(''), then: Variable(line)),
+          ],
+          orElse: notes + const Constant('\n') + Variable(line),
+        ),
+      ),
+    );
   }
 
   Future<void> updateNotes(int id, String notes) {

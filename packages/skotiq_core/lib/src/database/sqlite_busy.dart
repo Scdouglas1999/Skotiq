@@ -12,8 +12,8 @@ import 'package:sqlite3/sqlite3.dart' show Database, SqliteException;
 /// frames — therefore parks a lock across the daemon's writes.
 ///
 /// With the sqlite3 default of zero, the first such write fails instantly:
-/// `beforeOpen` runs writes, so the daemon dies at startup, and a Darkroom job
-/// write fails mid-pass and strands the row in `running`. Five seconds covers
+/// the start-up crash recovery runs writes, so the daemon fails at startup,
+/// and a Darkroom job write fails mid-pass and strands the row in `running`. Five seconds covers
 /// the read transactions those tools actually hold (milliseconds to a second)
 /// while staying far below any timeout an operator would read as a hang, and
 /// it is the value SQLite's own documentation recommends for multi-process

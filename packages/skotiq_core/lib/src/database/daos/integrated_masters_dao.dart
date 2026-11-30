@@ -80,6 +80,17 @@ class IntegratedMastersDao extends DatabaseAccessor<SkotiqDatabase>
     return row == null ? null : _mapMaster(row);
   }
 
+  /// Whether a master row records [path] as its FITS.
+  Future<bool> hasMasterAtPath(String path) async {
+    final row =
+        await (selectOnly(integratedMasters)
+              ..addColumns([integratedMasters.id])
+              ..where(integratedMasters.masterFitsPath.equals(path))
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
+  }
+
   /// Persisted marginal-SNR curve JSON for [masterId], or null when absent.
   Future<String?> getImprovementCurveJson(int masterId) async {
     final row =
