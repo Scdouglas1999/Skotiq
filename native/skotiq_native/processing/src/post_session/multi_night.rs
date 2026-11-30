@@ -538,13 +538,9 @@ pub(crate) fn spool_dir_for(spool_dir: Option<&str>, master_fits_path: &str) -> 
         .filter(|d| !d.is_empty())
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
-            let mut dir = std::path::PathBuf::from(master_fits_path.trim());
-            let name = dir
-                .file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_default();
-            dir.set_file_name(format!("{name}.subs"));
-            dir
+            let mut dir = std::ffi::OsString::from(master_fits_path.trim());
+            dir.push(".subs");
+            std::path::PathBuf::from(dir)
         })
 }
 

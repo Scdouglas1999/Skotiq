@@ -207,11 +207,7 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
         }
         pedestal_removed |= skotiq_imaging::calibration::stated_pedestal(&header) != 0.0;
         if fa.weight > 0.0 {
-            exposures.push(
-                skotiq_imaging::acquisition(&header)
-                    .exposure_s
-                    .unwrap_or(0.0),
-            );
+            exposures.extend(skotiq_imaging::acquisition(&header).exposure_s);
             contributing.push(header.clone());
         }
         let calibrated = calibration

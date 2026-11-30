@@ -220,7 +220,7 @@ mod tests {
         )
         .unwrap();
         let frame = load_frame(path.to_str().unwrap()).unwrap();
-        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(frame.metadata.exposure_time, 90.0);
     }
 
