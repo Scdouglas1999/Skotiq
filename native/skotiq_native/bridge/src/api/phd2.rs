@@ -14,9 +14,16 @@ pub async fn api_phd2_disconnect() -> Result<(), SkotiqError> {
     phd2::disconnect().await
 }
 
-/// Start the PHD2 program installed on this machine.
+/// The PHD2 program the operator configured (`None` or blank: the installed
+/// one), used by every start of PHD2 from here on, the reconnect during a
+/// run included.
+pub fn api_phd2_use_program(program: Option<String>) {
+    phd2::use_program(program);
+}
+
+/// Start PHD2 on this machine: the configured program, or the installed one.
 pub fn api_launch_phd2() -> Result<(), SkotiqError> {
-    skotiq_phd2::launch_phd2(None)
+    phd2::start_program()
         .map_err(|e| SkotiqError::operation_failed(format!("Failed to launch PHD2: {}", e)))
 }
 

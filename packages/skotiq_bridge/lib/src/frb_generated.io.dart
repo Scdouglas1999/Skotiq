@@ -13904,6 +13904,28 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__phd2__api_phd2_set_exposurePtr
           .asFunction<void Function(int, int)>();
 
+  void wire__crate__api__phd2__api_phd2_use_program(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> program,
+  ) {
+    return _wire__crate__api__phd2__api_phd2_use_program(port_, program);
+  }
+
+  late final _wire__crate__api__phd2__api_phd2_use_programPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_use_program');
+  late final _wire__crate__api__phd2__api_phd2_use_program =
+      _wire__crate__api__phd2__api_phd2_use_programPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   void
   wire__crate__api__imaging__focuser_backlash__api_plan_focuser_backlash_calibration(
     int port_,

@@ -289,6 +289,31 @@ pub(crate) enum Launch {
     Never,
 }
 
+/// The PHD2 program the operator configured; `None` starts the installed
+/// one.
+static PROGRAM: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
+
+/// Record the PHD2 program the operator configured, for every later start of
+/// PHD2 (the app's connect and the reconnect during a run).
+pub(crate) fn use_program(program: Option<String>) {
+    let program = program
+        .map(|path| path.trim().to_string())
+        .filter(|path| !path.is_empty())
+        .map(std::path::PathBuf::from);
+    *PROGRAM
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner()) = program;
+}
+
+/// Start PHD2: the configured program, or the installed one.
+pub(crate) fn start_program() -> Result<(), String> {
+    let program = PROGRAM
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone();
+    skotiq_phd2::launch_phd2(program.as_deref())
+}
+
 /// Bring PHD2 back: start the program when `launch` allows it and it is not
 /// running, wait up to 10 s for it to start, then, given an endpoint,
 /// connect to it and list it as the connected guider. The app's connect
@@ -300,7 +325,7 @@ pub(crate) async fn bring_back(
 ) -> Result<(), String> {
     if launch == Launch::IfNotRunning && !skotiq_phd2::is_phd2_running() {
         tracing::info!("PHD2 not running, attempting to launch...");
-        if let Err(e) = skotiq_phd2::launch_phd2(None) {
+        if let Err(e) = start_program() {
             tracing::error!("Failed to launch PHD2: {}", e);
             return Err(format!("Failed to launch PHD2: {}", e));
         }
@@ -1328,6 +1353,35 @@ mod client_slot_tests {
         }
         assert_eq!(reconnect_launch(true, "192.168.1.32"), Launch::Never);
         assert_eq!(reconnect_launch(false, "192.168.1.32"), Launch::Never);
+    }
+
+    /// Every start of PHD2, the reconnect during a run among them, starts the
+    /// program the operator configured.
+    #[cfg(unix)]
+    #[test]
+    fn a_start_of_phd2_runs_the_configured_program() {
+        let dir = std::env::temp_dir().join(format!("skotiq-phd2-program-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let marker = dir.join("started");
+        let program = dir.join("phd2-here");
+        std::fs::write(
+            &program,
+            format!("#!/bin/sh\ntouch '{}'\n", marker.display()),
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        use_program(Some(program.display().to_string()));
+        let launched = start_program();
+        use_program(None);
+        assert_eq!(launched, Ok(()));
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while !marker.exists() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        assert!(marker.exists(), "the configured PHD2 was not started");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

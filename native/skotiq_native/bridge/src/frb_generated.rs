@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 487218609;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1060366057;
 
 // Section: executor
 
@@ -4189,6 +4189,29 @@ fn wire__crate__api__phd2__api_phd2_set_exposure_impl(
                     })()
                     .await,
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__phd2__api_phd2_use_program_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    program: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_phd2_use_program",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_program = program.cst_decode();
+            move |context| {
+                transform_result_dco::<_, _, ()>((move || {
+                    let output_ok = Result::<_, ()>::Ok({
+                        crate::api::phd2::api_phd2_use_program(api_program);
+                    })?;
+                    Ok(output_ok)
+                })())
             }
         },
     )
@@ -31160,6 +31183,14 @@ mod io {
         exposure_ms: u32,
     ) {
         wire__crate__api__phd2__api_phd2_set_exposure_impl(port_, exposure_ms)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__phd2__api_phd2_use_program(
+        port_: i64,
+        program: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__phd2__api_phd2_use_program_impl(port_, program)
     }
 
     #[unsafe(no_mangle)]

@@ -183,6 +183,8 @@ void main() {
         notices: () => router,
         launchTimeout: const Duration(milliseconds: 300),
         pollInterval: const Duration(milliseconds: 50),
+        useProgram: (_) async {},
+        launch: () async {},
       );
 
       await expectLater(
@@ -197,22 +199,18 @@ void main() {
       return notices;
     }
 
-    test(
-      'is shown in the app for five seconds',
-      () async {
-        final notices = await launch();
-        expect(notices.shown.map((n) => '$n'), [
-          'info PHD2 / PHD2 not running: launching /bin/true... '
-              '(0:00:05.000000)',
-        ]);
-      },
-      skip: !File('/bin/true').existsSync(),
-    );
+    test('is shown in the app for five seconds', () async {
+      final notices = await launch();
+      expect(notices.shown.map((n) => '$n'), [
+        'info PHD2 / PHD2 not running: launching /bin/true... '
+            '(0:00:05.000000)',
+      ]);
+    });
 
     test('is silent with its row off', () async {
       final notices = await launch(rowOff: NotificationCategory.guiderStarting);
       expect(notices.shown, isEmpty);
-    }, skip: !File('/bin/true').existsSync());
+    });
   });
 
   group('an exposure whose completion never came', () {
