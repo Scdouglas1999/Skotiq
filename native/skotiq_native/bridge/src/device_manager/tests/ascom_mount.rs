@@ -1,0 +1,76 @@
+//! What an ASCOM mount over COM answers where the recorded traces do not
+//! look: the availability of a status, the capability report, and the
+//! commands refused before the driver is reached.
+
+use super::*;
+use crate::ascom_wrapper::fake_com::{telescope, Answer, Call};
+use crate::ascom_wrapper::mount::test_support::scripted_mount_wrapper;
+use crate::device::{mount_status_field, DriverType, FieldAvailability};
+use crate::device_manager::tests::mount_home::register_mount;
+use std::sync::Mutex as StdMutex;
+
+const ID: &str = "ascom:Ops.Telescope";
+
+type Seen = Arc<StdMutex<Vec<String>>>;
+
+async fn mount_over(
+    script: impl FnMut(&Call<'_>) -> Answer + Send + 'static,
+) -> (Arc<DeviceManager>, Seen) {
+    let manager = build_device_manager();
+    register_mount(&manager, ID, DriverType::Ascom).await;
+    let seen: Seen = Default::default();
+    let log = Arc::clone(&seen);
+    manager.hold_ascom_mount(
+        ID,
+        scripted_mount_wrapper(script, move |line| {
+            log.lock().expect("lock seen").push(line)
+        }),
+    );
+    (manager, seen)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_status_whose_capability_probes_answered_marks_them_available() {
+    let (manager, _) = mount_over(telescope(&[])).await;
+    let status = manager.mount_get_status(ID).await.expect("status");
+    assert_eq!(
+        status.availability.get(mount_status_field::CAPABILITIES),
+        Some(&FieldAvailability::Available)
+    );
+}
+
+/// A busy driver that refuses `CanPark` has not said it cannot park: the
+/// status says its capabilities are unknown.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_capability_probe_leaves_the_status_capabilities_unknown() {
+    let (manager, _) = mount_over(telescope(&["get:CanPark"])).await;
+    let status = manager.mount_get_status(ID).await.expect("status");
+    assert!(!status.can_park);
+    assert!(
+        matches!(
+            status.availability.get(mount_status_field::CAPABILITIES),
+            Some(FieldAvailability::Error(_))
+        ),
+        "{:?}",
+        status.availability
+    );
+}
+
+/// A driver without `CanPark` has answered: it cannot park.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_capability_probe_the_driver_lacks_is_an_answer() {
+    let mut inner = telescope(&[]);
+    let (manager, _) = mount_over(move |call| {
+        if call.member == "CanPark" {
+            return Err(crate::ascom_wrapper::fake_com::not_implemented("CanPark"));
+        }
+        inner(call)
+    })
+    .await;
+    let status = manager.mount_get_status(ID).await.expect("status");
+    assert!(!status.can_park);
+    assert_eq!(
+        status.availability.get(mount_status_field::CAPABILITIES),
+        Some(&FieldAvailability::Available)
+    );
+}

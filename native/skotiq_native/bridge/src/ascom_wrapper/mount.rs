@@ -28,6 +28,10 @@ pub struct AscomMountCapabilities {
     pub can_move_axis_primary: bool,
     pub can_move_axis_secondary: bool,
     pub is_equatorial: bool,
+    /// The first `Can*` probe the driver refused, in its words. A probe it
+    /// does not implement is an answer (the feature is absent); a refused
+    /// one leaves its `false` above unknown.
+    pub refusal: Option<String>,
 }
 
 /// An ASCOM mount whose COM object lives on the shared STA worker.
@@ -154,23 +158,36 @@ impl AscomMountWrapper {
         let mut caps = self
             .device
             .run_as("get_capabilities", Timeouts::property_read(), |m| {
-                let ascom_caps = m.get_capabilities();
-                Ok::<_, DriverError>(AscomMountCapabilities {
-                    can_slew: ascom_caps.can_slew.unwrap_or(false),
-                    can_slew_async: ascom_caps.can_slew_async.unwrap_or(false),
-                    can_sync: ascom_caps.can_sync.unwrap_or(false),
-                    can_park: ascom_caps.can_park.unwrap_or(false),
-                    can_unpark: ascom_caps.can_unpark.unwrap_or(false),
-                    can_set_park: m.can_set_park().unwrap_or(false),
-                    can_pulse_guide: ascom_caps.can_pulse_guide.unwrap_or(false),
-                    can_set_tracking: ascom_caps.can_set_tracking.unwrap_or(false),
-                    can_find_home: m.can_find_home().unwrap_or(false),
-                    can_move_axis_primary: ascom_caps.can_move_axis_primary.unwrap_or(false),
-                    can_move_axis_secondary: ascom_caps.can_move_axis_secondary.unwrap_or(false),
-                    is_equatorial: m.alignment_mode().is_ok_and(|mode| {
-                        skotiq_device::ascom::AlignmentMode::from(mode).is_equatorial()
-                    }),
-                })
+                let mut refusal = None;
+                let mut probe = |read: skotiq_ascom::AscomResult<bool>| match read {
+                    Ok(answer) => answer,
+                    Err(e) => {
+                        let e = super::ascom_error(e);
+                        if e.kind() != skotiq_device::FailureKind::NotSupported {
+                            refusal.get_or_insert_with(|| e.to_string());
+                        }
+                        false
+                    }
+                };
+                let mut caps = AscomMountCapabilities {
+                    can_slew: probe(m.can_slew()),
+                    can_slew_async: probe(m.can_slew_async()),
+                    can_sync: probe(m.can_sync()),
+                    can_set_tracking: probe(m.can_set_tracking()),
+                    can_park: probe(m.can_park()),
+                    can_unpark: probe(m.can_unpark()),
+                    can_pulse_guide: probe(m.can_pulse_guide()),
+                    can_move_axis_primary: probe(m.can_move_axis(0)),
+                    can_move_axis_secondary: probe(m.can_move_axis(1)),
+                    can_set_park: probe(m.can_set_park()),
+                    can_find_home: probe(m.can_find_home()),
+                    ..AscomMountCapabilities::default()
+                };
+                caps.is_equatorial = m.alignment_mode().is_ok_and(|mode| {
+                    skotiq_device::ascom::AlignmentMode::from(mode).is_equatorial()
+                });
+                caps.refusal = refusal;
+                Ok::<_, DriverError>(caps)
             })
             .await?;
         match self.can_park().await {

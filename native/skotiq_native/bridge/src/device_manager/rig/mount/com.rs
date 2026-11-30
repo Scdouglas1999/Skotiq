@@ -305,9 +305,20 @@ impl Mount for ComMount {
                     "Failed to query ASCOM mount capabilities for {}: {}. Marking capabilities unavailable.",
                     device_id, err
                 );
-                crate::ascom_wrapper::mount::AscomMountCapabilities::default()
+                crate::ascom_wrapper::mount::AscomMountCapabilities {
+                    refusal: Some(err.to_string()),
+                    ..Default::default()
+                }
             }
         };
+        DeviceManager::set_mount_availability(
+            &mut availability,
+            mount_status_field::CAPABILITIES,
+            match &capabilities.refusal {
+                None => FieldAvailability::Available,
+                Some(refusal) => FieldAvailability::Error(refusal.clone()),
+            },
+        );
 
         let (tracking_rate_opt, can_set_tracking_rate) = match mount.get_tracking_rate().await {
             Ok(rate) => {
