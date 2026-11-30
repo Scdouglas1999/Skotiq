@@ -368,35 +368,10 @@ fn flip_instruction(rig: RunRig, filter: Option<&str>) -> crate::instructions::I
     }
 }
 
-#[tokio::test]
-async fn a_flip_context_keeps_the_runs_focuser() {
-    let ctx = flip_instruction(
-        RunRig {
-            mount_id: Some("mount".to_string()),
-            camera_id: Some("camera".to_string()),
-            focuser_id: Some("focuser".to_string()),
-            ..RunRig::default()
-        },
-        None,
-    );
-
-    let flip_ctx = crate::meridian_flip_executor::FlipContext::for_instruction(&ctx, None)
-        .await
-        .expect("flip context should be created");
-
-    assert_eq!(flip_ctx.focuser_id.as_deref(), Some("focuser"));
-    assert_eq!(flip_ctx.mount_id, "mount");
-    assert_eq!(flip_ctx.target_name, "M42");
-}
-
-#[tokio::test]
-async fn a_flip_context_needs_a_mount_and_target_coordinates() {
+#[test]
+fn a_flip_needs_a_mount_and_target_coordinates() {
     let no_mount = flip_instruction(RunRig::default(), None);
-    assert!(
-        crate::meridian_flip_executor::FlipContext::for_instruction(&no_mount, None)
-            .await
-            .is_none()
-    );
+    assert!(crate::meridian_flip_executor::Flip::of(&no_mount).is_none());
     let mut no_target = flip_instruction(
         RunRig {
             mount_id: Some("mount".to_string()),
@@ -404,48 +379,9 @@ async fn a_flip_context_needs_a_mount_and_target_coordinates() {
         },
         None,
     );
+    assert!(crate::meridian_flip_executor::Flip::of(&no_target).is_some());
     no_target.target_ra = None;
-    assert!(
-        crate::meridian_flip_executor::FlipContext::for_instruction(&no_target, None)
-            .await
-            .is_none()
-    );
-}
-
-#[tokio::test]
-async fn a_flip_context_preserves_the_real_autofocus_config() {
-    let ctx = flip_instruction(
-        RunRig {
-            mount_id: Some("mount".to_string()),
-            filterwheel_id: Some("wheel".to_string()),
-            filter_focus_offsets: HashMap::from([("L".to_string(), 0), ("Ha".to_string(), 180)]),
-            ..RunRig::default()
-        },
-        Some("L"),
-    );
-    let autofocus_config = crate::AutofocusConfig {
-        filter: Some("Ha".to_string()),
-        step_size: 275,
-        exposure_duration: 6.5,
-        backlash_compensation: 180,
-        ..crate::AutofocusConfig::default()
-    };
-
-    let flip_ctx =
-        crate::meridian_flip_executor::FlipContext::for_instruction(&ctx, Some(autofocus_config))
-            .await
-            .expect("flip context should be created");
-
-    let observed = flip_ctx
-        .autofocus_config
-        .expect("runtime autofocus config must reach the flip executor");
-    assert_eq!(observed.config.filter.as_deref(), Some("Ha"));
-    assert_eq!(observed.config.step_size, 275);
-    assert!((observed.config.exposure_duration - 6.5).abs() < f64::EPSILON);
-    assert_eq!(observed.config.backlash_compensation, 180);
-    assert_eq!(observed.current_filter.as_deref(), Some("L"));
-    assert_eq!(observed.filterwheel_id.as_deref(), Some("wheel"));
-    assert_eq!(observed.filter_focus_offsets.get("Ha"), Some(&180));
+    assert!(crate::meridian_flip_executor::Flip::of(&no_target).is_none());
 }
 
 #[test]

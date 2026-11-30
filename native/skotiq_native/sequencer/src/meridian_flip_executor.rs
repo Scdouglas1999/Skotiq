@@ -1,34 +1,23 @@
-//! Meridian Flip Executor — the canonical engine for meridian flips.
+//! The meridian flip: one engine for the Meridian Flip step, the run's flip
+//! trigger and the standalone flip the app asks for. A flip reads its run
+//! (devices, site, trigger state, event feed, Stop) through the instruction it
+//! belongs to; see [`Flip`].
 //!
-//! Both the explicit `MeridianFlip` instruction node and the trigger-driven
-//! `RecoveryAction::MeridianFlip` route through this executor — the
-//! pre-existing two-implementation split was unifying-required so users got the
-//! same timeouts, altitude check, autofocus parameters, settle behaviour,
-//! plate-solve handling, pier-side telemetry fallback, abort behaviour, and
-//! `mark_flip_performed` semantics regardless of trigger source).
-//!
-//! Pre-flip rustdoc invariants checked here:
-//! - Target altitude is ≥ `MIN_POST_FLIP_ALTITUDE_DEG`.
-//! - If a cover/calibrator is configured, the cover is *not* closed
-//!   (a covered camera makes plate-solve fail and triggers
-//!   `AbortAndPark` unnecessarily).
-//! - Mount reports it can flip (the caller is expected to gate on this; the
-//!   executor logs warnings but does not refuse if the capability check is
-//!   unavailable, since some drivers do not expose it).
+//! Before it moves the mount it checks that the target is at least
+//! `min_post_flip_altitude_deg` high and that a cover is not closed or moving:
+//! a covered camera fails the post-flip solve and sends the flip into its
+//! failure action.
 
 mod recovery;
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Instant;
-use tokio::sync::RwLock;
 
-use crate::device_ops::SharedDeviceOps;
 use crate::executor::ExecutorEvent;
-use crate::instructions::{execute_autofocus, InstructionContext, RunShared};
+use crate::instructions::{execute_autofocus, InstructionContext};
 use crate::meridian;
 use crate::meridian_events::{FlipEventEmitter, FlipStep, MeridianFlipEvent, PierSide};
-use crate::triggers::TriggerState;
 use crate::{AutofocusConfig, FlipFailureAction, MeridianFlipConfig};
 
 /// Synthetic node id the flip's run-stream progress is published under.
@@ -110,99 +99,77 @@ pub enum FlipResult {
     Aborted { reason: String },
 }
 
-/// Autofocus inputs that must travel together for a post-flip refocus.
-///
-/// The autofocus node configuration selects the focus filter and supplies the
-/// sweep/exposure/backlash parameters. The surrounding instruction context
-/// supplies the connected wheel, the currently active imaging filter, and the
-/// per-filter focus offsets needed to switch to that focus filter safely.
-#[derive(Debug, Clone, Default)]
-pub struct PostFlipAutofocusConfig {
-    pub config: AutofocusConfig,
-    pub current_filter: Option<String>,
-    pub filterwheel_id: Option<String>,
-    pub filter_focus_offsets: std::collections::HashMap<String, i32>,
+/// A flip a run makes: the instruction it belongs to, aimed with the run's
+/// mount at the instruction's target. Reads as the instruction for the rest.
+pub struct Flip<'a> {
+    instruction: &'a InstructionContext,
+    mount_id: &'a str,
+    /// A display label; the flip is aimed by the coordinates.
+    target_name: String,
+    target_ra_hours: f64,
+    target_dec_degrees: f64,
 }
 
-/// Context for executing a meridian flip.
-///
-/// `cancellation_token`, `trigger_state`, `cover_calibrator_id`, and
-/// `autofocus_config` were added to backport behaviour
-/// that the older `instructions::execute_meridian_flip` had: cancel-during-settle
-/// must propagate, success must call `TriggerState::mark_flip_performed`, the
-/// pre-flip cover check needs the cover device id, and post-flip refocus must
-/// honour user-tuned autofocus parameters instead of hardcoded constants.
-pub struct FlipContext {
-    pub target_name: String,
-    pub target_ra_hours: f64,
-    pub target_dec_degrees: f64,
-    pub mount_id: String,
-    pub camera_id: Option<String>,
-    pub focuser_id: Option<String>,
-    /// Optional dust-cover / flat-panel device id. When set, the executor
-    /// refuses to flip while the cover is closed.
-    pub cover_calibrator_id: Option<String>,
-    /// Cancellation token shared with the wider sequence executor so a Stop
-    /// command propagates into long waits (settle, slew). When `None`, the
-    /// executor falls back to its internal abort-flag.
-    pub cancellation_token: Option<Arc<AtomicBool>>,
-    /// Trigger state. When set, a successful flip will call
-    /// `TriggerState::mark_flip_performed()` so subsequent trigger evaluations
-    /// know not to fire again on the same target.
-    pub trigger_state: Option<Arc<RwLock<TriggerState>>>,
-    /// User-tuned autofocus parameters and filter context used by the
-    /// post-flip refocus step. `None` falls back to an unfiltered
-    /// `AutofocusConfig::default()`.
-    pub autofocus_config: Option<PostFlipAutofocusConfig>,
-}
-
-impl FlipContext {
-    /// The flip an instruction of a run makes: at the instruction's target,
-    /// with the run's mount, camera, focuser and cover, the instruction's
-    /// cancellation and the run's trigger state, refocusing afterwards with
-    /// `autofocus` on the instruction's filter. `None` when the run has no
-    /// mount or the instruction no target coordinates.
-    pub async fn for_instruction(
-        ctx: &InstructionContext,
-        autofocus: Option<AutofocusConfig>,
-    ) -> Option<Self> {
-        let rig = &ctx.run.rig;
+impl<'a> Flip<'a> {
+    /// `None` when the run has no mount or the instruction no target
+    /// coordinates.
+    pub fn of(instruction: &'a InstructionContext) -> Option<Self> {
         Some(Self {
-            // A display label; the flip is aimed by the coordinates.
-            target_name: ctx
+            mount_id: instruction.run.rig.mount_id.as_deref()?,
+            target_name: instruction
                 .target_name
                 .clone()
                 .unwrap_or_else(|| "Unknown".to_string()),
-            target_ra_hours: ctx.target_ra?,
-            target_dec_degrees: ctx.target_dec?,
-            mount_id: rig.mount_id.clone()?,
-            camera_id: rig.camera_id.clone(),
-            focuser_id: rig.focuser_id.clone(),
-            // Through the accessor: a run whose plan names no cover still has
-            // the connected panel checked before the flip, so a closed dust
-            // cap stops it instead of a failed solve after it.
-            cover_calibrator_id: ctx.cover_calibrator_id().await.ok(),
-            cancellation_token: Some(ctx.cancellation_token.clone()),
-            trigger_state: ctx.run.trigger_state.clone(),
-            autofocus_config: autofocus.map(|config| PostFlipAutofocusConfig {
-                config,
-                current_filter: ctx.current_filter.clone(),
-                filterwheel_id: rig.filterwheel_id.clone(),
-                filter_focus_offsets: rig.filter_focus_offsets.clone(),
-            }),
+            target_ra_hours: instruction.target_ra?,
+            target_dec_degrees: instruction.target_dec?,
+            instruction,
         })
+    }
+}
+
+/// The instruction a flip outside any run belongs to, such as the standalone
+/// flip the app asks for: `devices` at the device layer's site, aimed at the
+/// target, with nothing to report to and nothing that stops it.
+pub fn standalone_flip_instruction(
+    device_ops: crate::device_ops::SharedDeviceOps,
+    devices: crate::instructions::AssignedDevices,
+    target_name: String,
+    target_ra_hours: f64,
+    target_dec_degrees: f64,
+) -> InstructionContext {
+    let mut run = crate::instructions::RunShared::new(device_ops);
+    run.rig = crate::instructions::RunRig {
+        latitude: run.rig.latitude,
+        longitude: run.rig.longitude,
+        ..crate::instructions::RunRig::with_devices(devices)
+    };
+    InstructionContext {
+        cursor: crate::instructions::RunCursor::aimed_at(
+            Some(target_name),
+            Some(target_ra_hours),
+            Some(target_dec_degrees),
+            None,
+        ),
+        ..InstructionContext::new(run, Arc::default())
+    }
+}
+
+impl std::ops::Deref for Flip<'_> {
+    type Target = InstructionContext;
+
+    fn deref(&self) -> &InstructionContext {
+        self.instruction
     }
 }
 
 /// Executes a complete meridian flip sequence
 pub struct MeridianFlipExecutor {
     config: MeridianFlipConfig,
-    /// The instruction context of the run the flip belongs to: its device
-    /// layer, its event feed (the flip's verdict, retries and notices) and its
-    /// decision log. The post-flip refocus runs against it.
-    run: RunShared,
+    /// The post-flip refocus's sweep, on the instruction's filter with the
+    /// run's wheel and focus offsets. Without one the refocus runs the
+    /// defaults with no wheel, and the acquisition recovery changes no filter.
+    refocus: Option<AutofocusConfig>,
     event_emitter: FlipEventEmitter,
-    abort_requested: Arc<AtomicBool>,
     /// Number of flip attempts made by the most recent [`Self::execute`] call.
     /// `1` means the flip succeeded (or failed) on its first attempt; anything
     /// higher means the retry ladder ran. Read by the caller so a flip that
@@ -281,19 +248,12 @@ pub(crate) const FLIP_CENTERING_SLEW: crate::instructions::SlewWaitBounds =
     };
 
 impl MeridianFlipExecutor {
-    /// A flip outside any run, such as the standalone flip the app asks for:
-    /// the device layer and nothing to report to.
-    pub fn new(config: MeridianFlipConfig, device_ops: SharedDeviceOps) -> Self {
-        Self::in_run(config, RunShared::new(device_ops))
-    }
-
-    /// A flip a run makes, from a step of its plan or a trigger.
-    pub fn in_run(config: MeridianFlipConfig, run: RunShared) -> Self {
+    /// A flip run by `config`; [`Self::execute`] says which run and target.
+    pub fn new(config: MeridianFlipConfig) -> Self {
         Self {
             config,
-            run,
+            refocus: None,
             event_emitter: FlipEventEmitter::new(),
-            abort_requested: Arc::new(AtomicBool::new(false)),
             attempts_made: 0,
             failed_attempts: Vec::new(),
             early_tracking_limit_flip: false,
@@ -311,6 +271,12 @@ impl MeridianFlipExecutor {
         tx: tokio::sync::broadcast::Sender<ExecutorEvent>,
     ) -> Self {
         self.progress_event_tx = Some(tx);
+        self
+    }
+
+    /// Refocus after the flip with `autofocus`; see the field.
+    pub fn with_refocus(mut self, autofocus: AutofocusConfig) -> Self {
+        self.refocus = Some(autofocus);
         self
     }
 
@@ -338,11 +304,6 @@ impl MeridianFlipExecutor {
         &self.failed_attempts
     }
 
-    /// Get abort handle for external abort requests
-    pub fn abort_handle(&self) -> Arc<AtomicBool> {
-        self.abort_requested.clone()
-    }
-
     /// Execute the meridian flip.
     ///
     /// The verdict is announced on the executor event stream here rather than
@@ -350,7 +311,7 @@ impl MeridianFlipExecutor {
     /// both the trigger and the explicit MeridianFlip node inherit it.
     /// `MeridianFlipOutcome` is what feeds the run vitals' `meridianFlips` count
     /// and the session report's error list.
-    pub async fn execute(&mut self, ctx: &FlipContext) -> FlipResult {
+    pub async fn execute(&mut self, ctx: &Flip<'_>) -> FlipResult {
         *self.original_recovery_filter.lock() = None;
         // The flip is a move the run makes: the guide star leaving the frame
         // during it is not a lost star, and a guider still guiding would
@@ -358,8 +319,8 @@ impl MeridianFlipExecutor {
         // move the mount is stopped first whatever "pause guiding" says, as
         // for any other move; that setting only names the step.
         let motion = crate::instructions::MountMotion::begin_with(
-            &self.run.device_ops,
-            ctx.trigger_state.clone(),
+            &ctx.run.device_ops,
+            ctx.run.trigger_state.clone(),
             "meridian flip",
             crate::GuidingStopReason::MeridianFlip,
         )
@@ -370,8 +331,8 @@ impl MeridianFlipExecutor {
         result
     }
 
-    fn announce_outcome(&self, ctx: &FlipContext, result: &FlipResult) {
-        let Some(tx) = &self.run.event_tx else {
+    fn announce_outcome(&self, ctx: &Flip<'_>, result: &FlipResult) {
+        let Some(tx) = &ctx.run.event_tx else {
             return;
         };
         let event = match result {
@@ -419,7 +380,7 @@ impl MeridianFlipExecutor {
         let _ = tx.send(event);
     }
 
-    async fn execute_flip(&mut self, ctx: &FlipContext) -> FlipResult {
+    async fn execute_flip(&mut self, ctx: &Flip<'_>) -> FlipResult {
         let start_time = Instant::now();
 
         // Reset the per-run attempt telemetry. An executor is normally
@@ -436,10 +397,13 @@ impl MeridianFlipExecutor {
             );
             tracing::error!("[MERIDIAN] {}", msg);
             let action_taken = self.config.failure_action;
-            self.emit_event(MeridianFlipEvent::Failed {
-                error: msg.clone(),
-                action_taken: format_failure_action(action_taken).to_string(),
-            });
+            self.emit_event(
+                ctx,
+                MeridianFlipEvent::Failed {
+                    error: msg.clone(),
+                    action_taken: format_failure_action(action_taken).to_string(),
+                },
+            );
             return FlipResult::Failed {
                 error: msg,
                 action_taken,
@@ -450,7 +414,7 @@ impl MeridianFlipExecutor {
         // If the target is below the minimum altitude, continuing with the flip
         // would slew to an object that's about to set, risking equipment damage
         // or wasted imaging time.
-        if let (Some(lat), Some(lon)) = (self.run.rig.latitude, self.run.rig.longitude) {
+        if let (Some(lat), Some(lon)) = (ctx.run.rig.latitude, ctx.run.rig.longitude) {
             let altitude = meridian::calculate_altitude(
                 ctx.target_ra_hours,
                 ctx.target_dec_degrees,
@@ -480,9 +444,12 @@ impl MeridianFlipExecutor {
                 // dashboards and tells the operator something broke when
                 // nothing did. `failure_action` is driven by `FlipResult`, not
                 // by this event, so the handling is unchanged.
-                self.emit_event(MeridianFlipEvent::Aborted {
-                    reason: msg.clone(),
-                });
+                self.emit_event(
+                    ctx,
+                    MeridianFlipEvent::Aborted {
+                        reason: msg.clone(),
+                    },
+                );
                 return FlipResult::Aborted { reason: msg };
             }
         } else {
@@ -497,8 +464,11 @@ impl MeridianFlipExecutor {
         // failure action (potentially AbortAndPark). Refuse upfront with a clear
         // error so the user is told to open the cover instead of finding a
         // parked mount in the morning.
-        if let Some(cc_id) = ctx.cover_calibrator_id.as_deref() {
-            match self
+        // Through the accessor: a run whose plan names no cover still has the
+        // connected panel checked before the flip.
+        if let Ok(cc_id) = ctx.cover_calibrator_id().await {
+            let cc_id = cc_id.as_str();
+            match ctx
                 .run
                 .device_ops
                 .cover_calibrator_get_cover_state(cc_id)
@@ -516,9 +486,12 @@ impl MeridianFlipExecutor {
                         // the event matches the `Aborted` result so the flip is
                         // not reported as a FAILED flip it never attempted.
                         tracing::error!("[MERIDIAN] {}", msg);
-                        self.emit_event(MeridianFlipEvent::Aborted {
-                            reason: msg.clone(),
-                        });
+                        self.emit_event(
+                            ctx,
+                            MeridianFlipEvent::Aborted {
+                                reason: msg.clone(),
+                            },
+                        );
                         return FlipResult::Aborted { reason: msg };
                     }
                     2 => {
@@ -531,9 +504,12 @@ impl MeridianFlipExecutor {
                         // See the cover-closed arm: ERROR log kept, event matched
                         // to the `Aborted` result.
                         tracing::error!("[MERIDIAN] {}", msg);
-                        self.emit_event(MeridianFlipEvent::Aborted {
-                            reason: msg.clone(),
-                        });
+                        self.emit_event(
+                            ctx,
+                            MeridianFlipEvent::Aborted {
+                                reason: msg.clone(),
+                            },
+                        );
                         return FlipResult::Aborted { reason: msg };
                     }
                     3 => {
@@ -566,7 +542,7 @@ impl MeridianFlipExecutor {
 
         // capture the mount's tracking state BEFORE we touch
         // it so cancel paths can restore it.
-        let pre_flip_tracking = match self.run.device_ops.mount_is_tracking(&ctx.mount_id).await {
+        let pre_flip_tracking = match ctx.run.device_ops.mount_is_tracking(ctx.mount_id).await {
             Ok(t) => Some(t),
             Err(e) => {
                 tracing::warn!(
@@ -581,7 +557,7 @@ impl MeridianFlipExecutor {
         // The pre-flip pier side is the reference point the verify step uses
         // to confirm the mount actually crossed sides. Unknown is non-fatal:
         // verification will fall back to coordinate convergence instead.
-        let from_pier_side = match self.get_pier_side(&ctx.mount_id).await {
+        let from_pier_side = match self.get_pier_side(ctx).await {
             Ok(ps) => ps,
             Err(e) => {
                 tracing::error!("[MERIDIAN] Failed to get current pier side: {}", e);
@@ -592,12 +568,7 @@ impl MeridianFlipExecutor {
         // capture pre-flip coordinates so the
         // pier-side-Unknown verification path can fall back to coordinate
         // convergence.
-        let pre_flip_coords = match self
-            .run
-            .device_ops
-            .mount_get_coordinates(&ctx.mount_id)
-            .await
-        {
+        let pre_flip_coords = match ctx.run.device_ops.mount_get_coordinates(ctx.mount_id).await {
             Ok(coords) => Some(coords),
             Err(e) => {
                 tracing::warn!(
@@ -616,13 +587,17 @@ impl MeridianFlipExecutor {
             );
         }
 
-        let hour_angle = self.calculate_hour_angle(ctx.target_ra_hours, ctx.target_dec_degrees);
+        let hour_angle =
+            self.calculate_hour_angle(ctx, ctx.target_ra_hours, ctx.target_dec_degrees);
 
-        self.emit_event(MeridianFlipEvent::Starting {
-            target_name: ctx.target_name.clone(),
-            from_pier_side,
-            hour_angle,
-        });
+        self.emit_event(
+            ctx,
+            MeridianFlipEvent::Starting {
+                target_name: ctx.target_name.clone(),
+                from_pier_side,
+                hour_angle,
+            },
+        );
 
         let steps = self.build_step_sequence();
         // Why: build_step_sequence() pushes a hard-coded set of FlipStep variants,
@@ -660,10 +635,13 @@ impl MeridianFlipExecutor {
             {
                 Ok(new_pier_side) => {
                     let duration = start_time.elapsed().as_secs_f64();
-                    self.emit_event(MeridianFlipEvent::Completed {
-                        new_pier_side,
-                        duration_secs: duration,
-                    });
+                    self.emit_event(
+                        ctx,
+                        MeridianFlipEvent::Completed {
+                            new_pier_side,
+                            duration_secs: duration,
+                        },
+                    );
                     // always mark the flip as performed on success so
                     // trigger evaluation does not re-fire for the same target.
                     //
@@ -674,7 +652,7 @@ impl MeridianFlipExecutor {
                     // the post-flip side, and the next telemetry tick took
                     // the mount's new side for a return to the old one and
                     // cleared the flipped flag seconds after every flip.
-                    if let Some(ts) = ctx.trigger_state.as_ref() {
+                    if let Some(ts) = ctx.run.trigger_state.as_ref() {
                         let mut state = ts.write().await;
                         if !matches!(new_pier_side, PierSide::Unknown) {
                             state.telemetry.pier_side = Some(new_pier_side);
@@ -704,9 +682,12 @@ impl MeridianFlipExecutor {
                         self.restore_tracking_on_cancel(ctx, pre_flip_tracking)
                             .await;
                         let reason = "User requested abort".to_string();
-                        self.emit_event(MeridianFlipEvent::Aborted {
-                            reason: reason.clone(),
-                        });
+                        self.emit_event(
+                            ctx,
+                            MeridianFlipEvent::Aborted {
+                                reason: reason.clone(),
+                            },
+                        );
                         return FlipResult::Aborted { reason };
                     }
 
@@ -723,16 +704,21 @@ impl MeridianFlipExecutor {
                     {
                         let reason = format!("the mount did not take the east side: {e}");
                         tracing::warn!("[MERIDIAN] Early tracking-limit flip refused: {}", e);
-                        self.emit_event(MeridianFlipEvent::Aborted {
-                            reason: reason.clone(),
-                        });
+                        self.emit_event(
+                            ctx,
+                            MeridianFlipEvent::Aborted {
+                                reason: reason.clone(),
+                            },
+                        );
                         return FlipResult::Aborted { reason };
                     }
                     if attempt >= max_attempts
                         && pier_verified
                         && failed_step.after_the_mount_tracks()
-                        && !crate::triggers::stops_on_quality_problems(ctx.trigger_state.as_ref())
-                            .await
+                        && !crate::triggers::stops_on_quality_problems(
+                            ctx.run.trigger_state.as_ref(),
+                        )
+                        .await
                     {
                         // The mount is on its new side and tracks: a recenter
                         // that never solved or a guider that did not restart
@@ -742,10 +728,13 @@ impl MeridianFlipExecutor {
                         // verified.
                         self.carry_on_after_flip(ctx, &e).await;
                         let duration = start_time.elapsed().as_secs_f64();
-                        self.emit_event(MeridianFlipEvent::Completed {
-                            new_pier_side: verified_pier_side,
-                            duration_secs: duration,
-                        });
+                        self.emit_event(
+                            ctx,
+                            MeridianFlipEvent::Completed {
+                                new_pier_side: verified_pier_side,
+                                duration_secs: duration,
+                            },
+                        );
                         return FlipResult::Success {
                             new_pier_side: verified_pier_side,
                             duration_secs: duration,
@@ -781,12 +770,15 @@ impl MeridianFlipExecutor {
                                         // with the underlying flip error.
                                         let action_taken = self.config.failure_action;
                                         let action_str = format_failure_action(action_taken);
-                                        self.emit_event(MeridianFlipEvent::Failed {
-                                            error: format!("{} (also: {})", e, cfg_err),
-                                            action_taken: action_str.to_string(),
-                                        });
+                                        self.emit_event(
+                                            ctx,
+                                            MeridianFlipEvent::Failed {
+                                                error: format!("{} (also: {})", e, cfg_err),
+                                                action_taken: action_str.to_string(),
+                                            },
+                                        );
                                         if let Err(action_err) =
-                                            self.execute_failure_action(&ctx.mount_id).await
+                                            self.execute_failure_action(ctx).await
                                         {
                                             tracing::error!(
                                                 "[MERIDIAN] Failure action itself failed: {}",
@@ -827,11 +819,14 @@ impl MeridianFlipExecutor {
                             );
                             u8::MAX
                         });
-                        self.emit_event(MeridianFlipEvent::RetryScheduled {
-                            attempt: attempt_u8,
-                            max_attempts: max_attempts_u8,
-                            delay_secs: delay,
-                        });
+                        self.emit_event(
+                            ctx,
+                            MeridianFlipEvent::RetryScheduled {
+                                attempt: attempt_u8,
+                                max_attempts: max_attempts_u8,
+                                delay_secs: delay,
+                            },
+                        );
                         self.say(format!(
                             "Meridian flip for '{}': attempt {} of {} failed ({}){}. Trying \
                              again in {:.0} s.",
@@ -856,9 +851,12 @@ impl MeridianFlipExecutor {
                                 self.restore_tracking_on_cancel(ctx, pre_flip_tracking)
                                     .await;
                                 let reason = "User requested abort during retry wait".to_string();
-                                self.emit_event(MeridianFlipEvent::Aborted {
-                                    reason: reason.clone(),
-                                });
+                                self.emit_event(
+                                    ctx,
+                                    MeridianFlipEvent::Aborted {
+                                        reason: reason.clone(),
+                                    },
+                                );
                                 return FlipResult::Aborted { reason };
                             }
                             tokio::time::sleep(tick).await;
@@ -869,16 +867,19 @@ impl MeridianFlipExecutor {
                         let action_taken = self.config.failure_action;
                         let action_str = format_failure_action(action_taken);
 
-                        self.emit_event(MeridianFlipEvent::Failed {
-                            error: e.clone(),
-                            action_taken: action_str.to_string(),
-                        });
+                        self.emit_event(
+                            ctx,
+                            MeridianFlipEvent::Failed {
+                                error: e.clone(),
+                                action_taken: action_str.to_string(),
+                            },
+                        );
 
                         // Execute failure action and propagate any
                         // error. Park failures must NOT be silently dropped — a
                         // failed park after a failed flip can leave the mount
                         // at a hard limit.
-                        if let Err(action_err) = self.execute_failure_action(&ctx.mount_id).await {
+                        if let Err(action_err) = self.execute_failure_action(ctx).await {
                             tracing::error!(
                                 "[MERIDIAN] Failure action ({:?}) itself failed: {}",
                                 action_taken,
@@ -934,7 +935,7 @@ impl MeridianFlipExecutor {
     async fn execute_steps(
         &mut self,
         steps: &[FlipStep],
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         total_steps: u8,
         pre_flip_pier_side: PierSide,
         next_step: &mut usize,
@@ -948,17 +949,20 @@ impl MeridianFlipExecutor {
             // Why: idx is bounded by steps.len() which build_step_sequence caps at
             // ~9 hard-coded variants — well within u8.
             let step_index_u8 = u8::try_from(idx).unwrap_or(u8::MAX);
-            self.emit_event(MeridianFlipEvent::StepStarted {
-                step: *step,
-                step_index: step_index_u8,
-                total_steps,
-            });
+            self.emit_event(
+                ctx,
+                MeridianFlipEvent::StepStarted {
+                    step: *step,
+                    step_index: step_index_u8,
+                    total_steps,
+                },
+            );
             self.say(self.step_message(ctx, *step, *new_pier_side));
 
             let step_start = Instant::now();
 
             let result = match step {
-                FlipStep::PausingGuider => self.pause_guider().await,
+                FlipStep::PausingGuider => self.pause_guider(ctx).await,
                 FlipStep::EnablingTracking => self.enable_tracking(ctx).await,
                 FlipStep::SlewingToTarget => {
                     self.slew_to_target(ctx, ctx.target_ra_hours, ctx.target_dec_degrees)
@@ -1005,17 +1009,20 @@ impl MeridianFlipExecutor {
                     if *next_step > 0 || matches!(step, FlipStep::VerifyingPierSide) {
                         *next_step = idx + 1;
                     }
-                    self.emit_event(MeridianFlipEvent::StepCompleted {
-                        step: *step,
-                        duration_secs: Some(duration),
-                    });
+                    self.emit_event(
+                        ctx,
+                        MeridianFlipEvent::StepCompleted {
+                            step: *step,
+                            duration_secs: Some(duration),
+                        },
+                    );
 
                     // Why: idx and total_steps are both bounded by the ~9-variant
                     // FlipStep set; widening to f64 is lossless, and the final
                     // 0..=100 result fits in u8. f64 -> u8 saturates per the
                     // f-to-int spec, so a future invariant break only clamps.
                     let progress = ((idx + 1) as f64 / f64::from(total_steps) * 100.0) as u8;
-                    self.emit_event(MeridianFlipEvent::Progress { percent: progress });
+                    self.emit_event(ctx, MeridianFlipEvent::Progress { percent: progress });
                 }
                 Err(e) => {
                     if matches!(step, FlipStep::ResumingGuider) {
@@ -1028,10 +1035,13 @@ impl MeridianFlipExecutor {
                             *next_step = center;
                         }
                     }
-                    self.emit_event(MeridianFlipEvent::StepFailed {
-                        step: *step,
-                        error: e.clone(),
-                    });
+                    self.emit_event(
+                        ctx,
+                        MeridianFlipEvent::StepFailed {
+                            step: *step,
+                            error: e.clone(),
+                        },
+                    );
                     return Err((*step, format!("{}: {}", step.description(), e)));
                 }
             }
@@ -1042,7 +1052,7 @@ impl MeridianFlipExecutor {
 
     // Step implementations
 
-    async fn pause_guider(&self) -> Result<(), String> {
+    async fn pause_guider(&self, ctx: &Flip<'_>) -> Result<(), String> {
         tracing::info!("[MERIDIAN] Pausing guider...");
         // An unguided rig has no guider to pause, and that is not a failure to
         // retry. Treating it as one put the flip into its retry ladder —
@@ -1052,10 +1062,10 @@ impl MeridianFlipExecutor {
         // on its exposure node while the flip retried.
         // The flip stopped an active guider before its first step (see
         // `execute`); a guider that is not active has nothing to pause.
-        if matches!(self.run.device_ops.guider_is_active().await, Ok(false)) {
+        if matches!(ctx.run.device_ops.guider_is_active().await, Ok(false)) {
             return Ok(());
         }
-        match self
+        match ctx
             .run
             .device_ops
             .guider_stop_for(crate::GuidingStopReason::MeridianFlip)
@@ -1073,19 +1083,19 @@ impl MeridianFlipExecutor {
     /// Every slew tracks, the flip's included: a mount stopped at its limit
     /// gets tracking back on before it moves, and a pier side read by
     /// coordinates is then compared on a tracking mount.
-    async fn enable_tracking(&self, ctx: &FlipContext) -> Result<(), String> {
+    async fn enable_tracking(&self, ctx: &Flip<'_>) -> Result<(), String> {
         tracing::info!("[MERIDIAN] Turning tracking on for the flip slew...");
-        self.run
+        ctx.run
             .device_ops
-            .mount_set_tracking(&ctx.mount_id, true)
+            .mount_set_tracking(ctx.mount_id, true)
             .await
             .map_err(String::from)
     }
 
     /// Record the flip the moment the new side is verified, so a failure in a
     /// later step can neither repeat the flip nor leave a hold waiting for it.
-    async fn record_flip(&self, ctx: &FlipContext, new_pier_side: PierSide) {
-        if let Some(ts) = ctx.trigger_state.as_ref() {
+    async fn record_flip(&self, ctx: &Flip<'_>, new_pier_side: PierSide) {
+        if let Some(ts) = ctx.run.trigger_state.as_ref() {
             let mut state = ts.write().await;
             if !matches!(new_pier_side, PierSide::Unknown) {
                 state.telemetry.pier_side = Some(new_pier_side);
@@ -1099,14 +1109,14 @@ impl MeridianFlipExecutor {
         *self.reached_pier_side.lock() = Some(new_pier_side);
         // Guiding is stopped for the flip now, not for a tracking-limit hold
         // that waits for a flip which has happened.
-        self.run
+        ctx.run
             .device_ops
             .guider_note_stop_reason(Some(crate::GuidingStopReason::MeridianFlip))
             .await;
         // The pier change is the flip: counted now, while centering and
         // guiding are still being set up, so the run's flip count and the
         // "next flip" displays do not wait for (or miss) the rest.
-        if let Some(tx) = &self.run.event_tx {
+        if let Some(tx) = &ctx.run.event_tx {
             let _ = tx.send(ExecutorEvent::MeridianFlipOutcome {
                 outcome: FlipOutcome::PierChanged,
                 target_name: ctx.target_name.clone(),
@@ -1122,7 +1132,7 @@ impl MeridianFlipExecutor {
 
     /// Tell the operator what failed after the mount reached its new side and
     /// that the run goes on.
-    async fn carry_on_after_flip(&self, ctx: &FlipContext, problem: &str) {
+    async fn carry_on_after_flip(&self, ctx: &Flip<'_>, problem: &str) {
         self.notify_quality_problem(
             ctx,
             &format!(
@@ -1134,7 +1144,7 @@ impl MeridianFlipExecutor {
 
     /// Tell the operator about a quality problem after the flip that the run
     /// carries on through.
-    fn notify_quality_problem(&self, ctx: &FlipContext, problem: &str) {
+    fn notify_quality_problem(&self, ctx: &Flip<'_>, problem: &str) {
         let continuation = crate::executor::quality_problem_continuation(
             "After the meridian flip",
             problem,
@@ -1142,9 +1152,9 @@ impl MeridianFlipExecutor {
         );
         tracing::warn!("[MERIDIAN] {}", continuation.operator_message);
         let (decision, line) = continuation.split();
-        self.run.emit_decision(decision);
+        ctx.run.emit_decision(decision);
         self.say(line.message.clone());
-        if let Some(tx) = &self.run.event_tx {
+        if let Some(tx) = &ctx.run.event_tx {
             if tx.send(line.into_event()).is_err() {
                 tracing::debug!("[MERIDIAN] No one follows the run's feed for this notice");
             }
@@ -1159,7 +1169,7 @@ impl MeridianFlipExecutor {
     }
 
     /// The run's status message while `step` runs.
-    fn step_message(&self, ctx: &FlipContext, step: FlipStep, reached: PierSide) -> String {
+    fn step_message(&self, ctx: &Flip<'_>, step: FlipStep, reached: PierSide) -> String {
         let doing = match step {
             FlipStep::PausingGuider => "stopping guiding",
             FlipStep::EnablingTracking => "turning tracking on",
@@ -1190,35 +1200,36 @@ impl MeridianFlipExecutor {
     }
 
     /// A notice for the operator in the run's feed; the flip goes on.
-    fn warn_operator(&self, message: String) {
+    fn warn_operator(&self, ctx: &Flip<'_>, message: String) {
         tracing::warn!("[MERIDIAN] {}", message);
-        if let Some(tx) = &self.run.event_tx {
+        if let Some(tx) = &ctx.run.event_tx {
             let _ = tx.send(ExecutorEvent::Warning { message });
         }
     }
 
     async fn slew_to_target(
         &self,
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         ra_hours: f64,
         dec_degrees: f64,
     ) -> Result<(), String> {
-        let mount_id = ctx.mount_id.as_str();
+        let mount_id = ctx.mount_id;
         tracing::info!(
             "[MERIDIAN] Slewing to target (flip side): RA={:.4}h, Dec={:.4}°",
             ra_hours,
             dec_degrees
         );
 
-        *self.flip_slew_start.lock() = self
+        *self.flip_slew_start.lock() = ctx
             .run
             .device_ops
             .mount_get_coordinates(mount_id)
             .await
             .ok()
             .map(|start| (start, tokio::time::Instant::now()));
-        self.stop_guider_before_move("meridian flip slew").await;
-        self.run
+        self.stop_guider_before_move(ctx, "meridian flip slew")
+            .await;
+        ctx.run
             .device_ops
             .mount_slew_to_coordinates(mount_id, ra_hours, dec_degrees)
             .await?;
@@ -1229,7 +1240,7 @@ impl MeridianFlipExecutor {
         // pre-flip side. So the wait is for Slewing, then for not Slewing (as
         // N.I.N.A. and SGP do), bounded so a mount already on target or a
         // driver that never asserts Slewing does not stall.
-        match crate::instructions::wait_for_slew(&self.run.device_ops, mount_id, FLIP_SLEW, &|| {
+        match crate::instructions::wait_for_slew(&ctx.run.device_ops, mount_id, FLIP_SLEW, &|| {
             self.is_cancelled(ctx).then_some(())
         })
         .await
@@ -1268,16 +1279,11 @@ impl MeridianFlipExecutor {
     /// Whether the flip slew left the mount where it was: a mount stopped at
     /// an axis limit takes the slew and does not move (a NYX-101 that stopped
     /// tracking at its limit does this).
-    async fn flip_slew_never_moved(&self, ctx: &FlipContext) -> bool {
+    async fn flip_slew_never_moved(&self, ctx: &Flip<'_>) -> bool {
         let Some((start, sent_at)) = *self.flip_slew_start.lock() else {
             return false;
         };
-        match self
-            .run
-            .device_ops
-            .mount_get_coordinates(&ctx.mount_id)
-            .await
-        {
+        match ctx.run.device_ops.mount_get_coordinates(ctx.mount_id).await {
             Ok(now) => {
                 !crate::instructions::pointing_moved(start, now, sent_at.elapsed().as_secs_f64())
             }
@@ -1289,16 +1295,16 @@ impl MeridianFlipExecutor {
     /// and verify the pier side once more.
     async fn free_from_limit_and_slew_again(
         &self,
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         pre_flip_pier_side: PierSide,
     ) -> Option<Result<PierSide, String>> {
         let freed = crate::limit_backoff::back_off_limit(
-            &*self.run.device_ops,
-            &ctx.mount_id,
-            self.run.rig.longitude,
+            &*ctx.run.device_ops,
+            ctx.mount_id,
+            ctx.run.rig.longitude,
         )
         .await;
-        crate::limit_backoff::notify(&*self.run.device_ops, "flip slew", &freed).await;
+        crate::limit_backoff::notify(&*ctx.run.device_ops, "flip slew", &freed).await;
         // A mount that could not be freed keeps the verification's own
         // failure; the notice says why.
         freed.ok()?;
@@ -1313,16 +1319,16 @@ impl MeridianFlipExecutor {
 
     async fn verify_pier_side_changed(
         &self,
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         pre_flip_pier_side: PierSide,
     ) -> Result<PierSide, String> {
-        let mount_id = ctx.mount_id.as_str();
+        let mount_id = ctx.mount_id;
         tracing::info!(
             "[MERIDIAN] Verifying pier side changed from {:?}...",
             pre_flip_pier_side
         );
 
-        let new_pier_side = self.get_pier_side(mount_id).await?;
+        let new_pier_side = self.get_pier_side(ctx).await?;
 
         tracing::info!("[MERIDIAN] New pier side: {:?}", new_pier_side);
 
@@ -1350,7 +1356,7 @@ impl MeridianFlipExecutor {
             pre_flip_pier_side,
             new_pier_side
         );
-        let (post_ra, post_dec) = self.run.device_ops.mount_get_coordinates(mount_id).await?;
+        let (post_ra, post_dec) = ctx.run.device_ops.mount_get_coordinates(mount_id).await?;
         // Compare in the frame the mount READS BACK in, not the J2000 frame the
         // target is held in: the device layer precesses what it sends and
         // leaves read-backs alone, so a raw comparison misses by the
@@ -1358,7 +1364,7 @@ impl MeridianFlipExecutor {
         // fails a flip that landed. Same defect and fix as slew arrival
         // (d9c7e5d77). If the frame cannot be resolved, the raw target is the
         // only reference there is; the comparison then errs toward failing.
-        let (expect_ra, expect_dec) = match self
+        let (expect_ra, expect_dec) = match ctx
             .run
             .device_ops
             .mount_readback_frame(mount_id, ctx.target_ra_hours, ctx.target_dec_degrees)
@@ -1405,21 +1411,21 @@ impl MeridianFlipExecutor {
 
     /// Confirm from the pointing that the mount tracks on its new side. A
     /// mount that acknowledged tracking without starting is told again.
-    async fn confirm_tracking(&self, ctx: &FlipContext) -> Result<(), String> {
+    async fn confirm_tracking(&self, ctx: &Flip<'_>) -> Result<(), String> {
         tracing::info!("[MERIDIAN] Confirming the mount tracks after the flip...");
         const CONFIRM_BOUND: std::time::Duration = std::time::Duration::from_secs(120);
         let deadline = tokio::time::Instant::now() + CONFIRM_BOUND;
-        self.run
+        ctx.run
             .device_ops
-            .mount_set_tracking(&ctx.mount_id, true)
+            .mount_set_tracking(ctx.mount_id, true)
             .await?;
         loop {
             if self.is_cancelled(ctx) {
                 return Err("Abort requested while confirming tracking".to_string());
             }
             let problem = match crate::tracking_check::confirm_mount_tracks(
-                &self.run.device_ops,
-                &ctx.mount_id,
+                &ctx.run.device_ops,
+                ctx.mount_id,
                 crate::tracking_check::TRACKING_CHECK_WINDOW,
             )
             .await
@@ -1432,9 +1438,9 @@ impl MeridianFlipExecutor {
                          tracking on again",
                         other
                     );
-                    self.run
+                    ctx.run
                         .device_ops
-                        .mount_set_tracking(&ctx.mount_id, true)
+                        .mount_set_tracking(ctx.mount_id, true)
                         .await?;
                     other.to_string()
                 }
@@ -1452,7 +1458,7 @@ impl MeridianFlipExecutor {
     /// solved: with none, where the mount points is unknown.
     async fn center_attempts(
         &self,
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         exposure_secs: f64,
     ) -> Result<(), CenteringFailure> {
         let mut solved = false;
@@ -1463,16 +1469,21 @@ impl MeridianFlipExecutor {
 
     async fn center_frames(
         &self,
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         exposure_secs: f64,
         solved: &mut bool,
     ) -> Result<(), String> {
         tracing::info!("[MERIDIAN] Plate solving and centering...");
 
-        let camera_id = ctx.camera_id.as_ref().ok_or("No camera configured")?;
+        let camera_id = ctx
+            .run
+            .rig
+            .camera_id
+            .as_ref()
+            .ok_or("No camera configured")?;
 
         let mut last_failure = String::new();
-        let policy = self.centering_policy();
+        let policy = Self::centering_policy(&ctx.run);
         let target = (ctx.target_ra_hours, ctx.target_dec_degrees);
         // Where the mount was last sent; without sync each correction offsets
         // it by the measured error.
@@ -1482,7 +1493,7 @@ impl MeridianFlipExecutor {
             // The retry ladder increases acquisition exposure after the first attempt.
             let image = crate::instructions::take_run_frame(
                 crate::instructions::RetryScope {
-                    run: &self.run,
+                    run: &ctx.run,
                     stop: &|| {
                         self.is_cancelled(ctx)
                             .then_some(crate::instructions::FrameStop::Cancel)
@@ -1544,25 +1555,25 @@ impl MeridianFlipExecutor {
 
             // Synced, the mount model takes the pointing error that survived
             // the flip; a bare re-slew would land at the same wrong spot.
-            self.stop_guider_before_move("post-flip centering correction")
+            self.stop_guider_before_move(ctx, "post-flip centering correction")
                 .await;
             commanded = crate::instructions::correct_pointing(
-                &self.run.device_ops,
-                &ctx.mount_id,
+                &ctx.run.device_ops,
+                ctx.mount_id,
                 policy.sync_mount,
                 commanded,
                 target,
                 (result.ra_degrees / 15.0, result.dec_degrees),
             )
             .await?;
-            self.run
+            ctx.run
                 .device_ops
-                .mount_slew_to_coordinates(&ctx.mount_id, commanded.0, commanded.1)
+                .mount_slew_to_coordinates(ctx.mount_id, commanded.0, commanded.1)
                 .await?;
 
             match crate::instructions::wait_for_slew(
-                &self.run.device_ops,
-                &ctx.mount_id,
+                &ctx.run.device_ops,
+                ctx.mount_id,
                 FLIP_CENTERING_SLEW,
                 &|| self.is_cancelled(ctx).then_some(()),
             )
@@ -1619,10 +1630,12 @@ impl MeridianFlipExecutor {
 
     /// How the post-flip centering judges and corrects: as the run's own
     /// recenters do (attempts, sync choice, the operator's tolerance).
-    pub(crate) fn centering_policy(&self) -> crate::instructions::CenterPolicy {
+    pub(crate) fn centering_policy(
+        run: &crate::instructions::RunShared,
+    ) -> crate::instructions::CenterPolicy {
         crate::instructions::CenterPolicy::for_step(
-            &self.run.recenter_config(),
-            self.run.centering_tolerance_arcsec(),
+            &run.recenter_config(),
+            run.centering_tolerance_arcsec(),
         )
     }
 
@@ -1632,9 +1645,9 @@ impl MeridianFlipExecutor {
     /// stopped here, because one left guiding pulls the mount back toward its
     /// lock point after every correction. The flip goes on whatever the
     /// guider answers, as it does at its start.
-    pub(super) async fn stop_guider_before_move(&self, what: &str) {
+    pub(super) async fn stop_guider_before_move(&self, ctx: &Flip<'_>, what: &str) {
         crate::guiding_stop::stop_guider_for_move(
-            &self.run.device_ops,
+            &ctx.run.device_ops,
             what,
             crate::GuidingStopReason::MeridianFlip,
         )
@@ -1647,13 +1660,13 @@ impl MeridianFlipExecutor {
     /// Never shorter than the configured settle time, which is what a fixed
     /// wait gave the mount before. Bounded; on the bound the frame is taken
     /// anyway and the solve judges.
-    async fn wait_for_mount_to_settle(&self, ctx: &FlipContext) -> Result<(), String> {
+    async fn wait_for_mount_to_settle(&self, ctx: &Flip<'_>) -> Result<(), String> {
         let min = std::time::Duration::from_secs_f64(self.config.settle_time.max(0.0));
         let max = crate::tracking_check::settle_bound(min);
         let cancelled = || self.is_cancelled(ctx);
         match crate::tracking_check::wait_until_mount_settled(
-            &self.run.device_ops,
-            &ctx.mount_id,
+            &ctx.run.device_ops,
+            ctx.mount_id,
             min,
             max,
             &cancelled,
@@ -1678,58 +1691,33 @@ impl MeridianFlipExecutor {
         }
     }
 
-    fn resolve_post_flip_autofocus(ctx: &FlipContext) -> PostFlipAutofocusConfig {
-        ctx.autofocus_config.clone().unwrap_or_default()
-    }
-
     async fn run_autofocus(
         &self,
-        ctx: &FlipContext,
+        ctx: &Flip<'_>,
         step_index: usize,
         total_steps: u8,
     ) -> Result<(), String> {
         tracing::info!("[MERIDIAN] Running autofocus...");
 
-        let camera_id = match &ctx.camera_id {
-            Some(id) => id.clone(),
-            None => {
-                tracing::warn!("[MERIDIAN] Camera not configured, skipping autofocus");
-                return Ok(());
-            }
+        if ctx.run.rig.camera_id.is_none() {
+            tracing::warn!("[MERIDIAN] Camera not configured, skipping autofocus");
+            return Ok(());
+        }
+        if ctx.run.rig.focuser_id.is_none() {
+            tracing::warn!("[MERIDIAN] Focuser not configured, skipping autofocus");
+            return Ok(());
+        }
+
+        let default_sweep = AutofocusConfig::default();
+        let af_config = self.refocus.as_ref().unwrap_or(&default_sweep);
+        let mut run = ctx.run.clone();
+        let current_filter = if self.refocus.is_some() {
+            ctx.current_filter.clone()
+        } else {
+            run.rig.filterwheel_id = None;
+            run.rig.filter_focus_offsets.clear();
+            None
         };
-
-        let focuser_id = match &ctx.focuser_id {
-            Some(id) => id.clone(),
-            None => {
-                tracing::warn!("[MERIDIAN] Focuser not configured, skipping autofocus");
-                return Ok(());
-            }
-        };
-
-        // Pull the complete autofocus payload from the caller so filter
-        // selection and focus offsets are preserved along with the sweep
-        // parameters. None retains the intentional library-default path.
-        let autofocus = Self::resolve_post_flip_autofocus(ctx);
-        let af_config = &autofocus.config;
-
-        // Determine the effective cancellation token for autofocus. Prefer the
-        // shared sequence token so a Stop command propagates; fall back to the
-        // executor's internal abort flag.
-        // Why: Option<CancellationToken> override — None means
-        // "use the executor's own abort flag", documented in the field doc.
-        let cancel_token = ctx
-            .cancellation_token
-            .clone()
-            .unwrap_or_else(|| self.abort_requested.clone());
-
-        let mut run = self.run.clone();
-        run.rig.camera_id = Some(camera_id);
-        run.rig.mount_id = Some(ctx.mount_id.clone());
-        run.rig.focuser_id = Some(focuser_id);
-        run.rig.filterwheel_id = autofocus.filterwheel_id.clone();
-        run.rig.cover_calibrator_id = ctx.cover_calibrator_id.clone();
-        run.rig.filter_focus_offsets = autofocus.filter_focus_offsets.clone();
-        run.trigger_state = ctx.trigger_state.clone();
         // The post-flip refocus is not a sequence node and saves no frames.
         let instruction_ctx = InstructionContext {
             cursor: crate::instructions::RunCursor {
@@ -1738,10 +1726,10 @@ impl MeridianFlipExecutor {
                     Some(ctx.target_name.clone()),
                     Some(ctx.target_ra_hours),
                     Some(ctx.target_dec_degrees),
-                    autofocus.current_filter.clone(),
+                    current_filter,
                 )
             },
-            ..InstructionContext::new(run, cancel_token)
+            ..InstructionContext::new(run, ctx.cancellation_token.clone())
         };
 
         tracing::info!(
@@ -1760,7 +1748,7 @@ impl MeridianFlipExecutor {
                 + (progress.clamp(0.0, 100.0) / 100.0) * step_span_percent)
                 .round()
                 .clamp(0.0, 100.0) as u8;
-            self.emit_event(MeridianFlipEvent::Progress { percent });
+            self.emit_event(ctx, MeridianFlipEvent::Progress { percent });
         };
 
         let result = execute_autofocus(af_config, &instruction_ctx, Some(&progress_fn)).await;
@@ -1821,12 +1809,12 @@ impl MeridianFlipExecutor {
         }
     }
 
-    async fn resume_guider(&self, ctx: &FlipContext) -> Result<(), String> {
+    async fn resume_guider(&self, ctx: &Flip<'_>) -> Result<(), String> {
         let resumed = self.restart_guider(ctx).await;
         if resumed.is_ok() {
             // Guiding the run had started, stopped for the flip, is guiding
             // again: the light frame after the flip has nothing to resume.
-            if let Some(state) = &ctx.trigger_state {
+            if let Some(state) = &ctx.run.trigger_state {
                 let mut state = state.write().await;
                 if state.guiding.take_resume_pending() {
                     state.set_guiding_enabled(true);
@@ -1834,23 +1822,22 @@ impl MeridianFlipExecutor {
             }
         }
         if let Err(problem) = &resumed {
-            self.run.device_ops.guider_stop().await.map_err(|stop| {
+            ctx.run.device_ops.guider_stop().await.map_err(|stop| {
                 format!("{problem}; stopping failed guiding also failed: {stop}")
             })?;
         }
         resumed
     }
 
-    async fn restart_guider(&self, ctx: &FlipContext) -> Result<(), String> {
+    async fn restart_guider(&self, ctx: &Flip<'_>) -> Result<(), String> {
         tracing::info!("[MERIDIAN] Resuming guider...");
 
         // Post-flip guiding settles at the run's restart bar, the same one
         // autofocus restarts guiding at. The flip config's own settle values
         // serve a flip outside a run.
-        let settle = match &ctx.trigger_state {
-            Some(state) => state.read().await.restart_settle(),
-            None => crate::GuiderSettle::from(&self.config),
-        };
+        let settle = ctx
+            .restart_settle_or(crate::GuiderSettle::from(&self.config))
+            .await;
         let settle_timeout = settle.timeout_secs;
         // Mirror `pause_guider`: with no guider configured there is nothing to
         // resume, so do not send the flip into its 120-second retry ladder over
@@ -1860,12 +1847,12 @@ impl MeridianFlipExecutor {
         // measure up to the SNR of the one the run was guiding on, so noise is
         // never locked instead. The guide camera sees other stars after a
         // flip, so the old star's brightness is no measure.
-        let reference = match &ctx.trigger_state {
+        let reference = match &ctx.run.trigger_state {
             Some(state) => state.read().await.target.guide_star_reference,
             None => None,
         };
         match crate::instructions::start_guiding_holding_on_settle_timeout(
-            &self.run.device_ops,
+            &ctx.run.device_ops,
             Some(crate::GuideStarFloor::for_new_field(reference)),
             settle,
             self.config.max_post_settle_rms_pixels,
@@ -1874,16 +1861,16 @@ impl MeridianFlipExecutor {
         {
             Ok(crate::instructions::GuidingStarted::Settled) => {}
             Ok(crate::instructions::GuidingStarted::HeldWithoutSettling { note }) => {
-                self.warn_operator(note);
-                if let Ok(status) = self.run.device_ops.guider_get_status().await {
+                self.warn_operator(ctx, note);
+                if let Ok(status) = ctx.run.device_ops.guider_get_status().await {
                     if let Some(warning) = crate::instructions::settle_bar_warning(
-                        ctx.trigger_state.as_ref(),
+                        ctx.run.trigger_state.as_ref(),
                         settle,
                         &status,
                     )
                     .await
                     {
-                        self.warn_operator(warning);
+                        self.warn_operator(ctx, warning);
                     }
                 }
             }
@@ -1901,7 +1888,7 @@ impl MeridianFlipExecutor {
         // retries and failure action take it from there.
         let stop = || self.is_cancelled(ctx).then_some(());
         match crate::instructions::verify_guiding_locked(
-            &self.run.device_ops,
+            &ctx.run.device_ops,
             POST_FLIP_GUIDING_LOCK.with_timeout(std::time::Duration::from_secs_f64(settle_timeout)),
             &stop,
         )
@@ -1927,7 +1914,7 @@ impl MeridianFlipExecutor {
         let crate::instructions::RmsPeak {
             peak_pixels: max_rms,
             samples: sample_count,
-        } = crate::instructions::sample_post_settle_rms(&self.run.device_ops, &stop)
+        } = crate::instructions::sample_post_settle_rms(&ctx.run.device_ops, &stop)
             .await
             .map_err(|()| "Abort requested while validating post-flip guiding RMS".to_string())?;
         if sample_count > 0 && max_rms > rms_ceiling {
@@ -1936,7 +1923,7 @@ impl MeridianFlipExecutor {
             );
             // How well a guiding guider tracks is a judgment: the operator is
             // told and the run images on, as after Start Guiding.
-            if crate::triggers::stops_on_quality_problems(ctx.trigger_state.as_ref()).await {
+            if crate::triggers::stops_on_quality_problems(ctx.run.trigger_state.as_ref()).await {
                 return Err(problem);
             }
             self.notify_quality_problem(ctx, &format!("{problem}. Imaging continues."));
@@ -1952,15 +1939,15 @@ impl MeridianFlipExecutor {
             if sample_count == 1 { "" } else { "s" }
         );
         // The star guided on from here is the measure for later recoveries.
-        if let Some(state) = &ctx.trigger_state {
-            if let Ok(Some(star)) = self.run.device_ops.guider_star_quality().await {
+        if let Some(state) = &ctx.run.trigger_state {
+            if let Ok(Some(star)) = ctx.run.device_ops.guider_star_quality().await {
                 state.write().await.target.guide_star_reference = Some(star);
             }
         }
         Ok(())
     }
 
-    async fn wait_settle(&self, ctx: &FlipContext) -> Result<(), String> {
+    async fn wait_settle(&self, ctx: &Flip<'_>) -> Result<(), String> {
         let settle_time = self.config.settle_time;
         tracing::info!("[MERIDIAN] Waiting for settle ({:.0}s)...", settle_time);
 
@@ -1983,15 +1970,15 @@ impl MeridianFlipExecutor {
         Ok(())
     }
 
-    async fn get_pier_side(&self, mount_id: &str) -> Result<PierSide, String> {
-        Ok(self.run.device_ops.mount_side_of_pier(mount_id).await?)
+    async fn get_pier_side(&self, ctx: &Flip<'_>) -> Result<PierSide, String> {
+        Ok(ctx.run.device_ops.mount_side_of_pier(ctx.mount_id).await?)
     }
 
     /// Hour angle of the J2000 target `ra_hours`/`dec_degrees` now.
-    fn calculate_hour_angle(&self, ra_hours: f64, dec_degrees: f64) -> f64 {
+    fn calculate_hour_angle(&self, ctx: &Flip<'_>, ra_hours: f64, dec_degrees: f64) -> f64 {
         // Without a site the flip still keys off the mount's pier side; the
         // hour angle is only logged, so Greenwich stands in and says so.
-        let longitude_deg = self.run.rig.longitude.unwrap_or_else(|| {
+        let longitude_deg = ctx.run.rig.longitude.unwrap_or_else(|| {
             tracing::warn!(
                 "[MERIDIAN] Observer location unavailable, using longitude=0 for LST calculation"
             );
@@ -2001,33 +1988,24 @@ impl MeridianFlipExecutor {
             ra_hours,
             dec_degrees,
             longitude_deg,
-            self.run.clock.now_utc(),
+            ctx.run.clock.now_utc(),
         )
     }
 
-    /// Returns true if either the executor's internal abort flag or the
-    /// caller-supplied cancellation token has been set.
-    fn is_cancelled(&self, ctx: &FlipContext) -> bool {
-        if self.abort_requested.load(Ordering::Relaxed) {
-            return true;
-        }
-        if let Some(token) = &ctx.cancellation_token {
-            if token.load(Ordering::Relaxed) {
-                return true;
-            }
-        }
-        false
+    /// Whether the run was told to stop.
+    fn is_cancelled(&self, ctx: &Flip<'_>) -> bool {
+        ctx.cancellation_token.load(Ordering::Relaxed)
     }
 
     /// restore the mount's pre-flip tracking state when a
     /// cancel happens mid-flip. Errors are *logged*, not returned, since this is
     /// already a cancel path.
-    async fn restore_tracking_on_cancel(&self, ctx: &FlipContext, pre_flip_tracking: Option<bool>) {
+    async fn restore_tracking_on_cancel(&self, ctx: &Flip<'_>, pre_flip_tracking: Option<bool>) {
         if matches!(pre_flip_tracking, Some(true)) {
-            if let Err(e) = self
+            if let Err(e) = ctx
                 .run
                 .device_ops
-                .mount_set_tracking(&ctx.mount_id, true)
+                .mount_set_tracking(ctx.mount_id, true)
                 .await
             {
                 tracing::error!(
@@ -2047,11 +2025,12 @@ impl MeridianFlipExecutor {
     /// at error level, retry up to N times with delay, emit a critical
     /// notification, and return Err so the executor's failure result reflects
     /// the failure-action failure (instead of pretending it succeeded).
-    async fn execute_failure_action(&self, mount_id: &str) -> Result<(), String> {
+    async fn execute_failure_action(&self, ctx: &Flip<'_>) -> Result<(), String> {
+        let mount_id = ctx.mount_id;
         match self.config.failure_action {
             FlipFailureAction::PauseAndAlert => {
                 tracing::warn!("[MERIDIAN] Flip failed - pausing and alerting user");
-                if let Err(e) = self
+                if let Err(e) = ctx
                     .run
                     .device_ops
                     .send_notification(
@@ -2079,10 +2058,7 @@ impl MeridianFlipExecutor {
                 let retry_count = self.config.safety_action_retry_count;
                 if let Err(e) = self
                     .retry_safety_action("mount_set_tracking(false)", || async {
-                        self.run
-                            .device_ops
-                            .mount_set_tracking(mount_id, false)
-                            .await
+                        ctx.run.device_ops.mount_set_tracking(mount_id, false).await
                     })
                     .await
                 {
@@ -2091,7 +2067,7 @@ impl MeridianFlipExecutor {
                         retry_count,
                         e
                     );
-                    let _ = self
+                    let _ = ctx
                         .run
                         .device_ops
                         .send_notification(
@@ -2113,7 +2089,7 @@ impl MeridianFlipExecutor {
                 // error logging. Some mounts will refuse a park while slewing.
                 if let Err(e) = self
                     .retry_safety_action("mount_abort_slew", || async {
-                        self.run.device_ops.mount_abort_slew(mount_id).await
+                        ctx.run.device_ops.mount_abort_slew(mount_id).await
                     })
                     .await
                 {
@@ -2133,13 +2109,13 @@ impl MeridianFlipExecutor {
                 // Err so callers see the failed-flip-then-failed-park outcome.
                 match self
                     .retry_safety_action("mount_park", || async {
-                        self.run.device_ops.mount_park(mount_id).await
+                        ctx.run.device_ops.mount_park(mount_id).await
                     })
                     .await
                 {
                     Ok(()) => {
                         tracing::info!("[MERIDIAN] Mount parked successfully after failed flip");
-                        if let Err(e) = self
+                        if let Err(e) = ctx
                             .run
                             .device_ops
                             .send_notification(
@@ -2172,7 +2148,7 @@ impl MeridianFlipExecutor {
                              and re-home before attempting any further slews.",
                             park_err
                         );
-                        if let Err(e) = self
+                        if let Err(e) = ctx
                             .run
                             .device_ops
                             .send_notification(
@@ -2241,12 +2217,12 @@ impl MeridianFlipExecutor {
         Err(last_err)
     }
 
-    fn emit_event(&self, event: MeridianFlipEvent) {
+    fn emit_event(&self, ctx: &Flip<'_>, event: MeridianFlipEvent) {
         self.event_emitter.emit(&event);
         if let Some(tx) = self
             .progress_event_tx
             .as_ref()
-            .or(self.run.event_tx.as_ref())
+            .or(ctx.run.event_tx.as_ref())
         {
             match serde_json::to_string(&event) {
                 Ok(detail_json) => {
@@ -2264,7 +2240,7 @@ impl MeridianFlipExecutor {
         // event stream reaches every operator surface, so the retry goes there.
         // `MeridianFlipOutcome` already carries the verdict, so only the
         // mid-ladder notice is forwarded; a flip is not announced twice.
-        if let Some(tx) = &self.run.event_tx {
+        if let Some(tx) = &ctx.run.event_tx {
             if let MeridianFlipEvent::RetryScheduled {
                 attempt,
                 max_attempts,
@@ -2304,6 +2280,169 @@ fn format_failure_action(action: FlipFailureAction) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::device_ops::SharedDeviceOps;
+    use crate::instructions::RunShared;
+    use crate::triggers::TriggerState;
+    use std::sync::atomic::AtomicBool;
+    use tokio::sync::RwLock;
+
+    /// A test flip's target, devices and refocus, laid out flat; turned into
+    /// the instruction the flip reads by [`TestExecutor`].
+    struct FlipSetup {
+        target_name: String,
+        target_ra_hours: f64,
+        target_dec_degrees: f64,
+        mount_id: String,
+        camera_id: Option<String>,
+        focuser_id: Option<String>,
+        cover_calibrator_id: Option<String>,
+        cancellation_token: Option<Arc<AtomicBool>>,
+        trigger_state: Option<Arc<RwLock<TriggerState>>>,
+        autofocus_config: Option<RefocusSetup>,
+    }
+
+    /// A refocus sweep with the filter, wheel and offsets it runs with.
+    #[derive(Clone, Default)]
+    struct RefocusSetup {
+        config: AutofocusConfig,
+        current_filter: Option<String>,
+        filterwheel_id: Option<String>,
+        filter_focus_offsets: std::collections::HashMap<String, i32>,
+    }
+
+    /// A flip executor with the run it flips in.
+    struct TestExecutor {
+        flip: MeridianFlipExecutor,
+        run: RunShared,
+    }
+
+    impl std::ops::Deref for TestExecutor {
+        type Target = MeridianFlipExecutor;
+
+        fn deref(&self) -> &MeridianFlipExecutor {
+            &self.flip
+        }
+    }
+
+    impl std::ops::DerefMut for TestExecutor {
+        fn deref_mut(&mut self) -> &mut MeridianFlipExecutor {
+            &mut self.flip
+        }
+    }
+
+    impl TestExecutor {
+        fn new(config: MeridianFlipConfig, ops: SharedDeviceOps) -> Self {
+            Self::in_run(config, RunShared::new(ops))
+        }
+
+        fn in_run(config: MeridianFlipConfig, run: RunShared) -> Self {
+            Self {
+                flip: MeridianFlipExecutor::new(config),
+                run,
+            }
+        }
+
+        fn with_progress_event_tx(
+            mut self,
+            tx: tokio::sync::broadcast::Sender<ExecutorEvent>,
+        ) -> Self {
+            self.flip = self.flip.with_progress_event_tx(tx);
+            self
+        }
+
+        fn with_run_message(mut self, sink: RunMessageSink) -> Self {
+            self.flip = self.flip.with_run_message(sink);
+            self
+        }
+
+        fn with_early_tracking_limit_flip(mut self, early: bool) -> Self {
+            self.flip = self.flip.with_early_tracking_limit_flip(early);
+            self
+        }
+
+        /// The instruction `setup` describes in this run, and the refocus it
+        /// asks for.
+        fn instruction(&self, setup: &FlipSetup) -> (InstructionContext, Option<AutofocusConfig>) {
+            let mut run = self.run.clone();
+            run.rig.mount_id = Some(setup.mount_id.clone());
+            run.rig.camera_id = setup.camera_id.clone();
+            run.rig.focuser_id = setup.focuser_id.clone();
+            run.rig.cover_calibrator_id = setup.cover_calibrator_id.clone();
+            if setup.trigger_state.is_some() {
+                run.trigger_state = setup.trigger_state.clone();
+            }
+            let refocus = setup.autofocus_config.clone();
+            if let Some(refocus) = &refocus {
+                run.rig.filterwheel_id = refocus.filterwheel_id.clone();
+                run.rig.filter_focus_offsets = refocus.filter_focus_offsets.clone();
+            }
+            let instruction = InstructionContext {
+                cursor: crate::instructions::RunCursor::aimed_at(
+                    Some(setup.target_name.clone()),
+                    Some(setup.target_ra_hours),
+                    Some(setup.target_dec_degrees),
+                    refocus.as_ref().and_then(|r| r.current_filter.clone()),
+                ),
+                ..InstructionContext::new(run, setup.cancellation_token.clone().unwrap_or_default())
+            };
+            (instruction, refocus.map(|r| r.config))
+        }
+
+        fn arm(&mut self, refocus: Option<AutofocusConfig>) {
+            self.flip.refocus = refocus;
+        }
+
+        async fn execute(&mut self, setup: &FlipSetup) -> FlipResult {
+            let (instruction, refocus) = self.instruction(setup);
+            self.arm(refocus);
+            let flip = Flip::of(&instruction).expect("a mount and a target");
+            self.flip.execute(&flip).await
+        }
+
+        async fn recover_target(&mut self, setup: &FlipSetup) -> Result<(), String> {
+            let (instruction, refocus) = self.instruction(setup);
+            self.arm(refocus);
+            let flip = Flip::of(&instruction).expect("a mount and a target");
+            self.flip.recover_target(&flip).await
+        }
+
+        async fn plate_solve_and_center(&mut self, setup: &FlipSetup) -> Result<(), String> {
+            let (instruction, refocus) = self.instruction(setup);
+            self.arm(refocus);
+            let flip = Flip::of(&instruction).expect("a mount and a target");
+            self.flip.plate_solve_and_center(&flip).await
+        }
+
+        async fn restart_guider(&mut self, setup: &FlipSetup) -> Result<(), String> {
+            let (instruction, refocus) = self.instruction(setup);
+            self.arm(refocus);
+            let flip = Flip::of(&instruction).expect("a mount and a target");
+            self.flip.restart_guider(&flip).await
+        }
+
+        fn emit_event(&self, event: MeridianFlipEvent) {
+            let instruction = InstructionContext {
+                cursor: crate::instructions::RunCursor::aimed_at(
+                    Some("M42".into()),
+                    Some(10.0),
+                    Some(45.0),
+                    None,
+                ),
+                ..InstructionContext::new(
+                    RunShared {
+                        rig: crate::instructions::RunRig {
+                            mount_id: Some("mock-mount".into()),
+                            ..Default::default()
+                        },
+                        ..self.run.clone()
+                    },
+                    Arc::default(),
+                )
+            };
+            let flip = Flip::of(&instruction).expect("a mount and a target");
+            self.flip.emit_event(&flip, event);
+        }
+    }
     use crate::meridian::{julian_day, local_sidereal_time};
     use tokio::sync::broadcast;
 
@@ -2312,10 +2451,10 @@ mod tests {
         config: MeridianFlipConfig,
         ops: SharedDeviceOps,
         events: broadcast::Sender<ExecutorEvent>,
-    ) -> MeridianFlipExecutor {
+    ) -> TestExecutor {
         let mut run = RunShared::new(ops);
         run.event_tx = Some(events);
-        MeridianFlipExecutor::in_run(config, run)
+        TestExecutor::in_run(config, run)
     }
     use crate::device_ops::{
         CameraOps, ConnectionOps, CoverCalibratorOps, DomeOps, FilterWheelOps, FocuserOps,
@@ -3081,10 +3220,10 @@ mod tests {
         }
     }
 
-    fn make_ctx(state: &Arc<MockDeviceOpsState>) -> FlipContext {
+    fn make_ctx(state: &Arc<MockDeviceOpsState>) -> FlipSetup {
         // Initialise sensible coordinates so the slew + verify steps complete.
         *state.coordinates.lock().unwrap() = (10.0, 45.0);
-        FlipContext {
+        FlipSetup {
             target_name: "M42".to_string(),
             target_ra_hours: 10.0,
             target_dec_degrees: 45.0,
@@ -3101,10 +3240,10 @@ mod tests {
     /// `make_ctx` for an operator who turned on "Stop the run for quality
     /// problems": a post-flip solve with no solution fails the step, and the
     /// flip's retry ladder and failure action take it from there.
-    fn make_ctx_stopping_on_quality_problems(state: &Arc<MockDeviceOpsState>) -> FlipContext {
+    fn make_ctx_stopping_on_quality_problems(state: &Arc<MockDeviceOpsState>) -> FlipSetup {
         let mut trigger_state = TriggerState::new();
         trigger_state.settings.stop_on_quality_problems = true;
-        FlipContext {
+        FlipSetup {
             trigger_state: Some(Arc::new(RwLock::new(trigger_state))),
             ..make_ctx(state)
         }
@@ -3131,7 +3270,7 @@ mod tests {
             max_retries: 0,
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
         // Stopped half an hour of RA short of the target.
         *state.coordinates.lock().unwrap() = (9.5, 45.0);
@@ -3174,7 +3313,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
 
         let result = executor.execute(&ctx).await;
@@ -3212,7 +3351,7 @@ mod tests {
             max_retries: 0,
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let mut ctx = make_ctx(&state);
         ctx.target_dec_degrees = 85.0;
         *state.coordinates.lock().unwrap() = (ctx.target_ra_hours, 85.0);
@@ -3254,7 +3393,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let result = executor.execute(&make_ctx(&state)).await;
         assert!(
             matches!(result, FlipResult::Success { .. }),
@@ -3272,7 +3411,7 @@ mod tests {
         *state.readback_offset.lock().unwrap() = Some((0.0178, 0.1414));
         *state.slew_miss.lock().unwrap() = (0.1, 0.0);
         let ops: SharedDeviceOps = Arc::new(MockDeviceOps::new(state.clone()));
-        let mut executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 pause_guiding: false,
                 auto_center: false,
@@ -3317,7 +3456,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx_stopping_on_quality_problems(&state);
 
         match executor.execute(&ctx).await {
@@ -3346,14 +3485,14 @@ mod tests {
     async fn the_post_flip_guider_restart_refuses_a_star_below_the_runs_guide_star() {
         let state = Arc::new(MockDeviceOpsState::default());
         let ops: SharedDeviceOps = Arc::new(MockDeviceOps::new(state.clone()));
-        let executor = MeridianFlipExecutor::new(MeridianFlipConfig::default(), ops);
+        let mut executor = TestExecutor::new(MeridianFlipConfig::default(), ops);
         let reference = crate::GuideStarQuality {
             snr: 35.0,
             star_mass: 15_000.0,
         };
         let mut trigger_state = TriggerState::new();
         trigger_state.target.guide_star_reference = Some(reference);
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(Arc::new(RwLock::new(trigger_state))),
             ..make_ctx(&state)
         };
@@ -3398,12 +3537,12 @@ mod tests {
         let mut trigger_state = TriggerState::new();
         trigger_state.telemetry.pier_side = Some(PierSide::West);
         let trigger_state = Arc::new(RwLock::new(trigger_state));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(trigger_state.clone()),
             ..make_ctx(&state)
         };
 
-        let result = MeridianFlipExecutor::new(config, ops).execute(&ctx).await;
+        let result = TestExecutor::new(config, ops).execute(&ctx).await;
         assert!(matches!(result, FlipResult::Success { .. }), "{result:?}");
 
         let mut ts = trigger_state.write().await;
@@ -3435,7 +3574,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
 
         match executor.execute(&ctx).await {
@@ -3491,7 +3630,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx_stopping_on_quality_problems(&state);
 
         match executor.execute(&ctx).await {
@@ -3676,7 +3815,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx_stopping_on_quality_problems(&state);
 
         match executor.execute(&ctx).await {
@@ -3719,7 +3858,7 @@ mod tests {
             retry_delays_secs: vec![30.0],
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
 
         let result = executor.execute(&make_ctx(&state)).await;
 
@@ -3762,7 +3901,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
 
         match executor.execute(&ctx).await {
@@ -3801,7 +3940,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let mut ctx = make_ctx(&state);
         let cancel = Arc::new(AtomicBool::new(false));
         ctx.cancellation_token = Some(cancel.clone());
@@ -3830,53 +3969,6 @@ mod tests {
         );
     }
 
-    /// Post-flip refocus resolves the complete caller-supplied autofocus
-    /// payload rather than silently substituting default sweep parameters or
-    /// dropping the filter wheel and focus offsets.
-    #[test]
-    fn test_autofocus_uses_supplied_config_and_filter_context() {
-        let state = Arc::new(MockDeviceOpsState::default());
-        let mut ctx = make_ctx(&state);
-
-        let user_af = AutofocusConfig {
-            step_size: 250,
-            steps_out: 11,
-            exposure_duration: 8.0,
-            filter: Some("Ha".to_string()),
-            backlash_compensation: 200,
-            outlier_rejection_sigma: 4.5,
-            ..AutofocusConfig::default()
-        };
-        let offsets =
-            std::collections::HashMap::from([("L".to_string(), 0), ("Ha".to_string(), 180)]);
-        ctx.autofocus_config = Some(PostFlipAutofocusConfig {
-            config: user_af,
-            current_filter: Some("L".to_string()),
-            filterwheel_id: Some("mock-wheel".to_string()),
-            filter_focus_offsets: offsets.clone(),
-        });
-
-        let observed = MeridianFlipExecutor::resolve_post_flip_autofocus(&ctx);
-        assert_eq!(observed.config.step_size, 250);
-        assert_eq!(observed.config.steps_out, 11);
-        assert!((observed.config.exposure_duration - 8.0).abs() < 1e-9);
-        assert_eq!(observed.config.filter.as_deref(), Some("Ha"));
-        assert_eq!(observed.config.backlash_compensation, 200);
-        assert!((observed.config.outlier_rejection_sigma - 4.5).abs() < 1e-9);
-        assert_eq!(observed.current_filter.as_deref(), Some("L"));
-        assert_eq!(observed.filterwheel_id.as_deref(), Some("mock-wheel"));
-        assert_eq!(observed.filter_focus_offsets, offsets);
-
-        // The autofocus engine conversion still receives the resolved, tuned
-        // sweep parameters rather than library defaults.
-        let engine: crate::autofocus::AutofocusConfig = (&observed.config).into();
-        assert_eq!(engine.step_size, 250);
-        assert_eq!(engine.steps_out, 11);
-        assert!((engine.exposure_duration - 8.0).abs() < 1e-9);
-        assert_eq!(engine.backlash_compensation, 200);
-        assert!((engine.outlier_rejection_sigma - 4.5).abs() < 1e-9);
-    }
-
     /// cover closed → flip refused with a clear error.
     #[tokio::test(start_paused = true)]
     async fn test_pre_flip_cover_closed_refuses_flip() {
@@ -3885,7 +3977,7 @@ mod tests {
         let ops: SharedDeviceOps = Arc::new(MockDeviceOps::new(state.clone()));
 
         let config = MeridianFlipConfig::default();
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let mut ctx = make_ctx(&state);
         ctx.cover_calibrator_id = Some("mock-cover".to_string());
 
@@ -3928,7 +4020,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
 
         let result = executor.execute(&ctx).await;
@@ -3979,7 +4071,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
 
         let result = executor.execute(&ctx).await;
@@ -4032,7 +4124,7 @@ mod tests {
             *s.location.lock().unwrap() = Some((90.0, 0.0));
             s
         };
-        let make_ctx = |state: &Arc<MockDeviceOpsState>| FlipContext {
+        let make_ctx = |state: &Arc<MockDeviceOpsState>| FlipSetup {
             target_dec_degrees: 5.0,
             ..make_ctx(state)
         };
@@ -4051,7 +4143,7 @@ mod tests {
                 ..Default::default()
             };
             assert!((config.min_post_flip_altitude_deg - 10.0).abs() < 1e-9);
-            let mut executor = MeridianFlipExecutor::new(config, ops);
+            let mut executor = TestExecutor::new(config, ops);
             let ctx = make_ctx(&state);
             let result = executor.execute(&ctx).await;
             match result {
@@ -4083,7 +4175,7 @@ mod tests {
                 min_post_flip_altitude_deg: 0.0,
                 ..Default::default()
             };
-            let mut executor = MeridianFlipExecutor::new(config, ops);
+            let mut executor = TestExecutor::new(config, ops);
             let ctx = make_ctx(&state);
             let result = executor.execute(&ctx).await;
             // Anything BUT an altitude-driven Aborted is acceptable here —
@@ -4126,7 +4218,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
         let _ = executor.execute(&ctx).await;
 
@@ -4160,7 +4252,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ctx = make_ctx(&state);
 
         let result = executor.execute(&ctx).await;
@@ -4198,7 +4290,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let result = executor.execute(&make_ctx(&state)).await;
         assert!(
             matches!(result, FlipResult::Success { .. }),
@@ -4236,7 +4328,7 @@ mod tests {
             ..Default::default()
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let result = executor.execute(&make_ctx(&state)).await;
         assert!(
             matches!(result, FlipResult::Success { .. }),
@@ -4275,12 +4367,12 @@ mod tests {
         let mut trigger_state = TriggerState::new();
         trigger_state.set_guiding_enabled(true);
         let trigger_state = Arc::new(RwLock::new(trigger_state));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(trigger_state.clone()),
             ..make_ctx(&state)
         };
 
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let result = executor.execute(&ctx).await;
         assert!(
             matches!(result, FlipResult::Success { .. }),
@@ -4362,11 +4454,11 @@ mod tests {
             };
             let (tx, mut rx) = broadcast::channel(64);
             let mut executor = if standalone {
-                MeridianFlipExecutor::new(config, ops).with_progress_event_tx(tx)
+                TestExecutor::new(config, ops).with_progress_event_tx(tx)
             } else {
                 let mut run = RunShared::new(ops);
                 run.event_tx = Some(tx);
-                MeridianFlipExecutor::in_run(config, run)
+                TestExecutor::in_run(config, run)
             };
             assert!(matches!(
                 executor.execute(&make_ctx(&state)).await,
@@ -4506,10 +4598,10 @@ mod tests {
         run.event_tx = Some(event_tx);
         run.decision_tx = Some(decision_tx);
         run.active_sequence_run_id = Arc::new(parking_lot::RwLock::new(Some(7)));
-        let mut executor = MeridianFlipExecutor::in_run(config, run);
+        let mut executor = TestExecutor::in_run(config, run);
         let mut ctx = make_ctx(&state);
         ctx.focuser_id = Some("mock-focuser".to_string());
-        ctx.autofocus_config = Some(PostFlipAutofocusConfig {
+        ctx.autofocus_config = Some(RefocusSetup {
             config: crate::AutofocusConfig {
                 number_of_attempts: 1,
                 steps_out: 1,
@@ -4570,7 +4662,7 @@ mod tests {
             retry_delays_secs: vec![0.0],
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let result = executor.execute(&make_ctx(&state)).await;
         assert!(matches!(result, FlipResult::Success { .. }), "{result:?}");
         assert_eq!(
@@ -4594,7 +4686,7 @@ mod tests {
                 .unwrap()
                 .extend(offsets.iter().copied());
             let ops: SharedDeviceOps = Arc::new(MockDeviceOps::new(state.clone()));
-            let executor = MeridianFlipExecutor::new(
+            let mut executor = TestExecutor::new(
                 MeridianFlipConfig {
                     settle_time: 0.0,
                     ..Default::default()
@@ -4631,7 +4723,7 @@ mod tests {
             retry_delays_secs: vec![0.0],
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let result = executor.execute(&make_ctx(&state)).await;
         assert!(matches!(result, FlipResult::Success { .. }), "{result:?}");
         assert_eq!(executor.attempts_made, 2, "failed recenter must be retried");
@@ -4675,7 +4767,7 @@ mod tests {
             let (tx, mut rx) = broadcast::channel(64);
             let mut executor = flip_reporting_to(config, ops, tx);
             let ts = Arc::new(RwLock::new(TriggerState::new()));
-            let ctx = FlipContext {
+            let ctx = FlipSetup {
                 trigger_state: Some(ts.clone()),
                 ..make_ctx(&state)
             };
@@ -4728,7 +4820,7 @@ mod tests {
             let mut quality_stops = TriggerState::new();
             quality_stops.settings.stop_on_quality_problems = true;
             let ts = Arc::new(RwLock::new(quality_stops));
-            let ctx = FlipContext {
+            let ctx = FlipSetup {
                 trigger_state: Some(ts.clone()),
                 ..make_ctx(&state)
             };
@@ -4794,7 +4886,7 @@ mod tests {
             timeout_secs: 20.0,
         });
         let ts = Arc::new(RwLock::new(trigger_state));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
             ..make_ctx(&state)
         };
@@ -4860,7 +4952,7 @@ mod tests {
             retry_delays_secs: vec![0.01],
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
 
         let result = executor
             .execute(&make_ctx_stopping_on_quality_problems(&state))
@@ -4895,12 +4987,12 @@ mod tests {
             failure_action: FlipFailureAction::AbortAndPark,
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let mut guiding_run = TriggerState::new();
         guiding_run.set_guiding_enabled(true);
         guiding_run.settings.stop_on_quality_problems = true;
         let ts = Arc::new(RwLock::new(guiding_run));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
             ..make_ctx(&state)
         };
@@ -4946,7 +5038,7 @@ mod tests {
         let mut guiding_run = TriggerState::new();
         guiding_run.set_guiding_enabled(true);
         let ts = Arc::new(RwLock::new(guiding_run));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
             ..make_ctx(&state)
         };
@@ -4986,7 +5078,7 @@ mod tests {
             max_retries: 0,
             ..Default::default()
         };
-        let result = MeridianFlipExecutor::new(config, ops)
+        let result = TestExecutor::new(config, ops)
             .execute(&make_ctx(&state))
             .await;
         assert!(matches!(result, FlipResult::Success { .. }), "{result:?}");
@@ -5009,8 +5101,7 @@ mod tests {
             failure_action: FlipFailureAction::PauseAndAlert,
             ..Default::default()
         };
-        let mut executor =
-            MeridianFlipExecutor::new(config, ops).with_early_tracking_limit_flip(true);
+        let mut executor = TestExecutor::new(config, ops).with_early_tracking_limit_flip(true);
         let result = executor.execute(&make_ctx(&state)).await;
         assert!(matches!(result, FlipResult::Failed { .. }), "{result:?}");
         assert_eq!(executor.attempts_made(), 2);
@@ -5039,12 +5130,11 @@ mod tests {
             ..Default::default()
         };
         let ts = Arc::new(RwLock::new(TriggerState::new()));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
             ..make_ctx(&state)
         };
-        let mut executor =
-            MeridianFlipExecutor::new(config, ops).with_early_tracking_limit_flip(true);
+        let mut executor = TestExecutor::new(config, ops).with_early_tracking_limit_flip(true);
         let result = executor.execute(&ctx).await;
         assert!(matches!(result, FlipResult::Aborted { .. }), "{result:?}");
         assert_eq!(state.slew_calls.load(Ordering::Relaxed), 1);
@@ -5070,11 +5160,11 @@ mod tests {
             failure_action: FlipFailureAction::AbortAndPark,
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let mut quality_stops = TriggerState::new();
         quality_stops.settings.stop_on_quality_problems = true;
         let ts = Arc::new(RwLock::new(quality_stops));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
             ..make_ctx(&state)
         };
@@ -5107,9 +5197,9 @@ mod tests {
             failure_action: FlipFailureAction::PauseAndAlert,
             ..Default::default()
         };
-        let mut executor = MeridianFlipExecutor::new(config, ops);
+        let mut executor = TestExecutor::new(config, ops);
         let ts = Arc::new(RwLock::new(TriggerState::new()));
-        let ctx = FlipContext {
+        let ctx = FlipSetup {
             trigger_state: Some(ts.clone()),
             ..make_ctx(&state)
         };
@@ -5220,11 +5310,11 @@ mod tests {
                 .plate_solve_failures_remaining
                 .store(failures, Ordering::Relaxed);
             let mut ctx = make_ctx_stopping_on_quality_problems(&state);
-            ctx.autofocus_config = Some(PostFlipAutofocusConfig {
+            ctx.autofocus_config = Some(RefocusSetup {
                 filterwheel_id: Some("wheel".into()),
                 ..Default::default()
             });
-            let mut executor = MeridianFlipExecutor::new(
+            let mut executor = TestExecutor::new(
                 MeridianFlipConfig {
                     auto_center: true,
                     pause_guiding: false,
@@ -5260,11 +5350,11 @@ mod tests {
             .fail_science_filter_restore_once
             .store(true, Ordering::Relaxed);
         let mut ctx = make_ctx(&state);
-        ctx.autofocus_config = Some(PostFlipAutofocusConfig {
+        ctx.autofocus_config = Some(RefocusSetup {
             filterwheel_id: Some("wheel".into()),
             ..Default::default()
         });
-        let mut executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 settle_time: 0.0,
                 ..Default::default()
@@ -5291,11 +5381,11 @@ mod tests {
         let mut ctx = make_ctx(&state);
         let cancel = Arc::new(AtomicBool::new(false));
         ctx.cancellation_token = Some(cancel.clone());
-        ctx.autofocus_config = Some(PostFlipAutofocusConfig {
+        ctx.autofocus_config = Some(RefocusSetup {
             filterwheel_id: Some("wheel".into()),
             ..Default::default()
         });
-        let mut executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 settle_time: 5.0,
                 ..Default::default()
@@ -5343,7 +5433,7 @@ mod tests {
                     .unwrap()
                     .extend([0.5, 0.5, 0.5]);
             }
-            let mut executor = MeridianFlipExecutor::new(
+            let mut executor = TestExecutor::new(
                 MeridianFlipConfig {
                     auto_center: true,
                     pause_guiding: false,
@@ -5390,7 +5480,7 @@ mod tests {
         ctx.target_ra_hours =
             (local_sidereal_time(julian_day(&chrono::Utc::now()), -75.0) - 0.5).rem_euclid(24.0);
         ctx.target_dec_degrees = 10.0;
-        let mut executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 max_retries: 1,
                 retry_delays_secs: vec![0.0],
@@ -5413,7 +5503,7 @@ mod tests {
     async fn target_recovery_rejects_empty_retry_schedule_before_equipment_commands() {
         let state = Arc::new(MockDeviceOpsState::default());
         let ctx = make_ctx(&state);
-        let mut executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 max_retries: 1,
                 retry_delays_secs: vec![],
@@ -5439,7 +5529,7 @@ mod tests {
                 .plate_solve_failures_remaining
                 .store(6, Ordering::Relaxed);
             let ctx = make_ctx(&state);
-            let mut executor = MeridianFlipExecutor::new(
+            let mut executor = TestExecutor::new(
                 MeridianFlipConfig {
                     max_retries: 2,
                     retry_delays_secs: delays,
@@ -5525,7 +5615,7 @@ mod tests {
                     ..Default::default()
                 },
             ));
-            let executor = MeridianFlipExecutor::in_run(
+            let mut executor = TestExecutor::in_run(
                 MeridianFlipConfig {
                     settle_time: 0.0,
                     ..Default::default()
@@ -5574,7 +5664,7 @@ mod tests {
         let store = crate::executor::RunConfigStore::default();
         store.set_sequence_center_sync(Some(false));
         run.settings = Some(store);
-        let executor = MeridianFlipExecutor::in_run(
+        let mut executor = TestExecutor::in_run(
             MeridianFlipConfig {
                 settle_time: 0.0,
                 ..Default::default()
@@ -5598,7 +5688,7 @@ mod tests {
     async fn a_post_flip_solve_gets_three_minutes() {
         let state = Arc::new(MockDeviceOpsState::default());
         *state.plate_solve_delay.lock().unwrap() = std::time::Duration::from_secs(170);
-        let executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 settle_time: 0.0,
                 ..Default::default()
@@ -5623,7 +5713,7 @@ mod tests {
             .unwrap()
             .extend([40.0 / 3600.0, 0.0]);
         state.stuck_at_limit.store(true, Ordering::Relaxed);
-        let executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 settle_time: 0.0,
                 ..Default::default()
@@ -5647,7 +5737,7 @@ mod tests {
             .plate_solve_failures_remaining
             .store(5, Ordering::Relaxed);
         let ops: SharedDeviceOps = Arc::new(MockDeviceOps::new(state.clone()));
-        let executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 settle_time: 0.0,
                 ..Default::default()
@@ -5670,7 +5760,7 @@ mod tests {
         let state = Arc::new(MockDeviceOpsState::default());
         state.guider_empty_reads.store(2, Ordering::Relaxed);
         let ops: SharedDeviceOps = Arc::new(MockDeviceOps::new(state.clone()));
-        let executor = MeridianFlipExecutor::new(
+        let mut executor = TestExecutor::new(
             MeridianFlipConfig {
                 settle_time: 0.0,
                 ..Default::default()
@@ -5695,7 +5785,7 @@ mod tests {
             let (event_tx, mut events) = tokio::sync::broadcast::channel(16);
             let mut run = RunShared::new(Arc::new(MockDeviceOps::new(state.clone())));
             run.event_tx = Some(event_tx);
-            let executor = MeridianFlipExecutor::in_run(
+            let mut executor = TestExecutor::in_run(
                 MeridianFlipConfig {
                     settle_time: 0.0,
                     max_post_settle_rms_pixels: 2.0,

@@ -50,25 +50,19 @@ pub(in super::super) async fn run(request: FlipRequest<'_>) -> ActionFlow {
         }
     );
 
-    let autofocus_config = Some(
-        rig.runtime_config
-            .read()
-            .autofocus
-            .clone()
-            .unwrap_or_default(),
-    );
+    let refocus = rig
+        .runtime_config
+        .read()
+        .autofocus
+        .clone()
+        .unwrap_or_default();
     let flip_instruction = rig.instruction_context(rig.target().await, run);
-    // A display label only; the flip context needs the coordinates.
+    // A display label only; the flip is aimed by the coordinates.
     let target_name = flip_instruction
         .target_name
         .clone()
         .unwrap_or_else(|| "Unknown".to_string());
-    let Some(flip_ctx) = crate::meridian_flip_executor::FlipContext::for_instruction(
-        &flip_instruction,
-        autofocus_config,
-    )
-    .await
-    else {
+    let Some(flip) = crate::meridian_flip_executor::Flip::of(&flip_instruction) else {
         // A flip that fires and cannot run leaves the mount past the meridian
         // unflipped: a safety event the run records.
         let message = format!(
@@ -86,15 +80,14 @@ pub(in super::super) async fn run(request: FlipRequest<'_>) -> ActionFlow {
     };
 
     let run_state = run.state.clone();
-    let mut flip_executor = crate::meridian_flip_executor::MeridianFlipExecutor::in_run(
-        config.clone(),
-        rig.shared.clone(),
-    )
-    .with_run_message(Arc::new(move |message| {
-        run_state.set_message(message);
-    }))
-    .with_early_tracking_limit_flip(early);
-    let flip_result = flip_executor.execute(&flip_ctx).await;
+    let mut flip_executor =
+        crate::meridian_flip_executor::MeridianFlipExecutor::new(config.clone())
+            .with_refocus(refocus)
+            .with_run_message(Arc::new(move |message| {
+                run_state.set_message(message);
+            }))
+            .with_early_tracking_limit_flip(early);
+    let flip_result = flip_executor.execute(&flip).await;
     // Keep capture held until failure handling has paused or stopped the run.
     // A flip that succeeded only on a retry is degraded, and the operator is
     // told how many attempts it took.

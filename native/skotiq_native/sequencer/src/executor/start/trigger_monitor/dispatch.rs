@@ -199,9 +199,6 @@ impl Dispatcher {
         let slew_ctx = self
             .rig
             .instruction_context(self.rig.target().await, &self.run);
-        let ctx =
-            crate::meridian_flip_executor::FlipContext::for_instruction(&slew_ctx, Some(autofocus))
-                .await;
         let config = self
             .trigger_manager
             .read()
@@ -210,11 +207,9 @@ impl Dispatcher {
             .cloned()
             .unwrap_or_default();
         let failure_action = config.failure_action;
-        let result = if let Some(ctx) = ctx {
-            let mut recovery = crate::meridian_flip_executor::MeridianFlipExecutor::in_run(
-                config,
-                self.rig.shared.clone(),
-            );
+        let result = if let Some(flip) = crate::meridian_flip_executor::Flip::of(&slew_ctx) {
+            let mut recovery = crate::meridian_flip_executor::MeridianFlipExecutor::new(config)
+                .with_refocus(autofocus);
             let slew = crate::instructions::execute_slew(
                 &crate::SlewConfig {
                     use_target_coords: true,
@@ -231,7 +226,7 @@ impl Dispatcher {
                     slew.message.unwrap_or_default()
                 ))
             } else {
-                recovery.recover_target(&ctx).await
+                recovery.recover_target(&flip).await
             }
         } else {
             Err("Target recovery requires a mount, camera and target coordinates".into())

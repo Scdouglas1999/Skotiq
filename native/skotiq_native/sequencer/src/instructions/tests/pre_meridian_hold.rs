@@ -500,13 +500,17 @@ async fn spawn_monitor_running_flips(
     stop: Arc<AtomicBool>,
 ) -> tokio::task::JoinHandle<Vec<crate::meridian_flip_executor::FlipResult>> {
     let ops = night.ops.clone();
-    let run = night.ctx.run.clone();
     let flip_config = night.flip_config.clone();
     let mut manager = std::mem::take(&mut night.manager);
-    let flip_ctx = crate::meridian_flip_executor::FlipContext::for_instruction(&night.ctx, None)
-        .await
-        .expect("the run has a mount and a target");
+    let instruction = InstructionContext {
+        run: night.ctx.run.clone(),
+        node_id: night.ctx.node_id.clone(),
+        cursor: night.ctx.cursor.clone(),
+        cancellation_token: night.ctx.cancellation_token.clone(),
+    };
     tokio::spawn(async move {
+        let flip = crate::meridian_flip_executor::Flip::of(&instruction)
+            .expect("the run has a mount and a target");
         let state = manager.state();
         let mut flips = Vec::new();
         while !stop.load(Ordering::SeqCst) {
@@ -528,11 +532,10 @@ async fn spawn_monitor_running_flips(
             };
             for firing in manager.check_all().await {
                 if firing.trigger_id() == "meridian_flip" && !held {
-                    let mut executor = crate::meridian_flip_executor::MeridianFlipExecutor::in_run(
+                    let mut executor = crate::meridian_flip_executor::MeridianFlipExecutor::new(
                         flip_config.clone(),
-                        run.clone(),
                     );
-                    flips.push(executor.execute(&flip_ctx).await);
+                    flips.push(executor.execute(&flip).await);
                 }
             }
             sleep(Duration::from_secs(1)).await;
@@ -673,14 +676,11 @@ async fn a_guider_started_during_the_flip_recenter_is_stopped_before_each_correc
             ops.guiding.store(true, Ordering::SeqCst);
         }
     });
-    let flip_ctx = crate::meridian_flip_executor::FlipContext::for_instruction(&night.ctx, None)
-        .await
+    let flip = crate::meridian_flip_executor::Flip::of(&night.ctx)
         .expect("the run has a mount and a target");
-    let mut executor = crate::meridian_flip_executor::MeridianFlipExecutor::in_run(
-        night.flip_config.clone(),
-        night.ctx.run.clone(),
-    );
-    let result = executor.execute(&flip_ctx).await;
+    let mut executor =
+        crate::meridian_flip_executor::MeridianFlipExecutor::new(night.flip_config.clone());
+    let result = executor.execute(&flip).await;
     operator.await.unwrap();
 
     let calls = night.ops.calls();

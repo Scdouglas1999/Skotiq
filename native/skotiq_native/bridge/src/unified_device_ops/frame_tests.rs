@@ -293,21 +293,19 @@ async fn a_flip_without_pier_side_telemetry_verifies_on_an_of_date_mount() {
         max_retries: 0,
         ..Default::default()
     };
-    let ctx = skotiq_sequencer::FlipContext {
-        target_name: "NGC 7380".to_string(),
-        target_ra_hours: NGC7380_J2000.0,
-        target_dec_degrees: NGC7380_J2000.1,
-        mount_id: mount_id.to_string(),
-        camera_id: None,
-        focuser_id: None,
-        cover_calibrator_id: None,
-        cancellation_token: None,
-        trigger_state: None,
-        autofocus_config: None,
-    };
-    let mut executor =
-        skotiq_sequencer::MeridianFlipExecutor::new(config, create_unified_device_ops());
-    let result = executor.execute(&ctx).await;
+    let instruction = skotiq_sequencer::standalone_flip_instruction(
+        create_unified_device_ops(),
+        skotiq_sequencer::AssignedDevices {
+            mount_id: Some(mount_id.to_string()),
+            ..Default::default()
+        },
+        "NGC 7380".to_string(),
+        NGC7380_J2000.0,
+        NGC7380_J2000.1,
+    );
+    let flip = skotiq_sequencer::Flip::of(&instruction).expect("a mount and a target");
+    let mut executor = skotiq_sequencer::MeridianFlipExecutor::new(config);
+    let result = executor.execute(&flip).await;
     let _ = crate::state::get_state().set_observer_location(previous_site);
 
     assert!(

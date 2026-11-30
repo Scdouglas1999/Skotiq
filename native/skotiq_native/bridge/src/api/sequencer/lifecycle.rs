@@ -1,3 +1,4 @@
+use super::runtime_config::AssignedDevices;
 use super::SequencerState;
 use crate::error::{ErrorKind, SkotiqError};
 use crate::event::bus::{EventPayload, SkotiqEvent};
@@ -406,10 +407,7 @@ pub async fn api_sequencer_request_meridian_flip() -> Result<(), SkotiqError> {
 /// happen; the in-sequence trigger owns flips there.
 #[allow(clippy::too_many_arguments)]
 pub async fn api_perform_meridian_flip(
-    mount_id: String,
-    camera_id: Option<String>,
-    focuser_id: Option<String>,
-    cover_calibrator_id: Option<String>,
+    devices: AssignedDevices,
     target_name: String,
     target_ra_hours: f64,
     target_dec_degrees: f64,
@@ -441,11 +439,11 @@ pub async fn api_perform_meridian_flip(
     }
 
     tracing::info!(
-        "[MERIDIAN] Standalone flip requested for '{}' (RA {:.4}h, Dec {:.4}°, mount {})",
+        "[MERIDIAN] Standalone flip requested for '{}' (RA {:.4}h, Dec {:.4}°, mount {:?})",
         target_name,
         target_ra_hours,
         target_dec_degrees,
-        mount_id
+        devices.mount_id
     );
 
     let config = skotiq_sequencer::MeridianFlipConfig {
@@ -457,28 +455,26 @@ pub async fn api_perform_meridian_flip(
         ..Default::default()
     };
 
-    let ctx = skotiq_sequencer::FlipContext {
-        target_name: target_name.clone(),
+    let instruction = skotiq_sequencer::standalone_flip_instruction(
+        create_unified_device_ops(),
+        devices,
+        target_name.clone(),
         target_ra_hours,
         target_dec_degrees,
-        mount_id,
-        camera_id,
-        focuser_id,
-        cover_calibrator_id,
-        cancellation_token: None,
-        trigger_state: None,
-        autofocus_config: None,
+    );
+    let Some(flip) = skotiq_sequencer::Flip::of(&instruction) else {
+        return Err(SkotiqError::operation_failed(
+            "A meridian flip needs a connected mount".into(),
+        ));
     };
-
-    let ops = create_unified_device_ops();
     let (progress_tx, mut progress_rx) = tokio::sync::broadcast::channel(64);
     let state = get_state().clone();
     let forwarding = tokio::spawn(async move {
         super::event_bridge::run_sequencer_event_loop(&mut progress_rx, &state).await;
     });
-    let mut flip_executor = skotiq_sequencer::MeridianFlipExecutor::new(config, ops)
-        .with_progress_event_tx(progress_tx);
-    let result = flip_executor.execute(&ctx).await;
+    let mut flip_executor =
+        skotiq_sequencer::MeridianFlipExecutor::new(config).with_progress_event_tx(progress_tx);
+    let result = flip_executor.execute(&flip).await;
     drop(flip_executor);
     if let Err(error) = forwarding.await {
         tracing::error!("Standalone flip telemetry stopped unexpectedly: {error}");
@@ -663,10 +659,10 @@ mod run_lifecycle_tests {
         let start = api_sequencer_start().await.unwrap_err().to_string();
         assert!(start.contains("already in progress"), "{start}");
         let flip = super::api_perform_meridian_flip(
-            "sim_mount_1".into(),
-            None,
-            None,
-            None,
+            super::AssignedDevices {
+                mount_id: Some("sim_mount_1".into()),
+                ..Default::default()
+            },
             "test".into(),
             5.5,
             20.0,

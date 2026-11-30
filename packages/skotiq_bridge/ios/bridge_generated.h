@@ -203,6 +203,16 @@ typedef struct wire_cst_mount_guard_settings {
   double solve_mismatch_degrees;
 } wire_cst_mount_guard_settings;
 
+typedef struct wire_cst_assigned_devices {
+  struct wire_cst_list_prim_u_8_strict *camera_id;
+  struct wire_cst_list_prim_u_8_strict *mount_id;
+  struct wire_cst_list_prim_u_8_strict *focuser_id;
+  struct wire_cst_list_prim_u_8_strict *filterwheel_id;
+  struct wire_cst_list_prim_u_8_strict *rotator_id;
+  struct wire_cst_list_prim_u_8_strict *dome_id;
+  struct wire_cst_list_prim_u_8_strict *cover_calibrator_id;
+} wire_cst_assigned_devices;
+
 typedef struct wire_cst_plate_solver_preference {
   struct wire_cst_list_prim_u_8_strict *astap_path;
   struct wire_cst_list_prim_u_8_strict *astrometry_path;
@@ -351,16 +361,6 @@ typedef struct wire_cst_secondary_rig_config_api {
   double *site_longitude_deg;
   double *site_elevation_m;
 } wire_cst_secondary_rig_config_api;
-
-typedef struct wire_cst_assigned_devices {
-  struct wire_cst_list_prim_u_8_strict *camera_id;
-  struct wire_cst_list_prim_u_8_strict *mount_id;
-  struct wire_cst_list_prim_u_8_strict *focuser_id;
-  struct wire_cst_list_prim_u_8_strict *filterwheel_id;
-  struct wire_cst_list_prim_u_8_strict *rotator_id;
-  struct wire_cst_list_prim_u_8_strict *dome_id;
-  struct wire_cst_list_prim_u_8_strict *cover_calibrator_id;
-} wire_cst_assigned_devices;
 
 typedef struct wire_cst_record_string_f_64 {
   struct wire_cst_list_prim_u_8_strict *field0;
@@ -3176,10 +3176,7 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__mount__api_mount_unpark(int
 WireSyncRust2DartDco frbgen_skotiq_bridge_wire__crate__api__heartbeat__api_native_reconnected_device_types(void);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_perform_meridian_flip(int64_t port_,
-                                                                                            struct wire_cst_list_prim_u_8_strict *mount_id,
-                                                                                            struct wire_cst_list_prim_u_8_strict *camera_id,
-                                                                                            struct wire_cst_list_prim_u_8_strict *focuser_id,
-                                                                                            struct wire_cst_list_prim_u_8_strict *cover_calibrator_id,
+                                                                                            struct wire_cst_assigned_devices *devices,
                                                                                             struct wire_cst_list_prim_u_8_strict *target_name,
                                                                                             double target_ra_hours,
                                                                                             double target_dec_degrees,
