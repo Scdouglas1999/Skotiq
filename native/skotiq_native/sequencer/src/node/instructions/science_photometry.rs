@@ -314,11 +314,8 @@ async fn take_photometry_burst(
     InstructionResult::success()
 }
 
-/// Build the per-frame ExposureConfig. One frame per
-/// `TakeExposure` so the cadence-gap check has a chance to fire
-/// between exposures; if we batched (count > 1 inside one
-/// TakeExposure) the InstructionNode trait would block until the
-/// whole batch finished and we couldn't intervene.
+/// Build the per-frame ExposureConfig. One frame per `TakeExposure`, so
+/// the cadence check and the frame's verdict run between exposures.
 fn build_exposure_config(cfg: &SciencePhotometryConfig) -> ExposureConfig {
     ExposureConfig {
         duration_secs: cfg.exposure_secs,
@@ -598,7 +595,7 @@ mod tests {
     /// Put a target at the celestial pole and the observer at latitude L, and
     /// its altitude is exactly L at every instant — no hour angle, no clock, no
     /// mock. That makes the whole gate drivable end to end: real
-    /// `ExecutionContext`, real `read_frame_metrics`, real gates.
+    /// `ExecutionContext`, real `frame_metrics`, real gates.
     fn context_pointed_at_altitude(altitude_deg: f64) -> ExecutionContext {
         let mut ctx = ExecutionContext::new_for_test("photometry-gate-test".to_string());
         ctx.target_ra = Some(3.0);

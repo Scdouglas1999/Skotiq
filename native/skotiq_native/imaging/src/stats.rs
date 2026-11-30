@@ -617,9 +617,11 @@ fn bright_half(stars: usize) -> usize {
 /// A frame's signal-to-noise: the median SNR of its brighter half of stars
 /// (at most 50). `None` without stars.
 pub fn frame_snr(stars: &[DetectedStar]) -> Option<f64> {
-    if stars.is_empty() {
-        return None;
-    }
+    (!stars.is_empty()).then(|| bright_half_snr(stars))
+}
+
+/// [`frame_snr`] of a frame with stars.
+fn bright_half_snr(stars: &[DetectedStar]) -> f64 {
     let mut brightest: Vec<&DetectedStar> = stars.iter().collect();
     brightest.sort_by(|a, b| b.flux.total_cmp(&a.flux));
     let mut snrs: Vec<f64> = brightest
@@ -628,7 +630,7 @@ pub fn frame_snr(stars: &[DetectedStar]) -> Option<f64> {
         .map(|s| s.snr)
         .collect();
     snrs.sort_by(f64::total_cmp);
-    Some(snrs[snrs.len() / 2])
+    snrs[snrs.len() / 2]
 }
 
 pub fn detect_stars_with_stats(
@@ -681,7 +683,7 @@ pub fn detect_stars_with_stats(
         selection_ceiling
     );
 
-    let (median_hfr, median_fwhm) = if !stars.is_empty() {
+    let (median_hfr, median_fwhm, median_snr) = if !stars.is_empty() {
         let count = bright_half(stars.len());
 
         let mut hfrs: Vec<f64> = stars.iter().take(count).map(|s| s.hfr).collect();
@@ -690,11 +692,14 @@ pub fn detect_stars_with_stats(
         hfrs.sort_by(|a, b| a.total_cmp(b));
         fwhms.sort_by(|a, b| a.total_cmp(b));
 
-        (hfrs[hfrs.len() / 2], fwhms[fwhms.len() / 2])
+        (
+            hfrs[hfrs.len() / 2],
+            fwhms[fwhms.len() / 2],
+            bright_half_snr(&stars),
+        )
     } else {
-        (0.0, 0.0)
+        (0.0, 0.0, 0.0)
     };
-    let median_snr = frame_snr(&stars).unwrap_or(0.0);
 
     StarDetectionResult {
         stars,

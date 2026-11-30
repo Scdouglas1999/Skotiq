@@ -649,10 +649,9 @@ mod branch_disconnect_tests {
     #[tokio::test]
     async fn another_branchs_lost_device_does_not_retry_this_branchs_failure() {
         let dir =
-            std::env::temp_dir().join(format!("skotiq_branch_disconnect_{}", std::process::id()));
+            std::env::temp_dir().join(format!("skotiq_branch_disconnect_{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let runs = dir.join("runs");
-        let _ = std::fs::remove_file(&runs);
 
         let mut context = ExecutionContext::new_for_test("root".to_string());
         let (recovery_tx, mut recovery_rx) = tokio::sync::mpsc::channel(4);
@@ -691,8 +690,8 @@ mod branch_disconnect_tests {
             children: Vec::new(),
         });
         let status = branch_b.execute(&mut context).await;
-        let ran = std::fs::read_to_string(&runs).unwrap_or_default();
-        let _ = std::fs::remove_dir_all(&dir);
+        let ran = std::fs::read_to_string(&runs).expect("the script ran");
+        std::fs::remove_dir_all(&dir).unwrap();
 
         assert_eq!(status, NodeStatus::Failure);
         assert_eq!(
