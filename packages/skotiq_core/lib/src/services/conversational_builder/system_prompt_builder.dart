@@ -21,7 +21,8 @@
 // the model which fields it actually needs.
 
 import 'package:skotiq_astro/format.dart';
-import '../../models/sequence/sequence_models.dart' show NodeKind, NodeKinds;
+import '../../models/sequence/sequence_models.dart'
+    show FilterPlan, NodeKind, NodeKinds, NodeStore;
 import 'conversational_builder_service.dart';
 
 /// Composes the conversational builder system prompt. Stateless — held
@@ -259,8 +260,9 @@ class SystemPromptBuilder {
 }
 
 /// A node type the prompt documents: what it is for and the fields worth
-/// writing. Field names are checked against the type's field table, so a
-/// renamed field fails here instead of being dropped by the reader.
+/// writing. Each field must be one the type reads and each listed value one
+/// the field reads, so a renamed field or value fails here instead of being
+/// dropped by the reader, which would leave the node on its default.
 final class _SchemaNode {
   const _SchemaNode(this.kind, this.purpose, [this.fields = const []]);
 
@@ -269,18 +271,46 @@ final class _SchemaNode {
   final List<_SchemaField> fields;
 
   String fieldsLine() {
-    final names = {for (final f in kind.fields) f.key};
-    return '${[for (final field in fields)
-      if (!names.contains(field.key)) throw StateError('${kind.wireName} has no field ${field.key}') else field.hint.isEmpty ? '`${field.key}`' : '`${field.key}` (${field.hint})'].join(', ')}.';
+    final words = <String>[];
+    for (final field in fields) {
+      final read = kind.fields.where((f) => f.key == field.key).firstOrNull;
+      if (read == null) {
+        throw StateError('${kind.wireName} has no field ${field.key}');
+      }
+      for (final value in field.choices) {
+        if (read.codec.decode(value, NodeStore.document) == null) {
+          throw StateError('${kind.wireName}.${field.key} reads no $value');
+        }
+      }
+      final hint = [
+        if (field.choices.isNotEmpty) field.choices.join('|'),
+        if (field.hint.isNotEmpty) field.hint,
+      ].join(', ');
+      words.add(hint.isEmpty ? '`${field.key}`' : '`${field.key}` ($hint)');
+    }
+    return '${words.join(', ')}.';
   }
 }
 
 final class _SchemaField {
-  const _SchemaField(this.key, [this.hint = '']);
+  const _SchemaField(this.key, [this.hint = '']) : choices = const [];
+
+  const _SchemaField.choice(this.key, this.choices, [this.hint = '']);
 
   final String key;
   final String hint;
+  final List<String> choices;
 }
+
+/// The keys a Smart Exposure plan is read from ([FilterPlan.fromJson]).
+final String _planKeys = () {
+  const keys = ['filter_name', 'count', 'duration_secs', 'dither_every'];
+  final read = const FilterPlan().toJson().keys.toSet();
+  for (final key in keys) {
+    if (!read.contains(key)) throw StateError('FilterPlan reads no $key');
+  }
+  return keys.join(', ');
+}();
 
 final List<_SchemaNode> _schema = [
   _SchemaNode(
@@ -324,10 +354,7 @@ final List<_SchemaNode> _schema = [
     'Per-filter exposure rotation. Preferred over individual Exposure '
     'nodes for multi-filter imaging.',
     [
-      const _SchemaField(
-        'plans',
-        'array of {filterName, count, durationSecs, ditherEvery}',
-      ),
+      _SchemaField('plans', 'array of {$_planKeys}'),
       const _SchemaField('rotateFilters', 'bool'),
       const _SchemaField('ditherOnFilterChange', 'bool'),
       const _SchemaField('integrationBudgetSecs', 'number'),
@@ -341,11 +368,11 @@ final List<_SchemaNode> _schema = [
     [
       const _SchemaField('durationSecs', 'number'),
       const _SchemaField('count', 'int'),
-      const _SchemaField('frameType', 'light|dark|flat|bias'),
+      const _SchemaField.choice('frameType', ['light', 'dark', 'flat', 'bias']),
       const _SchemaField('filter', 'string'),
       const _SchemaField('gain', 'int'),
       const _SchemaField('offset', 'int'),
-      const _SchemaField('binning', 'one|two|three|four'),
+      const _SchemaField.choice('binning', ['one', 'two', 'three', 'four']),
       const _SchemaField('ditherEvery', 'int'),
     ],
   ),
@@ -367,7 +394,7 @@ final List<_SchemaNode> _schema = [
   _SchemaNode(NodeKinds.autofocus, 'Run autofocus.', [
     const _SchemaField('useSettingsDefaults', 'bool'),
     const _SchemaField('maxDurationSecs', 'number'),
-    const _SchemaField('method', 'vCurve|hyperbolic|quadratic'),
+    const _SchemaField.choice('method', ['vCurve', 'hyperbolic', 'quadratic']),
   ]),
   _SchemaNode(NodeKinds.filterChange, 'Change the filter wheel position.', [
     const _SchemaField('filterName', 'string'),
@@ -416,14 +443,18 @@ final List<_SchemaNode> _schema = [
     NodeKinds.recovery,
     'Parallel watchdog that triggers a recovery action.',
     [
-      const _SchemaField(
-        'triggerType',
-        'hfrSpike|guidingLoss|weatherUnsafe|focusDrift',
-      ),
-      const _SchemaField(
-        'recoveryAction',
-        'retry|autofocusAndRetry|skipTarget|parkAndAbort',
-      ),
+      const _SchemaField.choice('triggerType', [
+        'hfrDegraded',
+        'guidingFailed',
+        'weatherUnsafe',
+        'focusDrift',
+      ]),
+      const _SchemaField.choice('recoveryAction', [
+        'retry',
+        'autofocus',
+        'nextTarget',
+        'parkAndAbort',
+      ]),
       const _SchemaField('maxRetries', 'int'),
     ],
   ),
@@ -432,10 +463,11 @@ final List<_SchemaNode> _schema = [
     'Wait until a wall-clock time or twilight phase.',
     [
       const _SchemaField('waitUntil', 'ISO timestamp, optional'),
-      const _SchemaField(
-        'waitForTwilight',
-        'civil|nautical|astronomical, optional',
-      ),
+      const _SchemaField.choice('waitForTwilight', [
+        'civil',
+        'nautical',
+        'astronomical',
+      ], 'optional'),
     ],
   ),
   _SchemaNode(NodeKinds.delay, 'Sleep for N seconds.', [
@@ -447,14 +479,21 @@ final List<_SchemaNode> _schema = [
     [
       const _SchemaField('title', 'string'),
       const _SchemaField('message', 'string'),
-      const _SchemaField('level', 'info|warning|error|success'),
+      const _SchemaField.choice('level', [
+        'info',
+        'warning',
+        'error',
+        'success',
+      ]),
     ],
   ),
   _SchemaNode(NodeKinds.loop, 'Repeat children until a condition is met.', [
-    const _SchemaField(
-      'conditionType',
-      'count|untilTime|untilAltitude|untilIntegrationTime',
-    ),
+    const _SchemaField.choice('conditionType', [
+      'count',
+      'untilTime',
+      'untilAltitude',
+      'integrationTime',
+    ]),
     const _SchemaField('repeatCount', 'int, optional'),
     const _SchemaField('repeatUntil', 'ISO timestamp'),
     const _SchemaField('repeatUntilAltitude', 'number'),
@@ -583,8 +622,8 @@ const String _exampleB = '''
       "name": "Smart Exposure Ha+OIII",
       "parentId": "tgt", "childIds": [], "orderIndex": 4, "isEnabled": true,
       "plans": [
-        {"filterName": "Ha", "count": 18, "durationSecs": 300, "ditherEvery": 3},
-        {"filterName": "OIII", "count": 18, "durationSecs": 300, "ditherEvery": 3}
+        {"filter_name": "Ha", "count": 18, "duration_secs": 300, "dither_every": 3},
+        {"filter_name": "OIII", "count": 18, "duration_secs": 300, "dither_every": 3}
       ],
       "rotateFilters": true, "ditherOnFilterChange": false,
       "integrationBudgetSecs": 10800, "batchSize": 1
