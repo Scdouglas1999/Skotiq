@@ -89,7 +89,7 @@
 //!
 //! The IKSS constants are PixInsight's. The others (the plausible-ratio band,
 //! the minimum sample count per local cell, the sample cap) are defensible
-//! defaults matched to PixInsight's behaviour, not values tuned against a
+//! defaults matched to PixInsight's behavior, not values tuned against a
 //! corpus of real sub sets. They are exposed as knobs.
 //!
 //! A single global `(m, σ)` pair assumes the frame-to-frame difference is a
@@ -599,7 +599,7 @@ fn without_cell_surface(plane: &[f64], mask: &CoverageMask, rows: usize, cols: u
     for m in medians.iter_mut().filter(|m| !m.is_finite()) {
         *m = fill;
     }
-    // Past the outer cell centres the surface extends linearly, so a ramp
+    // Past the outer cell centers the surface extends linearly, so a ramp
     // leaves no residual in the border half-cells.
     let axis = |pixel: usize, extent: usize, cells: usize| -> (usize, usize, f64) {
         if cells <= 1 {
@@ -1136,8 +1136,8 @@ fn lerp(a: f64, b: f64, t: f64) -> f64 {
     a + (b - a) * t
 }
 
-/// Bilinear interpolation of row-major cell-centre `values` at fractional grid
-/// coordinate `(gx, gy)`, where integer coordinates address cell centres.
+/// Bilinear interpolation of row-major cell-center `values` at fractional grid
+/// coordinate `(gx, gy)`, where integer coordinates address cell centers.
 fn bilinear(values: &[f64], rows: usize, cols: usize, gx: f64, gy: f64) -> f64 {
     let (x0, y0) = (gx.floor() as usize, gy.floor() as usize);
     let (x1, y1) = ((x0 + 1).min(cols - 1), (y0 + 1).min(rows - 1));
