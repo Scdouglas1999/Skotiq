@@ -29,6 +29,7 @@ mod heartbeat_config;
 mod heartbeat_events;
 mod identity;
 mod indi_ids;
+mod indi_listing;
 mod indi_release;
 mod keep_state;
 mod listing_order;

@@ -357,7 +357,7 @@ async fn indi_server_devices(servers: Vec<skotiq_indi::IndiServer>) -> Vec<Devic
         let serials = query_indi_serials_for_server(&server.host, server.port, &device_names).await;
         for device in server.devices {
             let serial_number = serials.get(&device.name).cloned();
-            all_devices.push(crate::device_manager::protocol::indi::indi_device_info(
+            all_devices.extend(crate::device_manager::protocol::indi::indi_device_info(
                 &server.host,
                 server.port,
                 device,
@@ -407,8 +407,9 @@ pub(crate) fn drivers_for_device_type(device_type: DeviceKind) -> Vec<DriverType
             .into_iter()
             .filter(|driver| *driver != DriverType::Native)
             .collect(),
-        // The built-in guider and PHD2 are listed under Native.
-        DeviceKind::Guider => vec![DriverType::Native, DriverType::Indi],
+        // The built-in guider and PHD2, listed under Native, are the only
+        // guiders.
+        DeviceKind::Guider => vec![DriverType::Native],
         _ => EVERY_BACKEND.to_vec(),
     }
 }
@@ -1110,9 +1111,8 @@ pub(crate) mod tests {
         assert!(drivers_for_device_type(DeviceKind::SafetyMonitor).contains(&DriverType::Simulator));
         assert!(drivers_for_device_type(DeviceKind::Weather).contains(&DriverType::Simulator));
 
-        // Guider has its own focused driver set (Native covers the built-in
-        // guider + PHD2; INDI covers INDI guiders). It must not request
-        // ASCOM/Alpaca scans.
+        // The built-in guider and PHD2 are native; no other backend is asked
+        // for guiders.
         assert!(!guider_drivers.contains(&DriverType::Ascom));
         assert!(!guider_drivers.contains(&DriverType::Alpaca));
     }
@@ -1125,7 +1125,7 @@ pub(crate) mod tests {
                 DeviceKind::Dome | DeviceKind::Weather | DeviceKind::SafetyMonitor => {
                     vec![Ascom, Alpaca, Indi, Simulator]
                 }
-                DeviceKind::Guider => vec![Native, Indi],
+                DeviceKind::Guider => vec![Native],
                 _ => vec![Ascom, Alpaca, Native, Indi, Simulator],
             };
             assert_eq!(drivers_for_device_type(kind), expected, "{kind:?}");
