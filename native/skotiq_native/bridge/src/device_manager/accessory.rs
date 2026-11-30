@@ -130,17 +130,7 @@ pub(crate) async fn switch_capabilities(
         let min_value = ascom_optional(switch.min_value(index).await)?.unwrap_or(0.0);
         let max_value = ascom_optional(switch.max_value(index).await)?.unwrap_or(1.0);
         let step = ascom_optional(switch.step(index).await)?.unwrap_or(1.0);
-        let value = match switch.value(index).await {
-            Ok(value) => value,
-            Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
-                if switch.state(index).await? {
-                    1.0
-                } else {
-                    0.0
-                }
-            }
-            Err(error) => return Err(error),
-        };
+        let value = switch_value(switch, index).await?;
         let can_write = match switch.can_write(index).await {
             Ok(can_write) => can_write,
             Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => true,
@@ -167,6 +157,21 @@ pub(crate) async fn switch_capabilities(
         switch_count: count,
         switches,
     })
+}
+
+/// A switch's value. An `ISwitchV1` switch has no value, only on or off,
+/// which reads as its maximum (1) or minimum (0).
+pub(crate) async fn switch_value(
+    switch: &dyn SwitchDriver,
+    index: i32,
+) -> Result<f64, DriverError> {
+    match switch.value(index).await {
+        Ok(value) => Ok(value),
+        Err(e) if e.kind() == skotiq_device::FailureKind::NotSupported => {
+            Ok(if switch.state(index).await? { 1.0 } else { 0.0 })
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// The value a switch is sent for `requested`: the nearest whole number of

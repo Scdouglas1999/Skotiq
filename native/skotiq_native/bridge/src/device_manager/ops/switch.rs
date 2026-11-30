@@ -7,7 +7,7 @@
 //! rendering would ship unexercised.
 
 use crate::device::DeviceKind;
-use crate::device_manager::accessory::switch_value_on_step;
+use crate::device_manager::accessory::{switch_value, switch_value_on_step};
 use crate::device_manager::error::DeviceOpError;
 use crate::device_manager::handle::device_error;
 use crate::device_manager::DeviceManager;
@@ -120,9 +120,7 @@ impl DeviceManager {
         device_id: &str,
         switch_id: i32,
     ) -> Result<f64, DeviceOpError> {
-        self.switch(device_id)
-            .await?
-            .value(switch_id)
+        switch_value(self.switch(device_id).await?.as_ref(), switch_id)
             .await
             .map_err(|e| device_error(device_id, e))
     }
