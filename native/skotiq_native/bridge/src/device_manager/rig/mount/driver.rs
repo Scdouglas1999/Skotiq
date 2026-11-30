@@ -24,7 +24,7 @@ use async_trait::async_trait;
 use skotiq_device::{DriverError, MountDriver};
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::sync::RwLock;
+use tokio::sync::{Notify, RwLock};
 use tokio::time::Instant;
 
 type Driver = dyn MountDriver + Send + Sync;
@@ -40,8 +40,6 @@ struct Protocol {
     in_sentence: &'static str,
     no_alt_az_slew: Option<&'static str>,
     no_axis_move: Option<&'static str>,
-    /// Whether a guide pulse returns only once it is over.
-    waits_for_pulse_end: bool,
 }
 
 const VENDOR: Protocol = Protocol {
@@ -49,7 +47,6 @@ const VENDOR: Protocol = Protocol {
     in_sentence: "native",
     no_alt_az_slew: Some("Alt/Az slew is not supported for native serial mounts"),
     no_axis_move: Some("Native SDK does not support mount axis movement"),
-    waits_for_pulse_end: false,
 };
 
 const ALPACA: Protocol = Protocol {
@@ -57,7 +54,6 @@ const ALPACA: Protocol = Protocol {
     in_sentence: "Alpaca",
     no_alt_az_slew: None,
     no_axis_move: None,
-    waits_for_pulse_end: true,
 };
 
 const INDI: Protocol = Protocol {
@@ -65,7 +61,6 @@ const INDI: Protocol = Protocol {
     in_sentence: "INDI",
     no_alt_az_slew: None,
     no_axis_move: None,
-    waits_for_pulse_end: false,
 };
 
 #[cfg(windows)]
@@ -74,13 +69,14 @@ const ASCOM: Protocol = Protocol {
     in_sentence: "ASCOM",
     no_alt_az_slew: None,
     no_axis_move: None,
-    waits_for_pulse_end: true,
 };
 
 pub(crate) struct DriverMount {
     device_id: String,
     driver: Slot<Driver>,
     protocol: &'static Protocol,
+    /// Ends the wait for a running guide pulse when the mount is stopped.
+    pulse_stopped: Notify,
 }
 
 impl DriverMount {
@@ -91,6 +87,7 @@ impl DriverMount {
             device_id: device_id.to_string(),
             driver: Slot::held(driver),
             protocol: &VENDOR,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -99,6 +96,7 @@ impl DriverMount {
             device_id: device_id.to_string(),
             driver: Slot::per_call(move || Box::new(mount.clone()) as Box<Driver>),
             protocol: &ALPACA,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -114,6 +112,7 @@ impl DriverMount {
                 Box::new(skotiq_indi::IndiMount::new(client.clone(), &device_name)) as Box<Driver>
             }),
             protocol: &INDI,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -129,6 +128,7 @@ impl DriverMount {
             device_id: device_id.to_string(),
             driver: Slot::per_call(move || Box::new(mount.clone()) as Box<Driver>),
             protocol: &ASCOM,
+            pulse_stopped: Notify::new(),
         }
     }
 
@@ -241,6 +241,7 @@ impl Mount for DriverMount {
     }
 
     async fn abort(&self) -> Result<(), DeviceOpError> {
+        self.pulse_stopped.notify_waiters();
         let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
         mount.abort_slew().await.map_err(DeviceOpError::from)
     }
@@ -409,6 +410,7 @@ impl Mount for DriverMount {
         dir: skotiq_device::GuideDirection,
         duration_ms: u32,
     ) -> Result<(), DeviceOpError> {
+        let stopped = self.pulse_stopped.notified();
         let started = Instant::now();
         {
             let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
@@ -417,17 +419,17 @@ impl Mount for DriverMount {
                 .await
                 .map_err(|e| super::pulse_error(&self.device_id, e))?;
         }
-        if !self.protocol.waits_for_pulse_end {
-            return Ok(());
-        }
-        wait_for_pulse_end(started, duration_ms, || async {
+        let ends = pulse_nominal_end(started, Instant::now(), duration_ms);
+        let wait = wait_for_pulse_end(ends, duration_ms, || async {
             match self.driver.read().await {
                 Some(mount) => mount.is_pulse_guiding().await,
                 None => Err(DriverError::NotConnected),
             }
-        })
-        .await
-        .map_err(|e| super::pulse_error(&self.device_id, e))
+        });
+        tokio::select! {
+            ended = wait => ended.map_err(|e| super::pulse_error(&self.device_id, e)),
+            () = stopped => Ok(()),
+        }
     }
 
     async fn set_tracking_rate(&self, rate: i32) -> Result<(), DeviceOpError> {
@@ -533,7 +535,19 @@ impl Mount for DriverMount {
 const PULSE_END_GRACE: Duration = Duration::from_secs(2);
 const PULSE_END_POLL: Duration = Duration::from_millis(50);
 
-/// Waits until a guide pulse the driver accepted at `started` is over.
+/// When a pulse sent at `sent` and taken by the driver at `taken` ends by
+/// its length. A driver that took as long as the pulse waited it out itself;
+/// one that returned sooner may have started it as late as `taken`.
+fn pulse_nominal_end(sent: Instant, taken: Instant, duration_ms: u32) -> Instant {
+    let duration = Duration::from_millis(u64::from(duration_ms));
+    if taken.duration_since(sent) >= duration {
+        taken
+    } else {
+        taken + duration
+    }
+}
+
+/// Waits until a guide pulse whose length ends at `nominal_end` is over.
 ///
 /// An ITelescopeV4 driver returns from `PulseGuide` at once and reports the
 /// pulse through `IsPulseGuiding`; older drivers often return when the pulse
@@ -546,7 +560,7 @@ const PULSE_END_POLL: Duration = Duration::from_millis(50);
 /// A pulse still reported after the grace period is a
 /// [`DriverError::Timeout`] whose text is the whole sentence.
 async fn wait_for_pulse_end<F, Fut>(
-    started: Instant,
+    nominal_end: Instant,
     duration_ms: u32,
     mut is_pulse_guiding: F,
 ) -> Result<(), DriverError>
@@ -554,7 +568,6 @@ where
     F: FnMut() -> Fut,
     Fut: std::future::Future<Output = Result<bool, DriverError>>,
 {
-    let nominal_end = started + Duration::from_millis(u64::from(duration_ms));
     tokio::time::sleep_until(nominal_end).await;
     let deadline = nominal_end + PULSE_END_GRACE;
     loop {

@@ -44,6 +44,7 @@ mod omnisim;
 mod omnisim_camera;
 mod omnisim_mount;
 mod protocol_errors;
+mod pulse_wait;
 mod reconnect_state;
 mod simulator;
 mod switch_ops;
