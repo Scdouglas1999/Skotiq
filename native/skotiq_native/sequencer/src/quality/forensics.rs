@@ -108,6 +108,11 @@ pub struct RecentFrameSample {
 /// 5-10 frames) without consuming significant memory.
 pub const FORENSIC_HISTORY_LEN: usize = 10;
 
+/// The weather safety's default wind limit (the app's
+/// `WeatherSettings.maxWindSpeedKph`), the gust floor when no earlier frame
+/// recorded the wind.
+pub const WEATHER_SAFETY_DEFAULT_MAX_WIND_KPH: f64 = 30.0;
+
 /// At or below this many detected stars a frame is treated as near-empty:
 /// the field's stars were removed, not added to.
 const NEAR_EMPTY_STAR_COUNT: u32 = 3;
@@ -195,9 +200,9 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     // cloud cover rose, from the earliest frame in the history with a
     // reading to the rejected frame.
     let brightness_drop_mag: Option<f64> =
-        change_to_current(recent, current, 60.0, |s| s.sky_brightness_mag).map(|d| -d);
+        change_to_current(recent, current, |s| s.sky_brightness_mag).map(|d| -d);
     let cloud_spike_pct: Option<f64> =
-        change_to_current(recent, current, 60.0, |s| s.cloud_cover_percent);
+        change_to_current(recent, current, |s| s.cloud_cover_percent);
     // The medians the rejected frame's guide RMS and wind are compared with.
     let prior_guide_rms_median = median_of_finite(
         recent
@@ -274,13 +279,12 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     }
 
     // 3) Wind gust — wind > threshold + a small cluster of nearby
-    //    rejects. Uses a fixed 30 km/h floor as the gust threshold
-    //    when no historical wind is available (matches the default
-    //    weather safety max_wind_speed_kph).
+    //    rejects. Without a prior wind the gust floor is the weather
+    //    safety's default wind limit.
     if let Some(wind) = env.wind_kph {
         let high_wind = match prior_wind_median {
             Some(prior) if prior > 0.0 => wind >= prior * 1.5 && wind >= 20.0,
-            _ => wind >= 30.0,
+            _ => wind >= WEATHER_SAFETY_DEFAULT_MAX_WIND_KPH,
         };
         if high_wind && nearby_rejects >= 2 {
             evidence.push(format!("Wind {:.0} km/h at capture", wind));
@@ -494,13 +498,13 @@ impl EnvironmentSnapshot {
 /// `current`'s reading minus the earliest reading in `history`, or `None`
 /// when either has none.
 ///
-/// The earliest reading is taken even when it is older than `window_secs`:
-/// a slow-onset cloud passage looks like "30s ago we were at 21.2 mag, now
-/// we're at 20.5" just as much as "3 minutes ago we were at 21.2".
+/// The earliest reading is taken however old it is (the history is
+/// [`FORENSIC_HISTORY_LEN`] frames): a slow-onset cloud passage looks like
+/// "30s ago we were at 21.2 mag, now we're at 20.5" just as much as
+/// "3 minutes ago we were at 21.2".
 fn change_to_current(
     history: &[RecentFrameSample],
     current: &RecentFrameSample,
-    _window_secs: f64,
     extract: impl Fn(&RecentFrameSample) -> Option<f64>,
 ) -> Option<f64> {
     let now = extract(current)?;
@@ -1052,6 +1056,21 @@ mod tests {
                 .any(|e| e.contains("Cloud cover spiked from 12% to 78%")),
             "{:?}",
             verdict.evidence
+        );
+    }
+
+    #[test]
+    fn the_gust_floor_is_the_weather_safetys_default_wind_limit() {
+        let dart = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../packages/skotiq_core/lib/src/models/weather/weather_settings.dart"
+        ))
+        .expect("the app's weather settings model");
+        assert!(
+            dart.contains(&format!(
+                "@Default({WEATHER_SAFETY_DEFAULT_MAX_WIND_KPH:.1}) double maxWindSpeedKph"
+            )),
+            "the app's default maxWindSpeedKph changed; update WEATHER_SAFETY_DEFAULT_MAX_WIND_KPH"
         );
     }
 }
