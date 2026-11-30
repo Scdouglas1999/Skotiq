@@ -9,6 +9,7 @@ import '../database/daos/images_dao.dart';
 import '../database/daos/night_reports_dao.dart';
 import '../database/daos/science_dao.dart';
 import '../database/database.dart';
+import '../utils/sample_stats.dart';
 import '../models/imaging/night_report.dart';
 import '../models/site/location_settings.dart';
 import 'frame_quality_assessment_service.dart';

@@ -45,16 +45,6 @@ String narratorHourBucket(DateTime t) {
 class NarratorStats {
   const NarratorStats._();
 
-  /// Median of [values]; null when empty.
-  static double? median(List<double> values) {
-    if (values.isEmpty) return null;
-    final sorted = values.toList(growable: false)..sort();
-    final mid = sorted.length ~/ 2;
-    return sorted.length.isOdd
-        ? sorted[mid]
-        : (sorted[mid - 1] + sorted[mid]) / 2.0;
-  }
-
   /// Arithmetic mean; null when empty.
   static double? mean(List<double> values) {
     if (values.isEmpty) return null;

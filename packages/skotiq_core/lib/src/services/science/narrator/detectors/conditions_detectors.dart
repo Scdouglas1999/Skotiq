@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import '../narrator_context.dart';
 import '../narrator_detector.dart';
 import '../narrator_event.dart';
+import '../../../../utils/sample_stats.dart';
 
 /// 8. `conditions.transparency_trend` — a linear trend of transparency percent
 /// over the last [windowMinutes] beyond ±[deltaThreshold] points.
@@ -160,10 +161,10 @@ class SkyDarknessDetector extends NarratorDetector {
     }
     if (chosen == null) return const [];
 
-    final early = NarratorStats.median(
+    final early = SampleStats.median(
       chosen.take(3).map((s) => s.aduPerSecond).toList(growable: false),
     );
-    final late = NarratorStats.median(
+    final late = SampleStats.median(
       chosen
           .sublist(chosen.length - 3)
           .map((s) => s.aduPerSecond)
@@ -283,7 +284,7 @@ class CloudsVsFocusDetector extends NarratorDetector {
         .whereType<double>()
         .toList(growable: false);
     if (counts.length < minPriorFrames) return const [];
-    final medianCount = NarratorStats.median(counts)!;
+    final medianCount = SampleStats.median(counts)!;
     if (medianCount <= 0) return const [];
 
     final drop = (medianCount - latestCount) / medianCount;
@@ -308,7 +309,7 @@ class CloudsVsFocusDetector extends NarratorDetector {
     final cloudy = ctx.weather?.cloudy ?? false;
 
     double? ratioOf(double? value, Iterable<double?> refs) {
-      final base = NarratorStats.median(
+      final base = SampleStats.median(
         refs
             .whereType<double>()
             .where((v) => v.isFinite && v > 0)

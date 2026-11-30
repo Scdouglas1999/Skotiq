@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:skotiq_astro/format.dart';
+import 'package:skotiq_core/utils.dart' show SampleStats;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/database.dart' show DbCapturedImage;
 
@@ -207,16 +208,8 @@ class SessionChart extends StatelessWidget {
   }
 
   /// Linear-interpolated percentile of an already-sorted list.
-  static double _percentile(List<double> sorted, double fraction) {
-    if (sorted.isEmpty) return 0;
-    if (sorted.length == 1) return sorted.first;
-    final position = fraction * (sorted.length - 1);
-    final lower = position.floor();
-    final upper = position.ceil();
-    if (lower == upper) return sorted[lower];
-    final weight = position - lower;
-    return sorted[lower] * (1 - weight) + sorted[upper] * weight;
-  }
+  static double _percentile(List<double> sorted, double fraction) =>
+      SampleStats.percentileOfSorted(sorted, fraction) ?? 0;
 }
 
 String _twoDecimals(double value) =>

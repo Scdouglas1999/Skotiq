@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'photometric_bands.dart';
 import 'photometric_catalog_service.dart';
+import '../../utils/sample_stats.dart';
 
 /// One detected star matched to a catalog star.
 typedef ZeroPointMatch = ({
@@ -159,12 +160,7 @@ FrameZeroPointFit fitFrameZeroPoint({
   );
 }
 
-double _median(List<double> values) {
-  final sorted = values.toList()..sort();
-  final n = sorted.length;
-  if (n == 0) return double.nan;
-  return n.isOdd ? sorted[n ~/ 2] : (sorted[n ~/ 2 - 1] + sorted[n ~/ 2]) / 2;
-}
+double _median(List<double> values) => SampleStats.median(values) ?? double.nan;
 
 /// Iterative clip about the median using the MAD-based sigma.
 List<double> _sigmaClip(
