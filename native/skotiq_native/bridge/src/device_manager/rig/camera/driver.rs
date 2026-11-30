@@ -337,10 +337,19 @@ impl Camera for DriverCamera {
         target_temp: Option<f64>,
     ) -> Result<(), DeviceOpError> {
         let mut camera = self.driver.write().await.ok_or_else(|| self.gone())?;
-        camera
-            .set_cooler(enabled, target_temp)
-            .await
-            .map_err(DeviceOpError::from)
+        camera.set_cooler(enabled, target_temp).await.map_err(|e| {
+            let target = match target_temp {
+                Some(t) => format!("{t}C"),
+                None => "unchanged".to_string(),
+            };
+            self.failed(
+                format!(
+                    "Failed to set {} camera {} cooler (enabled={enabled}, target={target})",
+                    self.protocol.in_sentence, self.device_id
+                ),
+                e,
+            )
+        })
     }
 
     /// A snapshot: a read the driver refuses mid-transition leaves its field
