@@ -242,32 +242,35 @@ void main() {
         reason: 'merely opening the wizard creates no project');
   });
 
-  testWidgets('remote wizard never creates a client-local mosaic project',
+  testWidgets('a linked client creates the project on its host',
       (tester) async {
     final service = _MockService();
     final calls = _recordCreateCalls(service, returns: 1);
+    final host = _MockNetworkBackend();
+    Map<String, dynamic>? sent;
+    when(() => host.mosaicCreateProject(any())).thenAnswer((invocation) async {
+      sent = invocation.positionalArguments.single as Map<String, dynamic>;
+      return 77;
+    });
     String? routedId;
     await _pumpWizard(
       tester,
       service: service,
-      backend: _MockNetworkBackend(),
+      backend: host,
       onMosaicRoute: (id) => routedId = id,
     );
 
-    expect(find.text('Create on imaging host'), findsOneWidget);
-    expect(find.text('Create mosaic project'), findsNothing);
-    expect(
-      tester
-          .widget<SkotiqButton>(
-            find.byKey(const ValueKey('mosaic_create_project_btn')),
-          )
-          .onPressed,
-      isNull,
-    );
+    expect(find.text('Create on imaging host'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('mosaic_create_project_btn')));
+    await tester.pumpAndSettle();
 
-    expect(calls, isEmpty);
-    expect(routedId, isNull);
-    expect(find.byType(MosaicWizardDialog), findsOneWidget);
+    expect(calls, isEmpty, reason: 'nothing is written to this database');
+    final design = MosaicProjectWire.designFrom(sent!);
+    expect((design.rows, design.cols), (3, 3));
+    expect(design.centerRaHours, 12.5);
+    expect(design.centerDecDegrees, 30.0);
+    expect(design.panelWidthArcmin, closeTo(131.9, 0.2));
+    expect(routedId, '77', reason: 'routes to the host project');
   });
 
   testWidgets('the phone\'s demo rig cannot create a mosaic project', (

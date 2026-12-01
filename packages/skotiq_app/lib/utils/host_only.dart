@@ -20,21 +20,39 @@ const String kDarkroomHostOnlyRefusal =
 /// control of it refuses a client with.
 enum HostOnlyFeature {
   darkroom(kDarkroomHostOnlyRefusal),
+
+  /// The host keeps and builds the projects; a linked client works on them
+  /// through it.
   mosaics(
     'Mosaic projects, their panel masters and stitched images are stored and '
-    'built on the imaging host. Open Skotiq there to work on them.',
+    'built on the imaging host. Link to it to work on them.',
+    linkedHostServes: true,
+  ),
+
+  /// Publishing, joining and sharing panels with the hub write the host's
+  /// own project rows, so they run on the host itself.
+  mosaicHub(
+    'Collaborative mosaics are published, joined and shared from the imaging '
+    'host, where their projects are stored. Open Skotiq there to work on them.',
   );
 
-  const HostOnlyFeature(this.refusal);
+  const HostOnlyFeature(this.refusal, {this.linkedHostServes = false});
 
   /// Why a client cannot use this feature, in the words the user reads.
   final String refusal;
+
+  /// Whether a client linked to the host uses the feature through the host.
+  final bool linkedHostServes;
 }
 
 /// Why this machine cannot use [feature], or null when it can.
 final hostOnlyRefusalProvider =
     Provider.family<String?, HostOnlyFeature>((ref, feature) {
-  return ref.watch(isRemoteClientProvider) ? feature.refusal : null;
+  if (!ref.watch(isRemoteClientProvider)) return null;
+  if (feature.linkedHostServes && ref.watch(remoteHostProvider) != null) {
+    return null;
+  }
+  return feature.refusal;
 });
 
 /// [hostOnlyRefusalProvider] at the moment of a press or a deep link.

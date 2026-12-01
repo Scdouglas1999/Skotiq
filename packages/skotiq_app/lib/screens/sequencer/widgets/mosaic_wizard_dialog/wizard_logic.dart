@@ -328,7 +328,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
   Future<void> _createMosaicProject() async {
     _logWizardAction('create-project requested');
     if (!_canCreateProjectHere()) {
-      _logWizardAction('create-project refused: not the imaging host');
+      _logWizardAction('create-project refused: no imaging host');
       _showMosaicProjectHostOnlyMessage();
       return;
     }
@@ -360,7 +360,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
 
   Future<void> _persistProject() async {
     if (_isCreatingProject) return;
-    if (!_canCreateProjectHere() || !host.value.hostPlace.rigIsHere) {
+    if (!_canCreateProjectHere() || !_keepsProjects(host.value.hostPlace)) {
       _showMosaicProjectHostOnlyMessage();
       return;
     }
@@ -420,10 +420,14 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
     return null;
   }
 
-  /// This process is the imaging host and its rig backend is up.
+  /// The imaging host keeps the project: this process with its rig backend
+  /// up, or the host this client is linked to.
   bool _canCreateProjectHere() =>
       hostOnlyRefusal(ref, HostOnlyFeature.mosaics) == null &&
-      ref.read(backendProvider).hostPlace.rigIsHere;
+      _keepsProjects(ref.read(backendProvider).hostPlace);
+
+  static bool _keepsProjects(HostPlace place) =>
+      place.rigIsHere || place.isLinked;
 
   void _showMosaicProjectHostOnlyMessage() {
     context.showInfoSnackBar(

@@ -662,11 +662,6 @@ class FramingNotifier extends StateNotifier<FramingState> {
   /// Returns the new project id, or null when there is no framed target or the
   /// rig FOV cannot be resolved (in which case no rows are written).
   Future<int?> createDurableMosaicProject({String? name}) async {
-    if (_ref.read(isRemoteModeProvider)) {
-      throw StateError(
-        'Durable mosaic projects must be created on the imaging host.',
-      );
-    }
     // The project center is where the rig will point — the effective aim,
     // which carries the picked target's name when the box has been dragged.
     final aimTarget = state.effectiveAimTarget;
