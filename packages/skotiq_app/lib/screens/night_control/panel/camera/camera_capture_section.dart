@@ -110,17 +110,17 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
     final manual = widget.vm.manual;
     if (manual == null || !mounted) return;
     final l10n = SkotiqLocalizations.of(context);
-    final exposure = nightParsePositive(_exposure.text);
-    final gain = int.tryParse(_gain.text.trim());
-    final offset = int.tryParse(_offset.text.trim());
+    final exposure = parseExposureSeconds(_exposure.text, finiteOnly: true);
+    final gain = parseSensorLevel(_gain.text);
+    final offset = parseSensorLevel(_offset.text);
     final sensitivity = ref.read(cameraSensitivityProvider);
     setState(() {
       _exposureError =
           exposure == null ? l10n.text('nightPanelEnterSeconds') : null;
-      _gainError = sensitivity.hasGain && (gain == null || gain < 0)
+      _gainError = sensitivity.hasGain && gain == null
           ? l10n.text('nightPanelEnterWhole')
           : null;
-      _offsetError = sensitivity.hasOffset && (offset == null || offset < 0)
+      _offsetError = sensitivity.hasOffset && offset == null
           ? l10n.text('nightPanelEnterWhole')
           : null;
     });
@@ -375,12 +375,6 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
         keyboardType: TextInputType.numberWithOptions(decimal: decimal),
         onSubmitted: (_) => _commit(),
       );
-}
-
-/// A positive finite number of seconds; null otherwise.
-double? nightParsePositive(String text) {
-  final value = double.tryParse(text.trim());
-  return value != null && value.isFinite && value > 0 ? value : null;
 }
 
 /// A field's look without its editing: the run's value, read-only.

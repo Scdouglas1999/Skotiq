@@ -464,8 +464,8 @@ class _CameraPanelState extends ConsumerState<CameraPanel> {
                       value: exposureSettings.gain.toString(),
                       colors: widget.colors,
                       onChanged: (value) {
-                        final parsed = int.tryParse(value);
-                        if (parsed != null && parsed >= 0) {
+                        final parsed = parseSensorLevel(value);
+                        if (parsed != null) {
                           final clamped = capabilities?.gainMin != null
                               ? parsed.clamp(
                                   capabilities!.gainMin!, capabilities.gainMax!)
@@ -486,8 +486,8 @@ class _CameraPanelState extends ConsumerState<CameraPanel> {
                     value: exposureSettings.offset.toString(),
                     colors: widget.colors,
                     onChanged: (value) {
-                      final parsed = int.tryParse(value);
-                      if (parsed != null && parsed >= 0) {
+                      final parsed = parseSensorLevel(value);
+                      if (parsed != null) {
                         final clamped = capabilities?.offsetMin != null
                             ? parsed.clamp(capabilities!.offsetMin!,
                                 capabilities.offsetMax!)

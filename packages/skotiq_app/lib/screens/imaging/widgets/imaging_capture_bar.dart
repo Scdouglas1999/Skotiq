@@ -280,11 +280,9 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                     child: _ExposureField(
                       hostSuffix: hostSuffix,
                       value: exposureSettings.exposureTime,
-                      onChanged: (double parsed) => ref
+                      onCommit: (String text) => ref
                           .read(manualExposureSettingsUpdaterProvider)
-                          .update(
-                            exposureSettings.copyWith(exposureTime: parsed),
-                          ),
+                          .setExposureText(text, finiteOnly: false),
                     ),
                   ),
                   if (sensitivity.hasGain) ...<Widget>[
@@ -302,9 +300,9 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                             .update(exposureSettings.copyWith(gain: gain)),
                         gainField: (_) => _GainField(
                           value: exposureSettings.gain,
-                          onChanged: (int gain) => ref
+                          onCommit: ref
                               .read(manualExposureSettingsUpdaterProvider)
-                              .update(exposureSettings.copyWith(gain: gain)),
+                              .setGainText,
                         ),
                       ),
                     ),
@@ -429,12 +427,14 @@ class _ExposureField extends StatefulWidget {
   const _ExposureField({
     required this.hostSuffix,
     required this.value,
-    required this.onChanged,
+    required this.onCommit,
   });
 
   final String hostSuffix;
   final double value;
-  final ValueChanged<double> onChanged;
+
+  /// Stores the typed text; false when it was refused.
+  final bool Function(String text) onCommit;
 
   @override
   State<_ExposureField> createState() => _ExposureFieldState();
@@ -464,12 +464,7 @@ class _ExposureFieldState extends State<_ExposureField> {
   }
 
   void _commit() {
-    final parsed = double.tryParse(_controller.text);
-    if (parsed != null && parsed > 0) {
-      widget.onChanged(parsed);
-    } else {
-      _controller.text = _formatted;
-    }
+    if (!widget.onCommit(_controller.text)) _controller.text = _formatted;
   }
 
   @override
@@ -505,10 +500,12 @@ class _ExposureFieldState extends State<_ExposureField> {
 
 /// Sensor gain. Same commit contract as the exposure field.
 class _GainField extends StatefulWidget {
-  const _GainField({required this.value, required this.onChanged});
+  const _GainField({required this.value, required this.onCommit});
 
   final int value;
-  final ValueChanged<int> onChanged;
+
+  /// Stores the typed text; false when it was refused.
+  final bool Function(String text) onCommit;
 
   @override
   State<_GainField> createState() => _GainFieldState();
@@ -538,12 +535,7 @@ class _GainFieldState extends State<_GainField> {
   }
 
   void _commit() {
-    final parsed = int.tryParse(_controller.text);
-    if (parsed != null && parsed >= 0) {
-      widget.onChanged(parsed);
-    } else {
-      _controller.text = _formatted;
-    }
+    if (!widget.onCommit(_controller.text)) _controller.text = _formatted;
   }
 
   @override
