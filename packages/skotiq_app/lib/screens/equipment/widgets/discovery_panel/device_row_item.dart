@@ -125,59 +125,28 @@ class _DeviceRowItemState extends ConsumerState<_DeviceRowItem> {
     return currentId == null || currentId.isEmpty ? '(empty)' : '(has device)';
   }
 
-  List<PopupMenuEntry<AssignAction>> _buildAssignMenuItems(
-      SkotiqColors colors) {
+  List<SkotiqMenuEntry<AssignAction>> _buildAssignMenuItems() {
     final profiles = ref.read(sortedProfilesProvider);
-    final items = <PopupMenuEntry<AssignAction>>[];
-
-    for (final profile in profiles) {
-      if (profile.id == null) continue;
-
-      final slotStatus = _getSlotStatus(profile, _type);
-      items.add(PopupMenuItem<AssignAction>(
-        value: AssignAction(
-          profileId: profile.id!,
-          deviceType: _type,
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                profile.name,
-                style:
-                    SkotiqTypography.bodySm.copyWith(color: colors.textPrimary),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              slotStatus,
-              style: SkotiqTypography.caption.copyWith(color: colors.textMuted),
-            ),
-          ],
-        ),
-      ));
-    }
+    final items = <SkotiqMenuEntry<AssignAction>>[
+      for (final profile in profiles)
+        if (profile.id != null)
+          SkotiqMenuChoice(
+            AssignAction(profileId: profile.id!, deviceType: _type),
+            profile.name,
+            subtitle: _getSlotStatus(profile, _type),
+          ),
+    ];
 
     // Always offered, and the only entry before the first profile exists:
     // a device can start a profile instead of waiting for one.
-    if (items.isNotEmpty) items.add(const PopupMenuDivider());
-    items.add(PopupMenuItem<AssignAction>(
-      value: AssignAction(
-        profileId: AssignAction.newProfile,
-        deviceType: _type,
+    if (items.isNotEmpty) items.add(const SkotiqMenuDivider());
+    items.add(
+      SkotiqMenuChoice(
+        AssignAction(profileId: AssignAction.newProfile, deviceType: _type),
+        'New profile with this device',
+        icon: LucideIcons.plus,
       ),
-      child: Row(
-        children: [
-          Icon(LucideIcons.plus, size: 14, color: colors.textSecondary),
-          const SizedBox(width: 8),
-          Text(
-            'New profile with this device',
-            style: SkotiqTypography.bodySm.copyWith(color: colors.textPrimary),
-          ),
-        ],
-      ),
-    ));
-
+    );
     return items;
   }
 
@@ -311,7 +280,7 @@ class _DeviceRowItemState extends ConsumerState<_DeviceRowItem> {
           _AddToProfileButton(
             enabled: !_isAssigning,
             isBusy: _isAssigning,
-            itemBuilder: () => _buildAssignMenuItems(colors),
+            itemBuilder: _buildAssignMenuItems,
             onSelected: _handleAssign,
           ),
         ],
@@ -321,12 +290,11 @@ class _DeviceRowItemState extends ConsumerState<_DeviceRowItem> {
 }
 
 /// The row's "Add to profile" control: a `secondary sm` button that opens the
-/// profile picker itself, so the sheet's button is the control rather than a
-/// bare `PopupMenuButton` child.
-class _AddToProfileButton extends StatefulWidget {
+/// profile picker below itself.
+class _AddToProfileButton extends StatelessWidget {
   final bool enabled;
   final bool isBusy;
-  final List<PopupMenuEntry<AssignAction>> Function() itemBuilder;
+  final List<SkotiqMenuEntry<AssignAction>> Function() itemBuilder;
   final ValueChanged<AssignAction> onSelected;
 
   const _AddToProfileButton({
@@ -337,33 +305,20 @@ class _AddToProfileButton extends StatefulWidget {
   });
 
   @override
-  State<_AddToProfileButton> createState() => _AddToProfileButtonState();
-}
-
-class _AddToProfileButtonState extends State<_AddToProfileButton> {
-  final GlobalKey _anchorKey = GlobalKey();
-
-  Future<void> _open() async {
-    final anchor = _anchorKey.currentContext;
-    if (anchor == null) return;
-    final action = await showMenu<AssignAction>(
-      context: context,
-      position: menuPositionBelowWidget(anchor),
-      items: widget.itemBuilder(),
-    );
-    if (!mounted || action == null) return;
-    widget.onSelected(action);
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return SkotiqButton(
-      key: _anchorKey,
-      label: 'Add to profile',
-      variant: ButtonVariant.secondary,
-      size: ButtonSize.small,
-      isLoading: widget.isBusy,
-      onPressed: widget.enabled ? _open : null,
+    return Builder(
+      builder: (anchor) => SkotiqButton(
+        label: 'Add to profile',
+        variant: ButtonVariant.secondary,
+        size: ButtonSize.small,
+        isLoading: isBusy,
+        onPressed: enabled
+            ? () async {
+                final picked = await showSkotiqMenu(anchor, itemBuilder());
+                if (picked != null && anchor.mounted) onSelected(picked.$1);
+              }
+            : null,
+      ),
     );
   }
 }

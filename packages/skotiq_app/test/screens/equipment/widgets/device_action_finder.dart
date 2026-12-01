@@ -44,11 +44,11 @@ Future<void> expectDeviceAction(
   await settle();
   final item = find.ancestor(
     of: find.text(label),
-    matching: find.byType(PopupMenuItem<VoidCallback>),
+    matching: find.byType(PopupMenuItem<(VoidCallback?,)>),
   );
   expect(item, findsOneWidget, reason: 'no action named "$label"');
   expect(
-    tester.widget<PopupMenuItem<VoidCallback>>(item).enabled,
+    tester.widget<PopupMenuItem<(VoidCallback?,)>>(item).enabled,
     enabled,
     reason: reason ?? label,
   );

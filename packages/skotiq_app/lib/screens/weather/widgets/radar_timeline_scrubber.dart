@@ -531,34 +531,14 @@ class _SpeedSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<double>(
-      initialValue: speed,
+    return SkotiqMenuChip<double>(
+      label: _label(speed),
+      name: 'Playback speed',
       onSelected: onChanged,
-      tooltip: 'Playback speed',
-      // The menu opens in an overlay OUTSIDE the glass, so its contents take
-      // the ambient theme's ink, not the dark palette the glass imposes on the
-      // chip. Leaving the check uncoloured is what keeps it legible on a white
-      // menu in the light theme.
-      itemBuilder: (context) => [
+      entries: [
         for (final value in _speeds)
-          PopupMenuItem<double>(
-            value: value,
-            child: Row(
-              children: [
-                if (value == speed)
-                  const Icon(LucideIcons.check, size: SkotiqTokens.iconXs)
-                else
-                  const SizedBox(width: SkotiqTokens.iconXs),
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                Text(_label(value)),
-              ],
-            ),
-          ),
+          SkotiqMenuChoice(value, _label(value), checked: value == speed),
       ],
-      child: SkotiqChip(
-        label: _label(speed),
-        icon: LucideIcons.chevronsUpDown,
-      ),
     );
   }
 }

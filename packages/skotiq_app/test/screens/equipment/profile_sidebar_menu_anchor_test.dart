@@ -147,7 +147,7 @@ Future<void> _tapMenuButton(WidgetTester tester, Finder button) async {
 /// also the label of the sidebar's own footer button, and rather than from an
 /// ancestor `Material`, of which the popup route has several.
 Rect _openMenuRect(WidgetTester tester) {
-  final items = find.byType(PopupMenuItem<String>);
+  final items = find.byType(PopupMenuItem<(String,)>);
   expect(items, findsWidgets, reason: 'the profile menu should be open');
   return items.evaluate().map((element) {
     final box = element.findRenderObject()! as RenderBox;

@@ -393,53 +393,36 @@ class _PairedDevicesSection extends ConsumerWidget {
             ],
           ),
         ),
-        PopupMenuButton<String>(
-          enabled: enabled,
+        SkotiqMenuButton<String>(
           tooltip: 'Device actions',
-          icon: Icon(
-            SkotiqIcons.more,
-            size: SkotiqTokens.iconGlyphPanelHead,
-            color: colors.textMuted,
-          ),
-          onSelected: (value) {
-            if (value == 'rename') {
-              _showRenameDialog(context, ref, device);
-            } else if (value == 'revoke') {
-              _showRevokeDialog(context, ref, device);
-            } else if (value == 'delete') {
-              _showDeleteDialog(context, ref, device);
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: 'rename',
-              child: Row(
-                children: [
-                  const Icon(LucideIcons.pencil),
-                  const SizedBox(width: SkotiqTokens.spaceSm),
-                  Text(context.l10n.text('pairingRenameDevice')),
-                ],
-              ),
+          size: IconButtonSize.sm,
+          onSelected: enabled
+              ? (value) {
+                  if (value == 'rename') {
+                    _showRenameDialog(context, ref, device);
+                  } else if (value == 'revoke') {
+                    _showRevokeDialog(context, ref, device);
+                  } else if (value == 'delete') {
+                    _showDeleteDialog(context, ref, device);
+                  }
+                }
+              : null,
+          entries: [
+            SkotiqMenuChoice(
+              'rename',
+              context.l10n.text('pairingRenameDevice'),
+              icon: LucideIcons.pencil,
             ),
-            PopupMenuItem(
-              value: 'revoke',
-              child: Row(
-                children: [
-                  const Icon(LucideIcons.ban),
-                  const SizedBox(width: SkotiqTokens.spaceSm),
-                  Text(context.l10n.text('pairingRevokeAccess')),
-                ],
-              ),
+            SkotiqMenuChoice(
+              'revoke',
+              context.l10n.text('pairingRevokeAccess'),
+              icon: LucideIcons.ban,
             ),
-            PopupMenuItem(
-              value: 'delete',
-              child: Row(
-                children: [
-                  const Icon(SkotiqIcons.delete),
-                  const SizedBox(width: SkotiqTokens.spaceSm),
-                  Text(context.l10n.text('pairingDeleteDevice')),
-                ],
-              ),
+            SkotiqMenuChoice(
+              'delete',
+              context.l10n.text('pairingDeleteDevice'),
+              icon: SkotiqIcons.delete,
+              destructive: true,
             ),
           ],
         ),

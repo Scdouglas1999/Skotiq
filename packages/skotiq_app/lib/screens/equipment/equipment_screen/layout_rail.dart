@@ -330,9 +330,7 @@ enum _ProfileMenuAction {
   settings,
 }
 
-/// The `⋮` beside the profile name. A [SkotiqIconButton] that opens the
-/// menu itself rather than a `PopupMenuButton`, so the control is the sheet's
-/// icon button and not Material's.
+/// The `⋮` beside the profile name.
 class _ProfileMenuButton extends ConsumerStatefulWidget {
   final EquipmentProfileModel? profile;
   final VoidCallback onSettings;
@@ -353,49 +351,8 @@ class _ProfileMenuButton extends ConsumerStatefulWidget {
 }
 
 class _ProfileMenuButtonState extends ConsumerState<_ProfileMenuButton> {
-  final GlobalKey _anchorKey = GlobalKey();
-
-  Future<void> _openMenu() async {
-    final anchor = _anchorKey.currentContext;
-    if (anchor == null) return;
+  void _onSelected(_ProfileMenuAction action) {
     final model = widget.profile;
-    final action = await showMenu<_ProfileMenuAction>(
-      context: context,
-      position: menuPositionBelowWidget(anchor),
-      items: <PopupMenuEntry<_ProfileMenuAction>>[
-        // The page header drops its actions on a phone (they cannot reach the
-        // 48 dp tap target beside a title), so this is where they live there
-        // — and a second route to them on desktop costs nothing.
-        PopupMenuItem<_ProfileMenuAction>(
-          value: _ProfileMenuAction.connectAll,
-          enabled: model?.hasAssignedDevices ?? false,
-          child: const Text('Connect all'),
-        ),
-        const PopupMenuItem<_ProfileMenuAction>(
-          value: _ProfileMenuAction.disconnectAll,
-          child: Text('Disconnect all'),
-        ),
-        const PopupMenuItem<_ProfileMenuAction>(
-          value: _ProfileMenuAction.scan,
-          child: Text('Scan for devices'),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem<_ProfileMenuAction>(
-          value: _ProfileMenuAction.edit,
-          enabled: model != null,
-          child: const Text('Edit profile'),
-        ),
-        const PopupMenuItem<_ProfileMenuAction>(
-          value: _ProfileMenuAction.profiles,
-          child: Text('All profiles'),
-        ),
-        const PopupMenuItem<_ProfileMenuAction>(
-          value: _ProfileMenuAction.settings,
-          child: Text('Equipment settings'),
-        ),
-      ],
-    );
-    if (!mounted || action == null) return;
     switch (action) {
       case _ProfileMenuAction.connectAll:
         if (model != null) widget.onConnectAll(model);
@@ -414,13 +371,39 @@ class _ProfileMenuButtonState extends ConsumerState<_ProfileMenuButton> {
 
   @override
   Widget build(BuildContext context) {
+    final model = widget.profile;
     return KeyedSubtree(
       key: TourTarget.equipmentProfileMenu.key,
-      child: SkotiqIconButton(
-        key: _anchorKey,
+      child: SkotiqMenuButton<_ProfileMenuAction>(
         icon: LucideIcons.moreVertical,
         tooltip: 'Profile actions',
-        onPressed: _openMenu,
+        onSelected: _onSelected,
+        entries: [
+          // The page header drops its actions on a phone (they cannot reach
+          // the 48 dp tap target beside a title), so this is where they live
+          // there, and a second route to them on desktop costs nothing.
+          SkotiqMenuChoice(
+            _ProfileMenuAction.connectAll,
+            'Connect all',
+            enabled: model?.hasAssignedDevices ?? false,
+          ),
+          const SkotiqMenuChoice(
+            _ProfileMenuAction.disconnectAll,
+            'Disconnect all',
+          ),
+          const SkotiqMenuChoice(_ProfileMenuAction.scan, 'Scan for devices'),
+          const SkotiqMenuDivider(),
+          SkotiqMenuChoice(
+            _ProfileMenuAction.edit,
+            'Edit profile',
+            enabled: model != null,
+          ),
+          const SkotiqMenuChoice(_ProfileMenuAction.profiles, 'All profiles'),
+          const SkotiqMenuChoice(
+            _ProfileMenuAction.settings,
+            'Equipment settings',
+          ),
+        ],
       ),
     );
   }

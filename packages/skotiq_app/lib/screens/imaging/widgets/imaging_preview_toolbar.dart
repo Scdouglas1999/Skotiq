@@ -446,8 +446,8 @@ class _DepthLockRegionButton extends ConsumerWidget {
   }
 }
 
-/// The single labelled "Overlays" entry point. Tapping opens a compact popover
-/// of labelled checkbox rows, one per overlay.
+/// The single labelled "Overlays" entry point. Tapping opens a menu with one
+/// row per overlay, checked while that overlay is on.
 class OverlaysMenuButton extends ConsumerStatefulWidget {
   const OverlaysMenuButton({
     super.key,
@@ -467,13 +467,6 @@ class OverlaysMenuButton extends ConsumerStatefulWidget {
 }
 
 class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
-  /// Opens the menu from the button's own `onPressed`, so the control the
-  /// operator sees is the control that acts. Per-instance rather than static:
-  /// two toolbars alive at once (a route transition) would otherwise share one
-  /// key, and a release build silently drops the second widget claiming it.
-  final GlobalKey<PopupMenuButtonState<int>> _menuKey =
-      GlobalKey<PopupMenuButtonState<int>>();
-
   bool get showCrosshair => widget.showCrosshair;
   bool get showStarOverlay => widget.showStarOverlay;
   VoidCallback get onToggleCrosshair => widget.onToggleCrosshair;
@@ -481,7 +474,6 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.skotiqColors;
     final annotationSettings =
         ref.watch(annotationSettingsProvider).valueOrNull;
     final gridType = annotationSettings?.gridType ?? GridType.none;
@@ -496,160 +488,105 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
     final scienceSettings = ref.watch(scienceSettingsProvider).valueOrNull;
     final scienceOverlay = ref.watch(scienceOverlayStateProvider);
 
-    // Undeclared, this publishes as `panel: Overlays [DISABLED]` — a live popup
-    // trigger announced as an inert panel — because PopupMenuButton's InkWell
-    // contributes a tap action but no button role or enabled state, and the
-    // label inside contributes a second, separate named node. One control, one
-    // node, with the role and the state it actually has.
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        enabled: true,
-        label: 'Overlays',
-        child: PopupMenuButton<int>(
-          key: _menuKey,
-          // Stays enabled: `enabled: false` publishes the node as
-          // `panel: Overlays [DISABLED]`, and the a11y contract for this
-          // control is an enabled button. The button below wins the gesture
-          // arena against this widget's own InkWell and opens the menu through
-          // the key, so only one menu can open from one tap either way.
-          tooltip: 'Overlays',
-          position: PopupMenuPosition.under,
-          offset: const Offset(0, SkotiqTokens.spaceXs),
-          color: colors.surfaceElevated,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          constraints: const BoxConstraints(minWidth: 248, maxWidth: 296),
-          shape: RoundedRectangleBorder(
-            borderRadius: SkotiqTokens.borderRadiusXl,
-            side: BorderSide(color: colors.border),
-          ),
-          itemBuilder: (BuildContext context) {
-            return <PopupMenuEntry<int>>[
-              _overlayItem(
-                colors: colors,
-                value: 0,
-                icon: SkotiqIcons.crosshair,
-                label: 'Crosshair',
-                active: showCrosshair,
-                onTap: onToggleCrosshair,
-              ),
-              _overlayItem(
-                colors: colors,
-                value: 1,
-                icon: gridType == GridType.celestial
-                    ? SkotiqIcons.globe
-                    : SkotiqIcons.grid,
-                label: 'Grid',
-                subtitle: switch (gridType) {
-                  GridType.none =>
-                    annotationSettings == null ? 'Settings unavailable' : 'Off',
-                  GridType.pixel => 'Pixel',
-                  GridType.celestial => 'RA / Dec',
-                },
-                active: gridType != GridType.none,
-                onTap: annotationSettings == null
-                    ? null
-                    : () => ref
-                        .read(annotationSettingsProvider.notifier)
-                        .cycleGridType(),
-              ),
-              _overlayItem(
-                colors: colors,
-                value: 2,
-                icon: SkotiqIcons.sparkle,
-                label: 'Star detection',
-                active: showStarOverlay,
-                onTap: onToggleStarOverlay,
-              ),
-              _overlayItem(
-                colors: colors,
-                value: 3,
-                icon: SkotiqIcons.list,
-                label: 'Object annotations',
-                active: annotationPanelVisible,
-                onTap: () => ref
-                    .read(annotationPanelVisibleProvider.notifier)
-                    .state = !annotationPanelVisible,
-              ),
-              _overlayItem(
-                colors: colors,
-                value: 4,
-                icon: SkotiqIcons.target,
-                label: 'Catalog overlay',
-                active: catalogEnabled,
-                onTap: () => ref
-                    .read(catalogOverlayEnabledProvider.notifier)
-                    .state = !catalogEnabled,
-              ),
-              _overlayItem(
-                colors: colors,
-                value: 5,
-                icon: SkotiqIcons.science,
-                label: 'Science HUD',
-                active: scienceHudVisible,
-                onTap: () => ref.read(scienceModeStateProvider.notifier).state =
-                    scienceMode.copyWith(
-                  scienceHudVisible: !scienceHudVisible,
-                ),
-              ),
-              _overlayItem(
-                colors: colors,
-                value: 6,
-                icon: SkotiqIcons.target,
-                label: 'DepthLock goals',
-                subtitle: 'Marked regions and their state',
-                active: depthLockGoalsVisible,
-                onTap: () => ref
-                    .read(depthLockGoalOverlayVisibleProvider.notifier)
-                    .state = !depthLockGoalsVisible,
-              ),
-              // The frame readouts are explicit and default ON — nothing on
-              // the canvas hides itself on a timer. This row is how the
-              // clean-frame view is asked for.
-              _overlayItem(
-                colors: colors,
-                value: 7,
-                icon: SkotiqIcons.activity,
-                label: 'Readouts',
-                subtitle: 'Frame info, HFR and stars',
-                active: readoutsVisible,
-                onTap: () => ref
-                    .read(previewReadoutsVisibleProvider.notifier)
-                    .state = !readoutsVisible,
-              ),
-              // Opt-in and remembered: the histogram is a setup reading, so
-              // it stays off the frame until asked for.
-              _overlayItem(
-                colors: colors,
-                value: 8,
-                icon: LucideIcons.barChart3,
-                label: 'Histogram',
-                active: histogramVisible,
-                onTap: () => ref
-                    .read(previewHistogramVisibleProvider.notifier)
-                    .setVisible(!histogramVisible),
-              ),
-              if (scienceSettings?.advancedModeEnabled == true)
-                ..._advancedScienceItems(
-                  colors,
-                  scienceOverlay,
-                  layersShown: scienceSettings!.overlayEnabled,
-                ),
-            ];
-          },
-          // Excluded so the label does not publish a SECOND "Overlays" node
-          // beside the one the Semantics wrapper above owns.
-          child: ExcludeSemantics(
-            child: SkotiqButton(
-              label: 'Overlays',
-              icon: SkotiqIcons.layers,
-              size: ButtonSize.small,
-              variant: ButtonVariant.ghost,
-              onPressed: () => _menuKey.currentState?.showButtonMenu(),
-            ),
-          ),
+    final entries = <SkotiqMenuEntry<VoidCallback?>>[
+      _overlayItem(
+        icon: SkotiqIcons.crosshair,
+        label: 'Crosshair',
+        active: showCrosshair,
+        onTap: onToggleCrosshair,
+      ),
+      _overlayItem(
+        icon: gridType == GridType.celestial
+            ? SkotiqIcons.globe
+            : SkotiqIcons.grid,
+        label: 'Grid',
+        subtitle: switch (gridType) {
+          GridType.none =>
+            annotationSettings == null ? 'Settings unavailable' : 'Off',
+          GridType.pixel => 'Pixel',
+          GridType.celestial => 'RA / Dec',
+        },
+        active: gridType != GridType.none,
+        onTap: annotationSettings == null
+            ? null
+            : () =>
+                ref.read(annotationSettingsProvider.notifier).cycleGridType(),
+      ),
+      _overlayItem(
+        icon: SkotiqIcons.sparkle,
+        label: 'Star detection',
+        active: showStarOverlay,
+        onTap: onToggleStarOverlay,
+      ),
+      _overlayItem(
+        icon: SkotiqIcons.list,
+        label: 'Object annotations',
+        active: annotationPanelVisible,
+        onTap: () => ref.read(annotationPanelVisibleProvider.notifier).state =
+            !annotationPanelVisible,
+      ),
+      _overlayItem(
+        icon: SkotiqIcons.target,
+        label: 'Catalog overlay',
+        active: catalogEnabled,
+        onTap: () => ref.read(catalogOverlayEnabledProvider.notifier).state =
+            !catalogEnabled,
+      ),
+      _overlayItem(
+        icon: SkotiqIcons.science,
+        label: 'Science HUD',
+        active: scienceHudVisible,
+        onTap: () => ref.read(scienceModeStateProvider.notifier).state =
+            scienceMode.copyWith(
+          scienceHudVisible: !scienceHudVisible,
         ),
+      ),
+      _overlayItem(
+        icon: SkotiqIcons.target,
+        label: 'DepthLock goals',
+        subtitle: 'Marked regions and their state',
+        active: depthLockGoalsVisible,
+        onTap: () => ref
+            .read(depthLockGoalOverlayVisibleProvider.notifier)
+            .state = !depthLockGoalsVisible,
+      ),
+      // The frame readouts are explicit and default ON — nothing on
+      // the canvas hides itself on a timer. This row is how the
+      // clean-frame view is asked for.
+      _overlayItem(
+        icon: SkotiqIcons.activity,
+        label: 'Readouts',
+        subtitle: 'Frame info, HFR and stars',
+        active: readoutsVisible,
+        onTap: () => ref.read(previewReadoutsVisibleProvider.notifier).state =
+            !readoutsVisible,
+      ),
+      // Opt-in and remembered: the histogram is a setup reading, so
+      // it stays off the frame until asked for.
+      _overlayItem(
+        icon: LucideIcons.barChart3,
+        label: 'Histogram',
+        active: histogramVisible,
+        onTap: () => ref
+            .read(previewHistogramVisibleProvider.notifier)
+            .setVisible(!histogramVisible),
+      ),
+      if (scienceSettings?.advancedModeEnabled == true)
+        ..._advancedScienceItems(
+          scienceOverlay,
+          layersShown: scienceSettings!.overlayEnabled,
+        ),
+    ];
+    return Builder(
+      builder: (anchor) => SkotiqButton(
+        label: 'Overlays',
+        icon: SkotiqIcons.layers,
+        size: ButtonSize.small,
+        variant: ButtonVariant.ghost,
+        onPressed: () async {
+          final picked = await showSkotiqMenu(anchor, entries);
+          if (mounted) picked?.$1?.call();
+        },
       ),
     );
   }
@@ -657,8 +594,7 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
   /// The science layers Settings > Science > "Show advanced overlay
   /// controls" adds. They draw only while Science overlays is on there, so
   /// with it off the rows say so and do not toggle.
-  List<PopupMenuEntry<int>> _advancedScienceItems(
-    SkotiqColors colors,
+  List<SkotiqMenuEntry<VoidCallback?>> _advancedScienceItems(
     ScienceOverlayState overlay, {
     required bool layersShown,
   }) {
@@ -666,11 +602,9 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
     VoidCallback? toggle(ScienceOverlayState Function() next) => layersShown
         ? () => ref.read(scienceOverlayStateProvider.notifier).state = next()
         : null;
-    return <PopupMenuEntry<int>>[
-      const PopupMenuDivider(),
+    return <SkotiqMenuEntry<VoidCallback?>>[
+      const SkotiqMenuDivider(),
       _overlayItem(
-        colors: colors,
-        value: 9,
         icon: LucideIcons.flame,
         label: 'PSF heatmap',
         subtitle: offNote,
@@ -680,8 +614,6 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
         ),
       ),
       _overlayItem(
-        colors: colors,
-        value: 10,
         icon: LucideIcons.arrowUpRight,
         label: 'Residual vectors',
         subtitle: offNote,
@@ -693,8 +625,6 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
         ),
       ),
       _overlayItem(
-        colors: colors,
-        value: 11,
         icon: LucideIcons.layoutGrid,
         label: 'Uniformity tile map',
         subtitle: offNote,
@@ -704,8 +634,6 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
         ),
       ),
       _overlayItem(
-        colors: colors,
-        value: 12,
         icon: LucideIcons.arrowUpToLine,
         label: 'Clipped-high tile map',
         subtitle: offNote,
@@ -715,8 +643,6 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
         ),
       ),
       _overlayItem(
-        colors: colors,
-        value: 13,
         icon: LucideIcons.arrowDownToLine,
         label: 'Clipped-low tile map',
         subtitle: offNote,
@@ -728,103 +654,21 @@ class _OverlaysMenuButtonState extends ConsumerState<OverlaysMenuButton> {
     ];
   }
 
-  PopupMenuItem<int> _overlayItem({
-    required SkotiqColors colors,
-    required int value,
+  SkotiqMenuChoice<VoidCallback?> _overlayItem({
     required IconData icon,
     required String label,
     required bool active,
     required VoidCallback? onTap,
     String? subtitle,
-  }) {
-    return PopupMenuItem<int>(
-      value: value,
-      enabled: onTap != null,
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(
-        horizontal: SkotiqTokens.spaceMd,
-        vertical: 2,
-      ),
-      child: _OverlayMenuRow(
-        colors: colors,
+  }) =>
+      SkotiqMenuChoice<VoidCallback?>(
+        onTap,
+        label,
         icon: icon,
-        label: label,
         subtitle: subtitle,
-        active: active,
-      ),
-    );
-  }
-}
-
-/// A single labelled checkbox row inside the Overlays popover.
-class _OverlayMenuRow extends StatelessWidget {
-  const _OverlayMenuRow({
-    required this.colors,
-    required this.icon,
-    required this.label,
-    required this.subtitle,
-    required this.active,
-  });
-
-  final SkotiqColors colors;
-  final IconData icon;
-  final String label;
-  final String? subtitle;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    // The description stacks UNDER the label rather than sitting beside it.
-    // Side by side, the description took its full intrinsic width first and
-    // left the label a sliver, so "Readouts" rendered as "Rea" / "dou" broken
-    // across two lines.
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 40),
-      child: Row(
-        children: <Widget>[
-          // Check box — communicates on/off without button chrome.
-          Icon(
-            active ? LucideIcons.checkSquare : LucideIcons.square,
-            size: SkotiqTokens.iconSm,
-            color: active ? colors.primary : colors.textMuted,
-          ),
-          const SizedBox(width: SkotiqTokens.spaceMd),
-          Icon(
-            icon,
-            size: SectionTitle.iconSize,
-            color: active ? colors.primary : colors.textSecondary,
-          ),
-          const SizedBox(width: SkotiqTokens.spaceSm),
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: colors.textPrimary,
-                  ),
-                ),
-                if (subtitle != null)
-                  Text(
-                    subtitle!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SkotiqTypography.caption.copyWith(
-                      color: colors.textMuted,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+        checked: active,
+        enabled: onTap != null,
+      );
 }
 
 /// Settings-only catalog-overlay control: a glyph that opens the catalog

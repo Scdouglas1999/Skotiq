@@ -431,100 +431,67 @@ class _NightHeader extends ConsumerWidget {
     final l10n = context.l10n;
     final session = entry.session;
     final run = entry.run;
-    PopupMenuItem<T> item<T>(
-      T value,
+    SkotiqMenuChoice<Object> item(
+      Object value,
       IconData icon,
       String label, {
       String? unavailableReason,
-    }) {
-      final enabled = unavailableReason == null;
-      final row = Row(
-        children: [
-          Icon(
-            icon,
-            size: SkotiqTokens.iconSm,
-            color: enabled ? colors.textSecondary : colors.textMuted,
-          ),
-          const SizedBox(width: SkotiqTokens.spaceMd),
-          Flexible(
-            child: Text(
-              label,
-              style: SkotiqTypography.bodySm.copyWith(
-                color: enabled ? colors.textPrimary : colors.textMuted,
-              ),
-            ),
-          ),
-        ],
-      );
-      return PopupMenuItem<T>(
-        value: value,
-        enabled: enabled,
-        child: enabled
-            ? row
-            : Tooltip(
-                message: unavailableReason,
-                child: Semantics(
-                  label: unavailableControlName(label, unavailableReason),
-                  excludeSemantics: true,
-                  child: row,
-                ),
-              ),
-      );
-    }
+    }) =>
+        SkotiqMenuChoice<Object>(
+          value,
+          label,
+          icon: icon,
+          enabled: unavailableReason == null,
+          tooltip: unavailableReason,
+        );
 
-    final items = <PopupMenuEntry<Object>>[
+    final items = <SkotiqMenuEntry<Object>>[
       if (compact && session != null)
-        item<Object>(
+        item(
           #darkroom,
           SkotiqIcons.aperture,
           'Open in Darkroom',
           unavailableReason: darkroomRefusal,
         ),
       if (session != null)
-        item<Object>(
+        item(
           _NightMenu.report,
           LucideIcons.fileBarChart,
           'Session report',
         ),
       if (run?.sequenceId != null)
-        item<Object>(
+        item(
           _NightMenu.diff,
           LucideIcons.gitCompare,
           'Compare with the previous run',
         ),
       if (session != null) ...[
-        item<Object>(
+        item(
           _NightMenu.json,
           LucideIcons.fileJson,
           l10n.text('analyticsExportJson'),
         ),
-        item<Object>(
+        item(
           _NightMenu.csv,
           LucideIcons.fileSpreadsheet,
           l10n.text('analyticsExportCsv'),
         ),
-        item<Object>(
+        item(
           _NightMenu.html,
           LucideIcons.fileText,
           l10n.text('analyticsExportHtml'),
         ),
         // Share exists only where the OS has a share sheet.
         if (DeviceTraits.current.touchOs)
-          item<Object>(_NightMenu.share, LucideIcons.share, l10n.text('share')),
+          item(_NightMenu.share, LucideIcons.share, l10n.text('share')),
       ],
     ];
     if (items.isEmpty) return null;
 
-    return PopupMenuButton<Object>(
+    return SkotiqMenuButton<Object>(
       key: const ValueKey('night_actions_menu'),
       tooltip: 'Night actions',
-      color: colors.surfaceElevated,
-      icon: Icon(
-        SkotiqIcons.more,
-        size: SkotiqTokens.iconRail,
-        color: colors.textSecondary,
-        semanticLabel: 'Night actions',
-      ),
+      entries: items,
       onSelected: (choice) {
         if (choice == #darkroom) {
           onOpenInDarkroom(session!.id);
@@ -561,7 +528,6 @@ class _NightHeader extends ConsumerWidget {
             );
         }
       },
-      itemBuilder: (context) => items,
     );
   }
 }

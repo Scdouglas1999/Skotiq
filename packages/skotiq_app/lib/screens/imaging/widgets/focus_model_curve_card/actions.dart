@@ -55,19 +55,16 @@ class _ActionRowState extends ConsumerState<_ActionRow> {
           isLoading: _busy,
         ),
         const Spacer(),
-        PopupMenuButton<String>(
-          enabled: !_busy,
+        SkotiqMenuButton<String>(
           tooltip: 'More',
-          icon: Icon(
-            LucideIcons.moreHorizontal,
-            color: widget.colors.textSecondary,
-          ),
-          onSelected: _runAction,
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'export', child: Text('Export JSON')),
-            PopupMenuItem(value: 'import', child: Text('Import JSON')),
-            PopupMenuDivider(),
-            PopupMenuItem(value: 'clear', child: Text('Clear model')),
+          icon: LucideIcons.moreHorizontal,
+          size: IconButtonSize.sm,
+          onSelected: _busy ? null : _runAction,
+          entries: const [
+            SkotiqMenuChoice('export', 'Export JSON'),
+            SkotiqMenuChoice('import', 'Import JSON'),
+            SkotiqMenuDivider(),
+            SkotiqMenuChoice('clear', 'Clear model', destructive: true),
           ],
         ),
       ],

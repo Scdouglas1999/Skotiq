@@ -782,17 +782,15 @@ class _MaintenanceMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<int>(
+    return SkotiqMenuButton<int>(
       tooltip: 'Library upkeep',
-      enabled: !busy,
-      icon: const Icon(LucideIcons.moreHorizontal, size: 16),
-      onSelected: (v) => v == 0 ? onCleanOrphans() : onClear(),
-      itemBuilder: (context) => const [
-        PopupMenuItem(
-          value: 0,
-          child: Text('Remove entries whose files are gone'),
-        ),
-        PopupMenuItem(value: 1, child: Text('Clear the dark and bias library')),
+      icon: LucideIcons.moreHorizontal,
+      size: IconButtonSize.sm,
+      onSelected: busy ? null : (v) => v == 0 ? onCleanOrphans() : onClear(),
+      entries: const [
+        SkotiqMenuChoice(0, 'Remove entries whose files are gone'),
+        SkotiqMenuChoice(1, 'Clear the dark and bias library',
+            destructive: true),
       ],
     );
   }
