@@ -372,13 +372,21 @@ class LinkedLiveStackingService implements LiveStackingService {
   /// The host adds [imagePaths] (host paths, oldest first) to its running
   /// stack on its own; this returns once the host has taken them on. Their
   /// pixels reach this client like any other change of the host's stack.
-  Future<void> addFramesOnHost(List<String> imagePaths) async {
+  /// Returns the id of the host's `stacking.add-frames` job.
+  Future<String> addFramesOnHost(List<String> imagePaths) async {
     _logger.info(
       'Asking the host to add ${imagePaths.length} frames to its live stack',
       source: 'LiveStackingService',
     );
-    await _host.stackingAddFrames(imagePaths);
+    return _host.stackingAddFrames(imagePaths);
   }
+
+  /// The host's `stacking.add-frames` job [jobId] at its end.
+  Future<RemoteJob> followAddFrames(String jobId) => _host.followJob(
+    jobId,
+    timeout: const Duration(hours: 2),
+    pollInterval: const Duration(seconds: 2),
+  );
 
   @override
   Future<LiveStackingResult> getCurrentResult({String? filterKey}) =>

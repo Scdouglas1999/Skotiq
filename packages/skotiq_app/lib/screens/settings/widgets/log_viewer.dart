@@ -366,41 +366,15 @@ class _LogViewerState extends ConsumerState<LogViewer>
         border: Border.all(color: colors.border),
       ),
       child: DropdownButtonHideUnderline(
-        child: AccessibleDropdown<String?>(
+        child: SkotiqDropdown.of<String?>(
           value: _sourceFilter,
-          isDense: true,
-          hint: Text(
-            'All sources',
-            style: SkotiqTypography.caption.copyWith(
-              color: colors.textMuted,
-            ),
-          ),
-          icon:
-              Icon(LucideIcons.chevronDown, size: 14, color: colors.textMuted),
-          dropdownColor: colors.surface,
-          style: SkotiqTypography.caption.copyWith(
-            color: colors.textPrimary,
-          ),
-          items: [
-            DropdownMenuItem<String?>(
-              value: null,
-              child: Text('All sources',
-                  style: SkotiqTypography.caption.copyWith(
-                    color: colors.textPrimary,
-                  )),
-            ),
-            ...sortedSources.map((s) => DropdownMenuItem<String?>(
-                  value: s,
-                  child: Text(s,
-                      style: SkotiqTypography.caption.copyWith(
-                        color: colors.textPrimary,
-                      )),
-                )),
-          ],
+          options: [null, ...sortedSources],
+          labelOf: (s) => s ?? 'All sources',
           onChanged: (value) => setState(() {
             _sourceFilter = value;
             _applyFilters();
           }),
+          dense: true,
         ),
       ),
     );

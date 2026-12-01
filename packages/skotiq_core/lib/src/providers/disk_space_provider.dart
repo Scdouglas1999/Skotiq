@@ -142,7 +142,7 @@ final _captureDiskSamplesProvider =
             final settings = await ref.watch(appSettingsProvider.future);
             if (closed) return;
             final path = settings.imageOutputPath;
-            if (path.isEmpty) {
+            if (!captureFolderIsSet(path)) {
               if (!controller.isClosed) controller.add(null);
               stop();
               return;
@@ -225,7 +225,7 @@ final sequenceDiskProjectionProvider =
       final sequence = ref.watch(currentSequenceProvider);
       final settings = await ref.watch(appSettingsProvider.future);
       final path = settings.imageOutputPath;
-      if (path.isEmpty) {
+      if (!captureFolderIsSet(path)) {
         return const SequenceDiskProjectionSnapshot(
           projection: null,
           capturePathConfigured: false,
@@ -286,7 +286,7 @@ Future<DiskSpaceProjection?> projectCurrentSequence(Ref ref) async {
   if (sequence == null) return null;
   final settings = await ref.read(appSettingsProvider.future);
   final path = settings.imageOutputPath;
-  if (path.isEmpty) return null;
+  if (!captureFolderIsSet(path)) return null;
 
   final cameraState = ref.read(cameraStateProvider);
   final cameraId = cameraState.deviceId ?? '';

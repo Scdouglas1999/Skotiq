@@ -6,7 +6,8 @@ import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/screens/night_control/panel/overview/after_run_section.dart';
 import 'package:skotiq_app/screens/night_control/panel/overview/overview_sections.dart';
 import 'package:skotiq_app/screens/night_control/panel/overview/overview_tab.dart';
-import 'package:skotiq_core/models.dart' show NextUseActionId, stepFor;
+import 'package:skotiq_core/models.dart'
+    show AppScreen, NextUseActionId, ScreenDestination, stepFor;
 import 'package:skotiq_core/providers.dart' show tutorialProgressDaoProvider;
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -177,7 +178,7 @@ void main() {
           title: NightText.literal('Camera'),
           detail: NightText.literal('Not connected'),
           actionLabel: NightText.literal('Connect'),
-          route: '/equipment',
+          destination: ScreenDestination(AppScreen.equipment),
         ),
         ChecklistItemVm(
           id: ChecklistItemId.weather,

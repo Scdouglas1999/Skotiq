@@ -73,7 +73,6 @@ class _StackAndShareEntry extends StatelessWidget {
         : SkotiqTooltip(message: disabledReason, child: button);
     if (pickable.isEmpty) return launcher;
 
-    final colors = SkotiqColors.of(context);
     return Wrap(
       spacing: SkotiqTokens.spaceSm,
       runSpacing: SkotiqTokens.spaceSm,
@@ -84,34 +83,20 @@ class _StackAndShareEntry extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
             child: DropdownButtonHideUnderline(
-              child: AccessibleDropdown<int>(
+              child: SkotiqDropdown.of<int>(
                 value: sessionId,
-                isDense: true,
+                options: [for (final session in pickable) session.id],
+                // When and how much first: the side panel is narrow and the
+                // name is what an ellipsis may cut.
+                labelOf: (id) {
+                  final session = pickable.firstWhere((s) => s.id == id);
+                  return '${ClockFormat.monthDayHm(session.startTime.toLocal())}'
+                      '  ·  ${session.totalExposures} frames'
+                      '  ·  ${session.name ?? 'Session ${session.id}'}';
+                },
+                onChanged: isBusy ? null : onSessionPicked,
+                dense: true,
                 isExpanded: true,
-                dropdownColor: colors.surfaceElevated,
-                borderRadius: SkotiqTokens.borderRadiusMd,
-                style:
-                    SkotiqTypography.bodySm.copyWith(color: colors.textPrimary),
-                onChanged: isBusy
-                    ? null
-                    : (id) {
-                        if (id != null) onSessionPicked(id);
-                      },
-                items: [
-                  for (final session in pickable)
-                    DropdownMenuItem<int>(
-                      value: session.id,
-                      child: Text(
-                        // When and how much first: the side panel is narrow
-                        // and the name is what an ellipsis may cut.
-                        '${ClockFormat.monthDayHm(session.startTime.toLocal())}'
-                        '  ·  ${session.totalExposures} frames'
-                        '  ·  ${session.name ?? 'Session ${session.id}'}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
               ),
             ),
           ),

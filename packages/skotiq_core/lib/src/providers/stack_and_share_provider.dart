@@ -112,6 +112,14 @@ class StackAndShareState {
   /// What kind of failure [errorMessage] reports, when it names a cause.
   final StackAndShareFailureKind? failureKind;
 
+  /// The operator asked the run in flight to stop; it ends after the frame
+  /// in flight.
+  final bool cancelRequested;
+
+  /// The most recent run stopped because the operator canceled it; nothing
+  /// was saved.
+  final bool canceled;
+
   const StackAndShareState({
     this.progress = const StackAndShareProgress(),
     this.result,
@@ -122,6 +130,8 @@ class StackAndShareState {
     this.resultChannels = 1,
     this.errorMessage,
     this.failureKind,
+    this.cancelRequested = false,
+    this.canceled = false,
   });
 
   /// Whether [resultMono] holds an interleaved RGB16 (OSC) integration rather
@@ -150,6 +160,7 @@ class StackAndShareState {
     int? resultChannels,
     String? errorMessage,
     StackAndShareFailureKind? failureKind,
+    bool? cancelRequested,
   }) {
     return StackAndShareState(
       progress: progress ?? this.progress,
@@ -161,6 +172,8 @@ class StackAndShareState {
       resultChannels: resultChannels ?? this.resultChannels,
       errorMessage: errorMessage ?? this.errorMessage,
       failureKind: failureKind ?? this.failureKind,
+      cancelRequested: cancelRequested ?? this.cancelRequested,
+      canceled: this.canceled,
     );
   }
 }
@@ -173,6 +186,7 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
 
   final Ref _ref;
   Future<void>? _runInFlight;
+  StackAndShareCancel? _cancel;
 
   StackAndShareRunner get _runner => _ref.read(stackAndShareRunnerProvider);
   LoggingService get _logger => _ref.read(loggingServiceProvider);
@@ -204,6 +218,7 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
   }) async {
     final effectiveConfig = config ?? StackAndShareConfig.defaults;
 
+    final cancel = _cancel = StackAndShareCancel();
     state = const StackAndShareState(
       progress: StackAndShareProgress(
         phase: StackAndSharePhase.selectingLights,
@@ -214,6 +229,7 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
       final run = await _runner.run(
         sessionId: sessionId,
         config: effectiveConfig,
+        cancel: cancel,
         onProgress: (p) {
           if (!mounted) return;
           state = state.copyWith(progress: p);
@@ -236,6 +252,9 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
         resultRgba: run.rgba?.rgba,
       );
       _ref.invalidate(recentStackedResultsProvider);
+    } on StackAndShareCanceledException {
+      if (!mounted) return;
+      state = const StackAndShareState(canceled: true);
     } catch (e, st) {
       if (!mounted) return;
       state = state.copyWith(
@@ -251,6 +270,15 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
         fields: {'stackTrace': st.toString()},
       );
     }
+  }
+
+  /// Ask the run in flight to stop after the frame it is on. On a linked
+  /// client the host's job is canceled.
+  void cancel() {
+    final cancel = _cancel;
+    if (cancel == null || !state.isRunning || !mounted) return;
+    cancel.request();
+    state = state.copyWith(cancelRequested: true);
   }
 
   /// Reset back to the idle state, discarding the current progress, result, and

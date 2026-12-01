@@ -14,6 +14,8 @@ import 'dart:math' as math;
 
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_ui/skotiq_ui.dart' show MetricGridTone, SeriesChartTone;
+import 'package:skotiq_core/models.dart'
+    show SettingsDestination, SettingsTopic;
 
 /// Every view model one board needs.
 class NightBoard {
@@ -902,7 +904,7 @@ abstract final class NightFixtures {
           title: _t('Weather'),
           detail: _t('no source · safety cannot react'),
           actionLabel: _t('Add'),
-          route: '/settings?section=weather-safety',
+          destination: const SettingsDestination(SettingsTopic.weatherSafety),
         ),
         ChecklistItemVm(
           id: ChecklistItemId.dawn,

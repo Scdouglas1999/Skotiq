@@ -101,34 +101,12 @@ class _ObservationLogSettingsState
                 ),
               ),
               const SizedBox(width: 8),
-              AccessibleDropdown<int?>(
+              SkotiqDropdown.of<int?>(
                 value: _filterRating,
-                hint: const Text('Min rating'),
-                items: [
-                  const DropdownMenuItem<int?>(
-                    value: null,
-                    child: Text('All ratings'),
-                  ),
-                  ...List.generate(5, (i) {
-                    final r = i + 1;
-                    return DropdownMenuItem<int?>(
-                      value: r,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            LucideIcons.star,
-                            size: 14,
-                            color: colors.warning,
-                          ),
-                          const SizedBox(width: 4),
-                          Text('$r+'),
-                        ],
-                      ),
-                    );
-                  }),
-                ],
+                options: const [null, 1, 2, 3, 4, 5],
+                labelOf: (r) => r == null ? 'All ratings' : '$r+ stars',
                 onChanged: (v) => setState(() => _filterRating = v),
+                hint: 'Min rating',
               ),
             ],
           ),

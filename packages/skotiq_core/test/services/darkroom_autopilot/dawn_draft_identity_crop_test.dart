@@ -200,7 +200,7 @@ void main() {
 
     expect(draft.indexOfOp('crop'), 0);
     expect(
-      draft.steps.single['params'],
+      draft.steps.single.params,
       {'x': 8, 'y': 6, 'width': 1900, 'height': 1060},
       reason: 'the rectangle the registry measured is carried unchanged',
     );

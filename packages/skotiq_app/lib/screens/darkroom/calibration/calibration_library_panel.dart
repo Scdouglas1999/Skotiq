@@ -836,21 +836,16 @@ class _ContributionConsentDialogState
               'and sensor can then pull this master.',
             ),
             const SizedBox(height: SkotiqTokens.spaceMd),
-            AccessibleDropdownFormField<ContributionLicense>(
-              initialValue: _license,
-              decoration: const InputDecoration(
-                labelText: 'License',
-                isDense: true,
-                border: OutlineInputBorder(),
-              ),
-              items: [
+            SkotiqDropdown.of<ContributionLicense>(
+              value: _license,
+              options: [
                 for (final l in ContributionLicense.values)
-                  if (l.isShareable)
-                    DropdownMenuItem(value: l, child: Text(l.wireName)),
+                  if (l.isShareable) l,
               ],
-              onChanged: (v) => setState(
-                () => _license = v ?? ContributionLicense.ccBy,
-              ),
+              labelOf: (l) => l.wireName,
+              onChanged: (v) => setState(() => _license = v),
+              label: 'License',
+              isExpanded: true,
             ),
             const SizedBox(height: SkotiqTokens.spaceMd),
             SkotiqTextField(

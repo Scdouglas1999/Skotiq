@@ -34,11 +34,12 @@ extension SystemPairPageHandler on SystemHandlers {
       headers: {
         'cache-control': 'no-cache, no-store, must-revalidate',
         // Same-origin only; the page uses inline <style>/<script>, loads the
-        // shared client scripts from this host and fetches its own /api/*
-        // endpoints, nothing external.
+        // design tokens and the shared client scripts from this host and
+        // fetches its own /api/* endpoints, nothing external.
         'content-security-policy':
             "default-src 'self'; img-src 'self'; "
-            "style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "script-src 'self' 'unsafe-inline'; "
             "connect-src 'self'",
       },
     );
@@ -57,22 +58,25 @@ const String _pairPageHtml = r'''
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pair with Skotiq</title>
+<link rel="stylesheet" href="/dashboard/css/tokens.css">
 <style>
   :root {
     color-scheme: dark;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --color-background: #0A0C0F;
-    --color-surface: #111418;
-    --color-surface-alt: #181C22;
-    --color-border: #2E353F;
-    --color-text-primary: #E8EAED;
-    --color-text-muted: #6B7380;
-    --color-accent: #4C8DFF;
-    --color-success: #3DAA6D;
-    --color-warning: #D49A3A;
-    --color-error: #D85C5C;
-    --tint-warning: rgba(212, 154, 58, 0.2);
-    --tint-success: rgba(61, 170, 109, 0.18);
+    --color-background: var(--bg);
+    --color-surface: var(--surface);
+    --color-surface-alt: var(--surfaceAlt);
+    --color-border: var(--border);
+    --color-text-primary: var(--textPrimary);
+    --color-text-muted: var(--textMuted);
+    --color-accent: var(--primary);
+    --color-on-accent: var(--onPrimary);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-error: var(--error);
+    --tint-warning: rgba(var(--warning-rgb), 0.2);
+    --tint-success: rgba(var(--success-rgb), 0.18);
+    --tint-error: rgba(var(--error-rgb), 0.18);
   }
   body {
     background: var(--color-background);
@@ -110,7 +114,7 @@ const String _pairPageHtml = r'''
   button {
     width: 100%;
     background: var(--color-accent);
-    color: #fff;
+    color: var(--color-on-accent);
     border: none;
     border-radius: 8px;
     padding: 12px 16px;
@@ -142,7 +146,7 @@ const String _pairPageHtml = r'''
   }
   .banner.ok { background: var(--tint-success); border-color: var(--color-success); }
   .banner.warn { background: var(--tint-warning); border-color: var(--color-warning); }
-  .banner.err { background: rgba(216,92,92,0.18); border-color: var(--color-error); }
+  .banner.err { background: var(--tint-error); border-color: var(--color-error); }
   code {
     background: var(--color-surface-alt);
     padding: 1px 6px;

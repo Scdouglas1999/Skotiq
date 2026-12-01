@@ -474,34 +474,13 @@ class _MethodDropdown extends StatelessWidget {
           border: Border.all(color: colors.border),
         ),
         child: DropdownButtonHideUnderline(
-          child: AccessibleDropdown<AutoStretchMethod>(
+          child: SkotiqDropdown.of<AutoStretchMethod>(
             value: value,
-            isExpanded: isExpanded,
-            isDense: true,
-            icon: Icon(
-              SkotiqIcons.chevronDown,
-              size: 14,
-              color: colors.textSecondary,
-            ),
-            dropdownColor: colors.surface,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-            style: SkotiqTypography.caption.copyWith(color: colors.textPrimary),
-            items: AutoStretchMethod.values.map((method) {
-              return DropdownMenuItem<AutoStretchMethod>(
-                value: method,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _methodNames[method] ?? method.name,
-                      style: SkotiqTypography.caption
-                          .copyWith(color: colors.textPrimary),
-                    ),
-                  ],
-                ),
-              );
-            }).toList(),
+            options: AutoStretchMethod.values,
+            labelOf: (method) => _methodNames[method] ?? method.name,
             onChanged: isEnabled ? onChanged : null,
+            isExpanded: isExpanded,
+            dense: true,
           ),
         ),
       ),

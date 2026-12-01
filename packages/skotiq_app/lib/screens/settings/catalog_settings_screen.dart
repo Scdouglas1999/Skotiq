@@ -9,8 +9,9 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart'
     show SkyCatalogInstallPhase, skyCatalogInstallProvider;
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:file_selector/file_selector.dart';
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 
+import '../../services/path_picker_port.dart';
 import '../../utils/confirm_dialog.dart';
 import '../../utils/snackbar_helper.dart';
 import 'widgets/catalog_download_source_card.dart';
@@ -30,25 +31,10 @@ part 'catalog_settings_screen/view_builders.dart';
 /// to the catalog subsystem and an exported log can be grepped for it.
 const String _logSource = 'CatalogSettings';
 
-typedef CatalogCsvPicker = Future<XFile?> Function(String confirmButtonText);
 typedef CatalogCsvImporter = Future<void> Function(
   String sourcePath,
   SkyCatalog catalog,
 );
-
-Future<XFile?> _pickCatalogCsv(String confirmButtonText) {
-  const csvGroup = XTypeGroup(
-    label: 'CSV files',
-    extensions: ['csv'],
-  );
-  return openFile(
-    acceptedTypeGroups: [csvGroup],
-    confirmButtonText: confirmButtonText,
-  );
-}
-
-final catalogCsvPickerProvider =
-    Provider<CatalogCsvPicker>((ref) => _pickCatalogCsv);
 
 /// Installs a picked CSV as [catalog]; throws with the reason when it cannot.
 final catalogCsvImporterProvider = Provider<CatalogCsvImporter>((ref) {
@@ -285,8 +271,11 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
     });
 
     try {
-      final result = await ref.read(catalogCsvPickerProvider)(
-        isAnnotation ? 'Import' : 'Select',
+      final result = await ref.read(pathPickerProvider).openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: 'CSV files', extensions: ['csv']),
+        ],
+        confirmButtonText: isAnnotation ? 'Import' : 'Select',
       );
       if (result == null || !_isCurrentImport(generation)) return;
 

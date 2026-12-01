@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/widgets/element_refresh_card.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
@@ -63,11 +62,15 @@ class _FakeService extends ElementRefreshService {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final scheduleDropdown = find.byType(DropdownButton<ElementRefreshSchedule>);
+  final scheduleDropdown = find.byType(SkotiqDropdown);
 
-  ElementRefreshSchedule dropdownValue(WidgetTester tester) => tester
-      .widget<DropdownButton<ElementRefreshSchedule>>(scheduleDropdown)
-      .value!;
+  ElementRefreshSchedule dropdownValue(WidgetTester tester) {
+    final select = tester.widget<SkotiqDropdown>(scheduleDropdown);
+    final shown = select.labelFor(select.items.indexOf(select.value!));
+    return ElementRefreshSchedule.values.singleWhere(
+      (s) => s.displayName == shown,
+    );
+  }
 
   Future<void> pumpCard(WidgetTester tester, _FakeService fake) async {
     await pumpAppScreen(

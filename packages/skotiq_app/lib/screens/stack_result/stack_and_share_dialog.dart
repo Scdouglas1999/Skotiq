@@ -226,11 +226,20 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
       // dialog down mid-pipeline.
       showCloseButton: !running,
       actions: [
-        SkotiqButton(
-          label: 'Close',
-          variant: ButtonVariant.ghost,
-          onPressed: running ? null : () => Navigator.of(context).pop(),
-        ),
+        if (running)
+          SkotiqButton(
+            label: state.cancelRequested ? 'Canceling…' : 'Cancel run',
+            variant: ButtonVariant.ghost,
+            onPressed: state.cancelRequested
+                ? null
+                : ref.read(stackAndShareProvider.notifier).cancel,
+          )
+        else
+          SkotiqButton(
+            label: 'Close',
+            variant: ButtonVariant.ghost,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
         SkotiqButton(
           label: running ? 'Stacking…' : 'Start',
           icon: SkotiqIcons.play,
@@ -243,6 +252,15 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           _SelectionSummary(selection: widget.selection),
+          if (state.canceled) ...[
+            const SizedBox(height: SkotiqTokens.spaceLg),
+            Text(
+              'Canceled. Nothing was saved.',
+              style: SkotiqTypography.bodySm.copyWith(
+                color: context.skotiqColors.textSecondary,
+              ),
+            ),
+          ],
           if (state.errorMessage != null) ...[
             const SizedBox(height: SkotiqTokens.spaceLg),
             _buildError(context, state.errorMessage!, state.failureKind),

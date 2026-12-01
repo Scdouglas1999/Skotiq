@@ -35,6 +35,8 @@ enum SettingsTopic {
   filesStorage,
   plateSolving,
   endOfNightCalibration,
+  weatherSafety,
+  sequencer,
 }
 
 /// Settings, open on [topic]'s section.

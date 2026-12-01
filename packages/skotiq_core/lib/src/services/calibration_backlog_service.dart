@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:path/path.dart' as p;
+import 'package:skotiq_astro/filters.dart' show sameFilterAndBandwidth;
 import 'package:skotiq_astro/format.dart';
 
 import '../backend/roles/host_data/calibration_library.dart';
@@ -560,7 +561,8 @@ class CalibrationBacklogService {
   /// name, when both name one), darks within 0.01 s of
   /// its exposure, darks and bias at the group's set-point when both state
   /// one, otherwise within [toleranceC] of the group's temperature (the
-  /// tolerance the matcher picks masters by), flats of the same filter label.
+  /// tolerance the matcher picks masters by), flats of the same filter by
+  /// [sameFilterAndBandwidth].
   static bool isCovered(
     CalibrationBacklogGroup group,
     List<CalibrationMasterRecord> masters,
@@ -586,8 +588,7 @@ class CalibrationBacklogService {
     for (final m in masters) {
       if (!m.isMaster || m.createdAt.isBefore(group.lastCapturedAt)) continue;
       if (group.kind == CalibrationFrameKind.flat &&
-          m.filter?.trim().toLowerCase() !=
-              group.filter?.trim().toLowerCase()) {
+          !sameFilterAndBandwidth(m.filter, group.filter)) {
         continue;
       }
       if (covers(m, need, rule)) return true;

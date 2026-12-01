@@ -648,6 +648,8 @@ abstract final class AppRoutes {
             SettingsTopic.plateSolving => SettingsSectionId.plateSolving,
             SettingsTopic.endOfNightCalibration =>
               SettingsSectionId.endOfNightCalibration,
+            SettingsTopic.weatherSafety => SettingsSectionId.weatherSafety,
+            SettingsTopic.sequencer => SettingsSectionId.sequencer,
           }),
         FirstLightDestination() => imaging(firstLight: true),
         DarkroomDestination(:final target?, :final framingCheck) =>

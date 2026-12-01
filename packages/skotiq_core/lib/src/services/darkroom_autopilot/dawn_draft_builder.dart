@@ -141,8 +141,8 @@ class DawnDraft {
   /// The linear master these steps replay over.
   final String baseMasterRef;
 
-  /// The ordered op stack, each entry `{opId, opVersion, params, enabled}`.
-  final List<Map<String, dynamic>> steps;
+  /// The ordered op stack.
+  final List<DarkroomStep> steps;
 
   /// One note per operation the composition decided about.
   final List<RecipeDraftNote> notes;
@@ -157,12 +157,15 @@ class DawnDraft {
   bool get isEmpty => steps.isEmpty;
 
   /// Index of [opId] in the step list, or -1 when it is absent.
-  int indexOfOp(String opId) =>
-      steps.indexWhere((step) => step['opId'] == opId);
+  int indexOfOp(String opId) => steps.indexWhere((step) => step.opId == opId);
 
   /// The `recipes.steps_json` payload: the step list alone. The envelope's
   /// schema version lives in the row's own `schema_version` column.
-  String encodeStepsJson() => jsonEncode(steps);
+  String encodeStepsJson() => jsonEncode(_wireSteps);
+
+  List<Map<String, dynamic>> get _wireSteps => [
+    for (final step in steps) step.toJson(),
+  ];
 
   /// The full recipe envelope the render entry points take, carrying [recipeId]
   /// as the recipe's identity.
@@ -170,7 +173,7 @@ class DawnDraft {
     id: recipeId,
     baseMasterRef: baseMasterRef,
     author: RecipeAuthor.autopilot,
-    steps: steps,
+    steps: _wireSteps,
   );
 }
 
@@ -438,7 +441,10 @@ class DawnDraftBuilder {
 
     return DawnDraft(
       baseMasterRef: master.path,
-      steps: List.unmodifiable(steps),
+      steps: List.unmodifiable([
+        for (final (index, step) in steps.indexed)
+          DarkroomStep.fromJson(step, index: index),
+      ]),
       notes: List.unmodifiable(notes),
     );
   }

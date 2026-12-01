@@ -17,6 +17,7 @@ import 'package:skotiq_astro/format.dart';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../models/darkroom/recipe_step.dart';
 import '../darkroom_delivery/delivery_artifact.dart';
 import '../darkroom_delivery/delivery_service.dart';
 import 'dawn_draft_builder.dart';
@@ -460,7 +461,9 @@ class DawnMasterReport {
     'calibrationSentences': stats.calibrationSentences,
     'recipeId': recipeId,
     'draftRenderPath': draftRenderPath,
-    'draftSteps': draft == null ? const <Map<String, dynamic>>[] : draft!.steps,
+    'draftSteps': draft == null
+        ? const <Map<String, dynamic>>[]
+        : [for (final step in draft!.steps) step.toJson()],
     'draftNotes': draft == null
         ? const <Map<String, dynamic>>[]
         : [for (final note in draft!.notes) note.toJson()],
@@ -510,7 +513,7 @@ class DawnCompositeReport {
   /// The linear color composite written for delivery, or null.
   final String? linearCompositePath;
 
-  final List<Map<String, dynamic>> draftSteps;
+  final List<DarkroomStep> draftSteps;
 
   /// The draft's account of its own composition.
   final List<Map<String, dynamic>> draftNotes;
@@ -563,7 +566,7 @@ class DawnCompositeReport {
     'recipeId': recipeId,
     'draftRenderPath': draftRenderPath,
     'linearCompositePath': linearCompositePath,
-    'draftSteps': draftSteps,
+    'draftSteps': [for (final step in draftSteps) step.toJson()],
     'draftNotes': draftNotes,
     'failure': failure,
   };

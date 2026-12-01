@@ -1,13 +1,6 @@
-// Helper text under a form field must WRAP, not ellipsise.
-//
-// Flutter's InputDecoration.helperMaxLines defaults to null, which means a
-// helper wider than the field is truncated with an ellipsis. In the sequencer
-// properties panel (260-440 px wide) that cut the Live Stacking helpers in
-// half - "Broadcast only keeps memory clean; Recor..." - removing exactly the
-// clause that names the alternative the operator is choosing between.
-//
-// The wrap is set in the shared theme (SkotiqTheme inputDecorationTheme), so
-// this asserts on the rendered helper Text, which is what the operator reads.
+// The Live Stacking helper sentences wrap, not ellipsise: the sequencer
+// properties panel is 260-440 px wide, and the second clause of each helper
+// names the alternative the operator is choosing between.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -51,11 +44,12 @@ void main() {
       final text = tester.widget<Text>(find.text(helper));
       // A single line is what produced "…; Recor…" in the shipped build.
       expect(
-        text.maxLines,
-        isNotNull,
-        reason: 'helper "$helper" has no maxLines, so it ellipsises',
+        text.overflow != TextOverflow.ellipsis &&
+            text.softWrap != false &&
+            (text.maxLines == null || text.maxLines! > 1),
+        isTrue,
+        reason: 'helper "$helper" is held to one line',
       );
-      expect(text.maxLines, greaterThan(1));
     }
   });
 

@@ -9,42 +9,34 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../services/path_picker_port.dart';
 import '../../utils/open_in_editor.dart';
 import '../../utils/snackbar_helper.dart';
 import 'dialogs/import_summary_dialog.dart';
 import 'package:skotiq_core/utils.dart' show AsyncScope;
 
-typedef SequenceImportFilePicker = Future<file_selector.XFile?> Function();
-
-Future<file_selector.XFile?> _pickSequenceImportFile() {
-  return file_selector.openFile(
-    acceptedTypeGroups: const [
-      file_selector.XTypeGroup(
-        label: 'Sequences & target lists',
-        extensions: ['json', 'sgf', 'csv', 'ics'],
-      ),
-      file_selector.XTypeGroup(
-        label: 'NINA / SGP sequence',
-        extensions: ['json', 'sgf'],
-      ),
-      file_selector.XTypeGroup(
-        label: 'Telescopius / Astrobin CSV',
-        extensions: ['csv'],
-      ),
-      file_selector.XTypeGroup(
-        label: 'Skotiq observing list',
-        extensions: ['json'],
-      ),
-      file_selector.XTypeGroup(
-        label: 'iCalendar',
-        extensions: ['ics'],
-      ),
-    ],
-  );
-}
-
-final sequenceImportFilePickerProvider =
-    Provider<SequenceImportFilePicker>((ref) => _pickSequenceImportFile);
+const _importTypeGroups = [
+  file_selector.XTypeGroup(
+    label: 'Sequences & target lists',
+    extensions: ['json', 'sgf', 'csv', 'ics'],
+  ),
+  file_selector.XTypeGroup(
+    label: 'NINA / SGP sequence',
+    extensions: ['json', 'sgf'],
+  ),
+  file_selector.XTypeGroup(
+    label: 'Telescopius / Astrobin CSV',
+    extensions: ['csv'],
+  ),
+  file_selector.XTypeGroup(
+    label: 'Skotiq observing list',
+    extensions: ['json'],
+  ),
+  file_selector.XTypeGroup(
+    label: 'iCalendar',
+    extensions: ['ics'],
+  ),
+];
 
 /// Top-level entry point for importing a NINA / SGP sequence.
 ///
@@ -77,7 +69,9 @@ class ImportSequenceFlow {
     final host = ref.backendScope();
     final file_selector.XFile? file;
     try {
-      file = await ref.read(sequenceImportFilePickerProvider)();
+      file = await ref
+          .read(pathPickerProvider)
+          .openFile(acceptedTypeGroups: _importTypeGroups);
     } catch (e) {
       if (!context.mounted) return false;
       if (!_requireCurrentHost(context, host)) return false;

@@ -749,10 +749,7 @@ void main() {
       // This render reported no fitted scales, so nothing is pinned and the
       // note says the step re-solves on every render rather than implying a
       // preview will match this proof.
-      expect(
-        (draft.steps[1]['params'] as Map).containsKey('channelScale'),
-        isFalse,
-      );
+      expect(draft.steps[1].params.containsKey('channelScale'), isFalse);
       expect(
         draft.notes.firstWhere((n) => n.opId == 'color_calibrate').reason,
         contains('no fitted channel scales'),
@@ -810,10 +807,7 @@ void main() {
     ).runDawnForSession(sessionId);
 
     final draft = outcome.report!.masters.single.draft!;
-    expect(
-      (draft.steps[1]['params'] as Map).containsKey('channelScale'),
-      isFalse,
-    );
+    expect(draft.steps[1].params.containsKey('channelScale'), isFalse);
     expect(
       draft.notes.firstWhere((n) => n.opId == 'color_calibrate').reason,
       contains('no fitted channel scales'),
@@ -868,11 +862,7 @@ void main() {
     ).runDawnForSession(sessionId);
 
     final draft = outcome.report!.masters.single.draft!;
-    expect((draft.steps[1]['params'] as Map)['channelScale'], [
-      1.25,
-      1.0,
-      0.8125,
-    ]);
+    expect(draft.steps[1].params['channelScale'], [1.25, 1.0, 0.8125]);
     expect(
       draft.notes.firstWhere((n) => n.opId == 'color_calibrate').reason,
       contains('1.2500'),
@@ -1000,7 +990,7 @@ void main() {
     final draft = outcome.report!.masters.single.draft!;
     final index = draft.indexOfOp('color_calibrate');
     expect(index, 0);
-    final params = draft.steps[index]['params'] as Map;
+    final params = draft.steps[index].params as Map;
     expect(params['whiteReference'], 'averageStar');
     expect(params['channelScale'], [0.8, 1.0, 0.6]);
     final proof = darkroom.previewContexts.first;
@@ -1170,7 +1160,7 @@ void main() {
     final index = draft.indexOfOp('background_extract');
     expect(index, 0, reason: 'the retried step takes its canonical place');
     expect(
-      (draft.steps[index]['params'] as Map)['sampleSpacing'],
+      draft.steps[index].params['sampleSpacing'],
       kBackgroundRetrySampleSpacing,
     );
     expect(
@@ -1226,7 +1216,7 @@ void main() {
 
     final draft = outcome.report!.masters.single.draft!;
     final stretch = draft.steps[draft.indexOfOp('stretch')];
-    expect(stretch['params'], {
+    expect(stretch.params, {
       'blackPoint': 96.5,
       'whitePoint': 1850.0,
       'd': 3.5,
@@ -1275,7 +1265,7 @@ void main() {
     final outcome = await buildService().runDawnForSession(sessionId);
 
     final draft = outcome.report!.masters.single.draft!;
-    expect(draft.steps.map((s) => s['opId']), [
+    expect(draft.steps.map((s) => s.opId), [
       'background_extract',
       'denoise',
       'stretch',
@@ -1325,7 +1315,7 @@ void main() {
     );
     final draft = outcome.report!.masters.single.draft!;
     expect(draft.indexOfOp('background_extract'), 0);
-    expect(draft.steps[draft.indexOfOp('stretch')]['params'], {
+    expect(draft.steps[draft.indexOfOp('stretch')].params, {
       'blackPoint': 0.0,
       'whitePoint': 1.0,
     });
@@ -1408,7 +1398,7 @@ void main() {
       final outcome = await buildService().runDawnForSession(sessionId);
 
       final draft = outcome.report!.masters.single.draft!;
-      expect(draft.steps.map((s) => s['opId']), ['stretch']);
+      expect(draft.steps.map((s) => s.opId), ['stretch']);
       for (final opId in ['saturation', 'curves']) {
         expect(
           draft.notes.firstWhere((n) => n.opId == opId).reason,
@@ -1442,8 +1432,8 @@ void main() {
       final outcome = await buildService().runDawnForSession(sessionId);
 
       final draft = outcome.report!.masters.single.draft!;
-      expect(draft.steps.map((s) => s['opId']), ['stretch', 'saturation']);
-      expect(draft.steps.last['params'], {'amount': 0.25});
+      expect(draft.steps.map((s) => s.opId), ['stretch', 'saturation']);
+      expect(draft.steps.last.params, {'amount': 0.25});
     },
   );
 

@@ -139,6 +139,69 @@ String filterIdentity(String name) =>
 /// names are the same (no filter); a blank and a named filter are not.
 bool sameFilter(String a, String b) => filterIdentity(a) == filterIdentity(b);
 
+final RegExp _number = RegExp(r'^\d+(\.\d+)?$');
+
+/// The bandwidth in nanometers [name] states ("Ha 3nm", "OIII 6.5nm",
+/// "Ha 3 nm", "Ha7nm", "O37nm" is OIII at 7), or null when it states none.
+double? filterBandwidthNm(String name) {
+  final words = name.trim().split(_separators);
+  for (var i = 0; i < words.length; i++) {
+    final word = words[i];
+    if (_number.hasMatch(word) &&
+        i + 1 < words.length &&
+        words[i + 1].toUpperCase() == 'NM') {
+      return double.parse(word);
+    }
+    if (word.length < 3 || !word.toUpperCase().endsWith('NM')) continue;
+    final body = word.substring(0, word.length - 2);
+    if (_number.hasMatch(body)) return double.parse(body);
+    for (var end = body.length - 1; end > 0; end--) {
+      final width = body.substring(end);
+      if (!_number.hasMatch(width)) break;
+      if (_knownBands.containsKey(_letters(body.substring(0, end)))) {
+        return double.parse(width);
+      }
+    }
+  }
+  return null;
+}
+
+/// The multi-band products [_knownBands] lists, as their letters.
+const Set<String> _products = {
+  'LEXTREME',
+  'LULTIMATE',
+  'LENHANCE',
+  'ALPT',
+  'NBZ',
+  'DUOBAND',
+  'TRIADULTRA',
+};
+
+Set<String> _productsOf(String name) {
+  final letters = _letters(name);
+  return {
+    for (final product in _products)
+      if (letters.contains(product)) product,
+  };
+}
+
+bool _noFilter(String? name) => name == null || filterIdentity(name).isEmpty;
+
+/// Whether [a] and [b] are one physical filter: [sameFilter], stating the same
+/// bandwidth or neither ("Ha 3nm" and "Ha 7nm" are two filters, and "Ha" is
+/// neither of them), and naming the same product or none ("L-eXtreme" is not
+/// "L-Ultimate", though both pass Ha and OIII). Null is no filter. For records
+/// that must be matched to the filter itself, such as flats.
+bool sameFilterAndBandwidth(String? a, String? b) {
+  if (a == null || b == null) return _noFilter(a) && _noFilter(b);
+  if (!sameFilter(a, b)) return false;
+  if (filterBandwidthNm(a) != filterBandwidthNm(b)) return false;
+  final productsA = _productsOf(a);
+  final productsB = _productsOf(b);
+  return productsA.length == productsB.length &&
+      productsA.containsAll(productsB);
+}
+
 /// The slots of [available] that [requested] could mean, closest first: the
 /// slots with the same name ignoring case and surrounding space, else the
 /// slots that are [sameFilter]. Empty for a blank request or no match.

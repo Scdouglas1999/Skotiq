@@ -48,6 +48,29 @@ void main() {
     expect(sameFilter('', 'L'), isFalse);
   });
 
+  test('one physical filter: same bands, bandwidth and product', () {
+    expect(filterBandwidthNm('Baader Ha 3nm'), 3);
+    expect(filterBandwidthNm('OIII-6.5nm'), 6.5);
+    expect(filterBandwidthNm('Ha 3 nm'), 3);
+    expect(filterBandwidthNm('Ha7nm'), 7);
+    expect(filterBandwidthNm('O37nm'), 7);
+    expect(filterBandwidthNm('Ha'), isNull);
+    expect(filterBandwidthNm('L'), isNull);
+    expect(sameFilterAndBandwidth('Ha 3nm', 'Ha 7nm'), isFalse);
+    expect(sameFilterAndBandwidth('Ha 3nm', 'H-alpha 3nm'), isTrue);
+    expect(sameFilterAndBandwidth('Ha7nm', 'Ha 7 nm'), isTrue);
+    expect(sameFilterAndBandwidth('Ha', 'Ha 7nm'), isFalse);
+    expect(sameFilterAndBandwidth('H-alpha', 'ha'), isTrue);
+    expect(sameFilterAndBandwidth('Ha 7nm', 'OIII 7nm'), isFalse);
+    expect(sameFilterAndBandwidth('', ''), isTrue);
+    expect(sameFilterAndBandwidth('', 'L'), isFalse);
+    expect(sameFilterAndBandwidth(null, ''), isTrue);
+    expect(sameFilterAndBandwidth(null, 'Ha'), isFalse);
+    expect(sameFilterAndBandwidth('Optolong L-eXtreme', 'L-Ultimate'), isFalse);
+    expect(sameFilterAndBandwidth('L-eXtreme', 'Optolong L-Extreme'), isTrue);
+    expect(sameFilterAndBandwidth('L-eXtreme', 'Ha/OIII'), isFalse);
+  });
+
   test('a snippet filter lands on the profile slot the run would use', () {
     expect(matchingFilterIndex('Luminance', ['Lum', 'R']), 0);
     expect(matchingFilterIndex('Ha', ['L', 'Ha 7nm']), 1);

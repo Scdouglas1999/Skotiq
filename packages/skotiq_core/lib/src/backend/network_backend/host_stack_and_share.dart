@@ -5,6 +5,7 @@ part of '../network_backend.dart';
 /// result in its own history (`HostLiveStack.stackingGetSavedResult`).
 class HostStackAndShare extends _HostDomain {
   HostStackAndShare(super.link);
+
   Future<RemoteJob> followJob(
     String jobId, {
     required Duration timeout,
@@ -16,6 +17,8 @@ class HostStackAndShare extends _HostDomain {
     pollInterval: pollInterval,
     onUpdate: onUpdate,
   );
+
+  Future<void> cancelJob(String jobId) => _link.cancelJob(jobId);
 
   /// A run calibrates and stacks every light of a night.
   static const Duration _runTimeout = Duration(hours: 6);

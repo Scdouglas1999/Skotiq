@@ -4,6 +4,18 @@ part of '../network_backend.dart';
 class HostLiveStack extends _HostDomain {
   HostLiveStack(super.link);
 
+  Future<RemoteJob> followJob(
+    String jobId, {
+    required Duration timeout,
+    required Duration pollInterval,
+    void Function(RemoteJob snapshot)? onUpdate,
+  }) => _link.followJob(
+    jobId,
+    timeout: timeout,
+    pollInterval: pollInterval,
+    onUpdate: onUpdate,
+  );
+
   /// Have the host write the stack of [filterKey] (the active slot when
   /// null) as a FITS master in its master library. Returns the host's
   /// `{masterId, fileName, stackedFrameCount, totalIntegrationSecs}`.

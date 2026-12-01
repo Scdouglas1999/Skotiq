@@ -38,6 +38,7 @@ class _HostRunner implements StackAndShareRunner {
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress progress)? onProgress,
+    StackAndShareCancel? cancel,
   }) =>
       throw StateError('the run is not under test');
 }

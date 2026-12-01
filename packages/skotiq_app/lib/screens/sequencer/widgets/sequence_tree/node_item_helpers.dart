@@ -170,24 +170,14 @@ class _SaveAsSnippetDialogState extends State<_SaveAsSnippetDialog> {
                 border: Border.all(color: colors.border),
               ),
               child: DropdownButtonHideUnderline(
-                child: AccessibleDropdown<SnippetCategory>(
+                child: SkotiqDropdown.of<SnippetCategory>(
                   value: _selectedCategory,
+                  options: SnippetCategory.values,
+                  labelOf: (cat) =>
+                      cat.name[0].toUpperCase() + cat.name.substring(1),
+                  onChanged: (value) =>
+                      setState(() => _selectedCategory = value),
                   isExpanded: true,
-                  dropdownColor: colors.surfaceOverlay,
-                  style:
-                      SkotiqTypography.body.copyWith(color: colors.textPrimary),
-                  items: SnippetCategory.values.map((cat) {
-                    return DropdownMenuItem(
-                      value: cat,
-                      child: Text(
-                          cat.name[0].toUpperCase() + cat.name.substring(1)),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _selectedCategory = value);
-                    }
-                  },
                 ),
               ),
             ),

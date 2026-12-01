@@ -481,6 +481,38 @@ void main() {
     }
   });
 
+  test('a flat master covers flats of its filter by the filter-name rule; '
+      'another bandwidth of the same band does not', () async {
+    await addFrames('flat', 3, start: night, exposure: 2, filter: 'Ha 3nm');
+    final group = (await service.pending()).single;
+    CalibrationMasterRecord master(String filter) => CalibrationMasterRecord(
+      type: CalibrationMasterType.flat,
+      id: 1,
+      filePath: '/flat.fits',
+      isMaster: true,
+      exposureSeconds: 2,
+      gain: 76,
+      offset: 15,
+      filter: filter,
+      createdAt: night.add(const Duration(days: 1)),
+    );
+
+    for (final filter in ['Ha 3nm', 'H-alpha 3nm', 'ha 3 nm']) {
+      expect(
+        CalibrationBacklogService.isCovered(group, [master(filter)], 2),
+        isTrue,
+        reason: 'master filter $filter',
+      );
+    }
+    for (final filter in ['Ha 7nm', 'Ha', 'OIII 3nm']) {
+      expect(
+        CalibrationBacklogService.isCovered(group, [master(filter)], 2),
+        isFalse,
+        reason: 'master filter $filter',
+      );
+    }
+  });
+
   test(
     'a master built after the frames covers them; an older one does not',
     () async {

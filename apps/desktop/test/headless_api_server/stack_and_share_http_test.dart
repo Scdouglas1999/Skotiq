@@ -12,6 +12,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/utils.dart' show LoggingService;
 import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_remote_protocol/skotiq_remote_protocol.dart'
     show skotiqRelease;
@@ -56,6 +57,7 @@ class _HostRunner implements StackAndShareRunner {
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress progress)? onProgress,
+    StackAndShareCancel? cancel,
   }) async {
     configs.add(config);
     onProgress?.call(
@@ -74,7 +76,13 @@ class _HostRunner implements StackAndShareRunner {
         dominantReason: 'too few stars',
       );
     }
-    await release.future;
+    await Future.any([
+      release.future,
+      if (cancel != null) cancel.whenRequested,
+    ]);
+    if (cancel?.isRequested == true) {
+      throw const StackAndShareCanceledException();
+    }
     onProgress?.call(
       const StackAndShareProgress(
         phase: StackAndSharePhase.complete,
@@ -147,6 +155,7 @@ void main() {
     runner = LinkedStackAndShareRunner(
       host: client.remoteHost!.stackAndShare,
       results: client.remoteHost!.liveStack,
+      logger: LoggingService(),
       pollInterval: const Duration(milliseconds: 20),
     );
   });
@@ -229,6 +238,31 @@ void main() {
       expect(run.raw, isNull);
     },
   );
+
+  test('the client cancels the run the host is stacking', () async {
+    final cancel = StackAndShareCancel();
+    final running = runner.run(
+      sessionId: 4,
+      config: StackAndShareConfig.defaults,
+      onProgress: (progress) {
+        if (progress.phase == StackAndSharePhase.stacking) cancel.request();
+      },
+      cancel: cancel,
+    );
+
+    await expectLater(running, throwsA(isA<StackAndShareCanceledException>()));
+    expect(
+      server.jobManager
+          .list(operation: JobOperation.stackAndShare.wire)
+          .single
+          .state,
+      JobState.cancelled,
+    );
+    expect(
+      await host.read(stackedResultsDaoProvider).getRecentResults(),
+      isEmpty,
+    );
+  });
 
   test('a failure keeps its kind across the link', () async {
     Object? failure;

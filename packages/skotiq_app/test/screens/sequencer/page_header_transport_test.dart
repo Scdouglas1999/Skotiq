@@ -12,7 +12,8 @@ import 'package:skotiq_app/screens/sequencer/sequencer_screen.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/sequence_tree/ledger_columns.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_ui/skotiq_ui.dart' show HoldToConfirmButton;
+import 'package:skotiq_ui/skotiq_ui.dart'
+    show ButtonSize, HoldToConfirmButton, PageHeader, SkotiqButton;
 
 import '../../harness/pump_app_screen.dart';
 
@@ -76,6 +77,47 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
   }
+
+  void expectHeaderButtonsSmall(WidgetTester tester, List<String> labels) {
+    final buttons = tester.widgetList<SkotiqButton>(
+      find.descendant(
+        of: find.byType(PageHeader),
+        matching: find.byType(SkotiqButton),
+      ),
+    );
+    expect(buttons.map((b) => b.label), containsAll(labels));
+    for (final button in buttons) {
+      expect(button.size, ButtonSize.small, reason: button.label);
+    }
+  }
+
+  testWidgets('idle, every header action is the small button', (
+    tester,
+  ) async {
+    await pumpAt(tester, SequenceExecutionState.idle);
+    expectHeaderButtonsSmall(tester, ['Last run', 'Preflight', 'Start']);
+  });
+
+  testWidgets('blocked, the fix is the small button', (tester) async {
+    await pumpAt(
+      tester,
+      SequenceExecutionState.idle,
+      issues: const [
+        ValidationIssue(
+          severity: ValidationSeverity.error,
+          category: ValidationCategory.targets,
+          title: 'Invalid RA',
+          description: 'RA is out of range',
+        ),
+      ],
+    );
+    expectHeaderButtonsSmall(tester, ['Fix 1 error']);
+  });
+
+  testWidgets('running, Pause and Stop are the small button', (tester) async {
+    await pumpAt(tester, SequenceExecutionState.running);
+    expectHeaderButtonsSmall(tester, ['Pause', 'Stop']);
+  });
 
   testWidgets('a running sequence offers Pause and Stop', (tester) async {
     await pumpAt(tester, SequenceExecutionState.running);

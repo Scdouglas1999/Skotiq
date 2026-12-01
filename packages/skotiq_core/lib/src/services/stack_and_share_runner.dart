@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:skotiq_remote_protocol/codec.dart';
 import 'package:skotiq_remote_protocol/wire_models.dart'
     show JobState, RemoteJob, StackAndShareRunDone, StackSelectionCounts;
@@ -8,6 +10,7 @@ import '../models/backend/stack_and_share_route_bodies.dart';
 import '../models/imaging/stack_and_share_models.dart';
 import 'stack_and_share_service.dart';
 import 'stack_light_selector.dart';
+import '../utils/logging_service.dart';
 
 /// Stack & Share where the frames are: this process's stacker on the imaging
 /// host ([LocalStackAndShareRunner]), the host's on a linked client
@@ -21,12 +24,27 @@ abstract interface class StackAndShareRunner {
   });
 
   /// Stack [sessionId] under [config] and save the result, reporting each
-  /// phase and frame to [onProgress].
+  /// phase and frame to [onProgress]. Once [cancel] is requested the run
+  /// ends after the frame in flight with [StackAndShareCanceledException].
   Future<StackAndShareRun> run({
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress progress)? onProgress,
+    StackAndShareCancel? cancel,
   });
+}
+
+/// The operator's request to stop one Stack & Share run.
+class StackAndShareCancel {
+  final _requested = Completer<void>();
+
+  bool get isRequested => _requested.isCompleted;
+
+  Future<void> get whenRequested => _requested.future;
+
+  void request() {
+    if (!_requested.isCompleted) _requested.complete();
+  }
 }
 
 /// A finished Stack & Share run: the saved result and, where the run stacked
@@ -67,11 +85,13 @@ class LocalStackAndShareRunner implements StackAndShareRunner {
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress progress)? onProgress,
+    StackAndShareCancel? cancel,
   }) async {
     final result = await _service.run(
       sessionId: sessionId,
       config: config,
       onProgress: onProgress,
+      cancelled: () => cancel?.isRequested == true,
     );
     return StackAndShareRun(
       result: result,
@@ -88,12 +108,15 @@ class LinkedStackAndShareRunner implements StackAndShareRunner {
   LinkedStackAndShareRunner({
     required HostStackAndShare host,
     required HostLiveStack results,
+    required LoggingService logger,
     this.pollInterval = const Duration(seconds: 2),
   }) : _host = host,
-       _results = results;
+       _results = results,
+       _logger = logger;
 
   final HostStackAndShare _host;
   final HostLiveStack _results;
+  final LoggingService _logger;
 
   /// How often the host's job is read when its event stream is quiet.
   final Duration pollInterval;
@@ -122,8 +145,30 @@ class LinkedStackAndShareRunner implements StackAndShareRunner {
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress progress)? onProgress,
+    StackAndShareCancel? cancel,
   }) async {
+    String? jobId;
+    var cancelSent = false;
+    void sendCancel() {
+      final id = jobId;
+      if (id == null || cancelSent) return;
+      cancelSent = true;
+      unawaited(
+        _host.cancelJob(id).catchError((Object error) {
+          _logger.warning(
+            'The host did not take the cancel of Stack & Share job $id: '
+            '$error',
+            source: 'LinkedStackAndShareRunner',
+          );
+        }),
+      );
+    }
+
+    unawaited(cancel?.whenRequested.then((_) => sendCancel()));
+
     void report(RemoteJob snapshot) {
+      jobId ??= snapshot.jobId;
+      if (cancel?.isRequested == true) sendCancel();
       final detail = snapshot.progressDetail;
       if (detail == null || onProgress == null) return;
       onProgress(stackAndShareProgressFromWire(detail));
@@ -143,6 +188,8 @@ class LinkedStackAndShareRunner implements StackAndShareRunner {
         );
         final saved = await _results.stackingGetSavedResult(done.resultId);
         return StackAndShareRun(result: saved.result);
+      case JobState.cancelled when cancel?.isRequested == true:
+        throw const StackAndShareCanceledException();
       case JobState.cancelled:
         throw const StackAndShareHostFailure(
           code: 'job_cancelled',

@@ -224,6 +224,40 @@ void main() {
     );
   });
 
+  test(
+    'a client is told when the host stops adding the earlier frames',
+    () async {
+      host.read(liveStackingServiceProvider);
+      stacker.gate = Completer<void>();
+      addTearDown(() {
+        if (!stacker.gate!.isCompleted) stacker.gate!.complete();
+      });
+      await client.read(liveStackingProvider.notifier).startFromFrames(
+        '/host/M31/Light_001.fits',
+        const ['/host/M31/Light_002.fits', '/host/M31/Light_003.fits'],
+      );
+      final adding = server.jobManager
+          .list(operation: JobOperation.liveStackAddFrames.wire)
+          .single;
+      server.jobManager.cancel(adding.jobId);
+      stacker.gate!.complete();
+
+      final deadline = DateTime.now().add(const Duration(seconds: 10));
+      while (client.read(liveStackingProvider).errorMessage == null &&
+          DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(
+        client.read(liveStackingProvider).errorMessage,
+        'The host stopped adding the earlier frames.',
+      );
+      expect(
+        client.read(liveStackingProvider).status,
+        LiveStackingStatus.running,
+      );
+    },
+  );
+
   test('frames for a stack with no reference are refused', () async {
     await expectLater(
       backend.remoteHost!.liveStack.stackingAddFrames([

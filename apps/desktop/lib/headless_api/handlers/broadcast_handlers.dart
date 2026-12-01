@@ -226,11 +226,11 @@ class BroadcastHandlers implements RouteSource {
       contentType: 'text/html; charset=utf-8',
       headers: {
         'cache-control': 'no-cache, no-store, must-revalidate',
-        // CSP that allows nothing but our own resources. The HTML uses
-        // no external CSS / JS / images so default-src 'self' suffices.
+        // Nothing but this host's own resources: the design tokens, the
+        // live-stack image and the page's inline style and script.
         'content-security-policy':
             "default-src 'self'; img-src 'self';"
-            " style-src 'unsafe-inline'; script-src 'unsafe-inline'",
+            " style-src 'self' 'unsafe-inline'; script-src 'unsafe-inline'",
       },
     );
   }
@@ -298,21 +298,21 @@ class BroadcastHandlers implements RouteSource {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skotiq Broadcast</title>
+<link rel="stylesheet" href="/dashboard/css/tokens.css">
 <style>
   :root {
     color-scheme: dark;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    /* Matches packages/skotiq_ui SkotiqColors.dark */
-    --color-background: #0A0C0F;
-    --color-surface: #111418;
-    --color-surface-alt: #181C22;
-    --color-border: #2E353F;
-    --color-text-primary: #E8EAED;
-    --color-text-muted: #6B7380;
-    --color-success: #3DAA6D;
-    --color-warning: #D49A3A;
-    --color-error: #D85C5C;
-    --tint-warning: rgba(212, 154, 58, 0.2);
+    --color-background: var(--bg);
+    --color-surface: var(--surface);
+    --color-surface-alt: var(--surfaceAlt);
+    --color-border: var(--border);
+    --color-text-primary: var(--textPrimary);
+    --color-text-muted: var(--textMuted);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-error: var(--error);
+    --tint-warning: rgba(var(--warning-rgb), 0.2);
   }
   body {
     background: var(--color-background);
