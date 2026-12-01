@@ -16,9 +16,9 @@ class InAppTransport extends NotificationTransport {
   final UiNotices _notifier;
 
   /// The screen the operator is looking at; null where there is none.
-  final AppScreen Function()? _currentScreen;
+  final AppScreen? Function()? _currentScreen;
 
-  InAppTransport(this._notifier, {AppScreen Function()? currentScreen})
+  InAppTransport(this._notifier, {AppScreen? Function()? currentScreen})
     : _currentScreen = currentScreen;
 
   @override

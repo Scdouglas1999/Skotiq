@@ -405,7 +405,7 @@ void main() {
         ('/darkroom?master=3', AppScreen.darkroom),
         ('/settings/plate-solving', AppScreen.plateSolving),
         ('/diagnostics/dump', AppScreen.diagnostics),
-        ('/session-review?session=1', AppScreen.unknown),
+        ('/session-review?session=1', null),
       ]) {
         expect(AppRoute.of(location)!.screen, screen, reason: location);
       }
@@ -427,8 +427,7 @@ void main() {
         offlineProfileDevices: const ['Focuser'],
       );
       final destinations = <Destination>[
-        for (final screen in AppScreen.values)
-          if (screen != AppScreen.unknown) ScreenDestination(screen),
+        for (final screen in AppScreen.values) ScreenDestination(screen),
         for (final topic in SettingsTopic.values) SettingsDestination(topic),
         const FirstLightDestination(),
         const DarkroomDestination.target('NGC 891'),

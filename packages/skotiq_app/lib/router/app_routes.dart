@@ -314,7 +314,7 @@ enum AppRoute {
     this.group,
     this.palette = false,
     this.keywords = const [],
-    this.screen = AppScreen.unknown,
+    this.screen,
     this.showsItself = const {},
     this.inShell = true,
     this.needsNativeLibrary = false,
@@ -340,8 +340,9 @@ enum AppRoute {
   /// Extra words the palette matches it by.
   final List<String> keywords;
 
-  /// The screen smart notifications compare against.
-  final AppScreen screen;
+  /// The screen this route shows, or null for a page that is none of
+  /// [AppScreen].
+  final AppScreen? screen;
 
   final Set<ShellOverlay> showsItself;
 
@@ -666,7 +667,6 @@ abstract final class AppRoutes {
         AppScreen.diagnostics => AppRoute.diagnosticsDump.path,
         AppScreen.settings => AppRoute.settings.path,
         AppScreen.plateSolving => AppRoute.plateSolvingSettings.path,
-        AppScreen.unknown => AppRoute.tonight.path,
       };
 
   static String planner({

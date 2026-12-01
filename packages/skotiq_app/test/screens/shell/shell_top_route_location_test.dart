@@ -108,8 +108,7 @@ void main() {
       ShellNavigation.rail.indexOf(AppRoute.darkroom),
       reason: 'the rail follows the route that is actually painted',
     );
-    expect(AppRoute.of(topRouteLocation(built.router))?.screen,
-        AppScreen.darkroom);
+    expect(screenShown(built.router), AppScreen.darkroom);
   });
 
   testWidgets('a pushed stack result answers the same way', (tester) async {

@@ -27,5 +27,4 @@ enum AppScreen {
 
   /// The plate solver's own settings page.
   plateSolving,
-  unknown,
 }

@@ -63,6 +63,33 @@ String topRouteLocation(GoRouter router) {
       AppRoute.tonight.path;
 }
 
+/// The screen [router] shows on top, or null for a page that is none of
+/// [AppScreen].
+AppScreen? screenShown(GoRouter router) =>
+    AppRoute.of(topRouteLocation(router))?.screen;
+
+/// Hands [write] the [screenShown] every time [router] moves, and returns the
+/// function that stops it.
+VoidCallback publishScreenShown(
+  GoRouter router,
+  void Function(AppScreen? screen) write,
+) {
+  var attached = true;
+  void publish() {
+    // The router resolves its first location while the app is mounting, when
+    // no provider may change, so the write waits for the build to finish.
+    scheduleMicrotask(() {
+      if (attached) write(screenShown(router));
+    });
+  }
+
+  router.routerDelegate.addListener(publish);
+  return () {
+    attached = false;
+    router.routerDelegate.removeListener(publish);
+  };
+}
+
 /// The location the rail lights for [router]'s stack (see
 /// [ShellNavigation.railLocation]): a setup tool pushed over a screen leaves
 /// that screen lit.
@@ -234,19 +261,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     return router == null ? AppRoute.tonight.path : railRouteLocation(router);
   }
 
-  int _getCurrentIndex(BuildContext context) {
-    final location = _getCurrentLocation(context);
-
-    // Use Future.microtask to avoid modification during build
-    final screen = AppRoute.of(location)?.screen ?? AppScreen.unknown;
-    Future.microtask(() {
-      if (mounted) {
-        ref.read(currentScreenProvider.notifier).state = screen;
-      }
-    });
-
-    return ShellNavigation.railIndexFor(_getRailLocation(context));
-  }
+  int _getCurrentIndex(BuildContext context) =>
+      ShellNavigation.railIndexFor(_getRailLocation(context));
 
   void _onTabSelected(int index, BuildContext context) {
     final route = ShellNavigation.rail[index].path;
