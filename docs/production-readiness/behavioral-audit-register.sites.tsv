@@ -1840,7 +1840,6 @@ packages/skotiq_app/lib/tours/overlay/coach_marks.dart	_onKey	literal_null_coale
 packages/skotiq_app/lib/tours/tour_runner.dart	isCompleted	literal_null_coalesce	1	R9-098	bool isCompleted(Tour tour) => progress[tour]?.completed ?? false;
 packages/skotiq_app/lib/utils/confirm_dialog.dart	show	literal_null_coalesce	1	V0009	return result ?? false;
 packages/skotiq_app/lib/utils/darkroom_navigation.dart	darkroomEditBackDestination	literal_null_coalesce	1	V0874	final canPop = GoRouter.maybeOf(context)?.canPop() ?? false;
-packages/skotiq_app/lib/utils/site_angle.dart	parseSiteAngle	literal_null_coalesce	1	V0522	final negative = explicitlyNegative || (negativeHemisphereSeen ?? false);
 packages/skotiq_app/lib/utils/snackbar_helper.dart	_snackBarMargin	literal_null_coalesce	1	V0531	final safeBottom = media?.padding.bottom ?? 0;
 packages/skotiq_app/lib/utils/snackbar_helper.dart	_snackBarMargin	literal_null_coalesce	1	V0530	final width = media?.size.width ?? 0;
 packages/skotiq_app/lib/widgets/adaptive_chart_container.dart	-	comment_best_effort	1	V0085	/// placeholders so their height stays stable.
@@ -1875,6 +1874,7 @@ packages/skotiq_app/lib/widgets/remote_host_path_dialog.dart	show	literal_null_c
 packages/skotiq_app/lib/widgets/saved_frame/saved_frame_view.dart	build	comment_best_effort	1	O10-03	// placeholder stands in until the frame is decoded.
 packages/skotiq_app/lib/widgets/sensitivity_field.dart	build	literal_null_coalesce	1	R9-099	final speed = int.tryParse(picked ?? '');
 packages/skotiq_app/lib/widgets/troubleshooter/connection_troubleshooter_dialog.dart	show	literal_null_coalesce	1	V0121	return result ?? false;
+packages/skotiq_astro/lib/src/astronomy/site_angle.dart	parseSiteAngle	literal_null_coalesce	1	V0522	final negative = explicitlyNegative || (negativeHemisphereSeen ?? false);
 packages/skotiq_astro/lib/src/catalogs/catalog_installer.dart	_transfer	literal_null_coalesce	1	U2-06	final contentLength = response.contentLength ?? 0;
 packages/skotiq_astro/lib/src/catalogs/catalog_installer.dart	status	literal_null_coalesce	1	U2-06	installedAt: DateTime.tryParse(raw['installedDate']?.toString() ?? ''),
 packages/skotiq_astro/lib/src/catalogs/catalog_installer.dart	status	literal_null_coalesce	1	U2-06	lastVerified: DateTime.tryParse(raw['lastVerified']?.toString() ?? ''),
