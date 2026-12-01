@@ -32,15 +32,12 @@ import 'package:skotiq_app/screens/night_control/panel/camera/camera_panel_vm.da
 import 'package:skotiq_app/screens/night_control/panel/focus/focus_panel_vm.dart';
 import 'package:skotiq_app/screens/night_control/panel/night_right_panel.dart';
 import 'package:skotiq_app/screens/night_control/panel/overview/after_run_section.dart';
-import 'package:skotiq_app/screens/night_control/panel/panel_ops.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart' show SeriesChartTone;
 
 import '../../screens/night_control/center/center_test_support.dart'
     show FakeNightActionApi;
-import '../../screens/night_control/panel/panel_test_support.dart'
-    show FakePanelOps;
 import '../../screens/night_control/panel/scope_panel_test_support.dart'
     as scope;
 import 'shot_night.dart';
@@ -794,7 +791,6 @@ List<Override> tonightOverrides({NightPanelTab tab = NightPanelTab.overview}) =>
       ),
       nightCameraPanelProvider.overrideWithValue(_camera()),
       nightFocusPanelProvider.overrideWithValue(_focus()),
-      nightPanelOpsProvider.overrideWithValue(FakePanelOps()),
       nightFocusActiveProvider.overrideWithValue(false),
       nightGuideAlertProvider.overrideWithValue(false),
       mountCapabilitiesProvider('nyx101')

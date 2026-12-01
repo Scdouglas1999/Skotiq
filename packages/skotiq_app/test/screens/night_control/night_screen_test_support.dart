@@ -43,7 +43,6 @@ import 'package:skotiq_app/screens/night_control/night_control_screen.dart';
 import 'package:skotiq_app/screens/night_control/panel/camera/camera_panel_vm.dart';
 import 'package:skotiq_app/screens/night_control/panel/focus/focus_panel_vm.dart';
 import 'package:skotiq_app/screens/night_control/panel/night_right_panel.dart';
-import 'package:skotiq_app/screens/night_control/panel/panel_ops.dart';
 import 'package:skotiq_app/screens/shell/app_shell.dart';
 import 'package:skotiq_app/screens/shell/widgets/side_navigation.dart';
 import 'package:skotiq_app/services/mount_command_service.dart';
@@ -59,7 +58,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_backend.dart';
 import 'center/center_test_support.dart' show FakeNightActionApi;
 import 'fixtures/night_fixtures.dart';
-import 'panel/panel_test_support.dart' show FakePanelOps, PanelFixtures;
+import 'panel/panel_test_support.dart' show PanelFixtures;
 import 'panel/scope_panel_test_support.dart' as scope;
 import 'package:skotiq_app/services/night_session/night_now.dart';
 
@@ -281,7 +280,6 @@ List<Override> nightScreenOverrides(
           ? PanelFixtures.focusRunning()
           : PanelFixtures.focusIdle,
     ),
-    nightPanelOpsProvider.overrideWithValue(FakePanelOps()),
     nightFocusActiveProvider.overrideWithValue(state == NightScreenState.focus),
     nightGuideAlertProvider.overrideWithValue(false),
 

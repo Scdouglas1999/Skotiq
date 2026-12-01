@@ -25,59 +25,90 @@ import 'package:skotiq_app/screens/night_control/panel/camera/camera_panel_vm.da
 import 'package:skotiq_app/screens/night_control/panel/focus/focus_panel_vm.dart';
 import 'package:skotiq_app/screens/night_control/panel/night_right_panel.dart';
 import 'package:skotiq_app/screens/night_control/panel/overview/after_run_section.dart';
-import 'package:skotiq_app/screens/night_control/panel/panel_ops.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'package:skotiq_app/screens/night_control/panel/overview/night_activity_provider.dart';
 
 import '../fixtures/night_fixtures.dart';
 
-/// Records every command instead of reaching a device.
-class FakePanelOps implements NightPanelOps {
+/// Records every device command the panel sends instead of reaching a
+/// device: [overrides] puts it in place of the device service, the manual
+/// exposure settings and the PHD2 controller.
+class FakePanelOps {
   final List<String> calls = <String>[];
   ExposureSettings? lastExposure;
   Object? failWith;
 
-  Future<void> _record(String call) async {
+  Future<void> record(String call) async {
     calls.add(call);
     if (failWith != null) throw failWith!;
   }
 
-  @override
-  Future<void> setCoolerSetpoint(double targetTemp) =>
-      _record('setpoint $targetTemp');
+  List<Override> get overrides => <Override>[
+        deviceServiceProvider.overrideWithValue(_PanelDevices(this)),
+        manualExposureSettingsUpdaterProvider
+            .overrideWithValue(_PanelExposure(this)),
+        phd2ControllerProvider.overrideWithValue(_PanelGuider(this)),
+      ];
+}
+
+class _PanelDevices extends Fake implements DeviceService {
+  _PanelDevices(this._ops);
+
+  final FakePanelOps _ops;
 
   @override
-  Future<void> warmUpCamera() => _record('warmUp');
+  Future<void> setCameraCooling({required bool enabled, double? targetTemp}) =>
+      _ops.record(enabled ? 'setpoint $targetTemp' : 'coolerOff');
 
   @override
-  Future<void> coolerOff() => _record('coolerOff');
+  void cancelWarmCamera({bool restorePriorSetting = true}) {}
 
   @override
-  void updateManualExposure(ExposureSettings settings) {
-    calls.add('exposure');
-    lastExposure = settings;
+  Future<CameraWarmupOutcome> warmCamera({double ratePerMin = 2.0}) async {
+    await _ops.record('warmUp');
+    return CameraWarmupOutcome.started;
   }
 
   @override
-  Future<void> setFilterSlot(int slot) => _record('filter $slot');
+  Future<void> setFilterWheelPosition(int position) =>
+      _ops.record('filter $position');
 
   @override
-  Future<void> moveFocuserBy(int steps) => _record('jog $steps');
+  Future<void> moveFocuserRelative(int delta) => _ops.record('jog $delta');
 
   @override
-  Future<void> moveFocuserTo(int position) => _record('goTo $position');
+  Future<void> moveFocuserTo(int position) => _ops.record('goTo $position');
 
   @override
-  Future<void> haltFocuser() => _record('halt');
+  Future<void> haltFocuser() => _ops.record('halt');
 
   @override
-  Future<void> cancelAutofocus() => _record('cancelAutofocus');
+  Future<void> cancelAutofocus() => _ops.record('cancelAutofocus');
+}
+
+class _PanelExposure implements ManualExposureSettingsUpdater {
+  _PanelExposure(this._ops);
+
+  final FakePanelOps _ops;
 
   @override
-  Future<void> startGuiderLoop() => _record('guiderLoop');
+  void update(ExposureSettings settings) {
+    _ops.calls.add('exposure');
+    _ops.lastExposure = settings;
+  }
+}
+
+class _PanelGuider extends Fake implements Phd2Controller {
+  _PanelGuider(this._ops);
+
+  final FakePanelOps _ops;
+
+  @override
+  Future<void> loop() => _ops.record('guiderLoop');
 }
 
 /// The action controller's surface, recording what the panel asks of it.
@@ -324,7 +355,7 @@ List<Override> panelOverrides({
       nightFocusPanelProvider.overrideWithValue(
         focus ?? PanelFixtures.focusRunning(),
       ),
-      nightPanelOpsProvider.overrideWithValue(ops ?? FakePanelOps()),
+      ...(ops ?? FakePanelOps()).overrides,
       nightFocusActiveProvider.overrideWithValue(focusActive),
       nightGuideAlertProvider.overrideWithValue(guideAlert),
       nextUsePromptProvider.overrideWithValue(nextStep),

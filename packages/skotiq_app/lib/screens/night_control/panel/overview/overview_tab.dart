@@ -12,6 +12,7 @@ import 'package:skotiq_core/providers.dart'
     show
         activeEquipmentProfileProvider,
         currentSequenceProvider,
+        phd2ControllerProvider,
         liveBroadcastProvider,
         weatherSafetyProvider;
 
@@ -27,7 +28,6 @@ import '../../data/session/night_log_provider.dart';
 import '../../data/session/run_grading_provider.dart';
 import '../../data/session/session_stats_provider.dart';
 import '../../night_control_contracts.dart';
-import '../panel_ops.dart';
 import '../panel_widgets.dart';
 import 'after_run_section.dart';
 import 'next_step_section.dart';
@@ -171,7 +171,7 @@ class NightOverviewTab extends ConsumerWidget {
     if (item.id == ChecklistItemId.guider) {
       var looping = false;
       await nightPanelAttempt(context, 'nightPanelErrGuiderLoop', () async {
-        await ref.read(nightPanelOpsProvider).startGuiderLoop();
+        await ref.read(phd2ControllerProvider).loop();
         looping = true;
       });
       if (!looping || !context.mounted) return;
