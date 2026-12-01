@@ -315,9 +315,11 @@ void main() {
       _expectEverythingInside(tester, 'ready, 96 px row, ${scale}x');
       final chart = tester.widget<SkotiqChart>(find.byType(SkotiqChart));
       final y = chart.y;
-      expect(y.min, lessThanOrEqualTo(2.0));
-      expect(y.max, greaterThanOrEqualTo(3.4));
-      expect(<String>[for (final v in y.ticks!) y.format!(v)], hasLength(2));
+      // HFR 2.0 to 3.4, padded by 15 % of the span each way.
+      expect(
+        <String>[for (final v in y.ticks!) y.format!(v)],
+        <String>['1.8', '3.6'],
+      );
       expect(
         <String>[for (final v in chart.x.ticks!) chart.x.format!(v)],
         <String>[nightGrouped(45200), nightGrouped(45600)],
