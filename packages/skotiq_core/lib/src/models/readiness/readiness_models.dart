@@ -139,34 +139,6 @@ class ReadinessItem {
          'fixRoute and fixLabel must both be null or both be set',
        );
 
-  factory ReadinessItem.fromStorageJson(Map<String, dynamic> json) {
-    final id = ReadinessItemId.values.firstWhere(
-      (value) => value.name == json['id'],
-      orElse: () => ReadinessItemId.criticalDevices,
-    );
-    final level = ReadinessLevel.values.firstWhere(
-      (value) => value.name == json['level'],
-      orElse: () => ReadinessLevel.blocked,
-    );
-    return ReadinessItem(
-      id: id,
-      title: json['title'] as String? ?? id.name,
-      detail: json['detail'] as String? ?? 'Readiness is unavailable',
-      level: level,
-      fixRoute: json['fixRoute'] as String?,
-      fixLabel: json['fixLabel'] as String?,
-    );
-  }
-
-  Map<String, dynamic> toStorageJson() => {
-    'id': id.name,
-    'title': title,
-    'detail': detail,
-    'level': level.name,
-    'fixRoute': fixRoute,
-    'fixLabel': fixLabel,
-  };
-
   /// True when this item is fully satisfied.
   bool get isReady => level == ReadinessLevel.ready;
 
@@ -208,23 +180,6 @@ class ReadinessReport {
   final List<ReadinessItem> items;
 
   const ReadinessReport({required this.items});
-
-  factory ReadinessReport.fromStorageJson(dynamic value) {
-    if (value is! Map || value['items'] is! List) {
-      return const ReadinessReport(items: []);
-    }
-    return ReadinessReport(
-      items: [
-        for (final raw in value['items'] as List)
-          if (raw is Map)
-            ReadinessItem.fromStorageJson(raw.cast<String, dynamic>()),
-      ],
-    );
-  }
-
-  Map<String, dynamic> toStorageJson() => {
-    'items': [for (final item in items) item.toStorageJson()],
-  };
 
   /// Worst level across all [items]. Fail-closed: an empty report is
   /// [ReadinessLevel.blocked], never [ReadinessLevel.ready].
