@@ -228,7 +228,7 @@ class _TriggerConfigurationDialogState
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: ListTile(
@@ -236,7 +236,7 @@ class _TriggerConfigurationDialogState
           padding: const EdgeInsets.all(8),
           decoration: SkotiqDecorations.tintedBadge(
             trigger.conditionColor(colors),
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           ),
           child: Icon(
             trigger.conditionIcon,

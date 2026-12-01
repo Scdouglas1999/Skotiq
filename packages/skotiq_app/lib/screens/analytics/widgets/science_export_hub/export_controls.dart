@@ -34,7 +34,7 @@ class _ExportTypeCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: borderColor,
           width: highlight ? 1.5 : 1.0,

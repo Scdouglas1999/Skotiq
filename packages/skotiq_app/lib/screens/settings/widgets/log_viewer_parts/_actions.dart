@@ -107,7 +107,7 @@ extension _LogViewerActions on _LogViewerState {
         return AlertDialog(
           backgroundColor: colors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             side: BorderSide(color: colors.border),
           ),
           title: Text(
@@ -315,7 +315,7 @@ extension _LogViewerActions on _LogViewerState {
         return AlertDialog(
           backgroundColor: colors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             side: BorderSide(color: colors.border),
           ),
           title: Text(
@@ -390,7 +390,7 @@ extension _LogViewerActions on _LogViewerState {
           return AlertDialog(
             backgroundColor: colors.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               side: BorderSide(color: colors.border),
             ),
             title: Row(

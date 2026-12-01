@@ -188,11 +188,11 @@ class _NodeActionButtonState extends State<_NodeActionButton> {
                     ? SkotiqDecorations.tintedBadge(
                         color,
                         borderRadius: BorderRadius.circular(
-                          SkotiqTokens.radiusInline4,
+                          SkotiqTokens.radiusXs,
                         ),
                       ).color
                     : Colors.transparent,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Icon(
                 widget.icon,
@@ -429,7 +429,7 @@ Widget _treeMenuSurface(
         // ignore: deprecated_member_use
         color: colors.surfaceAlt,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           side: BorderSide(color: colors.border),
         ),
       ),

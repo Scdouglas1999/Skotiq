@@ -140,7 +140,7 @@ class _TargetBlock extends StatelessWidget {
     }
     return SkotiqCard(
       padding: const EdgeInsets.all(12),
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

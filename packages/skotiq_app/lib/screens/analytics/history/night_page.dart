@@ -24,15 +24,6 @@ import 'night_views/review_view.dart';
 import 'night_views/run_log_view.dart';
 import 'night_views/summary_view.dart';
 
-/// What each [NightView] is called on the page.
-String nightViewLabel(NightView view) => switch (view) {
-      NightView.summary => 'Summary',
-      NightView.frames => 'Frames',
-      NightView.log => 'Run log',
-      NightView.report => 'Report',
-      NightView.workbench => 'Workbench',
-    };
-
 /// One night of History as a page: what happened ([NightView.summary]), its
 /// frames, the run's log, and the review of its subs and masters.
 class NightPage extends ConsumerStatefulWidget {
@@ -171,7 +162,7 @@ class _NightPageState extends ConsumerState<NightPage> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < BreakpointTokens.breakpointPhone;
+        final compact = constraints.maxWidth < SkotiqTokens.breakpointPhone;
         final padding = compact
             ? SkotiqTokens.screenPaddingCompact
             : SkotiqTokens.screenPadding;
@@ -346,7 +337,7 @@ class _NightHeader extends ConsumerWidget {
     final switcher = SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: SegmentedControl(
-        segments: [for (final view in views) nightViewLabel(view)],
+        segments: [for (final view in views) view.label],
         selectedIndex: views.indexOf(view),
         onSelected: (index) => onViewPicked(views[index]),
         semanticLabel: 'Night view',

@@ -355,7 +355,7 @@ class ProfileSidebar extends ConsumerWidget {
       position: position,
       color: colors.surface,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8)),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
       items: [
         if (!isActive)
           PopupMenuItem(

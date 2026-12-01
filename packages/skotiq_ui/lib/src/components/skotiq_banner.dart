@@ -74,7 +74,7 @@ class SkotiqBanner extends StatelessWidget {
   /// phone the sentence is squeezed into a one-glyph-per-line column — measured
   /// at 430px on the Darkroom's branch-delete refusal, whose title laid out
   /// down a 6,395px column and took the editor off screen.
-  static const double stackBelow = SkotiqTokens.breakpointMobile;
+  static const double stackBelow = SkotiqTokens.compactRegionWidth;
 
   IconData get _defaultIcon => switch (tone) {
     BannerTone.info => LucideIcons.info,

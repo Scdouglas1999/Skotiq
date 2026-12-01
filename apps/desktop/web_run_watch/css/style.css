@@ -1,28 +1,29 @@
 /* ============================================================================
    Skotiq Run-Watch — mobile-first stylesheet.
-   Tokens aligned with skotiq_ui SkotiqColors.dark and
-   web_dashboard/css/dashboard.css.
+   Colors come from css/tokens.css, the app's design tokens.
    ============================================================================ */
 
 :root {
-  /* Core palette — matches packages/skotiq_ui SkotiqColors.dark */
-  --color-primary: #5B9EC4;
-  --color-accent: #7AB8D4;
-  --color-background: #0A0C0F;
-  --color-surface: #111418;
-  --color-surface-alt: #181C22;
-  --color-surface-hover: #212630;
-  --color-surface-elevated: #252A32;
-  --color-border: #2E353F;
-  --color-border-highlight: #3A424E;
-  --color-text-primary: #E8EAED;
-  --color-text-secondary: #9AA3AD;
-  --color-text-muted: #6B7380;
-  --color-success: #3DAA6D;
-  --color-warning: #D49A3A;
-  --color-error: #D85C5C;
-  --color-info: #5B9EC4;
-  --color-on-primary: #FFFFFF;
+  /* Core palette: the app's design tokens (css/tokens.css, generated from
+     docs/design/overhaul/design-tokens.json), which carry the dark, light and
+     red-night values. */
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surfaceAlt);
+  --color-surface-hover: var(--surfaceHover);
+  --color-surface-elevated: var(--surfaceElevated);
+  --color-border: var(--border);
+  --color-border-highlight: var(--borderStrong);
+  --color-text-primary: var(--textPrimary);
+  --color-text-secondary: var(--textSecondary);
+  --color-text-muted: var(--textMuted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  --color-on-primary: var(--onPrimary);
 
   --space-xs: 4px;
   --space-sm: 8px;
@@ -40,10 +41,10 @@
   --opacity-disabled: 0.38;
   --opacity-status-fill: 0.15;
 
-  --tint-primary: rgba(91, 158, 196, var(--opacity-status-fill));
-  --tint-success: rgba(61, 170, 109, var(--opacity-status-fill));
-  --tint-warning: rgba(212, 154, 58, var(--opacity-status-fill));
-  --tint-error: rgba(216, 92, 92, var(--opacity-status-fill));
+  --tint-primary: rgba(var(--primary-rgb), var(--opacity-status-fill));
+  --tint-success: rgba(var(--success-rgb), var(--opacity-status-fill));
+  --tint-warning: rgba(var(--warning-rgb), var(--opacity-status-fill));
+  --tint-error: rgba(var(--error-rgb), var(--opacity-status-fill));
 
   --bg-primary: var(--color-background);
   --bg-card: var(--color-surface);

@@ -248,7 +248,7 @@ class _LabeledStripButtonState extends State<_LabeledStripButton> {
             overflow: TextOverflow.clip,
             softWrap: false,
             style: SkotiqTypography.captionSm.copyWith(
-              fontSize: 10,
+              fontSize: SkotiqTypography.fontSize10,
               height: 1.2,
               color: foreground,
               fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,

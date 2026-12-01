@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Validate design-tokens.json and emit mockups/tokens.css.
+"""Validate design-tokens.json and emit tokens.css for the mockups and the
+host's web pages (apps/desktop/web_common/tokens.css).
 
 Run from anywhere:  python3 docs/design/overhaul/tools/check_tokens.py
 
@@ -35,9 +36,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 TOKENS = ROOT / "design-tokens.json"
-CSS_OUT = ROOT / "mockups" / "tokens.css"
+CSS_OUTS = [
+    ROOT / "mockups" / "tokens.css",
+    ROOT.parent.parent.parent / "apps" / "desktop" / "web_common" / "tokens.css",
+]
 
-SURFACES = ["bg", "surface", "well", "surfaceHover", "surfaceElevated", "surfaceOverlay"]
+SURFACES = ["bg", "surface", "well", "surfaceAlt", "surfaceHover", "surfaceElevated", "surfaceOverlay"]
 TEXT_ROLES = ["textPrimary", "textSecondary", "textMuted"]
 STATUS_ROLES = ["success", "warning", "error", "info"]
 AA = 4.5
@@ -252,9 +256,10 @@ def main() -> int:
         print()
 
     css = emit_css(tokens)
-    CSS_OUT.parent.mkdir(parents=True, exist_ok=True)
-    CSS_OUT.write_text(css)
-    print(f"wrote {CSS_OUT.relative_to(ROOT.parent.parent.parent)} ({len(css)} bytes)")
+    for out in CSS_OUTS:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(css)
+        print(f"wrote {out.relative_to(ROOT.parent.parent.parent)} ({len(css)} bytes)")
 
     if failures:
         print("\nFAILURES:")
@@ -291,6 +296,8 @@ def emit_css(tokens: dict) -> str:
         out.append(f"  --radius-{k}: {v}px;")
     for k, v in tokens["shell"].items():
         out.append(f"  --shell-{k}: {v}px;")
+    for k, v in tokens["breakpoints"].items():
+        out.append(f"  --breakpoint-{k}: {v}px;")
     m = tokens["motion"]
     out.append(f"  --motion-hover: {m['hoverMs']}ms {m['easing']};")
     out.append(f"  --motion-state: {m['stateMs']}ms {m['easing']};")

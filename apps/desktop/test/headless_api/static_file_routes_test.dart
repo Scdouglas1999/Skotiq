@@ -105,6 +105,18 @@ void main() {
     }
   });
 
+  test('both pages serve the design tokens from web_common', () async {
+    final onDisk = File('web_common/tokens.css').readAsStringSync();
+    for (final page in ['dashboard', 'run-watch']) {
+      final response = await router(
+        Request('GET', Uri.parse('http://localhost/$page/css/tokens.css')),
+      );
+      expect(response.statusCode, HttpStatus.ok, reason: page);
+      expect(response.headers['content-type'], startsWith('text/css'));
+      expect(await response.readAsString(), onDisk);
+    }
+  });
+
   test('both pages load the shared browser client from web_common', () async {
     final onDisk = File('web_common/client.js').readAsStringSync();
     for (final page in ['dashboard', 'run-watch']) {

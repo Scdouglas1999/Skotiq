@@ -58,8 +58,7 @@ class AnnotationMiniChips extends ConsumerWidget {
                 decoration: BoxDecoration(
                   // absolute: chip overlay scrim over the live image canvas
                   color: ImageOverlayColors.shadow.withValues(alpha: 0.6),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   border: Border.all(
                     // absolute: chip border over the live image canvas
                     color: ImageOverlayColors.foreground.withValues(alpha: 0.2),

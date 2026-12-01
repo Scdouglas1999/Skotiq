@@ -59,7 +59,7 @@ class _NoteEditorDialogState extends ConsumerState<NoteEditorDialog> {
     final dialog = Dialog(
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         side: BorderSide(color: colors.border),
       ),
       child: ConstrainedBox(

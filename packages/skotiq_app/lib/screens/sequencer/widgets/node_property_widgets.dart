@@ -212,7 +212,7 @@ class _NodeTextInputState extends State<NodeTextInput> {
       padding: EdgeInsets.symmetric(horizontal: inputPaddingH),
       decoration: BoxDecoration(
         color: widget.colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: widget.hasError ? widget.colors.error : widget.colors.border,
         ),
@@ -444,7 +444,7 @@ class _NodeNumberInputState extends State<NodeNumberInput> {
           padding: EdgeInsets.symmetric(horizontal: inputPaddingH),
           decoration: BoxDecoration(
             color: widget.colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: _invalid
                   ? widget.colors.error
@@ -586,7 +586,6 @@ class NodeToggleSwitch extends StatelessWidget {
 }
 
 class NodeDropdown<T> extends StatelessWidget {
-  final SkotiqColors colors;
   final T value;
   final List<T> items;
   final String Function(T) labelBuilder;
@@ -594,7 +593,6 @@ class NodeDropdown<T> extends StatelessWidget {
 
   const NodeDropdown({
     super.key,
-    required this.colors,
     required this.value,
     required this.items,
     required this.labelBuilder,
@@ -602,43 +600,13 @@ class NodeDropdown<T> extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final dropdownIconSize = Responsive.iconSize(context, 16);
-    final dropdownPaddingH = Responsive.spacing(context, 12);
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: dropdownPaddingH),
-      decoration: BoxDecoration(
-        color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
-        border: Border.all(color: colors.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: AccessibleDropdown<T>(
-          value: value,
-          isExpanded: true,
-          icon: Icon(
-            LucideIcons.chevronDown,
-            size: dropdownIconSize,
-            color: colors.textMuted,
-          ),
-          dropdownColor: colors.surface,
-          style: SkotiqTypography.bodySm.copyWith(
-            color: colors.textPrimary,
-          ),
-          items: items.map((item) {
-            return DropdownMenuItem(
-              value: item,
-              child: Text(labelBuilder(item)),
-            );
-          }).toList(),
-          onChanged: (newValue) {
-            if (newValue != null) onChanged(newValue);
-          },
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SkotiqDropdown.of<T>(
+        value: value,
+        options: items,
+        labelOf: labelBuilder,
+        onChanged: onChanged,
+        isExpanded: true,
+      );
 }
 
 class NodeDangerButton extends StatefulWidget {
@@ -682,11 +650,10 @@ class _NodeDangerButtonState extends State<NodeDangerButton> {
             color: _isHovered
                 ? SkotiqDecorations.tintedBadge(
                     widget.colors.error,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   ).color
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: _isHovered ? widget.colors.error : widget.colors.border,
             ),

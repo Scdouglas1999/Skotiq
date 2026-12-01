@@ -32,7 +32,7 @@ class _CardHubExportButton extends StatelessWidget {
                 ),
               );
             },
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             child: Padding(
               padding: const EdgeInsets.all(4),
               child: Icon(

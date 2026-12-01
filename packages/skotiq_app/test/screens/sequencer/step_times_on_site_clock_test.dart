@@ -34,7 +34,6 @@ void main() {
             body: NodeSummaryLine(
               node: node,
               colors: SkotiqColors.dark,
-              isMobile: false,
             ),
           ),
         ),

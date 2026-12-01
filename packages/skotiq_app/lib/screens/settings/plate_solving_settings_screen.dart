@@ -754,7 +754,7 @@ class _QuickStartStep extends StatelessWidget {
     if (onTap == null) return card;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+      borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       child: card,
     );
   }
@@ -785,7 +785,7 @@ class _CatalogMissingHint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: SkotiqDecorations.emphasisSurface(
         colors.warning,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,

@@ -142,8 +142,4 @@ void main() {
       expect(r.isPhone, isFalse);
     });
   });
-
-  test('the phone threshold matches BreakpointTokens', () {
-    expect(Responsive.phoneMaxWidth, BreakpointTokens.breakpointPhone);
-  });
 }

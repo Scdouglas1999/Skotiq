@@ -114,7 +114,6 @@ class _DitherProperties extends ConsumerWidget {
           colors: colors,
           label: 'Pattern',
           child: NodeDropdown<DitherPattern>(
-            colors: colors,
             value: node.pattern,
             items: const [DitherPattern.random, DitherPattern.grid],
             labelBuilder: (p) => switch (p) {

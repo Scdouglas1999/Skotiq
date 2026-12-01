@@ -22,6 +22,7 @@ Future<ProviderContainer> _pumpHost(
   required SkotiqDatabase db,
   required Future<Object?> Function(BuildContext context) open,
   required void Function(Object? result) onResult,
+  TargetPlatform? platform,
 }) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(1280, 1000);
@@ -35,7 +36,7 @@ Future<ProviderContainer> _pumpHost(
     ProviderScope(
       overrides: [databaseProvider.overrideWithValue(db)],
       child: MaterialApp(
-        theme: SkotiqTheme.dark,
+        theme: SkotiqTheme.dark.copyWith(platform: platform),
         home: Scaffold(
           body: Builder(
             builder: (context) {
@@ -152,6 +153,38 @@ void main() {
     expect(find.byIcon(LucideIcons.trash2), findsNothing);
     // Every row offers an edit pencil (built-ins open a copy-to-edit flow).
     expect(find.byIcon(LucideIcons.pencil), findsWidgets);
+  });
+
+  testWidgets(
+      "a row's edit control is the shared small icon button, named for the row",
+      (tester) async {
+    final db = _newDb();
+    addTearDown(db.close);
+    final handle = tester.ensureSemantics();
+
+    await _pumpHost(
+      tester,
+      db: db,
+      open: HardwarePresetPickerDialog.showTelescope,
+      onResult: (_) {},
+      platform: TargetPlatform.linux,
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final edit = find
+        .ancestor(
+          of: find.byIcon(LucideIcons.pencil),
+          matching: find.byType(SkotiqIconButton),
+        )
+        .first;
+    // A pointer platform: the painted square, without the touch floor.
+    expect(tester.getSize(edit), const Size.square(28));
+    expect(
+      find.bySemanticsLabel('Copy and edit Sky-Watcher Esprit 100ED'),
+      findsOneWidget,
+    );
+    handle.dispose();
   });
 
   testWidgets('camera library renders the camera spec line', (tester) async {

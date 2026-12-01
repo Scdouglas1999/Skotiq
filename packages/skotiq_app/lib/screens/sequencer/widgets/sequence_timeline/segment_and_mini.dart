@@ -51,10 +51,10 @@ class _MiniTimeline extends StatelessWidget {
       height: 16,
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
         child: Row(
           children: segments.map((segment) {
             final widthFraction = segment.duration / totalDuration;

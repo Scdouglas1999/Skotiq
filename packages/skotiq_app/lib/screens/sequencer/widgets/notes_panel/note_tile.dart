@@ -63,8 +63,7 @@ class _NoteTile extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: SkotiqDecorations.statusChip(
                     colors.accent,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                     bordered: false,
                   ),
                   child: Text(
@@ -150,7 +149,7 @@ class _NoteTile extends StatelessWidget {
                     decoration: SkotiqDecorations.tintedBadge(
                       colors.primary,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline4),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                     ),
                     child: Text(
                       '#$tag',
@@ -260,7 +259,7 @@ MarkdownStyleSheet _noteBodyMarkdownStyle(
     ),
     codeblockDecoration: BoxDecoration(
       color: colors.surfaceAlt,
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+      borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
       border: Border.all(color: colors.border),
     ),
     codeblockPadding: const EdgeInsets.all(6),

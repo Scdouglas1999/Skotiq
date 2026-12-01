@@ -43,7 +43,7 @@ extension _HistoryPanel on _PolarAlignmentScreenState {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: SkotiqTokens.borderRadiusInline8,
+        borderRadius: SkotiqTokens.borderRadiusLg,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -105,7 +105,7 @@ extension _HistoryPanel on _PolarAlignmentScreenState {
 
     return SkotiqCard(
       variant: CardVariant.standard,
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -204,7 +204,7 @@ extension _HistoryPanel on _PolarAlignmentScreenState {
                           ),
                           decoration: SkotiqDecorations.tintedBadge(
                             reachedTarget ? colors.success : colors.textMuted,
-                            borderRadius: SkotiqTokens.borderRadiusInline4,
+                            borderRadius: SkotiqTokens.borderRadiusXs,
                           ),
                           child: Text(
                             reachedTarget

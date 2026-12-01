@@ -555,7 +555,7 @@ class _PlatformCapabilityRow extends StatelessWidget {
       padding: EdgeInsets.all(narrow ? 10 : 12),
       decoration: BoxDecoration(
         color: colors.well.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border.withValues(alpha: 0.6)),
       ),
       child: narrow

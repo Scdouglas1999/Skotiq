@@ -57,6 +57,43 @@ class SkotiqDropdown extends StatefulWidget {
     this.dense = false,
   });
 
+  /// A select over values of any type: [options] in order, each shown as
+  /// [labelOf] of it, with [detailOf] as its quiet second part.
+  ///
+  /// The options are keyed by position, so two values with the same label,
+  /// or a null option, stay distinct. A [value] that is not among [options]
+  /// shows [hint].
+  static SkotiqDropdown of<T>({
+    Key? key,
+    required T? value,
+    required List<T> options,
+    required String Function(T option) labelOf,
+    String? Function(T option)? detailOf,
+    ValueChanged<T>? onChanged,
+    String? hint,
+    bool isExpanded = false,
+    bool dense = false,
+  }) {
+    final index = options.indexWhere((option) => option == value);
+    return SkotiqDropdown(
+      key: key,
+      value: index < 0 ? null : '$index',
+      hint: hint,
+      items: [for (var i = 0; i < options.length; i++) '$i'],
+      itemLabels: [for (final option in options) labelOf(option)],
+      itemDetails: detailOf == null
+          ? null
+          : [for (final o in options) detailOf(o)],
+      onChanged: onChanged == null
+          ? null
+          : (key) {
+              if (key != null) onChanged(options[int.parse(key)]);
+            },
+      isExpanded: isExpanded,
+      dense: dense,
+    );
+  }
+
   /// The style the closed control paints its current value in.
   ///
   /// Public so a caller that has to SIZE this control can measure the label

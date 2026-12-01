@@ -38,14 +38,14 @@ class SegmentedControl extends StatelessWidget {
   final String? semanticLabel;
 
   /// A segment's height in logical pixels.
-  static const double segmentHeight = 30;
+  static const double segmentHeight = SkotiqTokens.segmentHeight;
 
   static const double segmentPadding = 10;
 
   static const double gap = 2;
 
   /// A dense segment's height and horizontal padding.
-  static const double denseSegmentHeight = 18;
+  static const double denseSegmentHeight = SkotiqTokens.segmentHeightDense;
   static const double denseSegmentPadding = 6;
 
   @override

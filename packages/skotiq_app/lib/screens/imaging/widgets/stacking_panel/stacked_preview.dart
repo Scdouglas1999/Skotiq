@@ -164,7 +164,7 @@ class _StackedPreviewState extends State<_StackedPreview> {
         height: 180,
         decoration: BoxDecoration(
           color: widget.colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         ),
         child: Center(
           child: Column(
@@ -190,7 +190,7 @@ class _StackedPreviewState extends State<_StackedPreview> {
 
     return RepaintBoundary(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         child: AspectRatio(
           aspectRatio: widget.width / widget.height,
           child: RawImage(

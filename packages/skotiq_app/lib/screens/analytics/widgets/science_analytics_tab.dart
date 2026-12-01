@@ -269,7 +269,8 @@ class _ScienceAnalyticsTabState extends ConsumerState<ScienceAnalyticsTab> {
         _frameQualityForImage(frameMetrics, _selectedFrameImageId);
     final latestTransparencyRow =
         transparencyRows.isEmpty ? null : transparencyRows.last;
-    final isNarrow = MediaQuery.sizeOf(context).width < 1080;
+    final isNarrow =
+        MediaQuery.sizeOf(context).width < SkotiqTokens.twoColumnContentWidth;
 
     // Pull the underlying captured-image list so the solve-rate card and the
     // insights engine can report on plate-solve health. Same provider the

@@ -78,7 +78,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
             height: 4,
             decoration: BoxDecoration(
               color: widget.colors.border,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
           ),
         ),
@@ -241,8 +241,8 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                           message: 'Collapse panel',
                           child: InkWell(
                             onTap: widget.onCollapse,
-                            borderRadius: BorderRadius.circular(
-                                SkotiqTokens.radiusInline4),
+                            borderRadius:
+                                BorderRadius.circular(SkotiqTokens.radiusXs),
                             child: Padding(
                               padding: const EdgeInsets.all(4),
                               child: Icon(
@@ -261,7 +261,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                     decoration: BoxDecoration(
                       color: widget.colors.surfaceAlt,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                       border: Border.all(color: widget.colors.border),
                     ),
                     child: Row(
@@ -358,7 +358,7 @@ class _NodePaletteState extends ConsumerState<NodePalette> {
                   EdgeInsets.fromLTRB(tipPadding, 0, tipPadding, tipPadding),
               decoration: SkotiqDecorations.iconChip(
                 widget.colors.info,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 borderAlpha: 0.2,
               ),
               child: Row(
@@ -438,7 +438,7 @@ class _CategorySectionState extends ConsumerState<_CategorySection> {
                   decoration: SkotiqDecorations.statusChip(
                     widget.categoryColor,
                     borderRadius: BorderRadius.circular(isMobile
-                        ? SkotiqTokens.radiusInline8
+                        ? SkotiqTokens.radiusLg
                         : SkotiqTokens.radiusMd),
                     bordered: false,
                   ),
@@ -639,7 +639,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
                 EdgeInsets.symmetric(horizontal: hPadding, vertical: vPadding),
             decoration: SkotiqDecorations.selectedSurface(
               widget.categoryColor,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               fillAlpha: 0.2,
             ),
             child: Row(
@@ -665,7 +665,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
         // GestureDetector (double-tap activator), keeping the node palette
         // navigable for keyboard-only users.
         child: FocusRing(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: MouseRegion(
             onEnter: (_) => setState(() => _isHovered = true),
             onExit: (_) => setState(() => _isHovered = false),
@@ -680,8 +680,7 @@ class _DraggableNodeItemState extends ConsumerState<_DraggableNodeItem> {
                   color: _isHovered
                       ? widget.colors.surfaceAlt
                       : widget.colors.background,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   border: Border.all(
                     color: _isHovered
                         ? widget.categoryColor.withValues(alpha: 0.5)
@@ -851,8 +850,7 @@ class _PaletteColorLegend extends StatelessWidget {
                   height: 9,
                   decoration: BoxDecoration(
                     color: nodePaletteCategoryColor(group, colors),
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline2),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   ),
                 ),
                 const SizedBox(width: 5),

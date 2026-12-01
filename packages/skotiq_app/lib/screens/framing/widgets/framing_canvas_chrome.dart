@@ -48,7 +48,7 @@ class FramingCanvasChrome extends StatelessWidget {
   static const double compactInset = SkotiqTokens.spaceMd;
 
   /// Canvases narrower than this use [compactInset].
-  static const double compactBelowWidth = SkotiqTokens.breakpointMobile;
+  static const double compactBelowWidth = SkotiqTokens.compactRegionWidth;
 
   /// Gap between two groups that share an edge.
   static const double gap = SkotiqTokens.spaceSm;

@@ -109,7 +109,7 @@ class RunningSequenceMiniBar extends ConsumerWidget {
                         }
                       },
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 4, vertical: 4),
@@ -234,15 +234,14 @@ class _MiniControlButton extends StatelessWidget {
             enabled: isEnabled,
             child: InkWell(
               onTap: isEnabled ? onPressed : null,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               child: Container(
                 width: 40,
                 height: 40,
                 constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
                 decoration: BoxDecoration(
                   color: isEnabled ? colors.surfaceAlt : colors.surface,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   border: Border.all(color: colors.border),
                 ),
                 child: Icon(

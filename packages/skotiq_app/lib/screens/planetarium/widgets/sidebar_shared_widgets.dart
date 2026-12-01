@@ -173,8 +173,7 @@ class DarknessCard extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   color: colors.primary.withValues(alpha: 0.15),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 ),
                 child: Icon(SkotiqIcons.moon, size: 16, color: colors.primary),
               ),
@@ -210,7 +209,7 @@ class DarknessCard extends StatelessWidget {
             height: 4,
             decoration: BoxDecoration(
               color: colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
             child: Row(
               children: [
@@ -220,7 +219,7 @@ class DarknessCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: colors.primary,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline2),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                     ),
                   ),
                 ),
@@ -309,7 +308,7 @@ class _TargetCardState extends State<TargetCard> {
             color: _isHovered
                 ? widget.colors.surfaceAlt
                 : widget.colors.background,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: _isHovered
                   ? widget.colors.primary.withValues(alpha: 0.5)
@@ -342,8 +341,8 @@ class _TargetCardState extends State<TargetCard> {
                             decoration: BoxDecoration(
                               color:
                                   widget.colors.primary.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(
-                                  SkotiqTokens.radiusInline4),
+                              borderRadius:
+                                  BorderRadius.circular(SkotiqTokens.radiusXs),
                             ),
                             constraints: const BoxConstraints(maxWidth: 72),
                             child: Text(

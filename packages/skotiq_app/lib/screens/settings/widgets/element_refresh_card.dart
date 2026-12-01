@@ -49,7 +49,7 @@ class _ElementRefreshCardState extends ConsumerState<ElementRefreshCard> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: status.hasData
               ? colors.success.withValues(alpha: 0.3)

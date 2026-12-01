@@ -115,7 +115,7 @@ class NodePropertiesPanel extends ConsumerWidget {
               height: 4,
               decoration: BoxDecoration(
                 color: colors.border,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
             ),
           ),
@@ -143,7 +143,7 @@ class NodePropertiesPanel extends ConsumerWidget {
         ],
         Expanded(
           child: selectedNode == null
-              ? _EmptySelection(colors: colors, isMobile: true)
+              ? _EmptySelection(colors: colors)
               : _buildTabBody(selectedNode),
         ),
         if (selectedNode != null) _SelectedNodeBanner(nodeId: selectedNode.id),
@@ -242,19 +242,16 @@ class NodePropertiesPanel extends ConsumerWidget {
               colors: colors,
               node: node,
               scrollController: scrollController,
-              isMobile: isMobileSheet,
             ),
           _inspectorTabNotes => NodeNotesTab(
               colors: colors,
               node: node,
               scrollController: scrollController,
-              isMobile: isMobileSheet,
             ),
           _ => _NodeEditor(
               colors: colors,
               node: node,
               scrollController: scrollController,
-              isMobile: isMobileSheet,
             ),
         };
       },

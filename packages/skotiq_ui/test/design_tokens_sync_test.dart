@@ -56,6 +56,7 @@ void main() {
     'bg': (c) => c.background,
     'surface': (c) => c.surface,
     'well': (c) => c.well,
+    'surfaceAlt': (c) => c.surfaceAlt,
     'surfaceHover': (c) => c.surfaceHover,
     'surfaceElevated': (c) => c.surfaceElevated,
     'surfaceOverlay': (c) => c.surfaceOverlay,
@@ -232,6 +233,7 @@ void main() {
         'background': dart.background,
         'surface': dart.surface,
         'well': dart.well,
+        'surfaceAlt': dart.surfaceAlt,
         'surfaceHover': dart.surfaceHover,
         'surfaceElevated': dart.surfaceElevated,
         'surfaceOverlay': dart.surfaceOverlay,
@@ -274,14 +276,8 @@ void main() {
       expect(SkotiqTokens.radiusLg, (radius['lg'] as num).toDouble());
       expect(SkotiqTokens.radiusXl, (radius['xl'] as num).toDouble());
       expect(SkotiqTokens.radiusFull, (radius['full'] as num).toDouble());
-      // radiusButton is an alias of Sm, and the migration aliases fold onto
-      // the scale; they must not drift.
+      // radiusButton is an alias of Sm; it must not drift.
       expect(SkotiqTokens.radiusButton, SkotiqTokens.radiusSm);
-      expect(SkotiqTokens.radiusInline2, SkotiqTokens.radiusXs);
-      expect(SkotiqTokens.radiusInline4, SkotiqTokens.radiusXs);
-      expect(SkotiqTokens.radiusInline8, SkotiqTokens.radiusLg);
-      expect(SkotiqTokens.radiusInline9, SkotiqTokens.radiusLg);
-      expect(SkotiqTokens.radiusInline11, SkotiqTokens.radiusXl);
     });
 
     test('the spacing scale matches the JSON', () {
@@ -388,6 +384,44 @@ void main() {
       expect(
         ShellChromeMetrics.sidePanelStripWidth,
         (shell['sidePanelStripWidth'] as num).toDouble(),
+      );
+      expect(SkotiqTokens.chipHeight, (shell['chipHeight'] as num).toDouble());
+      expect(
+        SkotiqTokens.filterChipHeight,
+        (shell['filterChipHeight'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.segmentHeight,
+        (shell['segmentHeight'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.segmentHeightDense,
+        (shell['segmentHeightDense'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.padButtonSize,
+        (shell['padButtonSize'] as num).toDouble(),
+      );
+    });
+
+    test('the width breakpoints match the JSON', () {
+      final widths = tokens['breakpoints'] as Map<String, dynamic>;
+      expect(SkotiqTokens.breakpointPhone, (widths['phone'] as num).toDouble());
+      expect(
+        SkotiqTokens.breakpointTablet,
+        (widths['tablet'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.breakpointDesktop,
+        (widths['desktop'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.compactRegionWidth,
+        (widths['compactRegion'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.twoColumnContentWidth,
+        (widths['twoColumnContent'] as num).toDouble(),
       );
     });
 

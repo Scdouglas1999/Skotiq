@@ -337,13 +337,12 @@ class _DarkroomZoomControls extends StatelessWidget {
     String? reason,
     VoidCallback onPressed,
   ) {
-    return AccessibleIconButton(
+    return SkotiqIconButton(
       icon: icon,
-      label: reason == null ? label : unavailableControlName(label, reason),
-      // The pointer's copy of the same sentence; null falls back to the label,
-      // which is what a live control wants.
-      tooltip: reason,
-      size: SkotiqTokens.iconSm,
+      semanticLabel:
+          reason == null ? label : unavailableControlName(label, reason),
+      tooltip: reason ?? label,
+      size: IconButtonSize.sm,
       onPressed: reason == null ? onPressed : null,
     );
   }

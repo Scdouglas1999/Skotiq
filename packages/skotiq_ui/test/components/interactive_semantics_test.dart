@@ -98,9 +98,10 @@ void main() {
         title: 'Optical diagnostics',
         body: 'What the numbers mean.',
       ),
-      'AccessibleIconButton': AccessibleIconButton(
+      'SkotiqIconButton': SkotiqIconButton(
         icon: LucideIcons.bell,
-        label: 'Alerts',
+        tooltip: 'Show alerts',
+        semanticLabel: 'Alerts',
         onPressed: () {},
       ),
       'SkotiqBanner': SkotiqBanner(
@@ -409,15 +410,16 @@ void main() {
       var pressed = 0;
       await tester.pumpWidget(
         host(
-          AccessibleIconButton(
+          SkotiqIconButton(
             icon: LucideIcons.settings,
-            label: 'Settings',
+            tooltip: 'Open settings',
+            semanticLabel: 'Settings',
             onPressed: () => pressed++,
           ),
         ),
       );
 
-      final node = nodeOf(tester, find.byType(AccessibleIconButton));
+      final node = nodeOf(tester, find.byType(SkotiqIconButton));
       final data = node.getSemanticsData();
       expect(data.label, 'Settings');
       expect(data.hasFlag(SemanticsFlag.isEnabled), isTrue);

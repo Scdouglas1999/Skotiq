@@ -128,13 +128,13 @@ void main() {
     (tester) async {
       await _pumpAt(
         tester,
-        Size(ShellChromeMetrics.shellLayoutBreakpoint - 100, 900),
+        const Size(SkotiqTokens.breakpointTablet - 100, 900),
       );
 
       // Its own row means it is not competing with the title and the
       // actions, so it spans the header.
       final strip = tester.getRect(find.byType(AdaptiveTabBar));
-      expect(strip.width, ShellChromeMetrics.shellLayoutBreakpoint - 100);
+      expect(strip.width, SkotiqTokens.breakpointTablet - 100);
       expect(tester.takeException(), isNull);
     },
   );

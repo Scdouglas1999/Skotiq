@@ -63,7 +63,7 @@ class _SnippetCategorySectionState extends State<_SnippetCategorySection> {
                   decoration: SkotiqDecorations.statusChip(
                     widget.categoryColor,
                     borderRadius: BorderRadius.circular(isMobile
-                        ? SkotiqTokens.radiusInline8
+                        ? SkotiqTokens.radiusLg
                         : SkotiqTokens.radiusMd),
                     bordered: false,
                   ),

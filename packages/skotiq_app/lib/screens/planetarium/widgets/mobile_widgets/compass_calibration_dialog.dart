@@ -10,7 +10,7 @@ class CompassCalibrationDialog extends StatelessWidget {
     return AlertDialog(
       backgroundColor: colors.surfaceOverlay,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8)),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
       title: Row(
         children: [
           Icon(SkotiqIcons.compass, color: colors.info, size: 24),

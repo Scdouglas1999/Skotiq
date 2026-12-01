@@ -80,12 +80,16 @@ const _staticFileSecurityHeaders = {
 
 final String _routesScript = apiRoutesJavaScript();
 
-/// The directory of the scripts both pages load from disk.
+/// The directory of the files both pages load from disk.
 const _commonDirName = 'web_common';
 
-/// The page path of each `web_common/` script, served under both prefixes:
-/// the browser client both pages and `/pair` make their requests with.
-const _commonScripts = {'js/client.js': 'client.js'};
+/// The page path of each `web_common/` file, served under both prefixes: the
+/// browser client both pages and `/pair` make their requests with, and the
+/// design tokens generated from `docs/design/overhaul/design-tokens.json`.
+const _commonFiles = {
+  'js/client.js': 'client.js',
+  'css/tokens.css': 'tokens.css',
+};
 
 /// Resolve the MIME type for [filePath] by extension lookup, or null when the
 /// extension is not one these pages serve. Null is a refusal, not a fallback:
@@ -142,8 +146,8 @@ class StaticFileHandlers implements RouteSource {
   /// independently for ad-hoc deployments.
   Directory? findRunWatchDir() => _findStaticDir('web_run_watch');
 
-  /// Locate the `web_common/` directory: the scripts both pages load from
-  /// disk ([_commonScripts]).
+  /// Locate the `web_common/` directory: the files both pages load from
+  /// disk ([_commonFiles]).
   Directory? findCommonDir() => _findStaticDir(_commonDirName);
 
   /// Whether the dashboard SPA is available. Used by `/api/info` and
@@ -202,7 +206,7 @@ class StaticFileHandlers implements RouteSource {
     }
     final shared = _sharedScript(normalized);
     if (shared != null) return shared;
-    final common = _commonScripts[normalized];
+    final common = _commonFiles[normalized];
     if (common != null) {
       return _serveFile(
         findCommonDir(),
@@ -267,7 +271,7 @@ class StaticFileHandlers implements RouteSource {
     }
     final shared = _sharedScript(normalized);
     if (shared != null) return shared;
-    final common = _commonScripts[normalized];
+    final common = _commonFiles[normalized];
     if (common != null) {
       return _serveFile(
         findCommonDir(),

@@ -448,7 +448,7 @@ class _MosaicWizardDialogState extends ConsumerState<MosaicWizardDialog>
               margin: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: colors.background,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 border: Border.all(color: colors.border),
               ),
               clipBehavior: Clip.antiAlias,
@@ -502,7 +502,7 @@ class _MosaicWizardDialogState extends ConsumerState<MosaicWizardDialog>
       padding: const EdgeInsets.all(16),
       decoration: SkotiqDecorations.iconChip(
         colors.warning,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         borderAlpha: 0.4,
       ),
       child: Row(
@@ -551,7 +551,7 @@ class _MosaicWizardDialogState extends ConsumerState<MosaicWizardDialog>
       padding: const EdgeInsets.all(16),
       decoration: SkotiqDecorations.iconChip(
         colors.warning,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         borderAlpha: 0.4,
       ),
       child: Column(

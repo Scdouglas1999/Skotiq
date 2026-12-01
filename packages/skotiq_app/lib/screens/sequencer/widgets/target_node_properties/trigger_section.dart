@@ -39,7 +39,7 @@ class _TriggerSection extends ConsumerWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(
@@ -129,24 +129,27 @@ class _TriggerBuilder extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AccessibleDropdown<String>(
-          isExpanded: true,
+        SkotiqDropdown(
           value: _kindKey(trigger),
-          dropdownColor: colors.surfaceAlt,
-          style: TextStyle(
-              fontSize: SkotiqTypography.fontSize12, color: colors.textPrimary),
           items: const [
-            DropdownMenuItem(
-                value: 'AltitudeAbove', child: Text('Altitude above')),
-            DropdownMenuItem(
-                value: 'AltitudeBelow', child: Text('Altitude below')),
-            DropdownMenuItem(value: 'TimeAfter', child: Text('Time after')),
-            DropdownMenuItem(value: 'TimeBefore', child: Text('Time before')),
-            DropdownMenuItem(
-                value: 'HourAngleBetween', child: Text('Hour angle in range')),
-            DropdownMenuItem(value: 'And', child: Text('All of (AND)')),
-            DropdownMenuItem(value: 'Or', child: Text('Any of (OR)')),
+            'AltitudeAbove',
+            'AltitudeBelow',
+            'TimeAfter',
+            'TimeBefore',
+            'HourAngleBetween',
+            'And',
+            'Or',
           ],
+          itemLabels: const [
+            'Altitude above',
+            'Altitude below',
+            'Time after',
+            'Time before',
+            'Hour angle in range',
+            'All of (AND)',
+            'Any of (OR)',
+          ],
+          isExpanded: true,
           onChanged: (next) {
             if (next == null) return;
             onChanged(_defaultForKind(next, current: trigger));

@@ -19,10 +19,11 @@
  */
 'use strict';
 
-const CACHE_VERSION = 'skotiq-run-watch-v6';
+const CACHE_VERSION = 'skotiq-run-watch-v7';
 const SHELL_FILES = [
   '/run-watch/',
   '/run-watch/index.html',
+  '/run-watch/css/tokens.css',
   '/run-watch/css/style.css',
   '/run-watch/js/wire-events.js',
   '/run-watch/js/wire-errors.js',

@@ -535,7 +535,7 @@ class _SmallActionButton extends StatelessWidget {
             decoration: BoxDecoration(
               color:
                   isDisabled ? colors.well.withValues(alpha: 0.5) : colors.well,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               border: Border.all(
                 color: isDisabled
                     ? colors.border.withValues(alpha: 0.3)

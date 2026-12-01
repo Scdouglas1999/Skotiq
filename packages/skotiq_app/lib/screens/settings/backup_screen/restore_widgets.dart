@@ -35,7 +35,7 @@ class _RestoreChoiceDialogState extends State<_RestoreChoiceDialog> {
         selected: selected,
         label: title,
         child: InkWell(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           onTap: () => setState(() => _mode = mode),
           child: Container(
             width: double.infinity,
@@ -44,7 +44,7 @@ class _RestoreChoiceDialogState extends State<_RestoreChoiceDialog> {
               color: selected
                   ? colors.primary.withValues(alpha: 0.08)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(
                 color: selected ? colors.primary : colors.border,
               ),
@@ -172,7 +172,7 @@ class _NoticeBanner extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.warning.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.warning.withValues(alpha: 0.35)),
       ),
       child: Row(

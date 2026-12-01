@@ -588,7 +588,7 @@ class _FullTimelineState extends ConsumerState<_FullTimeline>
               padding: const EdgeInsets.all(1),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.9),
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Icon(
                 icon,

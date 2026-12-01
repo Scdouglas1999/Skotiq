@@ -92,7 +92,7 @@ class SkotiqChip extends StatelessWidget {
   final bool enabled;
 
   /// The chip's fixed height in logical pixels.
-  static const double height = 22;
+  static const double height = SkotiqTokens.chipHeight;
 
   static const double horizontalPadding = SkotiqTokens.spaceSm;
 
@@ -238,7 +238,7 @@ class SkotiqFilterChip extends StatefulWidget {
   final IconData? trailingIcon;
 
   /// The chip's fixed height in logical pixels.
-  static const double height = 28;
+  static const double height = SkotiqTokens.filterChipHeight;
 
   static const double horizontalPadding = 10;
 

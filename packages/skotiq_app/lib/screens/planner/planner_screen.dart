@@ -251,7 +251,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                 title: l10n.text('plannerTitleShort'),
                 tabs: tabBar,
                 actions: [
-                  if (MediaQuery.sizeOf(context).width >= 1000)
+                  if (MediaQuery.sizeOf(context).width >=
+                      SkotiqTokens.breakpointDesktop)
                     const _PlanNightChips(),
                   // A phone's header is one row: the action is an icon
                   // there, where a labeled button overflows the header.
@@ -264,7 +265,8 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                     )
                   else
                     SkotiqButton(
-                      label: MediaQuery.sizeOf(context).width < 1000
+                      label: MediaQuery.sizeOf(context).width <
+                              SkotiqTokens.breakpointDesktop
                           ? 'Camera'
                           : 'Camera / cooling',
                       icon: SkotiqIcons.frost,

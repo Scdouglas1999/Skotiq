@@ -1062,10 +1062,7 @@
   // Theme toggle (light/dark, localStorage)
   // =========================================================================
 
-  // Persist key + the two header <meta theme-color> values so the browser
-  // chrome (notch / address bar) matches the active theme.
   const THEME_STORAGE_KEY = 'skotiq_theme';
-  const THEME_META_COLOR = { dark: '#0A0C0F', light: '#F4F6F8' };
 
   function resolveInitialTheme() {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
@@ -1088,8 +1085,9 @@
     } else {
       document.documentElement.removeAttribute('data-theme');
     }
+    // The browser chrome (notch / address bar) takes the theme's background.
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', THEME_META_COLOR[isLight ? 'light' : 'dark']);
+    if (meta) meta.setAttribute('content', themeColor('--color-background'));
 
     const btn = document.getElementById('btn-theme-toggle');
     if (btn) {

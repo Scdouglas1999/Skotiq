@@ -59,7 +59,7 @@ class DarkroomTargetDetail extends ConsumerWidget {
         final wide = constraints.maxWidth >= _sideBySideWidth;
         final tilesInHero = constraints.maxWidth >= _tilesInHeroWidth &&
             target.channels.length <= 5;
-        final phone = !BreakpointTokens.isAtLeastDesktop(constraints.maxWidth);
+        final phone = constraints.maxWidth < SkotiqTokens.breakpointTablet;
         return ListView(
           padding: phone
               ? const EdgeInsets.symmetric(

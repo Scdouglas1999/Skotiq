@@ -473,7 +473,7 @@ class _LookupResults extends ConsumerWidget {
           constraints: const BoxConstraints(maxHeight: 170),
           decoration: BoxDecoration(
             color: colors.well,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(color: colors.border),
           ),
           child: Material(

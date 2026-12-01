@@ -419,8 +419,7 @@ class TonightTab extends ConsumerWidget {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: colors.error.withValues(alpha: 0.1),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 ),
                 child: Row(
                   children: [
@@ -535,7 +534,7 @@ class _SatellitePassesSectionState
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: widget.colors.error.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               ),
               child: Text(
                 passState.error!,
@@ -621,7 +620,7 @@ class _SatellitePassCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: pass.isBrightPass
               ? colors.warning
@@ -773,7 +772,7 @@ class _LocationIndicator extends StatelessWidget {
         color: isDefaultLocation
             ? colors.warning.withValues(alpha: 0.1)
             : colors.success.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: isDefaultLocation
               ? colors.warning.withValues(alpha: 0.3)
@@ -836,8 +835,7 @@ class _LocationIndicator extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: colors.warning.withValues(alpha: 0.2),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 ),
                 child: Text(
                   'Set location',

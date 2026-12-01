@@ -61,7 +61,6 @@ export 'src/dialogs/skotiq_dialog.dart';
 
 export 'src/widgets/resizable_panel.dart';
 export 'src/widgets/error_dialog.dart';
-export 'src/widgets/accessible_icon_button.dart';
 export 'src/widgets/design_system_gallery.dart';
 export 'src/widgets/design_reference_board.dart';
 export 'src/widgets/empty_state.dart';

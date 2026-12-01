@@ -158,12 +158,11 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
             child: Material(
               elevation: 8,
               color: widget.colors.surface,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               child: Container(
                 decoration: BoxDecoration(
                   border: Border.all(color: widget.colors.border),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   color: widget.colors.surface,
                 ),
                 constraints: BoxConstraints(maxHeight: maxOverlayHeight),
@@ -200,7 +199,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                                     color: widget.colors.accent
                                         .withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(
-                                        SkotiqTokens.radiusInline4),
+                                        SkotiqTokens.radiusXs),
                                   ),
                                   child: Icon(
                                     SkotiqIcons.crosshair,
@@ -431,7 +430,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: widget.colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
             child: Text(
               catalogTag,
@@ -500,7 +499,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: widget.colors.accent.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
             child: Icon(
               isPlanet ? SkotiqIcons.globe : SkotiqIcons.sparkle,
@@ -552,7 +551,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: widget.colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
             child: Text(
               '\u2605',
@@ -662,7 +661,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                               decoration: BoxDecoration(
                                 color: widget.colors.background,
                                 borderRadius: BorderRadius.circular(
-                                    SkotiqTokens.radiusInline4),
+                                    SkotiqTokens.radiusXs),
                               ),
                               child: Text(
                                 shortcutLabel('K'),
@@ -675,17 +674,17 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                       fillColor: widget.colors.surfaceAlt,
                       border: OutlineInputBorder(
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline8),
+                            BorderRadius.circular(SkotiqTokens.radiusLg),
                         borderSide: BorderSide(color: widget.colors.border),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline8),
+                            BorderRadius.circular(SkotiqTokens.radiusLg),
                         borderSide: BorderSide(color: widget.colors.border),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline8),
+                            BorderRadius.circular(SkotiqTokens.radiusLg),
                         borderSide: BorderSide(color: widget.colors.primary),
                       ),
                       contentPadding: const EdgeInsets.symmetric(
@@ -707,8 +706,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                     color: filters.hasActiveFilters
                         ? widget.colors.accent.withValues(alpha: 0.2)
                         : widget.colors.surfaceAlt,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(
                       color: filters.hasActiveFilters
                           ? widget.colors.accent.withValues(alpha: 0.5)

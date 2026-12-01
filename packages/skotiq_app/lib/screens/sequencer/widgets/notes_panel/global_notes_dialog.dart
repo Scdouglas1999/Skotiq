@@ -53,7 +53,7 @@ class _GlobalNotesDialogState extends ConsumerState<GlobalNotesDialog> {
     return Dialog(
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         side: BorderSide(color: colors.border),
       ),
       child: SizedBox(

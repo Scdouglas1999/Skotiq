@@ -367,7 +367,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
       excludeSemantics: true,
       child: InkWell(
         onTap: () => setState(() => _showAirmass = !_showAirmass),
-        borderRadius: SkotiqTokens.borderRadiusInline4,
+        borderRadius: SkotiqTokens.borderRadiusXs,
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: SkotiqTokens.spaceXs,
@@ -496,7 +496,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: SkotiqTokens.borderRadiusInline4,
+        borderRadius: SkotiqTokens.borderRadiusXs,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -521,7 +521,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
       child: Container(
         decoration: BoxDecoration(
           color: colors.well,
-          borderRadius: SkotiqTokens.borderRadiusInline8,
+          borderRadius: SkotiqTokens.borderRadiusLg,
         ),
         child: Center(
           child: Column(
@@ -879,7 +879,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: SkotiqTokens.borderRadiusInline4,
+        borderRadius: SkotiqTokens.borderRadiusXs,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

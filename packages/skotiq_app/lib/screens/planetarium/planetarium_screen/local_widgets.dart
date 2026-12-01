@@ -72,7 +72,7 @@ class _KeyboardShortcutsOverlay extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: context.skotiqColors.onImage.surfaceElevated,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 // absolute: fixed HUD palette (see class doc)
                 border: Border.all(color: ImageOverlayColors.divider),
                 boxShadow: const [
@@ -186,7 +186,7 @@ class _ShortcutSection extends StatelessWidget {
                         color: ImageOverlayColors.foreground
                             .withValues(alpha: 0.1),
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                         border: Border.all(
                             color: ImageOverlayColors.foreground
                                 .withValues(alpha: 0.15)),

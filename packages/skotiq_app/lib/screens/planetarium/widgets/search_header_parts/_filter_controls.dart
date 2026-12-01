@@ -39,8 +39,7 @@ class _SearchFilterControls extends StatelessWidget {
                   color: isSelected
                       ? colors.accent.withValues(alpha: 0.2)
                       : colors.surfaceAlt,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   border: Border.all(
                     color: isSelected ? colors.accent : colors.border,
                   ),
@@ -137,8 +136,7 @@ class _SearchFilterControls extends StatelessWidget {
                   color: filters.observableNow
                       ? colors.accent
                       : Colors.transparent,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   border: Border.all(
                     color:
                         filters.observableNow ? colors.accent : colors.border,

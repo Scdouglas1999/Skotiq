@@ -15,14 +15,15 @@
        error), and the response header already carries it. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0A0C0F">
+  <meta name="theme-color" content="#0B0D12">
   <title>Skotiq Dashboard</title>
   <!-- Declare an icon so the browser stops probing /favicon.ico, which is not
        a registered route and therefore answers 401 to an unauthenticated
        browser — one console error on every single dashboard load. Inlined as a
        data: URI (permitted by img-src 'self' data: blob:) so it costs no
        request and no extra bundled file. -->
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230A0C0F'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%235FB0FF'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230B0D12'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23E86A6A'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/dashboard/css/tokens.css">
   <link rel="stylesheet" href="/dashboard/css/dashboard.css">
 </head>
 <body>

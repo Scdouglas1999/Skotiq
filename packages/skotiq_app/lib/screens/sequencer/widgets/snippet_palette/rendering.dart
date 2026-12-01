@@ -15,7 +15,7 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
             height: 4,
             decoration: BoxDecoration(
               color: widget.colors.border,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             ),
           ),
         ),
@@ -158,7 +158,7 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
                             ? null
                             : _handleImportSnippet,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                         child: Padding(
                           padding: const EdgeInsets.all(4),
                           child: _isSnippetFileActionRunning
@@ -183,7 +183,7 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
                         child: InkWell(
                           onTap: widget.onToggleCollapse,
                           borderRadius:
-                              BorderRadius.circular(SkotiqTokens.radiusInline4),
+                              BorderRadius.circular(SkotiqTokens.radiusXs),
                           child: Padding(
                             padding: const EdgeInsets.all(4),
                             child: Icon(
@@ -243,7 +243,7 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
             margin: const EdgeInsets.all(12),
             decoration: SkotiqDecorations.iconChip(
               widget.colors.info,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               borderAlpha: 0.2,
             ),
             child: Row(
@@ -278,7 +278,7 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
       decoration: BoxDecoration(
         color: widget.colors.surfaceAlt,
         borderRadius: BorderRadius.circular(
-            isMobile ? SkotiqTokens.radiusLg : SkotiqTokens.radiusInline8),
+            isMobile ? SkotiqTokens.radiusLg : SkotiqTokens.radiusLg),
         border: Border.all(color: widget.colors.border),
       ),
       child: Row(
@@ -346,7 +346,7 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
           color: Colors.transparent,
           child: InkWell(
             onTap: hasSelection ? () => _showCreateSnippetDialog() : null,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             child: Container(
               padding: EdgeInsets.symmetric(
                 horizontal: isMobile ? 16 : 12,
@@ -356,12 +356,12 @@ extension _SnippetPaletteRendering on _SnippetPaletteState {
                   ? SkotiqDecorations.emphasisSurface(
                       widget.colors.primary,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                     )
                   : BoxDecoration(
                       color: widget.colors.surfaceAlt,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                       border: Border.all(color: widget.colors.border),
                     ),
               child: Row(

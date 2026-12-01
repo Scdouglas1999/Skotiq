@@ -71,7 +71,6 @@ Future<void> _pump(
             child: NodeSummaryLine(
               node: node,
               colors: SkotiqColors.dark,
-              isMobile: false,
             ),
           ),
         ),

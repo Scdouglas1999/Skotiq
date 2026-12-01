@@ -110,7 +110,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
       position: menuPositionFromPoint(context, position),
       color: colors.surfaceElevated,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         side: BorderSide(color: colors.border),
       ),
       // Wider min-width: the default 112px clips "Group into Sequential
@@ -367,7 +367,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
       position: menuPositionFromPoint(context, position),
       color: colors.surfaceElevated,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         side: BorderSide(color: colors.border),
       ),
       constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
@@ -885,7 +885,7 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                     decoration: BoxDecoration(
                       color: colors.surfaceAlt,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline8),
+                          BorderRadius.circular(SkotiqTokens.radiusLg),
                       border: Border.all(color: colors.border),
                     ),
                     child: Row(
@@ -962,7 +962,7 @@ class _InsertNodePickerState extends ConsumerState<_InsertNodePicker> {
                                           category.group, colors);
                                   return InkWell(
                                     borderRadius: BorderRadius.circular(
-                                        SkotiqTokens.radiusInline8),
+                                        SkotiqTokens.radiusLg),
                                     onTap: () => _insert(item),
                                     child: Padding(
                                       padding: const EdgeInsets.symmetric(

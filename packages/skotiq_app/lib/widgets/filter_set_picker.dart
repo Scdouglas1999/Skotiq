@@ -411,7 +411,7 @@ class _FilterTick extends StatelessWidget {
     final colors = context.skotiqColors;
     return InkWell(
       onTap: () => onChanged(!value),
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+      borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 48),
         child: Row(

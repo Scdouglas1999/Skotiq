@@ -270,7 +270,7 @@ class _SaveSequenceDialogState extends ConsumerState<SaveSequenceDialog>
     final dialog = Dialog(
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8)),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
       child: ConstrainedBox(
         constraints: AdaptiveDialogConstraints.hybrid(
           context,

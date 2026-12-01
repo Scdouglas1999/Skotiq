@@ -209,7 +209,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                       decoration: SkotiqDecorations.statusChip(
                         widget.colors.warning,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                         bordered: false,
                       ),
                       child: Row(
@@ -290,7 +290,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                       decoration: SkotiqDecorations.statusChip(
                         widget.colors.primary,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                         bordered: false,
                       ),
                       child: Text(
@@ -326,7 +326,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                     decoration: BoxDecoration(
                       color: widget.colors.surfaceAlt,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline4),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                     ),
                   ),
                   FractionallySizedBox(
@@ -336,7 +336,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                       decoration: BoxDecoration(
                         color: widget.colors.primary,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                       ),
                     ),
                   ),
@@ -352,7 +352,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                           color: ImageOverlayColors.foreground
                               .withValues(alpha: 0.1),
                           borderRadius:
-                              BorderRadius.circular(SkotiqTokens.radiusInline4),
+                              BorderRadius.circular(SkotiqTokens.radiusXs),
                         ),
                       ),
                     ),
@@ -457,14 +457,14 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
               // The width the bar is given, not the window's: a phone on its
               // side is wider than a phone column but far narrower than the
               // wide row needs.
-              final compact = constraints.maxWidth <
-                  ShellChromeMetrics.shellLayoutBreakpoint;
+              final compact =
+                  constraints.maxWidth < SkotiqTokens.breakpointTablet;
               // A phone, upright or on its side: one line and a hairline
               // bar. The plan under it is what the operator came to this
               // screen for, and the step's row in it already shows the same
               // progress. On its side the wide row's height left the plan a
               // sliver.
-              if (constraints.maxWidth < SkotiqTokens.breakpointMobile ||
+              if (constraints.maxWidth < SkotiqTokens.compactRegionWidth ||
                   ShellLayout.of(context).isPhone) {
                 // The frame count repeats the count beside it; a wait or a
                 // retry says something the count does not.

@@ -120,7 +120,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
       ),
       child: Column(
@@ -157,7 +157,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           ),
           const SizedBox(height: 16),
           ClipRRect(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             child: LinearProgressIndicator(
               value: _downloadProgress,
               backgroundColor: colors.border,

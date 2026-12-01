@@ -306,7 +306,6 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
             colors: colors,
             label: 'Frame type',
             child: NodeDropdown<FrameType>(
-              colors: colors,
               value: node.frameType,
               items: FrameType.values,
               // Sentence case, like every other label on the screen: a
@@ -331,7 +330,6 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
                 ? 'Binning (profile default)'
                 : 'Binning',
             child: NodeDropdown<BinningMode>(
-              colors: colors,
               value: node.binning,
               items: BinningMode.values,
               labelBuilder: (b) => b.label,
@@ -410,7 +408,6 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
               colors: colors,
               label: 'Read mode',
               child: NodeDropdown<String?>(
-                colors: colors,
                 value: node.readoutMode,
                 items: [
                   null,
@@ -485,7 +482,7 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
             padding: const EdgeInsets.all(12),
             decoration: SkotiqDecorations.tintedBadge(
               colors.primary,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             ),
             child: Row(
               children: [
@@ -563,61 +560,29 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
                         filter: filter);
                   },
                 )
-              : Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceAlt,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: AccessibleDropdown<({int index, String name})>(
-                      value: currentFilter,
-                      isExpanded: true,
-                      icon: Icon(
-                        LucideIcons.chevronDown,
-                        size: 16,
-                        color: colors.textMuted,
-                      ),
-                      dropdownColor: colors.surface,
-                      style: TextStyle(
-                        fontSize: SkotiqTypography.fontSize13,
-                        color: colors.textPrimary,
-                      ),
-                      items: filterOptions.map((filter) {
-                        final String label;
-                        if (filter.index == _kMissingFilterSentinel) {
-                          label = filter.name;
-                        } else if (filter.index < 0) {
-                          label = '(None)';
-                        } else {
-                          label = filter.name;
-                        }
-                        return DropdownMenuItem(
-                          value: filter,
-                          child: Text(label),
-                        );
-                      }).toList(),
-                      onChanged: (newValue) {
-                        if (newValue != null) {
-                          // The synthetic "not available" row is display-only;
-                          // re-selecting it must not rewrite the node.
-                          if (newValue.index == _kMissingFilterSentinel) return;
-                          final isNone = newValue.index < 0;
-                          final filter = isNone ? null : newValue.name;
-                          final filterIndex = isNone ? null : newValue.index;
-                          ref.commitExposureEdit(
-                              node.copyWith(
-                                filter: filter,
-                                filterIndex: filterIndex,
-                                clearFilter: isNone,
-                              ),
-                              filter: filter);
-                        }
-                      },
-                    ),
-                  ),
+              : SkotiqDropdown.of<({int index, String name})>(
+                  value: currentFilter,
+                  options: filterOptions,
+                  labelOf: (filter) => filter.index >= 0 ||
+                          filter.index == _kMissingFilterSentinel
+                      ? filter.name
+                      : '(None)',
+                  isExpanded: true,
+                  onChanged: (newValue) {
+                    // The synthetic "not available" row is display-only;
+                    // re-selecting it must not rewrite the node.
+                    if (newValue.index == _kMissingFilterSentinel) return;
+                    final isNone = newValue.index < 0;
+                    final filter = isNone ? null : newValue.name;
+                    final filterIndex = isNone ? null : newValue.index;
+                    ref.commitExposureEdit(
+                        node.copyWith(
+                          filter: filter,
+                          filterIndex: filterIndex,
+                          clearFilter: isNone,
+                        ),
+                        filter: filter);
+                  },
                 ),
         ),
         if (missingFromList) ...[
@@ -695,7 +660,7 @@ class _ExposureRecommendationCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: SkotiqDecorations.iconChip(
         colors.primary,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         borderAlpha: 0.28,
       ),
       child: Column(
@@ -785,7 +750,7 @@ class _LongValueWarning extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: colors.warning.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.warning.withValues(alpha: 0.4)),
         ),
         child: Row(
