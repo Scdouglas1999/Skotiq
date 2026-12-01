@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/darkroom/calibration/calibration_settings_panel.dart';
 import 'package:skotiq_app/services/host_folders.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/models.dart' show FrameFiles;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -146,5 +147,12 @@ void main() {
     expect(find.textContaining('picker unavailable'), findsOneWidget);
     expect(find.text('Browse'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('the master picker offers every FITS and XISF extension Skotiq reads',
+      () {
+    // A split XISF master (`.xish`) is a master like any other.
+    expect(
+        calibrationMasterRequest.extensions, containsAll(FrameFiles.archive));
   });
 }

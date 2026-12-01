@@ -119,23 +119,23 @@ List<_Site> _sites() {
 
 const _pinned = <String, String>{
   'calibration flat local':
-      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
+      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf, xish], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
   'calibration flat linked':
       'dialog Master frame on host | hint C:\\Captures\\master_flat.fits | Enter a path on the imaging computer. Paths on this controlling device are not visible to the host. | submit Use path | clear null | initial /masters/flat.fits',
   'calibration flat unlinked':
-      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
+      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf, xish], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
   'calibration bias local':
-      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
+      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf, xish], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
   'calibration bias linked':
       'dialog Master frame on host | hint C:\\Captures\\master_flat.fits | Enter a path on the imaging computer. Paths on this controlling device are not visible to the host. | submit Use path | clear null | initial /masters/bias.fits',
   'calibration bias unlinked':
-      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
+      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf, xish], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
   'calibration dark local':
-      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
+      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf, xish], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
   'calibration dark linked':
       'dialog Master frame on host | hint C:\\Captures\\master_flat.fits | Enter a path on the imaging computer. Paths on this controlling device are not visible to the host. | submit Use path | clear null | initial /masters/dark.fits',
   'calibration dark unlinked':
-      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
+      'openFile {acceptedTypeGroups: [{label: FITS/XISF images, extensions: [fits, fit, fts, xisf, xish], mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: null, multiple: false}',
   'plate astap local':
       'openFile {acceptedTypeGroups: [{label: ASTAP executable, extensions: null, mimeTypes: null, uniformTypeIdentifiers: null, webWildCards: null, macUTIs: null}], initialDirectory: null, confirmButtonText: Use this ASTAP, multiple: false}',
   'plate astap linked':
