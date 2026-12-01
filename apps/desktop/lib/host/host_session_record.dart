@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
+import 'host_startup.dart' show HostKind;
+
 /// How a host session ended, as recorded on disk.
 enum HostSessionOutcome {
   /// The process wrote "I am alive" and never wrote anything else — it was
@@ -154,10 +156,17 @@ class HostSessionRecord {
   );
 }
 
-/// The file a GUI session records its ending in, under the data root this
+/// The file a session records its ending in, under the data root this
 /// instance actually uses (`SKOTIQ_DATA_DIR` when the operator set one).
-File hostSessionRecordFile(String dataRoot) =>
-    File(path.join(dataRoot, 'last_session.json'));
+///
+/// The daemon keeps its own: a GUI linked to a daemon on the same computer
+/// shares its data folder and writes a record of its own at the same time.
+File hostSessionRecordFile(String dataRoot, HostKind kind) => File(
+  path.join(dataRoot, switch (kind) {
+    HostKind.gui => 'last_session.json',
+    HostKind.daemon => 'last_headless_session.json',
+  }),
+);
 
 /// Reads the previous session's record and keeps this session's up to date.
 ///

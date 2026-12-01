@@ -283,7 +283,7 @@ void main(List<String> args) async {
   // this process can see (a logout, `systemctl stop`, Ctrl+C on a terminal
   // launch) record and safe the rig on the way out.
   final session = HostSessionLog(
-    recordFile: hostSessionRecordFile(bootPaths.dataDirectory),
+    recordFile: hostSessionRecordFile(bootPaths.dataDirectory, HostKind.gui),
     onCritical: (message, {error}) => logger.error(
       message,
       source: 'desktop.shutdown',

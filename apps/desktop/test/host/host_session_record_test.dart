@@ -18,6 +18,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_desktop/host/host_session_record.dart';
 import 'package:skotiq_desktop/host/host_shutdown.dart';
+import 'package:skotiq_desktop/host/host_startup.dart';
 
 void main() {
   late Directory dataRoot;
@@ -25,7 +26,7 @@ void main() {
 
   setUp(() {
     dataRoot = Directory.systemTemp.createTempSync('sk-last-gasp');
-    recordFile = hostSessionRecordFile(dataRoot.path);
+    recordFile = hostSessionRecordFile(dataRoot.path, HostKind.gui);
   });
 
   tearDown(() {
@@ -340,6 +341,21 @@ void main() {
 
   // A companion linked to the imaging host drives no equipment, so its next
   // launch must not tell the operator to check the rig.
+  test(
+    'the daemon keeps a record apart from a GUI on the same data folder',
+    () {
+      final daemon = HostSessionLog(
+        recordFile: hostSessionRecordFile(dataRoot.path, HostKind.daemon),
+      )..markRunning();
+      HostSessionLog(recordFile: recordFile, ownsRig: false)
+        ..markRunning()
+        ..update((r) => r.copyWith(outcome: HostSessionOutcome.clean));
+
+      expect(daemon.readPreviousSession()!.outcome, HostSessionOutcome.running);
+      expect(daemon.readPreviousSession()!.ownsRig, isTrue);
+    },
+  );
+
   group('a session that vanished', () {
     HostSessionRecord? vanished({required bool ownsRig}) {
       HostSessionLog(recordFile: recordFile, ownsRig: ownsRig).markRunning();

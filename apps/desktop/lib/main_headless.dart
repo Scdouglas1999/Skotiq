@@ -8,6 +8,7 @@ import 'package:skotiq_app/startup/app_overrides.dart';
 import 'desktop_logging_init.dart';
 import 'desktop_shutdown_safing.dart';
 import 'headless/headless_auth_config.dart';
+import 'host/host_session_record.dart';
 import 'host/host_shutdown.dart';
 import 'host/host_pairing.dart';
 import 'host/host_startup.dart';
@@ -151,6 +152,7 @@ void main(List<String> args) async {
   LoggingService? logger;
   ProviderContainer? container;
   HostStartup? host;
+  HostSessionLog? session;
 
   Future<void> safeRigForShutdown() async {
     final activeContainer = container;
@@ -171,6 +173,7 @@ void main(List<String> args) async {
   ];
 
   HostShutdown buildShutdown() => HostShutdown(
+    session: session,
     safeRig: safeRigForShutdown,
     stops: buildTeardownSteps,
     releaseDarkroomJobs: () async => container
@@ -208,6 +211,11 @@ void main(List<String> args) async {
     logger = runtimeLogger;
     await runtimeLogger.ensureInitialized();
     startupTimeline.mark('logger');
+    session = _startSessionRecord(
+      bootPaths.dataDirectory,
+      appVersion,
+      runtimeLogger,
+    );
 
     final startup = host = HostStartup(
       kind: HostKind.daemon,
@@ -255,4 +263,41 @@ void main(List<String> args) async {
     // what started, then exit non-zero.
     await buildShutdown().stop('Startup failed', exitCode: 1);
   }
+}
+
+/// Reports how the previous daemon session ended and stamps this one as
+/// running.
+HostSessionLog _startSessionRecord(
+  String dataDirectory,
+  AppVersionInfo appVersion,
+  LoggingService logger,
+) {
+  final session = HostSessionLog(
+    recordFile: hostSessionRecordFile(dataDirectory, HostKind.daemon),
+    onCritical: (message, {error}) => logger.critical(
+      error == null ? message : '$message: $error',
+      source: _headlessLogSource,
+    ),
+    version: appVersion.version,
+    pid: pid,
+  );
+  final previous = session.readPreviousSession();
+  final report = previousSessionShutdownReport(
+    previous,
+    thisLaunchOwnsRig: true,
+  );
+  if (previous != null && report != null) {
+    logger.error(
+      report.message,
+      source: _headlessLogSource,
+      fields: {
+        'endedAt': previous.at.toIso8601String(),
+        if (previous.version != null) 'version': previous.version!,
+        'lastError': previous.lastError ?? 'none recorded',
+      },
+    );
+  }
+  session.markRunning();
+  session.recordFrameworkErrors();
+  return session;
 }
