@@ -515,22 +515,11 @@ class _CreateSnippetDialogState extends State<_CreateSnippetDialog> {
             const SizedBox(height: 16),
             owner._buildDialogLabel('Category'),
             const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                border: Border.all(color: colors.border),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: SkotiqDropdown.of<SnippetCategory>(
-                  value: _selectedCategory,
-                  options: SnippetCategory.values,
-                  labelOf: owner._getCategoryDisplayName,
-                  onChanged: (value) =>
-                      setState(() => _selectedCategory = value),
-                ),
-              ),
+            SkotiqDropdown.of<SnippetCategory>(
+              value: _selectedCategory,
+              options: SnippetCategory.values,
+              labelOf: owner._getCategoryDisplayName,
+              onChanged: (value) => setState(() => _selectedCategory = value),
             ),
             const SizedBox(height: 16),
             owner._buildDialogLabel('Icon'),
