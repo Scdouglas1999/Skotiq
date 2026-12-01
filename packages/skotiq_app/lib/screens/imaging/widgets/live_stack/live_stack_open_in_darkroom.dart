@@ -8,7 +8,7 @@ import 'package:skotiq_core/errors.dart';
 import '../../../../utils/darkroom_navigation.dart';
 import '../../../../utils/host_only.dart';
 import '../../../../utils/snackbar_helper.dart';
-import 'live_stack_darkroom_provider.dart';
+import '../../../darkroom/live_stack_promotion.dart';
 
 /// Open in Darkroom from a live stack view: promotes the [filterKey] stack
 /// and pushes the editor on it, or says why it cannot.

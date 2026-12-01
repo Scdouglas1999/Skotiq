@@ -22,8 +22,8 @@ import '../../utils/darkroom_navigation.dart'
     show darkroomEditLocation, darkroomTabLocation;
 import '../../utils/host_only.dart';
 import '../../utils/snackbar_helper.dart';
-import '../imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
 import '../imaging/widgets/live_stack/live_stack_formatters.dart';
+import 'live_stack_promotion.dart';
 import '../../router/darkroom_route.dart';
 import 'activity/activity_tab.dart';
 import 'calibration/calibration_tab.dart';
