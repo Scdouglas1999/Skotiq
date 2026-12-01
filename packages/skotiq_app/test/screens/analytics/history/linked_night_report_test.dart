@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/analytics/history/night_views/review_view.dart';
-import 'package:skotiq_app/screens/session_review/session_review_controller.dart';
+import 'package:skotiq_app/screens/analytics/session_review/session_review_controller.dart';
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:skotiq_app/screens/session_review/widgets/growth_curve_panel.dart';
-import 'package:skotiq_app/screens/session_review/widgets/improvement_curve_panel.dart';
+import 'package:skotiq_app/screens/analytics/session_review/widgets/growth_curve_panel.dart';
+import 'package:skotiq_app/screens/analytics/session_review/widgets/improvement_curve_panel.dart';
 import 'package:skotiq_app/widgets/saved_frame/saved_frame_viewer.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
