@@ -16,6 +16,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../utils/filter_label.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/frame_thumbnail_loader.dart';
+import '../analytics_providers.dart' show dbSessionImagesProvider;
 
 /// Opens the frame inspector for [image].
 ///
@@ -79,30 +80,32 @@ class FrameDetailDialog extends ConsumerStatefulWidget {
     required int imageId,
   }) async {
     final container = ProviderScope.containerOf(context, listen: false);
-    final record = await container
-        .read(forensicsServiceProvider)
-        .loadForCapturedImage(imageId);
-    final image = record == null
-        ? await container.read(imagingRecordsProvider).getImageById(imageId)
-        : null;
+    final DbCapturedImage? image;
+    final FrameForensicsRecord? record;
+    try {
+      image = await container.read(imagingRecordsProvider).getImageById(
+            imageId,
+          );
+      record = await container
+          .read(forensicsServiceProvider)
+          .loadForCapturedImage(imageId);
+    } catch (error) {
+      if (!context.mounted) return;
+      await _showNotice(
+        context,
+        title: 'Could not read the frame',
+        message: 'Captured image $imageId could not be read: '
+            '${userFacingError(error)}',
+      );
+      return;
+    }
     if (!context.mounted) return;
     if (record == null && image == null) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => SkotiqDialog(
-          title: 'Frame not found',
-          width: 480,
-          actions: [
-            SkotiqButton(
-              label: 'Close',
-              variant: ButtonVariant.ghost,
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-          ],
-          child: Text(
+      await _showNotice(
+        context,
+        title: 'Frame not found',
+        message:
             'Captured image $imageId has no frame record or forensic record.',
-          ),
-        ),
       );
       return;
     }
@@ -111,6 +114,27 @@ class FrameDetailDialog extends ConsumerStatefulWidget {
       builder: (_) => FrameDetailDialog(image: image, record: record),
     );
   }
+
+  static Future<void> _showNotice(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) =>
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => SkotiqDialog(
+          title: title,
+          width: 480,
+          actions: [
+            SkotiqButton(
+              label: 'Close',
+              variant: ButtonVariant.ghost,
+              onPressed: () => Navigator.of(ctx).pop(),
+            ),
+          ],
+          child: Text(message),
+        ),
+      );
 
   @override
   ConsumerState<FrameDetailDialog> createState() => _FrameDetailDialogState();
@@ -138,6 +162,7 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
   }
 
   Future<void> _lookUpRecord(int imageId) async {
+    final log = ref.read(loggingServiceProvider);
     try {
       final record = await ref
           .read(forensicsServiceProvider)
@@ -145,11 +170,11 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
       if (!mounted || record == null) return;
       setState(() => _record = record);
     } catch (error) {
-      ref.read(loggingServiceProvider).warning(
-            'Frame inspector could not read the forensic record of captured '
-            'image $imageId: ${userFacingError(error)}',
-            source: 'FrameDetailDialog',
-          );
+      log.warning(
+        'Frame inspector could not read the forensic record of captured '
+        'image $imageId: ${userFacingError(error)}',
+        source: 'FrameDetailDialog',
+      );
     }
   }
 
@@ -160,6 +185,7 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
   }
 
   Future<void> _lookUpImage(int imageId) async {
+    final log = ref.read(loggingServiceProvider);
     try {
       final image = await ref.read(imagingRecordsProvider).getImageById(
             imageId,
@@ -167,11 +193,11 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
       if (!mounted || image == null) return;
       setState(() => _showImage(image));
     } catch (error) {
-      ref.read(loggingServiceProvider).warning(
-            'Frame inspector could not read captured image $imageId: '
-            '${userFacingError(error)}',
-            source: 'FrameDetailDialog',
-          );
+      log.warning(
+        'Frame inspector could not read captured image $imageId: '
+        '${userFacingError(error)}',
+        source: 'FrameDetailDialog',
+      );
     }
   }
 
@@ -421,7 +447,9 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
         ('Cloud cover', fixed(env.cloudCoverPercent, '%', digits: 0)),
         ('Wind', fixed(env.windKph, ' km/h', digits: 0)),
         ('Guide RMS', fixed(env.guideRmsArcsec, '"')),
-        ('Sensor temperature', fixed(env.sensorTempC, ' °C')),
+        // The captured row's own sensor reading is listed with the frame.
+        if (_image?.sensorTemp == null)
+          ('Sensor temperature', fixed(env.sensorTempC, ' °C')),
       ])
         if (value != null) (label, value),
     ];
@@ -441,6 +469,8 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
         await repo.rejectImage(image.id, 'Manual quality flag');
       }
       if (!mounted) return;
+      // The strip, the stat strip and the charts read this provider.
+      ref.invalidate(dbSessionImagesProvider);
       setState(() {
         _isAccepted = next;
         _changed = true;

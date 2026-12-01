@@ -63,22 +63,12 @@ SavedFrameEntry _viewerEntry(
       if (stars != null) '$stars stars',
     ].join(' · '),
     accepted: image.isAccepted,
-    onDetails: () async {
-      final changed = await showFrameDetailDialog(
-        context,
-        image: image,
-        assessment: assessment,
-        calibration: calibration,
-      );
-      // Flagging from the inspector has to reach the strip, the stat strip
-      // and the charts, which all read the same polled provider.
-      if (changed && context.mounted) {
-        ProviderScope.containerOf(
-          context,
-          listen: false,
-        ).invalidate(dbSessionImagesProvider);
-      }
-    },
+    onDetails: () => showFrameDetailDialog(
+      context,
+      image: image,
+      assessment: assessment,
+      calibration: calibration,
+    ),
   );
 }
 

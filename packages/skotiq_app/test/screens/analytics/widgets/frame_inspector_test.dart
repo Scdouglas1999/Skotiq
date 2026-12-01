@@ -57,11 +57,14 @@ FrameForensicsRecord _record({int? capturedImageId = 7}) =>
 
 class _Records extends Mock implements ImagingRecords {
   final DbCapturedImage? image;
-  _Records(this.image);
+  final bool unreachable;
+  _Records(this.image, {this.unreachable = false});
 
   @override
-  Future<DbCapturedImage?> getImageById(int id) async =>
-      id == image?.id ? image : null;
+  Future<DbCapturedImage?> getImageById(int id) async {
+    if (unreachable) throw StateError('host did not answer');
+    return id == image?.id ? image : null;
+  }
 }
 
 class _Forensics extends Mock implements ForensicsService {
@@ -78,6 +81,7 @@ Future<void> _pump(
   Widget dialog, {
   DbCapturedImage? stored,
   FrameForensicsRecord? forensic,
+  bool unreachable = false,
 }) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1.0;
@@ -86,7 +90,9 @@ Future<void> _pump(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       inMemoryDatabaseOverride(),
-      imagingRecordsProvider.overrideWith((ref) => _Records(stored)),
+      imagingRecordsProvider.overrideWith(
+        (ref) => _Records(stored, unreachable: unreachable),
+      ),
       forensicsServiceProvider.overrideWithValue(_Forensics(forensic)),
     ],
     child: MaterialApp(
@@ -183,5 +189,16 @@ void main() {
 
     expect(find.byType(FrameDetailDialog), findsNothing);
     expect(find.text('Frame not found'), findsOneWidget);
+  });
+
+  testWidgets('a frame whose row cannot be read says so', (tester) async {
+    await _pump(tester, opener(7), unreachable: true);
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(FrameDetailDialog), findsNothing);
+    expect(find.text('Could not read the frame'), findsOneWidget);
+    expect(find.textContaining('host did not answer'), findsOneWidget);
   });
 }
