@@ -70,6 +70,7 @@ export 'src/widgets/focus/v_curve_chart.dart';
 export 'src/components/skotiq_panel.dart';
 export 'src/components/readout.dart';
 export 'src/components/skotiq_icon_button.dart';
+export 'src/components/skotiq_pad_button.dart';
 export 'src/components/segmented_control.dart';
 export 'src/components/form_row.dart';
 export 'src/components/skotiq_toolbar.dart';

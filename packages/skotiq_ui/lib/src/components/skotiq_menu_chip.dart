@@ -20,10 +20,21 @@ final class SkotiqMenuChoice<T> extends SkotiqMenuEntry<T> {
     this.label, {
     this.checked = false,
     this.destructive = false,
+    this.enabled = true,
+    this.icon,
+    this.subtitle,
   });
 
   final T value;
   final String label;
+
+  /// False shows the row muted and takes no pick; [subtitle] says why.
+  final bool enabled;
+
+  final IconData? icon;
+
+  /// A second, muted line under [label].
+  final String? subtitle;
 
   /// Carries a check: the value the control is on now, or one of several
   /// picked.
@@ -57,32 +68,65 @@ Future<(T,)?> showSkotiqMenu<T>(
           SkotiqMenuDivider<T>() => const PopupMenuDivider(),
           SkotiqMenuChoice<T>() => PopupMenuItem<(T,)>(
             value: (entry.value,),
+            enabled: entry.enabled,
             height: SkotiqTokens.buttonHeightLg,
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    entry.label,
-                    overflow: TextOverflow.ellipsis,
-                    style: SkotiqTypography.body.copyWith(
-                      color: entry.destructive
-                          ? colors.error
-                          : colors.textPrimary,
-                    ),
-                  ),
-                ),
-                if (entry.checked)
-                  Icon(
-                    LucideIcons.check,
-                    size: SkotiqTokens.iconSm,
-                    color: colors.primary,
-                  ),
-              ],
-            ),
+            child: _MenuRow(entry: entry, colors: colors),
           ),
         },
     ],
   );
+}
+
+class _MenuRow<T> extends StatelessWidget {
+  const _MenuRow({required this.entry, required this.colors});
+
+  final SkotiqMenuChoice<T> entry;
+  final SkotiqColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = !entry.enabled
+        ? colors.textMuted
+        : entry.destructive
+        ? colors.error
+        : colors.textPrimary;
+    final subtitle = entry.subtitle;
+    return Row(
+      children: <Widget>[
+        if (entry.icon != null) ...<Widget>[
+          Icon(entry.icon, size: SkotiqTokens.iconSm, color: ink),
+          const SizedBox(width: SkotiqTokens.spaceSm),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                entry.label,
+                overflow: TextOverflow.ellipsis,
+                style: SkotiqTypography.body.copyWith(color: ink),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle,
+                  overflow: TextOverflow.ellipsis,
+                  style: SkotiqTypography.caption.copyWith(
+                    color: colors.textMuted,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (entry.checked)
+          Icon(
+            LucideIcons.check,
+            size: SkotiqTokens.iconSm,
+            color: colors.primary,
+          ),
+      ],
+    );
+  }
 }
 
 /// A [SkotiqFilterChip] that opens a menu of [entries] below itself and
@@ -174,21 +218,26 @@ class SkotiqMenuButton<T> extends StatelessWidget {
   /// Names what the actions act on: "More actions for M31 LRGB".
   final String tooltip;
   final List<SkotiqMenuEntry<T>> entries;
-  final ValueChanged<T> onSelected;
+
+  /// Called with the picked value. Null disables the button.
+  final ValueChanged<T>? onSelected;
   final IconData icon;
   final IconButtonSize size;
 
   @override
   Widget build(BuildContext context) {
+    final select = onSelected;
     return Builder(
       builder: (anchor) => SkotiqIconButton(
         icon: icon,
         tooltip: tooltip,
         size: size,
-        onPressed: () async {
-          final picked = await showSkotiqMenu<T>(anchor, entries);
-          if (picked != null) onSelected(picked.$1);
-        },
+        onPressed: select == null
+            ? null
+            : () async {
+                final picked = await showSkotiqMenu<T>(anchor, entries);
+                if (picked != null) select(picked.$1);
+              },
       ),
     );
   }
