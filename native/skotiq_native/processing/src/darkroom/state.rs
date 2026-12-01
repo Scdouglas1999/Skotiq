@@ -51,10 +51,6 @@ pub(crate) const RENDER_CACHE_CAPACITY_BYTES: usize = DEFAULT_CACHE_CAPACITY_BYT
 /// spare — before the least recently rendered one is dropped and re-read.
 pub(crate) const BASE_CACHE_CAPACITY_BYTES: usize = 512 * 1024 * 1024;
 
-// ---------------------------------------------------------------------------
-// Operation registry
-// ---------------------------------------------------------------------------
-
 /// The registry every Darkroom call renders with, built once.
 static REGISTRY: OnceLock<Result<OpRegistry, String>> = OnceLock::new();
 
@@ -71,10 +67,6 @@ pub(crate) fn registry() -> Result<&'static OpRegistry, String> {
         )),
     }
 }
-
-// ---------------------------------------------------------------------------
-// Render cache
-// ---------------------------------------------------------------------------
 
 /// The step-boundary cache shared by every render.
 static RENDER_CACHE: OnceLock<Mutex<RenderCache>> = OnceLock::new();
@@ -100,10 +92,6 @@ pub(crate) fn render_cache() -> MutexGuard<'static, RenderCache> {
         }
     }
 }
-
-// ---------------------------------------------------------------------------
-// Base-master pyramid cache
-// ---------------------------------------------------------------------------
 
 /// One cached base master: the pyramid built from it and the file identity it
 /// was read from.
@@ -410,10 +398,6 @@ pub(crate) fn live_stack_pyramid(filter_key: &str) -> Result<LoadedMaster, Strin
 // boundaries instead of being served the previous list's colours. Clearing the
 // render cache when the photometry changes is therefore redundant — it throws
 // away boundaries that are still correct for the list that produced them.
-
-// ---------------------------------------------------------------------------
-// Render cancellation
-// ---------------------------------------------------------------------------
 
 /// The cancellation flags of Darkroom renders and exports, keyed by render id.
 pub(crate) static RENDERS: CancelRegistry = CancelRegistry::new("darkroom render");

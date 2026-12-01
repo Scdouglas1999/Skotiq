@@ -39,8 +39,6 @@ use skotiq_imaging::ProductCards;
 use skotiq_imaging::{carry_source_header, read_frame, write_fits, FitsHeader};
 use std::path::Path;
 
-// Public FFI entry points
-
 /// The work behind the bridge's `api_extract_background`, which describes the request
 /// and the reply.
 pub fn extract_background(args_json: String) -> Result<String, JsonCallError> {

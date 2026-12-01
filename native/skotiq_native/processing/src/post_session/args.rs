@@ -2,8 +2,6 @@ use crate::post_session::calibration_report::CalibrationReport;
 use crate::post_session::telemetry::TelemetryArgs;
 use serde::{Deserialize, Serialize};
 
-// JSON request / response contracts
-
 /// Calibration master paths applied to every light before registration.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]

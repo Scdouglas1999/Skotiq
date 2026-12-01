@@ -464,8 +464,6 @@ fn color_calibrate_impl(args: ColorCalibrateArgs) -> Result<ColorCalibrateResult
     })
 }
 
-// Shared helpers
-
 /// Apply non-zero star-detection overrides onto a base [`StarDetectionConfig`],
 /// leaving each unset (zero) knob at its production default — identical to
 /// `post_session::apply_detection_overrides`.

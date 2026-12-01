@@ -47,8 +47,6 @@ mod tiles;
 /// largest channel counts and a future batched variant.
 pub(crate) const DEFAULT_MEMORY_BUDGET_BYTES: u64 = 512 * 1024 * 1024;
 
-// Shared JSON helpers
-
 /// The [`Interpolator`] a request's word names; blank is Lanczos-3.
 pub(crate) fn parse_interp(s: &str) -> Result<Interpolator, String> {
     match s.trim() {
@@ -159,8 +157,6 @@ pub fn sky_atlas(args_json: String) -> Result<String, JsonCallError> {
         ))),
     }
 }
-
-// Tests
 
 /// The request keys this module reads (see [`skotiq_wire_fixtures::pin_args`]).
 #[cfg(test)]

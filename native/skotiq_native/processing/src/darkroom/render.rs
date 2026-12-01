@@ -4,7 +4,7 @@
 //! # The display seam
 //!
 //! `AstroImageViewer` decodes an RGBA `Uint8List` plus a width and a height —
-//! the same shape `api_apply_stretch` hands it for a captured frame. A Darkroom
+//! the same shape `api_auto_stretch_image` hands it for a captured frame. A Darkroom
 //! preview therefore returns RGBA bytes and reuses that path whole; no new
 //! decoding, caching or transform plumbing appears on the Dart side.
 //!
