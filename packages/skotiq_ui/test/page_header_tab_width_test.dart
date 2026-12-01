@@ -126,7 +126,10 @@ void main() {
   testWidgets(
     'below the breakpoint the strip moves to its own full-width row',
     (tester) async {
-      await _pumpAt(tester, Size(SkotiqTokens.breakpointTablet - 100, 900));
+      await _pumpAt(
+        tester,
+        const Size(SkotiqTokens.breakpointTablet - 100, 900),
+      );
 
       // Its own row means it is not competing with the title and the
       // actions, so it spans the header.
