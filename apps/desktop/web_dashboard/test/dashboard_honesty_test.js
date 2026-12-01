@@ -274,6 +274,19 @@ test('a real sensor still renders its verdict', () => {
   assert.equal(doc.getElementById('ops-weather-temp').textContent, '4.5 °C');
 });
 
+// The host reports wind in both units; the panel labels it km/h, so it shows
+// the km/h figure (a 10 m/s wind is 36 km/h).
+test('the wind reads in km/h', () => {
+  const doc = weatherPanel(
+    {
+      safeToImage: true, alertLevel: 'clear', dataSource: 'hardware',
+      message: 'Breezy', windSpeedMps: 10, windSpeedKph: 36,
+    },
+    { isSafe: true, monitorsConnected: 1, monitors: [], dataSource: 'hardware' },
+  );
+  assert.equal(doc.getElementById('ops-weather-wind').textContent, '36.0 kph');
+});
+
 test('a real sensor reporting unsafe still reads unsafe', () => {
   const doc = weatherPanel(
     { safeToImage: false, alertLevel: 'unsafe', dataSource: 'hardware', message: 'Rain' },

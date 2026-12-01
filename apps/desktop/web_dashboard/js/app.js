@@ -5084,7 +5084,7 @@
     setOpsTelemetry(tempEl, w && w.temperature, (v) => v.toFixed(1) + ' °C');
     setOpsTelemetry(humEl, w && w.humidity, (v) => v.toFixed(0) + ' %');
     setOpsTelemetry(cloudEl, w && w.cloudCover, (v) => v.toFixed(0) + ' %');
-    setOpsTelemetry(windEl, w && w.windSpeed, (v) => v.toFixed(1) + ' kph');
+    setOpsTelemetry(windEl, w && w.windSpeedKph, (v) => v.toFixed(1) + ' kph');
     setOpsTelemetry(dewEl, w && w.dewPoint, (v) => v.toFixed(1) + ' °C');
 
     if (badgeEl) {
