@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_app/services/observation_report_service.dart';
+import 'package:skotiq_core/backend.dart' show FrameReviewWire;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -34,6 +35,7 @@ class ScienceHandlers implements RouteSource {
     ScienceApi.getPhotometricTransforms: handleGetPhotometricTransforms,
     ScienceApi.matchPhotometricCalibrationStars:
         handleMatchPhotometricCalibrationStars,
+    ScienceApi.reviewFrames: handleReviewFrames,
     ScienceApi.computePhotometricTransform: handleComputePhotometricTransform,
     ScienceApi.savePhotometricTransform: handleSavePhotometricTransform,
     ScienceApi.generateLineRatios: handleGenerateLineRatios,
@@ -751,6 +753,26 @@ class ScienceHandlers implements RouteSource {
     return jsonOk({
       'starMatches': topMatches.map((match) => match.toJson()).toList(),
     });
+  }
+
+  /// A linked client's Image Grader preview, reviewed by this host's grader.
+  Future<Response> handleReviewFrames(Request request) async {
+    final payload = await readJsonObject(request);
+    final review = () {
+      try {
+        return FrameReviewWire.readRequest(payload);
+      } on FormatException catch (e) {
+        throw BadRequestError(
+          field: 'body',
+          expected: 'object',
+          message: e.message,
+        );
+      }
+    }();
+    final rejections = await container
+        .read(frameReviewProvider)
+        .reviewFrames(limits: review.limits, frames: review.frames);
+    return jsonOk(FrameReviewWire.response(rejections));
   }
 
   Future<Response> handleComputePhotometricTransform(Request request) async {

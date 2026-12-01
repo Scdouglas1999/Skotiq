@@ -2,7 +2,19 @@ part of '../network_backend.dart';
 
 /// Science products a linked imaging host derives from its frames:
 /// photometry, transforms, reports and their settings.
-mixin HostScience on NetworkBackendTransport {
+mixin HostScience on NetworkBackendTransport implements FrameReview {
+  /// POST /api/science/frame-review
+  @override
+  Future<Map<int, String>> reviewFrames({
+    required ApiReviewLimits limits,
+    required Map<int, ApiReviewedFrame> frames,
+  }) async => FrameReviewWire.readResponse(
+    await _post(
+      ScienceApi.reviewFrames,
+      body: FrameReviewWire.request(limits: limits, frames: frames),
+    ),
+  );
+
   Future<PhotometricTransformCoefficients?> computePhotometricTransform({
     required List<CatalogStarMatch> starMatches,
     required String filterName,

@@ -142,6 +142,9 @@ abstract final class ApiBodyLimit {
 
   /// Catalog positions sent to the host's target scorer for a night ranking.
   static const int scoring = 8 * _oneMiB;
+
+  /// A session's frame metrics sent to the host's grader for review.
+  static const int frameReview = 8 * _oneMiB;
 }
 
 class ApiRoute {

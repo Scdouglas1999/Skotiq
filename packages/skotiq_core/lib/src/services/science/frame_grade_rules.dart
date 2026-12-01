@@ -1,13 +1,16 @@
 import 'dart:convert';
 
+import 'package:skotiq_bridge/skotiq_bridge.dart'
+    show ApiReviewLimits, ApiReviewedFrame;
+
+import '../../backend/frame_review.dart';
 import '../../database/database.dart' as db;
-import '../../models/imaging/imaging_models.dart' show ImageStats;
 
 /// Thresholds for automatic or bulk frame rejection.
 ///
-/// A `null` field means "do not grade on this dimension". This is shared by
-/// the interactive Image Grader dialog and the capture-time auto-grader so
-/// both paths enforce identical rules.
+/// A `null` field means "do not grade on this dimension". The Image Grader
+/// edits and saves them; [review] asks the sequencer's grader which frames
+/// fail them.
 class FrameGradeRules {
   final double? maxHfr;
   final double? maxFwhm;
@@ -23,14 +26,6 @@ class FrameGradeRules {
     this.maxGuidingRmsTotalArcsec,
   });
 
-  /// Conservative defaults used when auto-grading is enabled but the user has
-  /// not opened the grader to customise thresholds yet.
-  static const conservativeDefaults = FrameGradeRules(
-    maxHfr: 3.2,
-    minStars: 25,
-    maxGuidingRmsTotalArcsec: 1.2,
-  );
-
   bool get isEmpty =>
       maxHfr == null &&
       maxFwhm == null &&
@@ -42,15 +37,6 @@ class FrameGradeRules {
   /// (e.g. the live per-sub badge) can cheaply skip grading work entirely when
   /// no thresholds are configured.
   bool get hasActiveRules => !isEmpty;
-
-  /// Rejection reason for a frame whose star detector ran and found nothing.
-  ///
-  /// A measured zero is a rejection because all other star-derived thresholds
-  /// are unavailable. `null` remains distinct and means no detector ran. Keep
-  /// this text aligned with the native grader's persisted reason.
-  static const _unmeasurableFrameReason =
-      'no stars detected: frame quality is unmeasurable '
-      '(clouds, trailing, off-target slew, or an obstructed aperture)';
 
   FrameGradeRules copyWith({
     double? maxHfr,
@@ -77,129 +63,40 @@ class FrameGradeRules {
     );
   }
 
-  /// Returns a rejection reason when the frame fails any active rule.
+  /// Each of [frames] that fails these rules, keyed by its id, with the
+  /// reason it is rejected with, as [review] (the sequencer's grader) words
+  /// it.
   ///
-  /// HFR, star count and guiding RMS live directly on the [db.DbCapturedImage]
-  /// data class and are read from it. Eccentricity and FWHM are supplied by
-  /// the caller via [eccentricity] / [fwhm], exactly the way [gradeStats]
-  /// takes its out-of-band metrics.
-  ///
-  /// **What [eccentricity] must be**: the per-frame median star eccentricity
-  /// the native grader graded on — the `captured_images.eccentricity` column,
-  /// stamped from `ImageStats.eccentricity` by the imaging persistence path.
-  /// That is the number that decided which folder the file is in, so grading
-  /// on anything else is how the badge and the on-disk grade end up
-  /// contradicting each other on the same frame. A PSF field-map tile median
-  /// is *not* that number: it is a later, optional, per-tile computation that
-  /// is absent whenever the science stage did not run and that is measured
-  /// from a different, narrower star population.
-  ///
-  /// A `null` metric means "cannot grade this dimension" and the rule is
-  /// skipped — a frame whose science pipeline produced no PSF data (stage
-  /// disabled, starless field) is legitimately ungradeable on these two
-  /// dimensions and must never be rejected without evidence. A *measured*
-  /// `starCount` of zero is the one exception and rejects outright; see
-  /// [_unmeasurableFrameReason].
-  String? gradeFrame(
-    db.DbCapturedImage img, {
-    double? eccentricity,
-    double? fwhm,
-  }) {
-    // Mirrors the native grader's `check.is_active()` early-out: with no
-    // thresholds configured nothing is graded at all, including the
-    // zero-star rule below.
-    if (isEmpty) return null;
-    if (img.starCount == 0) return 'Auto-grade: $_unmeasurableFrameReason';
-
-    final reasons = <String>[];
-    if (maxHfr != null && img.hfr != null && img.hfr! > maxHfr!) {
-      reasons.add(
-        'HFR ${img.hfr!.toStringAsFixed(2)} > ${maxHfr!.toStringAsFixed(2)}',
-      );
-    }
-    if (maxFwhm != null && fwhm != null && fwhm > maxFwhm!) {
-      reasons.add(
-        'FWHM ${fwhm.toStringAsFixed(2)} > ${maxFwhm!.toStringAsFixed(2)}',
-      );
-    }
-    if (maxEccentricity != null &&
-        eccentricity != null &&
-        eccentricity > maxEccentricity!) {
-      reasons.add(
-        'Eccentricity ${eccentricity.toStringAsFixed(2)} > ${maxEccentricity!.toStringAsFixed(2)}',
-      );
-    }
-    if (minStars != null &&
-        img.starCount != null &&
-        img.starCount! < minStars!) {
-      reasons.add('Stars ${img.starCount} < $minStars');
-    }
-    if (maxGuidingRmsTotalArcsec != null &&
-        img.guidingRmsTotal != null &&
-        img.guidingRmsTotal! > maxGuidingRmsTotalArcsec!) {
-      reasons.add(
-        'Guiding ${img.guidingRmsTotal!.toStringAsFixed(2)}" > ${maxGuidingRmsTotalArcsec!.toStringAsFixed(2)}"',
-      );
-    }
-    return reasons.isEmpty ? null : 'Auto-grade: ${reasons.join('; ')}';
-  }
-
-  /// Grades an in-memory [ImageStats] snapshot using the identical thresholds
-  /// and reason-string format as [gradeFrame], so the live per-sub badge and
-  /// the persisted auto-grader never disagree (there is exactly one rule
-  /// engine).
-  ///
-  /// [ImageStats] now carries a per-frame [ImageStats.eccentricity] (measured
-  /// by the native star detector from star shape moments), so the gate reads
-  /// it directly. Guiding RMS still lives outside the stats snapshot and is
-  /// supplied via [guidingRmsTotal] from live telemetry. The optional
-  /// [eccentricity] argument overrides [ImageStats.eccentricity] when a caller
-  /// has a more authoritative value (e.g. the persisted science row); when
-  /// omitted the engine falls back to the live measured value. As in
-  /// [gradeFrame], a `null` metric means "cannot grade this dimension" and that
-  /// rule is skipped — never a no-evidence reject — while a measured
-  /// `starCount` of zero rejects outright (see [_unmeasurableFrameReason]).
-  String? gradeStats(
-    ImageStats stats, {
-    double? guidingRmsTotal,
-    double? eccentricity,
-  }) {
-    if (isEmpty) return null;
-    if (stats.starCount == 0) return 'Auto-grade: $_unmeasurableFrameReason';
-
-    final reasons = <String>[];
-    // Caller override wins; otherwise use the live measured frame value.
-    final effectiveEccentricity = eccentricity ?? stats.eccentricity;
-    if (maxHfr != null && stats.hfr != null && stats.hfr! > maxHfr!) {
-      reasons.add(
-        'HFR ${stats.hfr!.toStringAsFixed(2)} > ${maxHfr!.toStringAsFixed(2)}',
-      );
-    }
-    if (maxFwhm != null && stats.fwhm != null && stats.fwhm! > maxFwhm!) {
-      reasons.add(
-        'FWHM ${stats.fwhm!.toStringAsFixed(2)} > ${maxFwhm!.toStringAsFixed(2)}',
-      );
-    }
-    if (maxEccentricity != null &&
-        effectiveEccentricity != null &&
-        effectiveEccentricity > maxEccentricity!) {
-      reasons.add(
-        'Eccentricity ${effectiveEccentricity.toStringAsFixed(2)} > ${maxEccentricity!.toStringAsFixed(2)}',
-      );
-    }
-    if (minStars != null &&
-        stats.starCount != null &&
-        stats.starCount! < minStars!) {
-      reasons.add('Stars ${stats.starCount} < $minStars');
-    }
-    if (maxGuidingRmsTotalArcsec != null &&
-        guidingRmsTotal != null &&
-        guidingRmsTotal > maxGuidingRmsTotalArcsec!) {
-      reasons.add(
-        'Guiding ${guidingRmsTotal.toStringAsFixed(2)}" > ${maxGuidingRmsTotalArcsec!.toStringAsFixed(2)}"',
-      );
-    }
-    return reasons.isEmpty ? null : 'Auto-grade: ${reasons.join('; ')}';
+  /// HFR, star count and guiding RMS are the row's; FWHM and eccentricity
+  /// come from [psfMetrics] by frame id. A metric a frame lacks (or that is
+  /// not a finite number) skips its rule; a measured star count of zero
+  /// rejects the frame outright. With no rules nothing is rejected.
+  Future<Map<int, String>> review(
+    FrameReview review,
+    List<db.DbCapturedImage> frames, {
+    Map<int, ({double? fwhm, double? eccentricity})> psfMetrics = const {},
+  }) async {
+    if (isEmpty || frames.isEmpty) return const {};
+    double? finite(double? v) => v != null && v.isFinite ? v : null;
+    return review.reviewFrames(
+      limits: ApiReviewLimits(
+        maxHfr: maxHfr,
+        maxFwhm: maxFwhm,
+        maxEccentricity: maxEccentricity,
+        minStars: minStars,
+        maxGuidingRmsTotal: maxGuidingRmsTotalArcsec,
+      ),
+      frames: {
+        for (final f in frames)
+          f.id: ApiReviewedFrame(
+            hfr: finite(f.hfr),
+            fwhm: finite(psfMetrics[f.id]?.fwhm),
+            eccentricity: finite(psfMetrics[f.id]?.eccentricity),
+            starCount: f.starCount,
+            guidingRmsTotal: finite(f.guidingRmsTotal),
+          ),
+      },
+    );
   }
 
   Map<String, dynamic> toJson() => {

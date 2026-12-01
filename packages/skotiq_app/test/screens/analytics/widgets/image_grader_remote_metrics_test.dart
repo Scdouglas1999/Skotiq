@@ -5,6 +5,8 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
+import '../../../../../skotiq_core/test/harness/frame_review_stand_ins.dart';
+
 void main() {
   test('companion grader loads and groups PSF metrics from the host', () async {
     final frame = _frame(7);
@@ -25,12 +27,12 @@ void main() {
     expect(metrics[7]?.fwhm, 3.0);
     expect(metrics[7]?.eccentricity, 0.5);
     expect(
-      const FrameGradeRules(maxFwhm: 2.5, maxEccentricity: 0.45).gradeFrame(
-        frame,
-        fwhm: metrics[7]?.fwhm,
-        eccentricity: metrics[7]?.eccentricity,
+      await const FrameGradeRules(maxFwhm: 2.5, maxEccentricity: 0.45).review(
+        PinnedFrameReview(),
+        [frame],
+        psfMetrics: metrics,
       ),
-      contains('FWHM 3.00 > 2.50'),
+      {7: contains('FWHM 3.00 > 2.50')},
     );
   });
 

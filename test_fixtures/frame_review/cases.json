@@ -1,808 +1,870 @@
 [
   {
-    "limits": {},
     "frame": {},
+    "limits": {},
     "reason": null
   },
   {
-    "limits": {},
     "frame": {
       "starCount": 0
     },
+    "limits": {},
     "reason": null
   },
   {
-    "limits": {},
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
+    "limits": {},
     "reason": null
   },
   {
-    "limits": {},
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
+    "limits": {},
     "reason": null
   },
   {
-    "limits": {},
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
     },
+    "limits": {},
     "reason": null
   },
   {
-    "limits": {},
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {},
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
     },
+    "limits": {},
     "reason": null
   },
   {
-    "limits": {
-      "maxEccentricity": 0.8
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "maxEccentricity": 0.8
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxEccentricity": 0.8
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxEccentricity": 0.8
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxEccentricity": 0.8
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxEccentricity": 0.8
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "maxEccentricity": 0.8
     },
     "reason": "Auto-grade: Eccentricity 0.90 > 0.80"
   },
   {
-    "limits": {
-      "maxEccentricity": 0.8
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxEccentricity": 0.8
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "maxEccentricity": 0.8
     },
     "reason": null
   },
   {
-    "limits": {
-      "minStars": 0
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "minStars": 0
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "minStars": 0
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "minStars": 0
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "minStars": 0
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
-    "reason": null
-  },
-  {
     "limits": {
       "minStars": 0
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "minStars": 0
     },
     "reason": null
   },
   {
-    "limits": {
-      "minStars": 0
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "minStars": 0
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "minStars": 0
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxHfr": 2.5
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.5
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxHfr": 2.5
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxHfr": 2.5
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.5
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.5
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "maxHfr": 2.5
     },
     "reason": "Auto-grade: HFR 3.20 > 2.50"
   },
   {
-    "limits": {
-      "maxHfr": 2.5
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.5
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "maxHfr": 2.5
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxHfr": 2.0
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.0
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxHfr": 2.0
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxHfr": 2.0
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
+    },
+    "limits": {
+      "maxHfr": 2.0
     },
     "reason": "Auto-grade: HFR 2.13 > 2.00"
   },
   {
-    "limits": {
-      "maxHfr": 2.0
-    },
     "frame": {
       "hfr": 2.5,
       "starCount": 30
+    },
+    "limits": {
+      "maxHfr": 2.0
     },
     "reason": "Auto-grade: HFR 2.50 > 2.00"
   },
   {
+    "frame": {
+      "eccentricity": 0.9,
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
     "limits": {
       "maxHfr": 2.0
-    },
-    "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
-      "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
     },
     "reason": "Auto-grade: HFR 3.20 > 2.00"
   },
   {
-    "limits": {
-      "maxHfr": 2.0
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.0
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "maxHfr": 2.0
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxHfr": 2.125
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.125
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxHfr": 2.125
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxHfr": 2.125
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.125
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
+    },
+    "limits": {
+      "maxHfr": 2.125
     },
     "reason": "Auto-grade: HFR 2.50 > 2.13"
   },
   {
+    "frame": {
+      "eccentricity": 0.9,
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
     "limits": {
       "maxHfr": 2.125
-    },
-    "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
-      "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
     },
     "reason": "Auto-grade: HFR 3.20 > 2.13"
   },
   {
-    "limits": {
-      "maxHfr": 2.125
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxHfr": 2.125
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "maxHfr": 2.125
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxFwhm": 4.0
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "maxFwhm": 4.0
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxFwhm": 4.0
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxFwhm": 4.0
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxFwhm": 4.0
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxFwhm": 4.0
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "maxFwhm": 4.0
     },
     "reason": "Auto-grade: FWHM 5.00 > 4.00"
   },
   {
-    "limits": {
-      "maxFwhm": 4.0
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxFwhm": 4.0
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "maxFwhm": 4.0
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxEccentricity": 0.6
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "maxEccentricity": 0.6
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxEccentricity": 0.6
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxEccentricity": 0.6
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxEccentricity": 0.6
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxEccentricity": 0.6
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "maxEccentricity": 0.6
     },
     "reason": "Auto-grade: Eccentricity 0.90 > 0.60"
   },
   {
+    "frame": {
+      "eccentricity": 0.3,
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
+    },
     "limits": {
       "maxEccentricity": 0.6
-    },
-    "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
-      "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
     },
     "reason": null
   },
   {
+    "frame": {
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
     "limits": {
       "maxEccentricity": 0.6
-    },
-    "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
     },
     "reason": "Auto-grade: Eccentricity 0.63 > 0.60"
   },
   {
+    "frame": {},
     "limits": {
       "minStars": 30
     },
-    "frame": {},
     "reason": null
   },
   {
-    "limits": {
-      "minStars": 30
-    },
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "minStars": 30
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "minStars": 30
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "minStars": 30
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
-    "reason": null
-  },
-  {
     "limits": {
       "minStars": 30
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "minStars": 30
     },
     "reason": "Auto-grade: Stars 10 < 30"
   },
   {
-    "limits": {
-      "minStars": 30
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "minStars": 30
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "minStars": 30
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxGuidingRmsTotal": 1.2
-    },
     "frame": {},
-    "reason": null
-  },
-  {
     "limits": {
       "maxGuidingRmsTotal": 1.2
     },
+    "reason": null
+  },
+  {
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxGuidingRmsTotal": 1.2
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxGuidingRmsTotal": 1.2
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxGuidingRmsTotal": 1.2
     },
+    "reason": null
+  },
+  {
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxGuidingRmsTotal": 1.2
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "maxGuidingRmsTotal": 1.2
     },
     "reason": "Auto-grade: Guiding 1.88\" > 1.20\""
   },
   {
-    "limits": {
-      "maxGuidingRmsTotal": 1.2
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
     },
-    "reason": null
-  },
-  {
     "limits": {
       "maxGuidingRmsTotal": 1.2
     },
+    "reason": null
+  },
+  {
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "maxGuidingRmsTotal": 1.2
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxHfr": 2.5,
-      "maxFwhm": 3.0,
-      "maxEccentricity": 0.5,
-      "minStars": 40,
-      "maxGuidingRmsTotal": 0.8
-    },
     "frame": {},
+    "limits": {
+      "maxEccentricity": 0.5,
+      "maxFwhm": 3.0,
+      "maxGuidingRmsTotal": 0.8,
+      "maxHfr": 2.5,
+      "minStars": 40
+    },
     "reason": null
   },
   {
-    "limits": {
-      "maxHfr": 2.5,
-      "maxFwhm": 3.0,
-      "maxEccentricity": 0.5,
-      "minStars": 40,
-      "maxGuidingRmsTotal": 0.8
-    },
     "frame": {
       "starCount": 0
+    },
+    "limits": {
+      "maxEccentricity": 0.5,
+      "maxFwhm": 3.0,
+      "maxGuidingRmsTotal": 0.8,
+      "maxHfr": 2.5,
+      "minStars": 40
     },
     "reason": "Auto-grade: no stars detected: frame quality is unmeasurable (clouds, trailing, off-target slew, or an obstructed aperture)"
   },
   {
-    "limits": {
-      "maxHfr": 2.5,
-      "maxFwhm": 3.0,
-      "maxEccentricity": 0.5,
-      "minStars": 40,
-      "maxGuidingRmsTotal": 0.8
-    },
     "frame": {
       "hfr": 2.125,
       "starCount": 50
     },
+    "limits": {
+      "maxEccentricity": 0.5,
+      "maxFwhm": 3.0,
+      "maxGuidingRmsTotal": 0.8,
+      "maxHfr": 2.5,
+      "minStars": 40
+    },
     "reason": null
   },
   {
-    "limits": {
-      "maxHfr": 2.5,
-      "maxFwhm": 3.0,
-      "maxEccentricity": 0.5,
-      "minStars": 40,
-      "maxGuidingRmsTotal": 0.8
-    },
     "frame": {
       "hfr": 2.5,
       "starCount": 30
     },
+    "limits": {
+      "maxEccentricity": 0.5,
+      "maxFwhm": 3.0,
+      "maxGuidingRmsTotal": 0.8,
+      "maxHfr": 2.5,
+      "minStars": 40
+    },
     "reason": "Auto-grade: Stars 30 < 40"
   },
   {
-    "limits": {
-      "maxHfr": 2.5,
-      "maxFwhm": 3.0,
-      "maxEccentricity": 0.5,
-      "minStars": 40,
-      "maxGuidingRmsTotal": 0.8
-    },
     "frame": {
-      "hfr": 3.2,
-      "fwhm": 5.0,
       "eccentricity": 0.9,
-      "starCount": 10,
-      "guidingRmsTotal": 1.875
+      "fwhm": 5.0,
+      "guidingRmsTotal": 1.875,
+      "hfr": 3.2,
+      "starCount": 10
+    },
+    "limits": {
+      "maxEccentricity": 0.5,
+      "maxFwhm": 3.0,
+      "maxGuidingRmsTotal": 0.8,
+      "maxHfr": 2.5,
+      "minStars": 40
     },
     "reason": "Auto-grade: HFR 3.20 > 2.50; FWHM 5.00 > 3.00; Eccentricity 0.90 > 0.50; Stars 10 < 40; Guiding 1.88\" > 0.80\""
   },
   {
-    "limits": {
-      "maxHfr": 2.5,
-      "maxFwhm": 3.0,
-      "maxEccentricity": 0.5,
-      "minStars": 40,
-      "maxGuidingRmsTotal": 0.8
-    },
     "frame": {
-      "hfr": 1.8,
-      "fwhm": 2.5,
       "eccentricity": 0.3,
-      "starCount": 220,
-      "guidingRmsTotal": 0.4
+      "fwhm": 2.5,
+      "guidingRmsTotal": 0.4,
+      "hfr": 1.8,
+      "starCount": 220
+    },
+    "limits": {
+      "maxEccentricity": 0.5,
+      "maxFwhm": 3.0,
+      "maxGuidingRmsTotal": 0.8,
+      "maxHfr": 2.5,
+      "minStars": 40
     },
     "reason": null
   },
   {
-    "limits": {
-      "maxHfr": 2.5,
-      "maxFwhm": 3.0,
-      "maxEccentricity": 0.5,
-      "minStars": 40,
-      "maxGuidingRmsTotal": 0.8
-    },
     "frame": {
-      "fwhm": 4.0,
-      "eccentricity": 0.625
+      "eccentricity": 0.625,
+      "fwhm": 4.0
+    },
+    "limits": {
+      "maxEccentricity": 0.5,
+      "maxFwhm": 3.0,
+      "maxGuidingRmsTotal": 0.8,
+      "maxHfr": 2.5,
+      "minStars": 40
     },
     "reason": "Auto-grade: FWHM 4.00 > 3.00; Eccentricity 0.63 > 0.50"
+  },
+  {
+    "frame": {
+      "eccentricity": 0.6,
+      "starCount": 120
+    },
+    "limits": {
+      "maxEccentricity": 0.6
+    },
+    "reason": null
+  },
+  {
+    "frame": {
+      "fwhm": 3.1,
+      "starCount": 120
+    },
+    "limits": {
+      "maxFwhm": 3.1
+    },
+    "reason": null
+  },
+  {
+    "frame": {
+      "guidingRmsTotal": 1.2,
+      "starCount": 120
+    },
+    "limits": {
+      "maxGuidingRmsTotal": 1.2
+    },
+    "reason": null
+  },
+  {
+    "frame": {
+      "eccentricity": 0.5,
+      "fwhm": 3.0,
+      "guidingRmsTotal": 0.8,
+      "hfr": 2.5,
+      "starCount": 50
+    },
+    "limits": {
+      "maxEccentricity": 0.45,
+      "maxFwhm": 2.5
+    },
+    "reason": "Auto-grade: FWHM 3.00 > 2.50; Eccentricity 0.50 > 0.45"
+  },
+  {
+    "frame": {
+      "guidingRmsTotal": 0.6
+    },
+    "limits": {
+      "maxGuidingRmsTotal": 0.24
+    },
+    "reason": "Auto-grade: Guiding 0.60\" > 0.24\""
+  },
+  {
+    "frame": {
+      "hfr": 3.5
+    },
+    "limits": {
+      "maxHfr": 2
+    },
+    "reason": "Auto-grade: HFR 3.50 > 2.00"
   }
 ]

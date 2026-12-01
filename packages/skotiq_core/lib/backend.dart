@@ -10,6 +10,7 @@ export 'src/backend/network_backend.dart';
 export 'src/backend/demo_backend/demo_backend.dart';
 export 'src/backend/disconnected_backend.dart';
 export 'src/backend/remote_host.dart';
+export 'src/backend/frame_review.dart';
 export 'src/backend/target_scoring.dart';
 export 'src/backend/roles/host_data/calibration_library.dart';
 export 'src/backend/roles/host_data/depthlock_anchor.dart';

@@ -338,8 +338,10 @@ class _IntRow extends StatelessWidget {
 
 class _PreviewSummary extends StatelessWidget {
   final SkotiqColors colors;
-  final int rejected;
-  final int accepted;
+
+  /// Null while the grader has not answered for the rules on screen.
+  final int? rejected;
+  final int? accepted;
   final String activeRules;
 
   const _PreviewSummary({
@@ -369,14 +371,14 @@ class _PreviewSummary extends StatelessWidget {
               _Chip(
                 colors: colors,
                 label: 'Will reject',
-                value: '$rejected',
-                tone: rejected == 0 ? colors.textMuted : colors.warning,
+                value: '${rejected ?? '…'}',
+                tone: (rejected ?? 0) == 0 ? colors.textMuted : colors.warning,
               ),
               const SizedBox(width: SkotiqTokens.spaceMd),
               _Chip(
                 colors: colors,
                 label: 'Will keep',
-                value: '$accepted',
+                value: '${accepted ?? '…'}',
                 tone: colors.success,
               ),
             ],
