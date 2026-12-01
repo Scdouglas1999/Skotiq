@@ -107,60 +107,21 @@ if (-not $SkipFrb) {
 
     Set-Location $NativeDir
 
-    $frbOutput = flutter_rust_bridge_codegen generate 2>&1
-
-    if ($LASTEXITCODE -ne 0 -and $frbOutput -notmatch "Done!") {
-        Write-Err "FRB codegen failed"
-        Write-Host $frbOutput
-        exit 1
-    }
-
-    if ($frbOutput -match "SEVERE") {
-        Write-Warn "FRB completed with warnings (this is usually OK)"
-    } else {
-        Write-Ok "FRB bindings regenerated"
-    }
-
-    # The event wire codec is generated from the event unions FRB just wrote.
-    Set-Location (Join-Path $PSScriptRoot "..")
-    dart run packages/skotiq_bridge/tool/generate_event_wire.dart | Out-Null
+    flutter_rust_bridge_codegen generate
     if ($LASTEXITCODE -ne 0) {
-        Write-Err "Event wire codec generation failed"
+        Write-Err "FRB codegen failed (exit $LASTEXITCODE)"
         exit 1
     }
-    Write-Ok "Event wire codec regenerated"
+    Write-Ok "FRB bindings regenerated"
 
-    # The core device models are generated from the FRB device types.
-    Set-Location (Join-Path $PSScriptRoot "../packages/skotiq_core")
-    dart run tool/generate_device_models.dart | Out-Null
+    # The Dart generated from the bindings and the native fixtures.
+    Set-Location $ProjectRoot
+    dart (Join-Path $PSScriptRoot "build.dart") generate | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        Write-Err "Core device model generation failed"
+        Write-Err "Generated Dart failed to regenerate"
         exit 1
     }
-    Write-Ok "Core device models regenerated"
-
-    # The app's step-kind table is generated from the sequencer's pinned facts.
-    dart run tool/generate_node_facts.dart | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        Write-Err "Native step facts generation failed"
-        exit 1
-    }
-    Write-Ok "Native step facts regenerated"
-
-    # The interpolation catalog and the native word tables are generated from
-    # the fixtures the native tests pin.
-    dart run tool/generate_interpolation_catalog.dart | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        Write-Err "Interpolation catalog generation failed"
-        exit 1
-    }
-    dart run tool/generate_wire_tables.dart | Out-Null
-    if ($LASTEXITCODE -ne 0) {
-        Write-Err "Wire table generation failed"
-        exit 1
-    }
-    Set-Location (Join-Path $PSScriptRoot "..")
-    Write-Ok "Interpolation catalog and wire tables regenerated"
+    Write-Ok "Generated Dart regenerated"
 } else {
     Write-Warn "Skipping FRB regeneration (SkipFrb flag set)"
 }
