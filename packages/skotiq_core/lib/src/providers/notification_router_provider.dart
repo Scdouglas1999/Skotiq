@@ -899,6 +899,7 @@ final notificationRouterProvider = Provider<NotificationRouter>((ref) {
         ),
       ],
       matrix: NotificationRoutingMatrix.inAppOnly(),
+      readSettings: () => ref.read(appSettingsProvider).valueOrNull,
     );
     router.attachEventStream(backend.eventStream);
     ref.onDispose(() => unawaited(router.dispose()));
@@ -959,7 +960,11 @@ final notificationRouterProvider = Provider<NotificationRouter>((ref) {
   final matrix =
       ref.read(notificationRoutingMatrixProvider).valueOrNull ??
       NotificationRoutingMatrix.inAppOnly();
-  final router = NotificationRouter(transports: transports, matrix: matrix);
+  final router = NotificationRouter(
+    transports: transports,
+    matrix: matrix,
+    readSettings: () => ref.read(appSettingsProvider).valueOrNull,
+  );
   router.attachEventStream(backend.eventStream);
 
   // Listen for transport-config changes and forward in-place. On provider
