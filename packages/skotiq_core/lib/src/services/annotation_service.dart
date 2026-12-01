@@ -228,8 +228,9 @@ class AnnotationService {
   }
 
   void handleImageStatsChanged(ImageStats? previous, ImageStats? next) {
-    if (next?.snr != null && _lastPlateSolve != null) {
-      checkSnrForReAnnotation(next!.snr!);
+    final cue = next == null ? null : annotationDepthCue(next);
+    if (cue != null && _lastPlateSolve != null) {
+      checkSnrForReAnnotation(cue);
     }
   }
 

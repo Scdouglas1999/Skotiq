@@ -219,4 +219,13 @@ void main() {
     expect(rows.single.pierSide, 'West');
     expect(await c.read(darkLibraryServiceProvider).getAllEntries(), isEmpty);
   });
+
+  test('a manual frame row records no sky background or noise it did not '
+      'measure', () async {
+    final c = container();
+    await capture(c, FrameType.light);
+    final row = (await c.read(imagesDaoProvider).getAllImages()).single;
+    expect(row.background, isNull);
+    expect(row.noise, isNull);
+  });
 }

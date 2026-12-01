@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
+import 'package:skotiq_core/src/models/backend/image_result.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/services/capture_preview_loader.dart';
 import 'package:skotiq_core/src/services/imaging_service.dart';
@@ -164,4 +165,28 @@ void main() {
       );
     },
   );
+
+  test('a frame\'s statistics carry only what the native decoder measured', () {
+    final stats = imageStatsFromResult(
+      const ImageStatsResult(
+        min: 100,
+        max: 60000,
+        mean: 5000,
+        median: 4800,
+        stdDev: 500,
+        hfr: 2.0,
+        fwhm: 4.71,
+        starCount: 120,
+      ),
+    );
+    expect(stats.mean, 5000);
+    expect(stats.median, 4800);
+    expect(stats.stdDev, 500);
+    expect(stats.hfr, 2.0);
+    expect(stats.fwhm, 4.71);
+    expect(stats.starCount, 120);
+    expect(stats.background, isNull);
+    expect(stats.noise, isNull);
+    expect(stats.snr, isNull);
+  });
 }

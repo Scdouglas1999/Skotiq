@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import '../utils/fwhm_conversion.dart';
 import '../backend/skotiq_backend.dart';
 import '../models/imaging/imaging_models.dart';
 import '../backend/remote_host.dart';
@@ -184,7 +183,9 @@ CapturedImageData capturedImageDataFromResult({
   );
 }
 
-/// A frame's statistics as the native decoder measured them.
+/// A frame's statistics as the native decoder measured them. The decoder
+/// measures no sky background, background noise or signal-to-noise ratio, so
+/// those stay empty.
 ImageStats imageStatsFromResult(ImageStatsResult stats) {
   return ImageStats(
     min: stats.min,
@@ -193,11 +194,8 @@ ImageStats imageStatsFromResult(ImageStatsResult stats) {
     median: stats.median,
     stdDev: stats.stdDev,
     hfr: stats.hfr,
-    fwhm: stats.hfr != null ? stats.hfr! * kFwhmPerHfr : null,
+    fwhm: stats.fwhm,
     eccentricity: stats.eccentricity,
     starCount: stats.starCount > 0 ? stats.starCount : null,
-    background: stats.mean - stats.stdDev,
-    noise: stats.stdDev,
-    snr: stats.stdDev > 0 ? stats.mean / stats.stdDev : 0.0,
   );
 }

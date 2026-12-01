@@ -124,8 +124,6 @@ extension _ImagingServicePersistence on ImagingService {
       coolerPower: cameraState.coolerPower,
       hfr: capturedImage.stats.hfr,
       starCount: capturedImage.stats.starCount.toInt(),
-      background: capturedImage.stats.mean,
-      noise: capturedImage.stats.stdDev,
       qualityScore: qualityScore,
       guidingRmsRa: guiderState.rmsRa,
       guidingRmsDec: guiderState.rmsDec,
