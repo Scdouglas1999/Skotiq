@@ -324,19 +324,8 @@ extension _PlanetariumShell on _PlanetariumScreenState {
                       onSendToFraming: _sendToFraming,
                       onAddToSequencer: _addToSequencer,
                       onAddToQueue: _addPopupObjectToTargetQueue,
-                      onSlewToTarget: _handleSlewToTarget,
-                      onSlewAndCenter: () => _handleSlewAndCenter(
-                        _popupObject!.coordinates,
-                        _popupObject!.name,
-                      ),
-                      onSlewCenterRotate: () => _handleSlewCenterRotate(
-                        _popupObject!.coordinates,
-                        _popupObject!.name,
-                      ),
+                      slewRun: _popupSlewRun,
                       onExportChart: () => _exportFinderChart(context),
-                      hasRotator:
-                          ref.watch(rotatorStateProvider).connectionState ==
-                              DeviceConnectionState.connected,
                     ),
 
                   if (_showHelpOverlay)

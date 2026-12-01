@@ -329,56 +329,6 @@ extension _PlanetariumScreenActions on _PlanetariumScreenState {
     _dismissPopup();
   }
 
-  Future<void> _handleSlewToTarget() async {
-    if (_popupObject == null) return;
-
-    final obj = _popupObject!;
-    final coords = obj.coordinates;
-
-    final result = await ref
-        .read(mountCommandServiceProvider)
-        .slewTo(coords.ra, coords.dec, targetName: obj.name);
-
-    if (mounted) {
-      context.showCommandActionResult(result);
-    }
-
-    _dismissPopup();
-  }
-
-  Future<void> _handleSlewAndCenter(
-    CelestialCoordinate coords,
-    String objectName,
-  ) =>
-      slewAndCenter(
-        ref,
-        context,
-        ra: coords.ra,
-        dec: coords.dec,
-        targetName: objectName,
-        dialogTitle: objectName,
-        isCurrent: () => mounted,
-        beforeDialog: _dismissPopup,
-      );
-
-  Future<void> _handleSlewCenterRotate(
-    CelestialCoordinate coords,
-    String objectName,
-  ) =>
-      slewCenterAndRotate(
-        ref,
-        context,
-        ra: coords.ra,
-        dec: coords.dec,
-        targetName: objectName,
-        dialogTitle: objectName,
-        isCurrent: () => mounted,
-        beforeDialog: _dismissPopup,
-        rotation: () => ref.read(equipmentFOVProvider).rotation,
-        rotationSkipped: (_) => 'Centering failed - rotation skipped',
-        centeredWithoutRotator: 'Centered on $objectName',
-      );
-
   Future<void> _handleSlewToCoordinates(CelestialCoordinate coords,
       {String? objectName}) async {
     final mountService = ref.read(mountCommandServiceProvider);
