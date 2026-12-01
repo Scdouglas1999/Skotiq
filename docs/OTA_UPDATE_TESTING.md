@@ -359,7 +359,7 @@ loopback mock.
 
 Checks run at most every 12 hours, and the prompt is held back while a
 sequence is running, the camera is exposing or the mount is slewing. The
-update is still found either way and waits in Settings > About, and the offer
+update is still found either way and waits in Settings > Updates, and the offer
 arrives on its own once the rig goes idle, so a release found at the start of
 a night is not sat on until the next scheduled check. "Not now" silences that
 version for three days; "Skip this version" silences it for good; a newer

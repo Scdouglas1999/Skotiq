@@ -22,6 +22,7 @@ import 'package:skotiq_app/screens/settings/widgets/update_settings.dart'
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
@@ -372,5 +373,46 @@ void main() {
     await tester.pump();
     expect(notifier.checks, 1);
     verifyNever(() => host.checkForUpdate());
+  });
+
+  testWidgets('on a phone the second section is this device\'s', (
+    tester,
+  ) async {
+    DeviceTraits.debugOverride = DeviceTraits.phone;
+    addTearDown(() => DeviceTraits.debugOverride = null);
+    final host = _Host();
+    when(() => host.serverHost).thenReturn('rig.local');
+    when(() => host.getSystemVersion()).thenAnswer(
+      (_) async => const RemoteVersionInfo(
+        currentVersion: '9.5.0',
+        buildNumber: 95,
+        platform: 'linux',
+        updateSource: 'github-releases',
+      ),
+    );
+    when(() => host.getUpdateStatus())
+        .thenAnswer((_) async => const RemoteUpdateStatus(state: 'idle'));
+    final tempDir = Directory.systemTemp.createTempSync('sk-updates-phone-');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+
+    await pumpAppScreen(
+      tester,
+      const appliance.UpdateSettings(),
+      size: const Size(400, 1600),
+      settle: false,
+      extraOverrides: [
+        updateProvider.overrideWith((ref) => _FakeUpdateNotifier(tempDir)),
+        linkedHostUpdatesProvider.overrideWith((ref) => host),
+        linkedHostLinkProvider.overrideWith((ref) => host),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('On the imaging computer (rig.local)'), findsOneWidget);
+    expect(find.text('On this device'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

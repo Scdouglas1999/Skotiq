@@ -331,37 +331,44 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
           const SizedBox(height: SkotiqTokens.spaceMd),
         ],
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Installed',
-                style: SkotiqTypography.buttonSm.copyWith(
-                  color: colors.textSecondary,
-                  fontWeight: FontWeight.w600,
-                )),
-            const Spacer(),
-            SkotiqButton(
-              onPressed: (_loading || _busy) ? null : _refresh,
-              label: 'Refresh',
-              icon: LucideIcons.rotateCw,
-              variant: ButtonVariant.ghost,
-              size: ButtonSize.small,
+            Expanded(
+              child: Text('Installed',
+                  style: SkotiqTypography.buttonSm.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  )),
             ),
-            if (!_adminOnlyRefused) ...[
-              const SizedBox(width: 8),
-              SkotiqButton(
-                onPressed: (!_busy && _isInstalled)
-                    ? () => _run(
-                          actionLabel: 'Reload',
-                          successMessage: 'Catalog loaders reloaded',
-                          action: (catalogs, _) => catalogs.reloadCatalogs(),
-                        )
-                    : null,
-                label: 'Reload',
-                icon: LucideIcons.refreshCw,
-                variant: ButtonVariant.ghost,
-                size: ButtonSize.small,
-                isLoading: _busyAction == 'Reload',
-              ),
-            ],
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                SkotiqButton(
+                  onPressed: (_loading || _busy) ? null : _refresh,
+                  label: 'Refresh',
+                  icon: LucideIcons.rotateCw,
+                  variant: ButtonVariant.ghost,
+                  size: ButtonSize.small,
+                ),
+                if (!_adminOnlyRefused)
+                  SkotiqButton(
+                    onPressed: (!_busy && _isInstalled)
+                        ? () => _run(
+                              actionLabel: 'Reload',
+                              successMessage: 'Catalog loaders reloaded',
+                              action: (catalogs, _) =>
+                                  catalogs.reloadCatalogs(),
+                            )
+                        : null,
+                    label: 'Reload',
+                    icon: LucideIcons.refreshCw,
+                    variant: ButtonVariant.ghost,
+                    size: ButtonSize.small,
+                    isLoading: _busyAction == 'Reload',
+                  ),
+              ],
+            ),
           ],
         ),
         const SizedBox(height: 8),

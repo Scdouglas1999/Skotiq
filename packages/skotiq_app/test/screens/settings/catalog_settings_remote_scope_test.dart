@@ -15,6 +15,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/utils.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
@@ -61,9 +62,13 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _pump(WidgetTester tester, {SkotiqBackend? backend}) async {
+Future<void> _pump(
+  WidgetTester tester, {
+  SkotiqBackend? backend,
+  Size size = const Size(1000, 2400),
+}) async {
   tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.physicalSize = size;
   addTearDown(() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -199,6 +204,25 @@ void main() {
     expect(find.text('Installed'), findsWidgets);
     expect(find.textContaining('On the imaging computer'), findsNothing);
     expect(find.text('On this computer'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a phone the local catalogs are this device\'s', (
+    tester,
+  ) async {
+    DeviceTraits.debugOverride = DeviceTraits.phone;
+    addTearDown(() => DeviceTraits.debugOverride = null);
+    await _pump(
+      tester,
+      backend: _host(_rigWith('installed')),
+      size: const Size(400, 3600),
+    );
+    await _settle(tester);
+
+    expect(find.text('On the imaging computer (rig.local)'), findsOneWidget);
+    expect(find.text('On this device'), findsOneWidget);
+    expect(
+        find.textContaining('on this device (Go to, search)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
