@@ -182,9 +182,11 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
     final focuserMoving = focuserState.isMoving || _isMoving;
     final canMove = _isConnected && !focuserMoving && !autofocusRunning;
     final focuser = ref.watch(connectedFocuserCapabilitiesProvider);
-    final maxIncrement = focuser?.maxIncrement ?? 0;
-    // A move the focuser refuses in one go is not offered.
-    bool fits(int steps) => maxIncrement <= 0 || steps <= maxIncrement;
+    final maxIncrement = focuser?.maxIncrement;
+    // A move the focuser refuses in one go is not offered; a focuser that
+    // reports no limit (none, or 0) is offered every move.
+    bool fits(int steps) =>
+        maxIncrement == null || maxIncrement <= 0 || steps <= maxIncrement;
     String moveLabel(String direction, int steps) {
       final microns = focuserStepsInMicrons(steps, focuser?.stepSize);
       final label = 'Move $direction $steps steps';
