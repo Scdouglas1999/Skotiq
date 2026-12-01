@@ -3,6 +3,7 @@ import 'backend_provider.dart';
 import 'device_control_ports.dart';
 import 'linked_host.dart';
 import 'notification_router_provider.dart' show notificationRouterProvider;
+import 'rig_activity.dart' show sendManualCommand;
 import 'sequence/sequence_executor.dart' show sequenceExecutorProvider;
 import '../models/backend/backend_types.dart';
 import '../services/device_service.dart';
@@ -28,6 +29,8 @@ final deviceServiceProvider = Provider<DeviceService>((ref) {
     attempts: ref.watch(connectAttemptsProvider),
     hostDevices: ref.watch(linkedHostDevicesProvider),
     hostLink: ref.watch(linkedHostLinkProvider),
+    manualCommand: (command, send, {holdsRunOn}) =>
+        sendManualCommand(ref.read, command, send, holdsRunOn: holdsRunOn),
     notices: () => ref.read(notificationRouterProvider),
     autofocusSucceeded: () =>
         ref.read(sequenceExecutorProvider).recordManualAutofocus(),

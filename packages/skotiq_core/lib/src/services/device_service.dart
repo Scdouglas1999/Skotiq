@@ -61,7 +61,6 @@ import '../models/focuser_backlash_calibration.dart';
 import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
 import '../models/rig_activity.dart';
-import '../providers/rig_activity.dart' show sendManualCommand;
 import '../models/backend/backend_types.dart';
 import '../providers/logging_service_provider.dart';
 import '../utils/logging_service.dart' show LogLevel;
@@ -83,6 +82,16 @@ part 'device_service/profile_connections.dart';
 part 'device_service/autofocus_controls.dart';
 part 'device_service/focuser_backlash_calibration.dart';
 part 'device_service/guiding_sequencer_controls.dart';
+
+/// Sends the operator's manual [command] through [send] when the run admits
+/// it, holding a paused run on [holdsRunOn] (the run's own host) meanwhile;
+/// throws the run's refusal otherwise.
+typedef ManualCommandSender =
+    Future<void> Function(
+      RigActivity command,
+      Future<void> Function() send, {
+      SequencerBackend? holdsRunOn,
+    });
 
 /// Service for managing device discovery and connections
 ///
@@ -258,9 +267,11 @@ class DeviceService {
     ConnectAttempts? attempts,
     HostDeviceControl? hostDevices,
     HostLink? hostLink,
+    required ManualCommandSender manualCommand,
     NotificationRouter Function()? notices,
     void Function()? autofocusSucceeded,
   }) : _attempts = attempts ?? ConnectAttempts(),
+       _sendManualCommand = manualCommand,
        _hostDevices = hostDevices,
        _notices = notices,
        _autofocusSucceeded = autofocusSucceeded,
@@ -665,15 +676,15 @@ class DeviceService {
 
   Future<void> stopGuiding() => _stopGuiding();
 
-  /// A manual [command], sent only when the run admits it
-  /// ([sendManualCommand]). A linked host admits it again and holds its own
-  /// paused run.
+  final ManualCommandSender _sendManualCommand;
+
+  /// A manual [command], sent only when the run admits it. A linked host
+  /// admits it again and holds its own paused run.
   Future<void> _manualCommand(
     RigActivity command,
     Future<void> Function() send,
   ) => _trackInFlight(
-    () => sendManualCommand(
-      _ref.read,
+    () => _sendManualCommand(
       command,
       send,
       holdsRunOn: _hostOwnsDevices ? null : _backend,
