@@ -147,10 +147,13 @@ NightText? _rejectStreak(FrameGradeRunSummary grading) {
   final count = grading.consecutiveRejects;
   if (count == 0) return null;
   final reason = grading.lastReject?.reason.trim() ?? '';
-  final key =
-      count == 1 ? 'nightSessionRejectedLast' : 'nightSessionRejectedInARow';
   return NightText(
-    reason.isEmpty ? key : '${key}Reason',
+    switch ((count == 1, reason.isEmpty)) {
+      (true, true) => 'nightSessionRejectedLast',
+      (true, false) => 'nightSessionRejectedLastReason',
+      (false, true) => 'nightSessionRejectedInARow',
+      (false, false) => 'nightSessionRejectedInARowReason',
+    },
     params: <String, String>{'count': '$count', 'reason': reason},
   );
 }

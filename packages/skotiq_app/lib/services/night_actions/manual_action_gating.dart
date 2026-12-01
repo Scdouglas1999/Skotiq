@@ -129,7 +129,7 @@ NightText? manualActionDisabledReason(
     final active = action.active;
     return active == null
         ? const NightText('nightActWhyBusy')
-        : NightText(manualActionKey('nightActBusy', active));
+        : NightText(active.busyKey);
   }
 
   if (inputs.flipInProgress) return const NightText('nightActBusyFlip');
@@ -292,7 +292,3 @@ NightText? _sub(NightActionInputs inputs, ManualActionId id) {
       return null;
   }
 }
-
-/// `nightActBusyAutofocus` from `nightActBusy` and [ManualActionId.autofocus].
-String manualActionKey(String prefix, ManualActionId id) =>
-    '$prefix${id.name[0].toUpperCase()}${id.name.substring(1)}';

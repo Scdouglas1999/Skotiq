@@ -12,19 +12,27 @@ import 'night_text.dart';
 /// board); [dither] and [flip] only while a run is loaded. [solve] is never
 /// on the action bar.
 enum ManualActionId {
-  snapshot,
-  loop,
-  autofocus,
+  snapshot('nightActBusySnapshot', 'nightActErrSnapshot'),
+  loop('nightActBusyLoop', 'nightActErrLoop'),
+  autofocus('nightActBusyAutofocus', 'nightActErrAutofocus'),
 
   /// Solves the frame on screen without syncing; touches no device, so it
   /// never pauses the run.
-  solve,
-  solveSync,
-  center,
-  dither,
-  flip,
-  tracking,
-  cooler,
+  solve('nightActBusySolve', 'nightActErrSolve'),
+  solveSync('nightActBusySolveSync', 'nightActErrSolveSync'),
+  center('nightActBusyCenter', 'nightActErrCenter'),
+  dither('nightActBusyDither', 'nightActErrDither'),
+  flip('nightActBusyFlip', 'nightActErrFlip'),
+  tracking('nightActBusyTracking', 'nightActErrTracking'),
+  cooler('nightActBusyCooler', 'nightActErrCooler');
+
+  const ManualActionId(this.busyKey, this.errorKey);
+
+  /// "Autofocus is running": the translations key while this action runs.
+  final String busyKey;
+
+  /// "Autofocus failed: {detail}": the translations key when it fails.
+  final String errorKey;
 }
 
 /// One action-bar button.

@@ -96,9 +96,7 @@ class NightMountFacts {
     if (action.isBusy) {
       final active = action.active;
       return l10n.text(
-        active == null
-            ? 'nightActWhyBusy'
-            : manualActionKey('nightActBusy', active),
+        active == null ? 'nightActWhyBusy' : active.busyKey,
       );
     }
     if (!allowParked && mount.isParked) return l10n.text('nightActWhyParked');

@@ -21,8 +21,6 @@ import '../../../utils/snackbar_helper.dart';
 import '../skip_step_guard.dart';
 import '../../sequencer/widgets/preflight_validation_dialog.dart';
 import '../../../services/night_actions/armed_start_provider.dart';
-import '../../../services/night_actions/manual_action_gating.dart'
-    show manualActionKey;
 import '../../../services/night_actions/night_action_controller.dart';
 import '../data/plan/night_header_provider.dart';
 import '../data/plan/night_timeline_provider.dart';
@@ -708,7 +706,7 @@ class _RunPill extends StatelessWidget {
 
   String _label(SkotiqLocalizations l10n) {
     if (header.actionUnderWay case final id?) {
-      return l10n.text(manualActionKey('nightActBusy', id));
+      return l10n.text(id.busyKey);
     }
     return switch (header.phase) {
       NightRunPhase.notSetUp => l10n.text('nightCtlPillNotSetUp'),

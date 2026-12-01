@@ -22,19 +22,24 @@ import 'package:skotiq_core/bridge_events.dart'
 import '../../night_format.dart';
 
 enum NightActivityKind {
-  ready,
-  focus,
-  slew,
-  center,
-  capture,
-  guide,
-  flip,
-  waiting,
-  paused,
-  stopping,
-  finished,
-  failed,
-  recovery,
+  ready('nightActivityReady'),
+  focus('nightActivityFocus'),
+  slew('nightActivitySlew'),
+  center('nightActivityCenter'),
+  capture('nightActivityCapture'),
+  guide('nightActivityGuide'),
+  flip('nightActivityFlip'),
+  waiting('nightActivityWaiting'),
+  paused('nightActivityPaused'),
+  stopping('nightActivityStopping'),
+  finished('nightActivityFinished'),
+  failed('nightActivityFailed'),
+  recovery('nightActivityRecovery');
+
+  const NightActivityKind(this.titleKey);
+
+  /// The card's title in translations.dart.
+  final String titleKey;
 }
 
 class NightActivityVm {
@@ -193,8 +198,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
   final metrics = <MetricVm>[];
   double? fraction;
   String? detail;
-  var titleKey =
-      'nightActivity${kind.name[0].toUpperCase()}${kind.name.substring(1)}';
+  var titleKey = kind.titleKey;
   // "Sequence finished" under a header pill that says "Stopped": the card
   // says how the run ended, as the pill does.
   if (kind == NightActivityKind.finished) {

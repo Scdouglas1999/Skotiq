@@ -27,15 +27,35 @@ const Set<Phd2State> _guiderWorking = <Phd2State>{
   Phd2State.settling,
 };
 
-/// Why the guider is stopped or held, in the guide tab's words
-/// (`nightScopeGuideHeld_<wire name>`).
+/// Why the guider is stopped or held, in the guide tab's words. A reason
+/// this build does not know is shown as the host sent it.
 NightText nightGuideStopReason(String reason) =>
-    GuidingStopReason.fromWire(reason) != null
-        ? NightText('nightScopeGuideHeld_$reason')
-        : NightText(
-            'nightScopeGuideHeldOther',
-            params: <String, String>{'reason': reason},
-          );
+    switch (GuidingStopReason.fromWire(reason)) {
+      final known? => NightText(known.heldKey),
+      null => NightText(
+          'nightScopeGuideHeldOther',
+          params: <String, String>{'reason': reason},
+        ),
+    };
+
+extension GuidingStopReasonKey on GuidingStopReason {
+  /// The guide tab's words for this reason in translations.dart.
+  String get heldKey => switch (this) {
+        GuidingStopReason.autofocus => 'nightScopeGuideHeld_autofocus',
+        GuidingStopReason.meridianFlip => 'nightScopeGuideHeld_meridian_flip',
+        GuidingStopReason.trackingLimitHold =>
+          'nightScopeGuideHeld_tracking_limit_hold',
+        GuidingStopReason.mountMove => 'nightScopeGuideHeld_mount_move',
+        GuidingStopReason.preMeridianHold =>
+          'nightScopeGuideHeld_pre_meridian_hold',
+        GuidingStopReason.sequenceStep => 'nightScopeGuideHeld_sequence_step',
+        GuidingStopReason.ditherSettle => 'nightScopeGuideHeld_dither_settle',
+        GuidingStopReason.runStopped => 'nightScopeGuideHeld_run_stopped',
+        GuidingStopReason.runFailed => 'nightScopeGuideHeld_run_failed',
+        GuidingStopReason.operator => 'nightScopeGuideHeld_operator',
+        GuidingStopReason.mountFault => 'nightScopeGuideHeld_mount_fault',
+      };
+}
 
 /// The translations key for a reported side of pier, or null when the mount
 /// does not say.

@@ -1022,7 +1022,6 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightActivityRaRms': 'RA RMS',
     'nightActivityDecRms': 'Dec RMS',
     'nightActivityTotalRms': 'Total RMS',
-    'nightActivitySettleThreshold': 'Settle threshold',
     'nightActivityFlipPauseGuide': 'Pausing guider',
     'nightActivityFlipVerifySide': 'Verifying pier side',
 
@@ -2929,7 +2928,6 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightActivityRaRms': 'RMS AR',
     'nightActivityDecRms': 'RMS Dec',
     'nightActivityTotalRms': 'RMS total',
-    'nightActivitySettleThreshold': 'Umbral de estabilización',
     'nightActivityFlipPauseGuide': 'Pausando guiado',
     'nightActivityFlipVerifySide': 'Verificando lado de la montura',
 

@@ -650,8 +650,7 @@ class NightActionController extends Notifier<ManualActionState>
         // asked for it, so it is not a failure.
         _log.info('${id.name} canceled: $e', source: _logSource);
       } else {
-        error = NightText(manualActionKey('nightActErr', id),
-            params: {'detail': _clean(e)});
+        error = NightText(id.errorKey, params: {'detail': _clean(e)});
         _log.error('${id.name} failed: $e', source: _logSource);
       }
     } finally {
