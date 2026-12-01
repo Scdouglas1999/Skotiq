@@ -14,6 +14,7 @@ void main() {
         category: EventCategory.equipment,
         eventType: 'Connected',
         data: {'device_type': 'Filter Wheel', 'device_id': raw},
+        deviceId: raw,
       ),
     );
     expect(event, isNotNull);
