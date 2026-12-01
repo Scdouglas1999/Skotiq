@@ -109,7 +109,6 @@ class _ErrorDialogState extends State<ErrorDialog> {
               ),
             ),
 
-            // Technical details toggle
             if (widget.technicalDetails != null) ...[
               const SizedBox(height: SkotiqTokens.spaceLg),
               Semantics(
@@ -153,7 +152,6 @@ class _ErrorDialogState extends State<ErrorDialog> {
                 ),
               ),
 
-              // Technical details panel
               if (_showDetails) ...[
                 const SizedBox(height: SkotiqTokens.spaceMd),
                 Semantics(

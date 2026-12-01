@@ -447,7 +447,6 @@ class SkotiqCircularProgress extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Background circle
           CircularProgressIndicator(
             value: 1.0,
             strokeWidth: strokeWidth,
@@ -455,7 +454,6 @@ class SkotiqCircularProgress extends StatelessWidget {
             valueColor: AlwaysStoppedAnimation(bgColor),
             strokeCap: StrokeCap.round,
           ),
-          // Progress circle
           if (indeterminate)
             CircularProgressIndicator(
               strokeWidth: strokeWidth,
@@ -477,7 +475,6 @@ class SkotiqCircularProgress extends StatelessWidget {
                 );
               },
             ),
-          // Center content
           if (child != null || showPercentage)
             Center(
               child:

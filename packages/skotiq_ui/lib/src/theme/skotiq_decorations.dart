@@ -39,9 +39,7 @@ abstract final class SkotiqDecorations {
     SkotiqTokens.buttonHoverLighten,
   )!;
 
-  // ---------------------------------------------------------------------
   // The Observatory set
-  // ---------------------------------------------------------------------
 
   /// A panel: the standard `surface`-toned container.
   ///
@@ -278,9 +276,7 @@ abstract final class SkotiqDecorations {
     );
   }
 
-  // ---------------------------------------------------------------------
   // Pre-overhaul API — deprecated
-  // ---------------------------------------------------------------------
 
   /// The chip fill, expressed from a bare tone so the deprecated badge and
   /// pill helpers below can share it with [chip].
