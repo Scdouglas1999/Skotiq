@@ -671,7 +671,7 @@ async function endSessionCookie() {
 function pairingErrorText(data, status) {
   const raw = String((data && (data.error || data.message)) || '');
   if (raw.includes(WIRE_ERROR_CODES.invalidPairingCode)) {
-    return 'Pairing code is not recognised. Check it against the rig.';
+    return 'Pairing code is not recognized. Check it against the rig.';
   }
   if (raw.includes(WIRE_ERROR_CODES.pairingCodeExpired)) {
     return 'Pairing code expired. Request a new one.';

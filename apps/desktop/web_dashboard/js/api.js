@@ -91,7 +91,7 @@ class SkotiqApi extends SkotiqClient {
         const error = (job && job.error) || {};
         throw new SkotiqApiError(
           state === 'failed' ? 'job_failed' : 'job_cancelled',
-          error.message || (state === 'failed' ? 'The host reported a failure' : 'Cancelled'),
+          error.message || (state === 'failed' ? 'The host reported a failure' : 'Canceled'),
           { jobId, code: error.code, details: error.details },
         );
       }

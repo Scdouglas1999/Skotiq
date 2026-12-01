@@ -852,7 +852,7 @@
       // Map the server's error codes to actionable text.
       let msg = e.message || 'Pairing failed';
       if (msg.includes(WIRE_ERROR_CODES.invalidPairingCode)) {
-        msg = 'Pairing code is not recognised. Check the code on the desktop console.';
+        msg = 'Pairing code is not recognized. Check the code on the desktop console.';
       } else if (msg.includes(WIRE_ERROR_CODES.pairingCodeExpired)) {
         msg = 'Pairing code expired. Click Pair again to request a new one.';
       } else if (msg.includes(WIRE_ERROR_CODES.pairingCodeAlreadyUsed)) {
@@ -3092,8 +3092,8 @@
       showToast(summary);
     } catch (e) {
       if (e && e.kind === 'job_cancelled') {
-        addLogEntry('focuser', 'Autofocus cancelled');
-        showToast('Autofocus cancelled');
+        addLogEntry('focuser', 'Autofocus canceled');
+        showToast('Autofocus canceled');
         return;
       }
       // The host's reason arrives wrapped in its own "failed" prefixes.
@@ -6883,10 +6883,10 @@
     } catch (e) {
       const cancelled = e && e.kind === 'job_cancelled';
       document.getElementById('framing-action-status').textContent =
-        cancelled ? 'Centering cancelled' : 'Centering failed';
+        cancelled ? 'Centering canceled' : 'Centering failed';
       setWizardError(
         'framing-modal',
-        cancelled ? 'Centering was cancelled.' : 'Centering failed: ' + e.message,
+        cancelled ? 'Centering was canceled.' : 'Centering failed: ' + e.message,
       );
       addLogEntry('error', describeApiError(e, 'Centering'));
     }
