@@ -6,6 +6,7 @@ library;
 export 'src/settings/app_settings_state.g.dart';
 export 'src/settings/capture_format.dart';
 export 'src/settings/device_retries.dart';
+export 'src/settings/dither_cadence.dart';
 export 'src/settings/focuser_step_limit.dart';
 export 'src/settings/guide_settle.dart';
 export 'src/settings/port_range.dart';

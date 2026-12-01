@@ -8,7 +8,7 @@ import '../../../utils/device_id.dart';
 import '../../equipment_provider.dart';
 import '../../profiles_provider.dart';
 import '../../settings_provider.dart';
-import '../exposure_dither.dart';
+import '../../../settings/dither_cadence.dart';
 import '../sequence_validation.dart';
 import '../../../models/sequence/validation/validation_issue.dart';
 
@@ -219,8 +219,8 @@ class DitherWithoutGuiderRule implements RefAwareSequenceValidator {
     for (final node in sequence.enabledNodes) {
       switch (node) {
         case ExposureNode(frameType: FrameType.light, :final count):
-          final every = exposureDitherEvery(node, settings) ?? 0;
-          if (every > 0 && every < count) warn(node, every);
+          final every = ditherCadenceFor(node, settings);
+          if (every != null && every < count) warn(node, every);
         case SmartExposureNode(:final plans):
           final every = plans
               .map((plan) => plan.ditherEvery ?? 0)
