@@ -49,7 +49,6 @@ class _FlatCalibrationSnapshot {
 class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
   int _currentStep = 0;
   double _targetPercent = 50;
-  final double _tolerancePercent = 5;
   int _framesPerFilter = 25;
   final Set<String> _selectedFilters = {_kDefaultManualFilter};
   late final TextEditingController _minExposureController;
@@ -298,50 +297,51 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
       final wheelConnected =
           liveWheel.connectionState == DeviceConnectionState.connected &&
               liveWheel.deviceId != null;
-      final outcome =
-          await ref.read(flatWizardProvider.notifier).searchExposures(
-                cameraId: snapshot.cameraId,
-                filters: [
-                  for (final filter in snapshot.filters)
-                    (
-                      filter: filter,
-                      wheelPosition:
-                          wheelConnected ? available.indexOf(filter) : null,
-                    ),
-                ],
-                config: config,
-                targetAdu: snapshot.targetAdu,
-                tolerance: _tolerancePercent,
-                minExposure: snapshot.minExposure,
-                maxExposure: snapshot.maxExposure,
-                cancelToken: token,
-                setupUnchanged: () => _snapshotContextIsCurrent(snapshot),
-                onProgress: (index, progress) {
-                  if (!_isActiveRun(generation, token) || token.isCancelled) {
-                    return;
-                  }
-                  setState(() {
-                    _calculationStatus =
-                        '${snapshot.filters[index]} (${index + 1}/'
-                        '${snapshot.filters.length}): iteration '
-                        '${progress.iteration}: '
-                        '${QuantityFormat.exposure(progress.exposure, space: false)}, '
-                        'ADU ${progress.adu.toStringAsFixed(0)}';
-                  });
-                },
-                onResult: (result) {
-                  if (!_isActiveRun(generation, token)) return;
-                  setState(() {
-                    _results[result.filter] = result;
-                    if (!result.success) {
-                      _errorMessage =
-                          '${result.filter}: ${result.errorMessage ?? 'did '
-                              'not converge within the configured exposure '
-                              'limits.'}';
-                    }
-                  });
-                },
-              );
+      final outcome = await ref
+          .read(flatWizardProvider.notifier)
+          .searchExposures(
+            cameraId: snapshot.cameraId,
+            filters: [
+              for (final filter in snapshot.filters)
+                (
+                  filter: filter,
+                  wheelPosition:
+                      wheelConnected ? available.indexOf(filter) : null,
+                ),
+            ],
+            config: config,
+            targetAdu: snapshot.targetAdu,
+            tolerance:
+                ref.read(flatWizardProvider).globalSettings.tolerancePercent,
+            minExposure: snapshot.minExposure,
+            maxExposure: snapshot.maxExposure,
+            cancelToken: token,
+            setupUnchanged: () => _snapshotContextIsCurrent(snapshot),
+            onProgress: (index, progress) {
+              if (!_isActiveRun(generation, token) || token.isCancelled) {
+                return;
+              }
+              setState(() {
+                _calculationStatus = '${snapshot.filters[index]} (${index + 1}/'
+                    '${snapshot.filters.length}): iteration '
+                    '${progress.iteration}: '
+                    '${QuantityFormat.exposure(progress.exposure, space: false)}, '
+                    'ADU ${progress.adu.toStringAsFixed(0)}';
+              });
+            },
+            onResult: (result) {
+              if (!_isActiveRun(generation, token)) return;
+              setState(() {
+                _results[result.filter] = result;
+                if (!result.success) {
+                  _errorMessage =
+                      '${result.filter}: ${result.errorMessage ?? 'did '
+                          'not converge within the configured exposure '
+                          'limits.'}';
+                }
+              });
+            },
+          );
       if (!_isActiveRun(generation, token)) return;
       switch (outcome.stop) {
         case FlatSearchStop.refused:
@@ -659,6 +659,9 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
 
   Widget _buildTargetAduSlider(SkotiqColors colors) {
     final config = ref.watch(flatCameraConfigProvider);
+    final tolerance = ref.watch(
+      flatWizardProvider.select((s) => s.globalSettings.tolerancePercent),
+    );
     final targetAdu = config.targetAduFor(_targetPercent).round();
     final rangeLabel = config.rangeKnown
         ? '$targetAdu / ${config.maxAdu} ADU'
@@ -692,6 +695,14 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
               : (value) =>
                   _changeCalibrationInput(() => _targetPercent = value),
           activeColor: colors.primary,
+        ),
+        Text(
+          'Within ±${tolerance.toStringAsFixed(0)}%, the Flat Wizard\'s '
+          'tolerance.',
+          style: TextStyle(
+            fontSize: SkotiqTypography.fontSize11,
+            color: colors.textMuted,
+          ),
         ),
       ],
     );
