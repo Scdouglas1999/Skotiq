@@ -22,7 +22,7 @@ use super::FakeMount;
 use crate::vendor::skywatcher::SkyWatcherMount;
 use chrono::{DateTime, TimeZone, Utc};
 use skotiq_device::{
-    DeviceDriver, GuideDirection, MountDriver, MountSiteInfo, PierSide, SiteSource,
+    DeviceDriver, DriverError, GuideDirection, MountDriver, MountSiteInfo, PierSide, SiteSource,
 };
 use std::f64::consts::PI;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -687,4 +687,182 @@ async fn independent_discovery_sends_only_the_version_query() {
     assert!(commands.iter().all(|c| c == ":e1"), "{commands:?}");
     let ra = sim.lock().unwrap().axes[0];
     assert!(!ra.initialized && !ra.running);
+}
+
+const SIDEREAL_DEG_PER_SECOND: f64 = SIDEREAL_ARCSEC_PER_SECOND / 3600.0;
+
+/// How far the tube went from `before` to `after`, in arc seconds along
+/// `direction` and across it.
+fn along_and_across(before: Physical, after: Physical, direction: char) -> (f64, f64) {
+    let d_dec = (after.dec_degrees - before.dec_degrees) * 3600.0;
+    let mut d_ra = (after.ra_hours - before.ra_hours).rem_euclid(24.0);
+    if d_ra > 12.0 {
+        d_ra -= 24.0;
+    }
+    let d_east = d_ra * 15.0 * 3600.0 * before.dec_degrees.to_radians().cos();
+    match direction {
+        'n' => (d_dec, d_east),
+        's' => (-d_dec, d_east),
+        'e' => (d_east, d_dec),
+        _ => (-d_east, d_dec),
+    }
+}
+
+/// A hand move runs the tube in the sky direction it names at the rate
+/// asked, on either side of the pier in either hemisphere; its end leaves RA
+/// tracking and Dec stopped.
+#[tokio::test]
+async fn independent_hand_moves_go_the_named_sky_direction_at_the_rate_asked() {
+    let multiple = 16.0;
+    for (lat, lon, dec) in [(40.0, -75.0, 20.0), (-33.9, 151.2, -20.0)] {
+        let mut rig = Rig::connect(lat, lon, Controller::new(false, POWER_ON, POWER_ON)).await;
+        rig.mount.set_tracking(true).await.unwrap();
+        for hours_east in [-2.0, 2.0] {
+            let target_ra = (rig.lst() + hours_east).rem_euclid(24.0);
+            rig.goto(target_ra, dec).await;
+            for (direction, axis, sign) in
+                [('n', 1, 1.0), ('s', 1, -1.0), ('e', 0, 1.0), ('w', 0, -1.0)]
+            {
+                let label = format!(
+                    "lat {lat} {direction} at {multiple}x, tube {} of the pier",
+                    if rig.sky().tube_east_of_pier {
+                        "east"
+                    } else {
+                        "west"
+                    }
+                );
+                let before = rig.sky();
+                let started = Instant::now();
+                rig.mount
+                    .move_axis(axis, sign * multiple * SIDEREAL_DEG_PER_SECOND)
+                    .await
+                    .unwrap();
+                assert!(
+                    rig.mount.is_slewing().await.unwrap(),
+                    "{label}: not slewing"
+                );
+                tokio::time::sleep(Duration::from_millis(700)).await;
+                let after = rig.sky();
+                let elapsed = started.elapsed().as_secs_f64();
+                rig.mount.move_axis(axis, 0.0).await.unwrap();
+                let (along, across) = along_and_across(before, after, direction);
+                let expected = multiple * SIDEREAL_ARCSEC_PER_SECOND * elapsed;
+                assert!(
+                    along > 0.7 * expected && along < 1.3 * expected,
+                    "{label}: moved {along:.1}\" along (want about {expected:.1}\"), {across:.2}\" across"
+                );
+                assert!(across.abs() < 2.0, "{label}: {across:.2}\" across");
+                let ra = rig.axis(0);
+                assert!(ra.running && !ra.goto, "{label}: RA after the move {ra:?}");
+                assert!(
+                    (f64::from(ra.period) - tracking_period()).abs() <= 1.0,
+                    "{label}: RA period {} after the move",
+                    ra.period
+                );
+                assert_eq!(ra.speed() < 0.0, lat < 0.0, "{label}: RA direction after");
+                assert!(!rig.axis(1).running, "{label}: Dec still moving");
+                assert!(rig.mount.get_tracking().await.unwrap());
+                assert!(!rig.mount.is_slewing().await.unwrap(), "{label}");
+            }
+        }
+        rig.assert_no_refusals();
+    }
+}
+
+/// The commands of a start, a rate change and a stop on both axes: a rate
+/// change in the same direction is a new step period only; a change of
+/// direction (east against tracking, and back to tracking at the stop) is a
+/// full stop first, which `:G` needs.
+#[tokio::test]
+async fn hand_move_commands_for_start_rate_change_and_stop_on_both_axes() {
+    let mut rig = Rig::connect(40.0, -75.0, Controller::new(false, POWER_ON, POWER_ON)).await;
+    rig.mount.set_tracking(true).await.unwrap();
+    let ticks = tracking_period();
+    let period = |rate: f64| u24((ticks / rate) as u32);
+    let from = rig.sim.lock().unwrap().commands.len();
+    let x = SIDEREAL_DEG_PER_SECOND;
+
+    rig.mount.move_axis(1, 16.0 * x).await.unwrap();
+    rig.mount.move_axis(1, 32.0 * x).await.unwrap();
+    rig.mount.move_axis(1, 0.0).await.unwrap();
+    rig.mount.move_axis(0, 16.0 * x).await.unwrap();
+    rig.mount.move_axis(0, 32.0 * x).await.unwrap();
+    rig.mount.move_axis(0, 0.0).await.unwrap();
+
+    let sent: Vec<String> = rig.sim.lock().unwrap().commands[from..]
+        .iter()
+        .filter(|c| "GIJK".contains(c.chars().nth(1).unwrap()))
+        .cloned()
+        .collect();
+    let expected = [
+        // Dec north from the pole side: forward.
+        ":G210".to_string(),
+        format!(":I2{}", period(16.0)),
+        ":J2".into(),
+        format!(":I2{}", period(32.0)),
+        ":K2".into(),
+        // RA east: tracking forward at 1x becomes 15x backward.
+        ":K1".into(),
+        ":G111".into(),
+        format!(":I1{}", period(15.0)),
+        ":J1".into(),
+        format!(":I1{}", period(31.0)),
+        // The stop goes back to tracking forward.
+        ":K1".into(),
+        ":G110".into(),
+        format!(":I1{}", period(1.0)),
+        ":J1".into(),
+    ];
+    assert_eq!(sent, expected);
+    rig.assert_no_refusals();
+}
+
+/// One range up to 128x, the low-speed limit the command set gives; a
+/// faster start is refused. A move east at the tracking rate stands the RA
+/// axis rather than sending a T1 preset too large to write.
+#[tokio::test]
+async fn the_hand_move_range_and_its_ends() {
+    let mut rig = Rig::connect(40.0, -75.0, Controller::new(false, POWER_ON, POWER_ON)).await;
+    let described = rig.mount.describe().await;
+    assert!(described.can_move_axis);
+    assert_eq!(described.move_rates.len(), 1);
+    let range = &described.move_rates[0];
+    assert_eq!(range.min_deg_s, Some(0.0));
+    let max = range.max_deg_s.unwrap() / SIDEREAL_DEG_PER_SECOND;
+    assert!((max - 128.0).abs() < 1e-3, "{max}");
+    assert!(range.index.is_none());
+
+    assert!(matches!(
+        rig.mount
+            .move_axis(0, 200.0 * SIDEREAL_DEG_PER_SECOND)
+            .await,
+        Err(DriverError::InvalidParameter(_))
+    ));
+    rig.mount.set_tracking(true).await.unwrap();
+    rig.mount
+        .move_axis(0, SIDEREAL_DEG_PER_SECOND * (1.0 + 1e-12))
+        .await
+        .unwrap();
+    assert!(!rig.axis(0).running, "{:?}", rig.axis(0));
+    rig.mount.move_axis(0, 0.0).await.unwrap();
+    assert!(rig.axis(0).running);
+    rig.assert_no_refusals();
+}
+
+/// A parked mount never starts a move; the stop still goes out.
+#[tokio::test]
+async fn independent_a_parked_mount_refuses_a_hand_move_and_takes_a_stop() {
+    let mut rig = Rig::connect(40.0, -75.0, Controller::new(false, POWER_ON, POWER_ON)).await;
+    rig.mount.park().await.unwrap();
+    let from = rig.sim.lock().unwrap().commands.len();
+    let refused = rig.mount.move_axis(1, 0.1).await;
+    assert!(
+        matches!(&refused, Err(DriverError::InvalidParameter(why)) if why.contains("parked")),
+        "{refused:?}"
+    );
+    rig.mount.move_axis(1, 0.0).await.unwrap();
+    let sent = rig.sim.lock().unwrap().commands[from..].to_vec();
+    assert_eq!(sent, [":K2"]);
+    assert!(!rig.axis(1).running);
+    rig.assert_no_refusals();
 }
