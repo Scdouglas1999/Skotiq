@@ -72,7 +72,8 @@ class MosaicProjectsDao extends DatabaseAccessor<SkotiqDatabase>
     where: (p) =>
         p.hubMosaicId.isNotNull() &
         p.hubMosaicId.equals('').not() &
-        (p.collabStatus.isNull() | p.collabStatus.equals('complete').not()),
+        (p.collabStatus.isNull() |
+            p.collabStatus.equals(CollabMosaicStatus.complete.wire).not()),
   );
 
   /// Fetch the local project linked to [hubMosaicId], or null when this
@@ -129,12 +130,11 @@ class MosaicProjectsDao extends DatabaseAccessor<SkotiqDatabase>
     MosaicProjectsCompanion(
       hubMosaicId: Value(hubMosaicId),
       collabRole: Value(role),
-      collabStatus: const Value('published'),
+      collabStatus: Value(CollabMosaicStatus.published.wire),
     ),
   );
 
-  /// Update a published project's hub-side collaborative lifecycle
-  /// (`published`|`assembling`|`complete`). Returns the number of rows changed.
+  /// Update a published project's stored [CollabMosaicStatus] word. Returns the number of rows changed.
   Future<int> setCollabStatus(int id, String collabStatus, {DateTime? now}) =>
       _write(
         id,

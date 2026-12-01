@@ -687,7 +687,7 @@ class MosaicCollaborativeSection extends StatelessWidget {
     final colors = SkotiqColors.of(context);
     final published = state.isPublished;
     final role = state.project?.collabRole;
-    final collabStatus = state.collabStatus;
+    final collabStatus = state.collabMosaicStatus;
     final isOwner = role == 'owner';
 
     return SkotiqPanel(
@@ -717,6 +717,7 @@ class MosaicCollaborativeSection extends StatelessWidget {
               hubMosaicId: state.hubMosaicId ?? '',
               role: role,
               collabStatus: collabStatus,
+              storedWord: state.collabStatus,
             ),
             const SizedBox(height: SkotiqTokens.spaceMd),
             Wrap(
@@ -743,7 +744,7 @@ class MosaicCollaborativeSection extends StatelessWidget {
                           ? null
                           : () => _uploadMosaicWithConsent(context, controller),
                 ),
-                if (isOwner && collabStatus == 'assembling')
+                if (isOwner && collabStatus == CollabMosaicStatus.assembling)
                   SkotiqButton(
                     label: 'Assemble + publish',
                     icon: SkotiqIcons.grid,
@@ -752,7 +753,7 @@ class MosaicCollaborativeSection extends StatelessWidget {
                         ? null
                         : () => controller.assembleFromHub(),
                   ),
-                if (collabStatus == 'complete')
+                if (collabStatus == CollabMosaicStatus.complete)
                   SkotiqButton(
                     label: 'Download finished mosaic',
                     icon: SkotiqIcons.download,
@@ -838,12 +839,14 @@ String _formatClaimExpiry(BuildContext context, DateTime expiresAt) {
 class _CollabStatusLine extends StatelessWidget {
   final String hubMosaicId;
   final String? role;
-  final String? collabStatus;
+  final CollabMosaicStatus? collabStatus;
+  final String? storedWord;
 
   const _CollabStatusLine({
     required this.hubMosaicId,
     required this.role,
     required this.collabStatus,
+    required this.storedWord,
   });
 
   @override
@@ -870,36 +873,26 @@ class _CollabStatusLine extends StatelessWidget {
         StatusPill(
           icon: _collabStatusIcon(collabStatus),
           label: 'Status',
-          value: collabMosaicStatusLabel(collabStatus),
+          value: collabMosaicStatusLabel(storedWord),
           status: _collabPillStatus(collabStatus),
         ),
       ],
     );
   }
 
-  static IconData _collabStatusIcon(String? status) {
-    switch (status) {
-      case 'assembling':
-        return SkotiqIcons.layers;
-      case 'complete':
-        return SkotiqIcons.success;
-      case 'published':
-      default:
-        return SkotiqIcons.share;
-    }
-  }
+  static IconData _collabStatusIcon(CollabMosaicStatus? status) =>
+      switch (status) {
+        CollabMosaicStatus.assembling => SkotiqIcons.layers,
+        CollabMosaicStatus.complete => SkotiqIcons.success,
+        _ => SkotiqIcons.share,
+      };
 
-  static StatusPillStatus _collabPillStatus(String? status) {
-    switch (status) {
-      case 'assembling':
-        return StatusPillStatus.warning;
-      case 'complete':
-        return StatusPillStatus.success;
-      case 'published':
-      default:
-        return StatusPillStatus.active;
-    }
-  }
+  static StatusPillStatus _collabPillStatus(CollabMosaicStatus? status) =>
+      switch (status) {
+        CollabMosaicStatus.assembling => StatusPillStatus.warning,
+        CollabMosaicStatus.complete => StatusPillStatus.success,
+        _ => StatusPillStatus.active,
+      };
 }
 
 /// The display label for a hub-side collaborative `collab_status`.

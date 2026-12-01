@@ -3,6 +3,7 @@
 // Pure formatting — no ambient state — so the cards stay declarative and the
 // combined-progress numbers read consistently against the rest of the atlas UI.
 
+import 'package:skotiq_core/models.dart' show CollabMosaicStatus;
 import 'package:skotiq_core/services.dart';
 
 /// Fraction of a collaborative mosaic that is finished (panels uploaded / total),
@@ -99,18 +100,14 @@ String sessionContributorCredits(
   );
 }
 
-/// The human label for a collaborative-mosaic hub status (`open` | `assembling`
-/// | `complete`).
-String formatMosaicStatus(String status) {
-  switch (status) {
-    case 'complete':
-      return 'Complete';
-    case 'assembling':
-      return 'Assembling';
-    case 'open':
-    default:
-      return 'Open for panels';
-  }
+/// The label of a collaborative mosaic's status.
+extension CollabMosaicStatusLabel on CollabMosaicStatus {
+  String get label => switch (this) {
+        CollabMosaicStatus.published => 'Published',
+        CollabMosaicStatus.open => 'Open for panels',
+        CollabMosaicStatus.assembling => 'Assembling',
+        CollabMosaicStatus.complete => 'Complete',
+      };
 }
 
 /// The "just now" note for a live co-imaging combined-preview tick, keyed on the

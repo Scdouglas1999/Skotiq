@@ -65,7 +65,7 @@ class _FakePollService extends CollaborativeMosaicService {
     positionAngleDeg: 0.0,
     centerRaDeg: 300.0,
     centerDecDeg: 30.0,
-    status: status,
+    status: CollabMosaicStatus.tryParse(status)!,
     outputPresent: status == 'complete',
   );
 

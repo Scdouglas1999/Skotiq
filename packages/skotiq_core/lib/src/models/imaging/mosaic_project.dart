@@ -17,6 +17,41 @@ library;
 
 import 'package:skotiq_astro/skotiq_astro.dart' show MosaicStartCorner;
 
+/// The lifecycle of a collaborative mosaic on the Constellation hub, plus the
+/// word a project carries locally between publishing and its first status
+/// read.
+///
+/// The hub writes [open], [assembling] and [complete]
+/// (`test_fixtures/wire_words/collab_mosaic_status.json`); `mosaic_projects`
+/// stores [published] from the publish call and then the hub's word.
+enum CollabMosaicStatus {
+  /// Published from this device; the hub's own status has not been read yet.
+  published,
+
+  /// Panels can be claimed and uploaded.
+  open,
+
+  /// Every panel is uploaded; the owner assembles the mosaic.
+  assembling,
+
+  /// The finished mosaic is on the hub.
+  complete;
+
+  /// The stored and wire word.
+  String get wire => name;
+
+  /// The status a stored or wire word names, or null for any other word.
+  static CollabMosaicStatus? tryParse(String? word) {
+    for (final status in values) {
+      if (status.wire == word) return status;
+    }
+    return null;
+  }
+
+  /// The words the hub writes.
+  static const hubWords = [open, assembling, complete];
+}
+
 /// Lifecycle status of a [MosaicProject].
 ///
 /// Stored as the lowercase string in `mosaic_projects.status`. Parsing is
@@ -112,9 +147,13 @@ class MosaicProject {
   /// null when not part of a collaborative mosaic.
   final String? collabRole;
 
-  /// The hub-side collaborative lifecycle, mirrored locally: `published`,
-  /// `assembling`, or `complete` — or null for a local-only project.
+  /// The stored [CollabMosaicStatus] word, or null for a local-only project.
   final String? collabStatus;
+
+  /// [collabStatus] read as a [CollabMosaicStatus]; null when unset or a word
+  /// this release does not know.
+  CollabMosaicStatus? get collabMosaicStatus =>
+      CollabMosaicStatus.tryParse(collabStatus);
 
   const MosaicProject({
     this.id,

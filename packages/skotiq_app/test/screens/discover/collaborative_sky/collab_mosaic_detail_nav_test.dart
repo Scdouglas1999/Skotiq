@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_app/screens/discover/collaborative_sky/collab_mosaic_detail_screen.dart';
 import 'package:skotiq_app/screens/discover/collaborative_sky/collaborative_sky_providers.dart';
+import 'package:skotiq_core/models.dart' show CollabMosaicStatus;
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -21,7 +22,7 @@ const _mosaic = CollabMosaic(
   positionAngleDeg: 0,
   centerRaDeg: 10.68,
   centerDecDeg: 41.27,
-  status: 'open',
+  status: CollabMosaicStatus.open,
   outputPresent: false,
   panels: [],
 );

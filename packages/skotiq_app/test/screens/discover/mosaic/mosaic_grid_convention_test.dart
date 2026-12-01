@@ -76,7 +76,7 @@ void main() {
         positionAngleDeg: 0,
         centerRaDeg: 311.0,
         centerDecDeg: 30.7,
-        status: 'open',
+        status: CollabMosaicStatus.open,
         outputPresent: false,
         panels: [],
       ),

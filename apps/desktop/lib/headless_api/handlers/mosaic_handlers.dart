@@ -227,7 +227,7 @@ class MosaicHandlers implements RouteSource {
       final mosaic = await _collab.publishProject(id);
       return jsonOk({
         'mosaicId': mosaic.mosaicId,
-        'status': mosaic.status,
+        'status': mosaic.status.wire,
         'rows': mosaic.rows,
         'cols': mosaic.cols,
         'panels': mosaic.panels.length,
@@ -662,7 +662,7 @@ class MosaicHandlers implements RouteSource {
     'positionAngleDeg': m.positionAngleDeg,
     'centerRaDeg': m.centerRaDeg,
     'centerDecDeg': m.centerDecDeg,
-    'status': m.status,
+    'status': m.status.wire,
     'outputPresent': m.outputPresent,
     'panels': m.panels.map(_collabPanelToJson).toList(),
   };

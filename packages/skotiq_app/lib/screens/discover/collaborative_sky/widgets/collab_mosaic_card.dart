@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_core/models.dart' show CollabMosaicStatus;
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -100,7 +101,7 @@ class CollabMosaicCard extends StatelessWidget {
               StatusPill(
                 icon: _statusIcon(mosaic.status),
                 label: '',
-                value: formatMosaicStatus(mosaic.status),
+                value: mosaic.status.label,
                 status: _statusVariant(mosaic.status),
               ),
             ],
@@ -157,25 +158,20 @@ class CollabMosaicCard extends StatelessWidget {
     );
   }
 
-  IconData _statusIcon(String status) {
-    switch (status) {
-      case 'complete':
-        return LucideIcons.checkCircle2;
-      case 'assembling':
-        return LucideIcons.loader;
-      default:
-        return LucideIcons.grid;
-    }
-  }
+  IconData _statusIcon(CollabMosaicStatus status) => switch (status) {
+        CollabMosaicStatus.complete => LucideIcons.checkCircle2,
+        CollabMosaicStatus.assembling => LucideIcons.loader,
+        CollabMosaicStatus.published ||
+        CollabMosaicStatus.open =>
+          LucideIcons.grid,
+      };
 
-  StatusPillStatus _statusVariant(String status) {
-    switch (status) {
-      case 'complete':
-        return StatusPillStatus.success;
-      case 'assembling':
-        return StatusPillStatus.warning;
-      default:
-        return StatusPillStatus.active;
-    }
-  }
+  StatusPillStatus _statusVariant(CollabMosaicStatus status) =>
+      switch (status) {
+        CollabMosaicStatus.complete => StatusPillStatus.success,
+        CollabMosaicStatus.assembling => StatusPillStatus.warning,
+        CollabMosaicStatus.published ||
+        CollabMosaicStatus.open =>
+          StatusPillStatus.active,
+      };
 }

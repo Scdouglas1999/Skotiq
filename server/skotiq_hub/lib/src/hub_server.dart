@@ -2311,11 +2311,11 @@ class HubServer {
     // panels are still pending/claimed would publish an incomplete mosaic as
     // `complete` to every participant and silently drop the contributors still
     // mid-capture — the exact integrity property this workstream gates on.
-    if (mosaic.status != 'assembling') {
+    if (mosaic.status != HubMosaicStatus.assembling) {
       return HubError(
         409,
         'mosaicNotAssembling',
-        'mosaic is "${mosaic.status}", not "assembling" — the finished output '
+        'mosaic is "${mosaic.status.wire}", not "assembling" — the finished output '
             'is only accepted once every panel has been uploaded',
       ).toResponse(requestId: requestId);
     }

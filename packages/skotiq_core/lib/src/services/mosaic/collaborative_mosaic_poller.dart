@@ -41,7 +41,8 @@ import 'dart:async';
 
 import '../../database/daos/mosaic_panels_dao.dart';
 import '../../database/daos/mosaic_projects_dao.dart';
-import '../../models/imaging/mosaic_project.dart' show MosaicProject;
+import '../../models/imaging/mosaic_project.dart'
+    show CollabMosaicStatus, MosaicProject;
 import '../constellation/constellation_models.dart'
     show CollabMosaic, ConstellationException;
 import '../../utils/logging_service.dart';
@@ -228,7 +229,7 @@ class CollaborativeMosaicPoller {
     if (mosaic == null) return;
 
     if (role == 'owner') {
-      if (mosaic.status == 'assembling') {
+      if (mosaic.status == CollabMosaicStatus.assembling) {
         await _runOnce(projectId, () async {
           _logger.info(
             'Auto-assembling owner mosaic ${mosaic!.mosaicId} '
@@ -243,7 +244,7 @@ class CollaborativeMosaicPoller {
 
     // Participant (or any non-owner linked role): pull the finished mosaic once
     // the owner has published it back to the swarm.
-    if (mosaic.status == 'complete') {
+    if (mosaic.status == CollabMosaicStatus.complete) {
       await _runOnce(projectId, () async {
         _logger.info(
           'Auto-downloading finished mosaic ${mosaic!.mosaicId} '

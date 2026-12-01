@@ -19,6 +19,7 @@ import 'package:skotiq_app/screens/discover/collaborative_sky/collaborative_sky_
 import 'package:skotiq_app/screens/discover/mosaic/mosaic_project_controller.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/models.dart' show CollabMosaicStatus;
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -32,7 +33,7 @@ const _published = CollabMosaic(
   positionAngleDeg: 0.0,
   centerRaDeg: 10.68,
   centerDecDeg: 41.27,
-  status: 'open',
+  status: CollabMosaicStatus.open,
   outputPresent: false,
 );
 

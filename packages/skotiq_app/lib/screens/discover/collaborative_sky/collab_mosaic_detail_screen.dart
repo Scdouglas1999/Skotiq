@@ -212,7 +212,7 @@ class _Body extends ConsumerWidget {
                   mosaic.isAssembling
                       ? 'All panels in: the owner is stitching the mosaic'
                       : '${formatPanelProgress(uploaded: uploaded, total: total)} '
-                          '· ${formatMosaicStatus(mosaic.status)}',
+                          '· ${mosaic.status.label}',
                   style: SkotiqTypography.captionSm.copyWith(
                     color: colors.textSecondary,
                   ),
