@@ -17,7 +17,8 @@ const String fovPresetsPreferencesKey = 'planetarium.fovPresets';
 /// [StoreSettings.planetariumFovPresets].
 ///
 /// The planetarium package has no storage of its own. On first read this
-/// hydrates the provider from the setting; after that every change to the
+/// hydrates the provider from the setting; a preset added before that read
+/// finishes is kept after the saved ones. After that every change to the
 /// preset collection is written back, deferred to a microtask so a burst of
 /// edits (a drag) is one write.
 ///
@@ -28,26 +29,6 @@ final fovPresetsSyncProvider = Provider<void>((ref) {
   var disposed = false;
   String? lastWritten;
   ref.onDispose(() => disposed = true);
-
-  Future<void> hydrate() async {
-    try {
-      final stored = await _storedPresets(dao);
-      if (disposed) return;
-      if (stored != null && stored.isNotEmpty) {
-        ref.read(fovPresetsProvider.notifier).hydrate(stored);
-        lastWritten = stored;
-      }
-    } catch (e, st) {
-      Log.warning(
-        'Failed to hydrate FOV presets: $e',
-        source: 'FovPresetsSync',
-        error: e,
-        stackTrace: st,
-      );
-    } finally {
-      if (!disposed) hydrated = true;
-    }
-  }
 
   Future<void> persist(FovPresetsState state) async {
     // Don't overwrite storage with the empty default before hydration has had
@@ -66,6 +47,31 @@ final fovPresetsSyncProvider = Provider<void>((ref) {
         stackTrace: st,
       );
     }
+  }
+
+  Future<void> hydrate() async {
+    try {
+      final stored = await _storedPresets(dao);
+      if (disposed) return;
+      if (stored != null && stored.isNotEmpty) {
+        final merged = _withEarlyEdits(
+          FovPresetsState.fromJsonString(stored),
+          ref.read(fovPresetsProvider),
+        ).toJsonString();
+        ref.read(fovPresetsProvider.notifier).hydrate(merged);
+        lastWritten = stored;
+      }
+    } catch (e, st) {
+      Log.warning(
+        'Failed to hydrate FOV presets: $e',
+        source: 'FovPresetsSync',
+        error: e,
+        stackTrace: st,
+      );
+    } finally {
+      if (!disposed) hydrated = true;
+    }
+    if (!disposed) await persist(ref.read(fovPresetsProvider));
   }
 
   ref.listen<FovPresetsState>(fovPresetsProvider, (previous, next) {
@@ -89,4 +95,21 @@ Future<String?> _storedPresets(SettingsDao dao) async {
   await dao.write(setting, carried);
   await preferences.remove(fovPresetsPreferencesKey);
   return carried;
+}
+
+/// [saved] with the presets [early] holds that [saved] does not, after the
+/// saved ones. Before hydration the collection starts empty, so those are
+/// presets the operator added meanwhile; the one made active then stays
+/// active.
+FovPresetsState _withEarlyEdits(FovPresetsState saved, FovPresetsState early) {
+  final savedIds = {for (final preset in saved.presets) preset.id};
+  final added = [
+    for (final preset in early.presets)
+      if (!savedIds.contains(preset.id)) preset,
+  ];
+  if (added.isEmpty) return saved;
+  return FovPresetsState(
+    presets: [...saved.presets, ...added],
+    activeId: early.activeId ?? saved.activeId,
+  );
 }

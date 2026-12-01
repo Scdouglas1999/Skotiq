@@ -93,4 +93,28 @@ void main() {
 
     expect(await row(), contains('"c"'));
   });
+  test('a preset added before hydration finishes is kept with the saved ones',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    await database.settingsDao
+        .write(StoreSettings.planetariumFovPresets, _saved(['a', 'b']));
+    container.read(fovPresetsSyncProvider);
+    container.read(fovPresetsProvider.notifier).add(_preset('early'));
+    await _settle();
+
+    expect(ids(), ['a', 'b', 'early']);
+    expect(container.read(fovPresetsProvider).activeId, 'early');
+    final stored = FovPresetsState.fromJsonString((await row())!);
+    expect([for (final p in stored.presets) p.id], ['a', 'b', 'early']);
+  });
+
+  test('a preset added before hydration is stored when nothing was saved',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    container.read(fovPresetsSyncProvider);
+    container.read(fovPresetsProvider.notifier).add(_preset('first'));
+    await _settle();
+
+    expect(await row(), contains('"first"'));
+  });
 }
