@@ -55,29 +55,6 @@ void main() {
     });
 
     test(
-      'create sequence malformed payload returns JSON internal error',
-      () async {
-        final response = await translateHandlerErrors(
-          handlers.handleCreateSequence(
-            Request(
-              'POST',
-              Uri.parse('http://localhost/api/sequence-management'),
-              body: jsonEncode({}),
-            ),
-          ),
-        );
-
-        expect(
-          response.statusCode,
-          anyOf(HttpStatus.badRequest, HttpStatus.internalServerError),
-        );
-        expect(response.headers['content-type'], 'application/json');
-        final body = jsonDecode(await response.readAsString()) as Map;
-        expect(body['error'], isA<String>());
-      },
-    );
-
-    test(
       'set node enabled malformed payload returns JSON internal error',
       () async {
         final response = await translateHandlerErrors(
@@ -104,35 +81,39 @@ void main() {
     );
 
     test(
-      'create node rejects unsupported wire types without poisoning the tree',
+      'update node rejects unsupported wire types without poisoning the tree',
       () async {
         final sequenceId = await db.sequencesDao.createSequence(
           SequencesCompanion.insert(name: 'Node validation'),
         );
+        final nodeId = await db.sequencesDao.createNode(
+          SequenceNodesCompanion.insert(
+            nodeId: 'root',
+            sequenceId: sequenceId,
+            nodeType: 'container',
+            specificType: 'InstructionSet',
+            name: 'Root',
+          ),
+        );
 
         final response = await translateHandlerErrors(
-          handlers.handleCreateNode(
+          handlers.handleUpdateNode(
             Request(
-              'POST',
+              'PUT',
               Uri.parse(
-                'http://localhost/api/sequence-management/$sequenceId/nodes',
+                'http://localhost/api/sequence-management/nodes/$nodeId',
               ),
-              body: jsonEncode({
-                'nodeId': 'bad-root',
-                'nodeType': 'container',
-                'specificType': 'sequential',
-                'name': 'Unsupported root',
-                'properties': '{}',
-              }),
+              body: jsonEncode({'specificType': 'sequential'}),
             ),
-            '$sequenceId',
+            '$nodeId',
           ),
         );
 
         expect(response.statusCode, HttpStatus.badRequest);
         final body = jsonDecode(await response.readAsString()) as Map;
         expect(body['field'], 'specificType');
-        expect(await db.sequencesDao.getNodesForSequence(sequenceId), isEmpty);
+        final stored = await db.sequencesDao.getNodeById(nodeId);
+        expect(stored!.specificType, 'InstructionSet');
       },
     );
 

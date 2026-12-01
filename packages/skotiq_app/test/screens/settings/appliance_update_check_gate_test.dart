@@ -47,7 +47,9 @@ Future<void> _pump(WidgetTester tester, _MockNetworkBackend backend) async {
       child: MaterialApp(
         theme: SkotiqTheme.dark,
         home: const Scaffold(
-            body: SettingsFormScope(narrow: true, child: UpdateSettings())),
+            body: SettingsFormScope(
+                narrow: true,
+                child: SingleChildScrollView(child: HostUpdatesSection()))),
       ),
     ),
   );

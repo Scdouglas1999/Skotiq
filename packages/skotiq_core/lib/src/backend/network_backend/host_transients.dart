@@ -156,6 +156,20 @@ mixin HostTransients on NetworkBackendTransport {
     return ready;
   }
 
+  /// Whether the host's keyring holds the TNS bot API key.
+  Future<bool> tnsApiKeyStored() async {
+    final response = await _get(TransientApi.tnsApiKeyState);
+    return TnsApiKeyState.fromJson(response).stored;
+  }
+
+  /// Store [apiKey] as the TNS bot API key in the host's keyring.
+  Future<void> storeTnsApiKey(String apiKey) async {
+    await _put(
+      TransientApi.storeTnsApiKey,
+      body: TnsApiKeyUpdate(apiKey: apiKey).toJson(),
+    );
+  }
+
   Future<void> updateTransientSettings(Map<String, dynamic> settings) async {
     await _post(TransientApi.updateSettings, body: settings);
   }

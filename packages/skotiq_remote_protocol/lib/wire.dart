@@ -49,6 +49,7 @@ export 'src/wire/routes/equipment_api.dart';
 export 'src/wire/routes/file_system_api.dart';
 export 'src/wire/routes/first_light_api.dart';
 export 'src/wire/routes/flat_wizard_api.dart';
+export 'src/wire/routes/forensics_api.dart';
 export 'src/wire/routes/focus_model_api.dart';
 export 'src/wire/routes/framing_api.dart';
 export 'src/wire/routes/guiding_api.dart';

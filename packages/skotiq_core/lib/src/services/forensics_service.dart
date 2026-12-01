@@ -27,7 +27,7 @@ import 'package:uuid/uuid.dart';
 import '../database/database.dart';
 import '../models/forensics/frame_forensics.dart';
 
-class ForensicsService {
+class ForensicsService implements FrameForensicsReads {
   ForensicsService(this._db);
 
   final SkotiqDatabase _db;
@@ -116,6 +116,7 @@ class ForensicsService {
 
   /// Fetch the most recent N records for a given session. Returns
   /// newest-first.
+  @override
   Future<List<FrameForensicsRecord>> loadRecentForSession(
     String sessionId, {
     int limit = 50,
@@ -136,6 +137,7 @@ class ForensicsService {
   /// Fetch the newest forensic record tied to a captured image id.
   /// Used by Replay Debug rows to jump straight from a FrameRejected
   /// decision to the Frame Detail dialog.
+  @override
   Future<FrameForensicsRecord?> loadForCapturedImage(
     int capturedImageId,
   ) async {

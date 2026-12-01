@@ -3,10 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/backend.dart';
-import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart'
@@ -19,11 +16,10 @@ import '../../utils/snackbar_helper.dart';
 import 'widgets/catalog_download_source_card.dart';
 import 'widgets/deep_star_catalog_card.dart';
 import 'widgets/element_refresh_card.dart';
+import 'widgets/host_catalogs_section.dart';
+import 'widgets/machine_section.dart';
 import 'widgets/settings_widgets.dart'
     show SettingsFormScope, settingsPagePadding;
-import '../../router/settings_sections.dart';
-import '../../router/app_routes.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
 
 part 'catalog_settings_screen/card_builders.dart';
@@ -86,14 +82,6 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
 
   bool get _narrow => SettingsFormScope.narrowOf(context);
 
-  /// Catalogs installed on the connected appliance, when this app is driving a
-  /// remote backend. The cards above read the LOCAL filesystem, which on a
-  /// paired phone says nothing about the machine that actually runs plate
-  /// solving, target search, framing and annotation.
-  RemoteCatalogStatusResponse? _rigCatalogs;
-  String? _rigCatalogError;
-  ProviderSubscription<SkotiqBackend>? _backendSubscription;
-
   /// UI flag the card builders read to disable controls. Derived from both a
   /// locally-running download/import method and the manager's in-flight
   /// registry (see [_recomputeDownloading]), so it stays correct even when a
@@ -145,21 +133,6 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
     _recomputeDownloading();
     _progressSub =
         CatalogManager.instance.downloadProgress.listen(_onDownloadProgress);
-    _backendSubscription = ref.listenManual<SkotiqBackend>(
-      backendProvider,
-      (previous, next) {
-        if (identical(previous, next) || !mounted) return;
-        setState(() {
-          _rigCatalogs = null;
-          _rigCatalogError = null;
-        });
-        // After this notification: the rig's catalogs half the load reads is
-        // rebuilt only once the backend's listeners have run.
-        Future.microtask(() {
-          if (mounted) return _loadCatalogStatus();
-        });
-      },
-    );
     _loadCatalogStatus();
   }
 
@@ -167,7 +140,6 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   void dispose() {
     _statusGeneration++;
     _progressSub?.cancel();
-    _backendSubscription?.close();
     super.dispose();
   }
 
@@ -208,30 +180,17 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
     setState(() => _isLoading = true);
 
     try {
-      final rig = ref.read(linkedHostCatalogsProvider);
       final statuses = await Future.wait<CatalogStatus>([
         CatalogManager.instance.status(SkyCatalog.stars),
         CatalogManager.instance.status(SkyCatalog.dso),
         CatalogManager.instance.status(SkyCatalog.annotation),
       ]);
 
-      RemoteCatalogStatusResponse? rigCatalogs;
-      String? rigError;
-      if (rig != null) {
-        try {
-          rigCatalogs = await rig.getCatalogStatus();
-        } catch (e) {
-          rigError = userFacingError(e);
-        }
-      }
-
       if (mounted && generation == _statusGeneration) {
         setState(() {
           _starStatus = statuses[0];
           _dsoStatus = statuses[1];
           _annotationStatus = statuses[2];
-          _rigCatalogs = rigCatalogs;
-          _rigCatalogError = rigError;
           _isLoading = false;
         });
       }
@@ -465,96 +424,6 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
     _logger.info(message, source: _logSource, fields: fields);
   }
 
-  /// The appliance's status for [type] (`stars`, `dso`, `annotation`), or null
-  /// when this is a local session or the appliance could not be asked. A rig
-  /// that answered but does not list the catalog is reporting it missing.
-  String? _rigStatusFor(SkyCatalog wanted) {
-    final catalogs = _rigCatalogs?.catalogs;
-    if (catalogs == null) return null;
-    for (final catalog in catalogs) {
-      if (catalog.name.toLowerCase() == wanted.name) {
-        return catalog.status.toLowerCase();
-      }
-    }
-    return 'missing';
-  }
-
-  bool get _rigMissingImagingCatalogs {
-    for (final catalog in const [SkyCatalog.stars, SkyCatalog.dso]) {
-      final status = _rigStatusFor(catalog);
-      if (status != null && !_CatalogCardBuilders._rigHasCatalog(status)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /// Warn when the appliance lacks catalogs the rig-side features need. The
-  /// cards below describe this device only; a green install record here says
-  /// nothing about the machine that plate-solves.
-  Widget _buildRigScopeNotice(BuildContext context) {
-    final colors = context.skotiqColors;
-    final missing = _rigMissingImagingCatalogs;
-    final router = GoRouter.maybeOf(context);
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
-        border: Border.all(
-          color:
-              missing ? colors.warning.withValues(alpha: 0.4) : colors.border,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                missing ? SkotiqIcons.warning : SkotiqIcons.info,
-                size: 18,
-                color: missing ? colors.warning : colors.textSecondary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  rigCatalogNote(
-                    missing: missing,
-                    error: _rigCatalogError,
-                  ),
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: colors.textSecondary,
-                    height: 1.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SkotiqButton(
-            label: 'Manage rig catalogs',
-            icon: SkotiqIcons.download,
-            variant: missing ? ButtonVariant.primary : ButtonVariant.secondary,
-            size: ButtonSize.small,
-            onPressed: router == null
-                ? null
-                : () {
-                    // This screen is also shown as a dialog from Imaging;
-                    // routing under an open dialog would look like a dead
-                    // button.
-                    if (ModalRoute.of(context) is PopupRoute) {
-                      Navigator.of(context).pop();
-                    }
-                    router.goToSettings(SettingsSectionId.rigCatalogs);
-                  },
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
@@ -645,20 +514,4 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   String _formatDate(DateTime date) {
     return '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
   }
-}
-
-/// The note above the catalog cards on a linked client: what the rig lacks,
-/// and which lookups use this device's own catalogs.
-String rigCatalogNote({required bool missing, Object? error}) {
-  if (error != null) {
-    return 'Could not read the rig\'s catalogs: $error. '
-        'The cards below describe this device only.';
-  }
-  if (missing) {
-    return 'The rig is missing catalogs it needs. Plate solving, framing and '
-        'annotation run on the rig, so download them on the rig. Name lookups '
-        'on this device (Go to, search) use the catalogs below.';
-  }
-  return 'The cards below describe catalogs stored on this device; name '
-      'lookups here (Go to, search) use them. The rig keeps its own copies.';
 }

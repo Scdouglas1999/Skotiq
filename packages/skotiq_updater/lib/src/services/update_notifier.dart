@@ -17,7 +17,7 @@ typedef UpdateApplySafetyCheck = Future<void> Function();
 /// What a window shows of the process's update state.
 ///
 /// [UpdateController] is the state machine; this is a view of it for the
-/// update dialog and Settings > About. It adds only what a prompt needs and a
+/// update dialog and Settings > Updates. It adds only what a prompt needs and a
 /// REST client does not: the version the operator skipped, the "not now"
 /// deferral, the check throttle, and how a refused or failed install is
 /// worded on screen.

@@ -13,7 +13,6 @@ import 'widgets/adaptive_conditions_settings.dart';
 import 'widgets/adaptive_exposure_settings.dart';
 import 'widgets/about_settings.dart';
 import 'widgets/captured_images_settings.dart';
-import 'widgets/rig_catalog_settings.dart';
 import 'widgets/settings_widgets.dart' show SettingsFormScope;
 import 'widgets/update_settings.dart';
 import 'widgets/annotation_settings.dart';
@@ -228,7 +227,6 @@ SettingsSectionDef _sectionDef(
           'version',
           'license',
           'credits',
-          'updates',
           'build',
         ],
         build: (context) => const AboutSettings(),
@@ -364,6 +362,10 @@ SettingsSectionDef _sectionDef(
           'star catalog',
           'database',
           'download',
+          'plate solve',
+          'astrometry',
+          'appliance',
+          'rig',
         ],
         build: (context) => const CatalogSettingsScreen(),
       ),
@@ -567,20 +569,11 @@ SettingsSectionDef _sectionDef(
           'version',
           'rollback',
           'appliance',
+          'software update',
+          'check for updates',
+          'install',
         ],
         build: (context) => const UpdateSettings(),
-      ),
-    SettingsSectionId.rigCatalogs => page(
-        keywords: const [
-          'catalog',
-          'plate solve',
-          'star catalog',
-          'astrometry',
-          'download catalog',
-          'appliance',
-          'rig',
-        ],
-        build: (context) => const RigCatalogSettings(),
       ),
     SettingsSectionId.capturedImages => page(
         keywords: const [

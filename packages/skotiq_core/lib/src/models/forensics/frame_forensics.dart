@@ -224,3 +224,16 @@ class ForensicSummary {
   /// in that case rather than rendering an empty "0 of 0" header.
   bool get isEmpty => total == 0;
 }
+
+/// The reads the frame inspector and the forensics panel make: the records
+/// of the machine that runs the rig.
+abstract interface class FrameForensicsReads {
+  /// The newest record of captured image [capturedImageId], or null.
+  Future<FrameForensicsRecord?> loadForCapturedImage(int capturedImageId);
+
+  /// The newest [limit] records of session [sessionId], newest first.
+  Future<List<FrameForensicsRecord>> loadRecentForSession(
+    String sessionId, {
+    int limit = 50,
+  });
+}

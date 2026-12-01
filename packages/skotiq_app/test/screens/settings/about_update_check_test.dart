@@ -1,31 +1,37 @@
 // The app has to be able to tell you a new version exists, and then install
-// it.
+// it, from one Updates page.
 //
-// Without a control here, searching Settings for "update" returns About and
-// "Appliance updates", which is about a REMOTE rig. This card used to ask the
-// releases API itself and could only report, because nothing configured the
-// in-app updater with a source. Shipped builds now read the project's GitHub
-// releases through that updater, so this card drives the real pipeline: the
-// tests below pin what it says in each state and that its buttons reach the
-// notifier rather than a browser.
+// Settings > Updates holds this copy's own update check; on a linked client
+// it holds the imaging computer's updates as well, each under a heading that
+// names the machine. Shipped builds read the project's GitHub releases through
+// the in-app updater, so this card drives the real pipeline: the tests below
+// pin what it says in each state and that its buttons reach the notifier
+// rather than a browser.
 
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/settings/widgets/about_settings.dart';
 import 'package:skotiq_app/services/app_update.dart';
 // `UpdateSettings` is also the name of a freezed model in skotiq_updater,
-// so the appliance page is imported under a prefix.
+// so the Updates page is imported under a prefix.
 import 'package:skotiq_app/screens/settings/widgets/update_settings.dart'
     as appliance;
+import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
 import '../../harness/harness.dart';
 
 /// Stands in for the real notifier so a test can put the card in any state
 /// without disk or network. Every override below is a method the card calls.
+class _Host extends Mock implements NetworkBackend {}
+
 class _FakeUpdateNotifier extends UpdateNotifier {
   _FakeUpdateNotifier(Directory supportDirectory)
       : super(
@@ -84,7 +90,7 @@ UpdateManifest _manifest(String version) => UpdateManifest(
       downloadUrl: 'https://example.invalid/pkg.zip',
     );
 
-Future<_FakeUpdateNotifier> _pumpAbout(
+Future<_FakeUpdateNotifier> _pumpUpdates(
   WidgetTester tester, {
   AppVersionInfo version = const AppVersionInfo(
     version: '6.1.0',
@@ -100,7 +106,7 @@ Future<_FakeUpdateNotifier> _pumpAbout(
 
   await pumpAppScreen(
     tester,
-    const AboutSettings(),
+    const appliance.UpdateSettings(),
     size: const Size(1200, 1400),
     appVersion: version,
     extraOverrides: [
@@ -122,7 +128,7 @@ void main() {
     tester,
   ) async {
     final launched = <Uri>[];
-    final notifier = await _pumpAbout(tester, launched: launched);
+    final notifier = await _pumpUpdates(tester, launched: launched);
     notifier.onCheck = (current) => current.copyWith(
           status: UpdateStatus.available,
           availableUpdate: _manifest('6.2.0'),
@@ -132,7 +138,6 @@ void main() {
         );
 
     expect(find.text('Software update'), findsOneWidget);
-    expect(find.text('Version 6.1.0 (build 21)'), findsOneWidget);
 
     await tester.tap(find.text('Check for updates'));
     await tester.pumpAndSettle();
@@ -157,7 +162,7 @@ void main() {
   testWidgets('an up-to-date install is told so, not left guessing', (
     tester,
   ) async {
-    final notifier = await _pumpAbout(tester);
+    final notifier = await _pumpUpdates(tester);
     notifier.onCheck = (current) =>
         current.copyWith(status: UpdateStatus.upToDate, sourceConfigured: true);
 
@@ -174,7 +179,7 @@ void main() {
   testWidgets('a failed check says so instead of implying you are current', (
     tester,
   ) async {
-    final notifier = await _pumpAbout(tester);
+    final notifier = await _pumpUpdates(tester);
     notifier.onCheck = (current) => current.copyWith(
           status: UpdateStatus.error,
           errorMessage: 'the release server answered 503',
@@ -190,7 +195,7 @@ void main() {
   testWidgets('a check from an earlier launch is reported with how it ended', (
     tester,
   ) async {
-    final notifier = await _pumpAbout(tester);
+    final notifier = await _pumpUpdates(tester);
     notifier.put(
       notifier.state.copyWith(
         status: UpdateStatus.idle,
@@ -218,7 +223,7 @@ void main() {
       // Android install: it is a newer release, but it publishes nothing
       // they can install. "You are running the latest release" would be the
       // wrong thing to say about that.
-      final notifier = await _pumpAbout(tester);
+      final notifier = await _pumpUpdates(tester);
       notifier.onCheck = (current) => current.copyWith(
             status: UpdateStatus.upToDate,
             sourceConfigured: true,
@@ -239,7 +244,7 @@ void main() {
   );
 
   testWidgets('a staged update offers to install and restart', (tester) async {
-    final notifier = await _pumpAbout(tester);
+    final notifier = await _pumpUpdates(tester);
     notifier.put(
       notifier.state.copyWith(
         status: UpdateStatus.staged,
@@ -263,7 +268,7 @@ void main() {
   testWidgets('a build below the OTA floor is sent to a manual reinstall', (
     tester,
   ) async {
-    final notifier = await _pumpAbout(tester);
+    final notifier = await _pumpUpdates(tester);
     notifier.onCheck = (current) => current.copyWith(
           status: UpdateStatus.available,
           availableUpdate: _manifest('7.0.0'),
@@ -282,7 +287,7 @@ void main() {
   testWidgets('a build with no source says so rather than claiming currency', (
     tester,
   ) async {
-    final notifier = await _pumpAbout(tester);
+    final notifier = await _pumpUpdates(tester);
     notifier.put(
       notifier.state.copyWith(
         status: UpdateStatus.idle,
@@ -297,25 +302,117 @@ void main() {
     );
   });
 
-  testWidgets('the appliance page no longer claims the desktop self-updates', (
+  testWidgets('without a link the page is this computer\'s update alone', (
     tester,
   ) async {
+    await _pumpUpdates(tester);
+    await tester.pump();
+
+    expect(find.text('Updates'), findsWidgets);
+    expect(find.text('Software update'), findsOneWidget);
+    expect(find.textContaining('On the imaging computer'), findsNothing);
+    expect(find.text('Current build'), findsNothing);
+  });
+
+  testWidgets('a linked client updates both machines from one page, each named',
+      (
+    tester,
+  ) async {
+    final host = _Host();
+    when(() => host.serverHost).thenReturn('rig.local');
+    when(() => host.getSystemVersion()).thenAnswer(
+      (_) async => const RemoteVersionInfo(
+        currentVersion: '9.5.0',
+        buildNumber: 95,
+        platform: 'linux',
+        updateSource: 'github-releases',
+      ),
+    );
+    when(() => host.getUpdateStatus())
+        .thenAnswer((_) async => const RemoteUpdateStatus(state: 'idle'));
+    final tempDir = Directory.systemTemp.createTempSync('sk-updates-linked-');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+    final notifier = _FakeUpdateNotifier(tempDir);
+
     await pumpAppScreen(
       tester,
       const appliance.UpdateSettings(),
-      size: const Size(1200, 1000),
+      size: const Size(1200, 1600),
       settle: false,
+      extraOverrides: [
+        updateProvider.overrideWith((ref) => notifier),
+        linkedHostUpdatesProvider.overrideWith((ref) => host),
+        linkedHostLinkProvider.overrideWith((ref) => host),
+      ],
     );
     await tester.pump();
     await tester.pump();
 
-    expect(
-      find.textContaining('updates itself through its own installer'),
-      findsNothing,
+    final hostHeading = find.text('On the imaging computer (rig.local)');
+    final hereHeading = find.text('On this computer');
+    expect(hostHeading, findsOneWidget);
+    expect(hereHeading, findsOneWidget);
+    expect(find.text('9.5.0 (build 95)'), findsOneWidget);
+    expect(find.text('Software update'), findsOneWidget);
+    double top(Finder f) => tester.getTopLeft(f).dy;
+    expect(top(hostHeading), lessThan(top(find.text('9.5.0 (build 95)'))));
+    expect(top(find.text('9.5.0 (build 95)')), lessThan(top(hereHeading)));
+    expect(top(hereHeading), lessThan(top(find.text('Software update'))));
+
+    // This computer's check goes to this computer's updater.
+    final hereCheck = find.descendant(
+      of: find.ancestor(
+        of: find.text('Software update'),
+        matching: find.byType(SkotiqPanel),
+      ),
+      matching: find.text('Check for updates'),
     );
-    expect(
-      find.textContaining('Settings > About > Check for updates'),
-      findsOneWidget,
+    await tester.tap(hereCheck);
+    await tester.pump();
+    expect(notifier.checks, 1);
+    verifyNever(() => host.checkForUpdate());
+  });
+
+  testWidgets('on a phone the second section is this device\'s', (
+    tester,
+  ) async {
+    DeviceTraits.debugOverride = DeviceTraits.phone;
+    addTearDown(() => DeviceTraits.debugOverride = null);
+    final host = _Host();
+    when(() => host.serverHost).thenReturn('rig.local');
+    when(() => host.getSystemVersion()).thenAnswer(
+      (_) async => const RemoteVersionInfo(
+        currentVersion: '9.5.0',
+        buildNumber: 95,
+        platform: 'linux',
+        updateSource: 'github-releases',
+      ),
     );
+    when(() => host.getUpdateStatus())
+        .thenAnswer((_) async => const RemoteUpdateStatus(state: 'idle'));
+    final tempDir = Directory.systemTemp.createTempSync('sk-updates-phone-');
+    addTearDown(() {
+      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    });
+
+    await pumpAppScreen(
+      tester,
+      const appliance.UpdateSettings(),
+      size: const Size(400, 1600),
+      settle: false,
+      extraOverrides: [
+        updateProvider.overrideWith((ref) => _FakeUpdateNotifier(tempDir)),
+        linkedHostUpdatesProvider.overrideWith((ref) => host),
+        linkedHostLinkProvider.overrideWith((ref) => host),
+      ],
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('On the imaging computer (rig.local)'), findsOneWidget);
+    expect(find.text('On this device'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

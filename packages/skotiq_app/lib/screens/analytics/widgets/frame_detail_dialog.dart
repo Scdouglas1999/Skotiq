@@ -8,7 +8,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart' show userFacingError;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart'
-    show forensicsServiceProvider, hostPathsProvider, loggingServiceProvider;
+    show frameForensicsReadsProvider, hostPathsProvider, loggingServiceProvider;
 import 'package:skotiq_core/services.dart'
     show FrameQualityAssessment, imagingRecordsProvider;
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -87,7 +87,7 @@ class FrameDetailDialog extends ConsumerStatefulWidget {
             imageId,
           );
       record = await container
-          .read(forensicsServiceProvider)
+          .read(frameForensicsReadsProvider)
           .loadForCapturedImage(imageId);
     } catch (error) {
       if (!context.mounted) return;
@@ -165,7 +165,7 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
     final log = ref.read(loggingServiceProvider);
     try {
       final record = await ref
-          .read(forensicsServiceProvider)
+          .read(frameForensicsReadsProvider)
           .loadForCapturedImage(imageId);
       if (!mounted || record == null) return;
       setState(() => _record = record);

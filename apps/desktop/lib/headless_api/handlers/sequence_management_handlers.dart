@@ -31,14 +31,12 @@ class SequenceManagementHandlers implements RouteSource {
     SequenceManagementApi.getNodesForSequence: handleGetNodesForSequence,
     SequenceManagementApi.getChildNodes: handleGetChildNodes,
     SequenceManagementApi.listVersions: handleListVersions,
-    SequenceManagementApi.createSequence: handleCreateSequence,
     SequenceManagementApi.updateSequence: handleUpdateSequence,
     SequenceManagementApi.deleteSequence: handleDeleteSequence,
     SequenceManagementApi.duplicateSequence: handleDuplicateSequence,
     SequenceManagementApi.setTags: handleSetTags,
     SequenceManagementApi.toggleFavorite: handleToggleFavorite,
     SequenceManagementApi.snapshotVersion: handleSnapshotVersion,
-    SequenceManagementApi.createNode: handleCreateNode,
     SequenceManagementApi.updateNode: handleUpdateNode,
     SequenceManagementApi.deleteNode: handleDeleteNode,
     SequenceManagementApi.reorderNodes: handleReorderNodes,
@@ -390,30 +388,6 @@ class SequenceManagementHandlers implements RouteSource {
     return jsonOk({'nodes': nodes.map((n) => _nodeToJson(n)).toList()});
   }
 
-  Future<Response> handleCreateSequence(Request request) async {
-    _logInfo('[API] POST /api/sequence-management');
-    final payload = await readJsonObject(request);
-    final database = container.read(databaseProvider);
-
-    final companion = SequencesCompanion.insert(
-      name: requireString(payload, 'name'),
-      description: Value(optionalString(payload, 'description')),
-      rootNodeId: Value(optionalString(payload, 'rootNodeId')),
-      isTemplate: Value(optionalBool(payload, 'isTemplate') ?? false),
-    );
-
-    final id = await database.sequencesDao.createSequence(companion);
-
-    notifySequenceCatalogChangedFromContainer(
-      container,
-      sequenceId: id,
-      action: 'created',
-      name: requireString(payload, 'name'),
-      isTemplate: optionalBool(payload, 'isTemplate') ?? false,
-    );
-    return jsonOk({'status': 'created', 'id': id});
-  }
-
   Future<Response> handleUpdateSequence(Request request, String id) async {
     _logInfo('[API] PUT /api/sequence-management/$id');
     final sequenceId = requirePathInt(id, 'id');
@@ -489,44 +463,6 @@ class SequenceManagementHandlers implements RouteSource {
     );
 
     return jsonOk({'status': 'duplicated', 'id': newId});
-  }
-
-  Future<Response> handleCreateNode(Request request, String sequenceId) async {
-    _logInfo('[API] POST /api/sequence-management/$sequenceId/nodes');
-    final seqId = requirePathInt(sequenceId, 'sequenceId');
-    final payload = await readJsonObject(request);
-    final database = container.read(databaseProvider);
-
-    final propertiesValue = optionalString(payload, 'properties') ?? '{}';
-    final nodeType = requireString(payload, 'nodeType');
-    final specificType = requireString(payload, 'specificType');
-    _validateNodeWireType(nodeType, specificType);
-    _validatePropertiesJson(propertiesValue);
-    if (await database.sequencesDao.getSequenceById(seqId) == null) {
-      return jsonNotFound({'error': 'Sequence not found: $seqId'});
-    }
-    final companion = SequenceNodesCompanion.insert(
-      nodeId: requireString(payload, 'nodeId'),
-      sequenceId: seqId,
-      targetId: Value(optionalInt(payload, 'targetId')),
-      nodeType: nodeType,
-      specificType: specificType,
-      name: requireString(payload, 'name'),
-      properties: Value(propertiesValue),
-      recoveryConfig: Value(optionalString(payload, 'recoveryConfig')),
-      parentNodeId: Value(optionalString(payload, 'parentNodeId')),
-      orderIndex: Value(optionalInt(payload, 'orderIndex') ?? 0),
-      isEnabled: Value(optionalBool(payload, 'isEnabled') ?? true),
-    );
-
-    final id = await database.sequencesDao.createNode(companion);
-
-    notifySequenceCatalogChangedFromContainer(
-      container,
-      sequenceId: seqId,
-      action: 'updated',
-    );
-    return jsonOk({'status': 'created', 'id': id});
   }
 
   Future<Response> handleUpdateNode(Request request, String nodeId) async {

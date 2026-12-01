@@ -43,11 +43,9 @@ class _TransientAlertSettingsDialogState
     final colors = SkotiqColors.of(context);
     final settings = ref.watch(transientAlertSettingsProvider);
     final notifier = ref.read(transientAlertSettingsProvider.notifier);
-    // A linked client's own Science page fills this machine's keyring, which
-    // the host never reads.
     final keyHome = ref.watch(linkedHostTransientsProvider) == null
         ? ''
-        : ' on the imaging computer';
+        : ', kept on the imaging computer';
 
     return SkotiqDialog(
       title: 'Alert settings',

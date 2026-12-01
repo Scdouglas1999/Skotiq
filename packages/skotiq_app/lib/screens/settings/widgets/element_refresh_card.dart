@@ -177,7 +177,8 @@ class _ElementRefreshCardState extends ConsumerState<ElementRefreshCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
               'Auto-refresh:',
@@ -236,10 +237,12 @@ class _ElementRefreshCardState extends ConsumerState<ElementRefreshCard> {
           child: SkotiqSpinner(size: 16, color: colors.primary),
         ),
         const SizedBox(width: 12),
-        Text(
-          'Loading refresh configuration…',
-          style: SkotiqTypography.bodySm.copyWith(
-            color: colors.textSecondary,
+        Flexible(
+          child: Text(
+            'Loading refresh configuration…',
+            style: SkotiqTypography.bodySm.copyWith(
+              color: colors.textSecondary,
+            ),
           ),
         ),
       ],

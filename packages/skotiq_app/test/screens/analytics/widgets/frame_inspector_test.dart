@@ -9,7 +9,13 @@ import 'package:skotiq_app/screens/analytics/widgets/frame_detail_dialog.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/providers.dart' show forensicsServiceProvider;
+import 'package:skotiq_core/providers.dart'
+    show
+        BackendNotifier,
+        LaunchRole,
+        backendProvider,
+        forensicsServiceProvider,
+        launchRoleProvider;
 import 'package:skotiq_core/services.dart'
     show ForensicsService, imagingRecordsProvider;
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -74,6 +80,23 @@ class _Forensics extends Mock implements ForensicsService {
   @override
   Future<FrameForensicsRecord?> loadForCapturedImage(int id) async =>
       id == record?.capturedImageId ? record : null;
+}
+
+/// A linked imaging host whose database holds the forensic record.
+class _Host extends Mock implements NetworkBackend {
+  final FrameForensicsRecord record;
+  _Host(this.record);
+
+  @override
+  Future<FrameForensicsRecord?> loadForCapturedImage(int id) async =>
+      id == record.capturedImageId ? record : null;
+}
+
+class _LinkedBackendNotifier extends BackendNotifier {
+  _LinkedBackendNotifier(super.ref, SkotiqBackend backend) {
+    // ignore: invalid_use_of_protected_member
+    state = backend;
+  }
 }
 
 Future<void> _pump(
@@ -200,5 +223,38 @@ void main() {
     expect(find.byType(FrameDetailDialog), findsNothing);
     expect(find.text('Could not read the frame'), findsOneWidget);
     expect(find.textContaining('host did not answer'), findsOneWidget);
+  });
+
+  testWidgets(
+      "a linked client's inspector says why the imaging computer rejected "
+      'the frame', (tester) async {
+    tester.view.physicalSize = const Size(900, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final host = _Host(_record());
+    when(() => host.eventStream).thenAnswer((_) => const Stream.empty());
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+        backendProvider.overrideWith(
+          (ref) => _LinkedBackendNotifier(ref, host),
+        ),
+        imagingRecordsProvider.overrideWith((ref) => _Records(_frame())),
+      ],
+      child: MaterialApp(
+        theme: SkotiqTheme.dark,
+        home: Scaffold(body: Center(child: opener(7))),
+      ),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(FrameDetailDialog), findsOneWidget);
+    expect(find.text('Why did this fail?'), findsOneWidget);
+    expect(find.text('Cloud passage'), findsOneWidget);
   });
 }

@@ -70,7 +70,7 @@ class _LinkMismatchActionsState extends ConsumerState<LinkMismatchActions> {
       setState(
         () => _note = 'This device is not paired with '
             '${widget.host.displayName} yet, so it cannot update it. Update '
-            'Skotiq on that computer (Settings > About > Check for updates), '
+            'Skotiq on that computer (Settings > Updates > Check for updates), '
             'then link.',
       );
       return;

@@ -87,15 +87,18 @@ void main() {
     }
   });
 
-  // Connection keeps its link here and its discovery switches on the host,
-  // so the page labels each group rather than the whole section.
+  // Connection keeps its link here and its discovery switches on the host;
+  // Catalogs and Updates hold each machine's own under a heading naming it.
+  // Those pages label each part rather than the whole section.
   testWidgets('a section stored in both places has no one label', (
     tester,
   ) async {
     final backend = _MockNetworkBackend();
     when(() => backend.serverHost).thenReturn('192.168.1.100');
-    await _pump(tester, 'connection', backend);
-    expect(find.textContaining('Saved on'), findsNothing);
+    for (final key in const ['connection', 'catalogs', 'updates']) {
+      await _pump(tester, key, backend);
+      expect(find.textContaining('Saved on'), findsNothing, reason: key);
+    }
   });
 
   // Owner 2026-11-11: a link paired the normal way (one tap, control access)
@@ -126,12 +129,12 @@ void main() {
     expect(find.byType(SkotiqButton), findsNothing);
   });
 
-  testWidgets('the host\'s updates and decision log are the host\'s', (
+  testWidgets('the host\'s decision log is the host\'s', (
     tester,
   ) async {
     final backend = _MockNetworkBackend();
     when(() => backend.serverHost).thenReturn('192.168.1.100');
-    for (final key in const ['updates', 'replay-debug']) {
+    for (final key in const ['replay-debug']) {
       await _pump(tester, key, backend);
       expect(
         find.textContaining('Saved on the imaging host'),

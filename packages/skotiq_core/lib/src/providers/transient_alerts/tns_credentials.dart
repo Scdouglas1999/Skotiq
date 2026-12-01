@@ -43,3 +43,48 @@ final _tnsReadinessProvider = hostRoleProvider<Future<bool> Function()>(
 final tnsCredentialsReadyProvider = FutureProvider.autoDispose<bool>(
   (ref) => ref.watch(_tnsReadinessProvider)(),
 );
+
+/// The TNS bot API key in the imaging host's keyring. Write-only: nothing
+/// reads the key back, only whether one is stored.
+abstract interface class TnsApiKeyStore {
+  Future<bool> isStored();
+
+  Future<void> store(String apiKey);
+}
+
+class _KeyringTnsApiKeyStore implements TnsApiKeyStore {
+  const _KeyringTnsApiKeyStore(this._secrets);
+
+  final SecretsStore _secrets;
+
+  @override
+  Future<bool> isStored() => _secrets.has(SecretField.tnsApiKey);
+
+  @override
+  Future<void> store(String apiKey) =>
+      _secrets.write(SecretField.tnsApiKey, apiKey);
+}
+
+class _HostTnsApiKeyStore implements TnsApiKeyStore {
+  const _HostTnsApiKeyStore(this._host);
+
+  final HostTransients _host;
+
+  @override
+  Future<bool> isStored() => _host.tnsApiKeyStored();
+
+  @override
+  Future<void> store(String apiKey) => _host.storeTnsApiKey(apiKey);
+}
+
+/// Where the Science page keeps the TNS bot API key: this machine's keyring
+/// when it runs the rig, the linked host's otherwise.
+final tnsApiKeyStoreProvider = hostRoleProvider<TnsApiKeyStore>(
+  here: (ref) => _KeyringTnsApiKeyStore(ref.watch(secretsStoreProvider)),
+  linked: (ref, host) => _HostTnsApiKeyStore(host.transients),
+);
+
+/// Whether [tnsApiKeyStoreProvider]'s keyring holds the TNS bot API key.
+final tnsApiKeyStoredProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(tnsApiKeyStoreProvider).isStored(),
+);

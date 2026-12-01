@@ -1,7 +1,7 @@
-// Live on a paired phone: Settings -> Catalogs reported HYG and OpenNGC as
-// "Installed" by reading the PHONE's filesystem while the rig it was driving
-// had none, so plate solving, target search, framing and annotation were dead
-// on the machine that needs them and no card offered an install action.
+// On a linked client the Catalogs page holds both machines' catalogs, each
+// under a heading naming the machine: the imaging computer's (what its plate
+// solving, framing and annotation read, with its download, verify and remove)
+// and this machine's own. A device install is never shown as the rig's.
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -15,6 +15,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/utils.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
@@ -41,9 +42,33 @@ RemoteCatalogStatusResponse _rigWith(String status) =>
       dataDir: '/var/lib/skotiq/catalogs',
     );
 
-Future<void> _pump(WidgetTester tester, {SkotiqBackend? backend}) async {
+_MockNetworkBackend _host(RemoteCatalogStatusResponse status) {
+  final backend = _MockNetworkBackend();
+  when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
+  when(() => backend.serverHost).thenReturn('rig.local');
+  when(() => backend.getCatalogStatus()).thenAnswer((_) async => status);
+  when(() => backend.listAvailableCatalogs()).thenAnswer(
+    (_) async => const <RemoteAvailableCatalog>[],
+  );
+  return backend;
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var attempt = 0; attempt < 10; attempt++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pump();
+  }
+}
+
+Future<void> _pump(
+  WidgetTester tester, {
+  SkotiqBackend? backend,
+  Size size = const Size(1000, 2400),
+}) async {
   tester.view.devicePixelRatio = 1.0;
-  tester.view.physicalSize = const Size(1000, 2400);
+  tester.view.physicalSize = size;
   addTearDown(() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
@@ -103,95 +128,101 @@ void main() {
   });
 
   testWidgets(
-    'a device install is never reported as installed on a rig that has none',
+    'a rig without catalogs is shown as the imaging computer\'s, apart from '
+    'this computer\'s install',
     (tester) async {
-      final backend = _MockNetworkBackend();
-      when(() => backend.getCatalogStatus()).thenAnswer(
-        (_) async => const RemoteCatalogStatusResponse(
-          catalogs: [
-            RemoteCatalogStatus(name: 'stars', status: 'missing'),
-            RemoteCatalogStatus(name: 'dso', status: 'missing'),
-            RemoteCatalogStatus(name: 'annotation', status: 'missing'),
-          ],
-          totalBytes: 0,
-          dataDir: '/var/lib/skotiq/catalogs',
-        ),
-      );
-      await _pump(tester, backend: backend);
+      await _pump(tester, backend: _host(_rigWith('missing')));
+      await _settle(tester);
 
-      expect(find.text('Installed'), findsNothing);
-      expect(find.text('On this device'), findsWidgets);
-      expect(find.text('Not on the rig'), findsWidgets);
+      expect(find.text('On the imaging computer (rig.local)'), findsOneWidget);
       expect(
-        find.textContaining(
-            'Plate solving, framing and annotation run on the rig'),
+        find.textContaining('No catalogs installed on the imaging computer'),
         findsOneWidget,
       );
+      expect(find.text('On this computer'), findsOneWidget);
+      expect(find.text('HYG star database'), findsOneWidget);
       expect(
-        find.widgetWithText(SkotiqButton, 'Manage rig catalogs'),
-        findsOneWidget,
+        tester.getTopLeft(find.text('On the imaging computer (rig.local)')).dy,
+        lessThan(tester.getTopLeft(find.text('On this computer')).dy),
       );
+      expect(
+        tester.getTopLeft(find.text('On this computer')).dy,
+        lessThan(tester.getTopLeft(find.text('HYG star database')).dy),
+        reason: 'the device install sits under this computer\'s heading',
+      );
+      expect(find.text('Manage rig catalogs'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('the rig-installed case is reported as installed on the rig',
+  testWidgets('the rig\'s installed catalogs are listed in its section',
       (tester) async {
-    final backend = _MockNetworkBackend();
-    when(() => backend.getCatalogStatus()).thenAnswer(
-      (_) async => const RemoteCatalogStatusResponse(
-        catalogs: [
-          RemoteCatalogStatus(name: 'stars', status: 'installed'),
-          RemoteCatalogStatus(name: 'dso', status: 'installed'),
-        ],
-        totalBytes: 42,
-        dataDir: '/var/lib/skotiq/catalogs',
+    await _pump(
+      tester,
+      backend: _host(
+        const RemoteCatalogStatusResponse(
+          catalogs: [
+            RemoteCatalogStatus(name: 'stars', status: 'installed'),
+            RemoteCatalogStatus(name: 'dso', status: 'installed'),
+            RemoteCatalogStatus(name: 'annotation', status: 'missing'),
+          ],
+          totalBytes: 42,
+          dataDir: '/var/lib/skotiq/catalogs',
+        ),
       ),
     );
-    await _pump(tester, backend: backend);
+    await _settle(tester);
 
-    // stars + dso are on the rig; the annotation catalog the rig did not list
-    // is reported missing rather than inheriting the device's answer.
-    expect(find.text('On the rig'), findsNWidgets(2));
-    expect(find.text('Not on the rig'), findsOneWidget);
-    expect(
-        find.textContaining(
-            'Plate solving, framing and annotation run on the rig'),
-        findsNothing);
+    expect(find.text('stars'), findsOneWidget);
+    expect(find.text('dso'), findsOneWidget);
+    expect(find.text('annotation'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
       'switching rigs shows the new rig\'s catalogs, not the last one\'s',
       (tester) async {
-    final first = _MockNetworkBackend();
-    when(() => first.getCatalogStatus())
-        .thenAnswer((_) async => _rigWith('installed'));
-    final second = _MockNetworkBackend();
-    when(() => second.getCatalogStatus())
-        .thenAnswer((_) async => _rigWith('missing'));
-    await _pump(tester, backend: first);
-    expect(find.text('On the rig'), findsNWidgets(3));
+    await _pump(tester, backend: _host(_rigWith('installed')));
+    await _settle(tester);
+    expect(find.text('stars'), findsOneWidget);
 
-    _PinnedBackendNotifier.latest!.use(second);
-    for (var attempt = 0; attempt < 10; attempt++) {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pump();
-    }
+    _PinnedBackendNotifier.latest!.use(_host(_rigWith('missing')));
+    await _settle(tester);
 
-    expect(find.text('On the rig'), findsNothing);
-    expect(find.text('Not on the rig'), findsNWidgets(3));
+    expect(find.text('stars'), findsNothing);
+    expect(
+      find.textContaining('No catalogs installed on the imaging computer'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a local session still reports a plain install', (tester) async {
+  testWidgets('a local session shows its own catalogs without machine headings',
+      (tester) async {
     await _pump(tester);
 
     expect(find.text('Installed'), findsWidgets);
-    expect(find.text('Not on the rig'), findsNothing);
-    expect(find.text('On this device'), findsNothing);
+    expect(find.textContaining('On the imaging computer'), findsNothing);
+    expect(find.text('On this computer'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('on a phone the local catalogs are this device\'s', (
+    tester,
+  ) async {
+    DeviceTraits.debugOverride = DeviceTraits.phone;
+    addTearDown(() => DeviceTraits.debugOverride = null);
+    await _pump(
+      tester,
+      backend: _host(_rigWith('installed')),
+      size: const Size(400, 3600),
+    );
+    await _settle(tester);
+
+    expect(find.text('On the imaging computer (rig.local)'), findsOneWidget);
+    expect(find.text('On this device'), findsOneWidget);
+    expect(
+        find.textContaining('on this device (Go to, search)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

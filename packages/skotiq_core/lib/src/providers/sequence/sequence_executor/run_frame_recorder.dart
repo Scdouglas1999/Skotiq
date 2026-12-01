@@ -10,6 +10,7 @@ import '../../../models/backend/host_mutation_event.dart';
 import '../../host_mutation_event_provider.dart';
 import '../../database_provider.dart' show campaignsDaoProvider;
 import '../../../database/rows/frame_row.dart';
+import '../../../models/forensics/frame_forensics.dart';
 import '../../../models/imaging/frame_grade.dart';
 import '../../../models/imaging/gain_kind.dart';
 import '../../../models/imaging/imaging_models.dart';
@@ -20,13 +21,15 @@ import '../../../utils/logging_service.dart';
 import '../../dark_library_provider.dart' show darkLibraryServiceProvider;
 import '../../database_provider.dart' show imagesDaoProvider;
 import '../../equipment_provider.dart';
+import '../../forensics_provider.dart';
 import '../../frame_record_updates.dart';
 import '../../imaging_provider.dart';
 import '../../sequence_stats_provider.dart';
 import '../../session_provider.dart';
 import '../../thumbnail_sidecar_provider.dart';
 import '../sequence_progress.dart' show sequenceProgressProvider;
-import '../../../backend/bridge_events.dart' show FrameCaptureMetadata;
+import '../../../backend/bridge_events.dart'
+    show FrameCaptureMetadata, SequencerEvent_FrameRejected;
 import '../../../backend/sequencer_run_events.dart';
 import '../../../models/sequence/run_frame_assessment.dart';
 import '../../sequence_provider.dart' show currentSequenceProvider;
@@ -471,16 +474,24 @@ class RunFrameRecorder {
             logger: logger,
           )
         : null;
-    // A linked client has no access to the host's files; the host processes
-    // its own frames.
+    // A linked client has no access to the host's files, and the host keeps
+    // the frame's records: the host processes its own frames.
+    final rigIsHere = !_ref.read(isRemoteModeProvider);
     final scienceAssessment =
-        !_ref.read(isRemoteModeProvider) &&
-            RunFrameScience.appliesTo(frameType, filePath)
+        rigIsHere && RunFrameScience.appliesTo(frameType, filePath)
         ? _science.expectAssessment(filePath, exposureSecs)
         : null;
     final science = scienceAssessment == null
         ? null
         : _ref.read(scienceProcessingServiceProvider);
+    final rejection = switch (event.event) {
+      final SequencerEvent_FrameRejected rejected when rigIsHere => rejected,
+      _ => null,
+    };
+    final forensics = rejection == null
+        ? null
+        : _ref.read(forensicsServiceProvider);
+    final runId = _ref.read(currentRunIdProvider);
     final snapshotWrite = sessionId == null
         ? Future<void>.value()
         : _ref
@@ -501,6 +512,37 @@ class RunFrameRecorder {
         await snapshotWrite;
         final rowId = await dao.insertFrame(row, logger: logger);
         _notifyPersistedFrame(rowId, HostMutationAction.created);
+        if (forensics != null && rejection != null) {
+          try {
+            await forensics.recordRejection(
+              capturedImageId: rowId,
+              sessionId: sessionId?.toString(),
+              sequenceRunId: runId,
+              nodeId: nodeId,
+              frameIndex: rejection.frame,
+              totalFrames: rejection.total,
+              rejectPath: rejection.rejectPath,
+              reason: rejection.reason,
+              causeLabel: rejection.likelyCauseLabel,
+              evidence: rejection.evidence,
+              environment: ForensicEnvironment(
+                skyBrightnessMag: rejection.skyBrightnessAtCapture,
+                cloudCoverPercent: rejection.cloudCoverAtCapture,
+                windKph: rejection.windAtCapture,
+                guideRmsArcsec: rejection.guideRmsAtCapture,
+                sensorTempC: rejection.sensorTempAtCapture,
+              ),
+              hfr: hfr,
+              eccentricity: eccentricity,
+              starCount: starCount,
+            );
+          } catch (e) {
+            logger.warning(
+              'Could not record why frame $rowId was rejected: $e',
+              source: 'SequenceExecutor',
+            );
+          }
+        }
         // The row is kept whatever happens to its sidecar: a missing one is
         // written on the next thumbnail read.
         if (filePath.isNotEmpty && isAccepted) {

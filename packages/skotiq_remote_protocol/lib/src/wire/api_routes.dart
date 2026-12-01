@@ -26,6 +26,7 @@ import 'routes/equipment_api.dart';
 import 'routes/file_system_api.dart';
 import 'routes/first_light_api.dart';
 import 'routes/flat_wizard_api.dart';
+import 'routes/forensics_api.dart';
 import 'routes/focus_model_api.dart';
 import 'routes/framing_api.dart';
 import 'routes/guiding_api.dart';
@@ -80,6 +81,7 @@ const List<(String, List<ApiEndpoint>)> apiRouteAreas = [
   ('ImagingApi', ImagingApi.values),
   ('SequencerApi', SequencerApi.values),
   ('ReplayDebugApi', ReplayDebugApi.values),
+  ('ForensicsApi', ForensicsApi.values),
   ('EquipmentApi', EquipmentApi.values),
   ('ProfileApi', ProfileApi.values),
   ('SessionApi', SessionApi.values),

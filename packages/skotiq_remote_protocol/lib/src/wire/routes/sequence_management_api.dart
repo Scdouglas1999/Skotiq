@@ -67,9 +67,6 @@ enum SequenceManagementApi implements ApiEndpoint {
       resource: ApiResource.system,
     ),
   ),
-  createSequence(
-    ApiRoute.post('/api/sequence-management', resource: ApiResource.system),
-  ),
   updateSequence(
     ApiRoute.put('/api/sequence-management/<id>', resource: ApiResource.system),
   ),
@@ -100,12 +97,6 @@ enum SequenceManagementApi implements ApiEndpoint {
   snapshotVersion(
     ApiRoute.post(
       '/api/sequence-management/<id>/versions',
-      resource: ApiResource.system,
-    ),
-  ),
-  createNode(
-    ApiRoute.post(
-      '/api/sequence-management/<id>/nodes',
       resource: ApiResource.system,
     ),
   ),

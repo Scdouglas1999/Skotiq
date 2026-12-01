@@ -11,6 +11,7 @@ export 'handlers/guiding_handlers.dart';
 export 'handlers/imaging_handlers.dart';
 export 'handlers/profile_handlers.dart';
 export 'handlers/notification_delivery_handlers.dart';
+export 'handlers/forensics_handlers.dart';
 export 'handlers/replay_debug_handlers.dart';
 export 'handlers/sequencer_handlers.dart';
 export 'handlers/session_handlers.dart';

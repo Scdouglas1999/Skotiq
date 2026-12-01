@@ -8,14 +8,6 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
 
   String _formatDate(DateTime date);
 
-  /// Whether an appliance-reported catalog status counts as usable there.
-  static bool _rigHasCatalog(String status) =>
-      RemoteCatalogStatus.isInstalledStatus(status);
-
-  /// [rigStatus] is the connected appliance's status for this catalog, or null
-  /// for a local session. When it is set, the install badges name WHICH machine
-  /// holds the catalog — an unqualified "Installed" read off this device's own
-  /// filesystem is a claim about the wrong machine.
   Widget _buildCatalogCard({
     required BuildContext context,
     required String title,
@@ -26,7 +18,6 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
     required IconData icon,
     required String usedFor,
     String? latestVersion,
-    String? rigStatus,
   }) {
     final colors = context.skotiqColors;
     final isInstalled = status?.isInstalled ?? false;
@@ -66,20 +57,8 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
                         if (isInstalled)
                           _buildBadge(
                             context: context,
-                            label: rigStatus == null
-                                ? 'Installed'
-                                : 'On this device',
+                            label: 'Installed',
                             color: colors.success,
-                          ),
-                        if (rigStatus != null)
-                          _buildBadge(
-                            context: context,
-                            label: _rigHasCatalog(rigStatus)
-                                ? 'On the rig'
-                                : 'Not on the rig',
-                            color: _rigHasCatalog(rigStatus)
-                                ? colors.success
-                                : colors.warning,
                           ),
                         if (updateAvailable)
                           _buildBadge(
