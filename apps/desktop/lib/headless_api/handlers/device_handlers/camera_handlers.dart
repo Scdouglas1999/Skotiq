@@ -755,10 +755,12 @@ extension CameraDeviceHandlers on DeviceHandlers {
     final outcome = await container
         .read(deviceServiceProvider)
         .warmCamera(ratePerMin: rate);
-    return jsonOk({
-      'outcome': outcome.name,
-      'warming': container.read(cameraStateProvider).isWarming,
-    });
+    return jsonOk(
+      CameraWarmUpState(
+        warming: container.read(cameraStateProvider).isWarming,
+        outcome: outcome.name,
+      ).toJson(),
+    );
   }
 
   /// POST /api/camera/warm-up/cancel — stop this host's warm-up. By default the
@@ -775,7 +777,11 @@ extension CameraDeviceHandlers on DeviceHandlers {
 
   /// GET /api/camera/warm-up — whether this host is warming the camera.
   Future<Response> handleCameraGetWarmUp(Request request) async {
-    return jsonOk({'warming': container.read(cameraStateProvider).isWarming});
+    return jsonOk(
+      CameraWarmUpState(
+        warming: container.read(cameraStateProvider).isWarming,
+      ).toJson(),
+    );
   }
 
   /// GET /api/camera/cooling — dedicated cooling-state snapshot.
@@ -851,7 +857,7 @@ extension CameraDeviceHandlers on DeviceHandlers {
           .cameraRetrieveRetainedCapture(deviceId, location);
     });
 
-    return jsonOk({'status': 'ok', 'savedTo': savedTo});
+    return jsonOk(RetainedCaptureSaved(savedTo: savedTo).toJson());
   }
 
   Future<Response> handleCameraSetGain(Request request) async {

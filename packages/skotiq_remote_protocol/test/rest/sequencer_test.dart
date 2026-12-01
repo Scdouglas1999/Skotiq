@@ -30,6 +30,7 @@ void main() {
       ).hasCheckpoint,
       isTrue,
     );
+    expect(() => HasCheckpointAnswer.fromJson({}), throwsFormatException);
   });
 
   test('optional request fields are left out, not sent as null', () {
