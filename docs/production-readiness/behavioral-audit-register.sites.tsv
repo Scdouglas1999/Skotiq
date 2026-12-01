@@ -2893,10 +2893,6 @@ packages/skotiq_core/lib/src/services/darkroom_pass/pass_timeline.dart	subCount	
 packages/skotiq_core/lib/src/services/darkroom_processing_options.dart	DarkroomProcessingOptions.fromJson	literal_null_coalesce	1	V0888	final scale = value['drizzleScale'] ?? 0;
 packages/skotiq_core/lib/src/services/darkroom_registration_preview.dart	DarkroomFramePreview.fromJson	literal_null_coalesce	1	V0864	group: json['group'] as String? ?? '',
 packages/skotiq_core/lib/src/services/darkroom_registration_preview.dart	DarkroomLimitingFrame.fromJson	literal_null_coalesce	1	V0865	group: json['group'] as String? ?? '',
-packages/skotiq_core/lib/src/services/device_heartbeat_router.dart	onReconnected	literal_null_coalesce	1	V0121	afterAttempts: afterAttempts ?? 0,
-packages/skotiq_core/lib/src/services/device_heartbeat_router.dart	onReconnecting	literal_null_coalesce	1	V0121	attempt: attempt ?? 0,
-packages/skotiq_core/lib/src/services/device_heartbeat_router.dart	onReconnecting	literal_null_coalesce	1	V0121	maxAttempts: maxAttempts ?? 0,
-packages/skotiq_core/lib/src/services/device_heartbeat_router.dart	onStatusChanged	literal_null_coalesce	1	V0121	consecutiveFailures: consecutiveFailures ?? 0,
 packages/skotiq_core/lib/src/services/device_matching_service.dart	normalizeName	literal_null_coalesce	1	V0102	instanceStr = instanceMatch.group(0) ?? '';
 packages/skotiq_core/lib/src/services/device_service.dart	_appVersionForCalibrationRecord	empty_catch	1	V0028	} catch (_) {
 packages/skotiq_core/lib/src/services/device_service/autofocus_controls.dart	_cancelAutofocus	empty_catch	1	V0144	} catch (_) {
@@ -2908,14 +2904,12 @@ packages/skotiq_core/lib/src/services/device_service/connections/environment.dar
 packages/skotiq_core/lib/src/services/device_service/connections/guider_and_rotator.dart	_connectPhd2	empty_catch	1	V0450	} catch (_) {
 packages/skotiq_core/lib/src/services/device_service/connections/imaging_chain.dart	_coolerOffForDisconnect	comment_best_effort	1	V0748	// Best-effort cooler shutdown: ASCOM/INDI driver-side coolers keep
 packages/skotiq_core/lib/src/services/device_service/connections/imaging_chain.dart	_followHostWarmUp	empty_catch	1	V0748	} catch (_) {
-packages/skotiq_core/lib/src/services/device_service/control_helpers.dart	_applyFilterFocusOffset	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/services/device_service/control_helpers.dart	_applyFilterFocusOffset	literal_null_coalesce	1	V0121	final lastAppliedOffset = _lastAppliedFilterOffsetByWheel[offsetKey] ?? 0;
-packages/skotiq_core/lib/src/services/device_service/control_helpers.dart	_resolveConfiguredFilterOffset	literal_null_coalesce	1	V0121	return filterOffsetState.offsets[filterName] ?? 0;
-packages/skotiq_core/lib/src/services/device_service/event_handling.dart	_watchFocuserMoveSettle	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/services/device_service/event_handling.dart	_handleDeviceError	literal_null_coalesce	1	V0121	final type = deviceTypeFromWireName(deviceType ?? '');
-packages/skotiq_core/lib/src/services/device_service/event_handling.dart	_isGuideCameraEvent	literal_null_coalesce	1	V0121	if (deviceTypeFromWireName(deviceType ?? '') != DeviceType.camera ||
-packages/skotiq_core/lib/src/services/device_service/filter_wheel_controls.dart	_setFilterWheelPosition	literal_null_coalesce	1	V0249	final positionCount = capabilities?.positionCount ?? 0;
-packages/skotiq_core/lib/src/services/device_service/focuser_rotator_controls.dart	_moveFocuserRelative	literal_null_coalesce	1	V0250	final maxIncrement = capabilities?.maxIncrement ?? 0;
+packages/skotiq_core/lib/src/services/device_service/filter_wheel_controller.dart	_setFilterWheelPosition	literal_null_coalesce	1	V0249	final positionCount = capabilities?.positionCount ?? 0;
+packages/skotiq_core/lib/src/services/device_service/focuser_controller.dart	_applyFilterFocusOffset	empty_catch	1	V0121	} catch (_) {
+packages/skotiq_core/lib/src/services/device_service/focuser_controller.dart	_watchFocuserMoveSettle	empty_catch	1	V0121	} catch (_) {
+packages/skotiq_core/lib/src/services/device_service/focuser_controller.dart	_applyFilterFocusOffset	literal_null_coalesce	1	V0121	final lastAppliedOffset = _lastAppliedFilterOffsetByWheel[offsetKey] ?? 0;
+packages/skotiq_core/lib/src/services/device_service/focuser_controller.dart	_moveFocuserRelative	literal_null_coalesce	1	V0250	final maxIncrement = capabilities?.maxIncrement ?? 0;
+packages/skotiq_core/lib/src/services/device_service/focuser_controller.dart	_resolveConfiguredFilterOffset	literal_null_coalesce	1	V0121	return filterOffsetState.offsets[filterName] ?? 0;
 packages/skotiq_core/lib/src/services/end_of_night_calibration/eon_plan.dart	planFrameNeeds	literal_null_coalesce	1	V0819	darkCounts[key] = (darkCounts[key] ?? 0) + 1;
 packages/skotiq_core/lib/src/services/end_of_night_calibration/eon_service.dart	_readFilterPosition	empty_catch	1	V0824	} catch (_) {
 packages/skotiq_core/lib/src/services/end_of_night_calibration/eon_settings.dart	count	literal_null_coalesce	1	V0827	(int.tryParse(raw ?? '') ?? fallback).clamp(minCount, maxCount);
