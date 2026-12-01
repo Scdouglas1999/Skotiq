@@ -598,12 +598,9 @@ class _SortFilterBar extends StatelessWidget {
               icon: LucideIcons.arrowDownUp,
               tooltip: 'Sort',
               value: sortMode,
-              entries: _QueueSortMode.values
-                  .map((m) => DropdownMenuItem(value: m, child: Text(m.label)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) onSortChanged(v);
-              },
+              options: _QueueSortMode.values,
+              labelOf: (m) => m.label,
+              onChanged: onSortChanged,
             ),
           ),
           const SizedBox(width: 6),
@@ -613,12 +610,9 @@ class _SortFilterBar extends StatelessWidget {
               icon: LucideIcons.filter,
               tooltip: 'Filter',
               value: filterMode,
-              entries: _QueueFilterMode.values
-                  .map((m) => DropdownMenuItem(value: m, child: Text(m.label)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) onFilterChanged(v);
-              },
+              options: _QueueFilterMode.values,
+              labelOf: (m) => m.label,
+              onChanged: onFilterChanged,
             ),
           ),
         ],
@@ -632,15 +626,17 @@ class _Dropdown<T> extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final T value;
-  final List<DropdownMenuItem<T>> entries;
-  final ValueChanged<T?> onChanged;
+  final List<T> options;
+  final String Function(T) labelOf;
+  final ValueChanged<T> onChanged;
 
   const _Dropdown({
     required this.colors,
     required this.icon,
     required this.tooltip,
     required this.value,
-    required this.entries,
+    required this.options,
+    required this.labelOf,
     required this.onChanged,
   });
 
@@ -648,37 +644,20 @@ class _Dropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          color: colors.well,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-          border: Border.all(color: colors.border),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 12, color: colors.textMuted),
-            const SizedBox(width: 6),
-            Expanded(
-              child: DropdownButtonHideUnderline(
-                child: AccessibleDropdown<T>(
-                  value: value,
-                  isDense: true,
-                  isExpanded: true,
-                  iconSize: 14,
-                  style: TextStyle(
-                    fontSize: SkotiqTypography.fontSize11,
-                    color: colors.textPrimary,
-                  ),
-                  dropdownColor: colors.surface,
-                  items: entries,
-                  onChanged: onChanged,
-                ),
-              ),
+      child: Row(
+        children: [
+          Icon(icon, size: 12, color: colors.textMuted),
+          const SizedBox(width: 6),
+          Expanded(
+            child: SkotiqDropdown.of<T>(
+              value: value,
+              options: options,
+              labelOf: labelOf,
+              onChanged: onChanged,
+              dense: true,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

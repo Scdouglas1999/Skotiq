@@ -602,43 +602,13 @@ class NodeDropdown<T> extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final dropdownIconSize = Responsive.iconSize(context, 16);
-    final dropdownPaddingH = Responsive.spacing(context, 12);
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: dropdownPaddingH),
-      decoration: BoxDecoration(
-        color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-        border: Border.all(color: colors.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: AccessibleDropdown<T>(
-          value: value,
-          isExpanded: true,
-          icon: Icon(
-            LucideIcons.chevronDown,
-            size: dropdownIconSize,
-            color: colors.textMuted,
-          ),
-          dropdownColor: colors.surface,
-          style: SkotiqTypography.bodySm.copyWith(
-            color: colors.textPrimary,
-          ),
-          items: items.map((item) {
-            return DropdownMenuItem(
-              value: item,
-              child: Text(labelBuilder(item)),
-            );
-          }).toList(),
-          onChanged: (newValue) {
-            if (newValue != null) onChanged(newValue);
-          },
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SkotiqDropdown.of<T>(
+        value: value,
+        options: items,
+        labelOf: labelBuilder,
+        onChanged: onChanged,
+        isExpanded: true,
+      );
 }
 
 class NodeDangerButton extends StatefulWidget {
