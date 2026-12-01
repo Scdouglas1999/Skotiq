@@ -73,8 +73,10 @@ class CatalogStatus {
     if (version != null) 'version': version,
     'sizeBytes': sizeBytes,
     'fileCount': fileCount,
-    if (installedAt != null) 'installedAt': installedAt!.toIso8601String(),
-    if (lastVerified != null) 'lastVerified': lastVerified!.toIso8601String(),
+    if (installedAt != null)
+      'installedAt': installedAt!.toUtc().toIso8601String(),
+    if (lastVerified != null)
+      'lastVerified': lastVerified!.toUtc().toIso8601String(),
     if (expectedHash != null) 'expectedHash': expectedHash,
     if (objectCount != null) 'objectCount': objectCount,
     'status': state.name,
@@ -175,7 +177,7 @@ class CatalogInstallResult {
     'sizeBytes': sizeBytes,
     'objectCount': objectCount,
     'version': version,
-    'installedAt': installedAt.toIso8601String(),
+    'installedAt': installedAt.toUtc().toIso8601String(),
   };
 }
 

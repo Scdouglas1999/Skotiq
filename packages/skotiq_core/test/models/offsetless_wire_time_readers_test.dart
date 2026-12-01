@@ -1,5 +1,5 @@
-// A host answer's time without an offset is UTC; a stored focus model's and a
-// catalog's install time without one is the local wall clock that wrote it. The checks compare
+// A host answer's time without an offset is UTC; a stored focus model's time
+// without one is the local wall clock that wrote it. The checks compare
 // instants, which only tell the two readings apart off UTC, so they run in
 // another zone.
 import 'package:flutter_test/flutter_test.dart';
@@ -221,7 +221,22 @@ void _readers() {
     _isInstant(read.updatedAt);
   });
 
-  group('stored and catalog times without an offset stay local', () {
+  test('a host catalog status and install result', () {
+    final status = RemoteCatalogStatus.fromJson({
+      'name': 'gaia',
+      'installedAt': _offsetless,
+      'lastVerified': _offsetless,
+    });
+    _isInstant(status.installedAt);
+    _isInstant(status.lastVerified);
+    _isInstant(
+      RemoteCatalogInstallResult.fromJson({
+        'installedAt': _offsetless,
+      }).installedAt,
+    );
+  });
+
+  group('stored times without an offset stay local', () {
     final wallClock = DateTime(2026, 11, 12, 1, 9, 15);
 
     test('a stored focus model', () {
@@ -240,16 +255,6 @@ void _readers() {
         'hfr': 2.0,
       });
       expect(point.timestamp, wallClock);
-    });
-
-    test('a catalog install time', () {
-      final status = RemoteCatalogStatus.fromJson({
-        'name': 'gaia',
-        'installedAt': _offsetless,
-        'lastVerified': _offsetless,
-      });
-      expect(status.installedAt, wallClock);
-      expect(status.lastVerified, wallClock);
     });
   });
 }
