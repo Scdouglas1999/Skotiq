@@ -391,9 +391,7 @@ extension _ImagingServiceCapturePipeline on ImagingService {
         );
         // JPEG/display buffer first; host raw loads in the background when remote.
         if (!_hasBackendAuthority(backend)) return null;
-        _ref
-            .read(capturePreviewPublisherProvider)
-            .publish(_ref, imageData, deviceId);
+        _ref.read(capturePreviewPublisherProvider).publish(imageData, deviceId);
         _logger.debug(
           'Preview published; raw may load in background.',
           source: 'ImagingService',

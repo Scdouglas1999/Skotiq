@@ -40,10 +40,12 @@ class _NoOpScience extends ScienceProcessingService {
   }) async {}
 }
 
-class _NoOpPreview extends CapturePreviewPublisher {
+class _NoOpPreview implements CapturePreviewPublisher {
+  @override
+  void cancelPending() {}
+
   @override
   void publish(
-    dynamic ref,
     CapturedImageData preview,
     String deviceId, {
     bool loadRaw = true,

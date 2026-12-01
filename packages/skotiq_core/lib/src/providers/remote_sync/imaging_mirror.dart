@@ -345,7 +345,7 @@ Future<void> _publishRemoteCurrentFrame(
     }
     container
         .read(capturePreviewPublisherProvider)
-        .publish(container, imageData, deviceId, loadRaw: !hinted);
+        .publish(imageData, deviceId, loadRaw: !hinted);
   } catch (_) {
     // Degrade gracefully: a failed/aborted fetch must never crash the event
     // pump or spam logs. The tile simply keeps its previous frame; the next

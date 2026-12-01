@@ -72,7 +72,7 @@ void main() {
     final publisher = container.read(capturePreviewPublisherProvider);
     final preview = samplePreview();
 
-    publisher.publish(container, preview, 'cam-1');
+    publisher.publish(preview, 'cam-1');
 
     final immediate = container.read(currentImageProvider);
     expect(immediate, isNotNull);
@@ -98,7 +98,7 @@ void main() {
     ).thenThrow(Exception('503 unavailable'));
 
     final publisher = container.read(capturePreviewPublisherProvider);
-    publisher.publish(container, samplePreview(), 'cam-1');
+    publisher.publish(samplePreview(), 'cam-1');
 
     await pumpEventQueue(times: 5);
 
@@ -121,14 +121,14 @@ void main() {
 
     final publisher = container.read(capturePreviewPublisherProvider);
     final older = samplePreview();
-    publisher.publish(container, older, 'cam-1');
+    publisher.publish(older, 'cam-1');
 
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     final newer = samplePreview().copyWith(
       capturedAt: DateTime.utc(2026, 5, 23, 13),
     );
-    publisher.publish(container, newer, 'cam-1');
+    publisher.publish(newer, 'cam-1');
 
     await pumpEventQueue(times: 20);
     await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -147,7 +147,7 @@ void main() {
       ).thenAnswer((_) => rawResult.future);
 
       final publisher = container.read(capturePreviewPublisherProvider);
-      publisher.publish(container, samplePreview(), 'cam-1');
+      publisher.publish(samplePreview(), 'cam-1');
       await untilCalled(() => mockBackend.getLastRawImageData('cam-1'));
 
       final replacementBackend = MockBackend();
