@@ -10,7 +10,7 @@ import 'frame_row.dart';
 
 /// How a database row crosses the link between a host and its clients: the
 /// row's generated drift codec, with instants as wire times. Host and client
-/// ship together, so a column added to the table crosses without another edit.
+/// ship together, so a column added to such a table crosses with no edit here.
 const ValueSerializer linkRowSerializer = _LinkRowSerializer();
 
 final class _LinkRowSerializer extends ValueSerializer {
