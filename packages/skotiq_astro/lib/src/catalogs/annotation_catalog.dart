@@ -187,7 +187,7 @@ class AnnotationCatalog {
   bool get isAvailable =>
       _ngcLoader != null || _ledaLoader != null || _gladeLoader != null;
 
-  /// Objects within `radiusDegrees` of the given centre, brightest first.
+  /// Objects within `radiusDegrees` of the given center, brightest first.
   ///
   /// Each backing catalog is asked for that region only. The large galaxy
   /// catalogs stream their files in a background isolate

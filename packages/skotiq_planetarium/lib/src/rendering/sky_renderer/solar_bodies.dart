@@ -57,7 +57,7 @@ extension _SkyCanvasPainterSolarBodies on SkyCanvasPainter {
     // The tuple carries a PERCENT (see SkyCanvasPainter.moonPosition); the
     // terminator geometry and the `illumination >= 0.5` lit/dark test below are
     // both in fractions. Converting once here is the only place the two units
-    // meet. Sanitised at the same time so neither the phase geometry nor the
+    // meet. Sanitized at the same time so neither the phase geometry nor the
     // label can be fed a NaN or an out-of-range value from upstream ephemeris.
     final illumination = rawIlluminationPercent.isFinite
         ? (rawIlluminationPercent / 100).clamp(0.0, 1.0)
@@ -117,8 +117,8 @@ extension _SkyCanvasPainterSolarBodies on SkyCanvasPainter {
       // Lit hemisphere: the half-disc on the bright-limb side.
       canvas.drawArc(disc, -math.pi / 2, math.pi, true, litPaint);
 
-      // The terminator ellipse is centred on the Moon (it is the projection of
-      // a great circle through the disc's centre, so it cannot hug a limb).
+      // The terminator ellipse is centered on the Moon (it is the projection of
+      // a great circle through the disc's center, so it cannot hug a limb).
       // Painting it lit past first quarter grows the half-disc into a gibbous
       // phase; painting it dark before first quarter carves it into a crescent.
       final semiMinor =

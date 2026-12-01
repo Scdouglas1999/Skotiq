@@ -156,7 +156,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> {
           Navigator.of(context).pop(data);
           return;
         }
-        // Operator cancelled — let them rescan a different code.
+        // Operator canceled — let them rescan a different code.
         _confirming = false;
         _hasScanned = false;
         return;

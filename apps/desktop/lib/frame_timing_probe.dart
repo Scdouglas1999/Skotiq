@@ -29,7 +29,7 @@ class ImageCacheReading {
     required this.liveImageCount,
   });
 
-  /// Reads the binding's live cache. Requires an initialised binding.
+  /// Reads the binding's live cache. Requires an initialized binding.
   factory ImageCacheReading.now() {
     final cache = PaintingBinding.instance.imageCache;
     return ImageCacheReading(

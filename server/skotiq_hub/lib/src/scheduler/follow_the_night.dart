@@ -81,7 +81,7 @@ class FollowTheNightScheduler {
   final HubDatabase _db;
 
   /// Insert or fetch a shared target. Returns its id. Cone-addressable: an
-  /// existing target within [mergeRadiusDeg] of the same centre is reused so the
+  /// existing target within [mergeRadiusDeg] of the same center is reused so the
   /// swarm converges on one shared stack per object rather than fragmenting.
   int ensureTarget({
     required String name,
@@ -230,7 +230,7 @@ class FollowTheNightScheduler {
     );
   }
 
-  /// The HEALPix tile currently at a target's centre — the "active tile" the
+  /// The HEALPix tile currently at a target's center — the "active tile" the
   /// follow-the-night handoff coordinates around.
   static int activeTileFor(SharedTarget target, int order) {
     return _angToNestPix(target.centerRaDeg, target.centerDecDeg, 1 << order);

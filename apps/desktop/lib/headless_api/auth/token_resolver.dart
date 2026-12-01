@@ -10,7 +10,7 @@ import 'timing.dart';
 /// Why: A naive `Map[token]` lookup leaks per-character timing because Dart's
 /// String hashCode comparisons short-circuit. We iterate the full token table
 /// and XOR-compare in constant time. The failure rate-limiter prevents the
-/// O(N*L) loop from being weaponised into a CPU exhaustion vector by an
+/// O(N*L) loop from being weaponized into a CPU exhaustion vector by an
 /// attacker spamming bad tokens.
 class TokenResolver {
   final UnmodifiableMapView<String, HeadlessAuthGrant> _tokensByValue;

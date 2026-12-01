@@ -13,7 +13,7 @@ import 'skotiq_chip.dart';
 /// One tab in an [AdaptiveTabBar].
 @immutable
 class AdaptiveTab {
-  /// Visible label. When even three labelled tabs do not fit, an unselected
+  /// Visible label. When even three labeled tabs do not fit, an unselected
   /// tab may show only its [icon] (see [AdaptiveTabBar.collapseLabelsWhenTight]).
   final String label;
 
@@ -66,7 +66,7 @@ class AdaptiveTabBar extends StatefulWidget {
   final ValueChanged<int> onSelected;
 
   /// The phone rule. Labels stay and the strip scrolls as long as the three
-  /// widest labelled tabs fit side by side. Only when they do not, and this is
+  /// widest labeled tabs fit side by side. Only when they do not, and this is
   /// true (the default), do the UNSELECTED tabs that have an icon drop to the
   /// icon, with the label as their tooltip. The selected tab always keeps its
   /// label, so the strip never shows only glyphs.
@@ -352,7 +352,7 @@ const double _kMinTapTarget = 48.0;
 ///
 /// A tinted chip rather than a gradient fade on purpose: hosts put this bar on
 /// `surface` (sequencer, flat wizard, guiding) *and* on `surfaceAlt` (planner,
-/// analytics, science), so any fade colour hard-coded here would show as a band
+/// analytics, science), so any fade color hard-coded here would show as a band
 /// of the wrong shade on half of them. A bordered chip reads as a control on
 /// either background.
 class _EdgeAffordance extends StatelessWidget {
@@ -372,7 +372,7 @@ class _EdgeAffordance extends StatelessWidget {
     // The chip stays 24x30 — it is a hint beside the strip, and growing it
     // visually would waste width the tabs need.
     //
-    // So the InkWell fills [_kMinTapTarget] of width with the chip centred
+    // So the InkWell fills [_kMinTapTarget] of width with the chip centered
     // inside it as pure decoration.
     return ConstrainedBox(
       // Width AND height: laid out in a Row the affordance does not inherit the

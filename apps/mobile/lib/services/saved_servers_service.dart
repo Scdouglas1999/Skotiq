@@ -61,13 +61,13 @@ class SavedServer implements PairedHost {
 
   /// Headless API port. Defaults to 8080 in the discovery seed but a
   /// user-overridden port (e.g. 8443 for TLS, 9090 for a side-by-side
-  /// dev server) is honoured here.
+  /// dev server) is honored here.
   @override
   final int port;
 
   /// Bearer token minted by the desktop's `PairingService.verifyPairing`.
   /// `null` when the host has auth disabled (LAN-only dev setups).
-  /// In secure storage this is `null` vs missing both serialise to "no
+  /// In secure storage this is `null` vs missing both serialize to "no
   /// token"; consumers must treat both identically.
   final String? authToken;
 
@@ -428,7 +428,7 @@ class SavedServersStorageKeys {
 
   /// SharedPreferences key for the JSON-encoded list of non-secret fields.
   /// Still v1: every field added since is optional and omitted at its default,
-  /// so an older blob deserialises cleanly under the same key.
+  /// so an older blob deserializes cleanly under the same key.
   static const list = 'skotiq.saved_servers.v1';
 
   /// Set once the list exists, so a legacy start-up slot found later is

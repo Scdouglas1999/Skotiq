@@ -112,7 +112,7 @@ class TileBuilder {
     return tile;
   }
 
-  /// HEALPix NESTED tile centre as (raDeg, decDeg). Deterministic from id +
+  /// HEALPix NESTED tile center as (raDeg, decDeg). Deterministic from id +
   /// order, matching the geometry the keystone derives in `tile_center`.
   static (double, double) tileCenter(int tileId, int order) {
     final nside = 1 << order;

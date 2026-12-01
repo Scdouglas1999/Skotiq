@@ -21,7 +21,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 /// silently decoding into a degenerate scene.
 const int kStressFixtureSchemaVersion = 1;
 
-/// A fully-materialised stress scene: the catalog objects the benchmark feeds
+/// A fully-materialized stress scene: the catalog objects the benchmark feeds
 /// straight into [SkyCanvasPainter], plus the observer/time context.
 class StressFixture {
   /// Free-form description of how this fixture was generated (seed, counts,

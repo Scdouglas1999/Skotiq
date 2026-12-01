@@ -25,7 +25,7 @@ class CorsAllowList {
       if (parsed == null || parsed.scheme.isEmpty || parsed.host.isEmpty) {
         continue;
       }
-      // Normalise: scheme://host[:port] without trailing slash.
+      // Normalize: scheme://host[:port] without trailing slash.
       normalized.add(_canonicalOrigin(parsed));
     }
     return CorsAllowList._(normalized, allowSameOrigin);

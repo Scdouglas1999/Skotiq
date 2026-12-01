@@ -117,7 +117,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
       // pass, however, runs in a SEPARATE CustomPaint stacked ABOVE the base
       // whenever star twinkle is on — the desktop default — so paint order
       // cannot reach it: a star 11.5 deg below the horizon measured peak
-      // luminance 196 on the overlay against 22 (pure ground colour) on the
+      // luminance 196 on the overlay against 22 (pure ground color) on the
       // base. That is how Fomalhaut came to sit as a bright star in the middle
       // of the terrain. Cull it explicitly for the overlay scope only; in `base`
       // and `full` scopes the ground already covers it.
@@ -315,7 +315,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
       // Labels are only drawn for the brightest stars: the overlay pass owns
       // the sprites below mag 1.5, labels run to mag 2.0.
       if (magnitude >= 2.0) break;
-      // Only stars with a real designation are worth labelling. The catalogue
+      // Only stars with a real designation are worth labeling. The catalog
       // loader falls back to the bare HYG row id when a star has no proper,
       // Bayer or Flamsteed name, and printing "HYG113360" next to a star tells
       // the user nothing while taking a label slot from something that would.
@@ -510,7 +510,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
       );
       if (offset == null || !_isInView(offset, size)) continue;
 
-      // The catalogued extent, in canvas pixels. Zero when the catalogue does
+      // The cataloged extent, in canvas pixels. Zero when the catalog does
       // not know the size, which keeps unmeasured objects on the marker path.
       final majorPx = (dso.sizeArcMin ?? 0) / 60 * scale;
       final minorPx = (dso.minorAxisArcMin ?? dso.sizeArcMin ?? 0) / 60 * scale;
@@ -528,7 +528,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
       // Per-DSO tint: the glyph is white, so the atlas color is the DSO's body
       // color at the full effective alpha — the baked glyph already carries the
       // internal falloff. `_dsoTintColor` supplies the per-subtype nebula
-      // colors (emission red, reflection blue, dark grey, planetary teal).
+      // colors (emission red, reflection blue, dark gray, planetary teal).
       final tint = _dsoTintColor(
         dso.type,
       ).withValues(alpha: effectiveAlpha.clamp(0.0, 1.0));
@@ -551,7 +551,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
       } else {
         // Minimum 6px radius so every DSO is visible. Brighter = bigger.
         // Magnitude scaling: mag 0 -> 20px, mag 6 -> 14px, mag 10 -> 10px,
-        // mag 14 -> 6px. A catalogue with no size falls back to 5 arcmin.
+        // mag 14 -> 6px. A catalog with no size falls back to 5 arcmin.
         final magSizeBonus = ((14.0 - dsoMag) / 14.0 * 14.0).clamp(0.0, 14.0);
         final markerPx = (dso.sizeArcMin ?? 5) / 60 * scale;
         displaySize = markerPx.clamp(6.0 + magSizeBonus, _extendedDsoMinPx);
@@ -658,7 +658,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
     }
   }
 
-  /// Draw an object large enough to have a shape at its catalogued extent: a
+  /// Draw an object large enough to have a shape at its cataloged extent: a
   /// soft body inside a thin boundary, on the major/minor axes, turned to its
   /// position angle.
   ///
@@ -764,7 +764,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
     return designation;
   }
 
-  /// Whether [name] is a bare catalogue row id rather than a real designation
+  /// Whether [name] is a bare catalog row id rather than a real designation
   /// (e.g. "HYG113360"), which the star loader substitutes when a row carries
   /// no proper, Bayer or Flamsteed name.
   static bool _isBareCatalogId(String name) =>
@@ -896,7 +896,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
 
   /// Body tint for the baked DSO glyph. Differs from [_dsoTypeColor] (used for
   /// labels) in carrying the per-subtype nebula colors: emission/HII red,
-  /// reflection blue, dark-nebula blue-grey, planetary-nebula teal. Other types
+  /// reflection blue, dark-nebula blue-gray, planetary-nebula teal. Other types
   /// fall through to the label color.
   Color _dsoTintColor(DsoType type) {
     switch (type) {
@@ -906,7 +906,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
       case DsoType.reflectionNebula:
         return const Color(0xFF448AFF); // Blue reflection
       case DsoType.darkNebula:
-        return const Color(0xFF78909C); // Blue-grey dark nebula
+        return const Color(0xFF78909C); // Blue-gray dark nebula
       case DsoType.planetaryNebula:
         return const Color(0xFF26A69A); // Teal (old planetary ring color)
       default:
@@ -934,7 +934,7 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
   }
 }
 
-/// Matches a star name that is only a catalogue row id — "HYG113360",
+/// Matches a star name that is only a catalog row id — "HYG113360",
 /// "HIP 12345" and friends — as opposed to a real designation.
 final RegExp _bareCatalogIdPattern = RegExp(
   r'^(HYG|HIP|HD|HR|TYC|GAIA)\s*[\d.\- ]+$',

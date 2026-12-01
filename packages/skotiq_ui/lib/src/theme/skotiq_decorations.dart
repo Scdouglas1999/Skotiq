@@ -78,7 +78,7 @@ abstract final class SkotiqDecorations {
   ///
   /// The selection is a `primary` ring at [SkotiqTokens.opacitySelectedRing]
   /// over the panel's own fill, not a tinted background: the content stays the
-  /// colour it was, so selecting something does not restate its status.
+  /// color it was, so selecting something does not restate its status.
   static BoxDecoration panelSelected(SkotiqColors colors) {
     return BoxDecoration(
       color: colors.surface,
@@ -105,8 +105,8 @@ abstract final class SkotiqDecorations {
   /// A chip: a status pill, a count, a filter tag.
   ///
   /// [tone] is one of the status semantics or `primary`; the fill is that
-  /// colour at [SkotiqTokens.opacityStatusFill] and the text is the same
-  /// colour at full strength. A null [tone] is the neutral chip and takes a
+  /// color at [SkotiqTokens.opacityStatusFill] and the text is the same
+  /// color at full strength. A null [tone] is the neutral chip and takes a
   /// solid `surfaceHover` fill with `textSecondary` text. A chip has NO border
   /// — the fill is the boundary.
   /// [radius] overrides the chip radius for the handful of call sites that
@@ -147,7 +147,7 @@ abstract final class SkotiqDecorations {
     );
   }
 
-  /// A filter chip: transparent, outlined, toggled by its text colour.
+  /// A filter chip: transparent, outlined, toggled by its text color.
   ///
   /// Distinct from [chip] because it is a CONTROL, not a readout, and an
   /// outline is how an unselected control says it can be pressed.
@@ -334,7 +334,7 @@ abstract final class SkotiqDecorations {
     BorderRadius? borderRadius,
     bool bordered = true,
   }) {
-    // `bordered` is not honoured: a chip has no border in this language,
+    // `bordered` is not honored: a chip has no border in this language,
     // the fill is its boundary. The parameter stays so the call sites compile.
     return _chipOfTone(color, borderRadius: borderRadius);
   }

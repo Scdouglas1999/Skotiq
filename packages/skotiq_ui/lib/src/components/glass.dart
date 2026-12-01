@@ -13,7 +13,7 @@ import '../theme/skotiq_decorations.dart';
 ///
 /// At most four glass elements on one canvas. The corners are spoken for:
 /// top-left frame stats, top-right last-frame status, bottom-left secondary,
-/// bottom-right histogram, bottom-centre the capture bar.
+/// bottom-right histogram, bottom-center the capture bar.
 class Glass extends StatelessWidget {
   const Glass({super.key, required this.child, this.padding = defaultPadding});
 

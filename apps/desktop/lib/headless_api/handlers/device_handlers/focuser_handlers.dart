@@ -184,7 +184,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
         final backend = container.read(deviceBackendProvider);
         // Race the long-running call against the job token. If the client
         // cancels, propagate that request through the backend before marking
-        // the job cancelled; otherwise the REST job would disappear while
+        // the job canceled; otherwise the REST job would disappear while
         // the camera and focuser continued a physical autofocus sweep.
         final workFuture = backend.autofocusStart(autofocusRequest);
         final result = await Future.any<dynamic>([
@@ -202,7 +202,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
             await workFuture;
           } catch (error) {
             // Cancellation normally makes the work future fail with the
-            // backend's typed cancelled error. The user's cancellation is
+            // backend's typed canceled error. The user's cancellation is
             // authoritative once the cancel command itself succeeded.
             _logger.debug(
               'Autofocus work settled with an error after client cancellation: '
@@ -278,7 +278,7 @@ extension FocuserDeviceHandlers on DeviceHandlers {
         ]);
         if (result is _CancelledMarker) {
           await backend.focuserBacklashCalibrationCancel();
-          // Cancelling only asks. The routine still has to halt the motor
+          // Canceling only asks. The routine still has to halt the motor
           // and drive the focuser back to where the operator left it, so the
           // job stays live until the real future settles — otherwise a
           // client could start another run on moving hardware.

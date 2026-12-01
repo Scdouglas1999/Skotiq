@@ -63,7 +63,7 @@ final _reachabilityProvider =
 /// here; tests pass a no-op.
 class SavedServersScreen extends ConsumerStatefulWidget {
   /// Async callback that runs the existing pairing flow and returns
-  /// the freshly-paired record (or `null` if the user cancelled).
+  /// the freshly-paired record (or `null` if the user canceled).
   final Future<SavedServer?> Function(BuildContext context)? onAddServer;
 
   /// Called after a saved entry successfully reconnects. `null` lets
@@ -211,7 +211,7 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
   ///
   /// [hostOverride] dials the rig's tailnet address instead of its primary
   /// [SavedServer.host] ("Connect over Tailscale"). The row's
-  /// [SavedServer.scheme] is kept, so a TLS-fronted tailnet host is dialled
+  /// [SavedServer.scheme] is kept, so a TLS-fronted tailnet host is dialed
   /// over https.
   Future<void> _activateServer(
     SavedServer server, {

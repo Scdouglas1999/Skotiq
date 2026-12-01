@@ -437,7 +437,7 @@ class CoImagingService {
     );
   }
 
-  /// The HEALPix tile at the session's target centre — the fused co-add every
+  /// The HEALPix tile at the session's target center — the fused co-add every
   /// participant pulls to see the combined preview deepen.
   int activeTileFor(CoImagingSessionRow session, int order) {
     final target = session.sharedTargetId == null
@@ -446,7 +446,7 @@ class CoImagingService {
     if (target != null) {
       return FollowTheNightScheduler.activeTileFor(target, order);
     }
-    // No linked target (defensive): address the tile at the stored centre.
+    // No linked target (defensive): address the tile at the stored center.
     return FollowTheNightScheduler.activeTileFor(
       SharedTarget(
         id: -1,
@@ -463,7 +463,7 @@ class CoImagingService {
 
   /// Subscribe to the live combined-preview channel for [sessionId]. The returned
   /// stream emits one snapshot immediately (so a late joiner sees current depth)
-  /// then one event per contribution / join until cancelled. The controller is
+  /// then one event per contribution / join until canceled. The controller is
   /// removed from the fan-out set on cancel so a disconnected participant does not
   /// leak.
   Stream<CoImagingPreviewEvent> subscribe(String sessionId) {

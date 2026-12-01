@@ -359,7 +359,7 @@ class FirstLightHandlers implements RouteSource {
   }
 
   /// POST `/api/firstlight/<id>/dismiss` — flag a detection as a triaged
-  /// artefact so the next difference scan suppresses the same position.
+  /// artifact so the next difference scan suppresses the same position.
   Future<Response> handleDismiss(Request request, String id) async {
     final detectionId = _requireDetectionId(id);
     _logInfo('[API] POST /api/firstlight/$detectionId/dismiss');

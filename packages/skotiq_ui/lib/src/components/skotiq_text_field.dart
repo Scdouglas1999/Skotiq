@@ -155,7 +155,7 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
     // InputDecorator. An outline decorator with `isDense` sizes its *fill* to
     // the text line (~20px) and top-aligns that fill inside a 32px slot, which
     // is why capture-bar fields sat high against Snapshot/Loop and why a
-    // FormRow's well did not share a centre line with its label.
+    // FormRow's well did not share a center line with its label.
     //
     // Borders and padding are set explicitly so Theme.inputDecorationTheme
     // (outline + 8px vertical inset) cannot leak back in through applyDefaults.
@@ -179,7 +179,7 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
       floatingLabelBehavior: FloatingLabelBehavior.always,
       // The decorator lays the unit out on the input's baseline, so it reads
       // as a suffix of the value rather than a caption floating at the row's
-      // centre line. height 1.0 keeps its line inside the 14px slot.
+      // center line. height 1.0 keeps its line inside the 14px slot.
       suffix: widget.suffix == null
           ? null
           : ExcludeSemantics(
@@ -242,7 +242,7 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
     // multi-line copy. Inside a 32px well that line box plus Material's caret
     // prototype sits the glyphs low against the suffix and the prefix icon.
     // Height 1.0 at the font size, forced as the strut, and a box that tall
-    // lets the Row centre the value with the 14px icon and the unit caption.
+    // lets the Row center the value with the 14px icon and the unit caption.
     final lineStyle = textStyle.copyWith(
       height: 1.0,
       leadingDistribution: TextLeadingDistribution.even,

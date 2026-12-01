@@ -72,20 +72,20 @@ extension _SkyCanvasPainterPaintLifecycle on SkyCanvasPainter {
     // no ground is filled at all.
     //
     // The flat-horizon ground model is a horizontal screen band whose Y comes
-    // from the view centre's altitude (see [_altitudeScreenY]). That is only a
+    // from the view center's altitude (see [_altitudeScreenY]). That is only a
     // description of the horizon in the frame where "up the screen" means
     // "higher in the sky" — the horizontal one. Rotate the equatorial view, or
     // pan it off the meridian, and the band stops corresponding to anything.
     // Worse, it has three completely different whole-screen regimes (no fill /
     // gradient band / the entire canvas flooded with opaque ground once the
-    // centre drops below the horizon), so simply panning or rotating flipped
+    // center drops below the horizon), so simply panning or rotating flipped
     // the background between a night-sky gradient and flat brown-black. That
-    // is what "the sky colour changes depending on where I rotate" was.
+    // is what "the sky color changes depending on where I rotate" was.
     //
     // Dropping it is also the right call on its own terms: this frame is the
     // planning atlas, and composing a session around a target that has not
     // risen yet is a first-class use of it, so the chart must stay legible and
-    // consistently coloured whichever way it is pointed.
+    // consistently colored whichever way it is pointed.
     //
     // A custom horizon PROFILE is still drawn, as a line: that path projects
     // real alt/az samples through the same projection as everything else, so
@@ -130,10 +130,10 @@ extension _SkyCanvasPainterPaintLifecycle on SkyCanvasPainter {
 
       // Airglow and the light-pollution dome are HORIZONTAL-frame layers, for
       // the same reason the ground fill is: both are horizontal screen bands
-      // anchored to the view centre's altitude, which only tracks the real
+      // anchored to the view center's altitude, which only tracks the real
       // horizon where screen-up is altitude. Drawn in the equatorial frame
       // they slid a warm band across the middle of the chart as the view
-      // panned — a second, subtler source of "the sky colour keeps changing",
+      // panned — a second, subtler source of "the sky color keeps changing",
       // and a claim about where the murk is that was simply not true. With the
       // equatorial ground fill gone they would also be orphaned: a glow fading
       // toward a horizon that is not drawn.
@@ -177,7 +177,7 @@ extension _SkyCanvasPainterPaintLifecycle on SkyCanvasPainter {
       sw.start();
     }
 
-    // Draw stars. _drawStars honours the render scope internally: it draws the
+    // Draw stars. _drawStars honors the render scope internally: it draws the
     // dim + medium batches only on the base layer and the bright-star (twinkle)
     // pass only on the overlay layer, so bright stars are drawn exactly once.
     if (config.showStars) {
@@ -405,7 +405,7 @@ extension _SkyCanvasPainterPaintLifecycle on SkyCanvasPainter {
         return _overlayAnimationChanged(oldDelegate);
       case SkyRenderScope.full:
         // Standalone painter: repaint for either the base data OR the overlay
-        // animations (the original single-layer behaviour).
+        // animations (the original single-layer behavior).
         return poseOrData || _overlayAnimationChanged(oldDelegate);
     }
   }

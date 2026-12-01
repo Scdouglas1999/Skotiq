@@ -17,7 +17,7 @@ import 'skotiq_text_field.dart';
 /// `DropdownButton` asserts a 48px floor on every entry, which is a TOUCH
 /// figure applied to a pointer control: it made the open list a third taller
 /// than the sheet asks for (05 §8) and half again as tall as the field that
-/// opened it. The floor is still honoured where it means something — on a
+/// opened it. The floor is still honored where it means something — on a
 /// touch platform every row grows to [SkotiqTokens.minTouchTarget], the
 /// same rule `SkotiqIconButton` follows.
 class SkotiqDropdown extends StatefulWidget {

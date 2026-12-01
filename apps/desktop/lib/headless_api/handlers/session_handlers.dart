@@ -552,7 +552,7 @@ class SessionHandlers implements RouteSource {
   /// of redoing the FITS → JPEG encode.
   ///
   /// Cold-read fallback: when the sidecar is missing (legacy row, or the
-  /// fire-and-forget write hasn't landed yet), we synthesise the JPEG via
+  /// fire-and-forget write hasn't landed yet), we synthesize the JPEG via
   /// the FFI path AND persist the result as a sidecar so the next call
   /// is fast. This is the self-healing branch.
   ///

@@ -411,7 +411,7 @@ class _UsageAudit {
     for (final file in files) {
       final path = file['path']?.toString() ?? '';
       // Count only the calls no reason classified: the top-level check
-      // already honours `_intentionalRawResponseReason`, and a redirect or a
+      // already honors `_intentionalRawResponseReason`, and a redirect or a
       // byte stream has no JSON envelope for the helpers to shape.
       final rawResponses = (file['unclassifiedRawResponseCalls'] as int?) ?? 0;
       if (rawResponses > 0 &&

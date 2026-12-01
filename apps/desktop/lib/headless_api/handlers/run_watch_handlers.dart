@@ -344,7 +344,7 @@ class RunWatchHandlers implements RouteSource {
   ///
   /// [SequenceProgress] starts every counter at zero, so publishing it verbatim
   /// made a rig that has never exposed a frame assert "0% / 0 of 0 / 0s of 0s"
-  /// while every neighbouring block on the same page — target, last frame,
+  /// while every neighboring block on the same page — target, last frame,
   /// guiding, filter — correctly rendered `--`. Zero frames of zero planned is
   /// not a measurement, it is the absence of one, so this says so with the
   /// nulls [_unavailableProgressJson] already uses and the client already
@@ -475,7 +475,7 @@ class RunWatchHandlers implements RouteSource {
       progress = container.read(sequenceProgressProvider);
     } on Object catch (e) {
       // Why: same rationale as above — when progress state isn't
-      // available (provider not yet initialised) we hide the target
+      // available (provider not yet initialized) we hide the target
       // block instead of failing the snapshot.
       _logWarning('snapshot: progress provider read failed: $e');
       return null;
@@ -565,7 +565,7 @@ class RunWatchHandlers implements RouteSource {
   }
 
   /// Pull the last [limit] events from the local broadcast buffer and
-  /// normalise into the same shape the client receives over SSE so the
+  /// normalize into the same shape the client receives over SSE so the
   /// trigger feed can render history immediately on page load.
   ///
   /// Why a local ring buffer rather than `eventHistoryProvider`: that
@@ -750,7 +750,7 @@ class RunWatchHandlers implements RouteSource {
     controller.onListen = () {
       _logInfo('SSE client connected');
       // Why retry hint: tell EventSource to reconnect after 5s if the
-      // socket drops. Default browser behaviour is 3s but on a phone
+      // socket drops. Default browser behavior is 3s but on a phone
       // with a flaky LAN we want to be slightly less aggressive.
       write('retry: 5000\n\n');
 
@@ -803,7 +803,7 @@ class RunWatchHandlers implements RouteSource {
       controller.stream,
       contentType: 'text/event-stream; charset=utf-8',
       headers: {
-        // Disable buffering on intermediaries that honour the header.
+        // Disable buffering on intermediaries that honor the header.
         'cache-control': 'no-cache, no-transform',
         'connection': 'keep-alive',
         // Hint to nginx-style proxies that this is a streaming response

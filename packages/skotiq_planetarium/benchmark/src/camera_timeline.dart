@@ -61,7 +61,7 @@ List<CameraFrame> buildBenchmarkTimeline({
   required double anchorDecDeg,
   int frameCount = 180,
 }) {
-  // Keyframes are deltas around the anchor so the path stays centred on the
+  // Keyframes are deltas around the anchor so the path stays centered on the
   // populated patch. Time advances ~30 minutes total (drives horizon/alt-az).
   final keys = <_Keyframe>[
     _Keyframe(anchorRaHours - 0.8, anchorDecDeg + 6, 70, 0),

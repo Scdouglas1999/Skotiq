@@ -124,7 +124,7 @@ Future<TlsProvisionResult> provisionTlsContext({
 }
 
 String _defaultPath(String appData, String filename) {
-  // Normalise trailing separators so Windows backslashes and POSIX slashes
+  // Normalize trailing separators so Windows backslashes and POSIX slashes
   // both join cleanly. We deliberately stay on the platform separator the
   // caller passed in (no path package dependency at this layer).
   final sep = Platform.pathSeparator;

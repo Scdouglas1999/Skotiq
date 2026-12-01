@@ -49,7 +49,7 @@ class RelayTunnelClient {
     this._onLog,
   );
 
-  /// Loopback port carrying the tunnelled appliance API.
+  /// Loopback port carrying the tunneled appliance API.
   int get localPort => _listener.port;
 
   /// Completes when the tunnel is torn down (relay/appliance went away or

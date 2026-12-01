@@ -28,7 +28,7 @@ class Candidate extends StatelessWidget {
 
   final String name;
 
-  /// One muted line: catalogue, type, size.
+  /// One muted line: catalog, type, size.
   final String detail;
 
   /// Two small readouts — altitude and transit, or whatever the screen ranks

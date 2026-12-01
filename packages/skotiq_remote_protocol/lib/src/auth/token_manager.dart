@@ -36,7 +36,7 @@ typedef PairingCompletion = ({PairingResult result, String? sessionToken});
 typedef SessionTokenRevocationListener = void Function(String sessionToken);
 
 /// Result of a sweep over `paired_devices` to surface tokens that the
-/// in-memory auth map must no longer honour. See
+/// in-memory auth map must no longer honor. See
 /// [TokenManager.purgeExpiredAndRevokedSessions].
 class TokenSweepResult {
   /// Session tokens removed because their `expires_at` has passed. The DB
@@ -365,7 +365,7 @@ class TokenManager {
   }
 
   /// Sweep `paired_devices`: surface tokens that the in-memory auth map must
-  /// no longer honour, hard-delete expired rows, and keep revoked rows for
+  /// no longer honor, hard-delete expired rows, and keep revoked rows for
   /// audit. Returns the set of tokens that were affected so the caller can
   /// update its in-memory state. Also invokes the registered revocation
   /// listener for each affected token.

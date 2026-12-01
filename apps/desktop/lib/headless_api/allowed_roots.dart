@@ -163,7 +163,7 @@ class AllowedRoots {
       final backupDir = await backupService.getBackupDirectory();
       await add('Backups', backupDir.path);
     } on Object catch (e, stackTrace) {
-      // Why: BackupService not yet initialised in this isolate — skip; the
+      // Why: BackupService not yet initialized in this isolate — skip; the
       // Documents root covers the parent dir. Logged at warning so operators
       // can spot misconfiguration if the backups root is missing.
       _logger.warning(

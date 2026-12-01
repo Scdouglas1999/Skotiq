@@ -121,7 +121,7 @@ class _AltitudeGraphPainter extends CustomPainter {
       ..color = gridColor
       ..strokeWidth = 1;
 
-    // Horizon line at 0° (centre of chart).
+    // Horizon line at 0° (center of chart).
     canvas.drawLine(
       Offset(0, size.height / 2),
       Offset(size.width, size.height / 2),

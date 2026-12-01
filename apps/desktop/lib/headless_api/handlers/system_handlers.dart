@@ -9,7 +9,7 @@
 ///     poll endpoint mobile clients use to render the run badge).
 ///   * `GET /api/self-test` — full release-quality probe: platform
 ///     capabilities, application-data directory write probes, Drift
-///     database initialisation check, connected-device round-trip,
+///     database initialization check, connected-device round-trip,
 ///     auth/dashboard advertised state.
 ///   * `GET /api/openapi.json` — generated OpenAPI 3 document; the
 ///     route list is the same hand-maintained array advertised on
@@ -87,7 +87,7 @@ class SystemServerView {
   final bool Function() authRequired;
 
   /// Distinct scope names across every configured token. Returned
-  /// alphabetised for stable comparison.
+  /// alphabetized for stable comparison.
   final List<String> Function() availableAuthScopes;
 
   /// Active pairing-policy wire string (`lan-open` / `code-required`) so a
@@ -289,7 +289,7 @@ class SystemHandlers implements RouteSource {
 
   /// `GET /api/self-test` — release-quality probe. Walks the storage
   /// directories (write-then-delete a probe file), confirms the Drift
-  /// database provider is initialised, fires a 2s-timeout
+  /// database provider is initialized, fires a 2s-timeout
   /// connected-device probe at the backend, and returns the aggregate
   /// in a single envelope.
   Future<Response> handleSelfTest(Request request) async {

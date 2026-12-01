@@ -263,8 +263,8 @@ class PostSessionHandlers implements RouteSource {
         sink.update(null, operation.wire);
         final started = DateTime.now();
         // The native pipeline has no cancellation hook. Do not transition the
-        // job to cancelled while host CPU work is still running; await its real
-        // exit, then honour the pending cancellation instead of publishing the
+        // job to canceled while host CPU work is still running; await its real
+        // exit, then honor the pending cancellation instead of publishing the
         // discarded result as success.
         final Map<String, Object?> result;
         try {
@@ -383,7 +383,7 @@ class PostSessionHandlers implements RouteSource {
   }
 
   // Color calibrate — solve + apply a per-channel white balance from the
-  // matched colour-indexed stars. Wraps `api_color_calibrate`.
+  // matched color-indexed stars. Wraps `api_color_calibrate`.
 
   /// POST /api/post-session/color-calibrate
   /// Body: `{ inputFits, outputFits, channels, whiteRefBv?, matchedStars: [...] }`
@@ -405,7 +405,7 @@ class PostSessionHandlers implements RouteSource {
   }
 
   // Detect stars (photometry) — measure each star's per-channel aperture flux,
-  // the input to colour calibration's Dart-side cross-match. Wraps
+  // the input to color calibration's Dart-side cross-match. Wraps
   // `api_detect_stars_photometry`.
 
   /// POST /api/post-session/detect-stars

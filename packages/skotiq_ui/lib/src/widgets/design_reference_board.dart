@@ -25,7 +25,7 @@ part 'design_reference_board/board_primitives.dart';
 /// A single, fully-static reference board that renders the entire Skotiq
 /// design language on one canvas: the semantic palette, the chart / annotation /
 /// backend domain palettes, the complete named typography scale (every style
-/// labelled with its name + spec), and a representative pass over the component
+/// labeled with its name + spec), and a representative pass over the component
 /// library (cards, buttons, inputs, pills, dots, progress, alerts, headers).
 ///
 /// Unlike [SkotiqDesignSystemGallery] this board is intentionally

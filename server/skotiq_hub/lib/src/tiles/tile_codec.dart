@@ -65,7 +65,7 @@ class TileCodecException implements Exception {
 }
 
 /// An in-memory sky-atlas tile accumulator: the six running vectors plus the
-/// structured header. This is the Dart analogue of Rust `SkyTileAccumulator`,
+/// structured header. This is the Dart analog of Rust `SkyTileAccumulator`,
 /// holding exactly the state needed to merge, finalize, and re-serialize.
 class TileAccumulator {
   TileAccumulator({

@@ -30,7 +30,7 @@ enum AppThemeMode {
 /// clears 4.5:1 on both counts.
 ///
 /// Red night returns an empty list on purpose: its palette is fixed by the
-/// wavelength rule, so the picker is hidden rather than filled with colours
+/// wavelength rule, so the picker is hidden rather than filled with colors
 /// that would undo the mode.
 abstract final class AppearanceAccents {
   AppearanceAccents._();
@@ -354,7 +354,7 @@ class SkotiqTheme {
         filled: true,
         fillColor: colors.surfaceAlt,
         // Flutter's default for helperMaxLines is null, which means a helper
-        // that overflows the field width is ELLIPSISED rather than wrapped.
+        // that overflows the field width is ELLIPSIZED rather than wrapped.
         // Our helpers are sentences that explain a choice ("Broadcast only
         // keeps memory clean; Record also writes JPEG snapshots to disk"), and
         // the half that names the alternative is exactly the half that got

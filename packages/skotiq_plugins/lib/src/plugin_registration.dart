@@ -319,7 +319,7 @@ class PluginLastFiredNotifier extends StateNotifier<PluginLastFired> {
 }
 
 /// Owns the [PluginActivityTracker] tied to the current host. Recreated if the
-/// host changes; disposed (cancelling its subscriptions) when no longer
+/// host changes; disposed (canceling its subscriptions) when no longer
 /// watched.
 ///
 /// Depends on [pluginRegistrationProvider] so the example plugins are

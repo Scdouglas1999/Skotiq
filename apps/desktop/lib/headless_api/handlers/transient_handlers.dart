@@ -211,7 +211,7 @@ class TransientHandlers implements RouteSource {
     // enabledSources / typesToMonitor are accepted as either an array
     // (replacement) or omitted entirely (keep existing). Unknown enum names
     // are filtered out rather than 400-ing the whole update on a single
-    // unrecognised source name.
+    // unrecognized source name.
     final current = await _readSettings();
     Set<TransientSource> enabledSources = current.enabledSources;
     final rawSources = optionalList<String>(payload, 'enabledSources');

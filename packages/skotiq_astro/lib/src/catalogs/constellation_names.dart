@@ -97,7 +97,7 @@ const Map<String, String> kConstellationNamesByAbbreviation = {
 };
 
 /// Full constellation name for [abbreviation], or the input unchanged when it
-/// is not a recognised IAU abbreviation (some catalogs already store the full
+/// is not a recognized IAU abbreviation (some catalogs already store the full
 /// name, and a few carry junk — neither should render as an empty label).
 String constellationFullName(String abbreviation) {
   final key = abbreviation.trim().toUpperCase();

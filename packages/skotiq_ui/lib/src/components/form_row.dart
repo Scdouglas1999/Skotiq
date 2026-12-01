@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
 
-/// A labelled control: the label sits to the LEFT in a fixed column, not above
+/// A labeled control: the label sits to the LEFT in a fixed column, not above
 /// the field.
 ///
 /// A label above its field costs a whole line of height per setting and turns

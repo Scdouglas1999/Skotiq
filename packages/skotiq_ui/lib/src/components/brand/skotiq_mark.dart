@@ -111,7 +111,7 @@ abstract final class TrailsMotion {
     return (1, 1);
   }
 
-  /// Start of lane [index]'s travelling dash, as a fraction of the lane's
+  /// Start of lane [index]'s traveling dash, as a fraction of the lane's
   /// length, at cycle position [t] ∈ [0,1). Phase offsets follow the
   /// reference demo: −0.25 s per lane at `full`, −0.5 s at `mid`/`flat`.
   static double loadingDashStart(int index, TrailsLevelSpec spec, double t) {
@@ -550,7 +550,7 @@ class TrailsMarkPainter extends CustomPainter {
   }
 
   /// Paints the [start, start + length] slice of lane [index], wrapping
-  /// around the path end — a travelling dash is a circular window on the
+  /// around the path end — a traveling dash is a circular window on the
   /// lane, not a clamp.
   void _drawDash(Canvas canvas, int index, double start, double length) {
     final metric = _metrics[index];

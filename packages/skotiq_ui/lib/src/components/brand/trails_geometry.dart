@@ -110,7 +110,7 @@ final class TrailsLevelSpec {
   /// no pole star.
   final double poleRadius;
 
-  /// Phase offset between one lane's travelling dash and the next during
+  /// Phase offset between one lane's traveling dash and the next during
   /// `loading`. The approved demo offsets every lane by −0.25 s at [full]
   /// and by −0.5 s at the reduced levels (`sk-c2`, `sk-c4` classes in
   /// `motion_reference.html`), so the cascade keeps roughly the same spread
@@ -290,7 +290,7 @@ List<Color> themeTrailsRamp(
 }
 
 /// OKLCH → sRGB. A hue's chroma ceiling drops fast toward the gamut edge,
-/// so an out-of-gamut request decays chroma until the colour lands — the
+/// so an out-of-gamut request decays chroma until the color lands — the
 /// lane keeps its hue and lightness rather than clipping into a corner.
 Color _oklchToColor(double lightness, double chroma, double hueDegrees) {
   double encodeChannel(double v) =>

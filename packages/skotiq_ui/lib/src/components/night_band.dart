@@ -5,7 +5,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_design/skotiq_design.dart';
 import 'skotiq_panel.dart';
 
-/// One labelled moment on the [NightBand] legend.
+/// One labeled moment on the [NightBand] legend.
 @immutable
 class NightBandEvent {
   const NightBandEvent({required this.time, required this.label});
@@ -29,7 +29,7 @@ class NightBandWindow {
 /// sunrise, with the current time, the target's altitude arc and its imageable
 /// window.
 ///
-/// Every colour is a token, so the light and red-night bands follow with no
+/// Every color is a token, so the light and red-night bands follow with no
 /// second code path (the red-night bands sit on the red axis by construction).
 class NightBand extends StatelessWidget {
   const NightBand({
@@ -345,7 +345,7 @@ enum _LabelAnchor { start, centre, end }
 /// Labels are NEVER put in a fixed-width box. The first golden did exactly
 /// that and clipped "20:48 astro dark" to "20:48 astro dar"; a label sizes
 /// itself and is then slid into place, which is the only way a variable-length
-/// string can be centred on a point.
+/// string can be centered on a point.
 class _NightBandLegend extends StatelessWidget {
   const _NightBandLegend({
     required this.colors,
@@ -381,7 +381,7 @@ class _NightBandLegend extends StatelessWidget {
                 fraction: shown[i].$1,
                 // The first label is left-aligned and the last right-aligned,
                 // so neither hangs off the end of the band; the rest are
-                // centred on their own time.
+                // centered on their own time.
                 anchor: i == 0
                     ? _LabelAnchor.start
                     : (i == shown.length - 1
@@ -497,7 +497,7 @@ class _NightBandLegend extends StatelessWidget {
       _LabelAnchor.start => Positioned(left: 0, top: top, child: child),
       _LabelAnchor.end => Positioned(right: 0, top: top, child: child),
       // The label sizes itself, then slides half its own width left so its
-      // CENTRE lands on the time. A fixed box cannot do that without clipping.
+      // CENTER lands on the time. A fixed box cannot do that without clipping.
       _LabelAnchor.centre => Positioned(
         left: x,
         top: top,

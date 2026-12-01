@@ -2,7 +2,7 @@ part of '../device_handlers.dart';
 
 /// Parse the wire `frameType` string into a [FrameType].
 ///
-/// An unrecognised string is a bad request, never [FrameType.light]: coercing
+/// An unrecognized string is a bad request, never [FrameType.light]: coercing
 /// it would let a typo in a calibration script mislabel darks and flats as
 /// lights in both the image record and the FITS `IMAGETYP` keyword, with
 /// nothing said to the operator.

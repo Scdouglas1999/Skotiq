@@ -118,9 +118,9 @@ class AuthHandlers implements RouteSource {
     final bearer = authHeader.substring(7);
     final scope = scopeForToken(bearer);
     if (scope == null) {
-      // Defence-in-depth: middleware would have rejected, but a future
+      // Defense-in-depth: middleware would have rejected, but a future
       // middleware reorder must not be able to mint cookies for
-      // unrecognised tokens.
+      // unrecognized tokens.
       _logWarning(
         '[AUTH][$requestId] Cookie issue rejected: bearer token did not '
         'resolve to a scope.',

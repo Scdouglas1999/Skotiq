@@ -31,7 +31,7 @@ import 'package:flutter/widgets.dart';
 /// actually matters — whether the subtree gets painted. If the controller ticks
 /// without the child painting, the animation is invisible, so it is stopped. The
 /// moment the child paints again, it resumes. Callers get correct default
-/// behaviour without having to remember anything.
+/// behavior without having to remember anything.
 ///
 /// ## Usage
 ///

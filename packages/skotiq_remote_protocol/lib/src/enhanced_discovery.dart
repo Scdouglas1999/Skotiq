@@ -401,7 +401,7 @@ bool isLocalNetworkHost(String host) => TailnetDetector.isAccepted(host);
 /// The `nsd` package surfaces TXT values as `Uint8List?` because mDNS
 /// permits raw binary, but our advertisement spec (see [MdnsServiceRegistration])
 /// only uses printable UTF-8. Older platform-interface versions might also
-/// emit a plain `String` via `toString()`, so we normalise both shapes here.
+/// emit a plain `String` via `toString()`, so we normalize both shapes here.
 /// Returns null for empty values so callers can treat "key present, value
 /// blank" the same as "key absent".
 String? _decodeTxtValue(Object? raw) {
@@ -462,7 +462,7 @@ class ServerRead {
 
 /// Why a server probe succeeded or failed.
 ///
-/// Reachable and authorised are different answers. A Skotiq host drops
+/// Reachable and authorized are different answers. A Skotiq host drops
 /// every paired token when it restarts, so the commonest failure is a perfectly
 /// reachable host rejecting a stale token; reported as "Could not reach
 /// `<host>`" it sends the operator to debug their network instead of pairing

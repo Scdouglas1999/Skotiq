@@ -374,7 +374,7 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
     );
   }
 
-  /// Resolve [token] to its [HeadlessAuthGrant], or null when unrecognised.
+  /// Resolve [token] to its [HeadlessAuthGrant], or null when unrecognized.
   ///
   /// Why constant-time + full-iteration: a naive Map[token] short-circuits on
   /// hash mismatch, leaking per-character timing of the bearer token to a
@@ -424,7 +424,7 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   }
 
   /// Coarse projection of [_grantForToken], kept for the AuthHandlers
-  /// recognised-token check (`POST /api/auth/cookie`). Returns null iff the
+  /// recognized-token check (`POST /api/auth/cookie`). Returns null iff the
   /// token is unknown.
   ApiScope? _scopeForToken(String? token) {
     return _grantForToken(token)?.coarseScope;

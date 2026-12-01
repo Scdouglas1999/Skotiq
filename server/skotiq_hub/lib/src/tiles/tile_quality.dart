@@ -9,9 +9,9 @@ import 'tile_codec.dart';
 ///
 /// The check operates on the finalized means: for the pixels both the base and
 /// the delta cover, it forms the per-pixel difference `delta - base`, takes its
-/// robust centre + spread (median / MAD), and flags the delta if that spread is
+/// robust center + spread (median / MAD), and flags the delta if that spread is
 /// implausibly large relative to the base's own pixel-to-pixel noise. This is
-/// the federation analogue of the keystone's online sigma clip, applied at the
+/// the federation analog of the keystone's online sigma clip, applied at the
 /// contribution granularity instead of the frame granularity.
 class TileQualityGate {
   TileQualityGate({this.sigmaThreshold = 6.0, this.minOverlapPixels = 64});

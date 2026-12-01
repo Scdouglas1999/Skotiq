@@ -45,7 +45,7 @@ enum HostReachabilityTier {
 ///
 /// Fail-closed contract: [classify] returns [HostReachabilityTier.public] or
 /// [HostReachabilityTier.invalid] for anything it does not positively
-/// recognise as loopback / LAN / tailnet. [isAccepted] then refuses those two
+/// recognize as loopback / LAN / tailnet. [isAccepted] then refuses those two
 /// tiers. There is no "unknown → allow" path — an address we cannot prove is
 /// private is treated as public and rejected.
 class TailnetDetector {
@@ -86,7 +86,7 @@ class TailnetDetector {
   /// `true` iff [host] is on a Tailscale tailnet (IPv4 CGNAT `100.64.0.0/10`
   /// or IPv6 `fd7a:115c::/32`).
   ///
-  /// Note: this is IP-literal-only by design — it does NOT recognise MagicDNS
+  /// Note: this is IP-literal-only by design — it does NOT recognize MagicDNS
   /// `*.ts.net` names (those would need DNS resolution to classify by address,
   /// which [classify] deliberately refuses to do). When the question is "is
   /// this a tailnet *endpoint* the operator could reach off-site, including a

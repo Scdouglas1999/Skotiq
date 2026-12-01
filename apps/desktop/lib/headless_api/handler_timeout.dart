@@ -13,7 +13,7 @@ import 'route_table.dart';
 /// gives up and closes its end, the server's end sits in CLOSE_WAIT, and under
 /// polling load hundreds of them pile up until the host answers nobody. Every
 /// request therefore gets an answer within its budget, even when the work
-/// behind it cannot be cancelled.
+/// behind it cannot be canceled.
 ///
 /// Reads answer well inside a client's own timeout, so a read that takes a
 /// minute has already been given up on. Commands may wait on the hardware (a

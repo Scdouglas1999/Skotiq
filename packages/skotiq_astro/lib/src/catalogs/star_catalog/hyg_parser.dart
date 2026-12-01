@@ -63,14 +63,14 @@ Future<_StarLoad> _loadStarsInIsolate(String path) async {
 
 /// Name the unnamed secondary components of a multiple star after their
 /// primary ("Capella B") instead of letting them fall back to the raw
-/// catalogue id ("HYG118360").
+/// catalog id ("HYG118360").
 ///
 /// HYG carries each component of a multiple system as its own row, and a
 /// secondary usually has no HIP number, no proper name and no Bayer or
 /// Flamsteed designation — only `comp` (which component it is) and
 /// `comp_primary` (the id of the row it belongs to). Capella's Ab row is one
 /// of those, 9 arcsec from Capella itself, so the chart labels the pair
-/// "Capella" while the catalogue held an entry called "HYG118360" that search
+/// "Capella" while the catalog held an entry called "HYG118360" that search
 /// and the object panel would happily show.
 ///
 /// Only rows that HYG itself marks as components are touched, and only when
@@ -143,7 +143,7 @@ _HygRow? _parseHygLine(String line) {
   final hygId = int.tryParse(parts[0]) ?? 0;
 
   // HYG row id 0 is the SUN, carried as a placeholder at RA 0h / Dec 0 with
-  // magnitude -26.7 because the catalogue's cartesian coordinates are
+  // magnitude -26.7 because the catalog's cartesian coordinates are
   // heliocentric. That is not a sky position, and as the brightest entry it
   // would win every brightest-object-in-view query touching RA 0h / Dec 0. The
   // real Sun is drawn from its computed ephemeris.

@@ -2,7 +2,7 @@
 
 part of '../sky_renderer.dart';
 
-/// The compass points labelled on the horizon, as (label, azimuth degrees).
+/// The compass points labeled on the horizon, as (label, azimuth degrees).
 ///
 /// Cardinals come first so that when the eight points crowd together at a wide
 /// field of view the cardinals win the collision test and the intercardinals

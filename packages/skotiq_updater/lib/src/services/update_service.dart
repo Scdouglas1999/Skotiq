@@ -242,7 +242,7 @@ class UpdateService {
   ///
   /// An update fetched over plaintext http can be transparently rewritten
   /// by a network attacker. The manifest signature check is the primary
-  /// defence; requiring https closes the downgrade/observation surface and
+  /// defense; requiring https closes the downgrade/observation surface and
   /// matches the vendor download URLs the build scripts emit.
   /// http is permitted only when [_allowInsecureUpdateSource] is explicitly
   /// enabled (default off) for trusted local testing.
@@ -405,7 +405,7 @@ class UpdateService {
   }
 
   /// GET with a hard deadline. Every update metadata fetch goes through here
-  /// so no update-server behaviour can leave the caller waiting forever.
+  /// so no update-server behavior can leave the caller waiting forever.
   Future<http.Response> _get(Uri uri) => _httpClient
       .get(uri)
       .timeout(
@@ -693,9 +693,9 @@ class UpdateService {
     }
 
     // Hash/signature verification and extraction are deliberately
-    // non-abortable: cancelling after the bytes are complete could otherwise
+    // non-abortable: canceling after the bytes are complete could otherwise
     // leave a partially-promoted staging tree. Tell the controller/UI that the
-    // cancellable network phase has ended.
+    // cancelable network phase has ended.
     onVerifying?.call();
 
     final packageFile = File(packagePath);

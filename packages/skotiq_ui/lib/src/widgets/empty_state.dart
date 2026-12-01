@@ -5,7 +5,7 @@ import 'package:skotiq_design/skotiq_design.dart';
 import '../theme/skotiq_icons.dart';
 
 /// The ONE empty-state pattern: a 28px muted glyph, a title, one sentence and
-/// one button, centred in whatever container it was given. A load that failed
+/// one button, centered in whatever container it was given. A load that failed
 /// is the same pattern with a Retry button ([EmptyState.error]).
 ///
 /// Padding is internal and fixed — 24 all round, 16 in [EmptyState.compact] —

@@ -53,7 +53,7 @@ const double _refractionAtHorizon = -0.5667;
 
 /// Sun rise/set altitude: -34' (refraction) - 16' (semi-diameter) = -50'
 ///
-/// GEOMETRIC (unrefracted) altitude of the Sun's CENTRE, the USNO/NOAA
+/// GEOMETRIC (unrefracted) altitude of the Sun's CENTER, the USNO/NOAA
 /// convention — the -34' term is the refraction allowance, it is not a value
 /// to be compared against an already-refracted altitude. See [_apparentLimb].
 const double _sunRiseSetAltitude = -0.8333;
@@ -63,7 +63,7 @@ const double _sunRiseSetAltitude = -0.8333;
 /// Geometric, on the same footing as [_sunRiseSetAltitude].
 const double _moonRiseSetAltitude = -0.7;
 
-/// The APPARENT altitude a body shows when its GEOMETRIC centre altitude is
+/// The APPARENT altitude a body shows when its GEOMETRIC center altitude is
 /// [geometricAltDeg].
 ///
 /// Every crossing search in this file evaluates apparent altitude
@@ -79,7 +79,7 @@ const double _moonRiseSetAltitude = -0.7;
 double _apparentLimb(double geometricAltDeg) =>
     _trueToApparentAltitude(geometricAltDeg);
 
-/// Geometric altitude and azimuth of the Sun's centre, degrees.
+/// Geometric altitude and azimuth of the Sun's center, degrees.
 (double alt, double az) _sunAltAz({
   required DateTime dt,
   required double latitudeDeg,

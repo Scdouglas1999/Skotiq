@@ -1,6 +1,6 @@
 part of '../interactive_sky_view.dart';
 
-/// Pixels within which two catalogue rows are drawn as ONE star.
+/// Pixels within which two catalog rows are drawn as ONE star.
 ///
 /// Below the pointer's own addressable resolution: at this separation no user
 /// can aim at one row rather than the other, and the renderer has already
@@ -17,8 +17,8 @@ extension _SkyViewHitTesting on _InteractiveSkyViewState {
 
     ref.read(skyViewStateProvider.notifier).setCenter(coord.ra, coord.dec);
 
-    // This gesture re-centres deliberately; a wheel anchor left over from an
-    // earlier notch would drag the centre straight back.
+    // This gesture re-centers deliberately; a wheel anchor left over from an
+    // earlier notch would drag the center straight back.
     _clearZoomAnchor();
     _animateZoom(60.0);
   }
@@ -157,8 +157,8 @@ extension _SkyViewHitTesting on _InteractiveSkyViewState {
     );
   }
 
-  /// Resolve a star hit that landed on a cluster of coincident catalogue rows
-  /// to the one the chart actually labelled — the brightest.
+  /// Resolve a star hit that landed on a cluster of coincident catalog rows
+  /// to the one the chart actually labeled — the brightest.
   ///
   /// HYG lists the components of a multiple star as separate rows. Capella's
   /// Aa (mag 0.08, named "Capella") and Ab (mag 0.96, no name, no HIP) sit
@@ -197,7 +197,7 @@ extension _SkyViewHitTesting on _InteractiveSkyViewState {
     // Delegate to the shared projector so the inverse can never drift from the
     // forward projection the painter uses: the painter has three projection
     // branches, and a hardcoded inverse resolves taps to the wrong sky
-    // coordinate in the other two, increasingly so away from the view centre.
+    // coordinate in the other two, increasingly so away from the view center.
     final site = ref.read(observerLocationProvider).site;
     if (site == null) return null;
     final projector = SkyProjector.forSize(

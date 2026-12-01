@@ -71,7 +71,7 @@ class HeadlessApiServer {
   static const _authIdentityContextKey = ctx.authIdentityContextKey;
 
   /// shelf request-context key holding the bound [
-  /// TokenRouteClass] for this request. Memoised in the auth middleware so
+  /// TokenRouteClass] for this request. Memoized in the auth middleware so
   /// the rate-limit middleware doesn't have to re-classify the path.
   static const _authRouteClassContextKey = ctx.authRouteClassContextKey;
 
@@ -99,7 +99,7 @@ class HeadlessApiServer {
   /// the server will generate a random token and print it to console.
   final bool requireAuth;
 
-  /// Explicit opt-in to the legacy fully-open behaviour: when true AND no
+  /// Explicit opt-in to the legacy fully-open behavior: when true AND no
   /// tokens are configured AND no session has paired yet, EVERY endpoint is
   /// served without a bearer token. This is the deliberate trusted-LAN/dev
   /// escape hatch (`--allow-unauthenticated` / `SKOTIQ_ALLOW_UNAUTHENTICATED`)
@@ -202,7 +202,7 @@ class HeadlessApiServer {
 
   final Map<WebSocketChannel, DateTime> _socketLastSeenAt = {};
 
-  /// The listener of each socket, cancelled when the server stops so no
+  /// The listener of each socket, canceled when the server stops so no
   /// socket callback runs after the server and its container are gone.
   final Map<WebSocketChannel, StreamSubscription<dynamic>>
   _socketSubscriptions = {};

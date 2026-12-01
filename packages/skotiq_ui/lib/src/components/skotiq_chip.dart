@@ -8,7 +8,7 @@ import 'status_dot.dart';
 
 /// The semantic tones a chip, dot or instrument pill can take.
 ///
-/// Status colours mean status. A filter, a count or a name is
+/// Status colors mean status. A filter, a count or a name is
 /// [ChipTone.neutral]; [ChipTone.primary] is selection, not a sixth status.
 enum ChipTone {
   /// Solid `surfaceHover` fill, `textSecondary` text. Counts, names, filters.
@@ -29,7 +29,7 @@ enum ChipTone {
   /// Selection and links — never a status.
   primary;
 
-  /// The tone's colour on [colors]. Null for [neutral], which has no tone: it
+  /// The tone's color on [colors]. Null for [neutral], which has no tone: it
   /// takes the solid `surfaceHover` fill instead of a tint.
   Color? resolve(SkotiqColors colors) => switch (this) {
     ChipTone.neutral => null,
@@ -45,7 +45,7 @@ enum ChipTone {
 ///
 /// 22px tall, `0 8` padding, `radiusXs`, 12px medium text. A neutral chip is a
 /// solid `surfaceHover` fill with `textSecondary` text; every other [tone] is
-/// that colour at [SkotiqTokens.opacityStatusFill] with the text, the icon
+/// that color at [SkotiqTokens.opacityStatusFill] with the text, the icon
 /// and the [dot] all in the tone at full strength. A chip has no border — the
 /// fill is its boundary.
 ///
@@ -73,12 +73,12 @@ class SkotiqChip extends StatelessWidget {
 
   final String label;
 
-  /// An optional leading icon, drawn at 12px in the tone colour.
+  /// An optional leading icon, drawn at 12px in the tone color.
   final IconData? icon;
 
   final ChipTone tone;
 
-  /// Draws a leading 7px dot in the tone colour — for a chip that reports a
+  /// Draws a leading 7px dot in the tone color — for a chip that reports a
   /// connection or a run state rather than a count.
   final bool dot;
 
@@ -143,7 +143,7 @@ class SkotiqChip extends StatelessWidget {
             ),
       // NO `alignment:` — a Container with an alignment EXPANDS to its
       // parent's constraints, which turned every chip in a Wrap into a
-      // full-width bar. The fixed height plus a min-size Row is what centres
+      // full-width bar. The fixed height plus a min-size Row is what centers
       // the content, and it leaves the chip its own width.
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -223,7 +223,7 @@ class SkotiqChip extends StatelessWidget {
 
     if (onTap == null && enabled) {
       // A non-interactive chip is a status label; expose its text, but not a
-      // button/selected role it cannot honour.
+      // button/selected role it cannot honor.
       return chip;
     }
 

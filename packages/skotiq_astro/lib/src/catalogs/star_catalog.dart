@@ -174,7 +174,7 @@ class HygStarCatalog {
 /// [_nameComponentStars] needs and [Star] has no field for.
 ///
 /// [named] is false when the row carried no proper name, Bayer letter or
-/// Flamsteed number, so the star's name is currently just its catalogue id.
+/// Flamsteed number, so the star's name is currently just its catalog id.
 /// [proper] is true when the name is the row's proper name ("Vega").
 typedef _HygRow = ({
   Star star,

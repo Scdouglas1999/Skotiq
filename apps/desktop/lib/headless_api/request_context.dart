@@ -46,7 +46,7 @@ const String requestIdContextKey = 'requestId';
 const String authIdentityContextKey = 'skotiq.authIdentity';
 
 /// Shelf request-context key holding the bound
-/// [ApiBucket] for the current request. Memoised by
+/// [ApiBucket] for the current request. Memoized by
 /// the auth middleware so the rate-limit middleware doesn't have to
 /// re-classify the path.
 const String authRouteClassContextKey = 'skotiq.authRouteClass';

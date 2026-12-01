@@ -175,7 +175,7 @@ class SkyViewNotifier extends StateNotifier<SkyViewState> {
     final dRA = coordBefore.ra - coordAfter.ra;
     final dDec = coordBefore.dec - coordAfter.dec;
 
-    // Adjust center to compensate. Cursor-anchored zoom moves the centre, so it
+    // Adjust center to compensate. Cursor-anchored zoom moves the center, so it
     // counts as aiming the view.
     _userAimed = true;
     var newRA = state.centerRA + dRA;
@@ -236,8 +236,8 @@ final skyViewStateProvider = StateNotifierProvider<SkyViewNotifier, SkyViewState
   // [skyViewHomeCenterProvider] deliberately: that provider watches the
   // 1 Hz observation clock, and reaching it from here would make merely
   // READING the view pose start that clock's periodic timer. "Now" is the right instant anyway — at
-  // first build nothing has time-travelled yet, and the reset control (which
-  // does watch the observation clock) covers the time-travelled case.
+  // first build nothing has time-traveled yet, and the reset control (which
+  // does watch the observation clock) covers the time-traveled case.
   final now = ref.read(skyNowProvider);
   final home = skyViewHomeCenterAt(ref.read(observerLocationProvider), now());
   if (home != null) notifier.adoptHomeCenter(home);
@@ -321,7 +321,7 @@ final viewCenterAltAzProvider = Provider<(double, double)?>((ref) {
 
 /// Aspect ratio (width / height) of the sky view's canvas.
 ///
-/// The catalogue queries take a SHORT-AXIS field of view, so without this they
+/// The catalog queries take a SHORT-AXIS field of view, so without this they
 /// fetch a square region regardless of window shape. On a 3.6:1 ultrawide that
 /// left the outer ~58% of the screen width with no star data at all, and stars
 /// popped in and out at the region boundary while panning. Published by

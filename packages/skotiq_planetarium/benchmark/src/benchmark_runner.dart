@@ -101,7 +101,7 @@ Future<BenchmarkResult> runPaintBenchmark({
     final rss = ProcessInfo.currentRss;
     if (rss > peakRssBytes) peakRssBytes = rss;
 
-    // Cheap drawn-primitive proxy: count catalog objects whose centre projects
+    // Cheap drawn-primitive proxy: count catalog objects whose center projects
     // inside the canvas at this frame. The densest frame's count is reported.
     final n = _countOnScreen(fixture, frame, size);
     if (n > densestObjects) densestObjects = n;
@@ -159,7 +159,7 @@ Future<void> _paintFrame(
   }
 }
 
-/// Number of catalog objects (stars + DSOs) whose centre falls within the
+/// Number of catalog objects (stars + DSOs) whose center falls within the
 /// canvas for [frame]. A cheap stand-in for "primitives drawn" — exact glyph
 /// counts vary per layer, but on-screen object count tracks scene density.
 int _countOnScreen(StressFixture fixture, CameraFrame frame, ui.Size size) {

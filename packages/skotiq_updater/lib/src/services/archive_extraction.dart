@@ -19,7 +19,7 @@ class UnsafeArchiveEntryException implements Exception {
 /// whole archive into the Dart heap and OOM a low-RAM imaging laptop. The
 /// central directory is read off disk via [InputFileStream] and each entry is
 /// written through [OutputFileStream], so neither input nor output ever fully
-/// materialises in memory.
+/// materializes in memory.
 Future<void> extractZipSafely(File zipFile, Directory destination) async {
   final input = InputFileStream(zipFile.path);
   try {

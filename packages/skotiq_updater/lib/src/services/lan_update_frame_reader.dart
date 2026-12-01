@@ -56,7 +56,7 @@ class LanUpdateFrameReader {
 
   /// Await the next TCP chunk, or abort the subscription if nothing arrives.
   ///
-  /// Cancelling the iterator completes the pending [StreamIterator.moveNext],
+  /// Canceling the iterator completes the pending [StreamIterator.moveNext],
   /// so the read that the receiver is awaiting is the one that fails.
   /// The transfer then cannot continue into extract or `ready.json`.
   Future<bool> _moveNext(Duration limit) async {

@@ -232,21 +232,21 @@ int? _scoreMatch(_SearchQuery query, String target) {
   return null; // No match
 }
 
-/// Rank given to a result whose catalogue designation IS the query.
+/// Rank given to a result whose catalog designation IS the query.
 ///
 /// Below 0 so it outranks every [_scoreMatch] band, including the exact
 /// whole-string match at 0 — a designation match is the same idea expressed
 /// tolerantly (`ngc 6720` / `NGC6720` / `6720` all name one object).
 const int _exactDesignationScore = -1;
 
-/// Catalogues in which a bare number is conventional shorthand for a target.
+/// Catalogs in which a bare number is conventional shorthand for a target.
 ///
 /// Deliberately narrow. Observers say "6888" or "7000" and mean NGC; nobody
 /// says "48915" and means HD, so a bare number must not promote stars — that
 /// would just replace one wrong first result with another.
 const Set<String> _bareNumberCatalogs = {'m', 'ngc', 'ic'};
 
-/// Split a catalogue designation into its prefix and number, e.g.
+/// Split a catalog designation into its prefix and number, e.g.
 /// `NGC 6720` -> `('ngc', 6720)`, `Messier 42` -> `('m', 42)`,
 /// `Sh2-129` -> `('sh2', 129)`, `IC0059` -> `('ic', 59)`, `6720` -> `('', 6720)`.
 ///
@@ -271,8 +271,8 @@ final RegExp _bareDesignation = RegExp(r'^([a-z]*)0*(\d+)$');
 
 /// Whether [designation] is the object the designation-shaped [query] names.
 ///
-/// A prefixed query pins the catalogue (`ugc 6720` must not answer NGC6720);
-/// a bare number is only honoured for [_bareNumberCatalogs].
+/// A prefixed query pins the catalog (`ugc 6720` must not answer NGC6720);
+/// a bare number is only honored for [_bareNumberCatalogs].
 bool _isExactDesignation(_SearchQuery query, String designation) {
   final wanted = query.designation;
   if (wanted == null) return false;
@@ -389,10 +389,10 @@ class ObjectSearchNotifier extends StateNotifier<ObjectSearchState> {
 
     state = state.copyWith(query: query, isSearching: true);
 
-    // Catalogue numbers are zero-padded in cross-identifiers, so a plain
+    // Catalog numbers are zero-padded in cross-identifiers, so a plain
     // substring match on a typed designation drags in every object whose
     // PGC/UGC digits happen to contain it. A designation-shaped query resolves
-    // its own catalogue entry first, deterministically.
+    // its own catalog entry first, deterministically.
     final q = _SearchQuery(query.trim());
     final filters = state.filters;
     final slicer = _ScanSlicer(() => _canPublish(generation));
@@ -590,7 +590,7 @@ class ObjectSearchNotifier extends StateNotifier<ObjectSearchState> {
               }
             }
 
-            // An exact catalogue designation beats every fuzzier band above,
+            // An exact catalog designation beats every fuzzier band above,
             // so it is applied last and unconditionally.
             if (_isExactDesignation(q, dso.id) ||
                 dso.catalogIds.any((id) => _isExactDesignation(q, id))) {

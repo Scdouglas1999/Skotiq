@@ -129,9 +129,9 @@ class CelestialSpatialIndex<T extends CelestialObject> {
     // The magnitude walk scans the magnitude-sorted list and stops once it
     // passes [maxMagnitude], so it touches exactly the number of objects at or
     // brighter than the limit. That is cheap while the limit bites — but the
-    // FOV-adaptive limit reaches the catalogue's own depth at every field below
+    // FOV-adaptive limit reaches the catalog's own depth at every field below
     // ~30 deg, and then nothing terminates the walk and it scans the whole
-    // catalogue on every pan and zoom frame. A fixed FOV threshold cannot see
+    // catalog on every pan and zoom frame. A fixed FOV threshold cannot see
     // that, which is why the choice is made on objects touched.
     //
     // The grid path instead touches only the objects in the cells overlapping
@@ -195,7 +195,7 @@ class CelestialSpatialIndex<T extends CelestialObject> {
 
   /// Number of entries in the magnitude-sorted [sorted] list at or brighter
   /// than [maxMagnitude] — i.e. exactly how far the magnitude walk would run.
-  /// Binary search, so this costs ~17 comparisons on a 120k catalogue.
+  /// Binary search, so this costs ~17 comparisons on a 120k catalog.
   static int _countAtOrBrighterThan<E extends CelestialObject>(
     List<E> sorted,
     double maxMagnitude,

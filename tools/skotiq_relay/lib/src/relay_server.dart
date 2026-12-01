@@ -12,7 +12,7 @@
 //   WebSockets, forwarding mux frames (see mux/frame.dart) with stream-id
 //   rewriting so several phones can share one appliance uplink.
 // * The relay NEVER sees plaintext Skotiq credentials: pairing codes
-//   and HMAC bearer tokens ride inside the tunnelled HTTP byte streams,
+//   and HMAC bearer tokens ride inside the tunneled HTTP byte streams,
 //   end-to-end between phone and appliance (use a TLS appliance or trust
 //   your relay host — the relay can observe tunnel bytes like any reverse
 //   proxy unless the appliance itself speaks HTTPS).
@@ -532,7 +532,7 @@ class RelayServer {
   }
 }
 
-/// Server-side state for one appliance uplink plus the clients tunnelled
+/// Server-side state for one appliance uplink plus the clients tunneled
 /// through it. Owns the stream-id rewrite tables.
 class _ApplianceSession {
   final String applianceId;

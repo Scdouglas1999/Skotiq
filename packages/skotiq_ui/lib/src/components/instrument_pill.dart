@@ -8,7 +8,7 @@ import '../tokens/shell_chrome_metrics.dart';
 ///
 /// Deliberately not the full status palette: an instrument pill says whether
 /// the thing it names is there and whether it is happy, and a bar of five
-/// colours says neither at a glance.
+/// colors says neither at a glance.
 enum InstrumentTone {
   /// Nothing attached, nothing running. A muted dot.
   idle,

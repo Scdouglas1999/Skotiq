@@ -1,7 +1,7 @@
 part of '../device_handlers.dart';
 
 extension CameraDeviceHandlers on DeviceHandlers {
-  /// Reject exposure parameters the camera has told us it cannot honour.
+  /// Reject exposure parameters the camera has told us it cannot honor.
   ///
   /// Vendor SDKs clamp an out-of-range request instead of failing it, and the
   /// app then echoes the *requested* value back as the camera's live setting —
@@ -11,7 +11,7 @@ extension CameraDeviceHandlers on DeviceHandlers {
   /// outside the advertised capabilities becomes a 400 naming the range.
   ///
   /// A failed capability read skips the guard rather than failing the request:
-  /// this stops unhonourable parameters, it does not add a new way for a valid
+  /// this stops unhonorable parameters, it does not add a new way for a valid
   /// exposure to fail. Same contract as the cooling-target range check in
   /// [handleCameraSetCooling].
   Future<void> _validateExposureAgainstCapabilities({
@@ -663,7 +663,7 @@ extension CameraDeviceHandlers on DeviceHandlers {
     //   GET  /api/camera/cooling -> {"coolerOn":true,"targetTemp":-300.0,...}
     // and identically for +999. The setpoint is unreachable, so the cooler can
     // never converge: any "wait for the sensor to reach target" step waits
-    // forever, and the reported target is a value the hardware will never honour.
+    // forever, and the reported target is a value the hardware will never honor.
     // Only validated when a target is actually supplied and the camera
     // advertises a range (both bounds present).
     if (targetTemp != null) {

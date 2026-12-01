@@ -5,7 +5,7 @@
 // The framing GPU/HiPS tile layer is verified by deterministic, OFFLINE golden
 // and render-verify tests. Those tests must composite *real* survey imagery (so
 // a regression in the mesh warp, LOD selection, seam stitching or projection is
-// caught against genuine DSS2-colour pixels — not synthetic tints), yet CI has
+// caught against genuine DSS2-color pixels — not synthetic tints), yet CI has
 // no network. The resolution is a small, committed set of real HiPS bytes for
 // one fixed field. THIS script is how those committed bytes were obtained: it is
 // the auditable, reproducible record of provenance so the fixtures are not
@@ -19,7 +19,7 @@
 // THE FIELD
 // ---------
 // M31, the Andromeda Galaxy (RA 10.6847 deg, Dec +41.2687 deg). Chosen because:
-//   * it is a famous, large, instantly-recognisable target whose imagery makes a
+//   * it is a famous, large, instantly-recognizable target whose imagery makes a
 //     rendered golden easy for a human to sanity-check;
 //   * at Norder6 its visible tile set falls entirely within HiPS directory
 //     bucket Dir0 (npix < 10000), so every committed tile lives under the
@@ -29,9 +29,9 @@
 //
 // THE SURVEY
 // ----------
-// CDS/P/DSS2/color (DSS2 colour), served from
+// CDS/P/DSS2/color (DSS2 color), served from
 //   https://alasky.cds.unistra.fr/DSS/DSSColor
-// This is the colour DSS2 HiPS the framing survey-image path already uses; the
+// This is the color DSS2 HiPS the framing survey-image path already uses; the
 // committed `properties` file is this survey's real metadata document. The
 // Allsky whole-sky preview this survey publishes lives at Norder3 (it is not
 // published at Norder0..2), so the committed `Allsky.jpg` is the Norder3 map and
@@ -70,10 +70,10 @@ const String surveyHipsId = 'CDS/P/DSS2/color';
 /// Direct tile-pyramid base URL for [surveyHipsId] on the public CDS mirror.
 const String surveyBaseUrl = 'https://alasky.cds.unistra.fr/DSS/DSSColor';
 
-/// The fixture field centre, right ascension in degrees (M31).
+/// The fixture field center, right ascension in degrees (M31).
 const double fieldRaDeg = 10.6847;
 
-/// The fixture field centre, declination in degrees (M31).
+/// The fixture field center, declination in degrees (M31).
 const double fieldDecDeg = 41.2687;
 
 const String fieldName = 'M31 (Andromeda Galaxy)';

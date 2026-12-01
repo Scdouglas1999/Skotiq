@@ -364,7 +364,7 @@ class LanUpdateReceiver {
       if (!receiveSucceeded &&
           packageFile != null &&
           await packageFile.exists()) {
-        // Why: a partial write is not a recoverable artefact — it
+        // Why: a partial write is not a recoverable artifact — it
         // contains untrusted bytes that failed our cap or signature
         // checks. Leaving it on disk would let the verify step later
         // pick up garbage.

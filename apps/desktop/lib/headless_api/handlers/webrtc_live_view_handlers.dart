@@ -10,11 +10,11 @@
 // entry point with a custom sink that writes binary frames into the
 // outbound datachannel and JSON envelopes as text datachannel messages.
 //
-// Why an HTTP signalling channel (POST offer / POST ICE / SSE answer)
+// Why an HTTP signaling channel (POST offer / POST ICE / SSE answer)
 // rather than the existing WS event bus: a phone behind a CGNAT or a
 // strict mobile firewall often needs ICE-restart with TURN before any
-// peer connection comes up. The signalling MUST be reachable when the
-// data-plane WebSocket isn't — keeping signalling on plain HTTP means
+// peer connection comes up. The signaling MUST be reachable when the
+// data-plane WebSocket isn't — keeping signaling on plain HTTP means
 // the WebRTC fallback works even when the LAN-direct WS path is dead.
 //
 // Wire protocol:
@@ -92,7 +92,7 @@ const _kDefaultIceServers = <Map<String, Object?>>[
 
 /// How long a freshly-minted session has to progress past ICE checking
 /// before the server reaps it. After the peer connection reports
-/// `connected`/`completed` the timer is cancelled and the session lives
+/// `connected`/`completed` the timer is canceled and the session lives
 /// until the datachannel closes.
 const Duration _kSessionStartupTimeout = Duration(seconds: 30);
 
@@ -107,7 +107,7 @@ const int _kMaxConcurrentSessions = 64;
 typedef PeerConnectionFactory =
     Future<RTCPeerConnection> Function(Map<String, dynamic> configuration);
 
-/// Handlers for the `/api/webrtc/live-view/*` signalling surface plus
+/// Handlers for the `/api/webrtc/live-view/*` signaling surface plus
 /// the per-session [_WebRtcLiveViewSession] registry. One instance per
 /// server; sessions are short-lived (one peer connection each).
 class WebRtcLiveViewHandlers implements RouteSource {

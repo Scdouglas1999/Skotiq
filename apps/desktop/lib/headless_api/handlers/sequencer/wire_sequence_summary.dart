@@ -48,10 +48,10 @@ class _WireSequenceSummary {
   /// Read [json] as a serialized `SequenceDefinition`.
   ///
   /// Never throws: this runs on the load path, and a summary that cannot be
-  /// built must degrade to a less-labelled session row rather than refuse a
+  /// built must degrade to a less-labeled session row rather than refuse a
   /// sequence the executor itself accepted. The native wire check has
   /// already run by here and rejects anything structurally unusable, so a
-  /// failure here means the LABELLING could not be derived, not that the
+  /// failure here means the LABELING could not be derived, not that the
   /// sequence is bad.
   ///
   /// [onError] receives that failure. The load path has the logger, so the

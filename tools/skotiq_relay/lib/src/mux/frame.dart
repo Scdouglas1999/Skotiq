@@ -91,7 +91,7 @@ class MuxFrame {
     }
   }
 
-  /// Serialise to header + payload.
+  /// Serialize to header + payload.
   Uint8List encode() {
     final out = Uint8List(kMuxHeaderLength + payload.length);
     final view = ByteData.view(out.buffer);

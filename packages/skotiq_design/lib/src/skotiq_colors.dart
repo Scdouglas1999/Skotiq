@@ -45,7 +45,7 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
   final Color brandWarm;
 
   /// Fill of the one Start-sequence button. Green rather than [primary] on the
-  /// two colour palettes, because starting a run is the night's committing
+  /// two color palettes, because starting a run is the night's committing
   /// action and it should not read as "the selected thing".
   final Color startFill;
 
@@ -56,7 +56,7 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
   ///
   /// These paint the sky rather than chrome, so they are outside the text
   /// contrast floor. Red night still keeps them pure red, because the band is
-  /// the largest coloured area on Tonight.
+  /// the largest colored area on Tonight.
   final Color bandDusk;
   final Color bandTwilight;
   final Color bandDark;
@@ -73,7 +73,7 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
   /// True only for the red-night set.
   ///
   /// Needed because red night is a WAVELENGTH constraint, not just a dark
-  /// palette, and some surfaces pick colours outside this class — notably
+  /// palette, and some surfaces pick colors outside this class — notably
   /// [SkotiqChartColors], whose series are `static const` and therefore
   /// theme-blind. A blue chart series beside a red UI is exactly the
   /// dark-adaptation loss the mode exists to prevent. [useDarkOnPrimary] cannot
@@ -131,7 +131,7 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
   /// A dark-safe accent is not light-safe: the dark palette's old #6EB3EC
   /// blue is 8.1:1 as link text on its own canvas but 2.4:1 on white. A stored accent
   /// outlives a theme switch, so [darkWithAccent] / [lightWithAccent] set
-  /// [linkOverride] to that theme's own primary when the chosen colour misses
+  /// [linkOverride] to that theme's own primary when the chosen color misses
   /// the floor — the fill keeps the user's choice, only the text steps aside.
   Color get link => linkOverride ?? primary;
 
@@ -157,7 +157,7 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
     textMuted: Color(0xFF8E97A4),
     success: Color(0xFF43B67A),
     warning: Color(0xFFE0A53E),
-    // 4.73:1 worst case, on surfaceOverlay — the tightest colour in this
+    // 4.73:1 worst case, on surfaceOverlay — the tightest color in this
     // palette, and the first one to re-measure if a surface is ever lifted.
     error: Color(0xFFE86A6A),
     // Stays a blue apart from the accent: status (download captions,
@@ -238,13 +238,13 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
   ///
   /// 0.1791 is the WCAG crossover: solve 1.05/(L+0.05) == (L+0.05)/0.05 and a
   /// fill above it contrasts better with black than with white. A user-chosen
-  /// accent can be any colour, so neither ink is safe as a blanket default —
+  /// accent can be any color, so neither ink is safe as a blanket default —
   /// white on a light accent measures as low as 1.32:1 (yellow), while dark ink
   /// on a dark accent is 1.89:1 (navy). Picking per-fill keeps every accent
   /// legible instead of leaving it to chance.
   static bool _prefersDarkInk(Color fill) => fill.computeLuminance() > 0.1791;
 
-  /// WCAG 2.x contrast ratio between two opaque colours.
+  /// WCAG 2.x contrast ratio between two opaque colors.
   static double _contrast(Color a, Color b) {
     final la = a.computeLuminance();
     final lb = b.computeLuminance();
@@ -253,7 +253,7 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
     return (lighter + 0.05) / (darker + 0.05);
   }
 
-  /// The stand-in [link] colour for [accentColor], or null when it needs none.
+  /// The stand-in [link] color for [accentColor], or null when it needs none.
   static Color? _linkFallback(Color accentColor, SkotiqColors base) {
     const floor = 4.5;
     final onBackground = _contrast(accentColor, base.background);
@@ -291,11 +291,11 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
 
   /// Red night vision theme - designed to preserve dark-adapted eyes.
   ///
-  /// Every colour is on the pure red channel (G == B == 0): rods are blind to
+  /// Every color is on the pure red channel (G == B == 0): rods are blind to
   /// long wavelengths, and any green or blue a pixel emits is spent from the
   /// operator's dark adaptation. With one channel the WCAG floor leaves room
   /// for a single 4.5:1 step on these surfaces, so the text ladder is
-  /// 4.67 / 3.70 / 3.07 worst case (on surfaceOverlay) and status colours
+  /// 4.67 / 3.70 / 3.07 worst case (on surfaceOverlay) and status colors
   /// cannot encode severity by hue; the icon and the word carry that.
   /// `docs/design/overhaul/tools/check_tokens.py` holds these floors.
   static const redNight = SkotiqColors(

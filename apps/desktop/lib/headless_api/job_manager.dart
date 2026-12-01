@@ -84,7 +84,7 @@ class Job {
   /// Wire shape is operation-specific — clients dispatch on [operation].
   final Map<String, Object?>? result;
 
-  /// Populated when [state] == failed or cancelled.
+  /// Populated when [state] == failed or canceled.
   /// Keys: `code` (stable identifier), `message` (caller-visible), and
   /// optional `details` (extra context).
   final Map<String, Object?>? error;
@@ -155,7 +155,7 @@ class Job {
 /// The sink is one-way: it pushes the progress through the manager's
 /// state machine, which broadcasts a `JobProgress` event and updates the
 /// stored [Job] snapshot. Calls after the job has terminated are silently
-/// ignored — the work may not have noticed it was cancelled yet, and we
+/// ignored — the work may not have noticed it was canceled yet, and we
 /// don't want a stale `update()` to overwrite the terminal state.
 abstract class JobProgressSink {
   /// Push a progress update. [progress] must be in `[0.0, 1.0]` or null.
@@ -297,7 +297,7 @@ class JobManager {
   ///
   /// The [work] callback receives:
   ///   * a [JobProgressSink] for incremental updates;
-  ///   * a [JobCancellation] it must poll to honour client-side cancel.
+  ///   * a [JobCancellation] it must poll to honor client-side cancel.
   ///
   /// Returning a non-null map transitions the job to `succeeded` with
   /// that map as `result`. Throwing [JobCancelledException] transitions
@@ -349,8 +349,8 @@ class JobManager {
     work,
     _JobCancellation cancellation,
   ) async {
-    // The job may have been cancelled between start() and this microtask
-    // (e.g. a fast `POST /jobs/{id}/cancel`). Honour the cancellation
+    // The job may have been canceled between start() and this microtask
+    // (e.g. a fast `POST /jobs/{id}/cancel`). Honor the cancellation
     // before invoking work.
     if (cancellation.isCancelled) {
       _transitionCancelled(jobId, reason: 'cancelled_before_start');
@@ -374,7 +374,7 @@ class JobManager {
     try {
       final result = await work(sink, cancellation);
       // The work may finish AFTER cancellation was requested. If so,
-      // honour the cancellation rather than reporting success — the user
+      // honor the cancellation rather than reporting success — the user
       // explicitly asked for the operation to stop.
       if (cancellation.isCancelled) {
         _transitionCancelled(jobId, reason: 'cancelled_during_completion');
@@ -502,7 +502,7 @@ class JobManager {
   int get length => _jobs.length;
 
   /// Request cooperative cancellation. Returns the current snapshot when
-  /// the request was honoured (the work will see [JobCancellation.isCancelled]
+  /// the request was honored (the work will see [JobCancellation.isCancelled]
   /// on its next poll), null when the job is unknown, and throws
   /// [StateError] when the job is already terminal — the caller surfaces
   /// that as 409.
@@ -530,7 +530,7 @@ class JobManager {
       );
     }
     cancellation.cancel();
-    // Pre-running jobs flip straight to cancelled here so the response
+    // Pre-running jobs flip straight to canceled here so the response
     // body reflects the post-cancel state; running jobs continue until
     // the work polls the cancellation flag and exits cooperatively.
     if (job.state == JobState.queued) {
