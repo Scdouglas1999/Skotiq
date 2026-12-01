@@ -190,7 +190,7 @@ impl CameraOps for TiltedRig {
     ) -> DeviceResult<ImageData> {
         if self
             .failing_exposures
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_sub(1))
             .is_ok()
         {
             return Err(DeviceError::Failed("USB transfer timed out".into()));
