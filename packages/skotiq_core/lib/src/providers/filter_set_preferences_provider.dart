@@ -111,8 +111,9 @@ typedef SequenceTargetKey = ({
 
 /// The target of a sequence's target step as the filter choice reads it:
 /// tonight's ranked candidate of that name (where the planner's plans come
-/// from), else its target-library row (by id, else by name, as a run binds
-/// the step). Without either the type is unknown.
+/// from), else its row in the imaging host's target library (by id, else by
+/// name ignoring case, as a run binds the step).
+/// Without either the type is unknown.
 final sequenceTargetSuggestionProvider = FutureProvider.autoDispose
     .family<TargetSuggestion, SequenceTargetKey>((ref, key) async {
       final name = key.name.trim().toLowerCase();
@@ -130,11 +131,11 @@ final sequenceTargetSuggestionProvider = FutureProvider.autoDispose
           decDegrees: key.decDegrees,
         );
       }
-      final dao = ref.watch(targetsDaoProvider);
+      final library = await ref.watch(targetLibraryProvider).getAllTargets();
       final libraryId = key.libraryId;
       final row = libraryId != null
-          ? await dao.getTargetById(libraryId)
-          : await dao.getTargetByName(key.name);
+          ? library.where((t) => t.id == libraryId).firstOrNull
+          : library.where((t) => t.name.toLowerCase() == name).firstOrNull;
       return TargetSuggestion(
         targetId: row?.id ?? key.name.hashCode,
         targetName: key.name,
