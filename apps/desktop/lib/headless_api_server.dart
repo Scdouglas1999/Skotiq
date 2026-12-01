@@ -21,6 +21,7 @@ import 'package:skotiq_updater/skotiq_updater.dart';
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_web_socket/shelf_web_socket.dart';
+import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'headless_api/auth/auth_cookie.dart';
@@ -427,10 +428,7 @@ class HeadlessApiServer {
     _lanPushBroadcaster = lanPushBroadcaster;
     _remotePushDelivery = remotePushDelivery;
     _pairingService = pairingService;
-    // fix the server-instance UUID at construction time so unit
-    // tests that exercise the /api/info endpoint can observe it
-    // synchronously without waiting for start().
-    _serverInstanceId = serverInstanceId ?? _generateUuidV4();
+    _serverInstanceId = serverInstanceId ?? const Uuid().v4();
     _eventReplayBuffer = EventReplayBuffer(capacity: eventReplayBufferSize);
     final tokensByValue = <String, HeadlessAuthGrant>{};
 
@@ -560,21 +558,6 @@ class HeadlessApiServer {
       length,
       (_) => chars[random.nextInt(chars.length)],
     ).join();
-  }
-
-  /// inline UUID v4 generator used for the server-instance id. We
-  /// deliberately avoid `package:uuid` so the server has no extra
-  /// dependency for this single call site. RFC 4122 §4.4.
-  static String _generateUuidV4() {
-    final rng = Random.secure();
-    final bytes = List<int>.generate(16, (_) => rng.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0F) | 0x40;
-    bytes[8] = (bytes[8] & 0x3F) | 0x80;
-    String hex(int n) => n.toRadixString(16).padLeft(2, '0');
-    final h = bytes.map(hex).join();
-    return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
-        '${h.substring(12, 16)}-${h.substring(16, 20)}-'
-        '${h.substring(20)}';
   }
 
   /// Redact a bearer/auth token for structured-log output. Shows the first
