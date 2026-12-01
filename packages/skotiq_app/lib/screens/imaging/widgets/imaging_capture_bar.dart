@@ -19,11 +19,9 @@ const loopSaveFramesToggleKey = Key('imaging.loopSaveFramesToggle');
 /// The capture bar's MEASURED width, published so the canvas can keep its
 /// bottom-right histogram off it.
 ///
-/// The bar is centred and sizes itself to its content, and that content
-/// changes with the rig (a filter wheel adds a dropdown, auto-stretch adds a
-/// method picker) and with the type scale. Any constant here would be right
-/// for one combination and wrong for the rest — which is exactly how two glass
-/// panels ended up drawn on top of each other. Zero until the first layout.
+/// The bar sizes itself to its content, which changes with the rig (a filter
+/// wheel adds a dropdown, auto-stretch adds a method picker) and with the type
+/// scale, so no constant can stand in for it. Zero until the first layout.
 final captureBarWidthProvider = StateProvider<double>((ref) => 0);
 
 /// The camera is exposing for a running sequence, not for a snapshot or loop
