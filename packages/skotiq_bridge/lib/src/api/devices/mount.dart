@@ -12,7 +12,7 @@ part 'mount.freezed.dart';
 
 // These functions are ignored because they are not marked as `pub`: `clear_guider_for`, `guider_outcome`, `move_axis`, `silent_guider`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `SilentGuider`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `eq`, `eq`, `fmt`
 
 /// Get mount status
 Future<MountStatus> apiGetMountStatus({required String deviceId}) => RustLib
@@ -144,7 +144,7 @@ Future<MountMoveGuider> mountFindHome({required String deviceId}) =>
 Future<void> mountSetPark({required String deviceId}) =>
     RustLib.instance.api.crateApiDevicesMountMountSetPark(deviceId: deviceId);
 
-/// Which site/time directions this mount can honour.
+/// Which site/time directions this mount can honor.
 ///
 /// The reconciliation card asks the operator which way to copy; asking about a
 /// direction the driver will refuse wastes their decision.

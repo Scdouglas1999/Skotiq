@@ -18,7 +18,7 @@ Stream<ApiCenteringStep> apiCenterOnTarget({
 }) => RustLib.instance.api.crateApiCenteringApiCenterOnTarget(request: request);
 
 /// Stop the centering run in progress: the exposure or slew under way is
-/// aborted and the run ends cancelled. Nothing happens when none runs.
+/// aborted and the run ends canceled. Nothing happens when none runs.
 void apiCancelCentering() =>
     RustLib.instance.api.crateApiCenteringApiCancelCentering();
 

@@ -80,7 +80,7 @@ Future<void> apiSequencerSkip() =>
     RustLib.instance.api.crateApiSequencerLifecycleApiSequencerSkip();
 
 /// Jump execution to a specific node id, marking preceding siblings as
-/// Skipped. Honoured on the next container's
+/// Skipped. Honored on the next container's
 /// tree-walk step; the currently-running instruction (e.g. an exposure burst)
 /// completes before the jump takes effect. Returns an error if the executor
 /// is not running (caller should gate the UI button on execution state).
@@ -105,7 +105,7 @@ Future<void> apiSequencerReset() =>
 /// logged at warn and dropped (the verdict still applies).
 ///
 /// Returns an error if the executor is not currently running — the
-/// caller should treat that as a stale reply (the run was cancelled
+/// caller should treat that as a stale reply (the run was canceled
 /// between dispatch and reply) and drop the result.
 Future<void> apiSequencerPluginNodeFinished({
   required String nodeId,

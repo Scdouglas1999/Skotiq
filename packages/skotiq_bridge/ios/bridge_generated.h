@@ -49,9 +49,9 @@ typedef struct _Dart_Handle* Dart_Handle;
 /**
  * Focuser position at which simulated stars are sharpest.
  *
- * Chosen to sit INSIDE the default autofocus sweep but off its centre. The
+ * Chosen to sit INSIDE the default autofocus sweep but off its center. The
  * focuser starts at 25000 and the default sweep spans roughly +/-200 steps, so:
- *   * putting true focus at the centre (25000) would let an algorithm that never
+ *   * putting true focus at the center (25000) would let an algorithm that never
  *     moved appear to succeed, and
  *   * putting it at the edge (25200, tried first) gives the sweep a monotonic
  *     slope instead of a V — the parabola fit then degenerates and autofocus
@@ -67,7 +67,7 @@ typedef struct _Dart_Handle* Dart_Handle;
 #define SIM_DEFAULT_EXPOSURE_SECS 10.0
 
 /**
- * How many catalogue stars a real-sky frame renders, brightest first.
+ * How many catalog stars a real-sky frame renders, brightest first.
  */
 #define SIM_SKY_STAR_LIMIT 1500
 

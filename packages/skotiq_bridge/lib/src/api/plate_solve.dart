@@ -36,14 +36,14 @@ Future<PlateSolveResult> apiPlateSolveNear({
   timeoutSecs: timeoutSecs,
 );
 
-/// Detect installed plate solvers and catalogs. Honours the user-configured
+/// Detect installed plate solvers and catalogs. Honors the user-configured
 /// override paths from the persisted plate-solver preference, if any. Does
 /// not run the binaries — that's `api_platesolve_verify`.
 PlateSolverDetection apiPlatesolveDetect() =>
     RustLib.instance.api.crateApiPlateSolveApiPlatesolveDetect();
 
 /// Run the supplied solver binary with `--help` to confirm it is a plate
-/// solver that runs. Returns a `PlateSolverInfo` with the detected flavour and
+/// solver that runs. Returns a `PlateSolverInfo` with the detected flavor and
 /// version banner, or a `SkotiqError` if the binary is missing, fails to
 /// start, or its help names neither ASTAP nor Astrometry.net.
 Future<PlateSolverInfo> apiPlatesolveVerify({required String executablePath}) =>
@@ -183,7 +183,7 @@ class PlateSolverDetection {
   final String? catalogName;
 
   /// Approximate magnitude limit the detected catalog covers (e.g. 17.0
-  /// for V17). `None` when the catalog flavour isn't recognised.
+  /// for V17). `None` when the catalog flavor isn't recognized.
   final double? catalogMagnitudeLimit;
 
   /// Directory containing the detected catalog.

@@ -2353,7 +2353,7 @@ class SequencerEvent_Stopped extends SequencerEvent {
 
 /// The run this terminal belongs to, when the publisher knows it.
 /// Episode identity for the dashboard's stop fold: without it a
-/// bare terminal and a neighbouring press are indistinguishable.
+/// bare terminal and a neighboring press are indistinguishable.
  final  PlatformInt64? sequenceRunId;
 
 /// Create a copy of SequencerEvent
@@ -4420,7 +4420,7 @@ class SequencerEvent_PluginNodeRequested extends SequencerEvent {
 /// `node_type_id`.
  final  String? displayName;
 /// Effective timeout (seconds) the Rust side will wait. Dart
-/// MUST honour this; a longer run on the Dart side will be
+/// MUST honor this; a longer run on the Dart side will be
 /// timed out by Rust first and surfaced as a failure.
  final  int timeoutSecs;
 

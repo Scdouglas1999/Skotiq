@@ -120,10 +120,10 @@ class GuiderStatus {
   /// headless API: `test_fixtures/guider_state/words.json`.
   final GuiderActivity state;
 
-  /// Root mean square distance of the guide star from its lock position.
-  /// PHD2 reports pixels over the guiding session's last 100 steps; the
-  /// built-in guider reports arcseconds. The RMS PHD2 itself shows is
-  /// [`Guider::shown_rms_arcsec`].
+  /// Root mean square distance of the guide star from its lock position,
+  /// in guide-camera pixels: PHD2's over the guiding session's last 100
+  /// steps, the built-in guider's over its recent window. The RMS PHD2
+  /// itself shows is [`Guider::shown_rms`].
   final double rmsRa;
   final double rmsDec;
   final double rmsTotal;

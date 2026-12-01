@@ -21,7 +21,7 @@ Uint8List apiAutoStretchImage({
 
 /// Auto-stretch an interleaved RGB16 image for display.
 ///
-/// The colour counterpart to [`api_auto_stretch_image`]: `data` is
+/// The color counterpart to [`api_auto_stretch_image`]: `data` is
 /// `width * height * 3` u16 samples (interleaved R,G,B) and each channel is
 /// stretched with its own PixInsight MAD-based STF ("Unlinked" mode). Returns
 /// RGBA8 (4 bytes per pixel, alpha=255). OSC live-stacking / Stack-and-Share

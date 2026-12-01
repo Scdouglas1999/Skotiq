@@ -42,7 +42,7 @@ Future<void> apiSequencerApplyRunConfig({required String configJson}) => RustLib
 ///
 ///   * `Resume`      → supply the prior per-filter totals.
 ///   * `Restart`     → supply an empty inner map (zeroes the carry-over).
-///   * `ContinueNew` → omit the target from the call (default behaviour).
+///   * `ContinueNew` → omit the target from the call (default behavior).
 ///
 /// `carry_over` shape: `target_id` -> { `filter_name` -> `seconds` }.
 /// The Rust side merges entries (last-write-wins per target_id), then drains
@@ -118,7 +118,7 @@ Future<void> apiSequencerSetWeatherOperatorClear({
       reason: reason,
     );
 
-/// JSON-serialised cloud-motion snapshot for the run
+/// JSON-serialized cloud-motion snapshot for the run
 /// dashboard. Returns `Ok(None)` when no data has been pushed yet.
 Future<String?> apiSequencerGetCloudMotionJson() => RustLib.instance.api
     .crateApiSequencerRuntimeConfigApiSequencerGetCloudMotionJson();
@@ -145,7 +145,7 @@ Future<void> apiSequencerRecoveryTryNow() => RustLib.instance.api
 Future<void> apiSequencerRecoveryAbort() => RustLib.instance.api
     .crateApiSequencerRuntimeConfigApiSequencerRecoveryAbort();
 
-/// JSON-serialised snapshot of the current in-flight `RecoveryContext`.
+/// JSON-serialized snapshot of the current in-flight `RecoveryContext`.
 /// Returns `None` when the executor is not currently in `Recovering`.
 ///
 /// JSON-string-over-bridge is intentional: the Dart side already owns a
@@ -156,7 +156,7 @@ Future<void> apiSequencerRecoveryAbort() => RustLib.instance.api
 Future<String?> apiSequencerGetCurrentRecoveryJson() => RustLib.instance.api
     .crateApiSequencerRuntimeConfigApiSequencerGetCurrentRecoveryJson();
 
-/// JSON-serialised dump of every completed recovery loop since the executor
+/// JSON-serialized dump of every completed recovery loop since the executor
 /// was constructed. Surfaced for the post-session report dialog. Returns an
 /// empty JSON array `"[]"` when no recoveries have completed yet.
 Future<String> apiSequencerGetRecoveryHistoryJson() => RustLib.instance.api
@@ -208,7 +208,7 @@ Future<void> apiSequencerUpdateConditionsScore({
       generatedUnixSecs: generatedUnixSecs,
     );
 
-/// JSON-serialised snapshot of the live conditions score + adaptive
+/// JSON-serialized snapshot of the live conditions score + adaptive
 /// swap accounting (last swap timestamp, current tier, hysteresis
 /// countdown info) for the Run Dashboard "Adaptive Conditions" panel.
 /// Returns `Ok(None)` when no telemetry has been pushed since startup.

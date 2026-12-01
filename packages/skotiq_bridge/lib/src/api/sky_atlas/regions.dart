@@ -7,7 +7,7 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-/// Summarise a circular region of the atlas (the tiles a cone covers): aggregate
+/// Summarize a circular region of the atlas (the tiles a cone covers): aggregate
 /// integration time, frame count, coverage depth, and tile tally — the numbers a
 /// "Your Sky" region card shows.
 ///

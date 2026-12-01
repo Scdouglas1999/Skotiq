@@ -21,8 +21,8 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// no consistent geometry, write failure) surface as an error — never a
 /// silent partial stack.
 ///
-/// Passing a non-empty `runId` makes the run cancellable through
-/// [`api_post_session_cancel`]. A cancelled run returns `Err` carrying the JSON
+/// Passing a non-empty `runId` makes the run cancelable through
+/// [`api_post_session_cancel`]. A canceled run returns `Err` carrying the JSON
 /// encoding of a [`CancelledOutcome`] (`{"kind":"cancelled", …}`) and writes no
 /// master — cancellation is never reported as a partial success.
 Future<String> apiIntegrateSession({required String argsJson}) => RustLib
@@ -41,8 +41,8 @@ Future<String> apiIntegrateSession({required String argsJson}) => RustLib
 /// the `.skmaster` sidecar; the FITS is the shareable artifact written on
 /// `finalize` (and re-finalizable after more `add`s).
 ///
-/// `add` accepts a `runId` and honours [`api_post_session_cancel`] the same way
-/// [`api_integrate_session`] does: a cancelled fold returns the encoded
+/// `add` accepts a `runId` and honors [`api_post_session_cancel`] the same way
+/// [`api_integrate_session`] does: a canceled fold returns the encoded
 /// [`CancelledOutcome`] and leaves the sidecar untouched.
 Future<String> apiMasterAccumulate({required String argsJson}) => RustLib
     .instance
@@ -54,7 +54,7 @@ Future<String> apiMasterAccumulate({required String argsJson}) => RustLib
 /// rejection?, drizzle?, masterFitsPath, previewPngPath?, coverageFitsPath?, runId? }`.
 /// Subs are calibrated, registered and normalized one at a time and spooled for
 /// batch rejection; a sub that will not read, calibrate or register is skipped
-/// and reported ([`MasterBuildResult`]). Cancellable through
+/// and reported ([`MasterBuildResult`]). Cancelable through
 /// [`api_post_session_cancel`] by `runId`.
 Future<String> apiMasterBuild({required String argsJson}) => RustLib
     .instance
@@ -140,7 +140,7 @@ Future<String> apiSaveFitsMaster({required String argsJson}) => RustLib
 /// Dart cannot abort it — it can only ask the native loops to stop. `op` selects
 /// the operation, defaulting to `cancel`:
 ///
-/// * `cancel` `{ runId }` — request cancellation. Honoured at the next stage
+/// * `cancel` `{ runId }` — request cancellation. Honored at the next stage
 ///   boundary or frame, always before the master is written. A request for a run
 ///   that has not started yet is **pre-armed**: safing can fire before the run
 ///   reaches Rust, and the run then stops at its first check.

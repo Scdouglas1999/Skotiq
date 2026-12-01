@@ -439,7 +439,7 @@ class MountSite {
   /// west-positive (LX200) convert; callers only ever see east-positive.
   final double longitudeDeg;
 
-  /// Metres above sea level. `None` when the protocol does not carry it —
+  /// Meters above sea level. `None` when the protocol does not carry it —
   /// which is not the same as sea level.
   final double? elevationM;
 
@@ -464,7 +464,7 @@ class MountSite {
 }
 
 /// Which directions a given mount can actually reconcile, so the UI offers a
-/// choice the driver can honour instead of one it will refuse.
+/// choice the driver can honor instead of one it will refuse.
 class MountSiteCapabilities {
   final bool canReadSite;
   final bool canWriteSite;

@@ -14,7 +14,7 @@ Future<String> apiDifferenceImage({required String argsJson}) => RustLib
     .api
     .crateApiDifferenceImageApiDifferenceImage(argsJson: argsJson);
 
-/// Tile-centre helper: resolve a HEALPix tile id to its sky position, so the Dart
+/// Tile-center helper: resolve a HEALPix tile id to its sky position, so the Dart
 /// side can annotate a skipped/no-template tile without re-deriving the addressing.
 /// JSON in (`{ "tileId": 42, "order": 9 }`) / JSON out (`{ "tileId", "ra", "dec" }`),
 /// matching the rest of this surface's JSON boundary (FRB cannot wire a bare

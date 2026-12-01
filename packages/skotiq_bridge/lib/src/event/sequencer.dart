@@ -410,7 +410,7 @@ enum SequencerErrorKind {
   /// reported it. No run is involved.
   standalone,
 
-  /// The run was cancelled and `Stopped` follows. The message is a fixed
+  /// The run was canceled and `Stopped` follows. The message is a fixed
   /// notice; who stopped the run is on the stop decision rows.
   cancelled,
 }
@@ -449,7 +449,7 @@ sealed class SequencerEvent with _$SequencerEvent {
   const factory SequencerEvent.stopped({
     /// The run this terminal belongs to, when the publisher knows it.
     /// Episode identity for the dashboard's stop fold: without it a
-    /// bare terminal and a neighbouring press are indistinguishable.
+    /// bare terminal and a neighboring press are indistinguishable.
     PlatformInt64? sequenceRunId,
   }) = SequencerEvent_Stopped;
   const factory SequencerEvent.completed() = SequencerEvent_Completed;
@@ -897,13 +897,13 @@ sealed class SequencerEvent with _$SequencerEvent {
     String? displayName,
 
     /// Effective timeout (seconds) the Rust side will wait. Dart
-    /// MUST honour this; a longer run on the Dart side will be
+    /// MUST honor this; a longer run on the Dart side will be
     /// timed out by Rust first and surfaced as a failure.
     required int timeoutSecs,
   }) = SequencerEvent_PluginNodeRequested;
 
   /// live plugin-node progress payload. Mirrors
-  /// `ProgressDetail::PluginNode`. The JSON detail is serialised as a
+  /// `ProgressDetail::PluginNode`. The JSON detail is serialized as a
   /// string at the bridge boundary because FRB does not transport
   /// `serde_json::Value` directly; Dart parses it with
   /// `jsonDecode(detail_json)`.

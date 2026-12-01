@@ -35,8 +35,8 @@ Future<String> apiAnalyzeNight({required String argsJson}) => RustLib
 /// native pixel buffer so the photometry is faithful to the linear master).
 ///
 /// The per-channel flux vector is what the Dart side cross-matches against a
-/// photometric catalogue; this function deliberately does **not** know the
-/// catalogue.
+/// photometric catalog; this function deliberately does **not** know the
+/// catalog.
 ///
 /// `args_json` is a [`DetectStarsPhotometryArgs`]; the result is a
 /// [`DetectStarsPhotometryResult`].
@@ -45,11 +45,11 @@ Future<String> apiDetectStarsPhotometry({required String argsJson}) => RustLib
     .api
     .crateApiFinishingAnalyzeApiDetectStarsPhotometry(argsJson: argsJson);
 
-/// Solve a per-channel white balance from the Dart-matched colour-indexed stars
+/// Solve a per-channel white balance from the Dart-matched color-indexed stars
 /// and apply it to a master, writing the rebalanced linear FITS.
 ///
 /// Wraps [`solve_color_calibration`](skotiq_imaging::color_calibration::solve_color_calibration)
-/// (Theil–Sen + Tukey-biweight robust per-channel colour-vs-flux fit) then
+/// (Theil–Sen + Tukey-biweight robust per-channel color-vs-flux fit) then
 /// [`apply_color_calibration`](skotiq_imaging::color_calibration::apply_color_calibration).
 /// All solver errors (too few stars, channel mismatch, degenerate fit) surface
 /// as an error — a confidently-wrong white balance is never silently
