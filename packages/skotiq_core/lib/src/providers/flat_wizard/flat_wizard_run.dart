@@ -4,33 +4,13 @@ part of '../flat_wizard_provider.dart';
 
 /// The capture lifecycle for [FlatWizardNotifier].
 extension FlatWizardRun on FlatWizardNotifier {
-  /// Run the full flat-capture lifecycle for the current mode: per-filter
-  /// calibration, frame capture, FITS save, and history recording.
+  /// Run the flats of the current mode: for each filter, find the exposure,
+  /// capture and save the frames, and record the flat history.
   ///
-  /// This is the single authoritative entry point. The screen asks for a
-  /// folder only when neither a chosen one nor a capture folder exists, and
-  /// calls this; all validation, cancellation, and
-  /// truthful outcome reporting live here so the UI cannot drift from reality.
-  ///
-  /// Contract:
-  ///   * Rejected (no-op) if a run already holds the busy latch — no double
-  ///     start, no overlapping camera ownership.
-  ///   * `isCapturing` is set ONLY after validation passes, so a failed
-  ///     precondition never flashes the "Capturing" badge.
-  ///   * Per-filter state updates use the STABLE original index into
-  ///     `filterSettings`, so quick-mode (current filter != row 0) and disabled
-  ///     leading filters update the correct rows.
-  ///   * Cancellation is cooperative and aborts the in-flight exposure exactly
-  ///     once (see [FlatWizardService.exposeAndAwait]); no further frame or
-  ///     filter is started afterward.
-  ///   * A frame counts as saved ONLY after its FITS write succeeds; a save
-  ///     failure is a capture failure. History is recorded ONLY when at least
-  ///     one real file landed on disk; a filter is marked complete/partial/
-  ///     failed truthfully from the saved count.
-  ///   * The final status message is PERSISTED — it is not cleared on exit.
+  /// A second start while a run holds the wizard is ignored. A frame counts
+  /// only once its FITS file is written, and history is recorded only for a
+  /// filter with saved frames. The final status stays until the next start.
   Future<void> runCapture() async {
-    // Busy latch FIRST (synchronous, before any await) so a second start is
-    // rejected even while the async validation below is in flight.
     if (_captureActive) {
       Log.warning(
         'FlatWizard: runCapture ignored — a run is already active',
@@ -73,7 +53,6 @@ extension FlatWizardRun on FlatWizardNotifier {
       final profileId = activeProfile?.id;
       final brightnessTracker = ref.read(skyBrightnessTrackerProvider);
 
-      // Validation (before isCapturing is set)
       if (cameraState.connectionState != DeviceConnectionState.connected ||
           cameraState.deviceId == null) {
         setErrorMessage('Camera not connected');
@@ -130,14 +109,8 @@ extension FlatWizardRun on FlatWizardNotifier {
         return;
       }
 
-      // Snapshot the run's algorithm mode ONCE, right where the filter queue is
-      // latched. runCapture otherwise reads `state.mode`/`state.twilightMode`
-      // LIVE deep in the per-filter loop (sky-flats rate tracking at the
-      // calibrate step and the recorded twilight phase). The tab bar stays
-      // intentionally tappable mid-run so the operator can browse, which flips
-      // `state.mode` live — without this snapshot, peeking at the Sky Flats tab
-      // during a Batch run would silently switch the algorithm for the
-      // remaining filters.
+      // The mode tabs stay tappable during a run for browsing; the run keeps
+      // the mode it started in.
       final runMode = state.mode;
       final runTwilightMode = state.twilightMode;
 
@@ -159,8 +132,7 @@ extension FlatWizardRun on FlatWizardNotifier {
       }
       leaveCoverClosed = runSettings.leaveCoverClosed;
 
-      // Resolve camera defaults once, then validate every filter override before
-      // any capture. Each immutable result drives tuning, capture and metadata.
+      // Every filter override is checked before the first exposure.
       final baseConfig = await ref
           .read(flatCameraConfigProvider.notifier)
           .resolve(
@@ -204,7 +176,6 @@ extension FlatWizardRun on FlatWizardNotifier {
           queued.originalIndex: baseConfig.forFilter(queued.settings),
       };
 
-      // Committed: from here we are truly capturing
       _prepareFiltersForRun(queue);
       ref.read(flatRunOutputProvider.notifier).state = FlatRunOutput(
         remote: hostFiles != null,
@@ -219,7 +190,6 @@ extension FlatWizardRun on FlatWizardNotifier {
         panel: panel == null ? null : FlatPanelView(name: panel.name),
       );
 
-      // Base save path with optional date subfolder.
       // On a linked client the folder is the host's, joined in its style.
       final paths = hostFiles != null ? hostPathContext(savePath) : p.context;
       var baseSavePath = savePath;
@@ -236,9 +206,6 @@ extension FlatWizardRun on FlatWizardNotifier {
       );
 
       var cancelled = false;
-      // Set when a timeout / uncertain-camera outcome forces a fail-safe STOP of
-      // the whole run (distinct from a user cancel). Carries the actionable
-      // message surfaced to the operator.
       String? haltError;
 
       if (panel != null) {
@@ -264,9 +231,6 @@ extension FlatWizardRun on FlatWizardNotifier {
           break;
         }
 
-        // Fast-fail on a mid-run camera disconnect instead of waiting out a
-        // full exposure timeout on the next frame. The exposure's own timeout
-        // remains the ultimate guard for a disconnect that lands mid-exposure.
         final liveCamera = ref.read(cameraStateProvider);
         if (liveCamera.connectionState != DeviceConnectionState.connected ||
             liveCamera.deviceId == null) {
@@ -296,16 +260,12 @@ extension FlatWizardRun on FlatWizardNotifier {
           break;
         }
         if (moveError != null) {
-          // Fail-safe: an uncertain filter position taints every remaining
-          // filter, so stop the whole run rather than capture the wrong flat.
+          // A flat through an unknown filter is worse than no flat.
           updateFilterStatus(idx, FilterCalibrationStatus.failed);
           haltError = '${filterSetting.label}: $moveError: run stopped.';
           break;
         }
 
-        // Target ADU is an absolute value against the DETECTED full scale, so a
-        // 12/14-bit camera targets e.g. 50% of 4095/16383 — never an impossible
-        // 32768.
         final histogramTarget =
             filterSetting.histogramTargetOverride ?? tuning.histogramTarget;
         final targetAdu = FlatExposureCalculator.histogramPercentToAdu(
@@ -365,16 +325,13 @@ extension FlatWizardRun on FlatWizardNotifier {
         }
 
         if (calibration.cancelled) {
-          // Calibration never completed for this filter — it is skipped, not
-          // failed.
           updateFilterStatus(idx, FilterCalibrationStatus.skipped);
           cancelled = true;
           break;
         }
         if (calibration.haltRun) {
-          // Fail-safe: a calibration exposure timed out or the camera's idle
-          // state is uncertain — stop the WHOLE run rather than risk overlapping
-          // exposures. Surface an actionable error.
+          // A camera that timed out or may still be exposing must not start
+          // another exposure.
           updateFilterStatus(idx, FilterCalibrationStatus.failed);
           haltError = calibration.cameraStateUnknown
               ? '${filterSetting.label}: '
@@ -466,8 +423,6 @@ extension FlatWizardRun on FlatWizardNotifier {
           }
           if (lightStop != null) break;
 
-          // Fast-fail if the camera dropped between frames rather than waiting
-          // out this frame's exposure timeout.
           final frameCamera = ref.read(cameraStateProvider);
           if (frameCamera.connectionState != DeviceConnectionState.connected ||
               frameCamera.deviceId == null) {
@@ -483,9 +438,6 @@ extension FlatWizardRun on FlatWizardNotifier {
           final frameStart = DateTime.now();
           setExposing(true, startTime: frameStart, duration: frameExposure);
 
-          // Authoritative capture: waits for the real completion event (no
-          // fixed delay), aborts the hardware on cancel/timeout, and uses the
-          // one resolved effective config (gain/offset/binning).
           final capture = await flatService.exposeAndAwait(
             deviceId: cameraId,
             exposureTime: frameExposure,
@@ -498,16 +450,11 @@ extension FlatWizardRun on FlatWizardNotifier {
           setExposing(false);
 
           if (capture.isCancelled) {
-            // A cancelled exposure is never saved or counted.
             frameCancelled = true;
             break;
           }
 
           if (capture.isTimedOut) {
-            // Fail-safe: the exposure timed out. Never read a stale image and
-            // never start the next frame while the prior may still be active —
-            // stop the run. When the camera could not be confirmed idle the
-            // operator must check the hardware.
             frameHalted = true;
             haltError = capture.cameraQuiescent
                 ? '${filterSetting.label} frame $frameNum timed out. '
@@ -519,8 +466,6 @@ extension FlatWizardRun on FlatWizardNotifier {
           }
 
           if (capture.outcome != FlatFrameOutcome.completed) {
-            // Per-frame error is surfaced, not swallowed. It is NOT counted as
-            // a saved frame.
             setWarningMessage(
               '${filterSetting.label} frame $frameNum failed: '
               '${capture.error ?? "capture failed"}',
@@ -561,8 +506,6 @@ extension FlatWizardRun on FlatWizardNotifier {
             discardedInARow = 0;
           }
 
-          // Save the frame. A save failure IS a capture failure: the frame is
-          // surfaced as failed and NOT counted.
           final captureTime = DateTime.now();
           final String filePath;
           try {
@@ -604,7 +547,6 @@ extension FlatWizardRun on FlatWizardNotifier {
             continue;
           }
 
-          // Only NOW is the frame real on disk. Update counters + preview.
           savedCount++;
           await _recordSavedFlat(
             backend: backend,
@@ -621,15 +563,10 @@ extension FlatWizardRun on FlatWizardNotifier {
           final image = capture.image;
           if (image != null) {
             setLastImage(filePath, image);
-            // The card matches the preview that was actually saved. A
-            // save that threw has already continued, leaving the previous
-            // frame's ADU in place. Twilight changes the exposure per
-            // frame, so this is that frame's exposure, not the calibration's.
             updateFilterCalibration(idx, frameExposure, image.stats.mean);
           }
         }
 
-        // Truthful per-filter status from the real saved count
         final FilterCalibrationStatus finalStatus;
         if (savedCount == 0) {
           finalStatus = frameCancelled
@@ -642,8 +579,6 @@ extension FlatWizardRun on FlatWizardNotifier {
         }
         updateFilterStatus(idx, finalStatus);
 
-        // Record history ONLY when at least one real file landed on disk. Any
-        // frames written before a halt are real and still learned from.
         if (savedCount > 0) {
           await _recordFlatHistory(
             backend: backend,
@@ -667,8 +602,6 @@ extension FlatWizardRun on FlatWizardNotifier {
         // set last so a later notice for this filter does not hide it.
         if (lightStop != null) setWarningMessage(lightStop);
 
-        // Fail-safe stop: a timed-out / uncertain-camera frame stops the whole
-        // run, never just this filter.
         if (frameHalted) break;
 
         if (frameCancelled || cancelToken.isCancelled) {
@@ -678,8 +611,6 @@ extension FlatWizardRun on FlatWizardNotifier {
       }
 
       if (haltError != null) {
-        // A fail-safe stop: surface the actionable message and persist it as
-        // both the status and an error so the operator is not left guessing.
         setStatusMessage(haltError);
         setErrorMessage(haltError);
       } else {
@@ -714,9 +645,6 @@ extension FlatWizardRun on FlatWizardNotifier {
           );
         }
       }
-      // Persist the final status message (do NOT clear it) — the run's outcome
-      // stays visible until a deliberate next start or reset. Only the
-      // transient capture/exposing flags are cleared and the latch released.
       _running = false;
       state = state.copyWith(isCapturing: false, isExposing: false);
       if (!ref.read(flatRunOutputProvider).isEmpty) {
@@ -994,14 +922,8 @@ extension FlatWizardRun on FlatWizardNotifier {
       await Future<void>.delayed(settleFloor);
     }
 
-    // Wait for the wheel to report it has stopped moving AND reached the target.
-    //
-    // The wheel is re-read from the BACKEND each pass and the result pushed
-    // back into the provider, the same way `DeviceService._verify
-    // FilterWheelPosition` does. Polling the provider alone would never see a
-    // change (nothing else fetches status here), so every move would "fail"
-    // on timeout, and a stale provider would let the next run take the
-    // already-in-position shortcut against a wheel that never moved.
+    // Nothing else polls the wheel during a flat run, so each pass reads the
+    // device and refreshes the provider.
     var waited = Duration.zero;
     while (waited < maxWait) {
       if (cancelToken.isCancelled) return null; // caller handles the cancel
@@ -1097,12 +1019,6 @@ extension FlatWizardRun on FlatWizardNotifier {
         );
       }
     } catch (e, st) {
-      // A history-write failure must NOT fail the capture (the frames are
-      // already on disk), but it must not vanish either: `debugPrint` is
-      // stripped in release, so a persistently-failing library write would be
-      // invisible on the appliance. Log at warning level AND surface a
-      // non-fatal warning so the operator knows the flat LIBRARY did not learn
-      // this exposure (their frames are still saved).
       Log.warning(
         'FlatWizard: failed to record calibration to flat history for '
         '${filter.label}: $e',
