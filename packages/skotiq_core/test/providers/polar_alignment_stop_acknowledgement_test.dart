@@ -46,6 +46,8 @@ SkotiqEvent _statusEvent(String phase, {String status = ''}) => SkotiqEvent(
     'phase': phase,
     'step': _wireStep(phase, status),
     'point': 1,
+    'since_ms': 0,
+    'iteration': 0,
   },
 );
 

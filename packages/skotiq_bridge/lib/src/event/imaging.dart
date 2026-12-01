@@ -96,6 +96,17 @@ sealed class ImagingEvent with _$ImagingEvent {
       ImagingEvent_ExposureFailedOld;
 }
 
+/// What the rig is doing for a polar alignment run.
+enum PolarAlignActivity {
+  exposing,
+  downloading,
+  solving,
+  slewing,
+  rotatingByHand,
+  calculating,
+  retrying,
+}
+
 /// What a polar alignment run is doing.
 enum PolarAlignStep {
   slewToPole,
@@ -218,16 +229,51 @@ class PolarAlignmentStatus {
   final PolarAlignStep step;
   final int point;
 
+  /// What the rig is doing; absent on a status that only reports.
+  final PolarAlignActivity? activity;
+
+  /// When the activity began, in milliseconds since the Unix epoch on the
+  /// host's clock (the clock of the event's own timestamp).
+  final PlatformInt64 sinceMs;
+
+  /// How long the activity is meant to take: the exposure, the hand
+  /// rotation's wait, the pause before a retry.
+  final double? durationSecs;
+
+  /// The plate solver a solve runs.
+  final String? solver;
+
+  /// The adjustment frame the status is about, from 1; 0 while measuring.
+  final int iteration;
+
+  /// When the last adjustment frame solved, on the host's clock.
+  final PlatformInt64? lastSolvedMs;
+
   const PolarAlignmentStatus({
     required this.status,
     required this.phase,
     required this.step,
     required this.point,
+    this.activity,
+    required this.sinceMs,
+    this.durationSecs,
+    this.solver,
+    required this.iteration,
+    this.lastSolvedMs,
   });
 
   @override
   int get hashCode =>
-      status.hashCode ^ phase.hashCode ^ step.hashCode ^ point.hashCode;
+      status.hashCode ^
+      phase.hashCode ^
+      step.hashCode ^
+      point.hashCode ^
+      activity.hashCode ^
+      sinceMs.hashCode ^
+      durationSecs.hashCode ^
+      solver.hashCode ^
+      iteration.hashCode ^
+      lastSolvedMs.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -237,5 +283,11 @@ class PolarAlignmentStatus {
           status == other.status &&
           phase == other.phase &&
           step == other.step &&
-          point == other.point;
+          point == other.point &&
+          activity == other.activity &&
+          sinceMs == other.sinceMs &&
+          durationSecs == other.durationSecs &&
+          solver == other.solver &&
+          iteration == other.iteration &&
+          lastSolvedMs == other.lastSolvedMs;
 }

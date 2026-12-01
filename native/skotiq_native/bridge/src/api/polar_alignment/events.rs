@@ -33,6 +33,12 @@ fn publish_status(status: &PolarAlignStatus) {
             phase: phase.to_string(),
             step: status.step,
             point: status.point,
+            activity: status.activity,
+            since_ms: status.since.timestamp_millis(),
+            duration_secs: status.duration_secs,
+            solver: status.solver.clone(),
+            iteration: status.iteration,
+            last_solved_ms: status.last_solved.map(|at| at.timestamp_millis()),
         }),
     ));
 }

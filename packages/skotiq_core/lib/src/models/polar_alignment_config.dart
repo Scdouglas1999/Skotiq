@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:skotiq_bridge/events.dart' show PolarAlignStep;
+import 'package:skotiq_bridge/events.dart'
+    show PolarAlignActivity, PolarAlignStep;
 
 import 'backend/device_capabilities.dart';
 
@@ -396,6 +397,26 @@ abstract class PolarAlignmentState with _$PolarAlignmentState {
 
     /// The step the run's last status named; null before the first one.
     PolarAlignStep? step,
+
+    /// What the rig is doing for the run, as its last status said; null when
+    /// that status only reported.
+    PolarAlignActivity? activity,
+
+    /// When [activity] began, on this device's clock.
+    DateTime? activitySince,
+
+    /// How long [activity] is meant to take: the exposure, the hand
+    /// rotation's wait, the pause before a retry.
+    double? activityDurationSecs,
+
+    /// The plate solver a solve runs.
+    String? solver,
+
+    /// The adjustment frame the run is on, from 1; 0 while measuring.
+    @Default(0) int iteration,
+
+    /// When the last adjustment frame solved, on this device's clock.
+    DateTime? lastSolvedAt,
 
     /// Current error measurements (null if not yet calculated)
     PolarAlignmentError? currentError,

@@ -1230,6 +1230,12 @@ typedef struct wire_cst_polar_alignment_status {
   struct wire_cst_list_prim_u_8_strict *phase;
   int32_t step;
   int32_t point;
+  int32_t *activity;
+  int64_t since_ms;
+  double *duration_secs;
+  struct wire_cst_list_prim_u_8_strict *solver;
+  uint32_t iteration;
+  int64_t *last_solved_ms;
 } wire_cst_polar_alignment_status;
 
 typedef struct wire_cst_recovery_snapshot {
@@ -3760,6 +3766,8 @@ int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_pier_side(int32_t value);
 
 struct wire_cst_plate_solver_preference *frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference(void);
 
+int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_polar_align_activity(int32_t value);
+
 struct wire_cst_polar_alignment_event *frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_event(void);
 
 struct wire_cst_polar_alignment_image_event *frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_image_event(void);
@@ -3921,6 +3929,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_observer_location);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_pier_side);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_plate_solver_preference);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_align_activity);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_image_event);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_status);

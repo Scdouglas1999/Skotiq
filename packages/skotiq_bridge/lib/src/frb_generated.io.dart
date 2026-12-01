@@ -393,6 +393,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PolarAlignActivity dco_decode_box_autoadd_polar_align_activity(dynamic raw);
+
+  @protected
   PolarAlignmentEvent dco_decode_box_autoadd_polar_alignment_event(dynamic raw);
 
   @protected
@@ -876,6 +879,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide? dco_decode_opt_box_autoadd_pier_side(dynamic raw);
 
   @protected
+  PolarAlignActivity? dco_decode_opt_box_autoadd_polar_align_activity(
+    dynamic raw,
+  );
+
+  @protected
   SequencerNightEnd? dco_decode_opt_box_autoadd_sequencer_night_end(
     dynamic raw,
   );
@@ -925,6 +933,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlateSolverPreference dco_decode_plate_solver_preference(dynamic raw);
+
+  @protected
+  PolarAlignActivity dco_decode_polar_align_activity(dynamic raw);
 
   @protected
   PolarAlignStep dco_decode_polar_align_step(dynamic raw);
@@ -1493,6 +1504,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlateSolverPreference sse_decode_box_autoadd_plate_solver_preference(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PolarAlignActivity sse_decode_box_autoadd_polar_align_activity(
     SseDeserializer deserializer,
   );
 
@@ -2092,6 +2108,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PierSide? sse_decode_opt_box_autoadd_pier_side(SseDeserializer deserializer);
 
   @protected
+  PolarAlignActivity? sse_decode_opt_box_autoadd_polar_align_activity(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SequencerNightEnd? sse_decode_opt_box_autoadd_sequencer_night_end(
     SseDeserializer deserializer,
   );
@@ -2149,6 +2170,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlateSolverPreference sse_decode_plate_solver_preference(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PolarAlignActivity sse_decode_polar_align_activity(
     SseDeserializer deserializer,
   );
 
@@ -2851,6 +2877,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ptr = wire.cst_new_box_autoadd_plate_solver_preference();
     cst_api_fill_to_wire_plate_solver_preference(raw, ptr.ref);
     return ptr;
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_polar_align_activity(
+    PolarAlignActivity raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return wire.cst_new_box_autoadd_polar_align_activity(
+      cst_encode_polar_align_activity(raw),
+    );
   }
 
   @protected
@@ -3661,6 +3697,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_pier_side(PierSide? raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw == null ? ffi.nullptr : cst_encode_box_autoadd_pier_side(raw);
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_polar_align_activity(
+    PolarAlignActivity? raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null
+        ? ffi.nullptr
+        : cst_encode_box_autoadd_polar_align_activity(raw);
   }
 
   @protected
@@ -6776,6 +6822,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.phase = cst_encode_String(apiObj.phase);
     wireObj.step = cst_encode_polar_align_step(apiObj.step);
     wireObj.point = cst_encode_i_32(apiObj.point);
+    wireObj.activity = cst_encode_opt_box_autoadd_polar_align_activity(
+      apiObj.activity,
+    );
+    wireObj.since_ms = cst_encode_i_64(apiObj.sinceMs);
+    wireObj.duration_secs = cst_encode_opt_box_autoadd_f_64(
+      apiObj.durationSecs,
+    );
+    wireObj.solver = cst_encode_opt_String(apiObj.solver);
+    wireObj.iteration = cst_encode_u_32(apiObj.iteration);
+    wireObj.last_solved_ms = cst_encode_opt_box_autoadd_i_64(
+      apiObj.lastSolvedMs,
+    );
   }
 
   @protected
@@ -7999,6 +8057,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int cst_encode_pier_side(PierSide raw);
 
   @protected
+  int cst_encode_polar_align_activity(PolarAlignActivity raw);
+
+  @protected
   int cst_encode_polar_align_step(PolarAlignStep raw);
 
   @protected
@@ -8541,6 +8602,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_plate_solver_preference(
     PlateSolverPreference self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_polar_align_activity(
+    PolarAlignActivity self,
     SseSerializer serializer,
   );
 
@@ -9331,6 +9398,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_polar_align_activity(
+    PolarAlignActivity? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_sequencer_night_end(
     SequencerNightEnd? self,
     SseSerializer serializer,
@@ -9402,6 +9475,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_plate_solver_preference(
     PlateSolverPreference self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_polar_align_activity(
+    PolarAlignActivity self,
     SseSerializer serializer,
   );
 
@@ -18062,6 +18141,18 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_plate_solver_preference> Function()
           >();
 
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_polar_align_activity(int value) {
+    return _cst_new_box_autoadd_polar_align_activity(value);
+  }
+
+  late final _cst_new_box_autoadd_polar_align_activityPtr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_polar_align_activity',
+      );
+  late final _cst_new_box_autoadd_polar_align_activity =
+      _cst_new_box_autoadd_polar_align_activityPtr
+          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
+
   ffi.Pointer<wire_cst_polar_alignment_event>
   cst_new_box_autoadd_polar_alignment_event() {
     return _cst_new_box_autoadd_polar_alignment_event();
@@ -21025,6 +21116,20 @@ final class wire_cst_polar_alignment_status extends ffi.Struct {
 
   @ffi.Int32()
   external int point;
+
+  external ffi.Pointer<ffi.Int32> activity;
+
+  @ffi.Int64()
+  external int since_ms;
+
+  external ffi.Pointer<ffi.Double> duration_secs;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> solver;
+
+  @ffi.Uint32()
+  external int iteration;
+
+  external ffi.Pointer<ffi.Int64> last_solved_ms;
 }
 
 final class wire_cst_recovery_snapshot extends ffi.Struct {

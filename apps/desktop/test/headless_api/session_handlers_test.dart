@@ -811,6 +811,8 @@ class _EventedPolarBackend extends DisconnectedBackend {
           'status': status,
           'step': _wireStep(phase, status),
           'point': 0,
+          'since_ms': 0,
+          'iteration': 0,
         },
       ),
     );

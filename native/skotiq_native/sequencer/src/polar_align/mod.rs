@@ -95,6 +95,26 @@ impl PolarAlignStep {
     }
 }
 
+/// What the rig is doing for a polar alignment run at a status.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum PolarAlignActivity {
+    /// The camera is exposing a frame.
+    Exposing,
+    /// The exposure time has passed and the frame has not arrived: the camera
+    /// is reading it out and sending it.
+    Downloading,
+    /// The plate solver is solving a frame.
+    Solving,
+    /// The mount is slewing.
+    Slewing,
+    /// The run waits while the operator turns the mount by hand.
+    RotatingByHand,
+    /// The run fits the mount's axis from the three points.
+    Calculating,
+    /// A frame failed; the next one starts after a pause.
+    Retrying,
+}
+
 /// One status line of a polar alignment run.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PolarAlignStatus {
@@ -105,6 +125,19 @@ pub struct PolarAlignStatus {
     pub text: String,
     /// The mount may still be moving after the run ended (a refused stop).
     pub warning: bool,
+    /// What the rig is doing; `None` for a status that only reports.
+    pub activity: Option<PolarAlignActivity>,
+    /// When the activity began.
+    pub since: chrono::DateTime<chrono::Utc>,
+    /// How long the activity is meant to take: the exposure, the hand
+    /// rotation's wait, the pause before a retry.
+    pub duration_secs: Option<f64>,
+    /// The plate solver a solve runs.
+    pub solver: Option<String>,
+    /// The adjustment frame the status is about, from 1; 0 while measuring.
+    pub iteration: u32,
+    /// When the last adjustment frame solved.
+    pub last_solved: Option<chrono::DateTime<chrono::Utc>>,
 }
 
 impl PolarAlignStatus {
@@ -114,6 +147,12 @@ impl PolarAlignStatus {
             point,
             text: text.into(),
             warning: false,
+            activity: None,
+            since: chrono::Utc::now(),
+            duration_secs: None,
+            solver: None,
+            iteration: 0,
+            last_solved: None,
         }
     }
 }
