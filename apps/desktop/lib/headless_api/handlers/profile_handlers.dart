@@ -626,7 +626,7 @@ class ProfileHandlers implements RouteSource {
     return HomeAssistantHostSettings(
       config: config,
       broker: broker.copyWith(clearPassword: true),
-      brokerPasswordConfigured: broker.password?.isNotEmpty ?? false,
+      brokerPasswordConfigured: broker.password?.isNotEmpty == true,
     ).toJson();
   }
 
