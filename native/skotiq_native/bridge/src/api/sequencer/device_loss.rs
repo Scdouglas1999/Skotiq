@@ -138,4 +138,82 @@ mod tests {
             .await
             .set_devices(AssignedDevices::default());
     }
+
+    /// The run's camera, a simulator on the process device manager, drops and
+    /// comes back: the run waits while the registry holds it lost and is
+    /// resumed when the manager's own Connected for it is out.
+    #[tokio::test]
+    async fn the_runs_own_camera_back_in_the_registry_resumes_the_run() {
+        use crate::device::{DeviceInfo, DeviceKind, DriverType};
+        use crate::event::bus::EventPayload;
+        use crate::event::equipment::EquipmentEvent;
+        let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+        let id = "sim_camera_device_loss";
+        let manager = crate::device_manager::get_device_manager();
+        manager
+            .register_device(
+                DeviceInfo {
+                    id: id.to_string(),
+                    name: "Simulated camera".to_string(),
+                    device_type: DeviceKind::Camera,
+                    driver_type: DriverType::Simulator,
+                    description: "Simulator under test".to_string(),
+                    driver_version: "1.0".to_string(),
+                    serial_number: None,
+                    unique_id: None,
+                    display_name: "Simulated camera".to_string(),
+                },
+                false,
+            )
+            .await;
+        manager.connect_device(id).await.expect("camera connects");
+        start_long_wait(AssignedDevices {
+            camera_id: Some(id.to_string()),
+            ..AssignedDevices::default()
+        })
+        .await;
+
+        manager.mark_lost(id, false, "USB gone").await;
+        api_sequencer_device_lost("camera".to_string()).await;
+        reach(ExecutorState::Paused).await;
+        assert_eq!(
+            api_sequencer_device_back("camera".to_string()).await,
+            Ok(false)
+        );
+
+        let mut events = crate::state::get_state().event_bus.subscribe();
+        manager.connect_device(id).await.expect("camera reconnects");
+        let announced = loop {
+            match events.try_recv() {
+                Ok(event) => {
+                    if let EventPayload::Equipment(EquipmentEvent::Connected {
+                        device_id, ..
+                    }) = &event.payload
+                    {
+                        if device_id == id {
+                            break true;
+                        }
+                    }
+                }
+                Err(_) => break false,
+            }
+        };
+        assert!(announced, "the manager announced the camera's return");
+        assert_eq!(
+            api_sequencer_device_back("camera".to_string()).await,
+            Ok(true)
+        );
+        reach(ExecutorState::Running).await;
+
+        stop().await;
+        skotiq_sequencer::get_executor()
+            .write()
+            .await
+            .set_devices(AssignedDevices::default());
+        manager
+            .disconnect_device(id)
+            .await
+            .expect("camera released");
+        manager.unregister_device(id).await;
+    }
 }
