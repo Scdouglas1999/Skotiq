@@ -18,6 +18,7 @@
 //!
 //! The mount works in coordinates of date; the bridge converts from J2000.
 
+use super::move_rate::{self, FixedRate};
 use super::serial_link::{
     self, Exchange, OnOpenFailure, Probe, ProbedPort, ReplyRule, ScanPlan, SerialLink,
     REPLY_DEADLINE,
@@ -73,6 +74,29 @@ const MAX_PULSE_GUIDE_DURATION_MS: u32 = 99_999;
 /// The UTC offset range `:SG` takes, in minutes.
 const UTC_OFFSET_MINUTES: std::ops::RangeInclusive<i64> = -720..=780;
 
+/// The rates `:SRn#` selects for the arrow keys and `:mn#` and the others,
+/// `n` from 1 to 9 (both documents, "Change Settings"). 9 is the model's
+/// maximum, which the documents give for some models only and which
+/// `:MSRn#` may lower, so its speed is not stated.
+const MOVE_RATES: [FixedRate; 9] = [
+    move_rate_at("Rate 1", Some(1.0)),
+    move_rate_at("Rate 2", Some(2.0)),
+    move_rate_at("Rate 3", Some(8.0)),
+    move_rate_at("Rate 4", Some(16.0)),
+    move_rate_at("Rate 5", Some(64.0)),
+    move_rate_at("Rate 6", Some(128.0)),
+    move_rate_at("Rate 7", Some(256.0)),
+    move_rate_at("Rate 8", Some(512.0)),
+    move_rate_at("Max", None),
+];
+
+const fn move_rate_at(label: &'static str, sidereal_multiple: Option<f64>) -> FixedRate {
+    FixedRate {
+        label,
+        sidereal_multiple,
+    }
+}
+
 mod commands {
     pub const GET_MODEL: &str = ":MountInfo#";
     pub const GET_MAIN_AND_HC_FIRMWARE: &str = ":FW1#";
@@ -106,6 +130,11 @@ mod commands {
     pub const SET_UTC_OFFSET: &str = ":SG";
     /// The offset written with `:SG` already carries daylight saving time.
     pub const DAYLIGHT_SAVING_OFF: &str = ":SDS0#";
+
+    /// Stops a manual move of the RA axis (`:me#`, `:mw#`) only.
+    pub const STOP_MOVE_RA: &str = ":qR#";
+    /// Stops a manual move of the Dec axis (`:mn#`, `:ms#`) only.
+    pub const STOP_MOVE_DEC: &str = ":qD#";
 
     pub const SET_SOUTHERN_HEMISPHERE: &str = ":SHE0#";
     pub const SET_NORTHERN_HEMISPHERE: &str = ":SHE1#";
@@ -208,6 +237,20 @@ impl Dialect {
             Dialect::V3 => 'Z',
         };
         format!(":{prefix}{letter}{duration_ms:05}#")
+    }
+
+    /// The manual move of `axis` toward `letter` (`e`/`w` on axis 0,
+    /// `n`/`s` on axis 1). v2.5 names `:mn#`, `:me#`, `:ms#` and `:mw#` by
+    /// the hand controller's keys; v3.10 by axis and sign: `:mn#` Dec-,
+    /// `:ms#` Dec+, `:me#` RA- and `:mw#` RA+, with Dec+ north and RA+ east
+    /// as for its `:Z` guide commands.
+    fn move_command(self, letter: char) -> &'static str {
+        match (self, letter) {
+            (Dialect::V25, 'n') | (Dialect::V3, 's') => ":mn#",
+            (Dialect::V25, 's') | (Dialect::V3, 'n') => ":ms#",
+            (Dialect::V25, 'e') | (Dialect::V3, 'w') => ":me#",
+            _ => ":mw#",
+        }
     }
 
     fn set_site(self, site: &MountSiteInfo) -> [String; 2] {
@@ -762,6 +805,12 @@ pub struct IOptronMount {
     baud_rate: u32,
     link: SerialLink,
     session: Mutex<Option<Session>>,
+    /// The move rate selected for the next start: a start takes it, so a
+    /// start without a selection of its own runs at no rate left from an
+    /// earlier move.
+    move_rate: Mutex<Option<u32>>,
+    /// Per axis, whether this driver started a move it has not stopped.
+    moving: Mutex<[bool; 2]>,
 }
 
 impl std::fmt::Debug for IOptronMount {
@@ -783,6 +832,8 @@ impl IOptronMount {
             baud_rate: baud_rate.unwrap_or(IOPTRON_BAUD_RATE),
             link: SerialLink::new(),
             session: Mutex::new(None),
+            move_rate: Mutex::new(None),
+            moving: Mutex::new([false; 2]),
         }
     }
 
@@ -801,6 +852,44 @@ impl IOptronMount {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .ok_or(DriverError::NotConnected)
+    }
+
+    /// The session of a mount that takes manual moves: an equatorial one.
+    /// v3.10 states the move directions in right ascension and declination
+    /// only, and the guide commands are equatorial only in both documents.
+    fn moving_session(&self) -> Result<Session, DriverError> {
+        let session = self.session()?;
+        if session.alt_az {
+            Err(DriverError::NotSupported)
+        } else {
+            Ok(session)
+        }
+    }
+
+    fn stop_axis(&self, axis: usize) -> Result<(), DriverError> {
+        let (command, action) = if axis == 0 {
+            (commands::STOP_MOVE_RA, "stop the RA move")
+        } else {
+            (commands::STOP_MOVE_DEC, "stop the Dec move")
+        };
+        self.command_ok(command, action)?;
+        self.moving.lock().unwrap_or_else(|e| e.into_inner())[axis] = false;
+        Ok(())
+    }
+
+    /// Stops the moves this driver started and has not stopped. v2.5 `:Q#`
+    /// stops slews only, and motion this driver did not start (the hand
+    /// controller's) is left alone.
+    fn stop_own_moves(&self) {
+        let moving = *self.moving.lock().unwrap_or_else(|e| e.into_inner());
+        for axis in (0..2).filter(|&axis| moving[axis]) {
+            if let Err(e) = self.stop_axis(axis) {
+                tracing::error!(
+                    "iOptron {}: could not stop the move on axis {axis}: {e}. The mount may still be moving: stop it at the hand controller.",
+                    self.device_id
+                );
+            }
+        }
     }
 
     /// Sends `command` with nothing stale ahead of its reply, then reads the
@@ -985,6 +1074,8 @@ impl DeviceDriver for IOptronMount {
             status.longitude_deg,
         );
 
+        *self.move_rate.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *self.moving.lock().unwrap_or_else(|e| e.into_inner()) = [false; 2];
         *self.session.lock().unwrap_or_else(|e| e.into_inner()) = Some(Session {
             dialect,
             alt_az: is_alt_az(&model),
@@ -997,6 +1088,8 @@ impl DeviceDriver for IOptronMount {
         if !self.is_connected() {
             return Ok(());
         }
+
+        self.stop_own_moves();
 
         // Halt any motion before the port is dropped. The port is released either way,
         // but a mount that did not take the halt keeps slewing with nothing connected to
@@ -1176,7 +1269,59 @@ impl MountDriver for IOptronMount {
         self.session()?;
 
         tracing::info!("Aborting slew");
+        self.stop_own_moves();
         self.command_ok(commands::STOP_SLEW, "stop the slew")
+    }
+
+    async fn move_rates(&self) -> Vec<MoveRate> {
+        match self.moving_session() {
+            Ok(_) => move_rate::fixed_move_rates(&MOVE_RATES),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// `:SRn#` now; the next start of a move takes the selection.
+    async fn select_move_rate(&mut self, index: u32) -> Result<(), DriverError> {
+        self.moving_session()?;
+        if index as usize >= MOVE_RATES.len() {
+            return Err(move_rate::rate_out_of_range(index, MOVE_RATES.len()));
+        }
+        self.command_ok(&format!(":SR{}#", index + 1), "take the move rate")?;
+        *self.move_rate.lock().unwrap_or_else(|e| e.into_inner()) = Some(index);
+        Ok(())
+    }
+
+    /// A start runs at the rate selected for it and only its sign counts. A
+    /// stop is `:qR#` or `:qD#`, sent whatever this driver knows of the
+    /// axis's motion and to a parked mount too.
+    async fn move_axis(&mut self, axis: i32, rate: f64) -> Result<(), DriverError> {
+        let session = self.moving_session()?;
+        move_rate::check_rate(rate)?;
+        let letter = move_rate::compass_letter(axis, rate)?;
+        let slot = axis as usize;
+        if rate == 0.0 {
+            return self.stop_axis(slot);
+        }
+
+        let selected = self
+            .move_rate
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if selected.is_none() {
+            return Err(move_rate::no_rate_selected());
+        }
+        // Both documents, `:MP1#`: a parked mount cannot "perform any
+        // movement"; the move command has no reply to say it was refused.
+        if self.status()?.system == SystemStatus::Parked {
+            return Err(DriverError::InvalidParameter(move_rate::PARKED.into()));
+        }
+        if self.moving.lock().unwrap_or_else(|e| e.into_inner())[slot] {
+            self.stop_axis(slot)?;
+        }
+        self.exchange(session.dialect.move_command(letter), |_| Ok(()))?;
+        self.moving.lock().unwrap_or_else(|e| e.into_inner())[slot] = true;
+        Ok(())
     }
 
     async fn set_tracking(&mut self, enabled: bool) -> Result<(), DriverError> {

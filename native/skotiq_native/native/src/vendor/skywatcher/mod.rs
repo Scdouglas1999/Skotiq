@@ -78,6 +78,14 @@ const GOTO_PASSES: u32 = 5;
 /// Guide pulses move the axis at this fraction of the sidereal rate.
 const GUIDE_RATE: f64 = 0.5;
 
+/// The fastest hand move, in multiples of the sidereal rate. The command
+/// set ("Calculate the T1 preset value for high speed slewing") moves an
+/// axis faster than 128x in high-speed mode, which takes the `:g` ratio and
+/// a full stop before every rate change; moves stay in low-speed mode.
+const MAX_MOVE_RATE: f64 = 128.0;
+/// The largest T1 preset `:I` carries (six hex digits).
+const MAX_STEP_PERIOD: u32 = 0xFF_FFFF;
+
 const STOP_POLL: Duration = Duration::from_millis(100);
 /// Longest deceleration of a stopped high-speed goto.
 const STOP_LIMIT: Duration = Duration::from_secs(20);
@@ -131,10 +139,21 @@ impl Controller {
 
     /// Timer ticks per microstep for `rate` times the sidereal rate.
     fn step_period(&self, axis: Axis, rate: f64) -> u32 {
-        let ticks_per_sidereal_step = STELLAR_DAY_SECONDS
-            * f64::from(self.timer_hz[axis_index(axis)])
-            / f64::from(self.scale(axis).counts);
-        (ticks_per_sidereal_step / rate.abs()) as u32
+        (self.ticks_per_sidereal_step(axis) / rate.abs()) as u32
+    }
+
+    fn ticks_per_sidereal_step(&self, axis: Axis) -> f64 {
+        STELLAR_DAY_SECONDS * f64::from(self.timer_hz[axis_index(axis)])
+            / f64::from(self.scale(axis).counts)
+    }
+
+    /// The step period nearest `rate`, for a hand move. Near the top of the
+    /// range a period is a few ticks, where truncating it would run an
+    /// EQ6-class axis (620 ticks per sidereal step) at 155x for 128x.
+    fn nearest_step_period(&self, axis: Axis, rate: f64) -> Option<u32> {
+        let period = (self.ticks_per_sidereal_step(axis) / rate.abs()).round();
+        (rate != 0.0 && period >= 1.0 && period <= f64::from(MAX_STEP_PERIOD))
+            .then_some(period as u32)
     }
 }
 
@@ -180,6 +199,8 @@ struct MountState {
     motion: Motion,
     parked: bool,
     sync: SyncOffset,
+    /// Per axis, whether a hand move ([`MountDriver::move_axis`]) runs it.
+    moving: [bool; 2],
 }
 
 impl MountState {
@@ -191,6 +212,7 @@ impl MountState {
             motion: Motion::Idle,
             parked: false,
             sync: SyncOffset::default(),
+            moving: [false; 2],
         }
     }
 }
@@ -485,6 +507,47 @@ impl SkyWatcherMount {
     async fn stop_both(&self) -> Result<(), DriverError> {
         self.stop_and_wait(Axis::Ra).await?;
         self.stop_and_wait(Axis::Dec).await?;
+        self.lock().moving = [false; 2];
+        Ok(())
+    }
+
+    /// Runs `axis` at the step period nearest `rate` times the sidereal
+    /// rate, or stops it when the rate is too slow to step at.
+    async fn drive_or_stand(
+        &self,
+        controller: &Controller,
+        axis: Axis,
+        rate: f64,
+    ) -> Result<(), DriverError> {
+        match controller.nearest_step_period(axis, rate) {
+            Some(period) => self.drive_at(axis, rate, period).await,
+            None => self.stop_and_wait(axis).await.map(drop),
+        }
+    }
+
+    /// Ends the hand move of `axis`: RA goes back to tracking when tracking
+    /// is on, Dec stops.
+    async fn end_move(&self, controller: &Controller, axis: Axis) -> Result<(), DriverError> {
+        let tracking = {
+            let state = self.lock();
+            state.tracking && !state.parked
+        };
+        if axis == Axis::Ra && tracking {
+            match self.sky(controller) {
+                Ok(sky) => {
+                    let rate = Self::tracking_rate(&self.lock(), &sky);
+                    self.drive(controller, Axis::Ra, rate).await?;
+                }
+                Err(err) => {
+                    self.ask(command::STOP, axis, "")?;
+                    tracing::warn!("Sky-Watcher: stopped the RA move, but could not track: {err}");
+                    self.lock().tracking = false;
+                }
+            }
+        } else {
+            self.ask(command::STOP, axis, "")?;
+        }
+        self.lock().moving[axis_index(axis)] = false;
         Ok(())
     }
 
@@ -497,12 +560,18 @@ impl SkyWatcherMount {
         axis: Axis,
         rate: f64,
     ) -> Result<(), DriverError> {
+        self.drive_at(axis, rate, controller.step_period(axis, rate))
+            .await
+    }
+
+    /// [`Self::drive`] with the step period already worked out.
+    async fn drive_at(&self, axis: Axis, rate: f64, period: u32) -> Result<(), DriverError> {
         let mut status = self.status(axis)?;
         let mode = constant_rate_mode(rate);
         if status.running && !mode.matches(&status) {
             status = self.stop_and_wait(axis).await?;
         }
-        self.set_rate(controller, axis, rate, status)
+        self.set_period(axis, rate, period, status)
     }
 
     /// [`Self::drive`] for an axis known to be stopped or already moving
@@ -514,12 +583,22 @@ impl SkyWatcherMount {
         rate: f64,
         status: AxisStatus,
     ) -> Result<(), DriverError> {
+        self.set_period(axis, rate, controller.step_period(axis, rate), status)
+    }
+
+    /// [`Self::set_rate`] with the step period already worked out.
+    fn set_period(
+        &self,
+        axis: Axis,
+        rate: f64,
+        period: u32,
+        status: AxisStatus,
+    ) -> Result<(), DriverError> {
         let mode = constant_rate_mode(rate);
         let already_moving = status.running && mode.matches(&status);
         if !already_moving {
             self.ask(command::SET_MOTION_MODE, axis, &mode.data())?;
         }
-        let period = controller.step_period(axis, rate);
         self.ask(command::SET_STEP_PERIOD, axis, &encode_u24(period))?;
         if !already_moving {
             self.ask(command::START, axis, "")?;
@@ -904,7 +983,7 @@ impl MountDriver for SkyWatcherMount {
         let ra = self.status(Axis::Ra)?;
         let dec = self.status(Axis::Dec)?;
         match state.motion {
-            Motion::Idle => Ok(ra.in_goto() || dec.in_goto()),
+            Motion::Idle => Ok(ra.in_goto() || dec.in_goto() || state.moving.contains(&true)),
             _ if ra.running || dec.running => Ok(true),
             Motion::Parking => {
                 state.motion = Motion::Idle;
@@ -975,13 +1054,18 @@ impl MountDriver for SkyWatcherMount {
         duration_ms: u32,
     ) -> Result<(), DriverError> {
         let controller = self.controller()?;
-        let (motion, tracking) = {
+        let (motion, tracking, moving) = {
             let state = self.lock();
-            (state.motion, state.tracking)
+            (state.motion, state.tracking, state.moving)
         };
         if motion != Motion::Idle {
             return Err(DriverError::InvalidParameter(
                 "The Sky-Watcher mount cannot take a guide pulse during a goto or park".into(),
+            ));
+        }
+        if moving.contains(&true) {
+            return Err(DriverError::InvalidParameter(
+                "The Sky-Watcher mount cannot take a guide pulse while it is moved by hand".into(),
             ));
         }
         if duration_ms == 0 {
@@ -1061,13 +1145,15 @@ impl MountDriver for SkyWatcherMount {
 
     async fn set_tracking(&mut self, enabled: bool) -> Result<(), DriverError> {
         let controller = self.controller()?;
-        let (parked, motion) = {
+        let (parked, motion, ra_moving) = {
             let state = self.lock();
-            (state.parked, state.motion)
+            (state.parked, state.motion, state.moving[0])
         };
+        // A hand move of RA keeps the axis; its end applies the tracking.
+        let ra_free = motion == Motion::Idle && !ra_moving;
         if !enabled {
             self.state_mut().tracking = false;
-            if motion == Motion::Idle {
+            if ra_free {
                 self.ask(command::STOP, Axis::Ra, "")?;
             }
             tracing::info!("Sky-Watcher tracking off");
@@ -1077,7 +1163,7 @@ impl MountDriver for SkyWatcherMount {
             return Err(DriverError::InvalidParameter(PARKED.into()));
         }
         let sky = self.sky(&controller)?;
-        if motion == Motion::Idle {
+        if ra_free {
             let rate = Self::tracking_rate(&self.lock(), &sky);
             self.drive(&controller, Axis::Ra, rate).await?;
         }
@@ -1093,6 +1179,7 @@ impl MountDriver for SkyWatcherMount {
         let state = self.lock();
         Ok(match state.motion {
             Motion::Goto(_) => state.tracking,
+            Motion::Idle if state.moving[0] => state.tracking,
             Motion::Idle => ra.tracking_like() && !ra.high_speed,
             Motion::Parking | Motion::Homing => false,
         })
@@ -1104,11 +1191,11 @@ impl MountDriver for SkyWatcherMount {
             return Err(DriverError::NotSupported);
         }
         self.state_mut().rate = rate;
-        let (tracking, motion) = {
+        let (tracking, motion, ra_moving) = {
             let state = self.lock();
-            (state.tracking, state.motion)
+            (state.tracking, state.motion, state.moving[0])
         };
-        if tracking && motion == Motion::Idle {
+        if tracking && motion == Motion::Idle && !ra_moving {
             let sky = self.sky(&controller)?;
             let signed = Self::tracking_rate(&self.lock(), &sky);
             self.drive(&controller, Axis::Ra, signed).await?;
@@ -1168,6 +1255,79 @@ impl MountDriver for SkyWatcherMount {
 
     async fn can_find_home(&self) -> Result<bool, DriverError> {
         Ok(true)
+    }
+
+    /// Any speed up to [`MAX_MOVE_RATE`], in low-speed tracking mode
+    /// ("Speed (Tracking) mode", T1 preset from the step period).
+    async fn move_rates(&self) -> Vec<MoveRate> {
+        vec![MoveRate {
+            label: None,
+            min_deg_s: Some(0.0),
+            max_deg_s: Some(MAX_MOVE_RATE * skotiq_astro_math::SIDEREAL_DEGREES_PER_SECOND),
+            index: None,
+        }]
+    }
+
+    /// Moves relative to the sky: RA runs at the tracking rate plus the
+    /// move, as a guide pulse does, and goes back to tracking when the move
+    /// ends. A stop is sent to a parked mount too; during a goto, park or
+    /// home the axes are the goto's and a stop leaves them to it.
+    async fn move_axis(&mut self, axis: i32, rate: f64) -> Result<(), DriverError> {
+        let controller = self.controller()?;
+        super::move_rate::check_rate(rate)?;
+        let letter = super::move_rate::compass_letter(axis, rate)?;
+        let motor_axis = if axis == 0 { Axis::Ra } else { Axis::Dec };
+        let (parked, motion, tracking) = {
+            let state = self.lock();
+            (state.parked, state.motion, state.tracking)
+        };
+        if rate == 0.0 {
+            if motion != Motion::Idle {
+                return Ok(());
+            }
+            return self.end_move(&controller, motor_axis).await;
+        }
+
+        if parked {
+            return Err(DriverError::InvalidParameter(PARKED.into()));
+        }
+        if motion != Motion::Idle {
+            return Err(DriverError::InvalidParameter(
+                "The Sky-Watcher mount cannot be moved by hand during a goto or park".into(),
+            ));
+        }
+        let multiple = rate.abs() / skotiq_astro_math::SIDEREAL_DEGREES_PER_SECOND;
+        if multiple > MAX_MOVE_RATE * (1.0 + 1e-9) {
+            return Err(DriverError::InvalidParameter(format!(
+                "{multiple:.0}x the sidereal rate is faster than the {MAX_MOVE_RATE:.0}x a Sky-Watcher hand move runs at"
+            )));
+        }
+        let sky = self.sky(&controller)?;
+        let motor_rate = match letter {
+            'e' | 'w' => {
+                let hemisphere = if sky.frame.southern { -1.0 } else { 1.0 };
+                let base = if tracking {
+                    sidereal_multiple(self.lock().rate)
+                } else {
+                    0.0
+                };
+                let shift = if letter == 'w' { multiple } else { -multiple };
+                hemisphere * (base + shift)
+            }
+            _ => {
+                let forward_is_north = sky.frame.dec_forward_is_north(self.position(Axis::Dec)?);
+                if (letter == 'n') == forward_is_north {
+                    multiple
+                } else {
+                    -multiple
+                }
+            }
+        };
+        self.pulse_guide_cancel.notify_waiters();
+        self.drive_or_stand(&controller, motor_axis, motor_rate)
+            .await?;
+        self.lock().moving[axis_index(motor_axis)] = true;
+        Ok(())
     }
 
     /// Sends the mount to the power-on position without parking it.

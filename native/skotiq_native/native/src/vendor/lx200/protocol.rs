@@ -91,6 +91,9 @@ pub(crate) mod commands {
     pub const SET_TRACK_LUNAR: &str = ":TL#";
     pub const SET_TRACK_SOLAR: &str = ":TS#"; // OnStep: :TS# for solar rate
     pub const SET_RATE_GUIDE: &str = ":RG#";
+    pub const SET_RATE_CENTER: &str = ":RC#";
+    pub const SET_RATE_FIND: &str = ":RM#";
+    pub const SET_RATE_SLEW: &str = ":RS#";
 
     // OnStep tracking rate commands
     pub const ONSTEP_SET_RATE_KING: &str = ":TK#";
@@ -427,6 +430,51 @@ impl Lx200MountType {
             command: commands::ONSTEP_GO_HOME,
             answers: false,
         })
+    }
+
+    /// The rates a manual move (`:Mn#`, `:Ms#`, `:Me#`, `:Mw#`) runs at,
+    /// slowest first, with the command that selects each. None of these
+    /// commands answers.
+    ///
+    /// - Meade ("The Autostar/LX200 Command Set and Differences", R "Set
+    ///   Movement Rate"): Guide, Center, Move and Slew, without speeds.
+    /// - OnStep and OnStepX (`Command.ino`, `Guide.command.cpp`): `:RC#` 8x
+    ///   and `:RM#` 20x, which the firmware lowers to half the goto rate on a
+    ///   slow mount, and `:RS#` half the goto rate. `:RG#` (1x) is left out:
+    ///   it also sets and stores the pulse-guide rate the autoguider uses.
+    ///   `:RF#` (48x) is left out: OnStepX takes it and OnStep refuses it.
+    /// - Losmandy Gemini and 10Micron: none, their move commands are not
+    ///   checked against their documents.
+    pub(crate) fn move_rates(&self) -> &'static [(&'static str, FixedRate)] {
+        const fn rate(
+            command: &'static str,
+            label: &'static str,
+            sidereal_multiple: Option<f64>,
+        ) -> (&'static str, FixedRate) {
+            (
+                command,
+                FixedRate {
+                    label,
+                    sidereal_multiple,
+                },
+            )
+        }
+        const MEADE: [(&str, FixedRate); 4] = [
+            rate(commands::SET_RATE_GUIDE, "Guide", None),
+            rate(commands::SET_RATE_CENTER, "Center", None),
+            rate(commands::SET_RATE_FIND, "Move", None),
+            rate(commands::SET_RATE_SLEW, "Slew", None),
+        ];
+        const ONSTEP: [(&str, FixedRate); 3] = [
+            rate(commands::SET_RATE_CENTER, "Centering", Some(8.0)),
+            rate(commands::SET_RATE_FIND, "Find", Some(20.0)),
+            rate(commands::SET_RATE_SLEW, "Slew", None),
+        ];
+        match self {
+            Lx200MountType::Meade | Lx200MountType::Generic => &MEADE,
+            Lx200MountType::OnStep => &ONSTEP,
+            Lx200MountType::Losmandy | Lx200MountType::TenMicron => &[],
+        }
     }
 
     /// `:hQ#`, store the park position, is an OnStep extension.

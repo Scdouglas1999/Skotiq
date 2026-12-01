@@ -28,6 +28,7 @@ pub mod zwo;
 pub mod gemini;
 pub mod ioptron;
 pub mod lx200;
+mod move_rate;
 pub mod serial_link;
 mod sexagesimal;
 pub mod skywatcher;

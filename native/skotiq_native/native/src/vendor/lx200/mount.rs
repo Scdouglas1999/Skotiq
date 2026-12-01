@@ -30,6 +30,13 @@ pub struct Lx200Mount {
     /// Notified by `abort_slew` so the start/stop pair
     /// terminates immediately instead of waiting out the full duration.
     pub(crate) pulse_guide_cancel: Arc<Notify>,
+    /// The move rate selected for the next start: a start takes it, so a
+    /// start without a selection of its own runs at no rate left from an
+    /// earlier move.
+    pub(crate) move_rate: Mutex<Option<u32>>,
+    /// The direction letter of the move this driver started on each axis
+    /// and has not stopped.
+    pub(crate) moving: Mutex<[Option<char>; 2]>,
 }
 
 impl std::fmt::Debug for Lx200Mount {
@@ -94,6 +101,8 @@ impl Lx200Mount {
             park_state: Mutex::new(park_state_initial),
             park_state_file,
             pulse_guide_cancel: Arc::new(Notify::new()),
+            move_rate: Mutex::new(None),
+            moving: Mutex::new([None; 2]),
         }
     }
 
@@ -292,6 +301,9 @@ impl DeviceDriver for Lx200Mount {
             .lock()
             .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = true;
 
+        *self.move_rate.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *self.moving.lock().unwrap_or_else(|e| e.into_inner()) = [None; 2];
+
         tracing::info!("Connected to LX200 mount: {}", self.name);
 
         Ok(())
@@ -301,6 +313,8 @@ impl DeviceDriver for Lx200Mount {
         if !self.is_connected() {
             return Ok(());
         }
+
+        self.stop_own_moves();
 
         // Halt any motion before we drop the port. The port is released either way —
         // holding it open would strand the mount — but a mount that did not take the
