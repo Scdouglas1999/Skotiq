@@ -60,6 +60,14 @@ void main() {
       }
     });
 
+    test('warn only counts missing data as safe and warns', () {
+      expect(
+        SafetyFailMode.warnOnly.noDataConsequence,
+        'With Warn Only, missing data counts as safe: imaging goes on and a '
+        'warning is shown.',
+      );
+    });
+
     test('the permissive modes say imaging goes on', () {
       for (final mode in [SafetyFailMode.failOpen, SafetyFailMode.warnOnly]) {
         expect(
