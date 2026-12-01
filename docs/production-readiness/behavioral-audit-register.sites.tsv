@@ -600,7 +600,6 @@ native/skotiq_native/indi/src/mount.rs	-	rust_let_underscore	1	V0071	let _ = soc
 native/skotiq_native/indi/src/mount.rs	-	rust_let_underscore	1	V0071	let _ = socket.write_all(reply.as_bytes()).await;
 native/skotiq_native/indi/src/mount.rs	mount_from_fake_server_with_transcript	rust_let_underscore	1	V0071	let _ = socket
 native/skotiq_native/indi/src/mount.rs	get_pier_side	unwrap_or_literal	1	V0071	.unwrap_or(false)
-native/skotiq_native/indi/src/mount.rs	pick_slew_rate_element	unwrap_or_literal	1	V0071	let idx = usize::try_from(rate.max(0)).unwrap_or(0);
 native/skotiq_native/indi/src/mount_driver.rs	track_modes	unwrap_or_literal	1	R9-042	.unwrap_or(false)
 native/skotiq_native/indi/src/rig_drivers.rs	get_filter_count	unwrap_or_default	1	R9-043	let names = self.get_names().await.unwrap_or_default();
 native/skotiq_native/indi/src/rig_drivers.rs	get_filter_count	unwrap_or_literal	1	R9-043	i32::try_from(names.len()).unwrap_or(0)
