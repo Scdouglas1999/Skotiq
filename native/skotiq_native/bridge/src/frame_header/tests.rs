@@ -296,6 +296,41 @@ async fn missing_optional_fields_are_omitted_not_zeroed() {
     );
 }
 
+/// A guider with no pixel scale (PHD2 without focal length and pixel size)
+/// still had a guide RMS: the frame states it in pixels under its own card,
+/// with the unit in the comment, and writes no arcsecond `GUIDERMS`.
+#[tokio::test]
+async fn a_guide_rms_without_a_pixel_scale_is_written_in_pixels() {
+    let width = 4u32;
+    let height = 4u32;
+    let pixels = vec![0u16; (width * height) as usize];
+    let scratch = temp_scratch_dir("guide-rms-px");
+    let temp_path = scratch.join("frame.fits");
+
+    let mut ctx = FrameContext::new_light("sess", 1, 1, 10.0, 1);
+    ctx.guide_rms = Some(skotiq_sequencer::GuideRmsPx {
+        ra: 0.3,
+        dec: 0.4,
+        total: 0.5,
+    });
+    write_capture_frame(
+        temp_path.to_string_lossy().to_string(),
+        width,
+        height,
+        pixels,
+        FrameHeader::from_frame_context(&ctx),
+    )
+    .await
+    .expect("FITS save should succeed");
+
+    let (_image, parsed) = read_frame(&temp_path).expect("FITS read-back");
+    assert_eq!(parsed.get_float("GUIDERMS"), None);
+    assert_eq!(parsed.get_float("GUIDRMPX"), Some(0.5));
+    assert!(parsed
+        .get_comment("GUIDRMPX")
+        .is_some_and(|comment| comment.starts_with("[px]")));
+}
+
 /// AIRMASS is optional: a below-horizon altitude omits the card and still writes
 /// the frame. Darks and flats are taken parked/capped (Alt < 0) by definition, so
 /// failing the write on `calculate_airmass` would cost entire calibration runs.
