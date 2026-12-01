@@ -179,16 +179,15 @@ void main() {
       expect(summary['totalExposures'], 20);
       expect(summary['totalIntegrationHours'], 2.0);
 
-      // Older companion builds send epoch milliseconds. A one-sided range is
-      // still a real range and must not silently become an all-time total.
-      final startEpoch = DateTime.utc(2026, 7, 1).millisecondsSinceEpoch;
+      // A one-sided range is still a real range and must not silently become
+      // an all-time total.
       final integrationResponse = await rangedHandlers
           .handleGetTotalIntegrationTime(
             Request(
               'GET',
               Uri.parse(
                 'http://localhost/api/analytics/integration-time?'
-                'startDate=$startEpoch',
+                'startDate=2026-07-01T00%3A00%3A00Z',
               ),
             ),
           );
@@ -196,6 +195,21 @@ void main() {
           jsonDecode(await integrationResponse.readAsString()) as Map;
       expect(integration['totalIntegrationSecs'], 18000.0);
       expect(integration['totalIntegrationHours'], 5.0);
+    });
+
+    test('a range date in epoch milliseconds is refused', () async {
+      final response = await translateHandlerErrors(
+        handlers.handleGetTotalIntegrationTime(
+          Request(
+            'GET',
+            Uri.parse(
+              'http://localhost/api/analytics/integration-time?'
+              'startDate=${DateTime.utc(2026, 7, 1).millisecondsSinceEpoch}',
+            ),
+          ),
+        ),
+      );
+      expect(response.statusCode, HttpStatus.badRequest);
     });
 
     test('analytics rejects a reversed date range before DB work', () async {
@@ -215,7 +229,8 @@ void main() {
             'GET',
             Uri.parse(
               'http://localhost/api/analytics/summary?'
-              'startDate=2026-08-01&endDate=2026-07-01',
+              'startDate=2026-08-01T00%3A00%3A00Z&'
+              'endDate=2026-07-01T00%3A00%3A00Z',
             ),
           ),
         ),
