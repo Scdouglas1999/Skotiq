@@ -92,16 +92,6 @@ SemanticsData? _nodeLabelledExactly(List<SemanticsData> nodes, String label) {
   return null;
 }
 
-/// The shell reads the checkpoint API on startup; keep that quiet so the test
-/// is about semantics, not about startup IO.
-class _QuietBackend extends DisconnectedBackend {
-  @override
-  Future<void> sequencerSetCheckpointDir(String path) async {}
-
-  @override
-  Future<bool> hasCheckpoint() async => false;
-}
-
 class _StubBackendNotifier extends BackendNotifier {
   _StubBackendNotifier(super.ref, SkotiqBackend backend) {
     // ignore: invalid_use_of_protected_member
@@ -281,7 +271,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           backendProvider.overrideWith(
-            (ref) => _StubBackendNotifier(ref, _QuietBackend()),
+            (ref) => _StubBackendNotifier(ref, DisconnectedBackend()),
           ),
           ..._quietAlerts,
         ],

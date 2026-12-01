@@ -43,16 +43,6 @@ class _StrandedBackendNotifier extends BackendNotifier {
   }
 }
 
-/// The shell touches the checkpoint API on startup; keep that quiet so the
-/// test is about the banner.
-class _QuietBackend extends DisconnectedBackend {
-  @override
-  Future<void> sequencerSetCheckpointDir(String path) async {}
-
-  @override
-  Future<bool> hasCheckpoint() async => false;
-}
-
 class _StubBackendNotifier extends BackendNotifier {
   _StubBackendNotifier(super.ref, SkotiqBackend backend) {
     // ignore: invalid_use_of_protected_member
@@ -92,8 +82,8 @@ Future<void> _pumpShell(WidgetTester tester) async {
     ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        backendProvider
-            .overrideWith((ref) => _StubBackendNotifier(ref, _QuietBackend())),
+        backendProvider.overrideWith(
+            (ref) => _StubBackendNotifier(ref, DisconnectedBackend())),
       ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,

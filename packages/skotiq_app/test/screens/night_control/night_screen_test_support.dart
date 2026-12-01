@@ -12,7 +12,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/services/night_actions/night_action_controller.dart';
@@ -308,15 +307,6 @@ List<Override> nightScreenOverrides(
   ];
 }
 
-/// A connected backend with nothing behind it. The shell reads the
-/// checkpoint API on startup; that stays quiet.
-MockBackend _quietBackend() {
-  final backend = mockBackend();
-  when(() => backend.sequencerSetCheckpointDir(any())).thenAnswer((_) async {});
-  when(() => backend.hasCheckpoint()).thenAnswer((_) async => false);
-  return backend;
-}
-
 class _StubBackendNotifier extends BackendNotifier {
   _StubBackendNotifier(super.ref, SkotiqBackend backend) {
     // ignore: invalid_use_of_protected_member
@@ -402,7 +392,7 @@ Future<void> pumpNightShell(
       overrides: <Override>[
         databaseProvider.overrideWithValue(db),
         backendProvider.overrideWith(
-          (ref) => _StubBackendNotifier(ref, _quietBackend()),
+          (ref) => _StubBackendNotifier(ref, mockBackend()),
         ),
         appVersionProvider.overrideWithValue(
           const AppVersionInfo(version: '0.0.0-test', buildNumber: 0),

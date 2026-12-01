@@ -33,16 +33,6 @@ class _FakeSettingsNotifier extends AppSettingsNotifier {
   void patch(AppSettingsState next) => state = AsyncData(next);
 }
 
-/// The shell touches the checkpoint API on startup; keep that quiet so the
-/// test is about the rebuild, not about startup IO.
-class _QuietBackend extends DisconnectedBackend {
-  @override
-  Future<void> sequencerSetCheckpointDir(String path) async {}
-
-  @override
-  Future<bool> hasCheckpoint() async => false;
-}
-
 class _StubBackendNotifier extends BackendNotifier {
   _StubBackendNotifier(super.ref, SkotiqBackend backend) {
     // ignore: invalid_use_of_protected_member
@@ -87,7 +77,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           backendProvider.overrideWith(
-              (ref) => _StubBackendNotifier(ref, _QuietBackend())),
+              (ref) => _StubBackendNotifier(ref, DisconnectedBackend())),
           appSettingsProvider
               .overrideWith(() => settings = _FakeSettingsNotifier()),
         ],
