@@ -113,7 +113,7 @@ Read the nearest existing example first and copy its shape. Every recipe ends wi
    callers through a role (3.8), never by `is NetworkBackend`. It names the route by its enum value
    (`_get(DomeApi.status)`, `_post(JobApi.cancelJob, path: {'jobId': id}, body: ...)`), never by a path string;
    path values are percent-encoded by the client and decoded once by `RouteTable`.
-4. Check: `melos run audit:headless-api-contract`, `audit:headless-route-policy`,
+4. Check: `melos run gate -- --only headless-api-contract --only headless-route-policy`,
    `packages/skotiq_remote_protocol/test/wire/`, `apps/desktop/test/headless_api/`.
 
 ### 3.3 Setting
@@ -185,7 +185,7 @@ Read the nearest existing example first and copy its shape. Every recipe ends wi
 3. Queries are typed drift queries in a DAO (`@DriftAccessor`). Raw SQL only with a measured or stated
    reason next to it.
 4. Check: `test/database/schema/one_schema_source_test.dart`, a migration test, the DAO pin tests in
-   `test/database/daos/pins/`, `melos run audit:migration-regression`. A schema bump on the rig needs a
+   `test/database/daos/pins/`, `melos run gate -- --only migration-regression`. A schema bump on the rig needs a
    database backup before deploy.
 
 ### 3.8 Host data a linked client needs
