@@ -740,10 +740,6 @@ const _expected = <String, List<String>>{
     'toast success Target complete: M31',
     'push Target complete: M31 [targetCompleted]',
   ],
-  'hostGui meridianFlipPerformed defaults': [
-    'toast info Meridian flip performed',
-    'push Meridian flip performed [meridianFlipPerformed]',
-  ],
   'hostGui autofocusCompleted defaults': [
     'toast success Autofocus complete',
   ],
@@ -884,10 +880,6 @@ const _expected = <String, List<String>>{
   'hostDaemon targetCompleted defaults': [
     'toast success Target complete: M31',
     'push Target complete: M31 [targetCompleted]',
-  ],
-  'hostDaemon meridianFlipPerformed defaults': [
-    'toast info Meridian flip performed',
-    'push Meridian flip performed [meridianFlipPerformed]',
   ],
   'hostDaemon autofocusCompleted defaults': [
     'toast success Autofocus complete',
