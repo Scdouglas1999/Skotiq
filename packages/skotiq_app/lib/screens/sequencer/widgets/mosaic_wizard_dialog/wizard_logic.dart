@@ -6,7 +6,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
     try {
       final run = await readContinuableRun(ref.read(sequencerBackendProvider));
       if (host.isStale) return;
-      if (run != null && run.checkpoint.sequenceName.startsWith('Mosaic ')) {
+      if (run != null && run.kind == CheckpointRunKind.mosaic) {
         setState(() => _resumableMosaicCheckpoint = run.checkpoint);
       }
     } catch (e) {

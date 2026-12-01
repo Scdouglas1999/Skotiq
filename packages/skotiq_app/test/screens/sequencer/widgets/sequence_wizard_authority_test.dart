@@ -197,6 +197,7 @@ void main() {
         completedIntegrationSecs: 240,
         canResume: true,
         ageSeconds: 30,
+        kind: CheckpointRunKind.mosaic,
       ),
     );
     await tester.pumpAndSettle();
