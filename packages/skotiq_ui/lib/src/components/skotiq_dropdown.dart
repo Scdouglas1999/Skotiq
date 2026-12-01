@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_design/skotiq_design.dart';
 import '../theme/skotiq_decorations.dart';
+import '../utils/field_width.dart';
 import '../utils/touch_target.dart';
 import 'skotiq_text_field.dart';
 
@@ -33,12 +34,9 @@ class SkotiqDropdown extends StatefulWidget {
 
   final ValueChanged<String?>? onChanged;
 
-  /// Force the value/chevron row to fill the control even where the incoming
-  /// width is unbounded.
-  ///
-  /// Rarely needed: a select given a bounded width now fills it on its own, so
-  /// its value reads from the leading edge and its chevron sits at the trailing
-  /// one, like every other field.
+  /// Changes nothing; kept for its callers. A select given a bounded width
+  /// fills it, so its value reads from the leading edge and its chevron sits
+  /// at the trailing one, and in an unbounded width it takes its content's.
   final bool isExpanded;
 
   /// 28px instead of 32 — matches [SkotiqTextField.dense] so a dense row
@@ -213,24 +211,13 @@ class _SkotiqDropdownState extends State<SkotiqDropdown> {
         button: true,
         label: widget.label,
         enabled: _isEnabled,
-        // The control is always [_boxHeight] tall, and saying so here gives it
-        // an intrinsic height. A bare LayoutBuilder has none: inside an
-        // IntrinsicHeight row (the Equipment device grid) it asserted in debug
-        // and measured as zero in release, so the row came out shorter than
-        // the card holding the select.
+        // Rows and bars that size to their content (an IntrinsicHeight device
+        // grid, the IntrinsicWidth capture bar) measure the select, so it
+        // answers both queries: the fixed box height, and [FieldWidthBox]'s
+        // width, the slot when bounded and the content when not.
         child: SizedBox(
           height: _boxHeight(context),
-          child: LayoutBuilder(
-            builder: (context, constraints) => _control(
-              colors,
-              // A select is a FIELD: given a width it fills it, so the value
-              // reads from the leading edge and the chevron sits at the
-              // trailing one. Where the width is UNBOUNDED — a shrink-wrapping
-              // Row, which is how a settings row hosts one — filling is not a
-              // thing a box can do.
-              expand: widget.isExpanded || constraints.hasBoundedWidth,
-            ),
-          ),
+          child: FieldWidthBox(child: _control(colors)),
         ),
       ),
     );
@@ -271,8 +258,8 @@ class _SkotiqDropdownState extends State<SkotiqDropdown> {
   double _boxHeight(BuildContext context) =>
       math.max(widget.height, SkotiqTouchTarget.minExtent(context));
 
-  Widget _control(SkotiqColors colors, {required bool expand}) {
-    final Widget field = _closed(colors, expand: expand);
+  Widget _control(SkotiqColors colors) {
+    final Widget field = _closed(colors);
 
     final double box = _boxHeight(context);
     final Widget sized = box == widget.height
@@ -313,7 +300,7 @@ class _SkotiqDropdownState extends State<SkotiqDropdown> {
     );
   }
 
-  Widget _closed(SkotiqColors colors, {required bool expand}) {
+  Widget _closed(SkotiqColors colors) {
     final index = widget.value == null
         ? -1
         : widget.items.indexOf(widget.value!);
@@ -351,10 +338,9 @@ class _SkotiqDropdownState extends State<SkotiqDropdown> {
       padding: const EdgeInsets.symmetric(horizontal: fieldHorizontalPadding),
       decoration: SkotiqDecorations.field(colors, focused: _open || _focused),
       child: Row(
-        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: <Widget>[
-          Flexible(fit: expand ? FlexFit.tight : FlexFit.loose, child: label),
+          Expanded(child: label),
           const SizedBox(width: SkotiqTokens.spaceSm),
           Icon(
             LucideIcons.chevronDown,

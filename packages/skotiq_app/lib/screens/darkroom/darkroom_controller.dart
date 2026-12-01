@@ -620,7 +620,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
         renderId: 'editor-draft:${offer.masterId}:$_renderGeneration',
       );
       if (!mounted) return;
-      steps = decodeDarkroomStepList(draft.steps);
+      steps = draft.steps;
       notes = draft.notes;
       final previous = await _recipes.listForMaster(offer.masterFitsPath);
       if (!mounted) return;

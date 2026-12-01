@@ -18,6 +18,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         ApiTargetScoreNow;
 import 'package:skotiq_core/backend.dart' show TargetScoring;
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show WireTime;
 
 class _MockLoggingService extends Mock implements LoggingService {}
 
@@ -46,7 +47,7 @@ SmartNightPlannedTarget _plannedTarget({
       'airmass': 1.2,
       'moonDistance': 90.0,
       'transitAltitude': 80.0,
-      if (transit != null) 'transitTime': transit.toIso8601String(),
+      if (transit != null) 'transitTime': transit.toWireTime(),
       'isCircumpolar': false,
       'neverRises': false,
     },
