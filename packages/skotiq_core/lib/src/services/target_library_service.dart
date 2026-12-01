@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart';
-import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../backend/skotiq_backend.dart';
 import '../database/daos/targets_dao.dart';
@@ -7,6 +6,8 @@ import '../database/database.dart' as db;
 import 'catalog_target_resolver.dart';
 import 'catalog_target_types.dart';
 import '../backend/network_backend.dart';
+import '../backend/network_backend/host_data/remote_host_records.dart'
+    show targetsFromHostRows;
 import '../utils/async_scope.dart';
 import '../utils/logging_service.dart';
 
@@ -176,8 +177,7 @@ class TargetLibraryService {
     final host = _hostRecords;
     final List<db.DbTarget> rows;
     if (host != null) {
-      final json = await host.searchTargets(query);
-      rows = json.map(_targetFromRemoteJson).toList();
+      rows = targetsFromHostRows(await host.searchTargets(query));
     } else {
       rows = await _targetsDao().searchTargets(query);
     }
@@ -189,68 +189,12 @@ class TargetLibraryService {
   Future<List<db.DbTarget>> _loadTargets() async {
     final host = _hostRecords;
     if (host != null) {
-      final rows = await host.getAllTargets();
-      // Drop rows the host sent without a usable sky coordinate rather than
-      // failing the whole library. `_targetFromRemoteJson` refuses to invent an
-      // RA/Dec, which is right — but mapping straight over the list would let a
-      // single bad row from an older or third-party host take away every target
-      // the operator has. Skip the row, say so, and keep the rest.
-      final targets = <db.DbTarget>[];
-      for (final row in rows) {
-        try {
-          targets.add(_targetFromRemoteJson(row));
-        } on FormatException catch (e) {
-          _logger().warning(
-            'Skipping a target from the imaging host: $e',
-            source: 'TargetLibraryService',
-          );
-        }
-      }
-      return List<db.DbTarget>.unmodifiable(targets);
+      return List<db.DbTarget>.unmodifiable(
+        targetsFromHostRows(await host.getAllTargets()),
+      );
     }
     final dao = _targetsDao();
     return dao.getAllTargets();
-  }
-
-  db.DbTarget _targetFromRemoteJson(Map<String, dynamic> json) {
-    // RA/Dec are the only fields on this row a mount can be commanded to. A
-    // missing coordinate must fail the load loudly: coalescing it to 0 would
-    // mint a target that *looks* valid and points at 0h/+0deg, and the slew
-    // path has no way to tell that apart from a genuine equatorial target.
-    double coordinate(String key) {
-      final value = json[key];
-      if (value is num) return value.toDouble();
-      throw FormatException(
-        'Target ${json['id']} from the imaging host is missing a numeric '
-        '"$key" — refusing to substitute a sky coordinate.',
-      );
-    }
-
-    return db.DbTarget(
-      id: (json['id'] as num).toInt(),
-      name: json['name'] as String? ?? 'Untitled target',
-      catalogId: json['catalogId'] as String?,
-      objectType: json['objectType'] as String?,
-      ra: coordinate('ra'),
-      dec: coordinate('dec'),
-      positionAngle: (json['positionAngle'] as num?)?.toDouble(),
-      magnitude: (json['magnitude'] as num?)?.toDouble(),
-      constellation: json['constellation'] as String?,
-      sizeArcmin: (json['sizeArcmin'] as num?)?.toDouble(),
-      minAltitude: (json['minAltitude'] as num?)?.toDouble() ?? 30,
-      priority: (json['priority'] as num?)?.toInt() ?? 5,
-      totalPlannedSubs: (json['totalPlannedSubs'] as num?)?.toInt() ?? 0,
-      capturedSubs: (json['capturedSubs'] as num?)?.toInt() ?? 0,
-      totalIntegrationSecs:
-          (json['totalIntegrationSecs'] as num?)?.toDouble() ?? 0,
-      goalIntegrationSecs:
-          (json['goalIntegrationSecs'] as num?)?.toDouble() ?? 0,
-      filterProgress: json['filterProgress'] as String?,
-      notes: json['notes'] as String?,
-      createdAt: requiredDate(json, 'createdAt', 'target'),
-      updatedAt: requiredDate(json, 'updatedAt', 'target'),
-      isFavorite: json['isFavorite'] as bool? ?? false,
-    );
   }
 
   void _invalidateCatalog() => _onLibraryChanged();
