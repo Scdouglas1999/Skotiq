@@ -56,29 +56,14 @@ mod tests {
     use super::*;
     use skotiq_sequencer::{AssignedDevices, ExecutorState, PauseCause};
 
+    /// A two-minute wait started on the process executor with `devices` as
+    /// its rig.
     async fn start_long_wait(devices: AssignedDevices) {
-        let mut sequence = skotiq_sequencer::SequenceDefinition::new("Long wait".to_string());
-        sequence.nodes.push(skotiq_sequencer::NodeDefinition {
-            id: "wait".to_string(),
-            name: "Wait".to_string(),
-            node_type: skotiq_sequencer::NodeType::Delay(skotiq_sequencer::DelayConfig {
-                seconds: 120.0,
-            }),
-            enabled: true,
-            children: vec![],
-        });
-        sequence.root_node_id = Some("wait".to_string());
-        {
-            let mut executor = skotiq_sequencer::get_executor().write().await;
-            executor.set_device_ops(std::sync::Arc::new(
-                skotiq_sequencer::device_ops::NullDeviceOps,
-            ));
-            executor.set_devices(devices);
-            executor.load_sequence(sequence).expect("sequence loads");
-        }
-        crate::api::sequencer::lifecycle::api_sequencer_start()
+        skotiq_sequencer::get_executor()
+            .write()
             .await
-            .expect("run starts");
+            .set_devices(devices);
+        crate::sequence_run::tests::start_long_wait().await;
         reach(ExecutorState::Running).await;
     }
 
