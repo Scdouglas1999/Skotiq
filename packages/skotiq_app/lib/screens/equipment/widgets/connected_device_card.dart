@@ -39,9 +39,17 @@ import '../dialogs/fujifilm_disclaimer_dialog.dart';
 part 'connected_device_card/status_and_display.dart';
 part 'connected_device_card/actions_and_telemetry.dart';
 part 'connected_device_card/command_handlers.dart';
-part 'connected_device_card/dialogs_and_settings.dart';
 part 'connected_device_card/helper_widgets.dart';
-part 'connected_device_card/motion_dialogs.dart';
+part 'connected_device_card/camera.dart';
+part 'connected_device_card/mount.dart';
+part 'connected_device_card/focuser.dart';
+part 'connected_device_card/filter_wheel.dart';
+part 'connected_device_card/guider.dart';
+part 'connected_device_card/rotator.dart';
+part 'connected_device_card/dome.dart';
+part 'connected_device_card/weather.dart';
+part 'connected_device_card/safety_monitor.dart';
+part 'connected_device_card/cover_calibrator.dart';
 
 /// Narrow adapters keep the equipment card on the canonical weather-safety
 /// state machine while allowing the quick-action surface to be tested without

@@ -234,413 +234,40 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
     }
   }
 
-  /// Whether the camera at [deviceId] has a cooler Skotiq can drive; false
-  /// while its capabilities are unknown.
-  bool _cameraCanCool(String? deviceId) => gateCapability<CameraCapabilities>(
-        ref.watch(equipmentCameraCapabilitiesProvider(deviceId ?? '')),
-        (caps) => caps.canSetCooler,
-      );
-
   List<Widget> _buildDeviceActions(SkotiqColors colors) {
     switch (widget.type) {
       case DeviceType.camera:
-        final state = ref.watch(cameraStateProvider);
-        // A camera without a cooler (a DSLR or mirrorless body, most guide
-        // cameras) gets no cooling buttons.
-        if (!_cameraCanCool(state.deviceId)) return const [];
-        final coolTo = ref.watch(cameraCoolToTargetProvider);
-        return [
-          _ActionButton(
-            label: 'Cool to ${formatCelsius(coolTo, decimals: 0)}',
-            onTap:
-                _deviceCommandInFlight ? null : () => _handleCoolCamera(coolTo),
-            onLongPress: _deviceCommandInFlight
-                ? null
-                : () => _showCoolingTempDialog(coolTo),
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: state.isWarming ? 'Cancel warm-up' : 'Warm up',
-            // A run controls the cooler; the host refuses a hand warm-up
-            // until it stops, so the button does not offer one.
-            onTap: _deviceCommandInFlight ||
-                    (!state.isWarming &&
-                        ref.watch(sequenceExecutionStateProvider).ownsHardware)
-                ? null
-                : state.isWarming
-                    ? _handleCancelWarm
-                    : _handleWarmCamera,
-            colors: colors,
-          ),
-        ];
+        return _cameraActions(colors);
 
       case DeviceType.mount:
-        final state = ref.watch(mountStateProvider);
-        final capabilities = ref.watch(
-          equipmentMountCapabilitiesProvider(state.deviceId ?? ''),
-        );
-        final connected =
-            state.connectionState == DeviceConnectionState.connected &&
-                state.deviceId != null &&
-                state.deviceId!.isNotEmpty;
-        final canPark = gateCapability<MountCapabilities>(
-          capabilities,
-          (caps) => state.isParked ? caps.canUnpark : caps.canPark,
-        );
-        final canSetTracking = gateCapability<MountCapabilities>(
-          capabilities,
-          (caps) => caps.canSetTracking,
-        );
-        final canFindHome = gateCapability<MountCapabilities>(
-          capabilities,
-          (caps) => caps.canFindHome,
-        );
-        final canFlip = gateCapability<MountCapabilities>(
-          capabilities,
-          (caps) =>
-              caps.isEquatorial &&
-              caps.canGetSideOfPier &&
-              (caps.canSlew || caps.canSlewAsync),
-        );
-        final flipInProgress = ref.watch(isFlipInProgressProvider);
-        final flipRefusal = manualActionDisabledReason(
-          ref.watch(nightActionInputsProvider),
-          ManualActionId.flip,
-        );
-        final homeBlockedReason = MountCommandService.homeUnavailableReason(
-          mountState: state,
-          isConnected: connected,
-          canFindHome: canFindHome,
-        );
-        // Home sits next to Park: both put the mount somewhere known, and
-        // keeping them together keeps the difference in view — Home leaves
-        // the mount unparked and commandable.
-        return [
-          _ActionButton(
-            label: state.isParked ? 'Unpark' : 'Park',
-            onTap: connected &&
-                    canPark &&
-                    !state.isSlewing &&
-                    !state.isHoming &&
-                    !flipInProgress &&
-                    !_mountCommandInFlight
-                ? _handleTogglePark
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: 'Home',
-            tooltip: homeBlockedReason ??
-                'Send the mount to its home position. It stays unparked.',
-            onTap: homeBlockedReason == null &&
-                    !flipInProgress &&
-                    !_mountCommandInFlight
-                ? _handleFindHome
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: state.isTracking ? 'Stop Tracking' : 'Track',
-            onTap: connected &&
-                    canSetTracking &&
-                    !state.isSlewing &&
-                    !state.isHoming &&
-                    !flipInProgress &&
-                    !_mountCommandInFlight
-                ? () => _handleToggleTracking(state.isTracking)
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: 'Flip',
-            onTap: connected &&
-                    canFlip &&
-                    state.isTracking &&
-                    !state.isParked &&
-                    !state.isSlewing &&
-                    state.ra != null &&
-                    state.dec != null &&
-                    flipRefusal == null &&
-                    !_mountCommandInFlight
-                ? _handleManualMeridianFlip
-                : null,
-            colors: colors,
-          ),
-        ];
+        return _mountActions(colors);
 
       case DeviceType.focuser:
-        final state = ref.watch(focuserStateProvider);
-        final autofocusRunning = ref.watch(
-          sessionStateProvider.select((session) => session.isAutofocusing),
-        );
-        final runRefusal = ref
-            .watch(manualCommandRefusalProvider(RigActivity.focuserMove))
-            ?.message;
-        return [
-          _ActionButton(
-            label: 'Move to…',
-            onTap: state.isAbsolute &&
-                    !state.isMoving &&
-                    !autofocusRunning &&
-                    runRefusal == null
-                ? () => _showMoveDialog(context)
-                : null,
-            tooltip: runRefusal,
-            colors: colors,
-          ),
-        ];
+        return _focuserActions(colors);
 
       case DeviceType.filterWheel:
-        final state = ref.watch(filterWheelStateProvider);
-        final autofocusRunning = ref.watch(
-          sessionStateProvider.select((session) => session.isAutofocusing),
-        );
-        final runRefusal = ref
-            .watch(manualCommandRefusalProvider(RigActivity.filterChange))
-            ?.message;
-        final dropdown = _FilterDropdown(
-          filterNames: state.filterNames,
-          currentPosition: state.currentPosition,
-          onFilterSelected: _handleFilterChange,
-          enabled: state.connectionState == DeviceConnectionState.connected &&
-              !state.isMoving &&
-              !autofocusRunning &&
-              !_deviceCommandInFlight &&
-              runRefusal == null,
-          colors: colors,
-        );
-        return [
-          runRefusal == null
-              ? dropdown
-              : SkotiqTooltip(message: runRefusal, child: dropdown),
-        ];
+        return _filterWheelActions(colors);
 
       case DeviceType.guider:
-        final state = ref.watch(guiderStateProvider);
-        return [
-          _ActionButton(
-            label: state.isGuiding ? 'Stop' : 'Start guiding',
-            onTap: state.connectionState == DeviceConnectionState.connected &&
-                    state.deviceId != null &&
-                    state.deviceId!.isNotEmpty &&
-                    !state.isCalibrating &&
-                    !_deviceCommandInFlight
-                ? () => _handleToggleGuiding(state.isGuiding)
-                : null,
-            colors: colors,
-          ),
-        ];
+        return _guiderActions(colors);
 
       case DeviceType.rotator:
-        // Keep the rotator's capability future warm so the "Rotate To Angle"
-        // dialog observes the resolved min/maxAngleDeg window (it reads them
-        // synchronously on open). capabilityRefreshOnConnectProvider only
-        // invalidates on the connect edge; without an active watcher the
-        // FutureProvider would be cold and the dialog would fall back to a
-        // full 0..360 turn even on a bounded rotator.
-        final state = ref.watch(rotatorStateProvider);
-        final capabilities = ref.watch(
-          equipmentRotatorCapabilitiesProvider(state.deviceId ?? ''),
-        );
-        final canMoveAbsolute = gateCapability<RotatorCapabilities>(
-          capabilities,
-          (caps) => caps.canMoveAbsolute,
-        );
-        final capabilitiesError = capabilities.whenOrNull(
-          error: (error, _) => userFacingError(error),
-        );
-        final runRefusal = ref
-            .watch(manualCommandRefusalProvider(RigActivity.rotatorMove))
-            ?.message;
-        return [
-          _ActionButton(
-            label: 'Rotate to…',
-            onTap: state.connectionState == DeviceConnectionState.connected &&
-                    !state.isMoving &&
-                    canMoveAbsolute &&
-                    runRefusal == null
-                ? () => _showRotateDialog(context)
-                : null,
-            tooltip: runRefusal ??
-                (capabilitiesError == null
-                    ? null
-                    : "Could not read the rotator's capabilities: "
-                        '$capabilitiesError'),
-            colors: colors,
-          ),
-        ];
+        return _rotatorActions(colors);
 
       case DeviceType.dome:
-        final state = ref.watch(domeStateProvider);
-        final capabilities = ref.watch(
-          equipmentDomeCapabilitiesProvider(state.deviceId ?? ''),
-        );
-        final connected =
-            state.connectionState == DeviceConnectionState.connected &&
-                state.deviceId != null &&
-                state.deviceId!.isNotEmpty;
-        final canSetShutter = gateCapability<DomeCapabilities>(
-          capabilities,
-          (caps) => caps.canSetShutter,
-        );
-        final canPark = gateCapability<DomeCapabilities>(
-          capabilities,
-          (caps) => caps.canPark,
-        );
-        final canSetAzimuth = gateCapability<DomeCapabilities>(
-          capabilities,
-          (caps) => caps.canSetAzimuth,
-        );
-        final canFindHome = gateCapability<DomeCapabilities>(
-          capabilities,
-          (caps) => caps.canFindHome,
-        );
-        final canAbort = gateCapability<DomeCapabilities>(
-          capabilities,
-          (caps) => caps.canAbort,
-        );
-        final shutterMoving = state.shutterStatus == ShutterStatus.opening ||
-            state.shutterStatus == ShutterStatus.closing;
-        return [
-          _ActionButton(
-            label: state.shutterStatus == ShutterStatus.open
-                ? 'Close shutter'
-                : 'Open shutter',
-            onTap: connected &&
-                    canSetShutter &&
-                    !shutterMoving &&
-                    !_domeCommandInFlight
-                ? () => _handleDomeShutter(state.shutterStatus)
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: state.isParked ? 'Parked' : 'Park',
-            onTap: connected &&
-                    canPark &&
-                    !state.isParked &&
-                    !state.isSlewing &&
-                    !_domeCommandInFlight
-                ? _handleDomePark
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: 'Slew…',
-            onTap: connected &&
-                    canSetAzimuth &&
-                    !state.isSlewing &&
-                    !_domeCommandInFlight
-                ? () => _showDomeSlewDialog(context)
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: 'Home',
-            onTap: connected &&
-                    canFindHome &&
-                    !state.isSlewing &&
-                    !_domeCommandInFlight
-                ? _handleDomeHome
-                : null,
-            colors: colors,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            label: 'Halt',
-            onTap: connected &&
-                    canAbort &&
-                    state.isSlewing &&
-                    !_domeCommandInFlight
-                ? _handleDomeHalt
-                : null,
-            colors: colors,
-          ),
-        ];
+        return _domeActions(colors);
 
       case DeviceType.weather:
         return [];
 
       case DeviceType.safetyMonitor:
-        final state = ref.watch(safetyMonitorStateProvider);
-        final safetyStatus = ref.watch(equipmentSafetySnoozeStatusProvider);
-        return [
-          if (!state.isSafe)
-            _ActionButton(
-              label: safetyStatus == WeatherSafetyStatus.snoozed
-                  ? 'Cancel Snooze'
-                  : 'Snooze 15m',
-              onTap: state.connectionState != DeviceConnectionState.connected
-                  ? null
-                  : safetyStatus == WeatherSafetyStatus.snoozed
-                      ? _handleSafetyCancelSnooze
-                      : _handleSafetySnooze,
-              colors: colors,
-            ),
-        ];
+        return _safetyMonitorActions(colors);
 
       // The switch has its own card, [SwitchControlCard].
       case DeviceType.switch_:
         return const [];
       case DeviceType.coverCalibrator:
-        final state = ref.watch(coverCalibratorStateProvider);
-        final capabilities = ref.watch(
-          equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
-        );
-        final snapshot = capabilities.valueOrNull;
-        if (snapshot == null) return [];
-        final connected =
-            state.connectionState == DeviceConnectionState.connected;
-        final coverStatus = snapshot.coverStatus;
-        final coverCanMove = coverStatus == CoverStatus.open ||
-            coverStatus == CoverStatus.closed;
-        final calibratorStatus = snapshot.calibratorStatus;
-        final calibratorCanToggle = calibratorStatus == CalibratorStatus.off ||
-            calibratorStatus == CalibratorStatus.ready ||
-            calibratorStatus == CalibratorStatus.notReady;
-        final calibratorOn = calibratorStatus == CalibratorStatus.ready ||
-            calibratorStatus == CalibratorStatus.notReady;
-        return [
-          if (snapshot.coverPresent)
-            _ActionButton(
-              label: switch (coverStatus) {
-                CoverStatus.open => 'Close cover',
-                CoverStatus.closed => 'Open cover',
-                CoverStatus.moving => 'Cover Moving',
-                _ => 'Cover unavailable',
-              },
-              onTap: connected &&
-                      coverCanMove &&
-                      !_coverCalibratorCommandInFlight
-                  ? () => _handleCoverToggle(coverStatus == CoverStatus.open)
-                  : null,
-              colors: colors,
-            ),
-          if (snapshot.coverPresent && snapshot.calibratorPresent)
-            const SizedBox(width: 8),
-          if (snapshot.calibratorPresent)
-            _ActionButton(
-              label: calibratorOn ? 'Light off' : 'Light on',
-              onTap: connected &&
-                      calibratorCanToggle &&
-                      (calibratorOn || snapshot.maxBrightness > 0) &&
-                      !_coverCalibratorCommandInFlight
-                  ? () => _handleCalibratorToggle(
-                        isOn: calibratorOn,
-                        brightness: snapshot.brightness,
-                        maxBrightness: snapshot.maxBrightness,
-                      )
-                  : null,
-              colors: colors,
-            ),
-        ];
+        return _coverCalibratorActions(colors);
     }
   }
 
@@ -672,266 +299,36 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
   List<(String, String)> _buildExpandedTelemetry(SkotiqColors colors) {
     switch (widget.type) {
       case DeviceType.camera:
-        final state = ref.watch(cameraStateProvider);
-        final canCool = _cameraCanCool(state.deviceId);
-        final canSetOffset = gateCapability<CameraCapabilities>(
-          ref.watch(equipmentCameraCapabilitiesProvider(state.deviceId ?? '')),
-          (caps) => caps.canSetOffset,
-          loadingDefault: true,
-        );
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          (
-            ref.watch(cameraSensitivityProvider).label,
-            state.gain?.toString() ?? kReadoutUnknown,
-          ),
-          if (canSetOffset)
-            ('Offset', state.offset?.toString() ?? kReadoutUnknown),
-          ('Binning', state.binning ?? kReadoutUnknown),
-          if (canCool) ...[
-            (
-              'Cooling',
-              switch (state.coolerOn) {
-                true => 'Active',
-                false => 'Off',
-                null => 'Not reported',
-              },
-            ),
-            ('Target temp', formatCelsius(state.targetTemp)),
-          ],
-        ];
+        return _cameraTelemetry(colors);
 
       case DeviceType.mount:
-        final state = ref.watch(mountStateProvider);
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          ('RA', state.ra?.toStringAsFixed(4) ?? kReadoutUnknown),
-          ('Dec', state.dec?.toStringAsFixed(4) ?? kReadoutUnknown),
-          (
-            'Altitude',
-            state.altitude != null
-                ? state.altitude!.toStringAsFixed(2)
-                : kReadoutUnknown
-          ),
-          (
-            'Azimuth',
-            state.azimuth != null
-                ? state.azimuth!.toStringAsFixed(2)
-                : kReadoutUnknown
-          ),
-          ('Side of pier', state.sideOfPier.label ?? 'Unknown'),
-          (
-            'Tracking rate',
-            state.trackingRate?.name.toUpperCase() ?? kReadoutUnknown,
-          ),
-        ];
+        return _mountTelemetry(colors);
 
       case DeviceType.focuser:
-        final state = ref.watch(focuserStateProvider);
-        final reportedMax = state.maxPosition;
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          (
-            'Max position',
-            reportedMax != null && reportedMax > 0
-                ? reportedMax.toString()
-                : kReadoutUnknown
-          ),
-        ];
+        return _focuserTelemetry(colors);
 
       case DeviceType.filterWheel:
-        final state = ref.watch(filterWheelStateProvider);
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          ('Filters', state.filterNames.join(', ')),
-        ];
+        return _filterWheelTelemetry(colors);
 
       case DeviceType.guider:
-        final state = ref.watch(guiderStateProvider);
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          (
-            'RA RMS',
-            state.rmsRa != null
-                ? guideDistanceText(
-                    state.rmsRa!,
-                    ref.watch(guideScaleProvider),
-                    decimals: 3,
-                  )
-                : kReadoutUnknown
-          ),
-          (
-            'Dec RMS',
-            state.rmsDec != null
-                ? guideDistanceText(
-                    state.rmsDec!,
-                    ref.watch(guideScaleProvider),
-                    decimals: 3,
-                  )
-                : kReadoutUnknown
-          ),
-          ('Calibrating', state.isCalibrating ? 'Yes' : 'No'),
-        ];
+        return _guiderTelemetry(colors);
 
       case DeviceType.rotator:
-        final state = ref.watch(rotatorStateProvider);
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          (
-            'Mechanical Position',
-            state.mechanicalPosition != null
-                ? state.mechanicalPosition!.toStringAsFixed(2)
-                : kReadoutUnknown
-          ),
-          ('Reversed', state.isReversed ? 'Yes' : 'No'),
-        ];
+        return _rotatorTelemetry(colors);
 
       case DeviceType.dome:
-        final state = ref.watch(domeStateProvider);
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          (
-            'Azimuth',
-            state.azimuth != null
-                ? '${state.azimuth!.toStringAsFixed(2)}\u00B0'
-                : kReadoutUnknown
-          ),
-          ('Shutter', _shutterStatusLabel(state.shutterStatus)),
-          ('Parked', state.isParked ? 'Yes' : 'No'),
-          ('At Home', state.isAtHome ? 'Yes' : 'No'),
-          ('Slaved', state.isSlaved ? 'Yes' : 'No'),
-        ];
+        return _domeTelemetry(colors);
 
       case DeviceType.weather:
-        final state = ref.watch(weatherStateProvider);
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          (
-            'Temperature',
-            state.temperature != null
-                ? '${state.temperature!.toStringAsFixed(1)}\u00B0C'
-                : kReadoutUnknown
-          ),
-          (
-            'Humidity',
-            state.humidity != null
-                ? '${state.humidity!.toStringAsFixed(1)}%'
-                : kReadoutUnknown
-          ),
-          (
-            'Dew Point',
-            state.dewPoint != null
-                ? '${state.dewPoint!.toStringAsFixed(1)}\u00B0C'
-                : kReadoutUnknown
-          ),
-          (
-            'Pressure',
-            state.pressure != null
-                ? '${state.pressure!.toStringAsFixed(1)} hPa'
-                : kReadoutUnknown
-          ),
-          (
-            'Wind Speed',
-            state.windSpeed != null
-                ? '${state.windSpeed!.toStringAsFixed(1)} km/h'
-                : kReadoutUnknown
-          ),
-          (
-            'Wind Direction',
-            state.windDirection != null
-                ? '${state.windDirection!.toStringAsFixed(0)}\u00B0'
-                : kReadoutUnknown
-          ),
-          (
-            'Cloud Cover',
-            state.cloudCover != null
-                ? '${state.cloudCover!.toStringAsFixed(0)}%'
-                : kReadoutUnknown
-          ),
-          (
-            'Sky Quality',
-            state.skyQuality != null
-                ? '${state.skyQuality!.toStringAsFixed(2)} mag/arcsec\u00B2'
-                : kReadoutUnknown
-          ),
-          (
-            'Sky Temp',
-            state.skyTemperature != null
-                ? '${state.skyTemperature!.toStringAsFixed(1)}\u00B0C'
-                : kReadoutUnknown
-          ),
-          (
-            'Rain Rate',
-            state.rainRate != null
-                ? '${state.rainRate!.toStringAsFixed(1)} mm/h'
-                : kReadoutUnknown
-          ),
-          if (state.lastUpdated != null)
-            (
-              'Last Updated',
-              '${RelativeTime.age(_tickNow().difference(state.lastUpdated!))} '
-                  'ago'
-            ),
-        ];
+        return _weatherTelemetry(colors);
 
       case DeviceType.safetyMonitor:
-        final state = ref.watch(safetyMonitorStateProvider);
-        final lastChecked = state.lastChecked;
-        final age =
-            lastChecked == null ? null : _tickNow().difference(lastChecked);
-        final isStale = age != null && age > _safetyStatusStaleAfter;
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          (
-            'Is Safe',
-            lastChecked == null
-                ? 'Unknown: not read yet'
-                : isStale
-                    ? 'Unknown: reading is stale'
-                    : state.isSafe
-                        ? 'Yes'
-                        : 'No'
-          ),
-          if (age != null) ('Last Checked', '${RelativeTime.age(age)} ago'),
-        ];
+        return _safetyMonitorTelemetry(colors);
 
       case DeviceType.switch_:
         return const [];
       case DeviceType.coverCalibrator:
-        final state = ref.watch(coverCalibratorStateProvider);
-        final capabilities = ref.watch(
-          equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
-        );
-        final snapshot = capabilities.valueOrNull;
-        if (snapshot == null) {
-          return [
-            ('Device id', state.deviceId ?? 'Unknown'),
-            (
-              'Capabilities',
-              capabilities.hasError ? 'Unavailable' : 'Loading...'
-            ),
-          ];
-        }
-        return [
-          ('Device id', state.deviceId ?? 'Unknown'),
-          if (snapshot.coverPresent)
-            (
-              'Cover Status',
-              _coverStatusLabel(
-                snapshot.coverStatus ?? CoverStatus.unknown,
-              )
-            ),
-          if (snapshot.calibratorPresent) ...[
-            ('Calibrator', _calibratorStatusLabel(snapshot.calibratorStatus)),
-            (
-              'Brightness',
-              '${snapshot.brightness ?? 0} / '
-                  '${snapshot.maxBrightness}'
-            ),
-          ],
-          if (!snapshot.coverPresent && !snapshot.calibratorPresent)
-            ('Capabilities', 'No cover or calibrator reported'),
-        ];
+        return _coverCalibratorTelemetry(colors);
     }
   }
 }

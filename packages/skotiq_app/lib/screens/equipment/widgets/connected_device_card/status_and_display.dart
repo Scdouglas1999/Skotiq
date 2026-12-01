@@ -304,349 +304,37 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
   List<_DeviceMetric> _getMetrics() {
     switch (widget.type) {
       case DeviceType.camera:
-        final state = ref.watch(cameraStateProvider);
-        return [
-          _DeviceMetric(
-            value: state.temperature?.toStringAsFixed(1),
-            unit: '°C',
-            label: 'Sensor',
-          ),
-          if (_cameraCanCool(state.deviceId))
-            _DeviceMetric(
-              value: state.coolerPower?.toStringAsFixed(0),
-              unit: '%',
-              label: 'Cooler',
-            ),
-          _DeviceMetric(
-            value: state.isExposing ? 'Exposing' : 'Idle',
-            label: 'State',
-          ),
-        ];
+        return _cameraMetrics();
 
       case DeviceType.mount:
-        final state = ref.watch(mountStateProvider);
-        return [
-          // Hours + minutes, degrees + arcminutes. A padded-colon sexagesimal
-          // with seconds is one field too wide for a 378 px panel and was
-          // ellipsising to "00:00:…", which reads as a different coordinate;
-          // the seconds live on Imaging's mount tab.
-          _DeviceMetric(
-            value:
-                state.ra != null ? CoordinateFormat.raCompact(state.ra!) : null,
-            label: 'RA',
-          ),
-          _DeviceMetric(
-            value: state.dec != null
-                ? CoordinateFormat.decCompact(state.dec!)
-                : null,
-            label: 'Dec',
-          ),
-          _DeviceMetric(
-            value: state.isHoming
-                ? 'Homing'
-                : state.isSlewing
-                    ? 'Slewing'
-                    : state.isParked
-                        ? 'Parked'
-                        : state.isTracking
-                            ? 'Tracking'
-                            : state.isAtHome
-                                ? 'At home'
-                                : state.homeUnconfirmed
-                                    ? 'Home (unconfirmed)'
-                                    : 'Idle',
-            label: 'State',
-          ),
-        ];
+        return _mountMetrics();
 
       case DeviceType.focuser:
-        final state = ref.watch(focuserStateProvider);
-        return [
-          _DeviceMetric(
-            value: _stepCount(state.position),
-            label: 'Position',
-          ),
-          _DeviceMetric(
-            value: state.temperature?.toStringAsFixed(1),
-            unit: '°C',
-            label: 'Temp',
-          ),
-          _DeviceMetric(
-            value: state.isMoving ? 'Moving' : 'Ready',
-            label: 'State',
-          ),
-        ];
+        return _focuserMetrics();
 
       case DeviceType.filterWheel:
-        final state = ref.watch(filterWheelStateProvider);
-        final slots = state.filterNames.length;
-        return [
-          _DeviceMetric(
-            value: state.currentFilterName,
-            label: 'Filter',
-          ),
-          _DeviceMetric(
-            value: state.currentPosition != null
-                ? '${state.currentPosition! + 1}'
-                : null,
-            unit: slots > 0 ? '/$slots' : null,
-            label: 'Slot',
-          ),
-        ];
+        return _filterWheelMetrics();
 
       case DeviceType.guider:
-        final state = ref.watch(guiderStateProvider);
-        final activity = ref.watch(phd2StateProvider);
-        final scale = ref.watch(guideScaleProvider);
-        final total = state.rmsTotal == null
-            ? null
-            : guideDistance(state.rmsTotal!, scale);
-        final ra =
-            state.rmsRa == null ? null : guideDistance(state.rmsRa!, scale);
-        return [
-          _DeviceMetric(
-            value: total?.value.toStringAsFixed(2),
-            unit: (total ?? guideDistance(0, scale)).unit,
-            label: 'RMS total',
-          ),
-          _DeviceMetric(
-            value: ra?.value.toStringAsFixed(2),
-            unit: (ra ?? guideDistance(0, scale)).unit,
-            label: 'RMS RA',
-          ),
-          _DeviceMetric(
-            value: context.l10n.text(guiderStateLabel(activity).$1),
-            label: 'State',
-          ),
-        ];
+        return _guiderMetrics();
 
       case DeviceType.rotator:
-        final state = ref.watch(rotatorStateProvider);
-        return [
-          _DeviceMetric(
-            value: state.position?.toStringAsFixed(1),
-            unit: '°',
-            label: 'Angle',
-          ),
-          _DeviceMetric(
-            value: state.isMoving ? 'Moving' : 'Ready',
-            label: 'State',
-          ),
-        ];
+        return _rotatorMetrics();
 
       case DeviceType.dome:
-        final state = ref.watch(domeStateProvider);
-        // A dome that cannot turn (a roll-off roof) has no azimuth; its
-        // driver's status carries 0 in that place.
-        final hasAzimuth = gateCapability<DomeCapabilities>(
-          ref.watch(equipmentDomeCapabilitiesProvider(state.deviceId ?? '')),
-          (caps) => caps.canSetAzimuth,
-          loadingDefault: true,
-        );
-        return [
-          _DeviceMetric(
-            value: hasAzimuth ? state.azimuth?.toStringAsFixed(1) : null,
-            unit: '°',
-            label: 'Azimuth',
-          ),
-          _DeviceMetric(
-            value: _shutterStatusLabel(state.shutterStatus),
-            label: 'Shutter',
-          ),
-          _DeviceMetric(
-            value: state.isSlewing
-                ? 'Slewing'
-                : state.isParked
-                    ? 'Parked'
-                    : state.isSlaved
-                        ? 'Slaved'
-                        : 'Idle',
-            label: 'State',
-          ),
-        ];
+        return _domeMetrics();
 
       case DeviceType.weather:
-        final state = ref.watch(weatherStateProvider);
-        final weatherColors = SkotiqColors.of(context);
-        final hasRain = state.rainRate != null && state.rainRate! > 0;
-        return [
-          _DeviceMetric(
-            value: state.temperature?.toStringAsFixed(1),
-            unit: '°C',
-            label: 'Temp',
-          ),
-          _DeviceMetric(
-            value: state.humidity?.toStringAsFixed(0),
-            unit: '%',
-            label: 'Humidity',
-          ),
-          if (hasRain)
-            _DeviceMetric(
-              value: 'Rain',
-              label: 'Alert',
-              valueColor: weatherColors.error,
-            )
-          else
-            _DeviceMetric(
-              value: state.dewPoint?.toStringAsFixed(1),
-              unit: '°C',
-              label: 'Dew point',
-            ),
-        ];
+        return _weatherMetrics();
 
       case DeviceType.safetyMonitor:
-        final state = ref.watch(safetyMonitorStateProvider);
-        final colors = SkotiqColors.of(context);
-        // The age must be driven by a CLOCK, not by the provider that sets
-        // `lastChecked`. Computing it at build time only worked out to "0s ago"
-        // forever: the widget rebuilt exactly when lastChecked was set to
-        // DateTime.now(), so sampling the label every 3 s over 42 s produced
-        // fourteen consecutive "0s ago" against a 5 s poll.
-        final now = _tickNow();
-        final lastChecked = state.lastChecked;
-        final age = lastChecked == null ? null : now.difference(lastChecked);
-        final isStale = age != null && age > _safetyStatusStaleAfter;
-        return [
-          // A stale reading is NOT a safe reading: once the read is older
-          // than the staleness budget the card reports Stale, never Safe.
-          _DeviceMetric(
-            value: lastChecked == null
-                ? null
-                : isStale
-                    ? 'Stale'
-                    : state.isSafe
-                        ? 'Safe'
-                        : 'Unsafe',
-            label: 'State',
-            valueColor: lastChecked == null || isStale
-                ? colors.warning
-                : state.isSafe
-                    ? colors.success
-                    : colors.error,
-          ),
-          _DeviceMetric(
-            value: age != null ? RelativeTime.age(age) : null,
-            unit: age != null ? 'ago' : null,
-            label: 'Last checked',
-            valueColor: isStale ? colors.warning : null,
-          ),
-        ];
+        return _safetyMonitorMetrics();
 
       case DeviceType.switch_:
         return const [];
       case DeviceType.coverCalibrator:
-        final state = ref.watch(coverCalibratorStateProvider);
-        final capabilities = ref.watch(
-          equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
-        );
-        final snapshot = capabilities.valueOrNull;
-        if (snapshot == null) {
-          return [
-            _DeviceMetric(
-              value: capabilities.hasError ? 'Unavailable' : null,
-              label: 'Capabilities',
-            ),
-          ];
-        }
-        return [
-          if (snapshot.coverPresent)
-            _DeviceMetric(
-              value: _coverStatusLabel(
-                snapshot.coverStatus ?? CoverStatus.unknown,
-              ),
-              label: 'Cover',
-            ),
-          if (snapshot.calibratorPresent) ...[
-            _DeviceMetric(
-              value: _calibratorStatusLabel(snapshot.calibratorStatus),
-              label: 'Light',
-            ),
-            _DeviceMetric(
-              // Brightness is a driver reading. A calibrator that reports no
-              // brightness, or no brightness scale, must read "—" — showing
-              // "0/0" or "0/100" claims the panel is measurably dark when the
-              // truth is that nothing was measured.
-              value: _calibratorBrightnessLevel(snapshot),
-              unit: _calibratorBrightnessScale(snapshot),
-              label: 'Brightness',
-            ),
-          ],
-          if (!snapshot.coverPresent && !snapshot.calibratorPresent)
-            _DeviceMetric(
-              value: 'None reported',
-              label: 'Capabilities',
-            ),
-        ];
+        return _coverCalibratorMetrics();
     }
-  }
-
-  String _shutterStatusLabel(ShutterStatus status) {
-    switch (status) {
-      case ShutterStatus.open:
-        return 'Open';
-      case ShutterStatus.closed:
-        return 'Closed';
-      case ShutterStatus.opening:
-        return 'Opening';
-      case ShutterStatus.closing:
-        return 'Closing';
-      case ShutterStatus.error:
-        return 'Error';
-      case ShutterStatus.unknown:
-        return 'Unknown';
-    }
-  }
-
-  String _coverStatusLabel(CoverStatus status) {
-    switch (status) {
-      case CoverStatus.open:
-        return 'Open';
-      case CoverStatus.closed:
-        return 'Closed';
-      case CoverStatus.moving:
-        return 'Moving';
-      case CoverStatus.notPresent:
-        return 'Not present';
-      case CoverStatus.unknown:
-        return 'Unknown';
-      case CoverStatus.error:
-        return 'Error';
-    }
-  }
-
-  String _calibratorStatusLabel(CalibratorStatus? status) {
-    return switch (status) {
-      CalibratorStatus.ready => 'ON',
-      CalibratorStatus.notReady => 'WARMING',
-      CalibratorStatus.off => 'OFF',
-      CalibratorStatus.notPresent => 'NONE',
-      CalibratorStatus.error => 'ERROR',
-      CalibratorStatus.unknown || null => 'UNKNOWN',
-    };
-  }
-
-  /// The calibrator's brightness LEVEL, or null when the driver reported none.
-  ///
-  /// `maxBrightness` arrives as 0 when neither the host payload nor the native
-  /// capability probe carries a brightness scale, and `brightness` is null when
-  /// the level itself is unreported. Either way there is no reading to show, so
-  /// the readout renders the em dash rather than a fabricated "0/0".
-  String? _calibratorBrightnessLevel(
-      CoverCalibratorCapabilitySnapshot snapshot) {
-    final isPowered = snapshot.calibratorStatus == CalibratorStatus.ready ||
-        snapshot.calibratorStatus == CalibratorStatus.notReady;
-    if (!isPowered) return null;
-    final level = snapshot.brightness;
-    if (level == null || snapshot.maxBrightness <= 0) return null;
-    return '$level';
-  }
-
-  /// The `/max` half of the brightness reading, attached to the level as its
-  /// unit. Null whenever the level itself is unknown.
-  String? _calibratorBrightnessScale(
-      CoverCalibratorCapabilitySnapshot snapshot) {
-    if (_calibratorBrightnessLevel(snapshot) == null) return null;
-    return '/${snapshot.maxBrightness}';
   }
 
   /// "Now" as seen by the card's own 5 s freshness clock
