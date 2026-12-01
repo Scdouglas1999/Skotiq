@@ -59,16 +59,20 @@ impl WireIssue {
     }
 }
 
-/// Wire node types that own a child list; anything else is a leaf.
-/// `InstructionSet` is absent because the app serializes it as a `Loop`.
-const CONTAINER_TYPES: [&str; 6] = [
-    "TargetHeader",
-    "Loop",
-    "Parallel",
-    "Conditional",
-    "Recovery",
-    "TargetScheduler",
-];
+/// Whether nodes of this wire type hold steps
+/// ([`crate::NodeType::accepts_children`]); any other type is a leaf.
+fn holds_steps(kind: &str) -> bool {
+    static CONTAINERS: std::sync::OnceLock<HashSet<&'static str>> = std::sync::OnceLock::new();
+    CONTAINERS
+        .get_or_init(|| {
+            crate::node_type_facts::every_kind()
+                .iter()
+                .filter(|kind| kind.accepts_children())
+                .map(crate::NodeType::wire_name)
+                .collect()
+        })
+        .contains(kind)
+}
 
 /// Wire types that can take their pointing from a TargetHeader.
 const POINTING_TYPES: [&str; 2] = ["SlewToTarget", "CenterTarget"];
@@ -270,7 +274,7 @@ impl<'a, 'n> Tree<'a, 'n> {
             if !child.enabled || !visited.insert(child.id) {
                 continue;
             }
-            if !CONTAINER_TYPES.contains(&child.kind) {
+            if !holds_steps(child.kind) {
                 return true;
             }
             if self.has_enabled_instruction(child, visited) {

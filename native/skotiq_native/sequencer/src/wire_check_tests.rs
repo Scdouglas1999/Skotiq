@@ -39,3 +39,23 @@ fn numbers_read_as_the_app_writes_them() {
     assert_eq!(dart_double_string(1e22), "1e+22");
     assert_eq!(dart_double_string(1.5e-7), "1.5e-7");
 }
+
+/// A Target Group holds steps like any container, so a placeholder target
+/// whose only child is an empty group points nothing there: a warning.
+#[test]
+fn a_target_group_is_a_container_not_a_step() {
+    let json = serde_json::json!({
+        "root_node_id": "root",
+        "nodes": [
+            {"id": "root", "node_type": {"type": "Loop"}, "children": ["t"]},
+            {"id": "t", "node_type": {"type": "TargetHeader", "ra_hours": 0.0, "dec_degrees": 0.0},
+             "children": ["g"]},
+            {"id": "g", "node_type": {"type": "TargetGroup"}, "children": []},
+        ],
+    })
+    .to_string();
+    let issues = check_sequence_wire(&json);
+    assert_eq!(issues.len(), 1, "{issues:?}");
+    assert_eq!(issues[0].code, "target_coordinates_unset");
+    assert_eq!(issues[0].severity, WireIssueSeverity::Warning);
+}
