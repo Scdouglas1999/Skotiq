@@ -12,8 +12,7 @@ import 'package:skotiq_app/screens/darkroom/darkroom_screen.dart';
 import 'package:skotiq_app/screens/darkroom/targets/darkroom_targets_providers.dart';
 import 'package:skotiq_app/screens/darkroom/targets/framing_check.dart';
 import 'package:skotiq_app/screens/darkroom/targets/tile_crop.dart';
-import 'package:skotiq_app/screens/session_review/widgets/sub_cull_rail.dart'
-    show subThumbnailProvider;
+import 'package:skotiq_app/services/sub_thumbnails.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';

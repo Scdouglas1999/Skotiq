@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:skotiq_app/router/app_router.dart' show planTabViews;
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/screens/planner/planner_screen.dart';
 import 'package:skotiq_core/models.dart';
@@ -101,7 +102,7 @@ void main() {
           theme: SkotiqTheme.dark,
           localizationsDelegates: SkotiqLocalizations.localizationsDelegates,
           supportedLocales: SkotiqLocalizations.supportedLocales,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );

@@ -15,7 +15,7 @@ import 'package:skotiq_astro/skotiq_astro.dart'
 import '../../../localization/skotiq_localizations.dart';
 import '../../../router/show_in_sky.dart';
 import '../../settings/settings_catalog.dart';
-import '../../equipment/utils/connect_all_action.dart';
+import '../../../services/connect_all_action.dart';
 import '../../settings/settings_search_index.g.dart';
 import '../../../router/app_routes.dart';
 import '../../../router/darkroom_route.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../screens/imaging/widgets/depthlock/depthlock_hint.dart';
+import '../services/depthlock_hint_dismissal.dart';
 import '../services/run_critical_alerts.dart';
 import 'location_sync_service.dart';
 import '../services/night_session/night_scheduler_picks.dart';

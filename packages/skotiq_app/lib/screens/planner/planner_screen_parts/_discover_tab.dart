@@ -5,10 +5,12 @@
 part of '../planner_screen.dart';
 
 class _DiscoverTab extends ConsumerStatefulWidget {
-  const _DiscoverTab({this.requestedView});
+  const _DiscoverTab({this.requestedView, required this.views});
 
   /// The view a link asked for; null keeps Your sky.
   final DiscoverView? requestedView;
+
+  final PlanTabViews views;
 
   @override
   ConsumerState<_DiscoverTab> createState() => _DiscoverTabState();
@@ -39,14 +41,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
 
   /// Re-reads whichever discovery surface is on screen.
   void _refreshCurrentView(WidgetRef ref) {
-    switch (_view) {
-      case DiscoverView.yourSky:
-        YourSkyView.refreshYourSky(ref);
-      case DiscoverView.constellation:
-        ConstellationView.refreshConstellation(ref);
-      case DiscoverView.collaborative:
-        CollaborativeSkyView.refreshCollaborativeSky(ref);
-    }
+    widget.views.refreshDiscover(_view, ref);
   }
 
   @override
@@ -100,11 +95,7 @@ class _DiscoverTabState extends ConsumerState<_DiscoverTab> {
         Expanded(
           // Only the surface in view is built: each one reads host data while
           // mounted, and a hidden one must not keep doing so.
-          child: switch (_view) {
-            DiscoverView.yourSky => const YourSkyView(),
-            DiscoverView.constellation => const ConstellationView(),
-            DiscoverView.collaborative => const CollaborativeSkyView(),
-          },
+          child: widget.views.discover(_view),
         ),
       ],
     );

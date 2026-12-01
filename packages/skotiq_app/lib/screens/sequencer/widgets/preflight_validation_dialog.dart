@@ -18,7 +18,7 @@ import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/could_not_read_note.dart';
 import '../../../widgets/gated_action.dart';
 import '../../../services/mount_command_service.dart';
-import 'sequence_diff_dialog.dart';
+import '../../../widgets/sequence_diff_dialog.dart';
 import 'session_handoff_dialog.dart';
 import 'visual_timeline.dart';
 import '../../../utils/darkroom_navigation.dart';

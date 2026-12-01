@@ -491,7 +491,8 @@ const _oneHelpers = <_OneHelper>[
       'packages/skotiq_core/lib/src/providers/clock_provider.dart',
     ],
     'Pick a step time with pickStepTimeOfDay (skotiq_app '
-        'widgets/step_time_picker.dart) and show it with Clock.timeOfDay, or '
+        'screens/sequencer/widgets/step_time_picker.dart) and show it with '
+        'Clock.timeOfDay, or '
         'use Clock.nextTimeOfDay: a step time is read on the clock the run '
         'times print on (Settings > Location timezone).',
     callersAnywhere: false,

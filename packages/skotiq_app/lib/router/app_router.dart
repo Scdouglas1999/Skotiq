@@ -22,6 +22,12 @@ import '../screens/settings/settings_screen.dart';
 import '../screens/settings/plate_solving_settings_screen.dart';
 import '../screens/polar_alignment/polar_alignment_screen.dart';
 import '../screens/planner/planner_screen.dart';
+import '../screens/planner/plan_tab_views.dart';
+import '../screens/framing/framing_screen.dart';
+import '../screens/planetarium/planetarium_screen.dart';
+import '../screens/discover/your_sky/your_sky_screen.dart';
+import '../screens/discover/constellation/constellation_screen.dart';
+import '../screens/discover/collaborative_sky/collaborative_sky_screen.dart';
 import '../screens/diagnostics/diagnostic_dump_screen.dart';
 import '../screens/night_control/first_night_entry.dart';
 import '../screens/onboarding/onboarding_screen.dart';
@@ -118,6 +124,7 @@ Widget _screen(AppRoute route, GoRouterState state) {
       SequencerScreen(initialTab: SequencerTab.fromQuery(query['tab'])),
     AppRoute.guiding => const GuidingScreen(),
     AppRoute.planner => PlannerScreen(
+        tabViews: planTabViews,
         initialTab: PlannerTab.fromQuery(query['tab']),
         initialGroup: query['group'],
         initialTargetId: int.tryParse(query['target'] ?? ''),
@@ -171,4 +178,33 @@ Widget _screen(AppRoute route, GoRouterState state) {
     AppRoute.pairing =>
       throw StateError('$route only redirects and has no page'),
   };
+}
+
+/// The views other features lend the Plan destination as tabs.
+const planTabViews = PlanTabViews(
+  framing: _planFraming,
+  planetarium: _planPlanetarium,
+  discover: _planDiscover,
+  refreshDiscover: _refreshPlanDiscover,
+);
+
+Widget _planFraming() => const FramingView();
+
+Widget _planPlanetarium() => const PlanetariumView();
+
+Widget _planDiscover(DiscoverView view) => switch (view) {
+      DiscoverView.yourSky => const YourSkyView(),
+      DiscoverView.constellation => const ConstellationView(),
+      DiscoverView.collaborative => const CollaborativeSkyView(),
+    };
+
+void _refreshPlanDiscover(DiscoverView view, WidgetRef ref) {
+  switch (view) {
+    case DiscoverView.yourSky:
+      YourSkyView.refreshYourSky(ref);
+    case DiscoverView.constellation:
+      ConstellationView.refreshConstellation(ref);
+    case DiscoverView.collaborative:
+      CollaborativeSkyView.refreshCollaborativeSky(ref);
+  }
 }

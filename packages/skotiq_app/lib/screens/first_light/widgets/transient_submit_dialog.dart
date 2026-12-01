@@ -3,7 +3,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../analytics/widgets/transient_report_panel.dart';
+import '../../../widgets/transient_report_panel.dart';
 
 /// Submit-to-network dialog for one First Light transient candidate.
 ///

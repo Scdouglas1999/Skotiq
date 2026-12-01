@@ -17,10 +17,10 @@ import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 
-import '../../../widgets/altitude_floor_rule.dart';
+import 'altitude_floor_rule.dart';
 import '../../../widgets/sensitivity_field.dart';
-import '../../../widgets/step_time_picker.dart';
-import '../../equipment/dialogs/profile_editor_dialog.dart';
+import 'step_time_picker.dart';
+import '../../../widgets/profile_editor_dialog.dart';
 import 'delete_node_confirmation.dart';
 import 'live_stacking_properties.dart';
 import 'meridian_flip_edit_helper.dart';

@@ -22,7 +22,6 @@ import 'package:path/path.dart' as p;
 const _scoped = <String>[
   'lib/screens/analytics',
   'lib/screens/science',
-  'lib/screens/session_review',
   'lib/screens/discover/mosaic',
   'lib/screens/discover/collaborative_sky',
   'lib/screens/suggestions',
@@ -33,7 +32,7 @@ const _scoped = <String>[
 /// Sites that are drags, not taps: a lasso and a 3-D orbit have no button role
 /// to declare and are operated by pointer only.
 const _gestureOnly = <String>[
-  'lib/screens/session_review/widgets/sub_cull_rail.dart',
+  'lib/screens/analytics/session_review/widgets/sub_cull_rail.dart',
   'lib/screens/analytics/widgets/science_surface_explorer.dart',
 ];
 

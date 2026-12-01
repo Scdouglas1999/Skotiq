@@ -1,0 +1,701 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:skotiq_astro/format.dart';
+import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show StackSelectionCounts;
+import 'package:skotiq_ui/skotiq_ui.dart';
+
+import '../../../widgets/osc_stacking_controls.dart';
+import '../../../router/app_routes.dart';
+import '../../../utils/failure_advice.dart';
+import '../../../utils/snackbar_helper.dart';
+
+/// Launcher dialog for the **Stack-and-Share Loop**.
+///
+/// Summarises the lights selected for [sessionId] (target, per-filter frame
+/// counts, total integration, frame count), lets the operator tune the run
+/// (calibration, auto-stretch, quality gate), and drives
+/// [stackAndShareProvider] end-to-end. While the run is in flight it renders a
+/// live [SkotiqProgressBar] with the current phase and frame counters. On
+/// success it auto-pops and navigates to the result viewer
+/// (`/stack-result?id=<resultId>`); on failure it surfaces the error inline as a
+/// [SkotiqBanner].
+///
+/// Show it with [StackAndShareDialog.show], which wires the dialog into a
+/// [SkotiqDialog] scaffold via `showDialog`.
+class StackAndShareDialog extends ConsumerStatefulWidget {
+  final int sessionId;
+
+  /// What a run of [sessionId] would stack, shown before the run starts. The
+  /// run selects again when it starts.
+  final StackSelectionCounts selection;
+
+  const StackAndShareDialog({
+    super.key,
+    required this.sessionId,
+    required this.selection,
+  });
+
+  static Future<void> show(
+    BuildContext context, {
+    required int sessionId,
+    required StackSelectionCounts selection,
+  }) {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => StackAndShareDialog(
+        sessionId: sessionId,
+        selection: selection,
+      ),
+    );
+  }
+
+  @override
+  ConsumerState<StackAndShareDialog> createState() =>
+      _StackAndShareDialogState();
+}
+
+class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
+  late bool _applyCalibration;
+  late bool _autoStretch;
+  late final TextEditingController _qualityController;
+
+  /// Folded into [StackAndShareConfig.sensorMode] by [_buildConfig].
+  late SensorMode _sensorMode;
+
+  /// Bayer-pattern override dropdown value ([oscBayerAutoValue] → no override),
+  /// folded into [StackAndShareConfig.bayerPatternOverride].
+  late String _bayerPattern;
+
+  /// Demosaic-quality dropdown value, folded into
+  /// [StackAndShareConfig.demosaicQuality].
+  late DebayerAlgorithm _demosaicQuality;
+
+  /// Whether the manual OSC override controls are expanded. Only relevant when
+  /// a colour camera is auto-detected (otherwise the controls are always shown).
+  bool _oscOverrideExpanded = false;
+
+  /// Parse error for the quality field, surfaced inline. Null when the field
+  /// holds a valid (or empty → "no gate") value.
+  String? _qualityError;
+
+  /// Guards against double-navigation if the provider emits `complete` more than
+  /// once (e.g. a rebuild after the post-frame callback is already scheduled).
+  bool _navigated = false;
+
+  bool _showTechnicalDetail = false;
+
+  @override
+  void initState() {
+    super.initState();
+    const defaults = StackAndShareConfig.defaults;
+    _applyCalibration = defaults.applyCalibration;
+    _autoStretch = defaults.autoStretch;
+    _sensorMode = defaults.sensorMode;
+    _bayerPattern =
+        defaults.bayerPatternOverride?.toUpperCase() ?? oscBayerAutoValue;
+    _demosaicQuality = defaults.demosaicQuality;
+    _qualityController = TextEditingController(
+      text: defaults.minQualityScore > 0
+          ? QuantityFormat.trimmed(defaults.minQualityScore)
+          : '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _qualityController.dispose();
+    super.dispose();
+  }
+
+  /// Parse the quality field. An empty field means "no quality gate" (`0`); a
+  /// non-numeric or negative value is a hard input error we surface rather than
+  /// silently coercing to a default.
+  double? _parseQuality() {
+    final text = _qualityController.text.trim();
+    if (text.isEmpty) return 0;
+    final value = double.tryParse(text);
+    if (value == null) {
+      setState(
+          () => _qualityError = 'Enter a number (or leave blank for none)');
+      return null;
+    }
+    if (value < 0) {
+      setState(() => _qualityError = 'Quality threshold cannot be negative');
+      return null;
+    }
+    if (_qualityError != null) {
+      setState(() => _qualityError = null);
+    }
+    return value;
+  }
+
+  StackAndShareConfig _buildConfig(double quality) {
+    // The Auto sentinel means "no override" — let the engine resolve the
+    // pattern from the reference frame's FITS BAYERPAT geometry. Because the
+    // model's copyWith treats a null `bayerPatternOverride` as "leave unchanged"
+    // (not "clear"), the Auto case is expressed by constructing directly with
+    // null rather than copying.
+    final override = _bayerPattern == oscBayerAutoValue ? null : _bayerPattern;
+    return StackAndShareConfig(
+      applyCalibration: _applyCalibration,
+      autoStretch: _autoStretch,
+      minQualityScore: quality,
+      sensorMode: _sensorMode,
+      bayerPatternOverride: override,
+      demosaicQuality: _demosaicQuality,
+    );
+  }
+
+  /// The detected Bayer pattern of the currently connected colour camera
+  /// (upper-cased, e.g. `'RGGB'`), or null when no colour camera is connected /
+  /// the query is in flight / the driver reported no pattern.
+  ///
+  /// Drives the auto-detected read-only summary in the OSC options. A null
+  /// result means "no live OSC hint" — the manual controls are shown directly
+  /// rather than a guessed pattern (errors/uncertainty surface, never a
+  /// silent colour assumption).
+  String? _detectedOscPattern() {
+    final deviceId = ref.watch(connectedCameraIdProvider);
+    if (deviceId == null || deviceId.isEmpty) return null;
+    final caps = ref.watch(equipmentCameraCapabilitiesProvider(deviceId));
+    final value = caps.maybeWhen(
+      data: (c) => c,
+      orElse: () => null,
+    );
+    if (value == null || !value.isColor) return null;
+    final raw = value.bayerPattern?.trim().toUpperCase();
+    if (raw == null || raw.isEmpty) return null;
+    return oscBayerPatternValues.contains(raw) ? raw : null;
+  }
+
+  Future<void> _start() async {
+    final quality = _parseQuality();
+    if (quality == null) return; // Inline error already surfaced.
+
+    final config = _buildConfig(quality);
+    // Fire-and-forget: the notifier owns failure presentation and never
+    // rethrows, so the dialog just listens to state transitions below.
+    await ref
+        .read(stackAndShareProvider.notifier)
+        .runForSession(widget.sessionId, config: config);
+  }
+
+  void _onComplete(StackAndShareResult result) {
+    if (_navigated) return;
+    final id = result.id;
+    if (id == null) {
+      // A completed run without a persisted id cannot be opened in the viewer.
+      // Rather than navigate to a broken route, surface it: the notifier marks
+      // the run complete only after the DAO insert, so a null id here is a real
+      // invariant break worth showing.
+      return;
+    }
+    _navigated = true;
+    // Defer navigation/pop out of the build/listener frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      context.push(AppRoutes.stackResult(id));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(stackAndShareProvider);
+
+    ref.listen<StackAndShareState>(stackAndShareProvider, (prev, next) {
+      if (next.isComplete && next.result != null) {
+        _onComplete(next.result!);
+      }
+    });
+
+    final running = state.isRunning;
+
+    return SkotiqDialog(
+      title: 'Stack & Share',
+      icon: SkotiqIcons.layers,
+      width: 600,
+      // Block the close button while a run is active so we never tear the
+      // dialog down mid-pipeline.
+      showCloseButton: !running,
+      actions: [
+        if (running)
+          SkotiqButton(
+            label: state.cancelRequested ? 'Canceling…' : 'Cancel run',
+            variant: ButtonVariant.ghost,
+            onPressed: state.cancelRequested
+                ? null
+                : ref.read(stackAndShareProvider.notifier).cancel,
+          )
+        else
+          SkotiqButton(
+            label: 'Close',
+            variant: ButtonVariant.ghost,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        SkotiqButton(
+          label: running ? 'Stacking…' : 'Start',
+          icon: SkotiqIcons.play,
+          isLoading: running,
+          onPressed: running ? null : _start,
+        ),
+      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _SelectionSummary(selection: widget.selection),
+          if (state.canceled) ...[
+            const SizedBox(height: SkotiqTokens.spaceLg),
+            Text(
+              'Canceled. Nothing was saved.',
+              style: SkotiqTypography.bodySm.copyWith(
+                color: context.skotiqColors.textSecondary,
+              ),
+            ),
+          ],
+          if (state.errorMessage != null) ...[
+            const SizedBox(height: SkotiqTokens.spaceLg),
+            _buildError(context, state.errorMessage!, state.failureKind),
+          ],
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          _buildOptions(running),
+          if (running) ...[
+            const SizedBox(height: SkotiqTokens.spaceXl),
+            _RunProgress(progress: state.progress),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildError(
+    BuildContext context,
+    String raw,
+    StackAndShareFailureKind? kind,
+  ) {
+    if (kind == StackAndShareFailureKind.liveStackActive) {
+      return SkotiqBanner(
+        tone: BannerTone.error,
+        title: 'Live stacking is active',
+        message: 'The stacking engine is busy with a live session. Stop live '
+            'stacking before running Stack & Share.',
+        action: SkotiqButton(
+          label: 'Stop live stacking',
+          variant: ButtonVariant.secondary,
+          size: ButtonSize.small,
+          icon: SkotiqIcons.stopCircle,
+          onPressed: _stopLiveStacking,
+        ),
+      );
+    }
+
+    final colors = SkotiqColors.of(context);
+    final failure = describeFailure(raw);
+    final nextStep = stackFailureAdvice(kind);
+    final body =
+        nextStep == null ? failure.message : '${failure.message}\n\n$nextStep';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SkotiqBanner(
+          tone: BannerTone.error,
+          title: 'Stack & Share failed',
+          message: body,
+          action: failure.technical == null
+              ? null
+              : SkotiqButton(
+                  label: _showTechnicalDetail
+                      ? 'Hide technical details'
+                      : 'Technical details',
+                  variant: ButtonVariant.ghost,
+                  size: ButtonSize.small,
+                  icon: _showTechnicalDetail
+                      ? SkotiqIcons.chevronDown
+                      : SkotiqIcons.chevronRight,
+                  onPressed: () => setState(
+                    () => _showTechnicalDetail = !_showTechnicalDetail,
+                  ),
+                ),
+        ),
+        if (failure.technical != null && _showTechnicalDetail) ...[
+          const SizedBox(height: SkotiqTokens.spaceSm),
+          Container(
+            constraints: const BoxConstraints(maxHeight: 160),
+            padding: SkotiqTokens.paddingMd,
+            decoration: BoxDecoration(
+              color: colors.background,
+              borderRadius: SkotiqTokens.borderRadiusMd,
+              border: Border.all(color: colors.border),
+            ),
+            child: SingleChildScrollView(
+              child: SelectableText(
+                failure.technical!,
+                style:
+                    SkotiqTypography.monoSm.copyWith(color: colors.textMuted),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _stopLiveStacking() async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      await ref.read(liveStackingProvider.notifier).stop();
+      if (!mounted) return;
+      // Clear the prior error so the user can immediately retry.
+      ref.read(stackAndShareProvider.notifier).reset();
+    } catch (e) {
+      if (!mounted) return;
+      messenger?.showErrorSnackBar(
+        'Could not stop live stacking: ${userFacingError(e)}',
+      );
+    }
+  }
+
+  Widget _buildOptions(bool running) {
+    return SectionWell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SectionTitle(icon: SkotiqIcons.sliders, title: 'Options'),
+          const SizedBox(height: SkotiqTokens.spaceSm),
+          SkotiqSwitchRow(
+            label: 'Apply calibration',
+            subtitle: 'Subtract matched dark / flat / bias before stacking',
+            value: _applyCalibration,
+            onChanged:
+                running ? null : (v) => setState(() => _applyCalibration = v),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          SkotiqSwitchRow(
+            label: 'Auto-stretch',
+            subtitle:
+                'Apply the screen-transfer (STF) stretch to the integrated '
+                'result for display and export',
+            value: _autoStretch,
+            onChanged: running ? null : (v) => setState(() => _autoStretch = v),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          _buildOscOptions(running),
+          const SizedBox(height: SkotiqTokens.spaceLg),
+          _buildQualityField(running),
+        ],
+      ),
+    );
+  }
+
+  /// The OSC / colour options.
+  ///
+  /// When a live colour camera is detected, the section leads with a read-only
+  /// "Auto-detected" summary (so the common case needs no interaction) and
+  /// tucks the manual override controls behind an expansion. With no live
+  /// colour hint the controls are shown directly.
+  Widget _buildOscOptions(bool running) {
+    final colors = context.skotiqColors;
+    final detected = _detectedOscPattern();
+    final oscEnabled = _sensorMode != SensorMode.mono;
+
+    final toggle = SkotiqSwitchRow(
+      label: 'OSC / color',
+      subtitle: 'Demosaic Bayer frames to RGB',
+      value: oscEnabled,
+      onChanged: running
+          ? null
+          : (v) => setState(
+                () => _sensorMode = v ? SensorMode.auto : SensorMode.mono,
+              ),
+    );
+
+    if (!oscEnabled) {
+      return toggle;
+    }
+
+    final manualControls = <Widget>[
+      OscDropdownField(
+        label: 'Bayer pattern',
+        value: _bayerPattern,
+        items: oscBayerPatternValues,
+        itemLabels: oscBayerPatternValues
+            .map((v) => oscBayerPatternLabel(v, detected))
+            .toList(growable: false),
+        enabled: !running,
+        onChanged: (v) {
+          if (v == null) return;
+          setState(() => _bayerPattern = v);
+        },
+      ),
+      const SizedBox(height: SkotiqTokens.spaceMd),
+      OscDemosaicField(
+        value: _demosaicQuality,
+        enabled: !running,
+        onChanged: (v) => setState(() => _demosaicQuality = v),
+      ),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        toggle,
+        const SizedBox(height: SkotiqTokens.spaceMd),
+        if (detected != null) ...[
+          SkotiqBanner(
+            title: 'Color camera detected',
+            message: 'Auto-detected: OSC $detected',
+          ),
+          const SizedBox(height: SkotiqTokens.spaceSm),
+          _OverrideDisclosure(
+            expanded: _oscOverrideExpanded,
+            colors: colors,
+            onToggle: running
+                ? null
+                : () => setState(
+                    () => _oscOverrideExpanded = !_oscOverrideExpanded),
+          ),
+          if (_oscOverrideExpanded) ...[
+            const SizedBox(height: SkotiqTokens.spaceMd),
+            ...manualControls,
+          ],
+        ] else
+          ...manualControls,
+      ],
+    );
+  }
+
+  Widget _buildQualityField(bool running) {
+    return SkotiqTextField(
+      label: 'Quality threshold',
+      hint: 'e.g. 0.5 (blank = no gate)',
+      controller: _qualityController,
+      enabled: !running,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      inputFormatters: [
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+      ],
+      errorText: _qualityError,
+      onChanged: (_) {
+        if (_qualityError != null) {
+          setState(() => _qualityError = null);
+        }
+      },
+    );
+  }
+}
+
+class _SelectionSummary extends StatelessWidget {
+  final StackSelectionCounts selection;
+
+  const _SelectionSummary({required this.selection});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.skotiqColors;
+    final filterEntries = selection.perFilterCounts.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
+
+    return SectionWell(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            selection.targetName ?? 'Stacked result',
+            style: SkotiqTypography.sectionTitle
+                .copyWith(color: colors.textPrimary),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+          if (filterEntries.isNotEmpty) ...[
+            Wrap(
+              spacing: SkotiqTokens.spaceSm,
+              runSpacing: SkotiqTokens.spaceSm,
+              children: [
+                for (final e in filterEntries)
+                  StatusPill(
+                    icon: SkotiqIcons.filter,
+                    label: e.key,
+                    value: '${e.value}',
+                    status: StatusPillStatus.active,
+                  ),
+              ],
+            ),
+            const SizedBox(height: SkotiqTokens.spaceMd),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: _MetricColumn(
+                  label: 'Integration',
+                  value: formatHms(selection.totalIntegrationSecs),
+                ),
+              ),
+              Expanded(
+                child: _MetricColumn(
+                  label: 'Frames',
+                  value: '${selection.selectedCount}',
+                ),
+              ),
+            ],
+          ),
+          if (selection.excludedCount > 0) ...[
+            const SizedBox(height: SkotiqTokens.spaceSm),
+            Text(
+              '${selection.excludedCount} frame'
+              '${selection.excludedCount == 1 ? '' : 's'} excluded by quality / '
+              'filter gates',
+              style: SkotiqTypography.caption.copyWith(
+                color: colors.textMuted,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _MetricColumn extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _MetricColumn({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.skotiqColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: SkotiqTypography.labelSm.copyWith(
+            color: colors.textMuted,
+          ),
+        ),
+        const SizedBox(height: SkotiqTokens.spaceXs),
+        Text(
+          value,
+          style: SkotiqTypography.telemetryMd.copyWith(
+            color: colors.textPrimary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RunProgress extends StatelessWidget {
+  final StackAndShareProgress progress;
+
+  const _RunProgress({required this.progress});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.skotiqColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _phaseLabel(progress.phase),
+                style: SkotiqTypography.telemetryMd.copyWith(
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
+            Text(
+              '${(progress.fraction * 100).round()}%',
+              style: SkotiqTypography.monoSm.copyWith(
+                color: colors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: SkotiqTokens.spaceSm),
+        SkotiqProgressBar(value: progress.fraction),
+        const SizedBox(height: SkotiqTokens.spaceSm),
+        Text(
+          'frame ${progress.framesProcessed}/${progress.framesTotal}, '
+          '${progress.framesRejected} rejected',
+          style: SkotiqTypography.monoSm.copyWith(
+            color: colors.textMuted,
+          ),
+        ),
+      ],
+    );
+  }
+
+  static String _phaseLabel(StackAndSharePhase phase) {
+    return switch (phase) {
+      StackAndSharePhase.idle => 'Idle',
+      StackAndSharePhase.selectingLights => 'Selecting lights…',
+      StackAndSharePhase.calibrating => 'Calibrating…',
+      StackAndSharePhase.stacking => 'Stacking…',
+      StackAndSharePhase.stretching => 'Stretching…',
+      StackAndSharePhase.exporting => 'Exporting…',
+      StackAndSharePhase.complete => 'Complete',
+      StackAndSharePhase.error => 'Failed',
+    };
+  }
+}
+
+/// The "Override auto-detection" disclosure row that expands the manual OSC
+/// controls when a colour camera was auto-detected.
+class _OverrideDisclosure extends StatelessWidget {
+  final bool expanded;
+  final SkotiqColors colors;
+  final VoidCallback? onToggle;
+
+  const _OverrideDisclosure({
+    required this.expanded,
+    required this.colors,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onToggle != null;
+    final tint = enabled ? colors.primary : colors.textMuted;
+    return InkWell(
+      onTap: onToggle,
+      borderRadius: SkotiqTokens.borderRadiusSm,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          vertical: SkotiqTokens.spaceXs,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              expanded ? SkotiqIcons.chevronDown : SkotiqIcons.chevronRight,
+              size: SkotiqTokens.iconSm,
+              color: tint,
+            ),
+            const SizedBox(width: SkotiqTokens.spaceXs),
+            Text(
+              'Override auto-detection',
+              style: SkotiqTypography.label.copyWith(color: tint),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

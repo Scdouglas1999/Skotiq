@@ -5,7 +5,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/widgets/run_status/run_status_presentation.dart';
+import 'package:skotiq_app/utils/run_status_presentation.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 

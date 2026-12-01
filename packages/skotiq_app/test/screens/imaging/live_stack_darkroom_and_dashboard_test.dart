@@ -7,8 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_darkroom_panel.dart';
-import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
-import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_formatters.dart';
+import 'package:skotiq_app/services/live_stack_darkroom_provider.dart';
+import 'package:skotiq_app/widgets/live_stack/live_stack_formatters.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_frame_log_panel.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_tuning_panel.dart';
 import 'package:skotiq_app/screens/imaging/widgets/stacking_panel.dart'

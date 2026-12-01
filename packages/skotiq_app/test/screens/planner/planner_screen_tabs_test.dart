@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:skotiq_app/router/app_router.dart' show planTabViews;
 import 'package:skotiq_app/router/app_routes.dart';
 
 import 'package:skotiq_app/screens/planner/planner_screen.dart';
@@ -84,6 +85,7 @@ Widget _harness({PlannerTab? initialTab, String? linkWord}) {
       theme: SkotiqTheme.dark,
       home: Scaffold(
         body: PlannerScreen(
+          tabViews: planTabViews,
           initialTab: initialTab ?? PlannerTab.fromQuery(linkWord),
         ),
       ),
@@ -291,6 +293,7 @@ void main() {
             path: AppRoute.planner.path,
             builder: (context, state) => Scaffold(
               body: PlannerScreen(
+                tabViews: planTabViews,
                 initialTab:
                     PlannerTab.fromQuery(state.uri.queryParameters['tab']),
               ),
@@ -333,6 +336,7 @@ void main() {
             path: AppRoute.planner.path,
             builder: (context, state) => Scaffold(
               body: PlannerScreen(
+                tabViews: planTabViews,
                 initialTab:
                     PlannerTab.fromQuery(state.uri.queryParameters['tab']),
               ),
@@ -372,6 +376,7 @@ void main() {
             path: AppRoute.planner.path,
             builder: (context, state) => Scaffold(
               body: PlannerScreen(
+                tabViews: planTabViews,
                 initialTab:
                     PlannerTab.fromQuery(state.uri.queryParameters['tab']),
               ),
@@ -504,7 +509,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ));
       await tester.pump(const Duration(milliseconds: 200));

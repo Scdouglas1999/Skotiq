@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/equipment/utils/profile_save_errors.dart';
+import 'package:skotiq_app/utils/profile_save_errors.dart';
 
 void main() {
   group('profileSaveErrorMessage', () {

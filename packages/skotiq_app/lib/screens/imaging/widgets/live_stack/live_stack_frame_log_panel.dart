@@ -4,7 +4,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import 'live_stack_formatters.dart';
+import '../../../../widgets/live_stack/live_stack_formatters.dart';
 
 enum _LogFilter { all, accepted, rejected }
 

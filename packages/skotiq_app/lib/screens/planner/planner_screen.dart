@@ -13,12 +13,7 @@ import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../framing/framing_screen.dart';
-import '../planetarium/planetarium_screen.dart';
 import '../../router/show_in_sky.dart';
-import '../discover/your_sky/your_sky_screen.dart';
-import '../discover/constellation/constellation_screen.dart';
-import '../discover/collaborative_sky/collaborative_sky_screen.dart';
 import '../../localization/skotiq_localizations.dart';
 import '../../tours/tour_target.dart';
 import '../../utils/authority_bound_dialog.dart';
@@ -30,6 +25,7 @@ import '../../widgets/catalogs/sky_catalog_download_panel.dart';
 import '../imaging/widgets/camera_panel.dart';
 import '../night_control/center/chart_axes.dart';
 import 'image_tonight_controller.dart';
+import 'plan_tab_views.dart';
 import 'targets/plan_targets_tab.dart';
 import 'widgets/planning_risks_banner.dart';
 import '../../router/planner_route.dart';
@@ -158,8 +154,12 @@ class PlannerScreen extends ConsumerStatefulWidget {
   final String? initialGroup;
   final int? initialTargetId;
 
+  /// The Framing, Planetarium and discovery views shown as tabs.
+  final PlanTabViews tabViews;
+
   const PlannerScreen({
     super.key,
+    required this.tabViews,
     this.initialTab,
     this.initialDiscoverView,
     this.initialGroup,
@@ -347,11 +347,14 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
               )
             : const SizedBox.shrink(),
         PlannerTab.framing =>
-          TickerMode(enabled: selected, child: const FramingView()),
+          TickerMode(enabled: selected, child: widget.tabViews.framing()),
         PlannerTab.planetarium =>
-          TickerMode(enabled: selected, child: const PlanetariumView()),
+          TickerMode(enabled: selected, child: widget.tabViews.planetarium()),
         PlannerTab.discover => selected
-            ? _DiscoverTab(requestedView: widget.initialDiscoverView)
+            ? _DiscoverTab(
+                requestedView: widget.initialDiscoverView,
+                views: widget.tabViews,
+              )
             : const SizedBox.shrink(),
       };
 }

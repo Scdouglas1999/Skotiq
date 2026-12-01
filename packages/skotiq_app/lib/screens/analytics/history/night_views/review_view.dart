@@ -5,11 +5,11 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../utils/darkroom_navigation.dart';
-import '../../../session_review/narrative_view.dart';
+import '../../session_review/narrative_view.dart';
 import 'linked_night_report.dart';
-import '../../../session_review/session_review_controller.dart';
-import '../../../session_review/widgets/build_in_darkroom_button.dart';
-import '../../../session_review/workbench_view.dart';
+import '../../session_review/session_review_controller.dart';
+import '../../session_review/widgets/build_in_darkroom_button.dart';
+import '../../session_review/workbench_view.dart';
 
 /// What the review of a night can do from the night's header: build the
 /// target's masters in the Darkroom, and read the night's subs and masters

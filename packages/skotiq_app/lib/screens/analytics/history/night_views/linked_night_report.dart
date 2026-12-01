@@ -10,11 +10,11 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../utils/snackbar_helper.dart';
 import '../../../../widgets/saved_frame/saved_frame_viewer.dart';
-import '../../../session_review/session_review_controller.dart'
+import '../../session_review/session_review_controller.dart'
     show GrowthPoint, ReviewBestNight;
-import '../../../session_review/widgets/growth_curve_panel.dart';
-import '../../../session_review/widgets/improvement_curve_panel.dart';
-import '../../../session_review/widgets/night_report_view.dart';
+import '../../session_review/widgets/growth_curve_panel.dart';
+import '../../session_review/widgets/improvement_curve_panel.dart';
+import '../../session_review/widgets/night_report_view.dart';
 import '../../../settings/widgets/admin_only.dart';
 
 /// The Report of one night on a linked client, as the imaging host's own

@@ -7,7 +7,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../widgets/altitude_chart.dart';
 import 'node_status_color.dart';
-import 'notes_panel.dart';
+import '../../../widgets/notes_panel.dart';
 
 /// A rich card widget for displaying target header nodes in the sequencer.
 /// Shows coordinates, altitude chart, progress tracking, and mosaic panel info.

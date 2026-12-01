@@ -20,7 +20,7 @@ import 'widgets/switch_control_card.dart';
 import '../../router/equipment_route.dart';
 import 'tabs/settings_tab.dart';
 import 'profile_actions.dart';
-import 'utils/connect_all_summary.dart';
+import '../../services/connect_all_summary.dart';
 import 'widgets/profiles_manager.dart';
 import 'utils/session_device_save.dart';
 import '../../localization/skotiq_localizations.dart';

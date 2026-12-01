@@ -15,11 +15,11 @@ import 'package:skotiq_astro/skotiq_astro.dart' show siteLocationIsSet;
 
 import '../smart_night_plan_launcher.dart';
 import '../../../utils/authority_bound_dialog.dart';
-import '../../../widgets/altitude_floor_rule.dart';
+import 'altitude_floor_rule.dart';
 import '../../../widgets/camera_sensor_specs_dialog.dart';
 import '../../../widgets/filter_set_picker.dart';
 import '../../../utils/snackbar_helper.dart';
-import '../../equipment/dialogs/profile_editor_dialog.dart';
+import '../../../widgets/profile_editor_dialog.dart';
 import '../../../router/app_routes.dart';
 import '../../../services/sequence_action_service.dart' show PlanStartCanceled;
 import 'preflight_validation_dialog.dart' show confirmPreflight;

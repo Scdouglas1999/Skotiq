@@ -8,8 +8,8 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/guide_distance.dart';
-import 'run_dashboard/observatory_format.dart';
-import 'run_dashboard/run_dashboard_format.dart';
+import 'observatory_format.dart';
+import 'run_dashboard_format.dart';
 
 /// Compact telemetry strip showing live device state: camera temperature,
 /// focuser position, guiding RMS, current filter, and mount tracking

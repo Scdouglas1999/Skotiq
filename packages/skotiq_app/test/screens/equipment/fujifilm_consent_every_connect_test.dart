@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:skotiq_app/screens/equipment/utils/connect_all_action.dart';
+import 'package:skotiq_app/services/connect_all_action.dart';
 import 'package:skotiq_app/startup/fujifilm_notice_after_connect.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';

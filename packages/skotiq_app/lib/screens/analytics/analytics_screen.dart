@@ -12,9 +12,9 @@ import 'package:skotiq_core/providers.dart';
 
 import '../../localization/skotiq_localizations.dart';
 import '../../tours/tour_target.dart';
-import '../diagnostics/diagnostics_screen.dart';
+import 'diagnostics/diagnostics_screen.dart';
 import '../science/science_screen.dart';
-import '../../widgets/run_status/run_status_presentation.dart';
+import '../../utils/run_status_presentation.dart';
 import '../../router/analytics_route.dart';
 import 'analytics_providers.dart';
 import 'history/history_tab.dart';

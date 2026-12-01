@@ -19,7 +19,7 @@ import '../../../utils/authority_bound_dialog.dart';
 import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'mpc_export_panel.dart';
-import 'transient_report_panel.dart';
+import '../../../widgets/transient_report_panel.dart';
 
 part 'science_export_hub/export_controls.dart';
 

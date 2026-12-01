@@ -6,7 +6,7 @@ library;
 //
 // Both panels are controller-backed, so this seeds a real
 // [SessionReviewController] over an in-memory database + a fake post-session
-// seam (mirroring `test/screens/session_review/session_review_smart_data_test`)
+// seam (mirroring `test/screens/analytics/session_review/session_review_smart_data_test`)
 // and captures each panel mounted under that provider scope. These are review
 // artifacts a reviewer eyeballs, not pixel-diff guards: the assertions only
 // check a real, non-empty image was produced.
@@ -15,9 +15,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/session_review/session_review_controller.dart';
-import 'package:skotiq_app/screens/session_review/widgets/ab_compare_panel.dart';
-import 'package:skotiq_app/screens/session_review/widgets/sub_cull_rail.dart';
+import 'package:skotiq_app/screens/analytics/session_review/session_review_controller.dart';
+import 'package:skotiq_app/screens/analytics/session_review/widgets/ab_compare_panel.dart';
+import 'package:skotiq_app/screens/analytics/session_review/widgets/sub_cull_rail.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';

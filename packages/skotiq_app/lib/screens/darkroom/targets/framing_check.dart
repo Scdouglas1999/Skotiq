@@ -16,8 +16,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../services/path_picker_port.dart';
 import '../../../utils/darkroom_navigation.dart';
-import '../../session_review/widgets/sub_cull_rail.dart'
-    show subThumbnailProvider;
+import '../../../services/sub_thumbnails.dart';
 import '../processing_options_panel.dart';
 import '../build_masters/job_views.dart' show describeEta, percent;
 import 'darkroom_targets_model.dart';

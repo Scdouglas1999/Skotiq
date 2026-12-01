@@ -16,8 +16,8 @@ import '../../services/path_picker_port.dart';
 import '../../utils/cooled_camera_guard.dart';
 import '../../utils/exported_file_reveal.dart';
 import '../../utils/snackbar_helper.dart';
-import 'dialogs/profile_editor_dialog.dart';
-import 'utils/connect_all_action.dart';
+import '../../widgets/profile_editor_dialog.dart';
+import '../../services/connect_all_action.dart';
 
 const _jsonFiles = XTypeGroup(label: 'JSON files', extensions: ['json']);
 

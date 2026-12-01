@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../../sequencer/widgets/notes_panel.dart';
+import '../../../../widgets/notes_panel.dart';
 import '../night_entry.dart';
 import 'run_decisions.dart';
 import 'run_timeline.dart';

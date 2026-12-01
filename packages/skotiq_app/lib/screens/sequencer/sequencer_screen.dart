@@ -22,7 +22,7 @@ import '../../utils/count_label.dart';
 import '../../utils/snackbar_helper.dart';
 import 'widgets/animated_tab_bar_view.dart';
 import '../../tours/tour_target.dart';
-import '../../widgets/run_status/run_status_presentation.dart';
+import '../../utils/run_status_presentation.dart';
 import 'widgets/batch_operations_toolbar.dart';
 import 'widgets/delete_node_confirmation.dart';
 import 'widgets/node_appearance.dart';
