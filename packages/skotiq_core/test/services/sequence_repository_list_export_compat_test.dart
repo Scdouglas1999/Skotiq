@@ -95,7 +95,7 @@ void main() {
     final target = rows.singleWhere((r) => r.name == 'Orion Nebula');
     expect(target.specificType, NodeKinds.targetHeader.wireName);
     expect(target.parentNodeId, loaded.rootNodeId);
-    final props = jsonDecode(target.properties!) as Map<String, dynamic>;
+    final props = jsonDecode(target.properties) as Map<String, dynamic>;
     expect(props['raHours'], 5.588);
     expect(props['decDegrees'], -5.391);
     expect(props['targetName'], 'Orion Nebula');
