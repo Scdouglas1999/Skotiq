@@ -1,14 +1,17 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_core/backend.dart' show HostDataDispatch;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_core/utils.dart';
 
-/// Pushes the persisted observer site to the Rust backend whenever settings
-/// change. Settings are the one source of truth; the planetarium reads them
-/// through [planetariumInputOverrides].
+/// Keeps the native library's copy of the observer site equal to the site in
+/// the app settings, which own it. Runs only where the rig is this machine: a
+/// linked client's settings are the host's, and a client with no host (or the
+/// demo rig) has no native library to tell. It pushes when the site changes
+/// and when the backend becomes this machine's.
 ///
 /// This deliberately does **not** auto-detect a location on first launch. Free
 /// IP services resolve to the ISP's egress point and disagree with each other
@@ -24,18 +27,22 @@ import 'package:skotiq_core/utils.dart';
 /// 0/0/0). So the backend is given [AppSettingsState.observerSite], null until
 /// the user sets a site.
 final locationSyncProvider = Provider<void>((ref) {
-  ref.listen(appSettingsProvider, (previous, next) {
-    next.whenData((settings) {
-      // Deferred to a microtask: Riverpod throws if a provider is modified during build.
-      Future.microtask(
-        () => _syncLocationToBackend(ref, settings.observerSite),
-      );
-    });
-  });
-
-  ref.read(appSettingsProvider).whenData((settings) {
-    Future.microtask(() => _syncLocationToBackend(ref, settings.observerSite));
-  });
+  if (!ref.watch(backendProvider).hostPlace.rigIsHere) return;
+  ref.listen<({ObserverLocation? site})?>(
+    appSettingsProvider.select(
+      (settings) => switch (settings.valueOrNull) {
+        null => null,
+        final loaded => (site: loaded.observerSite),
+      },
+    ),
+    (_, next) {
+      if (next == null) return;
+      // Deferred to a microtask: Riverpod throws if a provider is modified
+      // during build.
+      Future.microtask(() => _syncLocationToBackend(ref, next.site));
+    },
+    fireImmediately: true,
+  );
 });
 
 /// The planetarium cannot depend on skotiq_core, so the app overrides the
@@ -73,17 +80,8 @@ List<Override> planetariumInputOverrides() => [
           .overrideWith((ref) => ref.watch(targetScorerProvider).scoreForNight),
     ];
 
-/// Sync location to the Rust backend (for Provider ref).
-///
-/// [site] is null when the operator has not set one, and null is what the
-/// backend must be told: it has no coordinate that means "unset".
-///
-/// Skipped for a linked client: its settings are the host's, mirrored, and the
-/// host owns its site. Pushing them back would rewrite the host's settings and
-/// could restore a site the host has since changed. A location edited on the
-/// client reaches the host through the settings save.
+/// Tell the native library the site; [site] is null when none is set.
 Future<void> _syncLocationToBackend(Ref ref, ObserverLocation? site) async {
-  if (ref.read(isRemoteModeProvider)) return;
   try {
     final backend = ref.read(profileSettingsBackendProvider);
     Log.debug(
