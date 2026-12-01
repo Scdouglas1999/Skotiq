@@ -56,24 +56,23 @@ void main() {
     late SecretsStore secrets;
     late _MockProfileSettingsBackend profileBackend;
 
-    /// The site the CANONICAL store holds, as `/api/settings/location` would
-    /// answer it. Stubbed for every test because both settings handlers read
-    /// it now; `setLocation` is stubbed only where a test is about writing it,
-    /// so the disconnected-backend case below still gets its refusal.
-    ObserverLocation? canonicalSite;
-
-    /// Make `setLocation` write [canonicalSite], the way the real store does.
-    void allowLocationWrites() {
-      when(() => profileBackend.setLocation(any())).thenAnswer((
-        invocation,
-      ) async {
-        canonicalSite =
-            invocation.positionalArguments.first as ObserverLocation?;
-      });
+    /// Put [site] on record in the host's settings.
+    Future<void> seedSite(ObserverLocation site) async {
+      await container.read(appSettingsProvider.future);
+      await container
+          .read(appSettingsProvider.notifier)
+          .updateLocation(
+            latitude: site.latitude,
+            longitude: site.longitude,
+            elevation: site.elevation,
+          );
     }
 
+    /// The site on record in the host's settings.
+    Future<ObserverLocation?> siteOnRecord() async =>
+        (await container.read(appSettingsProvider.future)).observerSite;
+
     setUp(() {
-      canonicalSite = null;
       // Hermetic in-memory DB: the GUI's real DB resolves its file via
       // path_provider, which a unit-test isolate cannot service. Overriding it
       // here keeps these error-translation tests deterministic (the real DB
@@ -84,9 +83,6 @@ void main() {
       when(
         () => profileBackend.setActiveProfile(any()),
       ).thenAnswer((_) async {});
-      when(
-        () => profileBackend.getLocation(),
-      ).thenAnswer((_) async => canonicalSite);
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
@@ -228,8 +224,11 @@ void main() {
     );
 
     test(
-      'set location accepts null shape but disconnected backend returns JSON',
+      'a null location clears the site in settings without the native store',
       () async {
+        await seedSite(
+          const ObserverLocation(latitude: 40, longitude: -105, elevation: 0),
+        );
         final response = await translateHandlerErrors(
           handlers.handleSetLocation(
             Request(
@@ -240,13 +239,9 @@ void main() {
           ),
         );
 
-        expect(
-          response.statusCode,
-          anyOf(HttpStatus.badRequest, HttpStatus.internalServerError),
-        );
-        expect(response.headers['content-type'], 'application/json');
-        final body = jsonDecode(await response.readAsString()) as Map;
-        expect(body['error'], isA<String>());
+        expect(response.statusCode, HttpStatus.ok);
+        verifyNever(() => profileBackend.setLocation(any()));
+        expect(await siteOnRecord(), isNull);
       },
     );
 
@@ -883,35 +878,32 @@ void main() {
         expect(settings['locationStatus'], 'not configured');
       });
 
-      test(
-        'the site served is the canonical one, never a stale copy',
-        () async {
-          // What POST /api/settings/location wrote. The settings notifier's own
-          // copy is NOT refreshed by that write, so this endpoint served the
-          // pre-write coordinates for the rest of the process's life.
-          canonicalSite = const ObserverLocation(
+      test('the site served is the one on record', () async {
+        await seedSite(
+          const ObserverLocation(
             latitude: 55.5,
             longitude: 11.25,
             elevation: 777,
-          );
+          ),
+        );
 
-          final settings = await getSettings();
+        final settings = await getSettings();
 
-          expect(settings['latitude'], 55.5);
-          expect(settings['longitude'], 11.25);
-          expect(settings['elevation'], 777.0);
-          expect(settings['locationStatus'], 'configured');
-        },
-      );
+        expect(settings['latitude'], 55.5);
+        expect(settings['longitude'], 11.25);
+        expect(settings['elevation'], 777.0);
+        expect(settings['locationStatus'], 'configured');
+      });
 
       test(
         'a settings save that names no site key leaves the site alone',
         () async {
-          allowLocationWrites();
-          canonicalSite = const ObserverLocation(
-            latitude: 55.5,
-            longitude: 11.25,
-            elevation: 777,
+          await seedSite(
+            const ObserverLocation(
+              latitude: 55.5,
+              longitude: 11.25,
+              elevation: 777,
+            ),
           );
 
           // The worst member of the family: one unrelated field, and the
@@ -922,10 +914,10 @@ void main() {
           final response = await postSettings({'enableImageGrading': false});
           expect(response.statusCode, HttpStatus.ok);
 
-          verifyNever(() => profileBackend.setLocation(any()));
-          expect(canonicalSite?.latitude, 55.5);
-          expect(canonicalSite?.longitude, 11.25);
-          expect(canonicalSite?.elevation, 777.0);
+          final site = await siteOnRecord();
+          expect(site?.latitude, 55.5);
+          expect(site?.longitude, 11.25);
+          expect(site?.elevation, 777.0);
 
           final settings = await getSettings();
           expect(settings['latitude'], 55.5);
@@ -941,60 +933,75 @@ void main() {
         },
       );
 
-      test(
-        'flat latitude/longitude write the canonical store too, not just the '
-        'settings mirror',
-        () async {
-          allowLocationWrites();
+      test('flat latitude/longitude set the site', () async {
+        final response = await postSettings({
+          'latitude': 40.0,
+          'longitude': -105.0,
+        });
+        expect(response.statusCode, HttpStatus.ok);
 
-          final response = await postSettings({
-            'latitude': 40.0,
-            'longitude': -105.0,
-          });
-          expect(response.statusCode, HttpStatus.ok);
+        final site = await siteOnRecord();
+        expect(site?.latitude, 40.0);
+        expect(site?.longitude, -105.0);
 
-          expect(canonicalSite?.latitude, 40.0);
-          expect(canonicalSite?.longitude, -105.0);
+        final settings = await getSettings();
+        expect(settings['latitude'], 40.0);
+        expect(settings['longitude'], -105.0);
+        expect(settings['locationStatus'], 'configured');
 
-          final settings = await getSettings();
-          expect(settings['latitude'], 40.0);
-          expect(settings['longitude'], -105.0);
-          expect(settings['locationStatus'], 'configured');
-
-          final body =
-              jsonDecode(await response.readAsString()) as Map<String, dynamic>;
-          expect(
-            (body['observerLocation'] as Map<String, dynamic>)['action'],
-            'updated',
-          );
-        },
-      );
+        final body =
+            jsonDecode(await response.readAsString()) as Map<String, dynamic>;
+        expect(
+          (body['observerLocation'] as Map<String, dynamic>)['action'],
+          'updated',
+        );
+      });
 
       test(
         'a partial site update keeps the coordinate it does not name',
         () async {
-          allowLocationWrites();
-          canonicalSite = const ObserverLocation(
-            latitude: 40.0,
-            longitude: -105.0,
-            elevation: 1600,
+          await seedSite(
+            const ObserverLocation(
+              latitude: 40.0,
+              longitude: -105.0,
+              elevation: 1600,
+            ),
           );
 
           final response = await postSettings({'latitude': 41.5});
           expect(response.statusCode, HttpStatus.ok);
 
-          expect(canonicalSite?.latitude, 41.5);
-          expect(canonicalSite?.longitude, -105.0);
-          expect(canonicalSite?.elevation, 1600.0);
+          final site = await siteOnRecord();
+          expect(site?.latitude, 41.5);
+          expect(site?.longitude, -105.0);
+          expect(site?.elevation, 1600.0);
         },
       );
 
+      test('a site save writes the settings only; the native copy is the '
+          "location sync's", () async {
+        when(() => profileBackend.getLocation()).thenAnswer((_) async => null);
+        when(
+          () => profileBackend.setLocation(any()),
+        ).thenThrow(StateError('the native store refuses'));
+
+        final response = await postSettings({
+          'latitude': 40.0,
+          'longitude': -105.0,
+        });
+
+        expect(response.statusCode, HttpStatus.ok);
+        verifyNever(() => profileBackend.setLocation(any()));
+        expect((await siteOnRecord())?.latitude, 40.0);
+      });
+
       test('latitude 0 / longitude 0 is not taken as a site', () async {
-        allowLocationWrites();
-        canonicalSite = const ObserverLocation(
-          latitude: 55.5,
-          longitude: 11.25,
-          elevation: 777,
+        await seedSite(
+          const ObserverLocation(
+            latitude: 55.5,
+            longitude: 11.25,
+            elevation: 777,
+          ),
         );
 
         // This is the model's declared default for both fields, so it is
@@ -1007,8 +1014,7 @@ void main() {
         });
         expect(response.statusCode, HttpStatus.ok);
 
-        verifyNever(() => profileBackend.setLocation(any()));
-        expect(canonicalSite?.latitude, 55.5);
+        expect((await siteOnRecord())?.latitude, 55.5);
         final body =
             jsonDecode(await response.readAsString()) as Map<String, dynamic>;
         final outcome = body['observerLocation'] as Map<String, dynamic>;
@@ -1020,15 +1026,13 @@ void main() {
         'half a site on a rig that has none is refused, with the endpoint that '
         'can take a whole one',
         () async {
-          allowLocationWrites();
-
           final response = await postSettings({'latitude': 41.5});
 
           expect(response.statusCode, HttpStatus.badRequest);
           final body =
               jsonDecode(await response.readAsString()) as Map<String, dynamic>;
           expect('${body['message']}', contains('/api/settings/location'));
-          verifyNever(() => profileBackend.setLocation(any()));
+          expect(await siteOnRecord(), isNull);
         },
       );
     });

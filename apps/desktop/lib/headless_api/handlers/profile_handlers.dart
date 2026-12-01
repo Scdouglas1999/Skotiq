@@ -15,6 +15,7 @@ import '../response_helpers.dart';
 import '../validation.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
+import 'host_site.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show siteLocationIsSet;
 
@@ -351,12 +352,9 @@ class ProfileHandlers implements RouteSource {
     });
   }
 
-  /// The settings-document keys that mirror the observer site.
-  ///
-  /// The site's canonical store is the one `GET /api/settings/location`, the
-  /// planetarium and the native sequencer read; these four are its projection
-  /// into the flat settings document. A settings save that names none of them
-  /// is not a save about the site, and must not move it.
+  /// The settings-document keys that carry the observer site. A settings save
+  /// that names none of them is not a save about the site, and must not move
+  /// it.
   static const _siteKeys = <String>{
     'latitude',
     'longitude',
@@ -375,25 +373,9 @@ class ProfileHandlers implements RouteSource {
     await container.read(appSettingsProvider.future);
     final settings = (await notifier.exportHostSettings()).toJson();
 
-    // The site comes from the CANONICAL store, not from the settings
-    // notifier's copy of it. Two things were wrong with the copy:
-    //
-    //  * it is not refreshed when POST /api/settings/location writes the
-    //    canonical store, so this endpoint served the pre-write coordinates
-    //    for the rest of the process's life while /api/settings/location
-    //    served the new ones — two endpoints on one rig disagreeing about
-    //    where the rig is;
-    //  * `AppSettingsState.latitude/longitude/elevation` are non-nullable
-    //    doubles defaulting to 0.0, so a rig that has never had a site
-    //    reported `latitude 0.0, longitude 0.0` — a real point in the Gulf of
-    //    Guinea — where the canonical endpoint honestly answers null and the
-    //    app's own log line says "Settings have no observer location".
-    //
-    // Unset therefore serializes as null on all four keys plus a
-    // `locationStatus` that names it, which is what a remote client needs to
-    // tell "no site configured" from "a site at 0N 0E".
-    final backend = container.read(profileSettingsBackendProvider);
-    final site = await backend.getLocation();
+    // Unset serializes as null on all four keys plus a `locationStatus` that
+    // names it: the flat doubles cannot tell "no site" from "a site at 0N 0E".
+    final site = await hostSite(container);
     settings['location'] = site?.toJson();
     settings['latitude'] = site?.latitude;
     settings['longitude'] = site?.longitude;
@@ -804,12 +786,10 @@ class ProfileHandlers implements RouteSource {
       requireObject(payload, 'settings'),
     );
 
-    final backend = container.read(profileSettingsBackendProvider);
     final settingsNotifier = container.read(appSettingsProvider.notifier);
-    // The site as the CANONICAL store holds it right now, read before anything
-    // is written. Both halves of the site rule below are decided from it, and
-    // it is what a failed write is rolled back to.
-    final canonicalSite = await backend.getLocation();
+    // The site on record before anything is written: the base a partial site
+    // patch updates, and what a save that names no site key keeps.
+    final canonicalSite = await hostSite(container);
     // [settings sync] capture the full previous settings (DB-backed) BEFORE
     // constructing the new state: they seed both the partial-update merge
     // below and the fine-grained `settings.changed` diff events. If the read
@@ -883,57 +863,20 @@ class ProfileHandlers implements RouteSource {
     // With no readable previous settings the posted keys go onto the install
     // defaults (the settings table's), not the wire model's: those leave the
     // optional checks that default on (the grading baselines) off. The site
-    // keeps the model's, as the canonical store decides it below.
+    // is decided below.
     final mergeBase = previous == null
         ? _installDefaultsWithoutSite()
         : previousJson;
     final mergedJson = <String, dynamic>{...mergeBase, ...settingsJson};
 
-    // WHAT THIS SAVE MAY DO TO THE OBSERVER SITE.
-    //
-    // `latitude` / `longitude` / `elevation` / `location` live in this flat
-    // document AND in the canonical observer store. The settings notifier's
-    // copy of them is NOT refreshed when POST /api/settings/location writes
-    // that store.
-    //
-    // The rule has two halves:
-    //  * a save naming NONE of the site keys writes the CANONICAL site back,
-    //    so an unrelated field cannot move the rig;
-    //  * a save that DOES name one writes BOTH stores — the canonical one
-    //    first, rolled back below if the settings write then fails.
+    // A save naming none of the site keys keeps the site on record, so an
+    // unrelated field cannot move the rig. The native copy follows the
+    // settings through the location sync.
     final site = _siteRequestedBy(settingsJson, canonicalSite);
     _writeSiteInto(mergedJson, site.value);
 
     final settings = settings_models.AppSettings.fromJson(mergedJson);
-
-    // The canonical store goes first so the two can only ever disagree in the
-    // window this method holds, and only until the rollback below runs.
-    if (site.changed) {
-      await backend.setLocation(site.value);
-    }
-
-    // The settings store is the source of truth, shared with the desktop;
-    // the native library keeps only the site, written above.
-    try {
-      await settingsNotifier.applyRemoteSettings(settings);
-    } on Object catch (error, stackTrace) {
-      if (site.changed) {
-        // The site moved and the document that mirrors it did not. Put the
-        // canonical store back where the caller found it rather than leaving
-        // the rig at a site no settings row records.
-        try {
-          await backend.setLocation(canonicalSite);
-        } on Object catch (rollbackError) {
-          _logger.error(
-            'The observer location could not be rolled back after a failed '
-            'settings save; the canonical store and the settings document '
-            'disagree: $rollbackError',
-            source: 'ProfileHandlers',
-          );
-        }
-      }
-      Error.throwWithStackTrace(error, stackTrace);
-    }
+    await settingsNotifier.applyRemoteSettings(settings);
     publishHostMutationFromContainer(
       container,
       entityType: HostMutationEntity.settings,
@@ -973,15 +916,12 @@ class ProfileHandlers implements RouteSource {
 
   /// What a settings patch asks to happen to the observer site.
   ///
-  /// [value] is the site to write and [changed] says whether the canonical
-  /// store has to be told; [note] carries the sentence for a patch that named
-  /// site keys the site did not take.
+  /// [value] is the site to write and [changed] says whether it moves;
+  /// [note] carries the sentence for a patch that named site keys the site
+  /// did not take.
   ///
   /// [patch] is the POSTED map — only the keys the caller actually wrote — and
-  /// [canonical] is the site the canonical store currently holds, which is the
-  /// base a partial patch updates. Reading the base from the settings document
-  /// instead would build the new site on top of the stale copy this whole rule
-  /// exists to stop trusting.
+  /// [canonical] is the site on record, the base a partial patch updates.
   ///
   /// `latitude: 0, longitude: 0` is NOT a site. It is the wire model's declared
   /// default for both fields, so it is exactly what a full-snapshot client
@@ -1174,8 +1114,7 @@ class ProfileHandlers implements RouteSource {
   }
 
   Future<Response> handleGetLocation(Request request) async {
-    final backend = container.read(profileSettingsBackendProvider);
-    final location = await backend.getLocation();
+    final location = await hostSite(container);
     return jsonOk({"location": location?.toJson()});
   }
 
@@ -1208,26 +1147,10 @@ class ProfileHandlers implements RouteSource {
       );
     }
 
-    final backend = container.read(profileSettingsBackendProvider);
-    await backend.setLocation(location);
-
-    // Mirror the location into the settings store. The backend store above is
-    // the canonical one read by GET /api/settings/location, the planetarium,
-    // and the native sequencer — but the scheduler and "tonight" suggestion
-    // subsystems read observer lat/lon straight from the settings rows, which
-    // on a headless appliance are otherwise only ever populated by the GUI
-    // settings flow (never run here). Without this mirror, a remote client that
-    // sets its location through the API gets a working planetarium but a
-    // permanently "No observer location configured" scheduler. Clearing (null)
-    // zeroes both.
-    //
-    // Through the NOTIFIER, not the DAO underneath it: the DAO write moved the
-    // rows while the notifier went on holding the pre-write coordinates, and
-    // that in-memory copy is what GET /api/settings served and what the merge
-    // in POST /api/settings built its next full snapshot from. The site the
-    // operator had just set was therefore reverted by the next unrelated
-    // settings save. `updateLocation` writes the same three rows in one
-    // transaction and patches the state with them, so every reader agrees.
+    // Through the notifier, not the DAO underneath it, so its in-memory copy
+    // (what GET /api/settings serves and the next settings save merges onto)
+    // agrees. Clearing (null) zeroes the pair, the "no site" sentinel; the
+    // native copy follows through the location sync.
     await container.read(appSettingsProvider.future);
     await container
         .read(appSettingsProvider.notifier)

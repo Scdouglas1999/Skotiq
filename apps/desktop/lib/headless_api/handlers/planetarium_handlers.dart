@@ -8,6 +8,7 @@ import 'package:shelf/shelf.dart';
 
 import '../mount_move.dart';
 import '../response_helpers.dart';
+import 'host_site.dart';
 import '../validation.dart';
 import 'centering_request.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
@@ -446,8 +447,7 @@ class PlanetariumHandlers implements RouteSource {
       return jsonNotFound({'error': 'Object not found: $objectId'});
     }
 
-    final backend = container.read(profileSettingsBackendProvider);
-    final location = await backend.getLocation();
+    final location = await hostSite(container);
 
     Map<String, dynamic>? visibility;
     if (location != null) {
@@ -527,8 +527,7 @@ class PlanetariumHandlers implements RouteSource {
   /// GET /api/planetarium/location
   /// Get current observer location for astronomical calculations.
   Future<Response> handleGetLocation(Request request) async {
-    final backend = container.read(profileSettingsBackendProvider);
-    final location = await backend.getLocation();
+    final location = await hostSite(container);
 
     if (location == null) {
       return jsonOk({

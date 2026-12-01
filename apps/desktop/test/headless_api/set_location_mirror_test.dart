@@ -1,15 +1,7 @@
-// The location lives in two stores and both must be written.
-//
-// `POST /api/settings/location` writes the canonical backend (native) store,
-// which `GET /api/settings/location` and the planetarium read. The scheduler
-// and "tonight" suggestion subsystems read observer lat/lon from the Drift
-// `settingsDao`, which on a headless appliance is otherwise only populated by
-// the GUI settings flow that never runs there — so without the mirror a remote
-// client gets a working planetarium and a permanently "No observer location
-// configured" scheduler.
-//
-// This test pins the mirror in `handleSetLocation` so the two stores cannot
-// silently diverge.
+// `POST /api/settings/location` writes the site into the host's settings,
+// which every host reader (the scheduler, tonight's suggestions, GET
+// /api/settings and GET /api/settings/location) takes it from. The native copy
+// follows through the location sync, not through this handler.
 import 'dart:convert';
 
 import 'package:drift/native.dart';
@@ -26,9 +18,7 @@ import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';
 
-/// Minimal fake whose `setLocation` succeeds (the real disconnected backend
-/// throws NotConnected, which would short-circuit the handler before the
-/// mirror runs). Only the two location methods are exercised here.
+/// A native store the handler must not need: the site goes to settings.
 class _FakeProfileSettingsBackend implements ProfileSettingsBackend {
   settings_models.ObserverLocation? _location;
 
@@ -155,18 +145,31 @@ void main() {
         'elevation': 5.0,
       });
       expect(bare.statusCode, 400);
-      expect((await backend.getLocation())?.latitude, 44.5);
+      expect(
+        (await container.read(
+          appSettingsProvider.future,
+        )).observerSite?.latitude,
+        44.5,
+      );
       expect(await db.settingsDao.read(AppSettingDefs.latitude), 44.5);
 
       final partial = await post({
         'location': {'latitude': 40.0},
       });
       expect(partial.statusCode, 400);
-      expect((await backend.getLocation())?.latitude, 44.5);
+      expect(
+        (await container.read(
+          appSettingsProvider.future,
+        )).observerSite?.latitude,
+        44.5,
+      );
 
       // An explicit null still clears it.
       expect((await post({'location': null})).statusCode, 200);
-      expect(await backend.getLocation(), isNull);
+      expect(
+        (await container.read(appSettingsProvider.future)).observerSite,
+        isNull,
+      );
     },
   );
 }
