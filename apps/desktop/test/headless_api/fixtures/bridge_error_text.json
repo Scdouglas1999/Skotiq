@@ -381,11 +381,11 @@
       "bridgeErrorMessage": "Failed to get lock position: no lock"
     },
     "host": {
-      "status": 500,
+      "status": 409,
       "body": {
-        "error": "internal_error",
-        "message": "Failed to get lock position: no lock",
-        "requestId": "test-request-id"
+        "error": "The guider has no guide-star lock position.",
+        "code": "no_lock_position",
+        "message": "The guider has no guide-star lock position."
       },
       "describeBackendError": "Failed to get lock position: no lock"
     }
@@ -680,11 +680,11 @@
       "bridgeErrorMessage": "PHD2 has no star selected"
     },
     "host": {
-      "status": 500,
+      "status": 409,
       "body": {
-        "error": "internal_error",
-        "message": "PHD2 has no star selected",
-        "requestId": "test-request-id"
+        "error": "The guider has no guide star selected.",
+        "code": "no_star_selected",
+        "message": "The guider has no guide star selected."
       },
       "describeBackendError": "PHD2 has no star selected"
     }
@@ -703,10 +703,11 @@
       "bridgeErrorMessage": "No guide star found in the frame"
     },
     "host": {
-      "status": 500,
+      "status": 404,
       "body": {
-        "error": "internal_error",
-        "message": "No guide star found in the frame",
+        "error": "guide_star_not_found",
+        "code": "guide_star_not_found",
+        "message": "No guide star found in the current frame. Check focus, exposure length, and that the guide camera is on sky.",
         "requestId": "test-request-id"
       },
       "describeBackendError": "No guide star found in the frame"
@@ -726,9 +727,9 @@
       "bridgeErrorMessage": "The sequencer is running"
     },
     "host": {
-      "status": 500,
+      "status": 409,
       "body": {
-        "error": "internal_error",
+        "error": "sequencer_busy",
         "message": "The sequencer is running",
         "requestId": "test-request-id"
       },
@@ -749,11 +750,10 @@
       "bridgeErrorMessage": "No sequence loaded"
     },
     "host": {
-      "status": 500,
+      "status": 409,
       "body": {
-        "error": "internal_error",
-        "message": "No sequence loaded",
-        "requestId": "test-request-id"
+        "error": "no_sequence_loaded",
+        "message": "No sequence is loaded. Load one first (POST /api/sequencer/load, or open a sequence in the editor) before starting."
       },
       "describeBackendError": "No sequence loaded"
     }
@@ -795,9 +795,10 @@
       "bridgeErrorMessage": "no DepthLock goal m42"
     },
     "host": {
-      "status": 500,
+      "status": 404,
       "body": {
-        "error": "internal_error",
+        "error": "depthlock_goal_not_found",
+        "code": "depthlock_goal_not_found",
         "message": "no DepthLock goal m42",
         "requestId": "test-request-id"
       },
@@ -818,9 +819,10 @@
       "bridgeErrorMessage": "stale revision for DepthLock goal m42"
     },
     "host": {
-      "status": 500,
+      "status": 409,
       "body": {
-        "error": "internal_error",
+        "error": "depthlock_stale_revision",
+        "code": "depthlock_stale_revision",
         "message": "stale revision for DepthLock goal m42",
         "requestId": "test-request-id"
       },
@@ -841,9 +843,10 @@
       "bridgeErrorMessage": "DepthLock storage is not initialized"
     },
     "host": {
-      "status": 500,
+      "status": 503,
       "body": {
-        "error": "internal_error",
+        "error": "depthlock_unavailable",
+        "code": "depthlock_unavailable",
         "message": "DepthLock storage is not initialized",
         "requestId": "test-request-id"
       },

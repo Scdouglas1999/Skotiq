@@ -128,15 +128,6 @@
       "requestId": "test-request-id"
     }
   },
-  "find_star.dart_no_star": {
-    "status": 404,
-    "body": {
-      "error": "guide_star_not_found",
-      "code": "guide_star_not_found",
-      "message": "No guide star found in the current frame. Check focus, exposure length, and that the guide camera is on sky.",
-      "requestId": "test-request-id"
-    }
-  },
   "find_star.dart_error": {
     "status": 500,
     "body": {

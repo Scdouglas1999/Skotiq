@@ -302,7 +302,10 @@ void main() {
       final sentence = bridgeErrorSentence(error).trim();
       if (sentence.isEmpty) return;
       final body = (await _host(error))['body'] as Map<String, Object?>;
-      expect(body['message'], sentence);
+      // A refusal with a code of its own may say it in the host's words.
+      final reply = backendErrorReply(error)!;
+      expect(body['message'], reply.isRefusal ? reply.message : sentence);
+      expect(body['message'], isNot(error.toString()));
     });
   }
 

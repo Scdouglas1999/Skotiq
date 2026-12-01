@@ -1,8 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// bridge-boundary: guiding_handlers
-import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -212,9 +210,6 @@ class GuidingHandlers implements RouteSource {
     "decRate": data.decRate,
   };
 
-  static bool _isRefused(Object error, bridge.ErrorKind kind) =>
-      error is bridge.SkotiqError && error.kind == kind;
-
   Future<Response> handlePhd2GetAlgoParamNames(Request request) async {
     final axis = request.url.queryParameters['axis'];
     if (axis == null || (axis != 'ra' && axis != 'dec')) {
@@ -362,34 +357,7 @@ class GuidingHandlers implements RouteSource {
   Future<Response> handleGuiderFindStar(Request request) async {
     _logInfo('[API] POST /api/guider/find-star');
     final backend = container.read(guidingBackendProvider);
-    final double x;
-    final double y;
-    try {
-      (x, y) = await backend.guiderFindStar();
-    } catch (error, stackTrace) {
-      // "No guide star found" is an ordinary outcome — a sparse field, clouds,
-      // or a defocused frame — not a server fault, so it answers 404 with a
-      // code the caller can branch on rather than a 500 that invites a retry
-      // storm. An error that is not the bridge's is read by its words: a
-      // chained network backend re-raises the host's message without the
-      // bridge type. Neither is placed in a response body.
-      final isNoStarFound = error is bridge.SkotiqError
-          ? _isRefused(error, bridge.ErrorKind.noGuideStarFound)
-          : error.toString().toLowerCase().contains('no guide star found');
-      if (isNoStarFound) {
-        throw HandlerFailure(
-          code: 'guide_star_not_found',
-          message:
-              'No guide star found in the current frame. Check focus, '
-              'exposure length, and that the guide camera is on sky.',
-          statusCode: 404,
-          cause: error,
-          stackTrace: stackTrace,
-        );
-      }
-      rethrow;
-    }
-
+    final (x, y) = await backend.guiderFindStar();
     return jsonOk({"x": x, "y": y});
   }
 
@@ -429,19 +397,8 @@ class GuidingHandlers implements RouteSource {
 
   Future<Response> handleGuiderGetLockPosition(Request request) async {
     final backend = container.read(guidingBackendProvider);
-    try {
-      final (x, y) = await backend.guiderGetLockPosition();
-      return jsonOk({"x": x, "y": y});
-    } catch (error) {
-      if (_isRefused(error, bridge.ErrorKind.noLockPosition)) {
-        return jsonError(
-          code: 'no_lock_position',
-          message: 'The guider has no guide-star lock position.',
-          statusCode: 409,
-        );
-      }
-      rethrow;
-    }
+    final (x, y) = await backend.guiderGetLockPosition();
+    return jsonOk({"x": x, "y": y});
   }
 
   Future<Response> handleGuiderDeselectStar(Request request) async {
@@ -465,20 +422,7 @@ class GuidingHandlers implements RouteSource {
         50;
 
     final backend = container.read(guidingBackendProvider);
-    final Phd2StarImage image;
-    try {
-      image = await backend.guiderGetStarImage(size: size);
-    } catch (error) {
-      // Looping with no star selected is a normal state, not a server failure.
-      if (_isRefused(error, bridge.ErrorKind.noStarSelected)) {
-        return jsonError(
-          code: 'no_star_selected',
-          message: 'The guider has no guide star selected.',
-          statusCode: 409,
-        );
-      }
-      rethrow;
-    }
+    final image = await backend.guiderGetStarImage(size: size);
 
     return jsonOk({
       "frame": image.frame,

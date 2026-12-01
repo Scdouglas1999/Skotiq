@@ -161,8 +161,6 @@ class SystemHandlers implements RouteSource {
 
   void _logInfo(String message) =>
       logger.info(message, source: 'SystemHandlers');
-  void _logError(String message) =>
-      logger.error(message, source: 'SystemHandlers');
 
   /// `GET /api/system/version` — build metadata, ALWAYS available.
   ///
@@ -272,26 +270,21 @@ class SystemHandlers implements RouteSource {
   Future<Response> handleStatus(Request request) async {
     final requestId = requestIdFrom(request);
     _logInfo('[API][$requestId] GET /api/status');
-    try {
-      final backend = container.read(sequencerBackendProvider);
-      final status = await backend.sequencerGetStatus();
-      final settings = await container.read(appSettingsProvider.future);
-      return jsonOk({
-        "sequencer": {
-          "state": status.state,
-          "currentNodeId": status.currentNodeId,
-          "currentNodeName": status.currentNodeName,
-          "progress": status.progress,
-          "message": status.message,
-        },
-        // A host with no observing site cannot plan a night, time dawn or
-        // judge altitude; a linked client or script reads that here.
-        "site": {"set": settings.hasObserverLocation},
-      });
-    } catch (e, stackTrace) {
-      _logError('[API][$requestId] Status error: $e\n$stackTrace');
-      return jsonInternalServerError({"error": "Internal server error"});
-    }
+    final backend = container.read(sequencerBackendProvider);
+    final status = await backend.sequencerGetStatus();
+    final settings = await container.read(appSettingsProvider.future);
+    return jsonOk({
+      "sequencer": {
+        "state": status.state,
+        "currentNodeId": status.currentNodeId,
+        "currentNodeName": status.currentNodeName,
+        "progress": status.progress,
+        "message": status.message,
+      },
+      // A host with no observing site cannot plan a night, time dawn or
+      // judge altitude; a linked client or script reads that here.
+      "site": {"set": settings.hasObserverLocation},
+    });
   }
 
   /// `GET /api/self-test` — release-quality probe. Walks the storage
@@ -302,62 +295,57 @@ class SystemHandlers implements RouteSource {
   Future<Response> handleSelfTest(Request request) async {
     final requestId = requestIdFrom(request);
     _logInfo('[API][$requestId] GET /api/self-test');
-    try {
-      final platformCapabilities = PlatformCapabilityMatrix.forPlatform(
-        Platform.operatingSystem,
-      );
-      // A-12: self-test needs `backend.runtimeType` to report which backend
-      // implementation is active (FfiBackend / NetworkBackend / Disconnected).
-      // Role providers all return the same instance widened to a role
-      // interface, so the concrete-type query stays on backendProvider.
-      final backend = container.read(backendProvider);
-      final storageChecks = await _runStorageSelfTests();
-      final databaseCheck = _runDatabaseSelfTest();
-      final connectedDeviceProbe = await _probeConnectedDevices(backend);
-      final pairedSessionsCheck = _pairedSessionsSelfTest();
-      final endpointCount = advertisedApiEndpoints.length;
+    final platformCapabilities = PlatformCapabilityMatrix.forPlatform(
+      Platform.operatingSystem,
+    );
+    // A-12: self-test needs `backend.runtimeType` to report which backend
+    // implementation is active (FfiBackend / NetworkBackend / Disconnected).
+    // Role providers all return the same instance widened to a role
+    // interface, so the concrete-type query stays on backendProvider.
+    final backend = container.read(backendProvider);
+    final storageChecks = await _runStorageSelfTests();
+    final databaseCheck = _runDatabaseSelfTest();
+    final connectedDeviceProbe = await _probeConnectedDevices(backend);
+    final pairedSessionsCheck = _pairedSessionsSelfTest();
+    final endpointCount = advertisedApiEndpoints.length;
 
-      final checks = [
-        ...storageChecks.map((check) => check['status']),
-        databaseCheck['status'],
-        connectedDeviceProbe['status'],
-        pairedSessionsCheck['status'],
-      ];
-      final hasFailures = checks.contains('error');
+    final checks = [
+      ...storageChecks.map((check) => check['status']),
+      databaseCheck['status'],
+      connectedDeviceProbe['status'],
+      pairedSessionsCheck['status'],
+    ];
+    final hasFailures = checks.contains('error');
 
-      return jsonOk({
-        'status': hasFailures ? 'degraded' : 'ok',
-        'timestamp': DateTime.now().toUtc().toIso8601String(),
-        'platform': {
-          'operatingSystem': platformCapabilities.platform,
-          'operatingSystemVersion': Platform.operatingSystemVersion,
-          'executable': Platform.resolvedExecutable,
-        },
-        'server': {
-          'port': view.port(),
-          'bindMode': view.bindLocalOnly() ? 'loopback' : 'lan',
-          'authMode': view.authRequired() ? 'token' : 'none',
-          'authRequired': view.authRequired(),
-          'authScopes': view.availableAuthScopes(),
-          'dashboardAvailable': staticFileHandlers.dashboardAvailable,
-        },
-        'backend': {
-          'type': backend.runtimeType.toString(),
-          'connectedDevices': connectedDeviceProbe,
-        },
-        'deviceDrivers': platformCapabilities.toJson(),
-        'storagePaths': storageChecks,
-        'database': databaseCheck,
-        'pairedSessions': pairedSessionsCheck,
-        'api': {
-          'endpointCount': endpointCount,
-          'selfTestEndpoint': 'GET /api/self-test',
-        },
-      });
-    } catch (e, stackTrace) {
-      _logError('[API][$requestId] Self-test error: $e\n$stackTrace');
-      return jsonInternalServerError({'error': 'Internal server error'});
-    }
+    return jsonOk({
+      'status': hasFailures ? 'degraded' : 'ok',
+      'timestamp': DateTime.now().toUtc().toIso8601String(),
+      'platform': {
+        'operatingSystem': platformCapabilities.platform,
+        'operatingSystemVersion': Platform.operatingSystemVersion,
+        'executable': Platform.resolvedExecutable,
+      },
+      'server': {
+        'port': view.port(),
+        'bindMode': view.bindLocalOnly() ? 'loopback' : 'lan',
+        'authMode': view.authRequired() ? 'token' : 'none',
+        'authRequired': view.authRequired(),
+        'authScopes': view.availableAuthScopes(),
+        'dashboardAvailable': staticFileHandlers.dashboardAvailable,
+      },
+      'backend': {
+        'type': backend.runtimeType.toString(),
+        'connectedDevices': connectedDeviceProbe,
+      },
+      'deviceDrivers': platformCapabilities.toJson(),
+      'storagePaths': storageChecks,
+      'database': databaseCheck,
+      'pairedSessions': pairedSessionsCheck,
+      'api': {
+        'endpointCount': endpointCount,
+        'selfTestEndpoint': 'GET /api/self-test',
+      },
+    });
   }
 
   /// `GET /api/openapi.json` — OpenAPI 3 spec generated from the
@@ -367,12 +355,7 @@ class SystemHandlers implements RouteSource {
   Future<Response> handleOpenApiSpec(Request request) async {
     final requestId = requestIdFrom(request);
     _logInfo('[API][$requestId] GET /api/openapi.json');
-    try {
-      return contentResponse(_openApiJson(), contentType: jsonContentType);
-    } catch (e, stackTrace) {
-      _logError('[API][$requestId] OpenAPI generation error: $e\n$stackTrace');
-      return jsonInternalServerError({'error': 'Internal server error'});
-    }
+    return contentResponse(_openApiJson(), contentType: jsonContentType);
   }
 
   /// The document depends only on the route declarations and the port, so it

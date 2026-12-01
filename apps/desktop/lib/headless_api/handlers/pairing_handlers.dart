@@ -579,37 +579,29 @@ class PairingHandlers implements RouteSource {
   /// Returns `{ sessions: [{code, expiresAt, expiresInSeconds}, ...] }`.
   Future<Response> handlePairingActiveList(Request request) async {
     final requestId = requestIdFrom(request);
-    try {
-      final service = ensurePairingService();
-      // Query the underlying Drift DB directly — TokenManager has no need to
-      // expose unused pairing sessions because the only consumer is this
-      // admin-facing diagnostic. Walking the DB rather than caching in
-      // memory keeps the source of truth in one place.
-      final allSessions = await service.database
-          .select(service.database.pairingSessions)
-          .get();
-      final now = DateTime.now();
-      final sessions = <Map<String, Object?>>[];
-      for (final row in allSessions) {
-        if (row.isUsed) continue;
-        if (!row.expiresAt.isAfter(now)) continue;
-        sessions.add({
-          'code': row.pairingCode,
-          'expiresAt': row.expiresAt.toUtc().toIso8601String(),
-          'expiresInSeconds': row.expiresAt.difference(now).inSeconds,
-        });
-      }
-      return jsonOk(
-        {'sessions': sessions},
-        headers: {requestIdHeader: requestId},
-      );
-    } catch (e) {
-      _logError('[PAIR][$requestId] Failed to list active sessions: $e');
-      return jsonInternalServerError(
-        {'error': 'Failed to list active pairing sessions: $e'},
-        headers: {requestIdHeader: requestId},
-      );
+    final service = ensurePairingService();
+    // Query the underlying Drift DB directly — TokenManager has no need to
+    // expose unused pairing sessions because the only consumer is this
+    // admin-facing diagnostic. Walking the DB rather than caching in
+    // memory keeps the source of truth in one place.
+    final allSessions = await service.database
+        .select(service.database.pairingSessions)
+        .get();
+    final now = DateTime.now();
+    final sessions = <Map<String, Object?>>[];
+    for (final row in allSessions) {
+      if (row.isUsed) continue;
+      if (!row.expiresAt.isAfter(now)) continue;
+      sessions.add({
+        'code': row.pairingCode,
+        'expiresAt': row.expiresAt.toUtc().toIso8601String(),
+        'expiresInSeconds': row.expiresAt.difference(now).inSeconds,
+      });
     }
+    return jsonOk(
+      {'sessions': sessions},
+      headers: {requestIdHeader: requestId},
+    );
   }
 
   /// `POST /api/pairing/verify` — exchange a typed code for a session

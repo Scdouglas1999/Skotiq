@@ -51,25 +51,6 @@ class CollaborationHandlers implements RouteSource {
   void _logWarning(String message, {Map<String, Object?>? fields}) =>
       logger.warning(message, source: 'CollaborationHandlers', fields: fields);
 
-  Future<Response> _guard(Future<Response> Function() operation) async {
-    try {
-      return await operation();
-    } on BadRequestError {
-      rethrow;
-    } catch (e, st) {
-      Log.error(
-        '[API] collaboration handler failed',
-        source: 'collaboration_handlers',
-        error: e,
-        stackTrace: st,
-      );
-      return jsonInternalServerError(const {
-        'error': 'collaboration_request_failed',
-        'message': 'The collaboration request could not be completed.',
-      });
-    }
-  }
-
   String _requiredTrimmed(
     Map<String, dynamic> payload,
     String field, {
@@ -106,119 +87,107 @@ class CollaborationHandlers implements RouteSource {
   /// a mismatch is logged at WARNING as a potential
   /// impersonation attempt and the authenticated id is substituted.
   Future<Response> handleCollaborationJoin(Request request) async {
-    return _guard(() async {
-      final payload = await readJsonObject(request);
-      final clientViewerId = _optionalTrimmed(
-        payload,
-        'viewerId',
-        maxLength: 512,
+    final payload = await readJsonObject(request);
+    final clientViewerId = _optionalTrimmed(
+      payload,
+      'viewerId',
+      maxLength: 512,
+    );
+    final name = _requiredTrimmed(payload, 'name', maxLength: 100);
+    // the authenticated identity wins over any client-supplied
+    // viewerId, mirroring the WebSocket-path semantics. When auth is
+    // disabled (no tokens configured), fall back to the payload value
+    // so existing clients keep working.
+    final authIdentity = authIdentityFrom(request);
+    final effectiveViewerId = authIdentity ?? clientViewerId;
+    if (effectiveViewerId == null || effectiveViewerId.isEmpty) {
+      return jsonBadRequest({
+        'error': 'Missing viewerId',
+        'message': 'viewerId required when authentication is disabled.',
+      });
+    }
+    if (authIdentity != null &&
+        clientViewerId != null &&
+        clientViewerId.isNotEmpty &&
+        clientViewerId != authIdentity) {
+      _logWarning(
+        '[COLLAB] HTTP join impersonation attempt '
+        '(claimed=$clientViewerId actual=${redactBearer(authIdentity)}); '
+        'substituting authenticated identity.',
       );
-      final name = _requiredTrimmed(payload, 'name', maxLength: 100);
-      // the authenticated identity wins over any client-supplied
-      // viewerId, mirroring the WebSocket-path semantics. When auth is
-      // disabled (no tokens configured), fall back to the payload value
-      // so existing clients keep working.
-      final authIdentity = authIdentityFrom(request);
-      final effectiveViewerId = authIdentity ?? clientViewerId;
-      if (effectiveViewerId == null || effectiveViewerId.isEmpty) {
-        return jsonBadRequest({
-          'error': 'Missing viewerId',
-          'message': 'viewerId required when authentication is disabled.',
-        });
-      }
-      if (authIdentity != null &&
-          clientViewerId != null &&
-          clientViewerId.isNotEmpty &&
-          clientViewerId != authIdentity) {
-        _logWarning(
-          '[COLLAB] HTTP join impersonation attempt '
-          '(claimed=$clientViewerId actual=${redactBearer(authIdentity)}); '
-          'substituting authenticated identity.',
-        );
-      }
-      manager.upsertViewer(effectiveViewerId, name);
-      return jsonOk(manager.state.toJson());
-    });
+    }
+    manager.upsertViewer(effectiveViewerId, name);
+    return jsonOk(manager.state.toJson());
   }
 
   /// `POST /api/collaboration/viewers/leave` — release a viewer slot. A
   /// client can only release its own slot; the authenticated identity
   /// overrides any payload value to prevent removing other operators.
   Future<Response> handleCollaborationLeave(Request request) async {
-    return _guard(() async {
-      final payload = await readJsonObject(request);
-      final clientViewerId = _optionalTrimmed(
-        payload,
-        'viewerId',
-        maxLength: 512,
-      );
-      // a client cannot remove an arbitrary viewer slot — it can
-      // only release its own. The authenticated identity overrides the
-      // payload value. When auth is disabled (test fixtures), we fall
-      // back to the payload value.
-      final authIdentity = authIdentityFrom(request);
-      final viewerId = authIdentity ?? clientViewerId;
-      if (viewerId == null || viewerId.isEmpty) {
-        return jsonBadRequest({'error': 'Missing viewerId'});
-      }
-      manager.removeViewer(viewerId);
-      return jsonOk(manager.state.toJson());
-    });
+    final payload = await readJsonObject(request);
+    final clientViewerId = _optionalTrimmed(
+      payload,
+      'viewerId',
+      maxLength: 512,
+    );
+    // a client cannot remove an arbitrary viewer slot — it can
+    // only release its own. The authenticated identity overrides the
+    // payload value. When auth is disabled (test fixtures), we fall
+    // back to the payload value.
+    final authIdentity = authIdentityFrom(request);
+    final viewerId = authIdentity ?? clientViewerId;
+    if (viewerId == null || viewerId.isEmpty) {
+      return jsonBadRequest({'error': 'Missing viewerId'});
+    }
+    manager.removeViewer(viewerId);
+    return jsonOk(manager.state.toJson());
   }
 
   /// `POST /api/collaboration/preview` — update the shared preview
   /// thumbnail/snapshot. Pass `{"preview": null}` to clear.
   Future<Response> handleCollaborationPreview(Request request) async {
-    return _guard(() async {
-      final payload = await readJsonObject(request);
-      final preview = optionalObject(payload, 'preview');
-      manager.updatePreview(preview);
-      return jsonOk(manager.state.toJson());
-    });
+    final payload = await readJsonObject(request);
+    final preview = optionalObject(payload, 'preview');
+    manager.updatePreview(preview);
+    return jsonOk(manager.state.toJson());
   }
 
   /// `POST /api/collaboration/chat` — append a chat line. The viewerId
   /// of the chat row is forced to the authenticated identity so
   /// a client cannot put words in another operator's mouth.
   Future<Response> handleCollaborationChat(Request request) async {
-    return _guard(() async {
-      final payload = await readJsonObject(request);
-      final clientViewerId = _optionalTrimmed(
-        payload,
-        'viewerId',
-        maxLength: 512,
+    final payload = await readJsonObject(request);
+    final clientViewerId = _optionalTrimmed(
+      payload,
+      'viewerId',
+      maxLength: 512,
+    );
+    final viewerName = _requiredTrimmed(payload, 'viewerName', maxLength: 100);
+    final message = _requiredTrimmed(payload, 'message', maxLength: 4000);
+    // a client cannot put words in another operator's mouth — the
+    // authenticated identity wins over any client-supplied viewerId,
+    // mirroring the join/leave handlers. When auth is disabled (no tokens
+    // configured), fall back to the payload value.
+    final authIdentity = authIdentityFrom(request);
+    final viewerId = authIdentity ?? clientViewerId;
+    if (viewerId == null || viewerId.isEmpty) {
+      return jsonBadRequest({'error': 'Missing viewerId'});
+    }
+    if (authIdentity != null &&
+        clientViewerId != null &&
+        clientViewerId != authIdentity) {
+      _logWarning(
+        '[COLLAB] HTTP chat impersonation attempt '
+        '(claimed=$clientViewerId actual=${redactBearer(authIdentity)}); '
+        'substituting authenticated identity.',
       );
-      final viewerName = _requiredTrimmed(
-        payload,
-        'viewerName',
-        maxLength: 100,
-      );
-      final message = _requiredTrimmed(payload, 'message', maxLength: 4000);
-      // a client cannot put words in another operator's mouth — the
-      // authenticated identity wins over any client-supplied viewerId,
-      // mirroring the join/leave handlers. When auth is disabled (no tokens
-      // configured), fall back to the payload value.
-      final authIdentity = authIdentityFrom(request);
-      final viewerId = authIdentity ?? clientViewerId;
-      if (viewerId == null || viewerId.isEmpty) {
-        return jsonBadRequest({'error': 'Missing viewerId'});
-      }
-      if (authIdentity != null &&
-          clientViewerId != null &&
-          clientViewerId != authIdentity) {
-        _logWarning(
-          '[COLLAB] HTTP chat impersonation attempt '
-          '(claimed=$clientViewerId actual=${redactBearer(authIdentity)}); '
-          'substituting authenticated identity.',
-        );
-      }
-      manager.addChat(
-        viewerId: viewerId,
-        viewerName: viewerName,
-        message: message,
-      );
-      return jsonOk(manager.state.toJson());
-    });
+    }
+    manager.addChat(
+      viewerId: viewerId,
+      viewerName: viewerName,
+      message: message,
+    );
+    return jsonOk(manager.state.toJson());
   }
 
   /// `POST /api/collaboration/annotations` — append an annotation
@@ -227,45 +196,43 @@ class CollaborationHandlers implements RouteSource {
   /// a client cannot post annotations as another operator. The
   /// `payload` field is an opaque map echoed verbatim to subscribers.
   Future<Response> handleCollaborationAnnotation(Request request) async {
-    return _guard(() async {
-      final payload = await readJsonObject(request);
-      final annotationId = _requiredTrimmed(
-        payload,
-        'annotationId',
-        maxLength: 256,
+    final payload = await readJsonObject(request);
+    final annotationId = _requiredTrimmed(
+      payload,
+      'annotationId',
+      maxLength: 256,
+    );
+    final clientViewerId = _optionalTrimmed(
+      payload,
+      'viewerId',
+      maxLength: 512,
+    );
+    final kind = _requiredTrimmed(payload, 'kind', maxLength: 64);
+    final annotationPayload = requireObject(payload, 'payload');
+    // the authenticated identity wins over any client-supplied viewerId,
+    // mirroring the join/leave/chat handlers. When auth is disabled (no
+    // tokens configured), fall back to the payload value.
+    final authIdentity = authIdentityFrom(request);
+    final viewerId = authIdentity ?? clientViewerId;
+    if (viewerId == null || viewerId.isEmpty) {
+      return jsonBadRequest({'error': 'Missing viewerId'});
+    }
+    if (authIdentity != null &&
+        clientViewerId != null &&
+        clientViewerId != authIdentity) {
+      _logWarning(
+        '[COLLAB] HTTP annotation impersonation attempt '
+        '(claimed=$clientViewerId actual=${redactBearer(authIdentity)}); '
+        'substituting authenticated identity.',
       );
-      final clientViewerId = _optionalTrimmed(
-        payload,
-        'viewerId',
-        maxLength: 512,
-      );
-      final kind = _requiredTrimmed(payload, 'kind', maxLength: 64);
-      final annotationPayload = requireObject(payload, 'payload');
-      // the authenticated identity wins over any client-supplied viewerId,
-      // mirroring the join/leave/chat handlers. When auth is disabled (no
-      // tokens configured), fall back to the payload value.
-      final authIdentity = authIdentityFrom(request);
-      final viewerId = authIdentity ?? clientViewerId;
-      if (viewerId == null || viewerId.isEmpty) {
-        return jsonBadRequest({'error': 'Missing viewerId'});
-      }
-      if (authIdentity != null &&
-          clientViewerId != null &&
-          clientViewerId != authIdentity) {
-        _logWarning(
-          '[COLLAB] HTTP annotation impersonation attempt '
-          '(claimed=$clientViewerId actual=${redactBearer(authIdentity)}); '
-          'substituting authenticated identity.',
-        );
-      }
-      manager.addAnnotation(
-        annotationId: annotationId,
-        viewerId: viewerId,
-        kind: kind,
-        payload: annotationPayload,
-      );
-      return jsonOk(manager.state.toJson());
-    });
+    }
+    manager.addAnnotation(
+      annotationId: annotationId,
+      viewerId: viewerId,
+      kind: kind,
+      payload: annotationPayload,
+    );
+    return jsonOk(manager.state.toJson());
   }
 
   /// `GET /api/session-handoff` — snapshot the currently-active handoff
@@ -278,12 +245,10 @@ class CollaborationHandlers implements RouteSource {
   /// shape is `{"handoff": {...}}`; an object value replaces the
   /// existing handoff, null clears it.
   Future<Response> handleSetSessionHandoff(Request request) async {
-    return _guard(() async {
-      final payload = await readJsonObject(request);
-      final handoff = optionalObject(payload, 'handoff');
-      manager.setSessionHandoff(handoff);
-      return jsonOk({'sessionHandoff': manager.state.sessionHandoff});
-    });
+    final payload = await readJsonObject(request);
+    final handoff = optionalObject(payload, 'handoff');
+    manager.setSessionHandoff(handoff);
+    return jsonOk({'sessionHandoff': manager.state.sessionHandoff});
   }
 
   /// `DELETE /api/session-handoff` — clear any active handoff payload.

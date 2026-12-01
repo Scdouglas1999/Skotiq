@@ -88,23 +88,17 @@ Middleware errorTranslationMiddleware({
         if (backend == null) {
           return _internalError(e, stackTrace, requestId, logError);
         }
-        // A bridge error gets the status its kind maps to.
-        final (statusCode, message) = backend;
-        if (statusCode >= 500) {
+        if (backend.statusCode >= 500) {
           logError(
-            '[ERR][$requestId] Backend error: $message',
+            '[ERR][$requestId] Backend error: ${backend.message}',
             fields: {
               'requestId': requestId,
-              'error': message,
+              'error': backend.message,
               'stack': stackTrace.toString(),
             },
           );
         }
-        return jsonResponse({
-          'error': backendErrorCode(statusCode),
-          'message': message,
-          'requestId': requestId,
-        }, statusCode: statusCode);
+        return backend.response(requestId);
       }
     };
   };

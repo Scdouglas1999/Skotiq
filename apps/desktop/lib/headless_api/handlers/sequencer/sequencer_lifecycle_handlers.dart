@@ -273,22 +273,13 @@ extension _SequencerLifecycle on SequencerHandlers {
       // the setup calls before it. Only the former is operator-fixable.
       final nativeStartRefused = raised is NativeStartRefused;
       final error = raised is NativeStartRefused ? raised.cause : raised;
-      // Pressing Start with nothing loaded is an ordinary operator mistake, not
-      // a server fault. Every other sequencer verb (pause/resume/stop/skip)
-      // already answers cleanly when idle; this one surfaced a 500.
-      final isNoSequenceLoaded =
-          error is bridge_api.SkotiqError &&
-          error.kind == bridge_api.ErrorKind.noSequenceLoaded;
-      if (isNoSequenceLoaded) {
+      if (error case bridge_api.SkotiqError(
+        kind: bridge_api.ErrorKind.noSequenceLoaded,
+      )) {
         _logInfo(
           '[API] POST /api/sequencer/start rejected: no sequence loaded',
         );
-        return jsonConflict({
-          'error': 'no_sequence_loaded',
-          'message':
-              'No sequence is loaded. Load one first (POST /api/sequencer/load, '
-              'or open a sequence in the editor) before starting.',
-        });
+        return backendErrorReply(error)!.response(requestIdFrom(request));
       }
       if (nativeStartRefused) {
         return _nativeStartRefusal(error);

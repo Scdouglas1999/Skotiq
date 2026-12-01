@@ -55,53 +55,28 @@ class DepthLockHandlers implements RouteSource {
 
   DepthLockBackend get _backend => container.read(backendProvider);
 
-  /// Run [action], translating the native refusal into the status that names
-  /// what happened.
+  /// Run [action]. The store's refusals answer by their kind through the
+  /// host's error table; any other native error is a definition the caller
+  /// can fix (a reference file that is missing, say), so it answers 400
+  /// rather than claiming a host fault.
   ///
   /// The native reason is passed through verbatim: it is written for the
   /// operator ("stale revision for DepthLock goal m42-ha") and every surface
-  /// above renders it as-is, so rewording it here would only make the same
-  /// event read differently depending on which client saw it.
+  /// above renders it as-is.
   Future<T> _translating<T>(Future<T> Function() action) async {
     try {
       return await action();
     } on bridge_error.SkotiqError catch (error, stackTrace) {
-      final reason = describeBackendError(error);
-      final status = _depthLockErrorStatus(error);
-      final code = _depthLockErrorCode(status);
+      if (backendErrorReply(error)!.isRefusal) rethrow;
       throw HandlerFailure(
-        code: code,
-        message: reason,
-        statusCode: status,
-        // `error` alone is the legacy prose slot, which a remote client folds
-        // into "<code>: <reason>". Emitting the machine `code` beside it is
-        // the canonical envelope, so the operator reads the native reason
-        // verbatim and a client can still branch on the code.
-        details: {'code': code},
+        code: 'depthlock_invalid_request',
+        message: describeBackendError(error),
+        statusCode: 400,
         cause: error,
         stackTrace: stackTrace,
       );
     }
   }
-
-  /// The store's refusals answer by their kind. Anything else is a
-  /// definition the caller can fix (a reference file that is missing, say),
-  /// so it answers 400 rather than claiming a host fault.
-  static int _depthLockErrorStatus(bridge_error.SkotiqError error) {
-    return switch (error.kind) {
-      bridge_error.ErrorKind.depthLockNoSuchGoal => 404,
-      bridge_error.ErrorKind.depthLockStaleRevision => 409,
-      bridge_error.ErrorKind.depthLockUnavailable => 503,
-      _ => 400,
-    };
-  }
-
-  static String _depthLockErrorCode(int status) => switch (status) {
-    404 => 'depthlock_goal_not_found',
-    409 => 'depthlock_stale_revision',
-    503 => 'depthlock_unavailable',
-    _ => 'depthlock_invalid_request',
-  };
 
   /// A required nested JSON object, named by its own field path on failure.
   static Map<String, dynamic> _requireObject(

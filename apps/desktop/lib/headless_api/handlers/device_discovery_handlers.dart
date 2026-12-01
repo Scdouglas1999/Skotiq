@@ -57,8 +57,6 @@ class DeviceDiscoveryHandlers implements RouteSource {
       .warning(message, source: 'DeviceDiscoveryHandlers', fields: fields);
   void _logInfo(String message) =>
       _logger.info(message, source: 'DeviceDiscoveryHandlers');
-  void _logError(String message) =>
-      _logger.error(message, source: 'DeviceDiscoveryHandlers');
 
   /// `GET /api/devices` — the devices the host knows about.
   Future<Response> handleGetDevices(Request request) async {
@@ -95,31 +93,26 @@ class DeviceDiscoveryHandlers implements RouteSource {
     final requestId = requestIdFrom(request);
     _logInfo('[API][$requestId] POST /api/devices/discover');
     final deviceType = _requestedType(request);
-    try {
-      await container.read(unifiedDiscoveryProvider.notifier).discoverAll();
-      final scan = container.read(unifiedDiscoveryProvider);
-      final discoveryErrors = {
-        for (final entry in scan.backendStates.entries)
-          if (entry.value.error case final error?) entry.key.name: error,
-      };
-      for (final entry in discoveryErrors.entries) {
-        _logWarning(
-          '[API][$requestId] ${entry.key} scan failed: ${entry.value}',
-          fields: {'requestId': requestId, 'backend': entry.key},
-        );
-      }
-      return jsonOk({
-        'devices': [
-          for (final device in scan.rawDevices)
-            if (deviceType == null || device.deviceType == deviceType)
-              device.toJson(),
-        ],
-        if (discoveryErrors.isNotEmpty) 'discoveryErrors': discoveryErrors,
-      });
-    } catch (e, stackTrace) {
-      _logError('[API][$requestId] Discover devices error: $e\n$stackTrace');
-      return jsonInternalServerError({"error": "Internal server error"});
+    await container.read(unifiedDiscoveryProvider.notifier).discoverAll();
+    final scan = container.read(unifiedDiscoveryProvider);
+    final discoveryErrors = {
+      for (final entry in scan.backendStates.entries)
+        if (entry.value.error case final error?) entry.key.name: error,
+    };
+    for (final entry in discoveryErrors.entries) {
+      _logWarning(
+        '[API][$requestId] ${entry.key} scan failed: ${entry.value}',
+        fields: {'requestId': requestId, 'backend': entry.key},
+      );
     }
+    return jsonOk({
+      'devices': [
+        for (final device in scan.rawDevices)
+          if (deviceType == null || device.deviceType == deviceType)
+            device.toJson(),
+      ],
+      if (discoveryErrors.isNotEmpty) 'discoveryErrors': discoveryErrors,
+    });
   }
 
   /// `GET /api/devices/discover-indi?host=&port=` — point-source INDI
@@ -138,16 +131,9 @@ class DeviceDiscoveryHandlers implements RouteSource {
       );
     }
     final port = requireQueryInt(query, 'port', min: 1, max: 65535);
-    try {
-      final backend = container.read(deviceBackendProvider);
-      final devices = await backend.discoverIndiAtAddress(host, port);
-      return jsonOk({'devices': devices.map((d) => d.toJson()).toList()});
-    } catch (e, stackTrace) {
-      _logError(
-        '[API][$requestId] INDI address discovery error: $e\n$stackTrace',
-      );
-      return jsonInternalServerError({'error': 'Internal server error'});
-    }
+    final backend = container.read(deviceBackendProvider);
+    final devices = await backend.discoverIndiAtAddress(host, port);
+    return jsonOk({'devices': devices.map((d) => d.toJson()).toList()});
   }
 
   /// `GET /api/devices/discover-alpaca?host=&port=` — point-source ASCOM
@@ -165,16 +151,9 @@ class DeviceDiscoveryHandlers implements RouteSource {
       );
     }
     final port = requireQueryInt(query, 'port', min: 1, max: 65535);
-    try {
-      final backend = container.read(deviceBackendProvider);
-      final devices = await backend.discoverAlpacaAtAddress(host, port);
-      return jsonOk({'devices': devices.map((d) => d.toJson()).toList()});
-    } catch (e, stackTrace) {
-      _logError(
-        '[API][$requestId] Alpaca address discovery error: $e\n$stackTrace',
-      );
-      return jsonInternalServerError({'error': 'Internal server error'});
-    }
+    final backend = container.read(deviceBackendProvider);
+    final devices = await backend.discoverAlpacaAtAddress(host, port);
+    return jsonOk({'devices': devices.map((d) => d.toJson()).toList()});
   }
 
   /// `POST /api/devices/rescan` — force the host to re-enumerate its hardware
@@ -190,14 +169,9 @@ class DeviceDiscoveryHandlers implements RouteSource {
   Future<Response> handleRescanDevices(Request request) async {
     final requestId = requestIdFrom(request);
     _logInfo('[API][$requestId] POST /api/devices/rescan');
-    try {
-      final backend = container.read(deviceBackendProvider);
-      await backend.rescanDevices();
-      return jsonOk({'status': 'ok'});
-    } catch (e, stackTrace) {
-      _logError('[API][$requestId] Rescan devices error: $e\n$stackTrace');
-      return jsonInternalServerError({'error': 'Internal server error'});
-    }
+    final backend = container.read(deviceBackendProvider);
+    await backend.rescanDevices();
+    return jsonOk({'status': 'ok'});
   }
 
   /// `GET /api/devices/connected` — currently-connected devices. The
@@ -206,28 +180,21 @@ class DeviceDiscoveryHandlers implements RouteSource {
   Future<Response> handleGetConnectedDevices(Request request) async {
     final requestId = requestIdFrom(request);
     _logInfo('[API][$requestId] GET /api/devices/connected');
-    try {
-      final backend = container.read(deviceBackendProvider);
-      final devices = await backend.getConnectedDevices();
-      return jsonOk({
-        "devices": devices
-            .map(
-              (d) => {
-                ...d.toJson(),
-                // The name this host's own cards show, so a linked client's
-                // cards match them; the driver's name stays in driverName.
-                'name': _hostCardName(d) ?? d.name,
-                'driverName': d.name,
-              },
-            )
-            .toList(),
-      });
-    } catch (e, stackTrace) {
-      _logError(
-        '[API][$requestId] Get connected devices error: $e\n$stackTrace',
-      );
-      return jsonInternalServerError({"error": "Internal server error"});
-    }
+    final backend = container.read(deviceBackendProvider);
+    final devices = await backend.getConnectedDevices();
+    return jsonOk({
+      "devices": devices
+          .map(
+            (d) => {
+              ...d.toJson(),
+              // The name this host's own cards show, so a linked client's
+              // cards match them; the driver's name stays in driverName.
+              'name': _hostCardName(d) ?? d.name,
+              'driverName': d.name,
+            },
+          )
+          .toList(),
+    });
   }
 
   String? _hostCardName(DeviceInfo device) {
