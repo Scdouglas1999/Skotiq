@@ -19,7 +19,7 @@ import 'post_session_seam_provider.dart';
 /// the `PlateSolveService` Riverpod handle lives): it plate-solves the finished
 /// master FITS via `solveWithFallback` and converts the `PlateSolveResult` to
 /// the eight CD-matrix WCS scalars using the same sign convention as the native
-/// source of truth (`WcsInfo::from_plate_solve`, `imaging/src/fits.rs:1094`):
+/// source of truth (`WcsInfo::from_plate_solve`, `imaging/src/fits.rs`):
 /// `cd1_1 = -scale·cosθ`, `cd1_2 = cd2_1 = scale·sinθ`, `cd2_2 = scale·cosθ`,
 /// with `scale` in deg/px and `θ` the field rotation. The reference pixel is the
 /// image centre. Fail-soft: a non-success solve (no solver installed, solve

@@ -343,7 +343,7 @@ class NightAnalysisService {
   /// `capturedImageId`. Fail-soft: returns empty when the science pipeline did
   /// not run for this session (the common case) or the table is unreadable.
   ///
-  /// The `snr` column is non-nullable with a `0.0` default (science.dart:171), so
+  /// The `snr` column is non-nullable with a `0.0` default (`tables/science.dart`), so
   /// a row the pipeline wrote without ever computing SNR reads back as `0.0` —
   /// missing signal, not a real reading of zero. Such rows are skipped so the
   /// cloud detector never mistakes a defaulted 0.0 for a genuine dropout.

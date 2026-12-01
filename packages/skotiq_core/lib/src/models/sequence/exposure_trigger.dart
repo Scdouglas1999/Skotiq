@@ -24,7 +24,7 @@ enum TriggerActionType { notify, pauseAndRecalibrate, autofocus, abort }
 /// unit boundary silently changes what the trigger means.
 ///
 ///   * `guidingRms` 2.0".
-///   * `hfr` 4.0 px (pixels).
+///   * `hfr` 4.0 px.
 ///   * `drift` 3.0 px is PER AXIS: the Rust executor
 ///     (`TriggerCondition::DriftAbove`) compares each axis independently with
 ///     OR semantics, so 3 px catches real tracking drift without firing on

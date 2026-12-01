@@ -472,13 +472,11 @@ class LiveStackingBroadcastService {
       watermark: renderWatermark(),
       targetWidth: _state.thumbnailWidth,
       targetHeight: _state.thumbnailHeight,
-      // No stats → the renderer draws only the watermark, matching the
-      // pre-extraction broadcast output.
+      // No stats → the renderer draws only the watermark.
       layout: ShareCardLayout.bottomBar,
-      // The pre-extraction `_drawWatermark` always used `img.arial48`. The
-      // default 720px thumbnail would otherwise resolve to arial24 under the
-      // height-based policy, halving the outreach overlay's glyph size — so we
-      // pin the large font to preserve that look exactly.
+      // The broadcast watermark uses `img.arial48`. The default 720px thumbnail
+      // would otherwise resolve to arial24 under the height-based policy,
+      // halving the outreach overlay's glyph size, so the large font is pinned.
       fontScale: ShareCardFontScale.large,
     );
   }

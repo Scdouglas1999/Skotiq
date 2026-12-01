@@ -391,8 +391,8 @@ enum TriggerType {
   cloudOpeningIn,
   cloudCoverThreshold,
   // Science — transparency-adaptive trigger backed by the live sky transparency
-  // sampler. The executor takes samples through `update_transparency`; no Dart
-  // caller pushes them yet. Paired with
+  // sampler. The executor takes samples through `update_transparency`.
+  // Paired with
   // [RecoveryActionType.switchTargetOrFilter] for the "swap from a faint RGB
   // target to a brighter Lum backup when the sky goes hazy" workflow.
   transparencyDropped,
