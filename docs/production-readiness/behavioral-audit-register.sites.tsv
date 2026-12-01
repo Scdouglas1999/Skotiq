@@ -1195,6 +1195,7 @@ native/skotiq_native/sequencer/src/meridian_flip_executor.rs	plate_solve	unwrap_
 native/skotiq_native/sequencer/src/meridian_flip_executor.rs	plate_solve	unwrap_or_literal	1	V0062	ra_degrees: hint_ra.unwrap_or(0.0),
 native/skotiq_native/sequencer/src/node.rs	trigger_state_writes_are_never_dropped_under_monitor_contention	rust_let_underscore	1	U2-07	let _ = guard.latches.completed_exposures;
 native/skotiq_native/sequencer/src/node.rs	trigger_state_writes_are_never_dropped_under_monitor_contention	rust_let_underscore	1	U2-07	let _ = guard.target.current_target_name.clone();
+native/skotiq_native/sequencer/src/node.rs	trigger_state_writes_are_never_dropped_under_monitor_contention	rust_let_underscore	1	V0913	let _ = tx.send(());
 native/skotiq_native/sequencer/src/node/context.rs	-	simulated_runtime_path	1	V0076	use crate::device_ops::NullDeviceOps;
 native/skotiq_native/sequencer/src/node/context.rs	ExecutionContext	simulated_runtime_path	1	V0076	/// A context wired to [`NullDeviceOps`], for tests that exercise logic no
 native/skotiq_native/sequencer/src/node/context.rs	ExecutionContext	simulated_runtime_path	1	V0076	/// through it: a context that fell back to [`NullDeviceOps`] would answer
@@ -1218,6 +1219,8 @@ native/skotiq_native/sequencer/src/node/instructions/expose.rs	only_lights_count
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	the_default_save_path_is_a_folder_for_the_target	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&root);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_different_cameras_still_run_in_parallel	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&dir);
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_one_camera_serialise_their_exposures	rust_let_underscore	1	V0079	let _ = std::fs::remove_dir_all(&dir);
+native/skotiq_native/sequencer/src/node/instructions/expose.rs	MeetingCameras	simulated_runtime_path	1	V0913	inner: crate::device_ops::NullDeviceOps,
+native/skotiq_native/sequencer/src/node/instructions/expose.rs	two_branches_on_different_cameras_still_run_in_parallel	simulated_runtime_path	1	V0913	inner: crate::device_ops::NullDeviceOps,
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	exposure_with_an_absolute_save_to_runs_without_a_base_path	unwrap_or_default	1	V0079	.unwrap_or_default();
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	notify_exposure_trigger	unwrap_or_default	1	V0079	measured.map(|m| format!(": {m}")).unwrap_or_default(),
 native/skotiq_native/sequencer/src/node/instructions/expose.rs	a_frame_rejected_elsewhere_during_a_burst_does_not_cost_its_budget_credit	unwrap_or_literal	1	R9-088	.unwrap_or(0.0);
