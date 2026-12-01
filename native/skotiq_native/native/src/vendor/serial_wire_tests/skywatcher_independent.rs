@@ -818,7 +818,7 @@ async fn hand_move_commands_for_start_rate_change_and_stop_on_both_axes() {
 }
 
 /// One range up to 128x, the low-speed limit the command set gives; a
-/// faster start is refused. A move east at the tracking rate stands the RA
+/// faster start is refused, the limit back-off's included. A move east at the tracking rate stands the RA
 /// axis rather than sending a T1 preset too large to write.
 #[tokio::test]
 async fn the_hand_move_range_and_its_ends() {
@@ -832,12 +832,13 @@ async fn the_hand_move_range_and_its_ends() {
     assert!((max - 128.0).abs() < 1e-3, "{max}");
     assert!(range.index.is_none());
 
-    assert!(matches!(
-        rig.mount
-            .move_axis(0, 200.0 * SIDEREAL_DEG_PER_SECOND)
-            .await,
-        Err(DriverError::InvalidParameter(_))
-    ));
+    // The limit back-off asks for 1 degree a second (about 239x).
+    for rate in [200.0 * SIDEREAL_DEG_PER_SECOND, 1.0, -1.0] {
+        assert!(matches!(
+            rig.mount.move_axis(0, rate).await,
+            Err(DriverError::InvalidParameter(_))
+        ));
+    }
     rig.mount.set_tracking(true).await.unwrap();
     rig.mount
         .move_axis(0, SIDEREAL_DEG_PER_SECOND * (1.0 + 1e-12))
