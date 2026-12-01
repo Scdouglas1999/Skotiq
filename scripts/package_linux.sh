@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Linux release packaging, one recipe for release.yml and
-# linux-release-build.yml. Run from the repository root after
-# `dart scripts/build.dart desktop linux`.
+# Linux release packaging steps. `dart scripts/build.dart release linux` runs
+# them in this order, from the repository root, after building the bundle.
 #
 #   scripts/package_linux.sh libs <bundle> [--libraw stage|ldconfig]
 #       check the bridge and the hermetic sqlite, bundle LibRaw, write the launcher
@@ -16,7 +15,7 @@ set -euo pipefail
 step="${1:-}"
 BUNDLE="${2:-}"
 if [ -z "$step" ] || [ -z "$BUNDLE" ]; then
-  sed -n '2,13p' "$0" >&2
+  sed -n '2,12p' "$0" >&2
   exit 2
 fi
 shift 2
@@ -165,7 +164,7 @@ case "$step" in
     ;;
 
   *)
-    sed -n '2,13p' "$0" >&2
+    sed -n '2,12p' "$0" >&2
     exit 2
     ;;
 esac

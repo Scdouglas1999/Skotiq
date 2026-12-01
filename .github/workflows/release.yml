@@ -328,28 +328,14 @@ jobs:
       - name: Bootstrap workspace
         run: dart run melos bootstrap
 
-      # The recipe `melos run build:desktop:linux` uses, called directly so the
-      # update public key can be compiled in. A build without it cannot
+      # The update public key is compiled in: a build without it cannot
       # authenticate any OTA manifest, signed or not.
-      - name: Build Linux release bundle
-        run: |
-          set -euo pipefail
-          dart scripts/build.dart desktop linux -- "--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=${{ secrets.SKOTIQ_UPDATE_PUBLIC_KEY || secrets.NIGHTSHADE_UPDATE_PUBLIC_KEY }}"
-
-      - name: Bundle native libs + verify the bridge is present
-        run: bash scripts/package_linux.sh libs apps/desktop/build/linux/x64/release/bundle --libraw stage
-
-      - name: Build the updater binary
-        run: bash scripts/package_linux.sh updater apps/desktop/build/linux/x64/release/bundle
-
-      - name: Verify glibc floor (Bookworm / Raspberry Pi OS compatibility)
-        run: bash scripts/package_linux.sh glibc-floor apps/desktop/build/linux/x64/release/bundle --versioned-libs
+      - name: Build the Linux release bundle
+        run: dart scripts/build.dart release linux --source "$GITHUB_SHA" -- "--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=${{ secrets.SKOTIQ_UPDATE_PUBLIC_KEY || secrets.NIGHTSHADE_UPDATE_PUBLIC_KEY }}"
 
       - name: Package
         run: |
           set -euo pipefail
-          BUNDLE="apps/desktop/build/linux/x64/release/bundle"
-          bash scripts/package_linux.sh notices "$BUNDLE" "$GITHUB_SHA" --desktop-entry
           mkdir -p dist
           tar -czf "dist/skotiq-${APP_VERSION}-linux-x64.tar.gz" \
             -C apps/desktop/build/linux/x64/release \
@@ -455,30 +441,12 @@ jobs:
       - name: Bootstrap workspace
         run: dart run melos bootstrap
 
-      # Build phases run as explicit steps (the melos multi-line `run:` only
-      # executes its first line on the Windows shell).
-      - name: Build Rust native bridge (release)
-        run: dart scripts/build.dart bridge
-
-      # Bake the trusted OTA public key into the binary. Only validation runs
-      # may pass an empty define, which leaves runtime OTA disabled.
-      - name: Build Flutter Windows app (release)
-        run: dart scripts/build.dart flutter windows -- "--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=${{ secrets.SKOTIQ_UPDATE_PUBLIC_KEY || secrets.NIGHTSHADE_UPDATE_PUBLIC_KEY }}"
-
-      - name: Stage native DLLs (bridge, libraw, MSVC runtime) into Release
-        shell: pwsh
-        run: ./scripts/stage_windows_release.ps1 -Profile Release
-
-      # OTA needs updater.exe inside the canonical archive. Build + stage it here
-      # (before Authenticode) so the signed binary is the one that ships and the
-      # one the OTA manifest hashes.
-      - name: Build + stage updater.exe
-        shell: pwsh
-        run: |
-          dart scripts/build.dart updater
-          $rel = "apps/desktop/build/windows/x64/runner/Release"
-          Copy-Item native/skotiq_native/target/release/updater.exe (Join-Path $rel "updater.exe") -Force
-          Write-Host "Staged updater.exe into $rel"
+      # The trusted OTA public key is compiled in; only validation runs may
+      # pass an empty define, which leaves runtime OTA disabled. updater.exe
+      # is staged before Authenticode so the signed binary is the one that
+      # ships and the one the OTA manifest hashes.
+      - name: Build the Windows release bundle
+        run: dart scripts/build.dart release windows -- "--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=${{ secrets.SKOTIQ_UPDATE_PUBLIC_KEY || secrets.NIGHTSHADE_UPDATE_PUBLIC_KEY }}"
 
       # Authenticode-sign every binary when a certificate is configured.
       # Missing certificates leave binaries unsigned; broken ones fail.
@@ -516,8 +484,7 @@ jobs:
         run: |
           $rel = "apps/desktop/build/windows/x64/runner/Release"
           $missing = @()
-          # 6.0 ships OTA auto-update, so updater.exe is now REQUIRED (it was
-          # forbidden under 5.0's manual-update-only policy).
+          # updater.exe applies OTA updates, so the archive must carry it.
           foreach ($f in @("skotiq.exe", "skotiq_bridge.dll", "libraw.dll", "updater.exe")) {
             if (-not (Test-Path (Join-Path $rel $f))) { $missing += $f }
           }
