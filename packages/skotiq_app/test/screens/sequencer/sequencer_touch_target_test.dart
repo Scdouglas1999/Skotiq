@@ -154,7 +154,6 @@ class _CardHost extends StatelessWidget {
         decDegrees: 41.269,
       ),
       colors: SkotiqColors.dark,
-      isMobile: true,
       onSelect: () {},
       onToggleEnabled: () {},
       onDelete: () {},

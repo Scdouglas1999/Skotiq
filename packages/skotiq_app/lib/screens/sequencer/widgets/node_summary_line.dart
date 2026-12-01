@@ -47,14 +47,12 @@ import 'node_appearance.dart';
 class NodeSummaryLine extends ConsumerWidget {
   final SequenceNode node;
   final SkotiqColors colors;
-  final bool isMobile;
   final Color? mutedColorOverride;
 
   const NodeSummaryLine({
     super.key,
     required this.node,
     required this.colors,
-    required this.isMobile,
     this.mutedColorOverride,
   });
 

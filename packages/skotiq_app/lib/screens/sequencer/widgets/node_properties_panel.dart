@@ -242,13 +242,11 @@ class NodePropertiesPanel extends ConsumerWidget {
               colors: colors,
               node: node,
               scrollController: scrollController,
-              isMobile: isMobileSheet,
             ),
           _inspectorTabNotes => NodeNotesTab(
               colors: colors,
               node: node,
               scrollController: scrollController,
-              isMobile: isMobileSheet,
             ),
           _ => _NodeEditor(
               colors: colors,

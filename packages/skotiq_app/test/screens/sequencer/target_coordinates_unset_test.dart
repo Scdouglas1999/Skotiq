@@ -98,9 +98,8 @@ void main() {
       TargetHeaderCard(
         node: target,
         colors: SkotiqColors.dark,
-        // Mobile hides the altitude chart, keeping this test on the coordinate
+        // A phone folds the altitude chart, keeping this test on the coordinate
         // row instead of the whole ephemeris stack.
-        isMobile: true,
       ),
       size: const Size(420, 900),
     );

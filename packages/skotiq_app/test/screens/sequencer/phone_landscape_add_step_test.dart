@@ -82,7 +82,6 @@ void main() {
       tester,
       SequenceTree(
         colors: SkotiqColors.dark,
-        isMobile: true,
         onAddStep: () => asked++,
       ),
       size: const Size(844, 390),

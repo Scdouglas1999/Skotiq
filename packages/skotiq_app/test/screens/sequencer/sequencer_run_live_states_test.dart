@@ -151,7 +151,8 @@ void main() {
       );
       addTearDown(container.dispose);
       tester.view.devicePixelRatio = 1.0;
-      tester.view.physicalSize = const Size(1200, 1400);
+      // A phone: the card folds its altitude chart there.
+      tester.view.physicalSize = const Size(560, 1400);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -164,7 +165,6 @@ void main() {
                   node: target,
                   colors: SkotiqColors.dark,
                   nodeStatus: NodeStatus.running,
-                  isMobile: true,
                 ),
               ),
             ),

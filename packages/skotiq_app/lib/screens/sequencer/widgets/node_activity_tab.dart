@@ -234,14 +234,12 @@ class NodeActivityTab extends ConsumerWidget {
   final SkotiqColors colors;
   final SequenceNode node;
   final ScrollController? scrollController;
-  final bool isMobile;
 
   const NodeActivityTab({
     super.key,
     required this.colors,
     required this.node,
     this.scrollController,
-    this.isMobile = false,
   });
 
   @override
@@ -356,7 +354,9 @@ class NodeActivityTab extends ConsumerWidget {
           ? SingleChildScrollView(
               controller: scrollController,
               padding: EdgeInsets.all(
-                isMobile ? SkotiqTokens.spaceXl : SkotiqTokens.spaceLg,
+                ShellLayout.of(context).isPhone
+                    ? SkotiqTokens.spaceXl
+                    : SkotiqTokens.spaceLg,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

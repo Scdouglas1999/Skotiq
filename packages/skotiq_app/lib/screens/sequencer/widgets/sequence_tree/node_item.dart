@@ -36,7 +36,6 @@ class _NodeItem extends ConsumerStatefulWidget {
   final double? progressPercent;
   final String? progressDetail;
   final InstructionProgressDetail? structuredProgressDetail;
-  final bool isMobile;
 
   /// The filter the RUN is using, from `SequenceProgress.currentFilter`.
   ///
@@ -79,7 +78,6 @@ class _NodeItem extends ConsumerStatefulWidget {
     this.progressDetail,
     this.structuredProgressDetail,
     this.runFilter,
-    this.isMobile = false,
     this.isCollapsed = false,
     this.showInlineExtras = true,
   });
@@ -217,7 +215,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
     final isSkipped = widget.nodeStatus == NodeStatus.skipped;
     final isCancelled = widget.nodeStatus == NodeStatus.cancelled;
     final isTargetHeader = widget.node is TargetHeaderNode;
-    final isMobile = widget.isMobile;
+    final isMobile = ShellLayout.of(context).isPhone;
 
     // A step at the top of the canvas is a SkotiqPanel; a step nested
     // inside a container is a `well` row inside that panel (06 §Sequencer:
@@ -558,7 +556,6 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
                     child: NodeSummaryLine(
                       node: widget.node,
                       colors: widget.colors,
-                      isMobile: isMobile,
                       mutedColorOverride: (isSkipped || isCancelled)
                           ? widget.colors.textMuted
                           : null,

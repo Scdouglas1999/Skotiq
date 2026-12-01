@@ -21,7 +21,6 @@ class TargetHeaderCard extends ConsumerStatefulWidget {
   final VoidCallback? onDelete;
   final VoidCallback? onExpand;
   final bool isExpanded;
-  final bool isMobile;
 
   const TargetHeaderCard({
     super.key,
@@ -34,7 +33,6 @@ class TargetHeaderCard extends ConsumerStatefulWidget {
     this.onDelete,
     this.onExpand,
     this.isExpanded = true,
-    this.isMobile = false,
   });
 
   @override
@@ -49,14 +47,12 @@ const double _iconSquare = 28;
 const double _iconGlyph = 14;
 
 class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
-  late bool _showAltitudeChart;
+  bool? _altitudeChartChoice;
   bool _isHovered = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _showAltitudeChart = !widget.isMobile;
-  }
+  /// Open until the operator folds it, except on a phone.
+  bool get _showAltitudeChart =>
+      _altitudeChartChoice ?? !ShellLayout.of(context).isPhone;
 
   Color _getStatusColor() => nodeStatusColor(widget.nodeStatus, widget.colors);
 
@@ -234,7 +230,7 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
                 : LucideIcons.chevronDown,
             size: IconButtonSize.sm,
             onPressed: () =>
-                setState(() => _showAltitudeChart = !_showAltitudeChart),
+                setState(() => _altitudeChartChoice = !_showAltitudeChart),
             tooltip: _showAltitudeChart
                 ? 'Hide altitude chart'
                 : 'Show altitude chart',

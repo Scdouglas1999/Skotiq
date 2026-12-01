@@ -156,7 +156,6 @@ void _handleNodeSelect(WidgetRef ref, String nodeId) {
 
 class SequenceTree extends ConsumerStatefulWidget {
   final SkotiqColors colors;
-  final bool isMobile;
   final void Function(String nodeId)? onNodeTap;
 
   /// Turns the plan's last line into an "Add a step" control, for a layout
@@ -166,7 +165,6 @@ class SequenceTree extends ConsumerStatefulWidget {
   const SequenceTree({
     super.key,
     required this.colors,
-    this.isMobile = false,
     this.onNodeTap,
     this.onAddStep,
   });
@@ -176,6 +174,8 @@ class SequenceTree extends ConsumerStatefulWidget {
 }
 
 class _SequenceTreeState extends ConsumerState<SequenceTree> {
+  bool get _phone => ShellLayout.of(context).isPhone;
+
   final ScrollController _scrollController = ScrollController();
   String? _lastScrolledToNodeId;
   bool _userScrolledManually = false;
@@ -636,7 +636,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    final isMobile = Responsive.isMobile(context);
+    final belowTablet = Responsive.isMobile(context);
     // One empty-state pattern, one button, and that button is `secondary`:
     // the page's single primary is Start, in the header.
     final addStep = widget.onAddStep;
@@ -652,7 +652,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
       title: 'Build your sequence',
       body: addStep != null
           ? 'Start from a target, or add any step.'
-          : isMobile
+          : belowTablet
               ? 'Tap + to add a node.'
               : 'Drag a node from the palette, or double-click one.',
       action: addStep == null
@@ -738,7 +738,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
           focusNode: _treeFocusNode,
           // The tree panel is the user's primary surface in the Builder
           // tab; auto-focus so arrows work right after switching tabs.
-          autofocus: !widget.isMobile,
+          autofocus: !_phone,
           child: _buildDragTarget(
               context, sequence, rootNode, progress, validation, density),
         ),
@@ -787,7 +787,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
               // [_LedgerColumnSet], so a ledger row never has to wonder
               // whether it can afford its own columns.
               final contentWidth = constraints.maxWidth -
-                  (widget.isMobile
+                  (_phone
                       ? SkotiqTokens.spaceMd * 2
                       : SkotiqTokens.spaceXl * 2);
               final ledgerColumns = _ledgerColumnSetFor(context, contentWidth);
@@ -802,7 +802,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
               // 16 / 20 (06 §Sequencer): the canvas breathes at the sides
               // and packs vertically. The pinned ancestor stack takes the same
               // horizontal padding so a pin sits over the row it stands for.
-              final scrollPadding = widget.isMobile
+              final scrollPadding = _phone
                   ? const EdgeInsets.all(SkotiqTokens.spaceMd)
                   : const EdgeInsets.symmetric(
                       horizontal: SkotiqTokens.spaceXl,
@@ -902,7 +902,6 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
                                           depth: 0,
                                           density: canvasDensity,
                                           densityClamped: densityClamped,
-                                          isMobile: widget.isMobile,
                                           onNodeTap: widget.onNodeTap,
                                           onAddStep: widget.onAddStep,
                                           keyRegistry: _nodeKeyRegistry,
@@ -946,7 +945,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
                     Consumer(
                       builder: (context, ref, child) {
                         final showTimeline = ref.watch(timelineVisibleProvider);
-                        if (!showTimeline || widget.isMobile) {
+                        if (!showTimeline || _phone) {
                           return const SizedBox.shrink();
                         }
                         return VisualTimeline(colors: widget.colors);
@@ -955,7 +954,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
 
                     // The overview strip, off by default and never in Ledger.
                     if (showOverview &&
-                        !widget.isMobile &&
+                        !_phone &&
                         canvasDensity != SequencerDensity.ledger)
                       SequenceMinimap(
                         colors: widget.colors,

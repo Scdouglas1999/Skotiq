@@ -7,7 +7,6 @@ class _NodeTreeView extends ConsumerWidget {
   final SequenceProgress progress;
   final LiveValidationState validation;
   final int depth;
-  final bool isMobile;
   final void Function(String nodeId)? onNodeTap;
 
   /// Makes the plan's last line a control that adds a step, for a layout
@@ -40,7 +39,6 @@ class _NodeTreeView extends ConsumerWidget {
     required this.density,
     required this.densityClamped,
     required this.keyRegistry,
-    this.isMobile = false,
     this.onNodeTap,
     this.onAddStep,
   });
@@ -49,6 +47,7 @@ class _NodeTreeView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final node = sequence.nodes[nodeId];
     if (node == null) return const SizedBox.shrink();
+    final phone = ShellLayout.of(context).isPhone;
 
     final scrollKey = keyRegistry.putIfAbsent(nodeId, () => GlobalKey());
 
@@ -201,7 +200,6 @@ class _NodeTreeView extends ConsumerWidget {
                 colors: colors,
                 isSelected: isSelected || isMultiSelected,
                 nodeStatus: nodeStatus,
-                isMobile: isMobile,
                 onSelect: () {
                   _handleNodeSelect(ref, nodeId);
                   onNodeTap?.call(nodeId);
@@ -238,7 +236,6 @@ class _NodeTreeView extends ConsumerWidget {
                 // The filter the run is actually imaging through — see
                 // [_NodeItem.runFilter].
                 runFilter: progress.currentFilter,
-                isMobile: isMobile,
                 onSelect: () {
                   _handleNodeSelect(ref, nodeId);
                   onNodeTap?.call(nodeId);
@@ -304,7 +301,7 @@ class _NodeTreeView extends ConsumerWidget {
     // header in a DragTarget that appends into the container. Desktop only —
     // the mobile branch has no drag affordance.
     Widget headerRow = baseRow;
-    if (isCollapsed && isContainer && !isMobile) {
+    if (isCollapsed && isContainer && !phone) {
       headerRow = DragTarget<Object>(
         onWillAcceptWithDetails: (data) => isTreeDropPayload(data.data),
         onAcceptWithDetails: (details) => acceptIntoContainer(details.data),
@@ -352,13 +349,13 @@ class _NodeTreeView extends ConsumerWidget {
         // Duration column, and Compact moves it to the inspector.
         if (isContainer && !isRoot && density.showsInlineExtras)
           Padding(
-            padding: EdgeInsets.only(left: isMobile ? 16 : 24, bottom: 2),
+            padding: EdgeInsets.only(left: phone ? 16 : 24, bottom: 2),
             child: Align(
               alignment: Alignment.centerRight,
               child: NodeDurationChip(
                 nodeId: nodeId,
                 colors: colors,
-                compact: isMobile,
+                compact: phone,
               ),
             ),
           ),
@@ -372,7 +369,7 @@ class _NodeTreeView extends ConsumerWidget {
         // loaded yet — so adding it here doesn't bloat empty trees.
         if (node is ExposureNode && density.showsInlineExtras)
           Padding(
-            padding: EdgeInsets.only(left: isMobile ? 24 : 36, right: 8),
+            padding: EdgeInsets.only(left: phone ? 24 : 36, right: 8),
             child: ExposureNodeThumbnailStrip(nodeId: nodeId),
           ),
 
@@ -388,7 +385,7 @@ class _NodeTreeView extends ConsumerWidget {
               // as well would double the indent and push the drop zones out of
               // line with the rows they sit between.
               padding: EdgeInsets.only(
-                left: isRoot || isLedger ? 0 : (isMobile ? 16 : 24),
+                left: isRoot || isLedger ? 0 : (phone ? 16 : 24),
               ),
               child: DragTarget<Object>(
                 onWillAcceptWithDetails: (data) => isTreeDropPayload(data.data),
@@ -420,7 +417,7 @@ class _NodeTreeView extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         for (int e = 0; e < entries.length; e++) ...[
-                          if (!isMobile)
+                          if (!phone)
                             _DropZone(
                               colors: colors,
                               parentId: nodeId,
@@ -442,7 +439,7 @@ class _NodeTreeView extends ConsumerWidget {
                               ),
                           },
                         ],
-                        if (!isMobile)
+                        if (!phone)
                           _DropZone(
                             colors: colors,
                             parentId: nodeId,
@@ -455,7 +452,7 @@ class _NodeTreeView extends ConsumerWidget {
                         // node here, or double-click one in the palette'").
                         // Inside a container it names the container's contents
                         // instead, and only while that container is empty.
-                        if (isRoot && isMobile && onAddStep != null)
+                        if (isRoot && phone && onAddStep != null)
                           _AddStepLine(colors: colors, onPressed: onAddStep!)
                         else if (isRoot || (!hasChildren && isContainer))
                           Padding(
@@ -473,7 +470,7 @@ class _NodeTreeView extends ConsumerWidget {
                                 const SizedBox(width: SkotiqTokens.spaceSm),
                                 Flexible(
                                   child: Text(
-                                    isMobile
+                                    phone
                                         ? 'Tap + to add a node'
                                         : isRoot
                                             ? 'Drop a node here, or '
@@ -512,6 +509,7 @@ class _NodeTreeView extends ConsumerWidget {
     required SequenceNode child,
     required bool isLedger,
   }) {
+    final phone = ShellLayout.of(context).isPhone;
     final subtree = _NodeTreeView(
       colors: colors,
       sequence: sequence,
@@ -521,11 +519,10 @@ class _NodeTreeView extends ConsumerWidget {
       depth: depth + 1,
       density: density,
       densityClamped: densityClamped,
-      isMobile: isMobile,
       onNodeTap: onNodeTap,
       keyRegistry: keyRegistry,
     );
-    if (isMobile) return subtree;
+    if (phone) return subtree;
 
     return LongPressDraggable<String>(
       data: child.id,
