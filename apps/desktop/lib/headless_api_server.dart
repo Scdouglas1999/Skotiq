@@ -43,6 +43,7 @@ import 'headless_api/bounded_window.dart';
 import 'headless_api/rate_limiting.dart';
 import 'headless_api/session_ownership.dart';
 import 'headless_api_server/http_middleware.dart';
+import 'launch_arguments.dart' show LaunchVariable;
 import 'package:skotiq_core/utils.dart';
 
 part 'headless_api_server/auth_middleware.dart';

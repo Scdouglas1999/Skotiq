@@ -13,12 +13,8 @@ part of '../headless_api_server.dart';
 /// flag MUST be set or every proxied client collapses into one rate-limit /
 /// lockout bucket. Even then the headers are believed only when the socket peer
 /// is loopback (see [headlessRateLimitClientKey]). Evaluated once per process.
-final bool _rateLimitTrustProxyHeaders = _readTrustProxyFlag();
-
-bool _readTrustProxyFlag() {
-  final raw = Platform.environment['SKOTIQ_TRUST_PROXY']?.trim().toLowerCase();
-  return raw == 'true' || raw == '1' || raw == 'yes';
-}
+final bool _rateLimitTrustProxyHeaders = LaunchVariable.trustProxy
+    .environmentFlag();
 
 /// Rate limiting and the high-risk audit trail.
 extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {

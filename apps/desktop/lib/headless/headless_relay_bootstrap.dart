@@ -3,8 +3,7 @@ import 'dart:io';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_relay/uplink.dart';
 
-import '../launch_arguments.dart' show LaunchOption;
-import 'headless_env.dart';
+import '../launch_arguments.dart' show LaunchOption, trimToNull;
 
 const _headlessLogSource = 'HeadlessMain';
 
@@ -24,9 +23,7 @@ Future<RelayUplink?> startRelayUplink({
   required int localPort,
   void Function(String? applianceId)? onApplianceId,
 }) async {
-  String? relayUrlRaw = trimToNull(
-    Platform.environment[LaunchOption.relayUrl.env!],
-  );
+  String? relayUrlRaw = trimToNull(LaunchOption.relayUrl.environmentValue());
   for (final value in LaunchOption.relayUrl.valuesIn(args)) {
     relayUrlRaw = trimToNull(value);
   }
@@ -36,7 +33,7 @@ Future<RelayUplink?> startRelayUplink({
   // explicitly opts in (relays they run themselves before getting a real cert).
   final allowInsecureTls =
       args.contains(LaunchOption.relayAllowInsecureTls.flag) ||
-      envFlag(LaunchOption.relayAllowInsecureTls.env!);
+      LaunchOption.relayAllowInsecureTls.environmentFlag();
 
   final Uri relayUrl;
   try {

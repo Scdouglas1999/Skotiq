@@ -59,15 +59,6 @@ class _RemoteClientTarget {
   });
 }
 
-/// The first value given to [option] in [args], else its environment variable.
-/// Null when neither is present so callers can apply their own defaults.
-String? _flagValue(List<String> args, LaunchOption option) {
-  final value = option.valuesIn(args).firstOrNull;
-  if (value != null) return value;
-  final env = Platform.environment[option.env!];
-  return (env != null && env.isNotEmpty) ? env : null;
-}
-
 /// True when the operator asked this instance to be a MASTER — i.e. own the
 /// hardware AND expose the embedded remote-access server so slave clients (and
 /// the mobile app) can connect. Accepts `--serve` / `--master` (presence or
@@ -87,18 +78,18 @@ bool _parseServeFlag(List<String> args) {
       }
     }
   }
-  final env = Platform.environment[LaunchOption.serve.env!];
+  final env = LaunchOption.serve.environmentValue();
   return env == '1' || env == 'true';
 }
 
 _RemoteClientTarget? _parseRemoteTarget(List<String> args) {
-  final host = _flagValue(args, LaunchOption.remoteHostAddress);
+  final host = LaunchOption.remoteHostAddress.firstValue(args);
   if (host == null || host.isEmpty) {
     return null;
   }
-  final portRaw = _flagValue(args, LaunchOption.remotePort);
-  final token = _flagValue(args, LaunchOption.remoteToken);
-  final scheme = _flagValue(args, LaunchOption.remoteScheme) ?? 'http';
+  final portRaw = LaunchOption.remotePort.firstValue(args);
+  final token = LaunchOption.remoteToken.firstValue(args);
+  final scheme = LaunchOption.remoteScheme.firstValue(args) ?? 'http';
   return _RemoteClientTarget(
     host: host,
     port: int.tryParse(portRaw ?? '') ?? kDefaultHeadlessPort,
@@ -113,7 +104,7 @@ void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final isHeadless =
       args.contains(LaunchOption.headless.flag) ||
-      Platform.environment[LaunchOption.headless.env!] == '1';
+      LaunchOption.headless.environmentValue() == '1';
   await answerLaunchArguments(
     args,
     isHeadless ? LaunchMode.headless : LaunchMode.desktop,
@@ -467,7 +458,7 @@ void main(List<String> args) async {
   // stops those updates reaching AXTree. Screen-reader users can opt back
   // in with SKOTIQ_ENABLE_SEMANTICS=1.
   final enableSemantics =
-      Platform.environment['SKOTIQ_ENABLE_SEMANTICS'] == '1';
+      LaunchVariable.enableSemantics.environmentValue() == '1';
   if (Platform.isWindows && !enableSemantics) {
     appRoot = ExcludeSemantics(child: appRoot);
   }

@@ -9,10 +9,37 @@ const _both = {LaunchMode.desktop, LaunchMode.headless};
 const _desktop = {LaunchMode.desktop};
 const _headless = {LaunchMode.headless};
 
+/// Reads one environment variable of the launch.
+mixin LaunchEnvironmentRead {
+  /// The variable's name, if there is one.
+  String? get env;
+
+  /// The variable's value as set, or null when it is unset.
+  String? environmentValue([Map<String, String>? environment]) {
+    final name = env;
+    if (name == null) return null;
+    return (environment ?? Platform.environment)[name];
+  }
+
+  /// True when the variable says yes: `1`, `true` or `yes`, in any case,
+  /// surrounding spaces ignored.
+  bool environmentFlag([Map<String, String>? environment]) {
+    final value = environmentValue(environment)?.trim().toLowerCase();
+    return value == '1' || value == 'true' || value == 'yes';
+  }
+}
+
+/// [input] trimmed, or null when it is null or blank.
+String? trimToNull(String? input) {
+  final trimmed = input?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  return trimmed;
+}
+
 /// Every command-line option either start reads, with the environment variable
 /// that stands in for it. A flag that is not here is refused before the app
 /// opens a window, a database or a device.
-enum LaunchOption {
+enum LaunchOption with LaunchEnvironmentRead {
   help('--help', summary: 'Print this help and exit.', modes: _both),
   version('--version', summary: 'Print the version and exit.', modes: _both),
   headless(
@@ -203,6 +230,7 @@ enum LaunchOption {
   final bool hidden;
 
   /// The environment variable that sets the same thing, if there is one.
+  @override
   final String? env;
 
   /// True when the option picks the desktop's role (host, linked client). A
@@ -236,6 +264,42 @@ enum LaunchOption {
       if (arg.startsWith(prefix)) yield arg.substring(prefix.length);
     }
   }
+
+  /// The first value given in [args], else the environment variable's when it
+  /// is set and not empty.
+  String? firstValue(List<String> args, [Map<String, String>? environment]) {
+    final value = valuesIn(args).firstOrNull;
+    if (value != null) return value;
+    final fromEnvironment = environmentValue(environment);
+    return (fromEnvironment != null && fromEnvironment.isNotEmpty)
+        ? fromEnvironment
+        : null;
+  }
+}
+
+/// Environment variables with no command-line option.
+enum LaunchVariable with LaunchEnvironmentRead {
+  pairingMode(
+    'SKOTIQ_PAIRING_MODE',
+    summary: 'Host pairing: lan-open (default) or code-required.',
+  ),
+  trustProxy(
+    'SKOTIQ_TRUST_PROXY',
+    summary:
+        'Believe X-Forwarded-For from a loopback reverse proxy for rate '
+        'limits (only behind the nginx setup in docs/remote-control.md).',
+  ),
+  enableSemantics(
+    'SKOTIQ_ENABLE_SEMANTICS',
+    summary: 'Windows: keep the screen-reader tree on.',
+  );
+
+  const LaunchVariable(this.env, {required this.summary});
+
+  @override
+  final String env;
+
+  final String summary;
 }
 
 /// What the command line asks for.

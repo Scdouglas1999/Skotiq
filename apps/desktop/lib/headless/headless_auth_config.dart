@@ -1,12 +1,9 @@
-import 'dart:io';
-
 import 'package:skotiq_remote_protocol/wire.dart'
     show ApiScope, kDefaultHeadlessPort;
 
 import '../headless_api/auth_policy.dart';
-import '../launch_arguments.dart' show LaunchOption;
+import '../launch_arguments.dart' show LaunchOption, LaunchVariable, trimToNull;
 import '../headless_api/handlers/pairing_handlers.dart' show PairingMode;
-import 'headless_env.dart';
 
 /// Resolved server configuration derived from CLI arguments and environment
 /// variables. Immutable snapshot passed into the service bootstrap so the
@@ -65,56 +62,52 @@ HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
   var requireAuth = false;
   // Serve-open escape hatch (authentication), distinct from the LAN-bind flag
   // below (network exposure). Default off => FAIL CLOSED.
-  var allowUnauthenticated = envFlag(LaunchOption.allowUnauthenticated.env!);
-  var allowUnauthenticatedLan = envFlag(
-    LaunchOption.allowUnauthenticatedLan.env!,
-  );
+  var allowUnauthenticated = LaunchOption.allowUnauthenticated
+      .environmentFlag();
+  var allowUnauthenticatedLan = LaunchOption.allowUnauthenticatedLan
+      .environmentFlag();
   var port = kDefaultHeadlessPort;
   final scopedTokens = <String, ApiScope>{};
   final fineGrainedTokens = <String, HeadlessAuthGrant>{};
   final corsAllowedOrigins = <String>[];
-  var pairingPrintCodes = envFlag(LaunchOption.pairingPrintCodes.env!);
+  var pairingPrintCodes = LaunchOption.pairingPrintCodes.environmentFlag();
   // Default to one-tap LAN pairing; operators can tighten to code-required.
   final pairingMode = PairingMode.fromWire(
-    Platform.environment['SKOTIQ_PAIRING_MODE'],
+    LaunchVariable.pairingMode.environmentValue(),
   );
-  var tlsEnabled = envFlag(LaunchOption.tls.env!);
-  String? tlsCertPath = trimToNull(
-    Platform.environment[LaunchOption.tlsCert.env!],
-  );
-  String? tlsKeyPath = trimToNull(
-    Platform.environment[LaunchOption.tlsKey.env!],
-  );
+  var tlsEnabled = LaunchOption.tls.environmentFlag();
+  String? tlsCertPath = trimToNull(LaunchOption.tlsCert.environmentValue());
+  String? tlsKeyPath = trimToNull(LaunchOption.tlsKey.environmentValue());
 
-  token = Platform.environment[LaunchOption.authToken.env!];
-  _addScopedTokenFromEnv(
+  token = LaunchOption.authToken.environmentValue();
+  _addScopedToken(
     scopedTokens,
-    LaunchOption.viewToken.env!,
+    LaunchOption.viewToken.environmentValue(),
     ApiScope.view,
   );
-  _addScopedTokenFromEnv(
+  _addScopedToken(
     scopedTokens,
-    LaunchOption.controlToken.env!,
+    LaunchOption.controlToken.environmentValue(),
     ApiScope.control,
   );
   // Fine-grained tokens: SKOTIQ_SCOPED_TOKEN carries one or more
   // `<token>=<grant-spec>` entries separated by `;`, e.g.
   // `secretA=camera:control,mount:view;secretB=admin`.
-  final envScoped = Platform.environment[LaunchOption.scopedToken.env!];
+  final envScoped = LaunchOption.scopedToken.environmentValue();
   if (envScoped != null && envScoped.trim().isNotEmpty) {
     for (final entry in envScoped.split(';')) {
       _addFineGrainedToken(fineGrainedTokens, entry);
     }
   }
-  if (Platform.environment[LaunchOption.port.env!] != null) {
+  if (LaunchOption.port.environmentValue() != null) {
     port =
-        int.tryParse(Platform.environment[LaunchOption.port.env!]!) ??
+        int.tryParse(LaunchOption.port.environmentValue()!) ??
         kDefaultHeadlessPort;
   }
 
   // Why env-first: SKOTIQ_CORS_ORIGINS is the systemd/docker idiom; CLI
   // overrides allow operators to extend the list at launch time.
-  final envCors = Platform.environment[LaunchOption.corsOrigin.env!];
+  final envCors = LaunchOption.corsOrigin.environmentValue();
   if (envCors != null && envCors.trim().isNotEmpty) {
     for (final raw in envCors.split(',')) {
       final trimmed = raw.trim();
@@ -194,14 +187,6 @@ HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
     tlsCertPath: tlsCertPath,
     tlsKeyPath: tlsKeyPath,
   );
-}
-
-void _addScopedTokenFromEnv(
-  Map<String, ApiScope> scopedTokens,
-  String envName,
-  ApiScope scope,
-) {
-  _addScopedToken(scopedTokens, Platform.environment[envName], scope);
 }
 
 void _addScopedToken(
