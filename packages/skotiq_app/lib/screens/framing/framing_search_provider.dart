@@ -53,8 +53,17 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
 
     state = TargetSearchState(query: trimmedQuery, isSearching: true);
 
-    final ranked = await _ref.read(targetResolverProvider).ranked(trimmedQuery);
+    final resolver = _ref.read(targetResolverProvider);
+    final ranked = await resolver.ranked(trimmedQuery);
+    final library = await resolver.library(trimmedQuery);
     if (revision != _requestRevision || !mounted) return;
+    if (library.error case final error?) {
+      _ref.read(loggingServiceProvider).warning(
+            '[Framing] Target library search failed: $error',
+            source: 'TargetSearchNotifier',
+          );
+    }
+    final saved = [for (final m in library.matches) framingTargetFromMatch(m)];
     if (ranked.error case final error?) {
       final stackTrace = ranked.stackTrace;
       _ref.read(loggingServiceProvider).error(
@@ -64,19 +73,23 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
       );
       state = TargetSearchState(
         query: trimmedQuery,
-        results: [],
+        results: saved,
         isSearching: false,
         errorMessage: 'Local catalog search is unavailable.',
       );
       return;
     }
-    _ranked = ranked.matches;
+    // Objects the query names outright first, then saved targets, then
+    // catalog objects that only contain the text.
+    _ranked = [
+      ...ranked.matches.where((m) => m.exact),
+      ...library.matches,
+      ...ranked.matches.where((m) => !m.exact),
+    ];
     _rankedQuery = trimmedQuery;
     state = TargetSearchState(
       query: trimmedQuery,
-      results: [
-        for (final match in _ranked) framingTargetFromDso(match.object!)
-      ],
+      results: [for (final match in _ranked) framingTargetFromMatch(match)],
       isSearching: false,
     );
   }
@@ -102,14 +115,16 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
       return const TargetSubmitOutcome.none();
     }
     if (state.errorMessage == null && _rankedQuery == trimmed) {
-      // Distinct objects the query names outright.
-      final exact = {
-        for (final m in _ranked)
-          if (m.exact) m.object!.id: m.object!,
-      };
+      // Distinct objects the query names outright; a saved target of a
+      // catalog object is the same object.
+      final exact = <String, TargetMatch>{};
+      for (final m in _ranked) {
+        if (!m.exact) continue;
+        exact.putIfAbsent(normalizeTargetName(m.catalogId ?? m.name), () => m);
+      }
       if (exact.length == 1) {
         return TargetSubmitOutcome.select(
-          framingTargetFromDso(exact.values.single),
+          framingTargetFromMatch(exact.values.single),
         );
       }
       if (exact.isNotEmpty) return const TargetSubmitOutcome.choose();
@@ -188,6 +203,21 @@ class TargetSubmitOutcome {
         failure = null,
         showList = false;
 }
+
+/// [match] as a framing target: a catalog object with its size and type, a
+/// saved target with what its row holds.
+FramingTarget framingTargetFromMatch(TargetMatch match) => switch (match) {
+      TargetMatch(:final object?) => framingTargetFromDso(object),
+      _ => FramingTarget(
+          name: match.name,
+          raHours: match.raHours,
+          decDegrees: match.decDegrees,
+          catalogId: match.catalogId,
+          magnitude: match.magnitude,
+          type: targetTypeForObjectType(match.objectType),
+          objectType: match.objectType,
+        ),
+    };
 
 FramingTarget framingTargetFromDso(DeepSkyObject dso) {
   return FramingTarget(

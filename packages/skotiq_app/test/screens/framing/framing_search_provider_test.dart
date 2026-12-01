@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/framing/framing_search_provider.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import 'package:skotiq_core/database.dart' show TargetsCompanion;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -84,5 +86,35 @@ void main() {
     expect(state.query, isEmpty);
     expect(state.results, isEmpty);
     expect(state.errorMessage, isNull);
+  });
+
+  test('saved targets are listed and can be selected by name', () async {
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        loadedDsosProvider.overrideWith((ref) async => const [_m42]),
+        loggingServiceProvider.overrideWithValue(LoggingService()),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(targetsDaoProvider).createTarget(
+          TargetsCompanion.insert(
+            name: 'Orion mosaic',
+            catalogId: const Value('M42'),
+            ra: 5.6,
+            dec: -5.0,
+          ),
+        );
+    final notifier = container.read(targetSearchProvider.notifier);
+
+    await notifier.search('M42');
+    expect(
+      container.read(targetSearchProvider).results.map((t) => t.name),
+      ['Orion Nebula', 'Orion mosaic'],
+    );
+
+    final outcome = await notifier.submit('Orion mosaic');
+    expect(outcome.target?.name, 'Orion mosaic');
+    expect(outcome.target?.raHours, 5.6);
   });
 }
