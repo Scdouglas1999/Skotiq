@@ -798,6 +798,7 @@ class SequenceExecutor {
       );
       Error.throwWithStackTrace(NativeStartRefused(e), st);
     }
+    _startPerRunTimers();
     // The native Started event can arrive after the command returns. Keep
     // that window closed to another launch even when this run has no row.
     if (_lifecycle.phase is RunLive &&
