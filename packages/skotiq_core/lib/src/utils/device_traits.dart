@@ -31,7 +31,8 @@ class DeviceTraits {
   /// A desktop that carries the native library.
   static const desktop = DeviceTraits(touchOs: false, nativeLibrary: true);
 
-  /// The phone or tablet app.
+  /// The phone or tablet app. An Android process also reads
+  /// [systemInstallsUpdates]; this value does not.
   static const phone = DeviceTraits(touchOs: true, nativeLibrary: false);
 
   /// This process's traits: the test override when one is set, else what the
