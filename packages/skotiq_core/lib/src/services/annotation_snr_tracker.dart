@@ -2,6 +2,16 @@ part of 'annotation_service.dart';
 
 // SNR monitoring and progressive annotation reveal
 
+/// The depth cue the annotation magnitude limit follows: the frame's mean
+/// over its pixel spread. A whole-frame ratio, not a measured signal-to-noise
+/// ratio; null when the frame carries no pixel statistics.
+double? annotationDepthCue(ImageStats stats) {
+  final mean = stats.mean;
+  final spread = stats.stdDev;
+  if (mean == null || spread == null) return null;
+  return spread > 0 ? mean / spread : 0.0;
+}
+
 extension AnnotationSnrTracker on AnnotationService {
   /// Calculate magnitude limit based on current SNR
   /// Formula: magnitudeLimit = baseMagnitude + log2(currentSNR / baseSNR) * 1.5

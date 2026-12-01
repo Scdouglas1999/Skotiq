@@ -51,7 +51,9 @@ import 'package:skotiq_core/src/services/stacking_engine_seam.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/providers/live_stacking_service_provider.dart';
 import 'package:skotiq_core/src/providers/stack_light_selector_provider.dart';
+import 'package:skotiq_core/src/providers/async_scope.dart';
 import 'package:skotiq_core/src/providers/calibration_service_providers.dart';
+import 'package:skotiq_core/src/providers/logging_service_provider.dart';
 import 'package:skotiq_core/src/providers/stack_and_share_service_provider.dart';
 import 'package:skotiq_core/src/services/calibration_service.dart';
 import 'package:skotiq_core/src/models/imaging/live_stacking_models.dart';
@@ -1554,7 +1556,12 @@ void main() {
 /// Records the calibration frames each light is calibrated with and passes
 /// the light through.
 class _RecordingCalibration extends CalibrationService {
-  _RecordingCalibration(super.ref, this.calls);
+  _RecordingCalibration(Ref ref, this.calls)
+    : super(
+        host: ref.providerBackendScope(),
+        logger: ref.read(loggingServiceProvider),
+        tools: ref.read(calibrationToolsProvider),
+      );
 
   final List<String> calls;
 

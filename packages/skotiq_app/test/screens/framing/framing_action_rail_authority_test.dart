@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/framing/widgets/framing_actions_panel.dart';
 import 'package:skotiq_core/backend.dart';
@@ -32,7 +33,8 @@ class _SeededFramingNotifier extends FramingNotifier {
 }
 
 class _ControlledPlateSolveService extends PlateSolveService {
-  _ControlledPlateSolveService(super.ref);
+  _ControlledPlateSolveService(Ref ref)
+      : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
 
   final result = Completer<PlateSolveResult>();
   int calls = 0;

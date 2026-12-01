@@ -41,14 +41,6 @@
         "count": 6,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads backendProvider, currentImageProvider, lastImageStatsProvider, loggingServiceProvider. Remains: Other services import it (annotation_pipeline.dart, annotation_snr_tracker.dart, click_identify_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/calibration_library_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (post_session_integration_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/calibration_service.dart": {
-        "count": 4,
-        "reason": "Holds a Riverpod Ref; reads allSettingsProvider, darkLibraryMatchTolerancesProvider, darkLibraryServiceProvider, loggingServiceProvider, settingsDaoProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (stack_and_share_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
       "services/camera_temperature_poller.dart": {
         "count": 4,
         "reason": "Holds a Riverpod Ref; reads cameraStateProvider, coolingStatusProvider, deviceReadHealthProvider, loggingServiceProvider, sequenceExecutionStateProvider, temperatureHistoryProvider. Remains: Other services import it (device_service.dart), so it stays in services/; its provider reads become arguments in a later round."
@@ -56,18 +48,6 @@
       "services/camera_warmup_controller.dart": {
         "count": 5,
         "reason": "Holds a Riverpod Ref; reads cameraCapabilitiesProvider, cameraStateProvider, coolingSettingsProvider, loggingServiceProvider, sequenceExecutionStateProvider. Remains: Other services import it (device_service.dart, eon_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/capture_preview_loader.dart": {
-        "count": 2,
-        "reason": "Holds a Riverpod Ref; reads backendProvider, currentImageProvider, lastImageStatsProvider. Remains: Other services import it (imaging_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/centering_service.dart": {
-        "count": 3,
-        "reason": "Holds a Riverpod Ref; reads cameraStateProvider, coImagingSessionServiceProvider, filterWheelStateProvider, loggingServiceProvider, mountStateProvider. Remains: Other services import it (manual_centering.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/darkroom_build_jobs.dart": {
-        "count": 6,
-        "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads darkroomBuildServiceProvider, darkroomStateStoreProvider, databaseProvider, notificationServiceProvider, postSessionSeamProvider, targetMastersFolderProvider. Remains: Other services import it (guided_build_delivery.dart, night_end_runner.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/device_heartbeat_router.dart": {
         "count": 2,
@@ -93,22 +73,6 @@
         "count": 9,
         "reason": "Holds a Riverpod Ref and declares the role provider of its own data set (hostRoleProvider); reads coImagingSessionServiceProvider, imagesDaoProvider, loggingServiceProvider, narratorServiceProvider, notificationRouterProvider, sessionsDaoProvider, skyAtlasServiceProvider, thumbnailSidecarServiceProvider. Remains: Other services import it (imaging_service.dart, local_imaging_records_solved_frame_hooks.dart, science_processing_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/open_plan_service.dart": {
-        "count": 5,
-        "reason": "Declares openPlanRestoreDecidedProvider, and its functions take a provider reader (`read`) to read the open plan, the sequence file service and the remote flag: provider glue. Remains: move it to providers/ (no service imports it) once its callers in app and headless code are updated."
-      },
-      "services/plate_solve_service.dart": {
-        "count": 3,
-        "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads appSettingsProvider, loggingServiceProvider, opticalConfigProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (annotation_service.dart, default_science_backend.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/quick_start_service.dart": {
-        "count": 4,
-        "reason": "Its part file quick_start_service/quick_start_providers.dart declares the Quick Start providers (Ref, DAO providers, sequenceCheckpointsDaoProvider). Remains: move those declarations to providers/ next."
-      },
-      "services/science_camera_auto_config.dart": {
-        "count": 6,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, backendProvider, cameraCapabilitiesProvider, cameraStateProvider, loggingServiceProvider, settingsDaoProvider. Remains: Other services import it (default_science_backend.dart, frame_camera_noise.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
       "services/science_processing_service.dart": {
         "count": 10,
         "reason": "Holds a Riverpod Ref; reads imagingRecordsRepositoryProvider, loggingServiceProvider, scienceBackendProvider, scienceDaoProvider, scienceProcessingStatusTrackerProvider. Remains: Reads 15 providers, among them scienceSettingsProvider whose ScienceSettings type is declared in providers/science_provider/settings.dart; that type has to move down before the service can take readers."
@@ -126,14 +90,6 @@
         "count": 1,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads backendProvider, currentImageProvider, lastImageStatsProvider, loggingServiceProvider. Remains: Other services import it (annotation_pipeline.dart, annotation_snr_tracker.dart, click_identify_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/calibration_library_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (post_session_integration_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/calibration_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads allSettingsProvider, darkLibraryMatchTolerancesProvider, darkLibraryServiceProvider, loggingServiceProvider, settingsDaoProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (stack_and_share_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
       "services/camera_temperature_poller.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref; reads cameraStateProvider, coolingStatusProvider, deviceReadHealthProvider, loggingServiceProvider, sequenceExecutionStateProvider, temperatureHistoryProvider. Remains: Other services import it (device_service.dart), so it stays in services/; its provider reads become arguments in a later round."
@@ -141,18 +97,6 @@
       "services/camera_warmup_controller.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref; reads cameraCapabilitiesProvider, cameraStateProvider, coolingSettingsProvider, loggingServiceProvider, sequenceExecutionStateProvider. Remains: Other services import it (device_service.dart, eon_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/capture_preview_loader.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads backendProvider, currentImageProvider, lastImageStatsProvider. Remains: Other services import it (imaging_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/centering_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads cameraStateProvider, coImagingSessionServiceProvider, filterWheelStateProvider, loggingServiceProvider, mountStateProvider. Remains: Other services import it (manual_centering.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/darkroom_build_jobs.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads darkroomBuildServiceProvider, darkroomStateStoreProvider, databaseProvider, notificationServiceProvider, postSessionSeamProvider, targetMastersFolderProvider. Remains: Other services import it (guided_build_delivery.dart, night_end_runner.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/device_heartbeat_router.dart": {
         "count": 1,
@@ -182,22 +126,6 @@
         "count": 1,
         "reason": "Holds a Riverpod Ref and declares the role provider of its own data set (hostRoleProvider); reads coImagingSessionServiceProvider, imagesDaoProvider, loggingServiceProvider, narratorServiceProvider, notificationRouterProvider, sessionsDaoProvider, skyAtlasServiceProvider, thumbnailSidecarServiceProvider. Remains: Other services import it (imaging_service.dart, local_imaging_records_solved_frame_hooks.dart, science_processing_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/open_plan_service.dart": {
-        "count": 1,
-        "reason": "Declares openPlanRestoreDecidedProvider, and its functions take a provider reader (`read`) to read the open plan, the sequence file service and the remote flag: provider glue. Remains: move it to providers/ (no service imports it) once its callers in app and headless code are updated."
-      },
-      "services/plate_solve_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads appSettingsProvider, loggingServiceProvider, opticalConfigProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (annotation_service.dart, default_science_backend.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/quick_start_service.dart": {
-        "count": 1,
-        "reason": "Its part file quick_start_service/quick_start_providers.dart declares the Quick Start providers (Ref, DAO providers, sequenceCheckpointsDaoProvider). Remains: move those declarations to providers/ next."
-      },
-      "services/science_camera_auto_config.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, backendProvider, cameraCapabilitiesProvider, cameraStateProvider, loggingServiceProvider, settingsDaoProvider. Remains: Other services import it (default_science_backend.dart, frame_camera_noise.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
       "services/science_processing_service.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref; reads imagingRecordsRepositoryProvider, loggingServiceProvider, scienceBackendProvider, scienceDaoProvider, scienceProcessingStatusTrackerProvider. Remains: Reads 15 providers, among them scienceSettingsProvider whose ScienceSettings type is declared in providers/science_provider/settings.dart; that type has to move down before the service can take readers."
@@ -219,12 +147,8 @@
   "remoteModeRead": {
     "allowed": {
       "skotiq_core/providers": {
-        "count": 51,
-        "reason": "isRemoteModeProvider reads in core providers. Most are yes/no questions that are not about data (what this process runs: device discovery, notifications, weather enforcement, flip and guiding control; what a client may edit). The ones that pick a store give a client that is not linked its own machine's data and are to become host roles: target progress (target_progress_provider), the Stack & Share result preview file, the session products' camera auto-config, and the Your Sky off-notice and storage size (sky_atlas_provider). The count only goes down."
-      },
-      "skotiq_core/services": {
-        "count": 2,
-        "reason": "isRemoteModeProvider reads in core services (quick start, open plan, capture preview), which ask whether this process owns the rig. The count only goes down."
+        "count": 52,
+        "reason": "isRemoteModeProvider reads in core providers. Most are yes/no questions that are not about data (what this process runs: device discovery, notifications, weather enforcement, flip and guiding control; what a client may edit). The ones that pick a store give a client that is not linked its own machine's data and are to become host roles: target progress (target_progress_provider), the Stack & Share result preview file, the session products' camera auto-config, and the Your Sky off-notice and storage size (sky_atlas_provider). The open-plan restore read moved here from services/open_plan_service.dart (52 = 51 + 1, the core total unchanged). The count only goes down."
       }
     }
   }

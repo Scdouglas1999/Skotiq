@@ -87,7 +87,7 @@ final nightLastFrameProvider = Provider<NightLastFrameVm?>((ref) {
   final hfr = graded ? row.hfr : stats?.hfr;
   final eccentricity = graded ? row.eccentricity : stats?.eccentricity;
   final stars = graded ? row.starCount : (stats?.starCount ?? row?.starCount);
-  final noise = stats != null ? stats.noise : row?.noise;
+  final noise = stats?.noise ?? row?.noise;
 
   final kept = lights.where((r) => r.isAccepted);
   final memory = ref

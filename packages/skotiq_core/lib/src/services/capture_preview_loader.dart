@@ -1,20 +1,29 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../utils/fwhm_conversion.dart';
 import '../backend/skotiq_backend.dart';
 import '../models/imaging/imaging_models.dart';
-import '../providers/backend_provider.dart';
-import '../providers/imaging_provider.dart';
-import 'imaging_service.dart';
 import '../backend/remote_host.dart';
 import '../models/backend/backend_types.dart';
 import '../utils/logging_service.dart';
 
 /// Publishes JPEG-first capture previews and loads host raw data in the background.
 class CapturePreviewPublisher {
+  CapturePreviewPublisher({
+    required SkotiqBackend Function() backend,
+    required CapturedImageData? Function() shown,
+    required void Function(CapturedImageData image) show,
+    required void Function(ImageStats? stats) showStats,
+  }) : _backend = backend,
+       _shown = shown,
+       _show = show,
+       _showStats = showStats;
+
+  final SkotiqBackend Function() _backend;
+  final CapturedImageData? Function() _shown;
+  final void Function(CapturedImageData image) _show;
+  final void Function(ImageStats? stats) _showStats;
+
   int _generation = 0;
 
   /// Show [preview] immediately, then fetch raw pixels when supported.
@@ -22,20 +31,17 @@ class CapturePreviewPublisher {
   /// [loadRaw] false keeps the preview to its JPEG: a linked client following
   /// the imaging host's frames does not download every frame's full raw
   /// pixels over the link.
-  ///
-  /// Accepts a Riverpod [Ref] or a test [ProviderContainer] (both expose `.read`).
   void publish(
-    dynamic ref,
     CapturedImageData preview,
     String deviceId, {
     bool loadRaw = true,
   }) {
     final generation = ++_generation;
-    final backend = _read(ref, backendProvider);
-    final source = _read(ref, isRemoteModeProvider)
+    final backend = _backend();
+    final source = backend.hostPlace.isLinked
         ? CapturePreviewSource.remote
         : CapturePreviewSource.local;
-    final scheduleRaw = loadRaw && _shouldScheduleRawLoad(backend);
+    final scheduleRaw = loadRaw && backend.hostPlace != HostPlace.none;
 
     final withSource = preview.copyWith(
       previewSource: source,
@@ -43,12 +49,12 @@ class CapturePreviewPublisher {
       clearRawU16: true,
     );
 
-    _read(ref, currentImageProvider.notifier).state = withSource;
+    _show(withSource);
     // An autofocus or solve frame is shown, but its numbers are not the
     // night's: the sub-quality badge and the narrator read these stats as the
     // latest light frame's.
     if (!withSource.isUtilityFrame) {
-      _read(ref, lastImageStatsProvider.notifier).state = withSource.stats;
+      _showStats(withSource.stats);
     }
 
     if (!scheduleRaw) {
@@ -57,7 +63,6 @@ class CapturePreviewPublisher {
 
     unawaited(
       _loadRawInBackground(
-        ref: ref,
         expectedBackend: backend,
         generation: generation,
         deviceId: deviceId,
@@ -73,19 +78,7 @@ class CapturePreviewPublisher {
     _generation++;
   }
 
-  bool _shouldScheduleRawLoad(SkotiqBackend backend) {
-    if (backend.hostPlace == HostPlace.none) {
-      return false;
-    }
-    return true;
-  }
-
-  T _read<T>(dynamic ref, ProviderListenable<T> provider) {
-    return ref.read(provider) as T;
-  }
-
   Future<void> _loadRawInBackground({
-    required dynamic ref,
     required SkotiqBackend expectedBackend,
     required int generation,
     required String deviceId,
@@ -97,19 +90,17 @@ class CapturePreviewPublisher {
       final rawList = await expectedBackend.getLastRawImageData(deviceId);
 
       if (generation != _generation ||
-          !identical(_read(ref, backendProvider), expectedBackend)) {
+          !identical(_backend(), expectedBackend)) {
         return;
       }
 
-      final current = _read(ref, currentImageProvider);
+      final current = _shown();
       if (current == null || current.capturedAt != capturedAt) {
         return;
       }
 
       if (rawList.isEmpty) {
-        _read(ref, currentImageProvider.notifier).state = current.copyWith(
-          rawLoadStatus: RawLoadStatus.failed,
-        );
+        _show(current.copyWith(rawLoadStatus: RawLoadStatus.failed));
         return;
       }
 
@@ -122,9 +113,7 @@ class CapturePreviewPublisher {
           '${expectedWidth}x$expectedHeight ($expectedPixels pixels)',
           source: 'CapturePreview',
         );
-        _read(ref, currentImageProvider.notifier).state = current.copyWith(
-          rawLoadStatus: RawLoadStatus.failed,
-        );
+        _show(current.copyWith(rawLoadStatus: RawLoadStatus.failed));
         return;
       }
 
@@ -132,9 +121,8 @@ class CapturePreviewPublisher {
           ? rawList
           : Uint16List.fromList(rawList);
 
-      _read(ref, currentImageProvider.notifier).state = current.copyWith(
-        rawU16: rawU16,
-        rawLoadStatus: RawLoadStatus.ready,
+      _show(
+        current.copyWith(rawU16: rawU16, rawLoadStatus: RawLoadStatus.ready),
       );
     } catch (e, st) {
       Log.warning(
@@ -145,19 +133,17 @@ class CapturePreviewPublisher {
       );
 
       if (generation != _generation ||
-          !identical(_read(ref, backendProvider), expectedBackend)) {
+          !identical(_backend(), expectedBackend)) {
         return;
       }
 
-      final current = _read(ref, currentImageProvider);
+      final current = _shown();
       if (current == null || current.capturedAt != capturedAt) {
         return;
       }
 
       // Keep JPEG preview; only mark raw as unavailable.
-      _read(ref, currentImageProvider.notifier).state = current.copyWith(
-        rawLoadStatus: RawLoadStatus.failed,
-      );
+      _show(current.copyWith(rawLoadStatus: RawLoadStatus.failed));
     }
   }
 }
@@ -197,7 +183,9 @@ CapturedImageData capturedImageDataFromResult({
   );
 }
 
-/// A frame's statistics as the native decoder measured them.
+/// A frame's statistics as the native decoder measured them. The decoder
+/// measures no sky background, background noise or signal-to-noise ratio, so
+/// those stay empty.
 ImageStats imageStatsFromResult(ImageStatsResult stats) {
   return ImageStats(
     min: stats.min,
@@ -206,11 +194,8 @@ ImageStats imageStatsFromResult(ImageStatsResult stats) {
     median: stats.median,
     stdDev: stats.stdDev,
     hfr: stats.hfr,
-    fwhm: stats.hfr != null ? stats.hfr! * kFwhmPerHfr : null,
+    fwhm: stats.fwhm,
     eccentricity: stats.eccentricity,
     starCount: stats.starCount > 0 ? stats.starCount : null,
-    background: stats.mean - stats.stdDev,
-    noise: stats.stdDev,
-    snr: stats.stdDev > 0 ? stats.mean / stats.stdDev : 0.0,
   );
 }

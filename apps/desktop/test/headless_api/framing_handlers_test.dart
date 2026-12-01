@@ -306,7 +306,8 @@ void main() {
 }
 
 class _CenteringEndingWith extends CenteringService {
-  _CenteringEndingWith(super.ref, this.outcome, {this.onRun});
+  _CenteringEndingWith(Ref ref, this.outcome, {this.onRun})
+    : super(centeringReadersOf(ref));
 
   final CenteringResult outcome;
   final void Function(CenteringConfig config)? onRun;

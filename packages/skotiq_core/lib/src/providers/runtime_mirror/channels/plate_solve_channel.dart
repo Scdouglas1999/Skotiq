@@ -1,5 +1,6 @@
 import '../../../models/imaging/plate_solve_wire.dart';
 import '../../../services/plate_solve_service.dart';
+import '../../plate_solve_service_provider.dart' show plateSolveStateProvider;
 import '../runtime_mirror_channel.dart';
 import '../runtime_mirror_codec.dart';
 

@@ -104,7 +104,8 @@ class _ConnectedCameraNotifier extends CameraStateNotifier {
 }
 
 class _AvailableSolver extends PlateSolveService {
-  _AvailableSolver(super.ref);
+  _AvailableSolver(Ref ref)
+      : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
 
   @override
   Future<void> ensureSolverAvailable() async {}
@@ -112,7 +113,7 @@ class _AvailableSolver extends PlateSolveService {
 
 /// A centering run the test ends by hand, the way an abort ends it.
 class _ControlledCentering extends CenteringService {
-  _ControlledCentering(super.ref);
+  _ControlledCentering(Ref ref) : super(centeringReadersOf(ref));
 
   final result = Completer<CenteringResult>();
 

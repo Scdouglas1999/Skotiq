@@ -9,6 +9,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/framing/widgets/framing_actions_panel.dart';
 import 'package:skotiq_core/backend.dart';
@@ -40,7 +41,8 @@ class _StagedMountNotifier extends MountStateNotifier {
 
 /// Records the hint each solve was asked for.
 class _RecordingPlateSolveService extends PlateSolveService {
-  _RecordingPlateSolveService(super.ref);
+  _RecordingPlateSolveService(Ref ref)
+      : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
 
   final hints = <({double? raHours, double? decDegrees, double? radius})>[];
 

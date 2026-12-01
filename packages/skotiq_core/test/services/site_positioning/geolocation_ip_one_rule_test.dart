@@ -9,15 +9,18 @@ import 'package:skotiq_core/src/backend/ip_geolocation.dart';
 import 'package:skotiq_core/src/services/site_positioning/geolocation_service.dart';
 
 void main() {
-  final saved = GeolocationService.clientFactory;
-  tearDown(() => GeolocationService.clientFactory = saved);
+  late http.Client Function() httpClient;
+  setUp(() => httpClient = http.Client.new);
 
   test('a latitude beyond 90 is no site', () async {
-    GeolocationService.clientFactory = () => MockClient(
+    httpClient = () => MockClient(
       (request) async =>
           http.Response('{"loc":"95.0,10.0","city":"Nowhere"}', 200),
     );
-    expect(await GeolocationService.fetchLocation(), isNull);
+    expect(
+      await GeolocationService.fetchLocation(httpClient: httpClient),
+      isNull,
+    );
   });
 
   test('a host that does not answer within the shared timeout is skipped', () {
@@ -25,14 +28,16 @@ void main() {
   });
 
   test('the place name is still read from the answer', () async {
-    GeolocationService.clientFactory = () => MockClient(
+    httpClient = () => MockClient(
       (request) async => http.Response(
         '{"city":"Broomall","region":"Pennsylvania","country":"US",'
         '"loc":"39.9815,-75.3566"}',
         200,
       ),
     );
-    final result = await GeolocationService.fetchLocation();
+    final result = await GeolocationService.fetchLocation(
+      httpClient: httpClient,
+    );
     expect(result, (39.9815, -75.3566, 'Broomall, Pennsylvania'));
   });
 }

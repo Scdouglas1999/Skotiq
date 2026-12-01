@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
+import 'package:skotiq_core/src/models/backend/image_result.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/services/capture_preview_loader.dart';
 import 'package:skotiq_core/src/services/imaging_service.dart';
@@ -72,7 +73,7 @@ void main() {
     final publisher = container.read(capturePreviewPublisherProvider);
     final preview = samplePreview();
 
-    publisher.publish(container, preview, 'cam-1');
+    publisher.publish(preview, 'cam-1');
 
     final immediate = container.read(currentImageProvider);
     expect(immediate, isNotNull);
@@ -98,7 +99,7 @@ void main() {
     ).thenThrow(Exception('503 unavailable'));
 
     final publisher = container.read(capturePreviewPublisherProvider);
-    publisher.publish(container, samplePreview(), 'cam-1');
+    publisher.publish(samplePreview(), 'cam-1');
 
     await pumpEventQueue(times: 5);
 
@@ -121,14 +122,14 @@ void main() {
 
     final publisher = container.read(capturePreviewPublisherProvider);
     final older = samplePreview();
-    publisher.publish(container, older, 'cam-1');
+    publisher.publish(older, 'cam-1');
 
     await Future<void>.delayed(const Duration(milliseconds: 20));
 
     final newer = samplePreview().copyWith(
       capturedAt: DateTime.utc(2026, 5, 23, 13),
     );
-    publisher.publish(container, newer, 'cam-1');
+    publisher.publish(newer, 'cam-1');
 
     await pumpEventQueue(times: 20);
     await Future<void>.delayed(const Duration(milliseconds: 250));
@@ -147,7 +148,7 @@ void main() {
       ).thenAnswer((_) => rawResult.future);
 
       final publisher = container.read(capturePreviewPublisherProvider);
-      publisher.publish(container, samplePreview(), 'cam-1');
+      publisher.publish(samplePreview(), 'cam-1');
       await untilCalled(() => mockBackend.getLastRawImageData('cam-1'));
 
       final replacementBackend = MockBackend();
@@ -164,4 +165,42 @@ void main() {
       );
     },
   );
+
+  test('a frame\'s statistics carry only what the native decoder measured', () {
+    final stats = imageStatsFromResult(
+      const ImageStatsResult(
+        min: 100,
+        max: 60000,
+        mean: 5000,
+        median: 4800,
+        stdDev: 500,
+        hfr: 2.0,
+        fwhm: 4.71,
+        starCount: 120,
+      ),
+    );
+    expect(stats.mean, 5000);
+    expect(stats.median, 4800);
+    expect(stats.stdDev, 500);
+    expect(stats.hfr, 2.0);
+    expect(stats.fwhm, 4.71);
+    expect(stats.starCount, 120);
+  });
+
+  test('a frame\'s statistics name no background, noise or SNR the decoder '
+      'did not measure', () {
+    final stats = imageStatsFromResult(
+      const ImageStatsResult(
+        min: 100,
+        max: 60000,
+        mean: 5000,
+        median: 4800,
+        stdDev: 500,
+        starCount: 120,
+      ),
+    );
+    expect(stats.background, isNull);
+    expect(stats.noise, isNull);
+    expect(stats.snr, isNull);
+  });
 }

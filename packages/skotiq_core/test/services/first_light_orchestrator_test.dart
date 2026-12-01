@@ -12,6 +12,7 @@ import 'package:skotiq_core/src/models/annotation_data.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
 import 'package:skotiq_core/src/models/plate_solver.dart';
+import 'package:skotiq_core/src/providers/async_scope.dart';
 import 'package:skotiq_core/src/providers/auto_stretch_provider.dart';
 import 'package:skotiq_core/src/providers/equipment_provider.dart';
 import 'package:skotiq_core/src/providers/first_light_provider.dart';
@@ -57,12 +58,12 @@ class _FakeImagingService extends ImagingService {
 /// Plate-solve service with a scripted detection + solve outcome.
 class _FakePlateSolveService extends PlateSolveService {
   _FakePlateSolveService(
-    super.ref, {
+    Ref ref, {
     required this.detection,
     this.preference = const PlateSolverPreference(),
     this.solveResult,
     this.solveError,
-  });
+  }) : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
 
   final PlateSolverDetection detection;
   final PlateSolverPreference preference;
