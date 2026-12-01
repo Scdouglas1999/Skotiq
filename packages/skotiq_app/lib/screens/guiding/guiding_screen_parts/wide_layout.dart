@@ -21,9 +21,8 @@ extension _GuidingWideLayout on _GuidingScreenState {
     Phd2GuideStats guideStats,
   ) {
     return Row(
-      // The columns start at the same y: a Row centres its children by
-      // default, which left the shorter left column floating 34 px below the
-      // graph panel's top edge.
+      // The columns start at the same y; a Row centers its children by
+      // default.
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(

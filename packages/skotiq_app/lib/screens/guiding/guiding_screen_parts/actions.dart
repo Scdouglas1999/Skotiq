@@ -3,9 +3,8 @@ part of '../guiding_screen.dart';
 
 extension _GuidingActions on _GuidingScreenState {
   Color _getSnrColor(double snr, SkotiqColors colors) {
-    // A real star measurement is strictly positive. Zero means "no star has
-    // been measured", which is not an alarm — painting it error-red made an
-    // idle guider look like it had just lost the star.
+    // A real star measurement is strictly positive. Zero means no star has
+    // been measured, which is not an alarm.
     if (snr <= 0) return colors.textMuted;
     if (snr >= 10) return colors.success;
     if (snr >= 5) return colors.warning;
@@ -52,11 +51,10 @@ extension _GuidingActions on _GuidingScreenState {
   /// The `Frame Count` readout, which counts whichever frames the guider is
   /// currently taking.
   ///
-  /// Looping takes no corrections, so `frameCount` — a count of guide STEPS —
-  /// sat at `0` for the whole of a Loop Exposures run while the SNR and Star
-  /// Mass rows directly above it updated per loop frame; all three read as
-  /// describing the same frames, so one of them was lying. While looping the
-  /// row reports the loop's own frames, counted from one per loop.
+  /// `frameCount` counts guide steps, and looping takes none, while the SNR
+  /// and Star Mass rows above it update per loop frame. While looping the row
+  /// reports the loop's own frames, counted from one per loop, so all three
+  /// rows describe the same frames.
   String _frameCountText(Phd2GuideStats stats, Phd2State phd2State) =>
       phd2State == Phd2State.looping
           ? stats.loopFrameCount.toString()
@@ -132,13 +130,9 @@ extension _GuidingActions on _GuidingScreenState {
 
   /// Auto Select: ask the guider to pick a guide star, and SAY what happened.
   ///
-  /// Returns the outcome for the panel's own inline notice banner. Two earlier
-  /// attempts at this reported through a snackbar, and a live drive that
-  /// clicked Auto Select three times still found "no notice, no toast, no
-  /// status text anywhere in the a11y tree": the app-shell snackbar had
-  /// already timed out by the time the screen was read. The banner is part of
-  /// the panel and stays until dismissed. A failure still propagates to the
-  /// panel's inline error banner.
+  /// Returns the outcome for the panel's own inline notice banner, which
+  /// stays until dismissed (a snackbar times out before the user reads it).
+  /// A failure propagates to the panel's inline error banner.
   Future<String?> _autoSelectStar() async {
     final logger = ref.read(loggingServiceProvider);
     logger.info('Auto Select: asking the guider to pick a guide star',

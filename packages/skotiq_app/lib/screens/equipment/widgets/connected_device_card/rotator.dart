@@ -133,9 +133,8 @@ extension _RotatorCard on _ConnectedDeviceCardState {
     final pageContext = context;
 
     // Only expose the reverse toggle when the driver advertises reverse support
-    // (IRotatorV3 CanReverse / Alpaca canreverse). Await the capability query:
-    // reading valueOrNull synchronously disabled a supported rotator whenever
-    // the dialog was opened before the async probe happened to finish.
+    // (IRotatorV3 CanReverse / Alpaca canreverse). The capability query is
+    // awaited, so a dialog opened before the probe finishes still offers it.
     var canReverse = false;
     final deviceId = rotatorState.deviceId;
     if (deviceId != null && deviceId.isNotEmpty) {

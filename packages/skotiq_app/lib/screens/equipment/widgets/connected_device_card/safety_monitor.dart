@@ -4,11 +4,9 @@ extension _SafetyMonitorCard on _ConnectedDeviceCardState {
   List<_DeviceMetric> _safetyMonitorMetrics() {
     final state = ref.watch(safetyMonitorStateProvider);
     final colors = SkotiqColors.of(context);
-    // The age must be driven by a CLOCK, not by the provider that sets
-    // `lastChecked`. Computing it at build time only worked out to "0s ago"
-    // forever: the widget rebuilt exactly when lastChecked was set to
-    // DateTime.now(), so sampling the label every 3 s over 42 s produced
-    // fourteen consecutive "0s ago" against a 5 s poll.
+    // The age is driven by the card's clock, not by the provider that sets
+    // `lastChecked`: a build that runs only when lastChecked is set to now
+    // would always say "0s ago".
     final now = _tickNow();
     final lastChecked = state.lastChecked;
     final age = lastChecked == null ? null : now.difference(lastChecked);

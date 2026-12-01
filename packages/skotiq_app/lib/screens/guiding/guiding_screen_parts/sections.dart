@@ -86,9 +86,8 @@ extension _GuidingSections on _GuidingScreenState {
                   ),
                 )
                 .toList(),
-            // Absent error coalesced to 0 put the marker exactly on the
-            // bullseye while the guider was stopped with nothing measured,
-            // which reads as perfect guiding rather than as no reading.
+            // No marker without a measured error: a marker at 0 on the
+            // bullseye reads as perfect guiding, not as no reading.
             showCurrentError: currentError != null,
             currentRaError: shown(currentError?.raError ?? 0),
             currentDecError: shown(currentError?.decError ?? 0),
@@ -416,14 +415,11 @@ extension _GuidingSections on _GuidingScreenState {
     final brainParams = ref.watch(brainParamsProvider);
     final guiderState = ref.watch(guiderStateProvider);
 
-    // BrainParamsNotifier only ever calls fetch() while PHD2 itself is
-    // connected (brain_and_calibration.dart: connected && deviceId ==
-    // kPhd2CanonicalId), and it resets to `loading` on every disconnect. So
-    // outside that window `loading` does NOT mean "values are on the way" — it
-    // means no request will ever be made. Rendering the shimmer there left six
-    // grey rows pulsing indefinitely with no values, no message and no error,
-    // and the panel's real error branch (with its Retry button) is unreachable
-    // because nothing ever throws. Say what is actually true instead.
+    // BrainParamsNotifier fetches only while PHD2 itself is connected
+    // (brain_and_calibration.dart: connected && deviceId == kPhd2CanonicalId)
+    // and resets to `loading` on every disconnect. Outside that window
+    // `loading` means no request will be made, so the panel says so instead of
+    // showing a shimmer.
     final canFetchBrainParams =
         guiderState.connectionState == DeviceConnectionState.connected &&
             guiderState.deviceId == kPhd2CanonicalId;

@@ -5,9 +5,9 @@ extension _MountCard on _ConnectedDeviceCardState {
     final state = ref.watch(mountStateProvider);
     return [
       // Hours + minutes, degrees + arcminutes. A padded-colon sexagesimal
-      // with seconds is one field too wide for a 378 px panel and was
-      // ellipsising to "00:00:…", which reads as a different coordinate;
-      // the seconds live on Imaging's mount tab.
+      // with seconds is one field too wide for a 378 px panel, and a cut-off
+      // coordinate reads as a different one; the seconds live on Imaging's
+      // mount tab.
       _DeviceMetric(
         value: state.ra != null ? CoordinateFormat.raCompact(state.ra!) : null,
         label: 'RA',

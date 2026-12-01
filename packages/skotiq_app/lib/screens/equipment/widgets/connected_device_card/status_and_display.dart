@@ -36,13 +36,10 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              // A name a couple of characters over the column width must
-              // shrink to fit before any of it is dropped: at 1600x900 the
-              // FILTER WHEEL card ellipsised to "Simulated Filter ..." beside
-              // camera, mount and focuser cards of the same width showing
-              // their full names, so one card looked like it held a different,
-              // mangled device. The ellipsis (and a tooltip) stays for a name
-              // that is genuinely too long.
+              // A name a couple of characters over the column width shrinks
+              // to fit before any of it is dropped, so a cut-off name never
+              // reads as a different device. The ellipsis (and a tooltip)
+              // stays for a name that is genuinely too long.
               Tooltip(
                 message: deviceName,
                 child: FittedBox(
@@ -236,15 +233,14 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
     final metrics = _getMetrics();
     if (metrics.isEmpty) return const SizedBox.shrink();
 
-    // A readout NEVER ellipsises: an "00:00:…" or "+47° 1…" is not a smaller
+    // A readout is never cut off: an "00:00:…" or "+47° 1…" is not a smaller
     // reading, it is a different one. When the widest value cannot fit the
     // panel at 20 px, the whole row steps down to 14 px together (so the row
     // still reads as one scale) and the gap tightens with it.
     //
     // The width comes from [DeviceTileWidth], NOT a LayoutBuilder: the grid
     // lays its rows out inside an IntrinsicHeight, and a LayoutBuilder has no
-    // intrinsic height — which collapsed the panel to its header and painted
-    // the actions outside it.
+    // intrinsic height.
     final available = DeviceTileWidth.of(context) -
         SkotiqTokens.spaceLg * 2 -
         _deviceReadoutGap * (metrics.length - 1);
@@ -340,10 +336,9 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
   /// "Now" as seen by the card's own 5 s freshness clock
   /// (see `_startFreshnessTicker`).
   ///
-  /// Freshness labels MUST derive from a clock, not from `DateTime.now()` read
-  /// during a build that only happens when the value being aged is refreshed —
-  /// that combination pinned "Last Checked" at "0s ago" permanently, including
-  /// while polling was wedged.
+  /// Freshness labels derive from a clock, not from `DateTime.now()` read
+  /// during a build that only happens when the value being aged is refreshed,
+  /// which would always say "0s ago", even while polling is wedged.
   DateTime _tickNow() => _freshnessNow;
 }
 
@@ -351,12 +346,11 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
 /// profile assigns to that slot.
 ///
 /// Discovery's "Add to profile" (persistent) and "Connect" (ephemeral) sit side
-/// by side, and the resulting cards were pixel-identical to the profile
-/// devices. A user who set up nine devices at dusk saw "9 connected" and
-/// reasonably concluded the rig was configured; the next night four came up.
+/// by side; a device connected without adding it does not come back next
+/// launch, so its card says so.
 ///
-/// ONE 12 px muted line with the remedy as a link, not the amber paragraph:
-/// the "Session only" chip in the header already carries the warning colour.
+/// One 12 px muted line with the remedy as a link: the "Session only" chip in
+/// the header already carries the warning color.
 class _SessionOnlyNotice extends StatelessWidget {
   final SkotiqColors colors;
   final VoidCallback? onAddToProfile;
