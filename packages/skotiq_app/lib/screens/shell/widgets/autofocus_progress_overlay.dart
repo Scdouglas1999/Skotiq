@@ -22,13 +22,13 @@ import '../../../utils/snackbar_helper.dart';
 /// it floats above whatever screen is active for the duration of a run.
 ///
 /// To show focus data inline on a screen, reuse this overlay and its provider;
-/// do not fork a second V-curve chart, which would drift in behaviour and
+/// do not fork a second V-curve chart, which would drift in behavior and
 /// double the event wiring.
 ///
-/// The chart itself now lives in `skotiq_ui` as [VCurvePainter] /
-/// [VCurveChart], parameterised over a list of series so the focuser backlash
-/// calibration can draw its two approach curves on shared axes through the
-/// same code. Anything that needs a V-curve takes it from there.
+/// The chart is `skotiq_ui`'s [VCurveChart], which takes a list of series so
+/// the focuser backlash calibration draws its two approach curves on shared
+/// axes through the same code. Anything that needs a V-curve takes it from
+/// there.
 class AutofocusProgressOverlay extends ConsumerStatefulWidget {
   const AutofocusProgressOverlay({super.key});
 
