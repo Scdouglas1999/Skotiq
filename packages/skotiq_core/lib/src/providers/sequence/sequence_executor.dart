@@ -1217,16 +1217,10 @@ class SequenceExecutor {
     }
   }
 
-  /// Release a Smart Night / mosaic editor handoff, restoring the operator's
-  /// stashed manual sequence (and its dirty flag). Idempotent and guarded:
-  ///
-  ///  * Only fires for Smart Night / mosaic / calibration owners. Autopilot is deliberately
-  ///    left alone — SchedulerEngine owns the autopilot lifecycle and
-  ///    re-dispatches on SequenceCompleted, so releasing here would race and
-  ///    destroy a freshly dispatched target (contract E). Manual is a no-op
-  ///    (releaseOwnership itself early-returns for the manual owner).
-  ///  * A throw during provider teardown is swallowed so it can never prevent
-  ///    session / native cleanup from finishing.
+  /// Hand the editor back to the operator's stashed sequence (and its dirty
+  /// flag) when the run's owner releases on run end
+  /// ([ActivePlanOwner.releasesOnRunEnd]). A throw during provider teardown is
+  /// logged so it never stops session or native cleanup.
   void _releaseAutomatedEditorOwnership() {
     try {
       // Inferred notifier type (CurrentSequenceNotifier) — deliberately NOT a
@@ -1235,12 +1229,7 @@ class SequenceExecutor {
       // is reachable through currentSequenceProvider's generic, so inference
       // resolves activeOwner / releaseOwnership without the cyclic import.
       final notifier = _ref.read(currentSequenceProvider.notifier);
-      final owner = notifier.activeOwner;
-      if (owner == ActivePlanOwner.smartNight ||
-          owner == ActivePlanOwner.mosaic ||
-          owner == ActivePlanOwner.calibration) {
-        notifier.releaseOwnership();
-      }
+      if (notifier.activeOwner.releasesOnRunEnd) notifier.releaseOwnership();
     } catch (e) {
       _logger.warning(
         'Failed to release automated editor ownership: $e',

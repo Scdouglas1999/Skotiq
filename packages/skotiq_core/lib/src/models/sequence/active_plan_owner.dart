@@ -30,6 +30,17 @@ enum ActivePlanOwner {
   /// Automated owners stash/restore the manual sequence on take-over/release.
   bool get isAutomated => this != ActivePlanOwner.manual;
 
+  /// Whether the editor is handed back to the operator's stashed sequence
+  /// when this owner's run ends. The autopilot's scheduler owns its own
+  /// lifecycle and dispatches its next sequence as a run ends; the manual
+  /// owner has nothing to hand back.
+  bool get releasesOnRunEnd => switch (this) {
+    ActivePlanOwner.smartNight ||
+    ActivePlanOwner.mosaic ||
+    ActivePlanOwner.calibration => true,
+    ActivePlanOwner.manual || ActivePlanOwner.autopilot => false,
+  };
+
   /// Wire token for the master/slave editor mirror. Kept stable and explicit so
   /// it survives enum reordering; parsed back via [ActivePlanOwnerWire.fromWire].
   String get wireValue {
