@@ -14,6 +14,7 @@ import '../services/transients/transient_alert_mapper.dart';
 import '../settings/setting.dart';
 import '../settings/store_settings.dart';
 import 'database_provider.dart';
+import 'host_role.dart';
 import 'notification_router_provider.dart';
 import 'science_provider.dart';
 import 'transient_detections_provider.dart';

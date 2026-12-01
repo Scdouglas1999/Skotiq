@@ -143,6 +143,19 @@ mixin HostTransients on NetworkBackendTransport {
     );
   }
 
+  /// Whether the host can query TNS: its Science settings name a bot and its
+  /// secrets store holds the API key.
+  Future<bool> tnsCredentialsReady() async {
+    final response = await _get(TransientApi.getSettings);
+    final ready = response['tnsReady'];
+    if (ready is! bool) {
+      throw const FormatException(
+        'GET /api/transients/settings returned no tnsReady flag',
+      );
+    }
+    return ready;
+  }
+
   Future<void> updateTransientSettings(Map<String, dynamic> settings) async {
     await _post(TransientApi.updateSettings, body: settings);
   }

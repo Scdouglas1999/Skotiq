@@ -38,13 +38,6 @@ final _transientFilterProvider = StateProvider<TransientFilter>((ref) {
 /// indistinguishable from a quiet sky.
 final _lastAlertCheckProvider = StateProvider<DateTime?>((ref) => null);
 
-final _tnsCredentialsReadyProvider = FutureProvider.autoDispose<bool>((
-  ref,
-) async {
-  final science = await ref.watch(scienceSettingsProvider.future);
-  return tnsCredentialsReadyHere(science, ref.watch(secretsStoreProvider));
-});
-
 /// Transient-alerts content: citizen-science strip, filter bar and the
 /// filtered alert list. It is a tab of the Science screen, whose header row
 /// carries the refresh and settings actions.
@@ -332,7 +325,7 @@ class _SourceStatusStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(transientAlertSettingsProvider);
     final lastCheck = ref.watch(_lastAlertCheckProvider);
-    final tnsReady = ref.watch(_tnsCredentialsReadyProvider).valueOrNull;
+    final tnsReady = ref.watch(tnsCredentialsReadyProvider).valueOrNull;
     final alerts = alertsAsync.valueOrNull;
 
     final enabledFetchable = kFetchableTransientSources

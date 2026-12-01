@@ -6,10 +6,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
 import 'package:skotiq_desktop/headless_api/handlers/transient_handlers.dart';
 import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';
+
+class _BotScience extends ScienceSettingsNotifier {
+  @override
+  Future<ScienceSettings> build() async =>
+      const ScienceSettings(tnsBotId: 42, tnsBotName: 'skotiq-bot');
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +50,31 @@ void main() {
       expect(response.headers['content-type'], 'application/json');
       final body = jsonDecode(await response.readAsString()) as Map;
       expect(body['settings'], isA<Map>());
+    });
+
+    test('get settings says whether this host can query TNS', () async {
+      final secrets = SecretsStore(InMemorySecureKeyValueStore());
+      final host = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          secretsStoreProvider.overrideWithValue(secrets),
+          scienceSettingsProvider.overrideWith(_BotScience.new),
+        ],
+      );
+      addTearDown(host.dispose);
+      final hostHandlers = TransientHandlers(host);
+
+      Future<Object?> tnsReady() async {
+        host.invalidate(tnsCredentialsReadyProvider);
+        final response = await hostHandlers.handleGetSettings(
+          Request('GET', Uri.parse('http://localhost/api/transients/settings')),
+        );
+        return (jsonDecode(await response.readAsString()) as Map)['tnsReady'];
+      }
+
+      expect(await tnsReady(), isFalse);
+      await secrets.write(SecretField.tnsApiKey, 'key');
+      expect(await tnsReady(), isTrue);
     });
 
     test(

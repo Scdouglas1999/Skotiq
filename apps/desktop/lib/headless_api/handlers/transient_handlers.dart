@@ -129,8 +129,10 @@ class TransientHandlers implements RouteSource {
 
   Future<Response> handleGetSettings(Request request) async {
     final settings = await _readSettings();
+    final tnsReady = await container.read(tnsCredentialsReadyProvider.future);
 
     return jsonOk({
+      "tnsReady": tnsReady,
       "settings": {
         "enabledSources": settings.enabledSources.map((s) => s.name).toList(),
         "typesToMonitor": settings.typesToMonitor.map((t) => t.name).toList(),

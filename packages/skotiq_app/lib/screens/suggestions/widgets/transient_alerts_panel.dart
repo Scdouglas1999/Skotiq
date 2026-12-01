@@ -26,15 +26,6 @@ Future<void> _runAlertStateAction(
   }
 }
 
-/// Whether TNS credentials are on record, so the panel can say why a fetch is
-/// unavailable rather than reporting an empty feed.
-final transientPanelTnsCredentialsReadyProvider =
-    FutureProvider<bool>((ref) async {
-  if (ref.watch(isRemoteModeProvider)) return true;
-  final science = await ref.watch(scienceSettingsProvider.future);
-  return tnsCredentialsReadyHere(science, ref.watch(secretsStoreProvider));
-});
-
 /// Panel displaying astronomical transient alerts (novae, supernovae, …) with
 /// the ability to queue them as observation targets.
 ///
@@ -62,7 +53,7 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
     final alertsAsync = ref.watch(activeTransientAlertsProvider);
     final alertStates = ref.watch(transientAlertStatesProvider);
     final settings = ref.watch(transientAlertSettingsProvider);
-    final credentials = ref.watch(transientPanelTnsCredentialsReadyProvider);
+    final credentials = ref.watch(tnsCredentialsReadyProvider);
     final feedCheck = ref.watch(transientFeedCheckProvider);
     final tnsNeedsSetup =
         settings.enabledSources.contains(TransientSource.tns) &&

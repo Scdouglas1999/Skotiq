@@ -12,3 +12,18 @@ Future<bool> tnsCredentialsReadyHere(
   SecretsStore secrets,
 ) async =>
     tnsBotConfigured(science) && await secrets.has(SecretField.tnsApiKey);
+
+final _tnsReadinessProvider = hostRoleProvider<Future<bool> Function()>(
+  here: (ref) {
+    final science = ref.watch(scienceSettingsProvider.future);
+    final secrets = ref.watch(secretsStoreProvider);
+    return () async => tnsCredentialsReadyHere(await science, secrets);
+  },
+  linked: (ref, host) => host.transients.tnsCredentialsReady,
+);
+
+/// Whether the imaging host can query TNS. A linked client asks the host;
+/// the key itself never leaves it.
+final tnsCredentialsReadyProvider = FutureProvider.autoDispose<bool>(
+  (ref) => ref.watch(_tnsReadinessProvider)(),
+);
