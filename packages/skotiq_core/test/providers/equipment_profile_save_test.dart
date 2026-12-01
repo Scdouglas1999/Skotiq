@@ -10,8 +10,6 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import '../harness/linked_host.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
@@ -74,9 +72,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
-    registerFallbackValue(
-      const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
   });
 
   group('on this host', () {
@@ -257,8 +253,8 @@ void main() {
 
     test('a save that turns Default off clears the host\'s startup '
         'profile', () async {
-      const hosted = remote_profile.EquipmentProfile(
-        id: '7',
+      const hosted = EquipmentProfileModel(
+        id: 7,
         name: 'Remote Rig',
         isActive: true,
         isDefault: true,

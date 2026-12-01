@@ -29,8 +29,8 @@ class _StubBackendNotifier extends BackendNotifier {
   }
 }
 
-const _profile = EquipmentProfile(
-  id: '7',
+const _profile = EquipmentProfileModel(
+  id: 7,
   name: 'My First Rig',
   telescopeName: 'Sky-Watcher Esprit 100ED',
   cameraName: 'Simulated Camera',
@@ -66,7 +66,7 @@ class _NavigationHarnessState extends State<_NavigationHarness> {
 class _Harness {
   _Harness(this.backend, this.saved);
   final _MockNetworkBackend backend;
-  final List<EquipmentProfile> saved;
+  final List<EquipmentProfileModel> saved;
 }
 
 Future<_Harness> _pumpEquipment(WidgetTester tester) async {
@@ -80,7 +80,7 @@ Future<_Harness> _pumpEquipment(WidgetTester tester) async {
   });
 
   final backend = _MockNetworkBackend();
-  final saved = <EquipmentProfile>[];
+  final saved = <EquipmentProfileModel>[];
   var deleted = false;
   when(() => backend.eventStream)
       .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
@@ -96,7 +96,7 @@ Future<_Harness> _pumpEquipment(WidgetTester tester) async {
   when(
     () => backend.saveProfileFields(any(), fields: any(named: 'fields')),
   ).thenAnswer((invocation) async {
-    saved.add(invocation.positionalArguments.first as EquipmentProfile);
+    saved.add(invocation.positionalArguments.first as EquipmentProfileModel);
     deleted = false;
     return 7;
   });
@@ -132,7 +132,7 @@ Future<void> _openDeleteConfirmation(WidgetTester tester) async {
 void main() {
   setUpAll(() {
     registerFallbackValue(
-      const EquipmentProfile(id: 'fallback', name: 'fallback'),
+      const EquipmentProfileModel(name: 'fallback'),
     );
   });
 

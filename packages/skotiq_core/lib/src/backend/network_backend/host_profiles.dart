@@ -8,12 +8,12 @@ part of '../network_backend.dart';
 /// which is null locally.
 class HostProfiles extends _HostDomain {
   HostProfiles(super.link);
-  Future<List<EquipmentProfile>> getProfiles() => _link.getProfiles();
+  Future<List<EquipmentProfileModel>> getProfiles() => _link.getProfiles();
 
-  Future<EquipmentProfile?> getActiveProfile() => _link.getActiveProfile();
+  Future<EquipmentProfileModel?> getActiveProfile() => _link.getActiveProfile();
 
   /// Save [profile] on the host and return the id of the row it saved.
-  Future<int> saveProfile(EquipmentProfile profile) =>
+  Future<int> saveProfile(EquipmentProfileModel profile) =>
       _link.saveProfile(profile);
 
   Future<void> deleteProfile(String profileId) =>
@@ -23,7 +23,7 @@ class HostProfiles extends _HostDomain {
   Future<void> loadProfile(String profileId) => _link.loadProfile(profileId);
 
   Future<int> saveProfileFields(
-    EquipmentProfile profile, {
+    EquipmentProfileModel profile, {
     required Set<String>? fields,
   }) => _link.saveProfileFields(profile, fields: fields);
 

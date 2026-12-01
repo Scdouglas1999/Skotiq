@@ -38,12 +38,12 @@ class _UnreadableOnceSettings extends AppSettingsNotifier {
 }
 
 Matcher _withId(Object id) =>
-    isA<EquipmentProfile>().having((p) => p.id, 'id', id.toString());
+    isA<EquipmentProfileModel>().having((p) => '${p.id}', 'id', '$id');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
-    registerFallbackValue(const EquipmentProfile(id: '0', name: 'fallback'));
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
     registerFallbackValue(
       const ObserverLocation(latitude: 0, longitude: 0, elevation: 0),
     );
@@ -715,11 +715,10 @@ void main() {
           );
 
       final created = await save({
-        'profile': const EquipmentProfile(
-          id: '',
+        'profile': const EquipmentProfileModel(
           name: 'Rig',
           focalLength: 500,
-        ).toJson(),
+        ).toWire(),
       });
       expect(created.statusCode, HttpStatus.ok);
       final id = (jsonDecode(await created.readAsString()) as Map)['id'];
@@ -735,11 +734,11 @@ void main() {
 
       // The client renames it, carrying its stale focal length.
       final renamed = await save({
-        'profile': EquipmentProfile(
-          id: id,
+        'profile': EquipmentProfileModel(
+          id: int.parse(id),
           name: 'Rig renamed',
           focalLength: 500,
-        ).toJson(),
+        ).toWire(),
         'fields': ['name'],
       });
       expect(renamed.statusCode, HttpStatus.ok);
@@ -767,7 +766,7 @@ void main() {
 
       // The first profile is made active by createProfile.
       final first = await save({
-        'profile': const EquipmentProfile(id: '', name: 'Rig A').toJson(),
+        'profile': const EquipmentProfileModel(name: 'Rig A').toWire(),
       });
       final idA = idOf(await first.readAsString());
       verify(
@@ -776,11 +775,11 @@ void main() {
 
       // An edit to the active profile goes through as well.
       await save({
-        'profile': EquipmentProfile(
-          id: idA,
+        'profile': EquipmentProfileModel(
+          id: int.parse(idA),
           name: 'Rig A',
           focalLength: 400,
-        ).toJson(),
+        ).toWire(),
       });
       verify(
         () => profileBackend.setActiveProfile(any(that: _withId(idA))),
@@ -788,7 +787,7 @@ void main() {
 
       // A second, inactive profile leaves the native copy alone.
       final second = await save({
-        'profile': const EquipmentProfile(id: '', name: 'Rig B').toJson(),
+        'profile': const EquipmentProfileModel(name: 'Rig B').toWire(),
       });
       final idB = idOf(await second.readAsString());
       verifyNever(

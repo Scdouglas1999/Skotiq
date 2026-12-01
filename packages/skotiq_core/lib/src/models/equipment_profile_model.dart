@@ -1,8 +1,5 @@
-import 'dart:convert';
-
 import 'optical_train_limits.dart';
 import 'backend/device_types.dart' show DeviceType;
-import 'equipment_profile.dart' as remote_profile;
 
 /// An equipment profile: the devices, optics and camera defaults of one rig.
 ///
@@ -269,61 +266,6 @@ class EquipmentProfileModel {
       profileIcon: profileIcon,
       profileColor: profileColor,
       sortOrder: sortOrder,
-    );
-  }
-
-  /// REST `/api/profiles` body for host-authoritative writes.
-  remote_profile.EquipmentProfile toRemoteProfile() {
-    return remote_profile.EquipmentProfile(
-      id: id?.toString() ?? '',
-      name: name,
-      description: description,
-      cameraId: cameraId,
-      mountId: mountId,
-      focuserId: focuserId,
-      filterWheelId: filterWheelId,
-      guiderId: guiderId,
-      guideCameraId: guideCameraId,
-      guideFocalLength: guideFocalLength,
-      rotatorId: rotatorId,
-      domeId: domeId,
-      weatherId: weatherId,
-      safetyMonitorId: safetyMonitorId,
-      switchId: switchId,
-      coverCalibratorId: coverCalibratorId,
-      focalLength: focalLength,
-      aperture: aperture,
-      focalRatio: focalRatio,
-      defaultGain: defaultGain,
-      defaultOffset: defaultOffset,
-      defaultReadoutMode: defaultReadoutMode,
-      defaultBinX: defaultBinX,
-      defaultBinY: defaultBinY,
-      defaultCoolingTemp: defaultCoolingTemp,
-      coolOnConnect: coolOnConnect,
-      defaultCenteringExposure: defaultCenteringExposure,
-      filterNames: filterNames.isNotEmpty ? jsonEncode(filterNames) : null,
-      filterFocusOffsets: filterFocusOffsets.isNotEmpty ? jsonEncode(filterFocusOffsets) : null,
-      meridianFlipOverrides: meridianFlipOverrides,
-      cameraName: cameraName,
-      mountName: mountName,
-      focuserName: focuserName,
-      filterWheelName: filterWheelName,
-      guiderName: guiderName,
-      guideCameraName: guideCameraName,
-      rotatorName: rotatorName,
-      safetyMonitorName: safetyMonitorName,
-      switchName: switchName,
-      telescopeName: telescopeName,
-      telescopeFocalLength: telescopeFocalLength ?? 0.0,
-      telescopeAperture: telescopeAperture ?? 0.0,
-      profileIcon: profileIcon,
-      profileColor: profileColor,
-      sortOrder: sortOrder,
-      isDefault: isDefault,
-      createdAt: createdAt,
-      updatedAt: updatedAt ?? DateTime.now(),
-      isActive: isActive,
     );
   }
   // dart format on

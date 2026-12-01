@@ -245,7 +245,7 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
   final Set<String> _catalogsInFlight = {};
   String? _catalogLoadError;
 
-  List<EquipmentProfile>? _profiles;
+  List<EquipmentProfileModel>? _profiles;
   String? _profileLoadError;
   bool _loadingBootstrapData = false;
 
@@ -291,7 +291,7 @@ class _FirstRunSetupScreenState extends ConsumerState<FirstRunSetupScreen> {
     }
 
     List<RemoteAvailableCatalog>? catalogs;
-    List<EquipmentProfile>? profiles;
+    List<EquipmentProfileModel>? profiles;
     String? catalogError;
     String? profileError;
     var canChooseFolders = _canChooseFolders;

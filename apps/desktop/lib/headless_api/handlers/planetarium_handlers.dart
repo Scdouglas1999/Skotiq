@@ -153,7 +153,7 @@ class PlanetariumHandlers implements RouteSource {
     double? imageScaleArcsecPerPixel;
 
     final focalLength = profile?.effectiveFocalLength ?? 0;
-    final pixelSize = profile?.pixelSize ?? cameraCapabilities?.pixelSizeX;
+    final pixelSize = cameraCapabilities?.pixelSizeX;
 
     if (focalLength > 0 && cameraCapabilities != null) {
       final sensorWidthMm =
@@ -181,11 +181,11 @@ class PlanetariumHandlers implements RouteSource {
     }
 
     return jsonOk({
-      'profileId': profile?.id,
+      'profileId': profile?.id?.toString(),
       'profileName': profile?.name,
       'focalLength': focalLength,
       'aperture': profile?.effectiveAperture ?? 0,
-      'focalRatio': profile?.computedFocalRatio,
+      'focalRatio': profile == null ? null : _focalRatioOf(profile),
       'pixelSizeMicrons': pixelSize,
       'sensorWidthPixels': cameraCapabilities?.maxWidth,
       'sensorHeightPixels': cameraCapabilities?.maxHeight,
@@ -716,4 +716,14 @@ class PlanetariumHandlers implements RouteSource {
     }
     return jsonOk({'status': 'updated'});
   }
+}
+
+/// The profile's stored focal ratio, else the ratio of its effective optics
+/// when both are set.
+double? _focalRatioOf(EquipmentProfileModel profile) {
+  final stored = profile.focalRatio;
+  if (stored != null) return stored;
+  final focalLength = profile.effectiveFocalLength;
+  final aperture = profile.effectiveAperture;
+  return aperture > 0 && focalLength > 0 ? focalLength / aperture : null;
 }

@@ -659,30 +659,45 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   }
 
   @override
-  Future<int> saveProfile(EquipmentProfile profile) =>
+  Future<int> saveProfile(EquipmentProfileModel profile) =>
       saveProfileFields(profile, fields: null);
 
   /// Only a host pushes its native side; a linked client activates a host
   /// profile with [loadProfile].
   @override
-  Future<void> setActiveProfile(EquipmentProfile profile) async =>
+  Future<void> setActiveProfile(EquipmentProfileModel profile) async =>
       throw UnsupportedError('setActiveProfile runs only on the host');
 
   @override
-  Future<EquipmentProfile?> getActiveProfile() async {
-    final response = await _get(ProfileApi.getActiveProfile);
-    if (response['profile'] == null) return null;
-    return EquipmentProfile.fromJson(
-      response['profile'] as Map<String, dynamic>,
-    );
+  Future<EquipmentProfileModel?> getActiveProfile() async {
+    final body = await _activeProfileBody();
+    return body == null ? null : profileFromWire(body);
   }
 
   @override
-  Future<List<EquipmentProfile>> getProfiles() async {
+  Future<List<EquipmentProfileModel>> getProfiles() async => [
+    for (final body in await _profileBodies()) profileFromWire(body),
+  ];
+
+  /// The host's active profile row, or null when none is active.
+  Future<DbEquipmentProfile?> getActiveProfileRow() async {
+    final body = await _activeProfileBody();
+    return body == null ? null : profileRowFromWire(body);
+  }
+
+  /// The host's profile rows.
+  Future<List<DbEquipmentProfile>> getProfileRows() async => [
+    for (final body in await _profileBodies()) profileRowFromWire(body),
+  ];
+
+  Future<Map<String, dynamic>?> _activeProfileBody() async {
+    final response = await _get(ProfileApi.getActiveProfile);
+    return response['profile'] as Map<String, dynamic>?;
+  }
+
+  Future<List<Map<String, dynamic>>> _profileBodies() async {
     final response = await _get(ProfileApi.getProfiles);
-    return (response['profiles'] as List)
-        .map((p) => EquipmentProfile.fromJson(p as Map<String, dynamic>))
-        .toList();
+    return (response['profiles'] as List).cast<Map<String, dynamic>>();
   }
 
   Future<List<Map<String, dynamic>>> getSessionImageRows(int sessionId) async {
@@ -704,24 +719,17 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
   /// existing row, so edits made elsewhere to the other fields survive.
   @override
   Future<int> saveProfileFields(
-    EquipmentProfile profile, {
+    EquipmentProfileModel profile, {
     required Set<String>? fields,
   }) async {
     final response = await _post(
       ProfileApi.saveProfile,
       body: {
-        'profile': profile.toJson(),
+        'profile': profile.toWire(),
         if (fields != null) 'fields': fields.toList()..sort(),
       },
     );
-    final rawId = response['id'];
-    final id = rawId == null ? null : int.tryParse('$rawId');
-    if (id == null || id <= 0) {
-      throw const FormatException(
-        'Profile save response did not contain a valid positive id',
-      );
-    }
-    return id;
+    return ProfileSaved.fromJson(response).id;
   }
 }
 

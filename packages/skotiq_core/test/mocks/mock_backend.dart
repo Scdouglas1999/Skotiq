@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart';
 import 'package:skotiq_core/src/models/depthlock/depthlock_models.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 
@@ -72,24 +71,6 @@ class TestFixtures {
     binningY: 1,
     frameType: FrameType.light,
   );
-
-  /// Sample equipment profile
-  static EquipmentProfile sampleProfile() {
-    return EquipmentProfile(
-      id: 'test-profile-1',
-      name: 'Test Equipment Profile',
-      cameraId: cameraId,
-      mountId: mountId,
-      focuserId: focuserId,
-      filterWheelId: filterWheelId,
-      rotatorId: null,
-      domeId: null,
-      weatherId: null,
-      coverCalibratorId: null,
-      isActive: true,
-      updatedAt: DateTime(2024, 1, 1),
-    );
-  }
 
   /// Sample 16-bit grayscale image data (100x100 pixels)
   static Uint16List sampleImageData() {

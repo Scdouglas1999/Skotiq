@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 
-import '../../models/equipment_profile.dart' as remote_profile;
 import '../../models/equipment_profile_model.dart';
 import '../../utils/json_validation.dart';
 import '../../utils/logging_service.dart';
@@ -15,16 +14,18 @@ extension EquipmentProfileRowModel on DbEquipmentProfile {
       _profileFromRow(this, id: id, createdAt: createdAt, updatedAt: updatedAt);
 }
 
-/// The host's REST `/api/profiles` payload, read as the row it describes so
-/// a linked client and the host derive every field by one rule.
-EquipmentProfileModel equipmentProfileFromRemote(
-  remote_profile.EquipmentProfile profile,
-) => _profileFromRow(
-  remoteProfileToDbRow(profile),
-  id: int.tryParse(profile.id),
-  createdAt: profile.createdAt,
-  updatedAt: profile.updatedAt,
-);
+/// The profile a REST body describes, read as the row it describes so a
+/// linked client and the host derive every field by one rule. A body without
+/// a row id is a new profile, and its timestamps are the body's own.
+EquipmentProfileModel profileFromWire(Map<String, dynamic> json) {
+  final row = profileRowFromWire(json);
+  return _profileFromRow(
+    row,
+    id: int.tryParse(json['id'] as String),
+    createdAt: json['createdAt'] == null ? null : row.createdAt,
+    updatedAt: json['updatedAt'] == null ? null : row.updatedAt,
+  );
+}
 
 // BEGIN GENERATED equipment-profile rows
 // dart format off

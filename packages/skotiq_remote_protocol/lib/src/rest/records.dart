@@ -18,3 +18,24 @@ class StoredRow {
     requiredInt(json, 'id', 'stored row', min: 1),
   );
 }
+
+/// The answer of `POST /api/profiles`: the id of the saved profile, written
+/// as a decimal string.
+class ProfileSaved {
+  const ProfileSaved(this.id);
+
+  final int id;
+
+  Map<String, Object?> toJson() => {'status': 'saved', 'id': '$id'};
+
+  factory ProfileSaved.fromJson(Map<String, dynamic> json) {
+    final rawId = json['id'];
+    final id = rawId == null ? null : int.tryParse('$rawId');
+    if (id == null || id <= 0) {
+      throw const FormatException(
+        'Profile save response did not contain a valid positive id',
+      );
+    }
+    return ProfileSaved(id);
+  }
+}

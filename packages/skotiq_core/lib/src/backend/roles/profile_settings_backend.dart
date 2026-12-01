@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../../models/equipment_profile.dart';
+import '../../models/equipment_profile_model.dart';
 import '../../models/settings/app_settings.dart' as models;
 import 'backend_role.dart';
 
@@ -25,20 +25,20 @@ import 'backend_role.dart';
 ///     [DiagnosticsBackend.getLocationFromInternet], which is a network
 ///     fetch, not a persistence operation.
 abstract class ProfileSettingsBackend implements BackendRole {
-  Future<List<EquipmentProfile>> getProfiles();
+  Future<List<EquipmentProfileModel>> getProfiles();
 
-  Future<void> saveProfile(EquipmentProfile profile);
+  Future<void> saveProfile(EquipmentProfileModel profile);
 
   Future<void> deleteProfile(String profileId);
 
   /// Load profile and set as active
   Future<void> loadProfile(String profileId);
 
-  Future<EquipmentProfile?> getActiveProfile();
+  Future<EquipmentProfileModel?> getActiveProfile();
 
   /// Host only: hand the native side the profile it runs with, the devices
   /// each role resolves to. The database stays the owner of every profile.
-  Future<void> setActiveProfile(EquipmentProfile profile);
+  Future<void> setActiveProfile(EquipmentProfileModel profile);
 
   Future<models.ObserverLocation?> getLocation();
   Future<void> setLocation(models.ObserverLocation? location);

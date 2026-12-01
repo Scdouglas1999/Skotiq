@@ -151,36 +151,30 @@ class HostProfileStore implements ProfileStore {
   final void Function() _onProfilesAdded;
 
   @override
-  Future<List<EquipmentProfileModel>> allProfiles() async => [
-    for (final profile in await _host.getProfiles())
-      equipmentProfileFromRemote(profile),
-  ];
+  Future<List<EquipmentProfileModel>> allProfiles() => _host.getProfiles();
 
   @override
   Future<EquipmentProfileModel?> profileById(int profileId) async {
     for (final profile in await _host.getProfiles()) {
-      if (int.tryParse(profile.id) == profileId) {
-        return equipmentProfileFromRemote(profile);
-      }
+      if (profile.id == profileId) return profile;
     }
     return null;
   }
 
   @override
   Future<EquipmentProfileModel?> startupProfile() async {
-    remote_profile.EquipmentProfile? defaultProfile;
-    remote_profile.EquipmentProfile? activeProfile;
+    EquipmentProfileModel? defaultProfile;
+    EquipmentProfileModel? activeProfile;
     for (final profile in await _host.getProfiles()) {
       if (profile.isDefault) defaultProfile = profile;
       if (profile.isActive) activeProfile = profile;
     }
-    final chosen = defaultProfile ?? activeProfile;
-    return chosen == null ? null : equipmentProfileFromRemote(chosen);
+    return defaultProfile ?? activeProfile;
   }
 
   @override
   Future<int> addProfile(EquipmentProfileModel profile) async {
-    final id = await _host.saveProfile(profile.toRemoteProfile());
+    final id = await _host.saveProfile(profile);
     _onProfilesAdded();
     return id;
   }

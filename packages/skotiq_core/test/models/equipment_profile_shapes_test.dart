@@ -16,8 +16,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
 import 'package:skotiq_core/src/database/rows/equipment_profile_remote_mapping.dart';
 import 'package:skotiq_core/src/database/rows/equipment_profile_rows.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 import 'package:skotiq_core/src/models/equipment_profile_model.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/profile_service_provider.dart';
@@ -239,9 +237,6 @@ Map<String, Object?> _describeInsertable(
 Map<String, Object?> _describeRow(db.DbEquipmentProfile row) =>
     _describeInsertable(row.toCompanion(false));
 
-Map<String, Object?> _wireJson(remote_profile.EquipmentProfile profile) =>
-    profile.toJson();
-
 ProviderContainer _localContainer() {
   final container = ProviderContainer(overrides: [inMemoryDatabaseOverride()]);
   addTearDown(container.dispose);
@@ -315,31 +310,32 @@ Future<Map<String, Object?>> _snapshot() async {
   for (final MapEntry(key: label, value: make) in _rows().entries) {
     final row = make();
     final model = row.toModel();
-    final wire = dbProfileToRemote(row);
+    final wire = profileRowToWire(row);
     out[label] = {
       'model': _plain(_describeModel(model)),
-      'wire': _plain(_wireJson(wire)),
-      'modelToWire': _plain(_wireJson(model.toRemoteProfile())),
+      'wire': _plain(wire),
+      'modelToWire': _plain(model.toWire()),
       'modelToCompanion': _describeInsertable(
         model.toCompanion(),
         clockStamped: true,
       ),
-      'wireToRow': _describeRow(remoteProfileToDbRow(wire, now: _writeClock)),
+      'wireToRow': _describeRow(profileRowFromWire(wire, now: _writeClock)),
       'wireToRowOverExisting': _describeRow(
-        remoteProfileToDbRow(
-          wire.copyWith(
-            meridianFlipOverrides: null,
-            isDefault: !wire.isDefault,
-            isActive: !wire.isActive,
-            sortOrder: wire.sortOrder + 10,
-            createdAt: null,
-          ),
+        profileRowFromWire(
+          {
+            ...wire,
+            'meridianFlipOverrides': null,
+            'isDefault': !(wire['isDefault'] as bool),
+            'isActive': !(wire['isActive'] as bool),
+            'sortOrder': (wire['sortOrder'] as int) + 10,
+            'createdAt': null,
+          },
           existing: _fullRow(),
           now: _writeClock,
         ),
       ),
-      'wireToCompanion': _describeInsertable(remoteProfileToCompanion(wire)),
-      'wireToModel': _plain(_describeModel(equipmentProfileFromRemote(wire))),
+      'wireToCompanion': _describeInsertable(profileCompanionFromWire(wire)),
+      'wireToModel': _plain(_describeModel(profileFromWire(wire))),
       'insertionCopy': _plain(
         _describeModel(model.toInsertionCopy(name: 'Copy')),
       ),
@@ -351,22 +347,6 @@ Future<Map<String, Object?>> _snapshot() async {
       ),
     };
   }
-
-  out['wireDefaults'] = _plain(
-    remote_profile.EquipmentProfile.fromJson(const {
-      'id': '3',
-      'name': 'Minimal',
-    }).toJson(),
-  );
-  out['wireWithPixelSize'] = _plain(
-    remote_profile.EquipmentProfile.fromJson(const {
-      'id': '3',
-      'name': 'Pixel',
-      'pixelSize': 3.76,
-      'telescopeFocalLength': 250,
-      'defaultGain': 100.0,
-    }).toJson(),
-  );
 
   final exports = _localContainer();
   await _insertRows(exports);
@@ -417,10 +397,9 @@ Future<Map<String, Object?>> _snapshot() async {
     when(() => host.getProfiles()).thenAnswer((_) async => const []);
     when(() => host.saveProfile(any())).thenAnswer((invocation) async {
       final profile =
-          invocation.positionalArguments.single
-              as remote_profile.EquipmentProfile;
+          invocation.positionalArguments.single as EquipmentProfileModel;
       saved.add(
-        Map<String, Object?>.from(_wireJson(profile))..remove('updatedAt'),
+        Map<String, Object?>.from(profile.toWire())..remove('updatedAt'),
       );
       return 5;
     });
@@ -446,9 +425,7 @@ Future<Map<String, Object?>> _snapshot() async {
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(
-      const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
   });
 
   test('every profile shape matches the snapshot', () async {
@@ -462,6 +439,38 @@ void main() {
       file.writeAsStringSync('$actual\n');
     }
     expect(actual, file.readAsStringSync().trimRight());
+  });
+
+  test('a body with only an id and a name reads as the defaults', () {
+    final row = profileRowFromWire(const {
+      'id': '3',
+      'name': 'Minimal',
+    }, now: _writeClock);
+    expect(_describeRow(row), {
+      ..._describeRow(_emptyRow()),
+      'id': 3,
+      'name': 'Minimal',
+      'telescope_focal_length': 0.0,
+      'telescope_aperture': 0.0,
+      'created_at': _plain(DateTime.fromMillisecondsSinceEpoch(0)),
+      'updated_at': _plain(_writeClock),
+    });
+  });
+
+  test('a body reads whole numbers as reals, reals as whole numbers and '
+      'keeps its pixel size apart', () {
+    const body = {
+      'id': '3',
+      'name': 'Pixel',
+      'pixelSize': 3.76,
+      'telescopeFocalLength': 250,
+      'defaultGain': 100.0,
+    };
+    final row = profileRowFromWire(body);
+    expect(row.telescopeFocalLength, 250.0);
+    expect(row.defaultGain, 100);
+    expect(profileWirePixelSize(body), 3.76);
+    expect(profileRowToWire(row)['pixelSize'], isNull);
   });
 
   test('a stored row keeps the values Drift gave it', () {

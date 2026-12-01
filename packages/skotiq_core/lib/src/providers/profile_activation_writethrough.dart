@@ -1,6 +1,6 @@
 import '../backend/roles/profile_settings_backend.dart';
 import '../database/daos/equipment_profiles_dao.dart';
-import '../database/rows/equipment_profile_remote_mapping.dart';
+import '../database/rows/equipment_profile_rows.dart';
 import '../utils/logging_service.dart';
 
 /// Push the saved row of the active profile to the native side, which keeps
@@ -22,8 +22,7 @@ Future<void> writeActiveProfileThrough({
   try {
     final row = await dao.getProfileById(profileId);
     if (row == null) return;
-    final remote = dbProfileToRemote(row);
-    await backend.setActiveProfile(remote);
+    await backend.setActiveProfile(row.toModel());
   } on Object catch (e, stack) {
     logger.warning(
       'The saved active profile did not reach the native side: $e',
@@ -134,9 +133,8 @@ Future<void> activateProfileStrictTransactional({
   // (3) Native side FIRST. On failure SQLite is untouched (the previous
   //     active/default selection is preserved); rethrow so the caller connects
   //     nothing.
-  final targetRemote = dbProfileToRemote(target);
   try {
-    await backend.setActiveProfile(targetRemote);
+    await backend.setActiveProfile(target.toModel());
   } on Object catch (e, stack) {
     logger.error(
       'Strict active-profile native write-through FAILED (SQLite left '
@@ -160,8 +158,7 @@ Future<void> activateProfileStrictTransactional({
     //     error.
     if (previousActive != null) {
       try {
-        final previousRemote = dbProfileToRemote(previousActive);
-        await backend.setActiveProfile(previousRemote);
+        await backend.setActiveProfile(previousActive.toModel());
       } on Object catch (restoreError, restoreStack) {
         logger.error(
           'Strict activation DIVERGED: SQLite commit failed AND native restore '

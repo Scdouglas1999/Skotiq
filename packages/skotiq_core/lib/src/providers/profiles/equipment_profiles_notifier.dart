@@ -81,15 +81,11 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
     final host = ref.watch(linkedHostProfilesProvider);
     if (host != null) {
       try {
-        final remoteProfiles = await host.getProfiles();
-        final activeRemote = await host.getActiveProfile();
-        final profiles = remoteProfiles.map(equipmentProfileFromRemote).toList()
+        final profiles = [...await host.getProfiles()]
           ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
 
-        EquipmentProfileModel? active;
-        if (activeRemote != null) {
-          active = equipmentProfileFromRemote(activeRemote);
-        } else {
+        var active = await host.getActiveProfile();
+        if (active == null) {
           for (final profile in profiles) {
             if (profile.isActive) {
               active = profile;
@@ -207,10 +203,9 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
     EquipmentProfileModel profile,
     EquipmentProfileModel? loaded,
   ) async {
-    final next = profile.toRemoteProfile();
     final savedId = await remote.host.saveProfileFields(
-      next,
-      fields: _changedRemoteFields(loaded, next),
+      profile,
+      fields: _changedRemoteFields(loaded, profile),
     );
     _requireSameHost(remote);
     return savedId;
@@ -253,11 +248,11 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
   /// or one it has not loaded), in which case the whole profile is sent.
   Set<String>? _changedRemoteFields(
     EquipmentProfileModel? loaded,
-    remote_profile.EquipmentProfile next,
+    EquipmentProfileModel next,
   ) {
     if (loaded == null) return null;
-    final before = jsonDecode(jsonEncode(loaded.toRemoteProfile().toJson()));
-    final after = jsonDecode(jsonEncode(next.toJson()));
+    final before = jsonDecode(jsonEncode(loaded.toWire()));
+    final after = jsonDecode(jsonEncode(next.toWire()));
     if (before is! Map || after is! Map) return null;
     return {
       for (final key in {...before.keys, ...after.keys})
@@ -469,7 +464,7 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
       // id (id ?? this.id) and would send the source id — silently overwriting
       // the source instead of duplicating it.
       final id = await remote.host.saveProfile(
-        source.toInsertionCopy(name: newName).toRemoteProfile(),
+        source.toInsertionCopy(name: newName),
       );
       _requireSameHost(remote);
       _profilesChanged();

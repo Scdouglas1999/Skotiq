@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 import '../backend/skotiq_backend.dart';
-import '../models/equipment_profile.dart' as remote_profile;
 import '../models/equipment_profile_validation.dart';
 import '../models/equipment_profile_model.dart';
 import 'device_service.dart';

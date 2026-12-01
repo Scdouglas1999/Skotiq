@@ -75,5 +75,6 @@ export 'src/database/rows/integration_by_filter.dart';
 export 'src/database/rows/session_summary.dart';
 export 'src/database/rows/frame_quality_readings.dart';
 export 'src/database/rows/imaging_session_status.dart';
+export 'src/database/rows/equipment_profile_body_check.dart';
 export 'src/database/rows/equipment_profile_remote_mapping.dart';
 export 'src/database/rows/equipment_profile_rows.dart';

@@ -17,7 +17,6 @@ import 'package:skotiq_core/src/models/equipment_profile_fields.dart';
 /// File path to the section it holds.
 const Map<String, String> kProfileTargets = {
   'lib/src/models/equipment_profile_model.dart': 'model',
-  'lib/src/models/equipment_profile.dart': 'wire',
   'lib/src/database/rows/equipment_profile_rows.dart': 'rows',
   'lib/src/database/rows/equipment_profile_remote_mapping.dart': 'remote',
   'lib/src/services/profile_service/profile_export_data.dart': 'export',
@@ -183,147 +182,7 @@ String _model() {
   o
     ..writeln('      sortOrder: sortOrder,')
     ..writeln('    );')
-    ..writeln('  }')
-    ..writeln()
-    ..writeln('  /// REST `/api/profiles` body for host-authoritative writes.')
-    ..writeln('  remote_profile.EquipmentProfile toRemoteProfile() {')
-    ..writeln('    return remote_profile.EquipmentProfile(')
-    ..writeln("      id: id?.toString() ?? '',");
-  for (final f in _fields) {
-    final n = f.name;
-    final value = f.unsetWhenNotPositive ? '$n ?? 0.0' : _encode(f, n);
-    o.writeln('      $n: $value,');
-  }
-  o
-    ..writeln('      sortOrder: sortOrder,')
-    ..writeln('      isDefault: isDefault,')
-    ..writeln('      createdAt: createdAt,')
-    ..writeln('      updatedAt: updatedAt ?? DateTime.now(),')
-    ..writeln('      isActive: isActive,')
-    ..writeln('    );')
     ..writeln('  }');
-  return o.toString();
-}
-
-/// The REST body's fields after the profile's: the stored row's flags and
-/// timestamps and the camera's pixel size, which only the body carries.
-const List<(String, String, String?)> _wireTail = [
-  ('sortOrder', 'int', '0'),
-  ('isDefault', 'bool', 'false'),
-  ('createdAt', 'DateTime?', null),
-  ('updatedAt', 'DateTime?', null),
-  ('isActive', 'bool', 'false'),
-  ('pixelSize', 'double?', null),
-];
-
-String _wire() {
-  final all = <(String, String, String?)>[
-    ('id', 'String', null),
-    for (final f in _fields) (f.name, _wireType(f), _wireDefault(f)),
-    ..._wireTail,
-  ];
-  bool required(String name) => name == 'id' || name == 'name';
-  final o = StringBuffer()
-    ..writeln('/// The REST `/api/profiles` body of an equipment profile.')
-    ..writeln('class EquipmentProfile {')
-    ..writeln('  const EquipmentProfile({');
-  for (final (name, _, fallback) in all) {
-    o.writeln(
-      required(name)
-          ? '    required this.$name,'
-          : fallback == null
-          ? '    this.$name,'
-          : '    this.$name = $fallback,',
-    );
-  }
-  o
-    ..writeln('  });')
-    ..writeln()
-    ..writeln(
-      '  factory EquipmentProfile.fromJson(Map<String, dynamic> json) =>',
-    )
-    ..writeln('      EquipmentProfile(');
-  for (final (name, type, fallback) in all) {
-    final value = type.startsWith('DateTime')
-        ? "json['$name'] == null ? null : parseInstant(json['$name'] as String, "
-              'offsetless: Offsetless.local)'
-        : _jsonRead(type, name, fallback);
-    o.writeln('        $name: $value,');
-  }
-  o
-    ..writeln('      );')
-    ..writeln();
-  for (final (name, type, _) in all) {
-    o.writeln('  final $type $name;');
-  }
-  o
-    ..writeln()
-    ..writeln('  Map<String, dynamic> toJson() => <String, dynamic>{');
-  for (final (name, type, _) in all) {
-    o.writeln(
-      type.startsWith('DateTime')
-          ? "    '$name': $name?.toIso8601String(),"
-          : "    '$name': $name,",
-    );
-  }
-  o
-    ..writeln('  };')
-    ..writeln()
-    ..writeln(
-      '  /// A copy with the given fields replaced. A nullable field is',
-    )
-    ..writeln('  /// cleared by passing null and kept by leaving it out.')
-    ..writeln('  EquipmentProfile copyWith({');
-  for (final (name, type, _) in all) {
-    o.writeln(
-      type.endsWith('?') ? '    Object? $name = _unset,' : '    $type? $name,',
-    );
-  }
-  o
-    ..writeln('  }) {')
-    ..writeln('    return EquipmentProfile(');
-  for (final (name, type, _) in all) {
-    o.writeln(
-      type.endsWith('?')
-          ? '      $name: identical($name, _unset) ? this.$name : $name as $type,'
-          : '      $name: $name ?? this.$name,',
-    );
-  }
-  o
-    ..writeln('    );')
-    ..writeln('  }')
-    ..writeln()
-    ..writeln('  @override')
-    ..writeln('  bool operator ==(Object other) =>')
-    ..writeln('      identical(this, other) ||')
-    ..writeln('      (other is EquipmentProfile &&')
-    ..writeln('          other.runtimeType == runtimeType');
-  for (final (name, _, _) in all) {
-    o.writeln('          && other.$name == $name');
-  }
-  o
-    ..writeln('      );')
-    ..writeln()
-    ..writeln('  @override')
-    ..writeln('  int get hashCode => Object.hashAll([')
-    ..writeln('    runtimeType,');
-  for (final (name, _, _) in all) {
-    o.writeln('    $name,');
-  }
-  o
-    ..writeln('  ]);')
-    ..writeln()
-    ..writeln('  @override')
-    ..writeln('  String toString() =>')
-    ..writeln("      'EquipmentProfile('");
-  for (var i = 0; i < all.length; i++) {
-    final name = all[i].$1;
-    final sep = i == all.length - 1 ? ')' : ', ';
-    o.writeln("      '$name: \$$name$sep'");
-  }
-  o
-    ..writeln('      ;')
-    ..writeln('}');
   return o.toString();
 }
 
@@ -387,29 +246,52 @@ String _rows() {
 
 String _remote() {
   final o = StringBuffer()
-    ..writeln('/// The REST body for a stored row (GET /api/profiles and the')
-    ..writeln('/// active-profile endpoint).')
+    ..writeln('/// The REST body of a stored row: GET /api/profiles, the')
     ..writeln(
-      'remote_profile.EquipmentProfile dbProfileToRemote(db.DbEquipmentProfile row) {',
+      '/// active-profile endpoint and the host row a partial save lays',
     )
-    ..writeln('  return remote_profile.EquipmentProfile(')
-    ..writeln('    id: row.id.toString(),');
+    ..writeln('/// its fields over.')
+    ..writeln(
+      'Map<String, dynamic> profileRowToWire(db.DbEquipmentProfile row) => <String, dynamic>{',
+    )
+    ..writeln("  'id': row.id.toString(),");
   for (final f in _fields) {
     final n = f.name;
     o.writeln(
-      f.unsetWhenNotPositive ? '    $n: row.$n ?? 0.0,' : '    $n: row.$n,',
+      f.unsetWhenNotPositive ? "  '$n': row.$n ?? 0.0," : "  '$n': row.$n,",
     );
   }
   o
-    ..writeln('    sortOrder: row.sortOrder,')
-    ..writeln('    isDefault: row.isDefault,')
-    ..writeln('    createdAt: row.createdAt,')
-    ..writeln('    updatedAt: row.updatedAt,')
-    ..writeln('    isActive: row.isActive,')
-    ..writeln('  );')
+    ..writeln("  'sortOrder': row.sortOrder,")
+    ..writeln("  'isDefault': row.isDefault,")
+    ..writeln("  'createdAt': row.createdAt.toIso8601String(),")
+    ..writeln("  'updatedAt': row.updatedAt.toIso8601String(),")
+    ..writeln("  'isActive': row.isActive,")
+    ..writeln("  'pixelSize': null,")
+    ..writeln('};')
+    ..writeln()
+    ..writeln('extension EquipmentProfileModelWire on EquipmentProfileModel {')
+    ..writeln('  /// The REST body a linked client saves this profile with.')
+    ..writeln('  Map<String, dynamic> toWire() => <String, dynamic>{')
+    ..writeln("    'id': id?.toString() ?? '',");
+  for (final f in _fields) {
+    final n = f.name;
+    final value = f.unsetWhenNotPositive ? '$n ?? 0.0' : _encode(f, n);
+    o.writeln("    '$n': $value,");
+  }
+  o
+    ..writeln("    'sortOrder': sortOrder,")
+    ..writeln("    'isDefault': isDefault,")
+    ..writeln("    'createdAt': createdAt?.toIso8601String(),")
+    ..writeln(
+      "    'updatedAt': (updatedAt ?? DateTime.now()).toIso8601String(),",
+    )
+    ..writeln("    'isActive': isActive,")
+    ..writeln("    'pixelSize': null,")
+    ..writeln('  };')
     ..writeln('}')
     ..writeln()
-    ..writeln('/// The full stored row a REST body describes, for')
+    ..writeln('/// The stored row a REST body describes, for')
     ..writeln('/// `dao.updateProfile` (a full-row replace) and the linked')
     ..writeln("/// client's reading of the host's profiles.")
     ..writeln('///')
@@ -423,31 +305,46 @@ String _remote() {
     ..writeln('/// A field the body omits that keeps the host value does so')
     ..writeln('/// too. Without it (the linked client) the body is carried')
     ..writeln("/// through, so the client's rows equal the host's.")
-    ..writeln('db.DbEquipmentProfile remoteProfileToDbRow(')
-    ..writeln('  remote_profile.EquipmentProfile profile, {')
+    ..writeln('db.DbEquipmentProfile profileRowFromWire(')
+    ..writeln('  Map<String, dynamic> json, {')
     ..writeln('  db.DbEquipmentProfile? existing,')
     ..writeln('  DateTime? now,')
-    ..writeln('}) {')
+    ..writeln('}) {');
+  o
     ..writeln('  final writeStamp = now ?? DateTime.now().toUtc();')
-    ..writeln('  return db.DbEquipmentProfile(')
-    ..writeln('    id: int.tryParse(profile.id) ?? 0,');
+    ..writeln('  final body = db.DbEquipmentProfile(')
+    ..writeln("    id: int.tryParse(json['id'] as String) ?? 0,");
   for (final f in _fields) {
-    final n = f.name;
     o.writeln(
-      f.keptWhenBodyOmits
-          ? '    $n: profile.$n ?? existing?.$n,'
-          : '    $n: profile.$n,',
+      '    ${f.name}: ${_jsonRead(_wireType(f), f.name, _wireDefault(f))},',
     );
   }
   o
-    ..writeln('    sortOrder: existing?.sortOrder ?? profile.sortOrder,')
-    ..writeln('    isDefault: existing?.isDefault ?? profile.isDefault,')
-    ..writeln('    isActive: existing?.isActive ?? profile.isActive,')
-    ..writeln('    createdAt:')
-    ..writeln('        existing?.createdAt ??')
-    ..writeln('        profile.createdAt ??')
-    ..writeln('        DateTime.fromMillisecondsSinceEpoch(0),')
-    ..writeln('    updatedAt: profile.updatedAt ?? writeStamp,')
+    ..writeln("    sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,")
+    ..writeln("    isDefault: json['isDefault'] as bool? ?? false,")
+    ..writeln("    createdAt: json['createdAt'] == null")
+    ..writeln('        ? DateTime.fromMillisecondsSinceEpoch(0)')
+    ..writeln(
+      "        : parseInstant(json['createdAt'] as String, offsetless: Offsetless.local),",
+    )
+    ..writeln("    updatedAt: json['updatedAt'] == null")
+    ..writeln('        ? writeStamp')
+    ..writeln(
+      "        : parseInstant(json['updatedAt'] as String, offsetless: Offsetless.local),",
+    )
+    ..writeln("    isActive: json['isActive'] as bool? ?? false,")
+    ..writeln('  );')
+    ..writeln('  if (existing == null) return body;')
+    ..writeln('  return body.copyWith(');
+  for (final f in _fields.where((f) => f.keptWhenBodyOmits)) {
+    final n = f.name;
+    o.writeln('    $n: Value(body.$n ?? existing.$n),');
+  }
+  o
+    ..writeln('    sortOrder: existing.sortOrder,')
+    ..writeln('    isDefault: existing.isDefault,')
+    ..writeln('    isActive: existing.isActive,')
+    ..writeln('    createdAt: existing.createdAt,')
     ..writeln('  );')
     ..writeln('}');
   return o.toString();
@@ -510,7 +407,6 @@ String _export() {
 
 String _section(String name) => switch (name) {
   'model' => _model(),
-  'wire' => _wire(),
   'rows' => _rows(),
   'remote' => _remote(),
   'export' => _export(),

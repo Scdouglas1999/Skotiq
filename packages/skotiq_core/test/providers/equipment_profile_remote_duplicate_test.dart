@@ -2,10 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/database.dart' show EquipmentProfileModelWire;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 
 /// Coverage for the REMOTE (slave -> host) profile duplication path in
 /// [EquipmentProfilesNotifier.duplicateProfile].
@@ -29,9 +28,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
-    registerFallbackValue(
-      const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
   });
 
   test('remote duplicate creates a NEW host row (id absent), leaves the source '
@@ -39,8 +36,8 @@ void main() {
     // A rich source profile carrying every slot + label and a meridian-flip
     // override, active AND default, so the copy can be shown not to inherit
     // those flags.
-    const source = remote_profile.EquipmentProfile(
-      id: '5',
+    const source = EquipmentProfileModel(
+      id: 5,
       name: 'Observatory rig',
       description: 'main scope',
       cameraId: 'ascom:camera:1',
@@ -61,7 +58,7 @@ void main() {
       defaultCoolingTemp: -10.0,
       coolOnConnect: true,
       defaultCenteringExposure: 3.5,
-      filterNames: '["L","R","G","B"]',
+      filterNames: ['L', 'R', 'G', 'B'],
       meridianFlipOverrides: '{"minutesAfter":5}',
       isActive: true,
       isDefault: true,
@@ -70,14 +67,11 @@ void main() {
     // Mutable host-side store the fake NetworkBackend reads/writes.
     // A same-name older copy proves identity comes from the host's returned id,
     // not from the first row whose display name happens to match.
-    final stored = <remote_profile.EquipmentProfile>[
+    final stored = <EquipmentProfileModel>[
       source,
-      const remote_profile.EquipmentProfile(
-        id: '8',
-        name: 'Observatory rig (copy)',
-      ),
+      const EquipmentProfileModel(id: 8, name: 'Observatory rig (copy)'),
     ];
-    final saved = <remote_profile.EquipmentProfile>[];
+    final saved = <EquipmentProfileModel>[];
 
     final backend = _MockNetworkBackend();
     when(
@@ -91,20 +85,18 @@ void main() {
       return null;
     });
     when(() => backend.saveProfile(any())).thenAnswer((invocation) async {
-      final p =
-          invocation.positionalArguments.first
-              as remote_profile.EquipmentProfile;
+      final p = invocation.positionalArguments.first as EquipmentProfileModel;
       saved.add(p);
       // Host semantics: an absent/blank id is a CREATE — mint a fresh host id.
-      if (int.tryParse(p.id) == null) {
-        stored.add(p.copyWith(id: '100'));
+      if (p.id == null) {
+        stored.add(p.copyWith(id: 100));
       } else {
         // An id present is an UPDATE of that row — the case under guard.
         // Reflect it so the corruption of the source is visible.
         final idx = stored.indexWhere((e) => e.id == p.id);
         if (idx != -1) stored[idx] = p;
       }
-      return int.tryParse(p.id) ?? 100;
+      return p.id ?? 100;
     });
 
     final container = ProviderContainer(
@@ -123,8 +115,8 @@ void main() {
     // Exactly one outbound save, and it is genuinely a CREATE.
     expect(saved, hasLength(1));
     final outbound = saved.single;
-    expect(outbound.id, isEmpty); // id genuinely absent, not the source id '5'
-    expect(int.tryParse(outbound.id), isNull);
+    expect(outbound.id, isNull);
+    expect(outbound.toWire()['id'], isEmpty);
     expect(outbound.name, 'Observatory rig (copy)');
     expect(outbound.isActive, isFalse);
     expect(outbound.isDefault, isFalse);
@@ -148,7 +140,7 @@ void main() {
     expect(outbound.defaultCoolingTemp, -10.0);
     expect(outbound.coolOnConnect, isTrue);
     expect(outbound.defaultCenteringExposure, 3.5);
-    expect(outbound.filterNames, '["L","R","G","B"]');
+    expect(outbound.toWire()['filterNames'], '["L","R","G","B"]');
     expect(outbound.meridianFlipOverrides, '{"minutesAfter":5}');
 
     // The resolved return id is the NEW host row (100), not the source (5).
@@ -156,7 +148,7 @@ void main() {
 
     // The source row is completely untouched: same id, name, and active/default
     // flags. Sending the source id would overwrite it.
-    final sourceAfter = stored.firstWhere((p) => p.id == '5');
+    final sourceAfter = stored.firstWhere((p) => p.id == 5);
     expect(sourceAfter.name, 'Observatory rig');
     expect(sourceAfter.isActive, isTrue);
     expect(sourceAfter.isDefault, isTrue);

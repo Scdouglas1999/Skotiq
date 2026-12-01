@@ -9,7 +9,7 @@ void main() {
   test('FFI equipment profile preserves safety monitor in both directions', () {
     final backend = FfiBackend();
     const bridgeProfile = bridge.EquipmentProfile(
-      id: 'profile-1',
+      id: '1',
       name: 'Remote observatory',
       cameraId: 'camera-1',
       safetyMonitorId: 'safety-1',
@@ -28,10 +28,19 @@ void main() {
     expect(outbound.coverCalibratorId, 'cover-1');
   });
 
+  test('a profile with no row id never reaches native', () {
+    expect(
+      () => FfiBackend().profileToBridgeForTesting(
+        const EquipmentProfileModel(name: 'Unsaved'),
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('FFI profile exports effective modern optical fields', () {
     final backend = FfiBackend();
-    const model = EquipmentProfile(
-      id: 'profile-modern',
+    const model = EquipmentProfileModel(
+      id: 1,
       name: 'Modern optics',
       focalLength: 1016,
       aperture: 254,
@@ -51,7 +60,7 @@ void main() {
   test('every bridge profile field survives the round trip', () {
     final backend = FfiBackend();
     const bridgeProfile = bridge.EquipmentProfile(
-      id: 'p-7',
+      id: '7',
       name: 'Backyard',
       cameraId: 'native:zwo:0',
       mountId: 'alpaca:http://192.168.1.33:11111:telescope:0',

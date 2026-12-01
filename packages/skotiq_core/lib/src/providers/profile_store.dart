@@ -2,8 +2,7 @@ import '../backend/roles/profile_settings_backend.dart';
 import '../database/daos/equipment_profiles_dao.dart';
 import '../database/database.dart';
 import '../models/backend/host_mutation_event.dart';
-import '../models/equipment_profile.dart' as remote_profile;
-import '../models/equipment_profile_validation.dart';
+import '../database/rows/equipment_profile_body_check.dart';
 import '../services/host_mutation_event_hub.dart' show HostMutationEventHub;
 import '../utils/logging_service.dart';
 import 'profile_activation_writethrough.dart';
@@ -54,11 +53,12 @@ class ProfileStore {
   final LoggingService logger;
   final HostMutationEventHub hub;
 
-  /// Refuses [profile] before anything is written, with why: a blank or
-  /// overlong name, malformed optics, a negative gain or offset, an
-  /// out-of-range centering exposure.
-  static void validate(remote_profile.EquipmentProfile profile) {
-    final error = ProfileValidator.validateWireProfile(profile);
+  /// Refuses the row [posted] a client's body describes before anything is
+  /// written, with why: a blank or overlong name, malformed optics, a
+  /// negative gain or offset, an out-of-range centering exposure. The body's
+  /// camera [pixelSize] is checked with the optics.
+  static void validate(DbEquipmentProfile posted, {double? pixelSize}) {
+    final error = postedProfileError(posted, pixelSize: pixelSize);
     if (error != null) throw ProfileRefused(error);
   }
 

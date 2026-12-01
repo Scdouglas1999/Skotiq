@@ -9,7 +9,7 @@ import '../models/depthlock/depthlock_models.dart';
 import '../models/equipment/equipment_models.dart'
     show CalibratorStatus, CoverStatus, ShutterStatus;
 import '../models/equipment/guider_for_move.dart';
-import '../models/equipment_profile.dart';
+import '../models/equipment_profile_model.dart';
 import '../models/imaging/autofocus_request.dart';
 import '../models/imaging/imaging_models.dart';
 import '../models/mount_guard.dart';
@@ -310,10 +310,12 @@ class FfiBackend extends _FfiBackendBase
   /// tests while production conversion stays centralized in
   /// [_FfiBackendBridgeModelMappers].
   @visibleForTesting
-  EquipmentProfile profileFromBridgeForTesting(bridge.EquipmentProfile value) =>
-      _fromBridgeProfile(value);
+  EquipmentProfileModel profileFromBridgeForTesting(
+    bridge.EquipmentProfile value,
+  ) => _fromBridgeProfile(value);
 
   @visibleForTesting
-  bridge.EquipmentProfile profileToBridgeForTesting(EquipmentProfile value) =>
-      _toBridgeProfile(value);
+  bridge.EquipmentProfile profileToBridgeForTesting(
+    EquipmentProfileModel value,
+  ) => _toBridgeProfile(value);
 }

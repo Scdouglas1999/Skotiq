@@ -30,8 +30,8 @@ class _StubBackendNotifier extends BackendNotifier {
   }
 }
 
-const _profile = EquipmentProfile(
-  id: '7',
+const _profile = EquipmentProfileModel(
+  id: 7,
   name: 'My First Rig',
   description: 'Host-owned profile',
   isActive: true,
@@ -76,7 +76,7 @@ Future<void> _deleteProfile(WidgetTester tester) async {
 void main() {
   setUpAll(() {
     registerFallbackValue(
-      const EquipmentProfile(id: 'fallback', name: 'fallback'),
+      const EquipmentProfileModel(name: 'fallback'),
     );
   });
 

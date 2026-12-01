@@ -12,7 +12,6 @@ export 'src/models/equipment/known_devices.dart';
 export 'src/models/mount_guard.dart';
 export 'src/models/operation_type.dart';
 export 'src/models/mount_site_reconciliation.dart';
-export 'src/models/equipment_profile.dart';
 export 'src/models/equipment_profile_validation.dart';
 export 'src/models/settings/app_settings.dart';
 export 'src/models/imaging/autofocus_request.dart';

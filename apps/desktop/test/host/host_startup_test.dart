@@ -8,9 +8,6 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/models.dart'
-    as remote_profile
-    show EquipmentProfile;
 import 'package:skotiq_desktop/host/host_server_config.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 import 'package:skotiq_app/services/night_session/night_guide_samples.dart';
@@ -223,9 +220,7 @@ void main() {
     for (final kind in HostKind.values) {
       test('reaches the native store as the ${kind.name} starts with '
           'Auto-connect off', () async {
-        registerFallbackValue(
-          const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-        );
+        registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
         final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
         addTearDown(db.close);
         final backend = _MockFfiBackend();
@@ -273,8 +268,8 @@ void main() {
 
         final saved = verify(
           () => backend.setActiveProfile(captureAny()),
-        ).captured.cast<remote_profile.EquipmentProfile>();
-        expect(saved.map((p) => p.id), ['$id']);
+        ).captured.cast<EquipmentProfileModel>();
+        expect(saved.map((p) => p.id), [id]);
         expect(saved.single.telescopeFocalLength, 1016);
       });
     }

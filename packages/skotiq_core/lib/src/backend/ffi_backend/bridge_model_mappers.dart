@@ -86,9 +86,9 @@ extension _FfiBackendBridgeModelMappers on _FfiBackendBase {
     );
   }
 
-  EquipmentProfile _fromBridgeProfile(bridge.EquipmentProfile p) {
-    return EquipmentProfile(
-      id: p.id,
+  EquipmentProfileModel _fromBridgeProfile(bridge.EquipmentProfile p) {
+    return EquipmentProfileModel(
+      id: int.tryParse(p.id),
       name: p.name,
       cameraId: p.cameraId,
       mountId: p.mountId,
@@ -107,9 +107,19 @@ extension _FfiBackendBridgeModelMappers on _FfiBackendBase {
     );
   }
 
-  bridge.EquipmentProfile _toBridgeProfile(EquipmentProfile p) {
+  /// The native copy of a stored profile; a profile without a row id is
+  /// refused, since native keeps only the active stored profile.
+  bridge.EquipmentProfile _toBridgeProfile(EquipmentProfileModel p) {
+    final id = p.id;
+    if (id == null) {
+      throw ArgumentError.value(
+        p.name,
+        'profile',
+        'is not stored, so native cannot hold it as the active profile',
+      );
+    }
     return bridge.EquipmentProfile(
-      id: p.id,
+      id: '$id',
       name: p.name,
       cameraId: p.cameraId,
       mountId: p.mountId,

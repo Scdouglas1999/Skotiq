@@ -14,7 +14,7 @@ import 'package:skotiq_app/screens/equipment/equipment_screen.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/models.dart' as remote_profile;
+import 'package:skotiq_core/models.dart';
 
 import '../../harness/harness.dart';
 import '../../harness/provider_teardown.dart';
@@ -25,8 +25,7 @@ import '../../harness/provider_teardown.dart';
 /// moved) rather than on an incidental failure.
 class _NoopProfileSettingsBackend implements ProfileSettingsBackend {
   @override
-  Future<void> setActiveProfile(
-      remote_profile.EquipmentProfile profile) async {}
+  Future<void> setActiveProfile(EquipmentProfileModel profile) async {}
 
   // Only setActiveProfile is on the activation path; anything else
   // reaching this fake is a signal the test drifted, so let it throw.

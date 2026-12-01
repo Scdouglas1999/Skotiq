@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:skotiq_remote_protocol/codec.dart';
 
 import '../../../database/database.dart' as db;
-import '../../../database/rows/equipment_profile_remote_mapping.dart';
 import '../../network_backend.dart';
 import '../../../database/stores/host_records.dart';
 import '../../../utils/logging_service.dart';
@@ -76,17 +75,13 @@ final class RemoteHostRecords
 
   @override
   Stream<List<db.DbEquipmentProfile>> watchAllProfiles() => _watch(() async {
-    final profiles = await _host.getProfiles();
-    return profiles.map(remoteProfileToDbRow).toList()
+    return (await _host.getProfileRows())
       ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
   });
 
   @override
   Stream<db.DbEquipmentProfile?> watchActiveProfile() => _poll.watch(
-    () async {
-      final active = await _host.getActiveProfile();
-      return active == null ? null : remoteProfileToDbRow(active);
-    },
+    _host.getActiveProfileRow,
     (a, b) => a == b,
     interval: _recordsPollInterval,
   );

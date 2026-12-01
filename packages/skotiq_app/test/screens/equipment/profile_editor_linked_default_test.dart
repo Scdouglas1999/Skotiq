@@ -12,7 +12,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
-import 'package:skotiq_core/database.dart';
 import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 class _MockNetworkBackend extends MockLinkedBackend {}
@@ -23,8 +22,8 @@ class _FixedBackendNotifier extends BackendNotifier {
   }
 }
 
-const _hosted = EquipmentProfile(
-  id: '7',
+const _hosted = EquipmentProfileModel(
+  id: 7,
   name: 'Remote Rig',
   telescopeName: 'Esprit 100',
   isActive: true,
@@ -34,7 +33,7 @@ const _hosted = EquipmentProfile(
 void main() {
   setUpAll(() {
     registerFallbackValue(
-      const EquipmentProfile(id: 'fallback', name: 'fallback'),
+      const EquipmentProfileModel(name: 'fallback'),
     );
   });
 
@@ -59,7 +58,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    final profile = equipmentProfileFromRemote(_hosted);
+    const profile = _hosted;
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
