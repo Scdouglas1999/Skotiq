@@ -441,6 +441,8 @@ void main() {
         '/dashboard/js/client.js': 'application/javascript',
         '/run-watch/js/routes.js': 'application/javascript',
         '/run-watch/js/client.js': 'application/javascript',
+        '/dashboard/css/tokens.css': 'text/css',
+        '/run-watch/css/tokens.css': 'text/css',
         '/pair': 'text/html',
       };
 

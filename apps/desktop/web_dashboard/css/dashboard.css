@@ -1,36 +1,27 @@
-/* Skotiq Web Dashboard — graphite / blue-black (skotiq_ui dark) */
+/* Skotiq Web Dashboard */
 
 :root {
-  /* Core palette — matches packages/skotiq_ui SkotiqColors.dark */
-  --color-primary: #5B9EC4;
-  --color-accent: #7AB8D4;
-  --color-background: #0A0C0F;
-  --color-surface: #111418;
-  --color-surface-alt: #181C22;
-  --color-surface-hover: #212630;
-  --color-surface-elevated: #252A32;
-  --color-surface-overlay: #2A3038;
-  --color-border: #2E353F;
-  --color-border-highlight: #3A424E;
-  --color-text-primary: #E8EAED;
-  --color-text-secondary: #9AA3AD;
-  /* #6B7380 scored 3.57:1 on the panel surface — under the WCAG AA 4.5:1
-     floor, and muted carries the 11px group headers (MOUNTS, CAMERAS, FILTER
-     WHEELS). #828B99 clears AA on both dark surfaces (4.97:1 on
-     --color-surface-alt, 5.69:1 on --color-background) and stays dimmer than
-     --color-text-secondary so the hierarchy is intact. */
-  --color-text-muted: #828B99;
-  --color-success: #3DAA6D;
-  --color-warning: #D49A3A;
-  --color-error: #D85C5C;
-  --color-info: #5B9EC4;
-  /* The dark theme's --color-primary (#5B9EC4) is a LIGHT tone, so white ink on
-     a filled primary button scored only 2.94:1 (and 2.18:1 on
-     .preview-badge--ready) — both under AA. Dark ink on a light accent is the
-     correct pairing (6.65:1) and leaves the accent hue itself untouched. Both
-     --color-on-primary consumers sit on light-blue fills, so this is safe.
-     The light theme keeps #FFFFFF: its primary (#2E6F92) is dark (5.52:1). */
-  --color-on-primary: #0A0C0F;
+  /* Core palette: the app's design tokens (css/tokens.css, generated from
+     docs/design/overhaul/design-tokens.json), which carry the dark, light and
+     red-night values. */
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surfaceAlt);
+  --color-surface-hover: var(--surfaceHover);
+  --color-surface-elevated: var(--surfaceElevated);
+  --color-surface-overlay: var(--surfaceOverlay);
+  --color-border: var(--border);
+  --color-border-highlight: var(--borderStrong);
+  --color-text-primary: var(--textPrimary);
+  --color-text-secondary: var(--textSecondary);
+  --color-text-muted: var(--textMuted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  --color-on-primary: var(--onPrimary);
 
   /* SkotiqTokens spacing (4px grid) */
   --space-xs: 4px;
@@ -54,13 +45,13 @@
   --opacity-status-fill: 0.15;
 
   /* Semantic tints — SkotiqTokens.opacityStatusFill */
-  --tint-primary: rgba(91, 158, 196, var(--opacity-status-fill));
-  --tint-primary-strong: rgba(91, 158, 196, 0.35);
-  --tint-success: rgba(61, 170, 109, var(--opacity-status-fill));
-  --tint-success-strong: rgba(61, 170, 109, 0.4);
-  --tint-warning: rgba(212, 154, 58, var(--opacity-status-fill));
-  --tint-error: rgba(216, 92, 92, var(--opacity-status-fill));
-  --tint-error-strong: rgba(216, 92, 92, 0.4);
+  --tint-primary: rgba(var(--primary-rgb), var(--opacity-status-fill));
+  --tint-primary-strong: rgba(var(--primary-rgb), 0.35);
+  --tint-success: rgba(var(--success-rgb), var(--opacity-status-fill));
+  --tint-success-strong: rgba(var(--success-rgb), 0.4);
+  --tint-warning: rgba(var(--warning-rgb), var(--opacity-status-fill));
+  --tint-error: rgba(var(--error-rgb), var(--opacity-status-fill));
+  --tint-error-strong: rgba(var(--error-rgb), 0.4);
 
   /* Layout aliases */
   --bg-primary: var(--color-background);
@@ -95,54 +86,9 @@
   --bp-desktop: 1024px;
 }
 
-/* ====== Light theme (§Phase F dashboard-polish) ======
-   The dashboard is dark-first to match skotiq_ui SkotiqColors.dark.
-   Light mode is a pure CSS-variable swap toggled by data-theme="light" on the
-   <html> element (set/persisted in app.js). Only the *core* palette tokens are
-   redefined here; every downstream alias (--bg-*, --text-*, --tint-*, etc.) is
-   derived from these via var() in :root, so the cascade flips the whole UI from
-   this one block. Mirrors SkotiqColors.light from packages/skotiq_ui. */
+/* Light theme: tokens.css swaps the palette on data-theme="light" (set on
+   <html> by app.js); only the shadows differ here. */
 :root[data-theme="light"] {
-  --color-primary: #2E6F92;
-  --color-accent: #3F86AB;
-  --color-background: #F4F6F8;
-  --color-surface: #FFFFFF;
-  --color-surface-alt: #FFFFFF;
-  --color-surface-hover: #ECEFF3;
-  --color-surface-elevated: #FFFFFF;
-  --color-surface-overlay: #FFFFFF;
-  --color-border: #D4DAE1;
-  --color-border-highlight: #B9C2CC;
-  --color-text-primary: #1A1F26;
-  --color-text-secondary: #525A64;
-  /* #7B838D scored only 3.84:1 on the white panel surface — under the WCAG AA
-     4.5:1 floor, and muted is used for 11px group headers (MOUNTS, CAMERAS,
-     FILTER WHEELS) where it matters most. #666E79 clears AA against BOTH the
-     panel white (5.16:1) and the body background (4.76:1) while staying
-     clearly lighter than --color-text-secondary so the hierarchy survives. */
-  --color-text-muted: #666E79;
-  /* Semantic colors here are consumed as TEXT/border (via --accent-green etc.
-     in .status-value.good, .btn-success, badges), never as a fill, so they must
-     clear WCAG AA against the white panel surface. Measured on the live
-     dashboard: #2E8B57 scored 4.25:1 and #B5791F 3.67:1 — both under 4.5.
-     Darkened just enough to pass (4.94:1 each) while keeping the hue.
-     --color-error (5.44:1) and --color-info (5.52:1) already passed. */
-  --color-success: #2A7F4F;
-  --color-warning: #9A6516;
-  --color-error: #C0392B;
-  --color-info: #2E6F92;
-  --color-on-primary: #FFFFFF;
-
-  /* Tints recomputed from the light accent/status hues so status fills stay
-     legible on a pale surface. */
-  --tint-primary: rgba(46, 111, 146, var(--opacity-status-fill));
-  --tint-primary-strong: rgba(46, 111, 146, 0.30);
-  --tint-success: rgba(46, 139, 87, var(--opacity-status-fill));
-  --tint-success-strong: rgba(46, 139, 87, 0.30);
-  --tint-warning: rgba(181, 121, 31, var(--opacity-status-fill));
-  --tint-error: rgba(192, 57, 43, var(--opacity-status-fill));
-  --tint-error-strong: rgba(192, 57, 43, 0.30);
-
   /* Softer shadows read better on light surfaces. */
   --shadow: 0 1px 2px rgba(26, 31, 38, 0.12);
   --shadow-lg: 0 2px 10px rgba(26, 31, 38, 0.16);
@@ -875,7 +821,7 @@ body {
 
 .preview-badge--ready {
   display: inline-flex;
-  background: rgba(122, 184, 212, 0.9);
+  background: var(--color-primary);
   border-color: var(--color-accent);
   color: var(--color-on-primary);
 }
@@ -2253,15 +2199,15 @@ input[type="range"] {
 /* Capability nav: active route gets a brighter underline so the user
    can confirm at a glance which surface the URL currently maps to. */
 .cap-nav-btn.cap-nav-active {
-  border-bottom: 2px solid var(--accent, #5fb0ff);
-  color: var(--text-primary, #eaeaea);
+  border-bottom: 2px solid var(--color-primary);
+  color: var(--text-primary);
 }
 
 /* Highlight the routed panel for ~2 s after the route activates so the
    eye lands in the right place. We don't auto-clear via JS — the user's
    next click on a different cap-nav button removes the class. */
 .panel.route-active {
-  box-shadow: 0 0 0 2px rgba(95, 176, 255, 0.45);
+  box-shadow: 0 0 0 2px rgba(var(--primary-rgb), 0.45);
 }
 
 /* ----- Gallery panel ---------------------------------------------------- */
@@ -2275,8 +2221,8 @@ input[type="range"] {
 .gallery-card {
   display: flex;
   flex-direction: column;
-  background: var(--surface-alt, #1a1d22);
-  border: 1px solid var(--border, #2a2e34);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 0;
   cursor: pointer;
@@ -2289,7 +2235,7 @@ input[type="range"] {
 
 .gallery-card:hover,
 .gallery-card:focus-visible {
-  border-color: var(--accent, #5fb0ff);
+  border-color: var(--color-primary);
   transform: translateY(-1px);
 }
 
@@ -2313,7 +2259,7 @@ input[type="range"] {
   font-size: 10px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-secondary, #9aa3ad);
+  color: var(--text-secondary);
   background-color: #0c0e12;
   background-image: repeating-linear-gradient(
     45deg,
@@ -2325,7 +2271,7 @@ input[type="range"] {
 .gallery-caption {
   font-size: 11px;
   line-height: 1.3;
-  color: var(--text-secondary, #9aa3ad);
+  color: var(--text-secondary);
   padding: 6px 8px;
   word-break: break-word;
 }
@@ -2361,7 +2307,7 @@ input[type="range"] {
 }
 
 .log-entry .log-time {
-  color: var(--text-muted, #6f7780);
+  color: var(--text-muted);
 }
 
 .log-entry .log-sev {
@@ -2372,18 +2318,18 @@ input[type="range"] {
 }
 
 .log-entry.log-trace .log-sev,
-.log-entry.log-debug .log-sev { color: #8a9099; }
-.log-entry.log-info  .log-sev { color: #5fb0ff; }
-.log-entry.log-warn  .log-sev { color: #f5b942; }
-.log-entry.log-error .log-sev { color: #ef6464; }
+.log-entry.log-debug .log-sev { color: var(--color-text-muted); }
+.log-entry.log-info  .log-sev { color: var(--color-info); }
+.log-entry.log-warn  .log-sev { color: var(--color-warning); }
+.log-entry.log-error .log-sev { color: var(--color-error); }
 
 .log-entry .log-target {
-  color: var(--text-secondary, #9aa3ad);
+  color: var(--text-secondary);
   min-width: 88px;
 }
 
 .log-entry .log-message {
-  color: var(--text-primary, #eaeaea);
+  color: var(--text-primary);
   word-break: break-word;
   white-space: pre-wrap;
 }
@@ -2406,8 +2352,8 @@ input[type="range"] {
 }
 
 .login-card {
-  background: var(--surface, #14161a);
-  border: 1px solid var(--border, #2a2e34);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 24px;
   width: 100%;
@@ -2419,11 +2365,11 @@ input[type="range"] {
   font-size: 18px;
   font-weight: 600;
   margin: 0 0 8px 0;
-  color: var(--text-primary, #eaeaea);
+  color: var(--text-primary);
 }
 
 .login-help {
-  color: var(--text-secondary, #9aa3ad);
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.5;
   margin: 0 0 16px 0;
@@ -2432,15 +2378,15 @@ input[type="range"] {
 .login-label {
   display: block;
   font-size: 12px;
-  color: var(--text-secondary, #9aa3ad);
+  color: var(--text-secondary);
   margin: 12px 0 4px 0;
 }
 
 .login-input {
   width: 100%;
-  background: var(--surface-alt, #1a1d22);
-  color: var(--text-primary, #eaeaea);
-  border: 1px solid var(--border, #2a2e34);
+  background: var(--color-surface-alt);
+  color: var(--text-primary);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 8px 10px;
   font: inherit;
@@ -2450,7 +2396,7 @@ input[type="range"] {
 
 .login-input:focus {
   outline: none;
-  border-color: var(--accent, #5fb0ff);
+  border-color: var(--color-primary);
 }
 
 .login-actions {
@@ -2466,15 +2412,15 @@ input[type="range"] {
 
 .login-status {
   font-size: 12px;
-  color: var(--text-secondary, #9aa3ad);
+  color: var(--text-secondary);
   margin: 12px 0 0 0;
   min-height: 18px;
 }
 
 .login-status.error {
-  color: #ef6464;
+  color: var(--color-error);
 }
 
 .login-status.success {
-  color: #5fc99a;
+  color: var(--color-success);
 }
