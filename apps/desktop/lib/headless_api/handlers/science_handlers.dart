@@ -61,13 +61,7 @@ class ScienceHandlers implements RouteSource {
   // otherwise reach `int.parse` and a malformed id would surface as
   // FormatException -> HTTP 500. Translate at the boundary into a 400 via
   // BadRequestError (handled by errorTranslationMiddleware).
-  int _parsePathId(String raw, String field) {
-    final parsed = int.tryParse(raw);
-    if (parsed == null) {
-      throw BadRequestError(field: field, expected: 'integer');
-    }
-    return parsed;
-  }
+  int _parsePathId(String raw, String field) => requirePathInt(raw, field);
 
   Future<Response> handleGetSessionBundle(
     Request request,

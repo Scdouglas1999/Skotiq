@@ -60,17 +60,11 @@ class SequenceManagementHandlers implements RouteSource {
   /// bad segment, which the errorTranslationMiddleware would map to 500 +
   /// requestId. That's wrong — a non-numeric path segment is a client-side
   /// error, so we raise BadRequestError and the middleware emits a clean 400.
-  int _parsePathId(String value, String field) {
-    final parsed = int.tryParse(value);
-    if (parsed == null) {
-      throw BadRequestError(
-        field: field,
-        expected: 'integer',
-        message: 'Path segment "$value" is not a valid integer id',
-      );
-    }
-    return parsed;
-  }
+  int _parsePathId(String value, String field) => requirePathInt(
+    value,
+    field,
+    message: 'Path segment "$value" is not a valid integer id',
+  );
 
   void _validateNodeWireType(String nodeType, String specificType) {
     final expectedCategory = NodeKind.forDatabaseName(

@@ -42,17 +42,11 @@ class TargetHandlers implements RouteSource {
   // throws FormatException, which the generic trap renders as a 500 with a
   // stack trace in the body. BadRequestError becomes a structured 400 through
   // errorTranslationMiddleware.
-  int _parsePathId(String value, String field) {
-    final parsed = int.tryParse(value);
-    if (parsed == null) {
-      throw BadRequestError(
-        field: field,
-        expected: 'integer',
-        message: 'Path segment "$value" is not a valid integer id',
-      );
-    }
-    return parsed;
-  }
+  int _parsePathId(String value, String field) => requirePathInt(
+    value,
+    field,
+    message: 'Path segment "$value" is not a valid integer id',
+  );
 
   Future<Response> handleGetAllTargets(Request request) async {
     final database = container.read(databaseProvider);

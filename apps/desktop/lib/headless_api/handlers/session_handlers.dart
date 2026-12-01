@@ -69,17 +69,11 @@ class SessionHandlers implements RouteSource {
   /// Parse an integer ID from a URL path segment, raising BadRequestError on
   /// malformed input. Without this, `int.parse` throws FormatException and the
   /// middleware would surface a 500 — but the caller's mistake is a 400.
-  int _parsePathId(String value, String field) {
-    final id = int.tryParse(value);
-    if (id == null) {
-      throw BadRequestError(
-        field: field,
-        expected: 'integer',
-        message: 'Path segment is not a valid integer',
-      );
-    }
-    return id;
-  }
+  int _parsePathId(String value, String field) => requirePathInt(
+    value,
+    field,
+    message: 'Path segment is not a valid integer',
+  );
 
   Future<Response> handleStartPolarAlignment(Request request) async {
     _logInfo('[API] POST /api/polar-alignment/start');

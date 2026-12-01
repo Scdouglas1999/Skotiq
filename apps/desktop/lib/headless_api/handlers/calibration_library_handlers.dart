@@ -479,21 +479,12 @@ class CalibrationLibraryHandlers implements RouteSource {
     return type;
   }
 
-  int _requireId(String? raw) {
-    final id = _intParam(raw);
-    if (id == null || id < 1) {
-      throw BadRequestError(field: 'id', expected: 'positive integer');
-    }
-    return id;
-  }
+  int _requireId(String raw) => requirePathInt(raw, 'id', positive: true);
 
   static CalibrationMasterType? _typeParam(String? raw) {
     if (raw == null || raw.isEmpty) return null;
     return calibrationMasterTypeFromWire(raw);
   }
-
-  static int? _intParam(String? raw) =>
-      (raw == null || raw.isEmpty) ? null : int.tryParse(raw);
 
   static String? _nonBlank(String? raw) {
     final value = raw?.trim();

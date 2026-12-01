@@ -303,17 +303,12 @@ class DarkroomDeliveryHandlers implements RouteSource {
 
   /// Parse the job id out of the path, so a malformed segment is the caller's
   /// 400 rather than an opaque 500 from the middleware.
-  int _parseJobId(String value) {
-    final id = int.tryParse(value);
-    if (id == null || id <= 0) {
-      throw BadRequestError(
-        field: 'jobId',
-        expected: 'positive integer',
-        message: 'Path segment is not a valid job id',
-      );
-    }
-    return id;
-  }
+  int _parseJobId(String value) => requirePathInt(
+    value,
+    'jobId',
+    positive: true,
+    message: 'Path segment is not a valid job id',
+  );
 
   String _requirePeerId(Request request) {
     final peerId = request.url.queryParameters['peer']?.trim();

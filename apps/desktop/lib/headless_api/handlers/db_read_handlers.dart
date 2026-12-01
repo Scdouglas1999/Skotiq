@@ -570,17 +570,12 @@ class DbReadHandlers implements RouteSource {
   /// which is fine for query params (the handler treats null as "filter
   /// not requested"); a missing/garbled path param is a client bug and
   /// must surface as a Bad Request rather than a silent no-op.
-  int _parseRunId(String raw) {
-    final parsed = int.tryParse(raw);
-    if (parsed == null || parsed <= 0) {
-      throw BadRequestError(
-        field: 'runId',
-        expected: 'positive integer',
-        message: '"$raw" is not a valid sequence-run id',
-      );
-    }
-    return parsed;
-  }
+  int _parseRunId(String raw) => requirePathInt(
+    raw,
+    'runId',
+    positive: true,
+    message: '"$raw" is not a valid sequence-run id',
+  );
 
   bool _parseIncludeDiffContext(Request request) {
     final raw = request.url.queryParameters['includeDiffContext'];

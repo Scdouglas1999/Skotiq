@@ -84,13 +84,7 @@ class AnalyticsHandlers implements RouteSource {
   // Why: URL path segments like `/api/sessions/{id}` would otherwise reach
   // `int.parse` and a malformed id (e.g. `/api/sessions/foo`) would surface
   // as FormatException → HTTP 500. Translate at the boundary into a 400.
-  int _parsePathId(String raw, String field) {
-    final parsed = int.tryParse(raw);
-    if (parsed == null) {
-      throw BadRequestError(field: field, expected: 'integer');
-    }
-    return parsed;
-  }
+  int _parsePathId(String raw, String field) => requirePathInt(raw, field);
 
   DateTime? _optionalDateQuery(Request request, String field) {
     final raw = request.url.queryParameters[field];

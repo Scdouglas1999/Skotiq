@@ -130,17 +130,11 @@ class CalibrationHandlers implements RouteSource {
   void _logWarning(String message) =>
       _logger.warning(message, source: 'CalibrationHandlers');
 
-  int _parsePathId(String value, String field) {
-    final id = int.tryParse(value);
-    if (id == null) {
-      throw BadRequestError(
-        field: field,
-        expected: 'integer',
-        message: 'Path segment is not a valid integer',
-      );
-    }
-    return id;
-  }
+  int _parsePathId(String value, String field) => requirePathInt(
+    value,
+    field,
+    message: 'Path segment is not a valid integer',
+  );
 
   /// Resolve the calibration directory ($DATA_DIR/calibration/darks).
   /// Created on first use. Honors `SKOTIQ_DATA_DIR` (see

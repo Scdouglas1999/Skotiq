@@ -34,13 +34,7 @@ class SuggestionHandlers implements RouteSource {
   // Why: a malformed `/api/suggestions/score/{targetId}` path would otherwise
   // surface a FormatException → 500. Throw BadRequestError so the middleware
   // returns a structured 400.
-  int _parsePathId(String raw, String field) {
-    final parsed = int.tryParse(raw);
-    if (parsed == null) {
-      throw BadRequestError(field: field, expected: 'integer');
-    }
-    return parsed;
-  }
+  int _parsePathId(String raw, String field) => requirePathInt(raw, field);
 
   /// A linked client's TargetScheduler preview, ranked by this host's scorer.
   Future<Response> handleScoreTargetsNow(Request request) async {

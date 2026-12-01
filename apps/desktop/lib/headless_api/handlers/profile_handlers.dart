@@ -68,17 +68,12 @@ class ProfileHandlers implements RouteSource {
   EquipmentProfilesDao get _profilesDao =>
       container.read(equipmentProfilesDaoProvider);
 
-  int _parseProfileId(String value) {
-    final parsed = int.tryParse(value);
-    if (parsed == null || parsed < 1) {
-      throw BadRequestError(
-        field: 'profileId',
-        expected: 'positive integer',
-        message: 'profileId must be a positive integer',
-      );
-    }
-    return parsed;
-  }
+  int _parseProfileId(String value) => requirePathInt(
+    value,
+    'profileId',
+    positive: true,
+    message: 'profileId must be a positive integer',
+  );
 
   Future<Response?> _profileNotFound(int profileId) async {
     final profile = await _profilesDao.getProfileById(profileId);

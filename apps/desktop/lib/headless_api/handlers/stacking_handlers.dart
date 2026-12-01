@@ -603,17 +603,12 @@ class StackingHandlers implements RouteSource {
     });
   }
 
-  int _parseSavedResultId(String raw) {
-    final parsed = int.tryParse(raw);
-    if (parsed == null || parsed <= 0) {
-      throw BadRequestError(
-        field: 'resultId',
-        expected: 'positive integer',
-        message: 'resultId must be a positive integer.',
-      );
-    }
-    return parsed;
-  }
+  int _parseSavedResultId(String raw) => requirePathInt(
+    raw,
+    'resultId',
+    positive: true,
+    message: 'resultId must be a positive integer.',
+  );
 
   Response _previewUnavailable(int id) {
     return jsonError(
