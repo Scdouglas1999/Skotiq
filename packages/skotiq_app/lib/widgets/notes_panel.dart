@@ -8,7 +8,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
-import '../../../utils/snackbar_helper.dart';
+import '../utils/snackbar_helper.dart';
 import 'package:skotiq_core/utils.dart';
 
 part 'notes_panel/target_notes_dialog.dart';

@@ -15,7 +15,7 @@ import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../utils/run_status_presentation.dart';
 import '../../sequencer/widgets/continue_run_button.dart';
-import '../../sequencer/widgets/sequence_diff_dialog.dart';
+import '../../../widgets/sequence_diff_dialog.dart';
 import '../../sequencer/widgets/session_report_dialog.dart';
 import '../analytics_exports.dart';
 import 'night_entry.dart';

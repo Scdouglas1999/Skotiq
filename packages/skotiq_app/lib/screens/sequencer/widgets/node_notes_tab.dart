@@ -24,7 +24,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../sequence_mutator_helper.dart';
 import 'node_property_widgets.dart';
-import 'notes_panel.dart';
+import '../../../widgets/notes_panel.dart';
 
 class NodeNotesTab extends ConsumerWidget {
   final SkotiqColors colors;
