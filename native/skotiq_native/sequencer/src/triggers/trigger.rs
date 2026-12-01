@@ -246,7 +246,6 @@ impl Trigger {
         self.transparency_below_threshold_since = None;
     }
 
-    /// Check if the trigger is in cooldown
     pub fn is_in_cooldown(&self) -> bool {
         if let (Some(cooldown), Some(last)) = (self.cooldown_secs, self.last_triggered) {
             last.elapsed() < Duration::from_secs(cooldown)

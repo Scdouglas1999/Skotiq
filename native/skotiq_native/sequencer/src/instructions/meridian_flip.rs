@@ -3,7 +3,6 @@
 
 use super::*;
 
-/// Execute a meridian flip step.
 pub async fn execute_meridian_flip(
     config: &MeridianFlipConfig,
     ctx: &InstructionContext,

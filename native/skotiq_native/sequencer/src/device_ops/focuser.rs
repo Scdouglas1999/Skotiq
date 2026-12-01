@@ -5,7 +5,6 @@ use async_trait::async_trait;
 
 #[async_trait]
 pub trait FocuserOps: Send + Sync {
-    /// Move focuser to absolute position
     async fn focuser_move_to(&self, focuser_id: &str, position: i32) -> DeviceResult<()>;
 
     async fn focuser_get_position(&self, focuser_id: &str) -> DeviceResult<i32>;

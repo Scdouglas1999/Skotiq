@@ -610,12 +610,10 @@ impl ExecutionContext {
         self.skip_to_next_target.store(true, Ordering::Relaxed);
     }
 
-    /// Check whether a skip-to-next-target request is pending.
     pub fn is_skip_to_next_target_requested(&self) -> bool {
         self.skip_to_next_target.load(Ordering::Relaxed)
     }
 
-    /// Clear a pending skip-to-next-target request.
     pub fn clear_skip_to_next_target_request(&self) {
         self.skip_to_next_target.store(false, Ordering::Relaxed);
     }

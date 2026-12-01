@@ -288,12 +288,10 @@ impl IntegrationBudget {
 }
 
 impl TargetHeaderConfig {
-    /// Check if this target has time constraints
     pub fn has_time_constraints(&self) -> bool {
         self.start_after.is_some() || self.end_before.is_some()
     }
 
-    /// Check if this target has altitude constraints
     pub fn has_altitude_constraints(&self) -> bool {
         self.min_altitude.is_some() || self.max_altitude.is_some()
     }

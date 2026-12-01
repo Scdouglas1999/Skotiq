@@ -255,7 +255,6 @@ impl VCurveAutofocus {
         Self { config }
     }
 
-    /// Calculate the focus sweep positions
     pub fn calculate_positions(&self, starting_position: i32) -> Vec<i32> {
         // Why: steps_out is a u32 user-config value but operationally bounded
         // (UI ranges 1..50). saturating to i32::MAX would silently produce
@@ -929,7 +928,6 @@ impl BacklashCompensation {
         }
     }
 
-    /// Check if backlash compensation is needed for this move
     pub fn is_needed(&self, current: i32, target: i32) -> bool {
         (target < current && self.backlash_in_steps > 0)
             || (target > current && self.backlash_out_steps > 0)

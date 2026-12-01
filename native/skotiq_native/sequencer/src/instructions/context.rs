@@ -726,35 +726,30 @@ impl InstructionContext {
         ctx
     }
 
-    /// Get camera ID or error
     pub fn camera_id(&self) -> Result<&str, InstructionResult> {
         self.run.rig.camera_id.as_deref().ok_or_else(|| {
             InstructionResult::failure_because("No camera connected", Setback::Disconnected)
         })
     }
 
-    /// Get mount ID or error
     pub fn mount_id(&self) -> Result<&str, InstructionResult> {
         self.run.rig.mount_id.as_deref().ok_or_else(|| {
             InstructionResult::failure_because("No mount connected", Setback::Disconnected)
         })
     }
 
-    /// Get focuser ID or error
     pub fn focuser_id(&self) -> Result<&str, InstructionResult> {
         self.run.rig.focuser_id.as_deref().ok_or_else(|| {
             InstructionResult::failure_because("No focuser connected", Setback::Disconnected)
         })
     }
 
-    /// Get filter wheel ID or error
     pub fn filterwheel_id(&self) -> Result<&str, InstructionResult> {
         self.run.rig.filterwheel_id.as_deref().ok_or_else(|| {
             InstructionResult::failure_because("No filter wheel connected", Setback::Disconnected)
         })
     }
 
-    /// Get rotator ID or error  
     pub fn rotator_id(&self) -> Result<&str, InstructionResult> {
         self.run.rig.rotator_id.as_deref().ok_or_else(|| {
             InstructionResult::failure_because("No rotator connected", Setback::Disconnected)

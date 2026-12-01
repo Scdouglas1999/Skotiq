@@ -48,7 +48,6 @@ use crate::scheduling::{
 };
 use crate::{NodeStatus, NodeType, TargetSchedulerConfig};
 
-/// Execute a TargetScheduler container.
 pub async fn execute_target_scheduler(
     node: &mut RuntimeNode,
     config: TargetSchedulerConfig,

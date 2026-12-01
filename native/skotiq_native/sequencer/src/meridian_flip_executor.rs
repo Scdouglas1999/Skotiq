@@ -902,7 +902,6 @@ impl MeridianFlipExecutor {
         }
     }
 
-    /// Build the sequence of steps based on configuration
     fn build_step_sequence(&self) -> Vec<FlipStep> {
         let mut steps = Vec::new();
 
@@ -932,7 +931,6 @@ impl MeridianFlipExecutor {
         steps
     }
 
-    /// Execute all steps in sequence
     async fn execute_steps(
         &mut self,
         steps: &[FlipStep],

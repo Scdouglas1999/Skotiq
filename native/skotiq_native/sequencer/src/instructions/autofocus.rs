@@ -1678,9 +1678,9 @@ pub(crate) async fn execute_autofocus_sweep_around(
         // focus arrives DOWNWARD — the opposite face of the gear's backlash.
         // Measured on the owner's ZWO EAF: the from-below optimum is 6620
         // and the from-above optimum 6515, so landing from above leaves
-        // the optics 105 steps out and the same commanded 6620 measured
-        // HFR 5.60 instead of 2.94. Stars were visibly donut-shaped while the
-        // curve and its reported HFR looked perfect.
+        // the optics 105 steps out and the same commanded 6620 measures
+        // HFR 5.60 instead of 2.94. The stars are visibly donut-shaped while
+        // the curve and its reported HFR look perfect.
         //
         // So the final approach is ALWAYS a run-up from below, regardless of
         // travel direction and regardless of whether the operator has entered a

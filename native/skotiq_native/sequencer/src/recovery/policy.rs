@@ -228,8 +228,8 @@ static FOCUS_DRIFT_CRITICAL: CausePolicy = plain(
     "Critical focus drift",
     AttemptKind::ResumeAfterWait,
 );
-// Nothing sends this cause since the owner's 2026-10-06 decision that a
-// reject streak only notifies. Kept so recorded history still parses.
+// Nothing sends this cause: a reject streak only notifies (owner
+// decision). Kept so recorded history still parses.
 static CONSECUTIVE_REJECTS_EXCEEDED: CausePolicy = plain(
     "ConsecutiveRejectsExceeded",
     "consecutive_rejects_exceeded",

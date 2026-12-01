@@ -553,7 +553,6 @@ impl TriggerState {
         Some((ra_pixels.abs(), dec_pixels.abs()))
     }
 
-    /// Update guide star lost state
     pub fn set_guide_star_lost(&mut self, lost: bool) {
         self.guiding.set_star_lost(lost);
     }
@@ -726,7 +725,6 @@ impl TriggerState {
         self.telemetry.current_transparency = sanitised;
     }
 
-    /// Set mount tracking expected state
     pub fn set_mount_tracking_expected(&mut self, expected: bool) {
         self.tracking.set_expected(expected);
     }
