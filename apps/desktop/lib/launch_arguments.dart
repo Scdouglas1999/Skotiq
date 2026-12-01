@@ -302,6 +302,32 @@ enum LaunchVariable with LaunchEnvironmentRead {
   final String summary;
 }
 
+/// True when this start runs as the headless host: `--headless`, or
+/// `SKOTIQ_HEADLESS=1`.
+bool launchIsHeadless(List<String> args, [Map<String, String>? environment]) =>
+    args.contains(LaunchOption.headless.flag) ||
+    LaunchOption.headless.environmentValue(environment) == '1';
+
+/// True when the desktop start owns the equipment and turns remote access on
+/// for this run only: `--serve` / `--master` (alone, or `=1` / `=true`), or
+/// `SKOTIQ_SERVE=1|true`. The stored Remote Access setting is left as it is,
+/// so a plain launch never exposes a LAN server.
+bool launchServes(List<String> args, [Map<String, String>? environment]) {
+  for (final option in const [LaunchOption.serve, LaunchOption.master]) {
+    for (final arg in args) {
+      if (arg == option.flag) {
+        return true;
+      }
+      if (arg.startsWith('${option.flag}=')) {
+        final value = arg.substring(option.flag.length + 1).toLowerCase();
+        return value == '1' || value == 'true' || value.isEmpty;
+      }
+    }
+  }
+  final env = LaunchOption.serve.environmentValue(environment);
+  return env == '1' || env == 'true';
+}
+
 /// What the command line asks for.
 sealed class LaunchRequest {
   const LaunchRequest();

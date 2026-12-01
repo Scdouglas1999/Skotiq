@@ -59,29 +59,6 @@ class _RemoteClientTarget {
   });
 }
 
-/// True when the operator asked this instance to be a MASTER — i.e. own the
-/// hardware AND expose the embedded remote-access server so slave clients (and
-/// the mobile app) can connect. Accepts `--serve` / `--master` (presence or
-/// `=1`/`=true`) and the `SKOTIQ_SERVE` env var. This is the easy, reliable
-/// switch for Pi / scripted launches: it forces the effective
-/// `web_server_enabled` setting true for this run WITHOUT flipping the global
-/// default (so a plain desktop launch never silently exposes a LAN server).
-bool _parseServeFlag(List<String> args) {
-  for (final option in const [LaunchOption.serve, LaunchOption.master]) {
-    for (final arg in args) {
-      if (arg == option.flag) {
-        return true;
-      }
-      if (arg.startsWith('${option.flag}=')) {
-        final value = arg.substring(option.flag.length + 1).toLowerCase();
-        return value == '1' || value == 'true' || value.isEmpty;
-      }
-    }
-  }
-  final env = LaunchOption.serve.environmentValue();
-  return env == '1' || env == 'true';
-}
-
 _RemoteClientTarget? _parseRemoteTarget(List<String> args) {
   final host = LaunchOption.remoteHostAddress.firstValue(args);
   if (host == null || host.isEmpty) {
@@ -102,9 +79,7 @@ void main(List<String> args) async {
   Log.listen();
   startupTimeline.mark('main');
   WidgetsFlutterBinding.ensureInitialized();
-  final isHeadless =
-      args.contains(LaunchOption.headless.flag) ||
-      LaunchOption.headless.environmentValue() == '1';
+  final isHeadless = launchIsHeadless(args);
   await answerLaunchArguments(
     args,
     isHeadless ? LaunchMode.headless : LaunchMode.desktop,
@@ -127,7 +102,7 @@ void main(List<String> args) async {
   }
 
   final explicitTarget = _parseRemoteTarget(args);
-  final serveRequested = _parseServeFlag(args);
+  final serveRequested = launchServes(args);
 
   // Single-owner invariant: one instance cannot both OWN the hardware (master)
   // and be a thin client of another rig (slave). Refuse the contradictory
