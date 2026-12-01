@@ -1,9 +1,6 @@
 // ignore_for_file: unused_local_variable
 
 import 'dart:async';
-import 'dart:io' show Platform;
-
-import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -314,9 +311,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
       dialogContext,
       version: state.availableUpdate?.version ?? '',
       isSessionActive: isSessionActive,
-      // Android installs through the OS, which does not restart the app for
-      // us; the dialog must not promise that it will.
-      installsViaSystemInstaller: !kIsWeb && Platform.isAndroid,
+      installsViaSystemInstaller: DeviceTraits.current.systemInstallsUpdates,
       onRestartNow: () {
         ref.read(updateProvider.notifier).applyUpdate();
       },
