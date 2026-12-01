@@ -234,10 +234,10 @@ extension _SkyViewMotion on _InteractiveSkyViewState {
 
   /// The projector for a given pose, built exactly as the hit-tester and the
   /// painter build theirs.
-  SkyFovProjector? _projectorFor(SkyViewState state, Size size) {
+  SkyProjector? _projectorFor(SkyViewState state, Size size) {
     final site = ref.read(observerLocationProvider).site;
     if (site == null) return null;
-    return SkyFovProjector.forSize(
+    return SkyProjector.forSize(
       state,
       size,
       latitude: site.latitude,

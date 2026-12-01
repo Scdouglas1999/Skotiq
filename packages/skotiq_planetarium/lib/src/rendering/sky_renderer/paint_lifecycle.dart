@@ -9,8 +9,7 @@ extension _SkyCanvasPainterPaintLifecycle on SkyCanvasPainter {
     final paintStopwatch = Stopwatch()..start();
 
     final center = Offset(size.width / 2, size.height / 2);
-    final scale =
-        math.min(size.width, size.height) / 2 / (viewState.fieldOfView / 2);
+    final scale = SkyProjector.scaleFor(size, viewState.fieldOfView);
 
     // Build the per-paint cull context (cheap reject before projection) and
     // prime the shared projection cache for this pose so projected offsets are

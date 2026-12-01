@@ -6,7 +6,7 @@ part of '../interactive_sky_view.dart';
 ///
 /// The endpoints are stored as celestial coordinates so the ruler stays pinned
 /// to the sky as the user pans or zooms — each paint re-projects them through
-/// the shared [SkyFovProjector], the same projection the sky painter uses, so
+/// the shared [SkyProjector], the same projection the sky painter uses, so
 /// the drawn line always lands exactly where the user dragged.
 ///
 /// This is a pure overlay painter. It is mounted on the animated overlay
@@ -38,8 +38,7 @@ class _MeasurementOverlayPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final scale =
-        math.min(size.width, size.height) / 2 / (viewState.fieldOfView / 2);
+    final scale = SkyProjector.scaleFor(size, viewState.fieldOfView);
 
     final p1 = _project(start, center, scale);
     final p2 = _project(end, center, scale);
@@ -82,14 +81,14 @@ class _MeasurementOverlayPainter extends CustomPainter {
     );
   }
 
-  /// Project a celestial coordinate through the shared [SkyFovProjector], the
+  /// Project a celestial coordinate through the shared [SkyProjector], the
   /// same projection the sky painter and the FOV overlays use.
   ///
   /// Hardcoding one projection branch here would leave the ruler drifting away
   /// from the stars it is drawn between: numerically right, pointing at the
   /// wrong pair of objects.
   Offset? _project(CelestialCoordinate coord, Offset center, double scale) {
-    return SkyFovProjector(
+    return SkyProjector(
       viewState: viewState,
       screenCenter: center,
       pixelsPerDegree: scale,

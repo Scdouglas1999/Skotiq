@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../rendering/sky_renderer.dart';
+
 /// A lightweight, non-interactive overlay that draws concentric angular
 /// reference rings centered on the current view center for visual aiming and
 /// star-hopping.
@@ -84,10 +86,7 @@ class _FovRingsPainter extends CustomPainter {
 
     final center = Offset(size.width / 2, size.height / 2);
 
-    // Degrees → pixels. Identical mapping to FOVOverlayPainter and the sky
-    // painter: the short screen axis spans `fieldOfView` degrees, so a single
-    // degree of sky maps to `min(w, h) / fieldOfView` pixels.
-    final scale = math.min(size.width, size.height) / 2 / (fieldOfView / 2);
+    final scale = SkyProjector.scaleFor(size, fieldOfView);
 
     final ringPaint = Paint()
       ..color = color.withValues(alpha: 0.55)

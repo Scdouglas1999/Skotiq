@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_planetarium/src/providers/deep_star_providers.dart';
 import 'package:skotiq_planetarium/src/providers/planetarium_providers.dart';
+import 'package:skotiq_planetarium/src/rendering/sky_renderer.dart';
 import 'package:skotiq_planetarium/src/widgets/interactive_sky_view.dart';
 
 const Size _canvas = Size(800, 600);
@@ -56,7 +57,7 @@ Future<ProviderContainer> _pumpSkyView(WidgetTester tester) async {
 /// Where [coord] is drawn, in the sky view's own coordinates, using the same
 /// projector the painter and the hit-tester use.
 Offset? _screenPositionOf(ProviderContainer container, CelestialCoordinate c) {
-  final projector = SkyFovProjector.forSize(
+  final projector = SkyProjector.forSize(
     container.read(skyViewStateProvider),
     _canvas,
     latitude: container.read(observerLocationProvider).site!.latitude,
@@ -66,7 +67,7 @@ Offset? _screenPositionOf(ProviderContainer container, CelestialCoordinate c) {
 
 /// The sky under [local] right now.
 CelestialCoordinate? _skyUnder(ProviderContainer container, Offset local) {
-  final projector = SkyFovProjector.forSize(
+  final projector = SkyProjector.forSize(
     container.read(skyViewStateProvider),
     _canvas,
     latitude: container.read(observerLocationProvider).site!.latitude,
