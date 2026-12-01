@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/backend/event_types.dart';
+import 'host_role.dart';
 import 'linked_host.dart';
 import 'async_scope.dart';
 import '../errors/error_text.dart';
@@ -24,12 +25,11 @@ import '../utils/logging_service.dart';
 const Object _defectMapSettingsSentinel = Object();
 const Object _defectMapUiSentinel = Object();
 
-/// Service provider for [DefectMapService]. The service asks for the linked
-/// host at each call so build/apply can route to the host over REST when
-/// running as a remote client.
-final defectMapServiceProvider = Provider<DefectMapService>((ref) {
-  return DefectMapService(() => ref.read(linkedHostCalibrationToolsProvider));
-});
+/// The imaging host's defect maps: this process's, or the linked host's.
+final defectMapServiceProvider = hostRoleProvider<DefectMapService>(
+  here: (ref) => const LocalDefectMapService(),
+  linked: (ref, host) => LinkedDefectMapService(host.calibrationTools),
+);
 
 /// Query parameters for looking up a stored defect map.
 class DefectMapQuery {

@@ -21,7 +21,7 @@ class _MockLocalBackend extends Mock implements SkotiqBackend {}
 
 /// Local stacker stand-in that answers both calls `_startFromFile` makes, so
 /// the host path runs end to end without the native singleton.
-class _FakeLocalStackingService extends LiveStackingService {
+class _FakeLocalStackingService extends LocalLiveStackingService {
   _FakeLocalStackingService(super.logger);
 
   String? startedFrom;
@@ -160,26 +160,6 @@ void main() {
     );
   });
 
-  test('a stack built from raw pixels names no file', () async {
-    final container = _localContainer(
-      (ref) => _FakeLocalStackingService(ref.read(loggingServiceProvider)),
-    );
-    final notifier = container.read(liveStackingProvider.notifier);
-
-    await notifier.startFromData(
-      width: 2,
-      height: 1,
-      data: const [1, 2],
-      pedestal: 0,
-    );
-
-    expect(
-      container.read(liveStackingProvider).status,
-      LiveStackingStatus.running,
-    );
-    expect(container.read(liveStackingProvider).referenceImagePath, isNull);
-  });
-
   test('a failed start names no reference', () async {
     late _FailingStackingService service;
     final container = ProviderContainer(
@@ -234,7 +214,7 @@ void main() {
     addTearDown(container.dispose);
     final notifier = container.read(liveStackingProvider.notifier);
 
-    await notifier.startRemote();
+    await notifier.arm();
     await notifier.stop();
 
     // The host owns that stack's reference; until it reports one there is
@@ -259,7 +239,7 @@ void main() {
   });
 }
 
-class _FailingStackingService extends LiveStackingService {
+class _FailingStackingService extends LocalLiveStackingService {
   _FailingStackingService(super.logger);
 
   @override

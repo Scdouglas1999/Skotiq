@@ -4,8 +4,9 @@ part of '../stacking_panel.dart';
 /// displayable format off the UI thread.
 ///
 /// The conversion is the app's shared auto-stretch ([stretchAsync], normally
-/// `LiveStackingService.renderStackPreviewRgba` / `autoStretchPreviewAsync` →
-/// the Rust progressive EAA STF with parallel area downsampling), so the
+/// `LocalLiveStackingService.renderStackPreviewRgba` /
+/// `stretchStackPreviewAsync` → the Rust progressive EAA STF with parallel
+/// area downsampling), so the
 /// preview shows the star field and reveals faint signal as frames stack
 /// without blocking the Flutter UI isolate.
 class _StackedPreview extends StatefulWidget {
@@ -227,21 +228,7 @@ typedef StackedPreviewStretchAsync = Future<StretchedPreviewFrame> Function({
 });
 
 final _defaultSyncPreviewStretchProvider = Provider<StackedPreviewStretch>(
-  (ref) {
-    final service = ref.watch(liveStackingServiceProvider);
-    return ({
-      required int width,
-      required int height,
-      required List<int> data,
-      required int channels,
-    }) =>
-        service.autoStretchPreview(
-          width: width,
-          height: height,
-          data: data,
-          channels: channels,
-        );
-  },
+  (ref) => stretchStackPreview,
 );
 
 /// Injection point for [StackedPreviewStretch]; overridden in tests so the
@@ -297,7 +284,9 @@ final stackedPreviewStretchAsyncProvider = Provider<StackedPreviewStretchAsync>(
     }) async {
       // The native render reads this machine's stacker; a linked client's
       // stack is the host's, so it stretches the buffer it was sent.
-      if (!service.readsHost && filterKey != null && filterKey.isNotEmpty) {
+      if (service is LocalLiveStackingService &&
+          filterKey != null &&
+          filterKey.isNotEmpty) {
         try {
           return await service.renderStackPreviewRgba(
             filterKey: filterKey,
@@ -311,7 +300,7 @@ final stackedPreviewStretchAsyncProvider = Provider<StackedPreviewStretchAsync>(
           );
         }
       }
-      return service.autoStretchPreviewAsync(
+      return stretchStackPreviewAsync(
         width: width,
         height: height,
         data: data,

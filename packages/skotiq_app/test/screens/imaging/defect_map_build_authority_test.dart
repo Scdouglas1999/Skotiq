@@ -23,9 +23,8 @@ class _SwitchingBackendNotifier extends BackendNotifier {
   void replaceWith(SkotiqBackend backend) => state = backend;
 }
 
-class _RecordingDefectMapService extends DefectMapService {
-  _RecordingDefectMapService(Ref ref)
-      : super(() => ref.read(linkedHostCalibrationToolsProvider));
+class _RecordingDefectMapService extends LocalDefectMapService {
+  _RecordingDefectMapService();
 
   final directories = <String?>[];
 
@@ -89,7 +88,7 @@ void main() {
               _SwitchingBackendNotifier(ref, _MockNetworkBackend());
         }),
         defectMapServiceProvider.overrideWith((ref) {
-          return service = _RecordingDefectMapService(ref);
+          return service = _RecordingDefectMapService();
         }),
         defectMapHostDarkPickerProvider.overrideWithValue((context) {
           pickerCalls++;

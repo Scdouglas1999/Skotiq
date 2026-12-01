@@ -19,9 +19,8 @@ class _SwitchingBackendNotifier extends BackendNotifier {
   void replaceWith(SkotiqBackend backend) => state = backend;
 }
 
-class _ControlledDefectMapService extends DefectMapService {
-  _ControlledDefectMapService(Ref ref)
-    : super(() => ref.read(linkedHostCalibrationToolsProvider));
+class _ControlledDefectMapService extends LocalDefectMapService {
+  _ControlledDefectMapService();
 
   final buildGates = <Completer<DefectMapStatus>>[];
   final calls = <String>[];
@@ -105,7 +104,7 @@ void main() {
           );
         }),
         defectMapServiceProvider.overrideWith((ref) {
-          return service = _ControlledDefectMapService(ref);
+          return service = _ControlledDefectMapService();
         }),
       ],
     );
@@ -162,7 +161,7 @@ void main() {
           return _SwitchingBackendNotifier(ref, _MockBackend());
         }),
         defectMapServiceProvider.overrideWith((ref) {
-          return service = _ControlledDefectMapService(ref);
+          return service = _ControlledDefectMapService();
         }),
       ],
     );
@@ -200,7 +199,7 @@ void main() {
           return _SwitchingBackendNotifier(ref, _MockBackend());
         }),
         defectMapServiceProvider.overrideWith((ref) {
-          return service = _ControlledDefectMapService(ref);
+          return service = _ControlledDefectMapService();
         }),
       ],
     );
@@ -233,7 +232,7 @@ void main() {
           return _SwitchingBackendNotifier(ref, _MockBackend());
         }),
         defectMapServiceProvider.overrideWith((ref) {
-          return service = _ControlledDefectMapService(ref);
+          return service = _ControlledDefectMapService();
         }),
       ],
     );
@@ -264,7 +263,7 @@ void main() {
             return _SwitchingBackendNotifier(ref, _MockBackend());
           }),
           defectMapServiceProvider.overrideWith((ref) {
-            return service = _ControlledDefectMapService(ref)
+            return service = _ControlledDefectMapService()
               ..currentStatus = DefectMapStatus(
                 cameraId: 'camera',
                 width: 100,

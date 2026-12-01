@@ -168,13 +168,9 @@ void main() {
 LiveStackingService _service(Ref ref, SaveStackMasterFits saveFits) {
   final host = ref.watch(linkedHostLiveStackProvider);
   return host == null
-      ? LiveStackingService(
+      ? LocalLiveStackingService(
           ref.read(loggingServiceProvider),
           saveFitsMaster: saveFits,
         )
-      : LinkedLiveStackingService(
-          ref.read(loggingServiceProvider),
-          host,
-          saveFitsMaster: saveFits,
-        );
+      : LinkedLiveStackingService(ref.read(loggingServiceProvider), host);
 }

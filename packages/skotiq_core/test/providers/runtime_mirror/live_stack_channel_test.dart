@@ -6,12 +6,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/utils.dart' show LoggingService;
 
 import 'mirror_link.dart';
 
 /// The host's stacker as a linked client reaches it.
-class _HostStacker extends LiveStackingService {
-  _HostStacker(super.logger);
+class _HostStacker implements LiveStackingService {
+  _HostStacker(LoggingService _);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   final List<String?> fetched = [];
   int stops = 0;

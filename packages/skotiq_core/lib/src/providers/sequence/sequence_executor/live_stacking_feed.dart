@@ -179,7 +179,7 @@ class LiveStackingFeed {
     final state = _stackState();
     if (!state.isActiveOrArmed || !state.config.autoFeedEnabled) return;
     try {
-      await _stacker().addFrameFromFileWithMetadata(
+      await _stacker().addFrameFromFile(
         savePath,
         filter: filterName,
         exposureSecs: exposureSecs,
@@ -209,15 +209,13 @@ class LiveStackingFeed {
       if (!_armed) {
         broadcast.activate(node);
         broadcast.updateCurrentTarget(_progress().currentTarget);
-        if (filterName != null && filterName.trim().isNotEmpty) {
-          await stacker.startFromFileForFilter(
-            savePath,
-            filterKey: normalizeLiveStackFilterKey(filterName),
-            config: _configFor(node),
-          );
-        } else {
-          await stacker.startFromFile(savePath, config: _configFor(node));
-        }
+        await stacker.startFromFile(
+          savePath,
+          filterKey: filterName != null && filterName.trim().isNotEmpty
+              ? normalizeLiveStackFilterKey(filterName)
+              : null,
+          config: _configFor(node),
+        );
         if (_stackState().status != LiveStackingStatus.running) {
           logger.error(
             'Live-stacking auto-feed: failed to start the stacker from the '
@@ -247,7 +245,7 @@ class LiveStackingFeed {
           return;
         }
         broadcast.updateCurrentTarget(_progress().currentTarget);
-        await stacker.addFrameFromFileWithMetadata(
+        await stacker.addFrameFromFile(
           savePath,
           filter: filterName,
           exposureSecs: exposureSecs,

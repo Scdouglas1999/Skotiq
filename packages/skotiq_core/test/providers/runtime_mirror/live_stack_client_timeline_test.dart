@@ -10,13 +10,17 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/utils.dart' show LoggingService;
 
 import 'mirror_link.dart';
 
 /// The host's stacker as a linked client reaches it. A fetch returns the
 /// slot's newest pixels when the download ends: one sample, revision x 10.
-class _HostStacker extends LiveStackingService {
-  _HostStacker(super.logger);
+class _HostStacker implements LiveStackingService {
+  _HostStacker(LoggingService _);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 
   final Map<String, int> revisions = {};
   final List<String?> fetched = [];
@@ -158,7 +162,7 @@ void main() {
       'filter, a lost link and the end', () {
     expect(
       run([
-        ('arm', (_) => unawaited(notifier().startRemote())),
+        ('arm', (_) => unawaited(notifier().arm())),
         ('host armed', (a) => describe(a, {})),
         ('first L frame', (a) => describe(a, {'L': 1})),
         ('second L frame', (a) => describe(a, {'L': 2})),
@@ -214,7 +218,7 @@ void main() {
           'arm, described before the start returns',
           (a) {
             host.startTakes = const Duration(seconds: 2);
-            unawaited(notifier().startRemote());
+            unawaited(notifier().arm());
             a.flushMicrotasks();
             describe(a, {'L': 1});
           },
@@ -236,7 +240,7 @@ void main() {
       host
         ..startTakes = const Duration(seconds: 2)
         ..failStart = fails;
-      unawaited(notifier().startRemote().catchError((Object _) {}));
+      unawaited(notifier().arm().catchError((Object _) {}));
       a.flushMicrotasks();
     }
 

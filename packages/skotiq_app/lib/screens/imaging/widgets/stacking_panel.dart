@@ -191,7 +191,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   /// client, so the host's next captured frame becomes the reference and the
   /// frames after it are fed automatically.
   Future<void> _armHostStack() => _start(
-        (_) => ref.read(liveStackingProvider.notifier).startRemote(
+        (_) => ref.read(liveStackingProvider.notifier).arm(
               config: ref.read(liveStackingProvider).config,
             ),
       );

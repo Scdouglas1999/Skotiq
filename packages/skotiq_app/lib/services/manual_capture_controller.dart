@@ -370,7 +370,7 @@ class ManualCaptureController extends Notifier<ManualCaptureState> {
     final filePath = image.filePath;
     if (filePath != null && filePath.isNotEmpty) {
       unawaited(
-        ref.read(liveStackingProvider.notifier).addFrameFromFileWithMetadata(
+        ref.read(liveStackingProvider.notifier).addFrameFromFile(
               filePath,
               filter: image.settings.filter,
               exposureSecs: image.settings.exposureTime,

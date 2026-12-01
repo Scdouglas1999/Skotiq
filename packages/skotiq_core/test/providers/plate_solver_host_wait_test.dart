@@ -4,14 +4,26 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+
+class _PinnedBackend extends BackendNotifier {
+  _PinnedBackend(super.ref, SkotiqBackend backend) {
+    state = backend;
+  }
+}
 
 void main() {
   test('the host not telling its solvers is an error, then the answer', () {
     fakeAsync((async) {
       final container = ProviderContainer(
-        overrides: [isRemoteModeProvider.overrideWithValue(true)],
+        overrides: [
+          launchRoleProvider.overrideWithValue(LaunchRole.linkedClient),
+          backendProvider.overrideWith(
+            (ref) => _PinnedBackend(ref, DisconnectedBackend()),
+          ),
+        ],
       );
       addTearDown(container.dispose);
       final sub = container.listen(plateSolverDetectionProvider, (_, _) {});

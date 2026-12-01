@@ -252,6 +252,17 @@ class LiveStackingConfig {
     'minStarCount': minStarCount,
   };
 
+  /// The wire fields that differ from [before], a cleared one as null: the
+  /// partial update the host's config route merges into its own config.
+  Map<String, Object?> wireChangesFrom(LiveStackingConfig before) {
+    final was = before.toWireJson();
+    final now = toWireJson();
+    return {
+      for (final key in {...was.keys, ...now.keys})
+        if (was[key] != now[key]) key: now[key],
+    };
+  }
+
   LiveStackingConfig copyWith({
     bool? sigmaClipEnabled,
     double? sigmaClipThreshold,

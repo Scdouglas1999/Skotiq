@@ -63,8 +63,13 @@ class StackingHandlers implements RouteSource {
                .read(stackShareExportServiceProvider)
                .viewerPreviewPath(resultId));
 
-  LiveStackingService get _service =>
-      container.read(liveStackingServiceProvider);
+  /// The stacker these routes serve: this process's own, since the routes
+  /// run on the imaging host.
+  LocalLiveStackingService get _service =>
+      switch (container.read(liveStackingServiceProvider)) {
+        final LocalLiveStackingService local => local,
+        _ => throw StateError('The live stack routes run on the imaging host.'),
+      };
   LiveStackingNotifier get _stack =>
       container.read(liveStackingProvider.notifier);
   LiveStackingState get _stackState => container.read(liveStackingProvider);
@@ -100,10 +105,11 @@ class StackingHandlers implements RouteSource {
     String? filterKey,
   }) async {
     try {
-      await _stack.startFromFileOrThrow(
+      await _stack.startFromFile(
         referencePath,
         config: config,
         filterKey: filterKey,
+        throwOnFailure: true,
       );
       final state = _stackState;
       final slot = filterKey == null
@@ -163,7 +169,7 @@ class StackingHandlers implements RouteSource {
       // Reset an existing stack before restarting.
       if (_armed || _service.isActive) {
         try {
-          await _stack.stopOrThrow();
+          await _stack.stop(throwOnFailure: true);
         } catch (e, stackTrace) {
           throw HandlerFailure(
             code: 'stacking_reset_failed',
@@ -225,7 +231,10 @@ class StackingHandlers implements RouteSource {
       }
       final LiveStackingResult result;
       try {
-        result = await _stack.addFrameFromFileOrThrow(imagePath);
+        result = (await _stack.addFrameFromFile(
+          imagePath,
+          throwOnFailure: true,
+        ))!;
       } catch (e) {
         throw _classifyAddFrameFailure(e, imagePath);
       }
@@ -445,9 +454,10 @@ class StackingHandlers implements RouteSource {
   }
 
   /// POST /api/stacking/config  Body: { config: {...} }
-  /// Updates the config used for the next start. (The Rust stacker fixes its
-  /// alignment parameters at start; changing mid-stack would invalidate the
-  /// running integration, so this takes effect on the next start/restart.)
+  /// Sets the config of the next start and applies its runtime-mutable
+  /// parameters to the running stack from the next frame on. `appliesOn` is
+  /// `now` when a running stack took them, else `next-start`. A running stack
+  /// that refuses them fails the request.
   Future<Response> handleUpdateConfig(Request request) async {
     final payload = await readJsonObject(request);
     final parsed = _configFromJson(
@@ -463,7 +473,15 @@ class StackingHandlers implements RouteSource {
     }
     return _enqueue(() async {
       _config = parsed;
-      return jsonOk({'status': 'ok', 'appliesOn': 'next-start'});
+      await _stack.applyConfig(parsed);
+      final stack = _stackState;
+      final running =
+          stack.status == LiveStackingStatus.running &&
+          stack.filterStacks.isNotEmpty;
+      return jsonOk({
+        'status': 'ok',
+        'appliesOn': running ? 'now' : 'next-start',
+      });
     });
   }
 
@@ -490,7 +508,7 @@ class StackingHandlers implements RouteSource {
         // The stack keeps its own settings; POST /config applies at the next
         // start.
         final config = _stackState.config;
-        await _stack.stopOrThrow();
+        await _stack.stop(throwOnFailure: true);
         if (wasArmed) await _stack.arm(config: config);
       }
       return jsonOk({'status': 'reset'});

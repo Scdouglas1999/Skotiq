@@ -7,6 +7,7 @@ import '../errors/error_text.dart';
 import '../models/plate_solver.dart';
 import '../services/plate_solve_service.dart';
 import 'backend_provider.dart';
+import 'host_role.dart';
 import 'plate_solve_service_provider.dart';
 
 /// The imaging host's plate solvers: what it found on its disk and what its
@@ -55,39 +56,111 @@ Future<T> _toldByHost<T>(Ref ref, T? value) {
   return told.future;
 }
 
-/// Detection snapshot for the Plate Solving settings page. Re-runs the
-/// filesystem probe + ASTAP catalog scan via `PlateSolveService.detect()`
-/// whenever invalidated (after the user picks a new path or hits "Re-scan").
-/// A linked client shows what the host told it.
+/// Where the imaging host's plate-solver setup is read: this process's own
+/// solvers, or what the linked host told this client.
+sealed class _SolverSetupSource {
+  const _SolverSetupSource();
+
+  Future<PlateSolverDetection> detection(Ref ref);
+
+  Future<PlateSolverPreference> preference(Ref ref);
+
+  /// Detect the solvers again and show the answer, unless [stillCurrent]
+  /// says the host changed meanwhile.
+  Future<void> rescan(
+    Ref ref,
+    PlateSolveService service, {
+    required bool Function() stillCurrent,
+  });
+
+  /// Show [next], which the operator just saved.
+  void saved(Ref ref, PlateSolverPreference next);
+}
+
+final class _SolversHere extends _SolverSetupSource {
+  const _SolversHere();
+
+  @override
+  Future<PlateSolverDetection> detection(Ref ref) =>
+      ref.watch(plateSolveServiceProvider).detect();
+
+  @override
+  Future<PlateSolverPreference> preference(Ref ref) =>
+      ref.watch(plateSolveServiceProvider).getConfig();
+
+  @override
+  Future<void> rescan(
+    Ref ref,
+    PlateSolveService service, {
+    required bool Function() stillCurrent,
+  }) async {
+    ref.invalidate(plateSolverDetectionProvider);
+    await ref.read(plateSolverDetectionProvider.future);
+  }
+
+  @override
+  void saved(Ref ref, PlateSolverPreference next) {}
+}
+
+/// The host detects and tells every linked client
+/// ([hostPlateSolverSetupProvider]); this client shows the answer to its
+/// own rescan or save at once.
+final class _SolversToldByHost extends _SolverSetupSource {
+  const _SolversToldByHost();
+
+  @override
+  Future<PlateSolverDetection> detection(Ref ref) => _toldByHost(
+    ref,
+    ref.watch(hostPlateSolverSetupProvider.select((setup) => setup?.detection)),
+  );
+
+  @override
+  Future<PlateSolverPreference> preference(Ref ref) => _toldByHost(
+    ref,
+    ref.watch(
+      hostPlateSolverSetupProvider.select((setup) => setup?.preference),
+    ),
+  );
+
+  @override
+  Future<void> rescan(
+    Ref ref,
+    PlateSolveService service, {
+    required bool Function() stillCurrent,
+  }) async {
+    final detection = await service.detect();
+    if (!stillCurrent()) return;
+    final told = ref.read(hostPlateSolverSetupProvider.notifier);
+    told.state = (detection: detection, preference: told.state?.preference);
+  }
+
+  @override
+  void saved(Ref ref, PlateSolverPreference next) {
+    final told = ref.read(hostPlateSolverSetupProvider.notifier);
+    told.state = (detection: told.state?.detection, preference: next);
+  }
+}
+
+final _solverSetupSourceProvider = hostRoleProvider<_SolverSetupSource>(
+  here: (ref) => const _SolversHere(),
+  linked: (ref, host) => const _SolversToldByHost(),
+);
+
+/// Detection snapshot for the Plate Solving settings page: the filesystem
+/// probe + ASTAP catalog scan, again whenever invalidated (after the user
+/// picks a new path or hits "Re-scan").
 final plateSolverDetectionProvider =
     FutureProvider.autoDispose<PlateSolverDetection>((ref) {
       ref.watch(backendProvider);
-      if (ref.watch(isRemoteModeProvider)) {
-        return _toldByHost(
-          ref,
-          ref.watch(
-            hostPlateSolverSetupProvider.select((setup) => setup?.detection),
-          ),
-        );
-      }
-      return ref.watch(plateSolveServiceProvider).detect();
+      return ref.watch(_solverSetupSourceProvider).detection(ref);
     });
 
 /// Persisted plate-solver UX configuration. Backed by Rust storage
-/// (`platesolver.json`), exposed through `apiPlatesolveGetConfig`. A linked
-/// client shows what the host told it.
+/// (`platesolver.json`), exposed through `apiPlatesolveGetConfig`.
 final plateSolverPreferenceProvider =
     FutureProvider.autoDispose<PlateSolverPreference>((ref) {
       ref.watch(backendProvider);
-      if (ref.watch(isRemoteModeProvider)) {
-        return _toldByHost(
-          ref,
-          ref.watch(
-            hostPlateSolverSetupProvider.select((setup) => setup?.preference),
-          ),
-        );
-      }
-      return ref.watch(plateSolveServiceProvider).getConfig();
+      return ref.watch(_solverSetupSourceProvider).preference(ref);
     });
 
 /// The solvers as this process has them, which the host shares with its
@@ -204,19 +277,9 @@ class PlateSolverSettingsNotifier
     final generation = _authorityGeneration;
     state = state.copyWith(rescanning: true);
     try {
-      if (ref.read(isRemoteModeProvider)) {
-        // The host detects again and tells every linked client; this one
-        // shows the host's answer at once.
-        final detection = await _service.detect();
-        if (!_isCurrent(generation)) return false;
-        final told = ref.read(hostPlateSolverSetupProvider.notifier);
-        told.state = (detection: detection, preference: told.state?.preference);
-      } else {
-        ref.invalidate(plateSolverDetectionProvider);
-        // The `await` here ensures any test driver can observe the new detect
-        // result before returning. Production callers can fire-and-forget.
-        await ref.read(plateSolverDetectionProvider.future);
-      }
+      await ref
+          .read(_solverSetupSourceProvider)
+          .rescan(ref, _service, stillCurrent: () => _isCurrent(generation));
       if (!_isCurrent(generation)) return false;
       state = state.copyWith(rescanning: false);
       return true;
@@ -247,10 +310,7 @@ class PlateSolverSettingsNotifier
       if (!_isCurrent(generation)) return false;
       // A linked host tells its clients the saved preference and what it
       // finds with it; until then this client shows what it saved.
-      if (ref.read(isRemoteModeProvider)) {
-        final told = ref.read(hostPlateSolverSetupProvider.notifier);
-        told.state = (detection: told.state?.detection, preference: next);
-      }
+      ref.read(_solverSetupSourceProvider).saved(ref, next);
       ref.invalidate(plateSolverPreferenceProvider);
       ref.invalidate(plateSolverDetectionProvider);
       state = state.copyWith(savingPreference: false);

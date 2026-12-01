@@ -60,6 +60,14 @@ mixin HostLiveStack on NetworkBackendTransport {
     return _requireStackingStats(response, 'GET /api/stacking/stats');
   }
 
+  /// Merge [changes] (wire fields of [LiveStackingConfig], a cleared one as
+  /// null) into the host's config from now on: a running stack takes its
+  /// runtime-mutable parameters from the next frame, and the next start
+  /// takes all of it.
+  Future<void> stackingUpdateConfig(Map<String, Object?> changes) async {
+    await _post(StackingApi.updateConfig, body: {'config': changes});
+  }
+
   /// Clear the accumulation (host stays armed).
   ///
   /// [filterKey] resets that slot only. Omitting it resets the whole host

@@ -25,7 +25,7 @@ class _RecordingLiveStackingNotifier extends LiveStackingNotifier {
   int stopCalls = 0;
 
   @override
-  Future<void> stop({String? filterKey}) async {
+  Future<void> stop({bool throwOnFailure = false}) async {
     stopCalls++;
     _log.add('stop');
     // ignore: invalid_use_of_protected_member
@@ -33,8 +33,24 @@ class _RecordingLiveStackingNotifier extends LiveStackingNotifier {
   }
 }
 
-class _FakeLiveStackingService extends LiveStackingService {
-  _FakeLiveStackingService(super.logger, {this.onHost = false});
+class _FakeLiveStackingService implements LiveStackingService {
+  _FakeLiveStackingService({this.onHost = false});
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  String masterFileName({
+    required int frames,
+    String? filterKey,
+    required DateTime at,
+  }) =>
+      liveStackMasterFileName(
+        frames: frames,
+        filterKey: filterKey,
+        at: at,
+        extension: onHost ? 'png' : 'fits',
+      );
 
   /// The stack accumulates on a linked imaging host.
   final bool onHost;
@@ -139,10 +155,7 @@ Future<_Harness> _pumpPanel(
         },
       ),
       liveStackingServiceProvider.overrideWith(
-        (ref) => _FakeLiveStackingService(
-          ref.read(loggingServiceProvider),
-          onHost: onHost,
-        )..failSave = failSave,
+        (ref) => _FakeLiveStackingService(onHost: onHost)..failSave = failSave,
       ),
       // The library's own file reads and thumbnail writes are covered in the
       // core package; here the header and thumbnail are stand-ins.
@@ -452,9 +465,7 @@ void main() {
             },
           ),
           liveStackingServiceProvider.overrideWith(
-            (ref) => _FakeLiveStackingService(
-              ref.read(loggingServiceProvider),
-            ),
+            (ref) => _FakeLiveStackingService(),
           ),
           liveStackMasterLibraryProvider.overrideWith((ref) {
             final service = ref.watch(liveStackingServiceProvider);
