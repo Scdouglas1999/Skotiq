@@ -12,6 +12,7 @@ import 'package:pdf/pdf.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../utils/session_elapsed.dart';
 import '../widgets/run_status/run_status_presentation.dart';
 
 part 'observation_report_service/statistics.dart';
@@ -31,17 +32,27 @@ final observationReportServiceProvider = Provider<ObservationReportService>(
   ),
 );
 
-/// The report's Duration row for [session].
+/// The report's Duration row for [session], by the rule the History list
+/// uses ([sessionElapsed]): a session that was never closed reads up to its
+/// last frame, or not at all, and says which.
 String reportDuration(
   ImagingSession session, {
   required bool isLive,
   DateTime? lastFrameAt,
   required DateTime now,
-}) =>
-    DurationFormat.of(
-      (session.endTime ?? now).difference(session.startTime),
-      style: DurationStyle.coarse,
-    );
+}) {
+  final elapsed = sessionElapsed(
+    session,
+    isLive: isLive,
+    lastFrameAt: lastFrameAt,
+    now: now,
+  );
+  final duration = elapsed.duration;
+  final value = duration == null
+      ? 'Not known'
+      : DurationFormat.of(duration, style: DurationStyle.coarse);
+  return elapsed.isUnfinished ? '$value (${elapsed.captionLabel})' : value;
+}
 
 class ObservationReportService {
   final SessionsDao _sessionsDao;
