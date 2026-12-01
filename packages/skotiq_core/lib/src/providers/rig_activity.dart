@@ -13,7 +13,8 @@ import 'session_provider.dart' show sessionStateProvider;
 typedef RigRead = T Function<T>(ProviderListenable<T> provider);
 
 /// The first activity other than [starting] that holds the camera or the
-/// mount now, or null when the rig is free for it.
+/// mount now, or null when the rig is free for it. With no [starting], the
+/// first activity that holds it at all.
 ///
 /// Each activity is read from its own live state, never from a claim it took:
 /// an activity that died without cleaning up holds nothing once its own state
@@ -21,7 +22,7 @@ typedef RigRead = T Function<T>(ProviderListenable<T> provider);
 ///
 /// A paused run holds the rig for every start but a manual capture: Tonight
 /// takes its frames (solve, center) while it holds the run paused.
-RigActivity? rigHeldBy(RigRead read, {required RigActivity starting}) {
+RigActivity? rigHeldBy(RigRead read, {RigActivity? starting}) {
   for (final activity in RigActivity.values) {
     if (activity == starting) continue;
     final holds = switch (activity) {
@@ -38,7 +39,7 @@ RigActivity? rigHeldBy(RigRead read, {required RigActivity starting}) {
   return null;
 }
 
-bool _runHolds(RigRead read, RigActivity starting) {
+bool _runHolds(RigRead read, RigActivity? starting) {
   if (read(sequenceLaunchInFlightProvider)) return true;
   final run = read(sequenceExecutionStateProvider);
   if (starting == RigActivity.manualCapture &&
@@ -46,4 +47,11 @@ bool _runHolds(RigRead read, RigActivity starting) {
     return false;
   }
   return run.ownsHardware;
+}
+
+/// A start refused because [activity] holds the rig.
+class RigHeld extends StateError {
+  RigHeld(this.activity) : super('Cannot start: ${activity.busy}.');
+
+  final RigActivity activity;
 }

@@ -443,7 +443,7 @@ class SequenceExecutor {
   /// refused plan never replaces the operator's sequence.
   void ensureRigFreeForStart() {
     final held = rigHeldBy(_ref.read, starting: RigActivity.sequence);
-    if (held != null) throw StateError('Cannot start: ${held.busy}.');
+    if (held != null) throw RigHeld(held);
   }
 
   Future<void> start() async {
