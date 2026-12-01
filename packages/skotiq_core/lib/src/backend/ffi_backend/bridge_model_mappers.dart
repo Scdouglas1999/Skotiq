@@ -107,9 +107,19 @@ extension _FfiBackendBridgeModelMappers on _FfiBackendBase {
     );
   }
 
+  /// The native copy of a stored profile; a profile without a row id is
+  /// refused, since native keeps only the active stored profile.
   bridge.EquipmentProfile _toBridgeProfile(EquipmentProfileModel p) {
+    final id = p.id;
+    if (id == null) {
+      throw ArgumentError.value(
+        p.name,
+        'profile',
+        'is not stored, so native cannot hold it as the active profile',
+      );
+    }
     return bridge.EquipmentProfile(
-      id: p.id?.toString() ?? '',
+      id: '$id',
       name: p.name,
       cameraId: p.cameraId,
       mountId: p.mountId,

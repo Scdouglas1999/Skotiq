@@ -9,7 +9,7 @@ void main() {
   test('FFI equipment profile preserves safety monitor in both directions', () {
     final backend = FfiBackend();
     const bridgeProfile = bridge.EquipmentProfile(
-      id: 'profile-1',
+      id: '1',
       name: 'Remote observatory',
       cameraId: 'camera-1',
       safetyMonitorId: 'safety-1',
@@ -26,6 +26,15 @@ void main() {
     );
     expect(outbound.safetyMonitorId, 'safety-2');
     expect(outbound.coverCalibratorId, 'cover-1');
+  });
+
+  test('a profile with no row id never reaches native', () {
+    expect(
+      () => FfiBackend().profileToBridgeForTesting(
+        const EquipmentProfileModel(name: 'Unsaved'),
+      ),
+      throwsArgumentError,
+    );
   });
 
   test('FFI profile exports effective modern optical fields', () {
