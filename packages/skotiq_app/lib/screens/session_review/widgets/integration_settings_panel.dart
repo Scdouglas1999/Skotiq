@@ -409,16 +409,6 @@ class _ReadoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    final rejectLabel = switch (resolvedReject) {
-      RejectAlgorithm.percentile => 'Percentile clip',
-      RejectAlgorithm.winsorizedSigma => 'Winsorized sigma',
-      RejectAlgorithm.linearFit => 'Linear fit',
-      RejectAlgorithm.sigmaClip => 'Sigma clip',
-      RejectAlgorithm.minMax => 'Min/max',
-      RejectAlgorithm.none => 'No rejection',
-      RejectAlgorithm.generalizedEsd => 'Generalized ESD',
-      RejectAlgorithm.auto => 'Auto',
-    };
     final cull = autoCullPercentile;
     return SkotiqPanel(
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
@@ -434,7 +424,7 @@ class _ReadoutCard extends StatelessWidget {
               children: [
                 Text(
                   'Will integrate $subCount accepted sub'
-                  '${subCount == 1 ? '' : 's'} using $rejectLabel'
+                  '${subCount == 1 ? '' : 's'} using ${resolvedReject.label}'
                   '${cull != null ? '. Recommends culling the worst '
                       '${(cull * 100).round()}%' : ''}.',
                   style: SkotiqTypography.bodySm.copyWith(

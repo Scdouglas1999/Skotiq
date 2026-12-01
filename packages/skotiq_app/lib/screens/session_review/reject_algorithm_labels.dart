@@ -4,11 +4,11 @@ extension RejectAlgorithmLabels on RejectAlgorithm {
   /// The name in pickers, readouts and settings summaries.
   String get label => switch (this) {
         RejectAlgorithm.auto => 'Auto (by sub count)',
-        RejectAlgorithm.none => 'None',
+        RejectAlgorithm.none => 'No rejection',
         RejectAlgorithm.sigmaClip => 'Sigma clip',
         RejectAlgorithm.winsorizedSigma => 'Winsorized sigma',
         RejectAlgorithm.linearFit => 'Linear fit',
-        RejectAlgorithm.percentile => 'Percentile',
+        RejectAlgorithm.percentile => 'Percentile clip',
         RejectAlgorithm.minMax => 'Min/max',
         RejectAlgorithm.generalizedEsd => 'Generalized ESD',
       };
