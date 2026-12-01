@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/readiness/readiness_models.dart';
+import 'package:skotiq_core/src/models/app_screen.dart';
+import 'package:skotiq_core/src/models/destination.dart';
 
 /// Convenience builder for the "everything is good" baseline. Individual
 /// tests flip one flag at a time so each rule is exercised in isolation.
@@ -85,7 +87,7 @@ void main() {
       expect(report.blockedItems, isEmpty);
       expect(report.cautionItems, isEmpty);
 
-      // Exactly the six defined items, all ready, all without a fix route.
+      // Exactly the six defined items, all ready, all without a fix.
       expect(report.items.length, ReadinessItemId.values.length);
       for (final id in ReadinessItemId.values) {
         final item = report.itemFor(id);
@@ -95,7 +97,7 @@ void main() {
           ReadinessLevel.ready,
           reason: '$id should be ready',
         );
-        expect(item.fixRoute, isNull, reason: '$id ready -> no fix route');
+        expect(item.fix, isNull, reason: '$id ready -> no fix');
         expect(item.fixLabel, isNull, reason: '$id ready -> no fix label');
         expect(item.isReady, isTrue);
       }
@@ -113,7 +115,7 @@ void main() {
         // The one truly-critical device being down must be BLOCKED, never
         // caution and never silently ready.
         expect(critical!.level, ReadinessLevel.blocked);
-        expect(critical.fixRoute, '/equipment');
+        expect(critical.fix, const ScreenDestination(AppScreen.equipment));
         expect(critical.fixLabel, isNotNull);
 
         // And it must drag the overall report to blocked.
@@ -132,7 +134,7 @@ void main() {
 
       final critical = report.itemFor(ReadinessItemId.criticalDevices)!;
       expect(critical.level, ReadinessLevel.blocked);
-      expect(critical.fixRoute, '/equipment');
+      expect(critical.fix, const ScreenDestination(AppScreen.equipment));
       expect(report.overall, ReadinessLevel.blocked);
     });
 
@@ -141,7 +143,7 @@ void main() {
 
       final critical = report.itemFor(ReadinessItemId.criticalDevices)!;
       expect(critical.level, ReadinessLevel.caution);
-      expect(critical.fixRoute, '/equipment');
+      expect(critical.fix, const ScreenDestination(AppScreen.equipment));
 
       // No item is blocked; overall is caution.
       expect(report.blockedItems, isEmpty);
@@ -184,7 +186,7 @@ void main() {
       final report = _report(locationSet: false);
       final item = report.itemFor(ReadinessItemId.location)!;
       expect(item.level, ReadinessLevel.blocked);
-      expect(item.fixRoute, '/settings?section=location');
+      expect(item.fix, const SettingsDestination(SettingsTopic.location));
       expect(report.overall, ReadinessLevel.blocked);
     });
   });
@@ -194,7 +196,7 @@ void main() {
       final report = _report(outputPathSet: false);
       final item = report.itemFor(ReadinessItemId.outputPath)!;
       expect(item.level, ReadinessLevel.blocked);
-      expect(item.fixRoute, '/settings?section=files-storage');
+      expect(item.fix, const SettingsDestination(SettingsTopic.filesStorage));
       expect(report.overall, ReadinessLevel.blocked);
     });
   });
@@ -204,7 +206,7 @@ void main() {
       final report = _report(plateSolverReady: false);
       final item = report.itemFor(ReadinessItemId.plateSolver)!;
       expect(item.level, ReadinessLevel.caution);
-      expect(item.fixRoute, '/settings/plate-solving');
+      expect(item.fix, const ScreenDestination(AppScreen.plateSolving));
       expect(report.blockedItems, isEmpty);
       expect(report.overall, ReadinessLevel.caution);
     });
@@ -214,7 +216,10 @@ void main() {
       final item = report.itemFor(ReadinessItemId.darkLibrary)!;
       expect(item.level, ReadinessLevel.caution);
       // The page whose "Take darks and bias now" captures them.
-      expect(item.fixRoute, '/settings?section=end-of-night-calibration');
+      expect(
+        item.fix,
+        const SettingsDestination(SettingsTopic.endOfNightCalibration),
+      );
       expect(item.fixLabel, 'Take darks and bias');
       expect(report.blockedItems, isEmpty);
       expect(report.overall, ReadinessLevel.caution);
@@ -224,7 +229,7 @@ void main() {
       final report = _report(focusKnown: false);
       final item = report.itemFor(ReadinessItemId.focusState)!;
       expect(item.level, ReadinessLevel.caution);
-      expect(item.fixRoute, '/equipment');
+      expect(item.fix, const ScreenDestination(AppScreen.equipment));
       expect(report.blockedItems, isEmpty);
       expect(report.overall, ReadinessLevel.caution);
     });
@@ -256,7 +261,7 @@ void main() {
       expect(item.level, ReadinessLevel.caution);
       expect(item.detail, contains('No devices are assigned'));
       expect(item.detail, isNot(contains('is connected')));
-      expect(item.fixRoute, '/equipment');
+      expect(item.fix, const ScreenDestination(AppScreen.equipment));
     });
 
     test('no active profile does not claim assignments are connected', () {
@@ -339,7 +344,7 @@ void main() {
   });
 
   group('ReadinessItem invariants', () {
-    test('fixRoute and fixLabel are paired across all generated items', () {
+    test('fix and fixLabel are paired across all generated items', () {
       // Drive every branch by flipping each flag false; assert the invariant
       // holds for whatever item set is produced.
       final reports = <ReadinessReport>[
@@ -356,9 +361,9 @@ void main() {
       for (final report in reports) {
         for (final item in report.items) {
           expect(
-            (item.fixRoute == null),
+            (item.fix == null),
             (item.fixLabel == null),
-            reason: 'fixRoute/fixLabel pairing violated for ${item.id}',
+            reason: 'fix/fixLabel pairing violated for ${item.id}',
           );
           // Ready items never carry a fix; non-ready items always do here.
           if (item.level == ReadinessLevel.ready) {

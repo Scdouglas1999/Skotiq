@@ -11,6 +11,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart'
     show SequencerNightEnd, SequencerTriggerAction;
@@ -309,7 +310,7 @@ void main() {
     expect(message.message, contains('Delivered'));
     expect(message.deepLink, 'darkroom_target:NGC891');
     expect(
-      darkroomRouteForPayload(message.deepLink!),
+      AppRoutes.locationOf(darkroomDestinationForPayload(message.deepLink!)!),
       '/darkroom?tab=targets&target=NGC891',
     );
     expect(
@@ -373,7 +374,7 @@ void main() {
     expect(message.title, 'Masters wait for the framing check: NGC891');
     expect(message.deepLink, 'darkroom_framing:NGC891');
     expect(
-      darkroomRouteForPayload(message.deepLink!),
+      AppRoutes.locationOf(darkroomDestinationForPayload(message.deepLink!)!),
       '/darkroom?tab=targets&target=NGC891&view=framing',
     );
     await app.read(darkroomBuildJobsProvider.notifier).flush();

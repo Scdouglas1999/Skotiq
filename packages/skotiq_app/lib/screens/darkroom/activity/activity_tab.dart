@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../router/darkroom_route.dart' show DarkroomRouteScope;
+import '../../../utils/darkroom_navigation.dart'
+    show DarkroomTab, darkroomTabLocation;
 import '../pass_view/darkroom_pass_page.dart';
 import 'automation_settings_panel.dart';
 import 'night_end_history.dart';
@@ -151,7 +152,8 @@ class _PassView extends StatelessWidget {
                 icon: SkotiqIcons.arrowLeft,
                 variant: ButtonVariant.ghost,
                 size: ButtonSize.small,
-                onPressed: () => context.go(darkroomActivityRoute),
+                onPressed: () =>
+                    context.go(darkroomTabLocation(DarkroomTab.activity)),
               ),
               const SizedBox(width: SkotiqTokens.spaceMd),
               Expanded(

@@ -140,7 +140,7 @@ class _CommandPaletteState extends ConsumerState<CommandPalette> {
 
   List<CommandEntry> _entries() {
     final all = <CommandEntry>[
-      ...buildTargetEntries(ref, _query, inSky: skyIsOnScreen(context, ref)),
+      ...buildTargetEntries(ref, _query, inSky: skyIsOnScreen(ref)),
       ...buildScreenEntries(context),
       ...buildSettingEntries(context, _query),
       ...buildActionEntries(context, ref),

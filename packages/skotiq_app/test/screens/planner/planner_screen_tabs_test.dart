@@ -320,6 +320,48 @@ void main() {
       _expectSelected(tester, 'Targets');
     });
 
+    // The app reads the screen on show from the location, so Plan > Planetarium
+    // has to stay named there when the rail's Plan button sends plain /planner.
+    testWidgets(
+        'a link to Plan that names no tab keeps the tab on show, and the '
+        'location names it', (tester) async {
+      sizeDesktop(tester);
+      final router = GoRouter(
+        initialLocation: AppRoutes.planner(tab: PlannerTab.targets),
+        routes: [
+          GoRoute(
+            path: AppRoute.planner.path,
+            builder: (context, state) => Scaffold(
+              body: PlannerScreen(
+                initialTab:
+                    PlannerTab.fromQuery(state.uri.queryParameters['tab']),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [..._allTabOverrides()],
+          child: MaterialApp.router(
+            theme: SkotiqTheme.dark,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      router.go(AppRoute.planner.path);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 200));
+      _expectSelected(tester, 'Targets');
+      expect(
+        router.routerDelegate.currentConfiguration.uri.queryParameters['tab'],
+        PlannerTab.targets.word,
+      );
+    });
+
     testWidgets('?tab=projects selects the Projects tab on initial render',
         (tester) async {
       sizeDesktop(tester);

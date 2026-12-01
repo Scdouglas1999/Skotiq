@@ -6,6 +6,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../router/app_routes.dart';
 import '../utils/connect_all_action.dart';
 import 'equipment_blocker_row.dart';
 
@@ -125,7 +126,7 @@ class EquipmentReadinessPanel extends ConsumerWidget {
       runConnectAllForProfile(context, ref, profile);
       return;
     }
-    context.go(item.fixRoute!);
+    context.go(AppRoutes.locationOf(item.fix!));
   }
 
   static String _countLabel(int outstanding, int blockers) {

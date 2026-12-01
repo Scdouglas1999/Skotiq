@@ -16,6 +16,9 @@
 /// [ReadinessLevel.blocked] rather than degrading to a softer level.
 library;
 
+import '../app_screen.dart';
+import '../destination.dart';
+
 /// Severity of a single readiness check, and of the report overall.
 ///
 /// The three levels map to the standard traffic-light treatment used across
@@ -101,12 +104,9 @@ enum ReadinessItemId {
 /// A single readiness check with its current [level] and an optional
 /// remediation route.
 ///
-/// [fixRoute] is a go_router path (e.g. `/equipment`, `/settings`,
-/// `/settings/plate-solving`) the UI can navigate to so the user can resolve
-/// the issue; [fixLabel] is the call-to-action text (e.g. `Set location`).
-/// Both are null when the item is [ReadinessLevel.ready] — there is nothing to
-/// fix — so the UI can use `fixRoute != null` to decide whether to render an
-/// action button.
+/// [fix] is the place that resolves the issue and [fixLabel] the
+/// call-to-action text (e.g. `Set location`). Both are null when the item is
+/// [ReadinessLevel.ready]: there is nothing to fix.
 class ReadinessItem {
   final ReadinessItemId id;
 
@@ -119,12 +119,10 @@ class ReadinessItem {
 
   final ReadinessLevel level;
 
-  /// go_router path to the screen that resolves this item, or null when there
-  /// is nothing to fix (i.e. the item is [ReadinessLevel.ready]).
-  final String? fixRoute;
+  /// Where the user resolves this item, or null when there is nothing to fix.
+  final Destination? fix;
 
-  /// Call-to-action label paired with [fixRoute], or null when [fixRoute] is
-  /// null. Invariant: [fixRoute] and [fixLabel] are both null or both set.
+  /// Call-to-action label paired with [fix]; both are null or both are set.
   final String? fixLabel;
 
   const ReadinessItem({
@@ -132,46 +130,18 @@ class ReadinessItem {
     required this.title,
     required this.detail,
     required this.level,
-    this.fixRoute,
+    this.fix,
     this.fixLabel,
   }) : assert(
-         (fixRoute == null) == (fixLabel == null),
-         'fixRoute and fixLabel must both be null or both be set',
+         (fix == null) == (fixLabel == null),
+         'fix and fixLabel must both be null or both be set',
        );
-
-  factory ReadinessItem.fromStorageJson(Map<String, dynamic> json) {
-    final id = ReadinessItemId.values.firstWhere(
-      (value) => value.name == json['id'],
-      orElse: () => ReadinessItemId.criticalDevices,
-    );
-    final level = ReadinessLevel.values.firstWhere(
-      (value) => value.name == json['level'],
-      orElse: () => ReadinessLevel.blocked,
-    );
-    return ReadinessItem(
-      id: id,
-      title: json['title'] as String? ?? id.name,
-      detail: json['detail'] as String? ?? 'Readiness is unavailable',
-      level: level,
-      fixRoute: json['fixRoute'] as String?,
-      fixLabel: json['fixLabel'] as String?,
-    );
-  }
-
-  Map<String, dynamic> toStorageJson() => {
-    'id': id.name,
-    'title': title,
-    'detail': detail,
-    'level': level.name,
-    'fixRoute': fixRoute,
-    'fixLabel': fixLabel,
-  };
 
   /// True when this item is fully satisfied.
   bool get isReady => level == ReadinessLevel.ready;
 
   /// True when there is a navigable remediation for this item.
-  bool get hasFix => fixRoute != null;
+  bool get hasFix => fix != null;
 
   @override
   bool operator ==(Object other) {
@@ -181,16 +151,15 @@ class ReadinessItem {
         other.title == title &&
         other.detail == detail &&
         other.level == level &&
-        other.fixRoute == fixRoute &&
+        other.fix == fix &&
         other.fixLabel == fixLabel;
   }
 
   @override
-  int get hashCode => Object.hash(id, title, detail, level, fixRoute, fixLabel);
+  int get hashCode => Object.hash(id, title, detail, level, fix, fixLabel);
 
   @override
-  String toString() =>
-      'ReadinessItem(${id.name}, ${level.name}, fixRoute: $fixRoute)';
+  String toString() => 'ReadinessItem(${id.name}, ${level.name}, fix: $fix)';
 }
 
 /// Aggregate readiness across all checks.
@@ -208,23 +177,6 @@ class ReadinessReport {
   final List<ReadinessItem> items;
 
   const ReadinessReport({required this.items});
-
-  factory ReadinessReport.fromStorageJson(dynamic value) {
-    if (value is! Map || value['items'] is! List) {
-      return const ReadinessReport(items: []);
-    }
-    return ReadinessReport(
-      items: [
-        for (final raw in value['items'] as List)
-          if (raw is Map)
-            ReadinessItem.fromStorageJson(raw.cast<String, dynamic>()),
-      ],
-    );
-  }
-
-  Map<String, dynamic> toStorageJson() => {
-    'items': [for (final item in items) item.toStorageJson()],
-  };
 
   /// Worst level across all [items]. Fail-closed: an empty report is
   /// [ReadinessLevel.blocked], never [ReadinessLevel.ready].
@@ -287,15 +239,7 @@ class ReadinessReport {
       'ReadinessReport(${overall.name}, ${items.length} items)';
 }
 
-/// go_router paths used by readiness remediations. Kept here so the routes the
-/// model references are spelled out in one place and match the router. These
-/// are intentionally the existing app routes — readiness does not introduce
-/// new screens, it points at the relevant settings/equipment surfaces.
-const String _routeEquipment = '/equipment';
-const String _routeSettings = '/settings';
-const String _routePlateSolving = '/settings/plate-solving';
-const String _routeCalibrationCapture =
-    '/settings?section=end-of-night-calibration';
+const Destination _equipment = ScreenDestination(AppScreen.equipment);
 
 /// Builds the readiness report from the current setup signals.
 ///
@@ -384,7 +328,7 @@ ReadinessItem _buildCriticalDevices({
           'No equipment profile is set up yet. '
           'Create a profile and connect your camera to begin.',
       level: ReadinessLevel.blocked,
-      fixRoute: _routeEquipment,
+      fix: _equipment,
       fixLabel: 'Set up equipment',
     );
   }
@@ -403,7 +347,7 @@ ReadinessItem _buildCriticalDevices({
             'required before you can capture, and the mount is required '
             'to slew or track.',
         level: ReadinessLevel.blocked,
-        fixRoute: _routeEquipment,
+        fix: _equipment,
         fixLabel: 'Connect devices',
       );
     }
@@ -414,7 +358,7 @@ ReadinessItem _buildCriticalDevices({
           'Camera is not connected. A connected camera is required '
           'before you can capture.',
       level: ReadinessLevel.blocked,
-      fixRoute: _routeEquipment,
+      fix: _equipment,
       fixLabel: 'Connect camera',
     );
   }
@@ -426,7 +370,7 @@ ReadinessItem _buildCriticalDevices({
           'Camera connected. Mount is not connected. You can capture '
           'but cannot slew or track until the mount is online.',
       level: ReadinessLevel.caution,
-      fixRoute: _routeEquipment,
+      fix: _equipment,
       fixLabel: 'Connect mount',
     );
   }
@@ -471,7 +415,7 @@ ReadinessItem _buildProfileDevices({
           'No devices are assigned to this profile, so nothing connects '
           'automatically. Assign your camera, mount and accessories.',
       level: ReadinessLevel.caution,
-      fixRoute: _routeEquipment,
+      fix: _equipment,
       fixLabel: 'Assign devices',
     );
   }
@@ -504,7 +448,7 @@ ReadinessItem _buildProfileDevices({
         'Assigned in your profile but not connected: $names. '
         '${plural ? 'They' : 'It'} will be unavailable this session.',
     level: ReadinessLevel.caution,
-    fixRoute: _routeEquipment,
+    fix: _equipment,
     fixLabel: plural ? 'Connect devices' : 'Connect device',
   );
 }
@@ -523,7 +467,7 @@ ReadinessItem _buildLocation({required bool locationSet}) {
           'No observing location set. Enter your latitude and longitude '
           'so targets and slews are computed correctly.',
       level: ReadinessLevel.blocked,
-      fixRoute: '$_routeSettings?section=location',
+      fix: SettingsDestination(SettingsTopic.location),
       fixLabel: 'Set location',
     );
   }
@@ -548,7 +492,7 @@ ReadinessItem _buildOutputPath({required bool outputPathSet}) {
           'No capture folder selected. Choose where saved images should '
           'be written.',
       level: ReadinessLevel.blocked,
-      fixRoute: '$_routeSettings?section=files-storage',
+      fix: SettingsDestination(SettingsTopic.filesStorage),
       fixLabel: 'Choose folder',
     );
   }
@@ -574,7 +518,7 @@ ReadinessItem _buildPlateSolver({required bool plateSolverReady}) {
           'No plate solver is configured. Install ASTAP (with a star '
           'catalog) or astrometry.net to enable centering and alignment.',
       level: ReadinessLevel.caution,
-      fixRoute: _routePlateSolving,
+      fix: ScreenDestination(AppScreen.plateSolving),
       fixLabel: 'Set up plate solving',
     );
   }
@@ -601,7 +545,7 @@ ReadinessItem _buildDarkLibrary({required bool darkLibraryHasCoverage}) {
           'No matching dark frames for your current camera settings. '
           'Capture darks for proper calibration.',
       level: ReadinessLevel.caution,
-      fixRoute: _routeCalibrationCapture,
+      fix: SettingsDestination(SettingsTopic.endOfNightCalibration),
       fixLabel: 'Take darks and bias',
     );
   }
@@ -627,7 +571,7 @@ ReadinessItem _buildFocusState({required bool focusKnown}) {
           'Focus has not been established yet. Run autofocus or set focus '
           'manually before imaging for sharp frames.',
       level: ReadinessLevel.caution,
-      fixRoute: _routeEquipment,
+      fix: _equipment,
       fixLabel: 'Adjust focus',
     );
   }

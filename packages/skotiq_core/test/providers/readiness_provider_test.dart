@@ -6,6 +6,8 @@ import 'package:skotiq_core/src/models/backend/device_types.dart';
 import 'package:skotiq_core/src/models/equipment/equipment_models.dart';
 import 'package:skotiq_core/src/models/plate_solver.dart';
 import 'package:skotiq_core/src/models/readiness/readiness_models.dart';
+import 'package:skotiq_core/src/models/app_screen.dart';
+import 'package:skotiq_core/src/models/destination.dart';
 import 'package:skotiq_core/src/providers/dark_library_provider.dart';
 import 'package:skotiq_core/src/providers/equipment/camera_state_provider.dart';
 import 'package:skotiq_core/src/providers/equipment/focuser_state_provider.dart';
@@ -220,7 +222,7 @@ void main() {
       expect(critical, isNotNull);
       expect(critical!.level, ReadinessLevel.blocked);
       expect(
-        critical.fixRoute,
+        critical.fix,
         isNotNull,
         reason: 'a blocked critical-devices item must offer a remediation',
       );
@@ -252,11 +254,7 @@ void main() {
           ReadinessLevel.ready,
           reason: '${item.id.name} should be ready in the happy path',
         );
-        expect(
-          item.fixRoute,
-          isNull,
-          reason: 'ready items expose no remediation route',
-        );
+        expect(item.fix, isNull, reason: 'ready items expose no remediation');
       }
       expect(
         container.read(readinessReportProvider).overall,
@@ -485,7 +483,7 @@ void main() {
       expect(item, isNotNull);
       expect(item!.level, ReadinessLevel.caution);
       expect(item.detail, contains('Guider'));
-      expect(item.fixRoute, '/equipment');
+      expect(item.fix, const ScreenDestination(AppScreen.equipment));
       expect(
         report.cautionItems.map((i) => i.id),
         contains(ReadinessItemId.profileDevices),
@@ -525,7 +523,7 @@ void main() {
         isNot(contains('is connected')),
         reason: 'must not claim connectivity over an empty assignment set',
       );
-      expect(item.fixRoute, '/equipment');
+      expect(item.fix, const ScreenDestination(AppScreen.equipment));
     });
 
     test('camera/mount-only profile -> profileDevices ready without claiming '

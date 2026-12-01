@@ -14,7 +14,7 @@ const _blockedReport = ReadinessReport(
       title: 'Critical devices',
       detail: 'No equipment profile is set up yet.',
       level: ReadinessLevel.blocked,
-      fixRoute: '/equipment',
+      fix: ScreenDestination(AppScreen.equipment),
       fixLabel: 'Set up equipment',
     ),
     ReadinessItem(
@@ -22,7 +22,7 @@ const _blockedReport = ReadinessReport(
       title: 'Plate solver',
       detail: 'No plate solver is configured.',
       level: ReadinessLevel.caution,
-      fixRoute: '/settings/plate-solving',
+      fix: ScreenDestination(AppScreen.plateSolving),
       fixLabel: 'Set up plate solving',
     ),
   ],
@@ -107,7 +107,7 @@ void main() {
           title: 'Critical devices',
           detail: 'No equipment profile is set up yet.',
           level: ReadinessLevel.blocked,
-          fixRoute: '/equipment',
+          fix: ScreenDestination(AppScreen.equipment),
           fixLabel: 'Set up equipment',
         ),
         ReadinessItem(
@@ -115,7 +115,7 @@ void main() {
           title: 'Location',
           detail: 'Set your observing location.',
           level: ReadinessLevel.blocked,
-          fixRoute: '/settings',
+          fix: ScreenDestination(AppScreen.settings),
           fixLabel: 'Set location',
         ),
         ReadinessItem(
@@ -123,7 +123,7 @@ void main() {
           title: 'Capture folder',
           detail: 'Pick where captures are saved.',
           level: ReadinessLevel.blocked,
-          fixRoute: '/settings',
+          fix: ScreenDestination(AppScreen.settings),
           fixLabel: 'Choose folder',
         ),
         ReadinessItem(
@@ -131,7 +131,7 @@ void main() {
           title: 'Plate solver',
           detail: 'No plate solver is configured.',
           level: ReadinessLevel.caution,
-          fixRoute: '/settings/plate-solving',
+          fix: ScreenDestination(AppScreen.plateSolving),
           fixLabel: 'Set up plate solving',
         ),
         ReadinessItem(
@@ -139,7 +139,7 @@ void main() {
           title: 'Dark library',
           detail: 'No master darks yet.',
           level: ReadinessLevel.caution,
-          fixRoute: '/imaging',
+          fix: ScreenDestination(AppScreen.imaging),
           fixLabel: 'Build darks',
         ),
       ],

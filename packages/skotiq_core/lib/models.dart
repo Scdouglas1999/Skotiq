@@ -158,6 +158,7 @@ export 'src/models/backend/host_runtime_update.dart';
 export 'src/models/depthlock/depthlock_models.dart';
 export 'src/models/depthlock/depthlock_anchor.dart';
 export 'src/models/app_screen.dart';
+export 'src/models/destination.dart';
 export 'src/models/backend/device_types.dart' show guideCameraLabel;
 export 'src/models/backend/fits_header.dart';
 export 'src/models/backend/image_result.dart';

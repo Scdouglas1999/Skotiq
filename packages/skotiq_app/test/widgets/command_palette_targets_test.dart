@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/router/planner_route.dart';
-import 'package:skotiq_app/router/show_in_sky.dart';
+import 'package:skotiq_core/providers.dart' show currentScreenProvider;
+import 'package:skotiq_app/screens/shell/app_shell.dart'
+    show publishScreenShown;
 import 'package:skotiq_app/screens/shell/command_palette/command_palette.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
@@ -98,7 +100,7 @@ void main() {
           ),
         );
     final router = GoRouter(
-      initialLocation: '/planner',
+      initialLocation: AppRoutes.planner(tab: PlannerTab.planetarium),
       routes: [
         GoRoute(
           path: '/planner',
@@ -115,8 +117,11 @@ void main() {
         inMemoryDatabaseOverride(),
         loadedDsosProvider.overrideWith((ref) async => const [_m31, _ngc891]),
         loadedStarsProvider.overrideWith((ref) async => const [_vega]),
-        plannerShowsSkyProvider.overrideWith((ref) => true),
       ],
+    );
+    publishScreenShown(
+      router,
+      (screen) => container.read(currentScreenProvider.notifier).state = screen,
     );
     await tester.pumpWidget(
       UncontrolledProviderScope(

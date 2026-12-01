@@ -23,21 +23,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
+import 'package:skotiq_core/models.dart' show AppScreen;
+import 'package:skotiq_core/providers.dart' show currentScreenProvider;
 
 import 'app_routes.dart';
 
-/// Whether the planner shows its Planetarium tab; the planner sets it as its
-/// tab changes. Read through [skyIsOnScreen], which also checks the planner
-/// is the page on show.
-final plannerShowsSkyProvider = StateProvider<bool>((ref) => false);
-
 /// Whether the planetarium is what the operator is looking at.
-bool skyIsOnScreen(BuildContext context, WidgetRef ref) {
-  final router = GoRouter.maybeOf(context);
-  if (router == null || !ref.read(plannerShowsSkyProvider)) return false;
-  return router.routerDelegate.currentConfiguration.uri.path ==
-      AppRoute.planner.path;
-}
+bool skyIsOnScreen(WidgetRef ref) =>
+    ref.read(currentScreenProvider) == AppScreen.planetarium;
 
 /// Center the sky view on [coordinate] and select it.
 ///

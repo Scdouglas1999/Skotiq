@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:skotiq_core/providers.dart' show currentScreenProvider;
 
 import '../screens/shell/app_shell.dart';
 import '../screens/night_control/night_control_screen.dart';
@@ -58,6 +59,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ),
   );
   placeBound.follow(router);
+  ref.onDispose(publishScreenShown(
+    router,
+    (screen) => ref.read(currentScreenProvider.notifier).state = screen,
+  ));
   return router;
 });
 

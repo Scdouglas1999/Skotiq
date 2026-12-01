@@ -9,6 +9,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
+import '../../../../router/app_routes.dart';
 import '../../../sequencer/widgets/smart_night_dialog.dart';
 import '../panel_widgets.dart';
 
@@ -40,7 +41,7 @@ class NightNextStepSection extends ConsumerWidget {
       showSmartNightDialog(context);
       return;
     }
-    GoRouter.of(context).go(step.deepLinkRoute);
+    GoRouter.of(context).go(AppRoutes.locationOf(step.destination));
   }
 }
 
