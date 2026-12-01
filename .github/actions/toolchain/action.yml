@@ -1,0 +1,48 @@
+name: Toolchain
+description: >-
+  The Flutter SDK named in .flutter-version and the Rust toolchain named in
+  rust-toolchain.toml. Every workflow sets them up through this action, so a
+  toolchain is pinned in one place.
+
+inputs:
+  flutter:
+    description: Set up the Flutter SDK (with its Dart SDK).
+    default: 'false'
+  rust:
+    description: Set up the Rust toolchain with clippy and rustfmt.
+    default: 'false'
+  rust-cache:
+    description: Restore and save the cargo cache of native/skotiq_native (with rust).
+    default: 'true'
+
+runs:
+  using: composite
+  steps:
+    - name: Read the pinned versions
+      id: pins
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "flutter=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+        echo "rust=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+
+    - name: Setup Flutter
+      if: inputs.flutter == 'true'
+      uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ steps.pins.outputs.flutter }}
+        channel: 'stable'
+        cache: true
+
+    - name: Setup Rust toolchain
+      if: inputs.rust == 'true'
+      uses: dtolnay/rust-toolchain@master
+      with:
+        toolchain: ${{ steps.pins.outputs.rust }}
+        components: clippy, rustfmt
+
+    - name: Cache Rust dependencies
+      if: inputs.rust == 'true' && inputs.rust-cache == 'true'
+      uses: Swatinem/rust-cache@v2
+      with:
+        workspaces: native/skotiq_native

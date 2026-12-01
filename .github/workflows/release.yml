@@ -15,6 +15,9 @@ name: Release
 # gets no signing keys, so nothing it builds can be published. Run from the tag
 # with `release_tag` set to it, the dispatch builds the release and attaches it
 # to the existing draft without publishing the draft.
+#
+# The update-signing keys are read as SKOTIQ_UPDATE_*_KEY, falling back to the
+# NIGHTSHADE_UPDATE_*_KEY secrets they were stored under before the rename.
 on:
   push:
     tags:
@@ -30,10 +33,6 @@ permissions:
   contents: write
   # The release gate reads the CI check runs of the commit it publishes.
   checks: read
-
-# Legacy secret aliases preserve the update-signing identity during migration.
-env:
-  FLUTTER_VERSION: '3.44.1'
 
 jobs:
   # Single source of truth for the artifact version: the desktop pubspec. On a
@@ -152,12 +151,10 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
 
       - name: Install Melos
         run: dart pub global activate melos
@@ -299,20 +296,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native/skotiq_native
+          flutter: 'true'
+          rust: 'true'
 
       - name: Install Linux build dependencies
         run: |
@@ -420,20 +408,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native/skotiq_native
+          flutter: 'true'
+          rust: 'true'
 
       - name: Install Melos
         run: dart pub global activate melos
@@ -600,12 +579,10 @@ jobs:
           echo "Release assets:"
           ls -l release-assets
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
 
       # Check every manifest with the verifier the shipped apps run, before
       # anything is published. A signing key that does not pair with the

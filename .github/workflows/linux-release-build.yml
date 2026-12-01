@@ -5,15 +5,15 @@ on:
   pull_request:
     paths:
       - '.github/workflows/linux-release-build.yml'
+      - '.github/actions/toolchain/**'
+      - '.flutter-version'
+      - 'rust-toolchain.toml'
       - 'apps/desktop/**'
       - 'native/skotiq_native/**'
       - 'packages/**'
       - 'scripts/**'
       - 'tools/production/linux_release_package_metadata.dart'
       - 'melos.yaml'
-
-env:
-  FLUTTER_VERSION: '3.44.1'
 
 jobs:
   linux-release-build:
@@ -29,20 +29,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native/skotiq_native
+          flutter: 'true'
+          rust: 'true'
 
       - name: Install Linux build dependencies
         run: |
