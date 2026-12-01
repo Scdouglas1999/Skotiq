@@ -1369,7 +1369,6 @@ packages/skotiq_app/lib/screens/darkroom/calibration/calibration_library_panel.d
 packages/skotiq_app/lib/screens/darkroom/calibration/calibration_match_panel.dart	_prefillFromLatestLight	literal_null_coalesce	1	V0852	_filter.text = latest.filter ?? '';
 packages/skotiq_app/lib/screens/darkroom/calibration/calibration_panel.dart	build	literal_null_coalesce	1	V0853	value: value, onChanged: (v) => onChanged(v ?? false)),
 packages/skotiq_app/lib/screens/darkroom/calibration/calibration_settings_panel.dart	build	literal_null_coalesce	1	V0854	final exists = snapshot.data ?? false;
-packages/skotiq_app/lib/screens/darkroom/darkroom_controller_parts/_models.dart	weight	literal_null_coalesce	1	U2-23	double weight(String channel, String role) => _weights[channel]?[role] ?? 0;
 packages/skotiq_app/lib/screens/darkroom/darkroom_measured_values.dart	_inputLine	literal_null_coalesce	1	V0800	final path = '${input['path'] ?? ''}';
 packages/skotiq_app/lib/screens/darkroom/edit/channel_combine.dart	DarkroomCombinePlan.fromReply	literal_null_coalesce	1	V0873	final reason = (plan['reason'] as String?) ?? '';
 packages/skotiq_app/lib/screens/darkroom/pass_view/darkroom_pass_page.dart	build	literal_null_coalesce	1	V0801	final now = next.valueOrNull?.ended ?? false;
@@ -2193,6 +2192,7 @@ packages/skotiq_core/lib/src/models/calibration/shared_calibration_models.dart	S
 packages/skotiq_core/lib/src/models/collaboration/collaboration_models.dart	CollaborativePermission.fromScopeString	empty_catch	1	V0207	} catch (_) {
 packages/skotiq_core/lib/src/models/collaboration/collaboration_models.dart	ContributionConsent.fromJsonString	empty_catch	1	V0207	} catch (_) {
 packages/skotiq_core/lib/src/models/collaboration/collaboration_models.dart	Provenance.fromJsonString	empty_catch	1	V0207	} catch (_) {
+packages/skotiq_core/lib/src/models/darkroom/darkroom_catalog.dart	weight	literal_null_coalesce	1	U2-23	double weight(String channel, String role) => _weights[channel]?[role] ?? 0;
 packages/skotiq_core/lib/src/models/darkroom/target_standing.dart	read	literal_null_coalesce	1	O10-04	final value = int.tryParse(raw ?? '');
 packages/skotiq_core/lib/src/models/equipment/unified_device.dart	recommendedBackendForCapabilities	literal_null_coalesce	1	V0015	int bestScore = scoredBackends[best] ?? 0;
 packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	aperture: (json['aperture'] as num?)?.toDouble() ?? 0.0,
