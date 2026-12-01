@@ -534,6 +534,22 @@ void main() {
       expect(disk.actionLabel!.key, 'nightSessionActionChoose');
     });
 
+    test('a blank capture folder blocks as no folder, with Choose', () async {
+      final h = await sessionHarness(
+        overrides: _readyRig(
+          settings: AppSettingsState(
+            latitude: 42.36,
+            longitude: -71.06,
+            imageOutputPath: '   ',
+          ),
+        ),
+      );
+      final disk = _item(await _checklist(h), ChecklistItemId.disk);
+      expect(disk.state, ChecklistItemState.blocked);
+      expect(disk.detail!.key, 'nightSessionCheckDiskNoFolder');
+      expect(disk.actionLabel!.key, 'nightSessionActionChoose');
+    });
+
     test('the dawn row names the park time the rule uses', () async {
       final h = await sessionHarness(overrides: _readyRig());
       final items = await _checklist(h);
