@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/settings/app_settings_codec.dart';
 import 'package:skotiq_core/src/settings/app_settings_table.dart';
 import 'package:skotiq_core/src/settings/setting.dart';
@@ -21,8 +20,8 @@ void main() {
   };
 
   test('a snapshot without a field reads as the table default', () {
-    final state = AppSettingsCodec.fromWire(const models.AppSettings());
-    final blank = const models.AppSettings().toJson();
+    final state = AppSettingsCodec.fromWire(const {});
+    final blank = AppSettingsCodec.readDocument(const {});
     final drift = <String>{};
     for (final setting in kAppSettingsTable) {
       if (setting.sync != SettingSync.host) continue;

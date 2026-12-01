@@ -90,35 +90,12 @@ class AnalyticsHandlers implements RouteSource {
     if (raw == null) return null;
     final trimmed = raw.trim();
     if (trimmed.isEmpty) {
-      throw BadRequestError(
-        field: field,
-        expected: 'iso8601_datetime|epoch_milliseconds',
-      );
+      throw BadRequestError(field: field, expected: 'iso8601_datetime');
     }
 
-    // Accept epoch milliseconds from older companion builds while the current
-    // client uses the documented ISO-8601 wire shape.
-    final epochMilliseconds = int.tryParse(trimmed);
-    if (epochMilliseconds != null) {
-      try {
-        return DateTime.fromMillisecondsSinceEpoch(
-          epochMilliseconds,
-          isUtc: true,
-        );
-      } on RangeError {
-        throw BadRequestError(
-          field: field,
-          expected: 'iso8601_datetime|epoch_milliseconds',
-        );
-      }
-    }
-
-    final parsed = DateTime.tryParse(trimmed);
+    final parsed = tryParseWireTime(trimmed);
     if (parsed == null) {
-      throw BadRequestError(
-        field: field,
-        expected: 'iso8601_datetime|epoch_milliseconds',
-      );
+      throw BadRequestError(field: field, expected: 'iso8601_datetime');
     }
     return parsed;
   }

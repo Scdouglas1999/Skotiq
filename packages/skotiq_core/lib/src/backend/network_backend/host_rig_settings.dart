@@ -4,8 +4,8 @@ part of '../network_backend.dart';
 class HostRigSettings extends _HostDomain {
   HostRigSettings(super.link);
 
-  /// The imaging host's settings document.
-  Future<models.AppSettings> getSettings() async {
+  /// The settings the imaging host's settings document carries.
+  Future<AppSettingsState> getSettings() async {
     final json = await _get(ProfileApi.getSettings);
     final settingsJson = json['settings'];
     if (settingsJson is! Map<String, dynamic>) {
@@ -13,11 +13,13 @@ class HostRigSettings extends _HostDomain {
         'GET /api/settings returned no settings object (HTTP 200)',
       );
     }
-    return models.AppSettings.fromJson(settingsJson);
+    return AppSettingsCodec.fromWire(settingsJson);
   }
 
-  /// Replace the imaging host's settings document.
-  Future<void> updateSettings(models.AppSettings settings) =>
+  /// Replace the settings of the imaging host's settings document. The
+  /// plate-solver choice and program paths are not sent: the host keeps its
+  /// own.
+  Future<void> updateSettings(AppSettingsState settings) =>
       updateSettingsWithCommandId(settings, commandId: null);
 
   /// Variant of [updateSettings] that stamps the
@@ -28,7 +30,7 @@ class HostRigSettings extends _HostDomain {
   /// continue to call [updateSettings] and accept the echo as a no-op
   /// (the diff against in-memory state will already be empty).
   Future<void> updateSettingsWithCommandId(
-    models.AppSettings settings, {
+    AppSettingsState settings, {
     required String? commandId,
   }) async {
     final extraHeaders = commandId == null
@@ -36,7 +38,12 @@ class HostRigSettings extends _HostDomain {
         : <String, String>{'X-Skotiq-Command-Id': commandId};
     await _post(
       ProfileApi.updateSettings,
-      body: {'settings': settings.toJson()},
+      body: {
+        'settings': AppSettingsCodec.toWire(settings)
+          ..removeWhere(
+            (key, _) => AppSettingsCodec.heldNativelyWireFields.contains(key),
+          ),
+      },
       headers: extraHeaders,
     );
   }
@@ -89,7 +96,7 @@ class HostRigSettings extends _HostDomain {
   }
 
   /// The host's `app_settings` key/value rows that are not part of the
-  /// [models.AppSettings] wire model.
+  /// settings document.
   Future<HostSettingsRows> getSettingsStore() {
     return _link._retryableRequest(() async {
       final endpoint = _link._endpointPath(

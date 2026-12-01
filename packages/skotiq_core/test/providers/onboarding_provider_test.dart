@@ -14,8 +14,6 @@ import 'package:skotiq_astro/skotiq_astro.dart' show SiteEntry;
 import '../harness/linked_host.dart';
 import 'package:skotiq_core/src/models/equipment_profile.dart'
     as remote_profile;
-import 'package:skotiq_core/src/models/settings/app_settings.dart'
-    as remote_settings;
 
 /// Mock NetworkBackend so we can exercise the remote (host-authoritative)
 /// branch of [OnboardingNotifier.complete] without a live headless server.
@@ -62,7 +60,7 @@ void main() {
     registerFallbackValue(
       const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
     );
-    registerFallbackValue(const remote_settings.AppSettings());
+    registerFallbackValue(const AppSettingsState());
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
   });
 
@@ -742,7 +740,7 @@ void main() {
       when(() => backend.loadProfile(any())).thenAnswer((_) async {});
       when(
         () => backend.host.rigSettings.getSettings(),
-      ).thenAnswer((_) async => const remote_settings.AppSettings());
+      ).thenAnswer((_) async => const AppSettingsState());
       when(
         () => backend.host.rigSettings.updateSettings(any()),
       ).thenAnswer((_) async {});
@@ -785,7 +783,7 @@ void main() {
             verify(
                   () => backend.host.rigSettings.updateSettings(captureAny()),
                 ).captured.single
-                as remote_settings.AppSettings;
+                as AppSettingsState;
         expect(settings.imageOutputPath, '/srv/skotiq/captures');
         // Driver-step defaults (everything but the simulator) reach the host's
         // startup-discovery flags instead of dying with the draft.

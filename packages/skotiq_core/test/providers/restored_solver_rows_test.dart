@@ -52,7 +52,7 @@ void main() {
     final served = await container
         .read(appSettingsProvider.notifier)
         .exportHostSettings();
-    return served.plateSolver;
+    return served['plateSolver']! as String;
   }
 
   Future<void> restoreRows() => SettingsDao(db).setSettings({

@@ -9,13 +9,11 @@
 //     applied in-place.
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
@@ -23,6 +21,8 @@ import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/preflight_strictness.dart';
 import '../harness/linked_host.dart';
+import 'package:skotiq_core/src/settings/app_settings_codec.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 class _MockNetworkBackend extends MockLinkedBackend {}
 
@@ -36,7 +36,7 @@ class _FixedBackendNotifier extends BackendNotifier {
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(const models.AppSettings());
+    registerFallbackValue(const AppSettingsState());
   });
 
   /// Wire a mock NetworkBackend that records the last `updateSettings*`
@@ -44,17 +44,17 @@ void main() {
   ({
     _MockNetworkBackend backend,
     StreamController<SkotiqEvent> events,
-    List<models.AppSettings> writes,
+    List<AppSettingsState> writes,
   })
   buildBackend(
-    models.AppSettings initial, {
+    AppSettingsState initial, {
     Completer<void>? firstWriteGate,
     Object? firstWriteError,
     Object? fetchError,
   }) {
     final controller = StreamController<SkotiqEvent>.broadcast();
     final backend = _MockNetworkBackend();
-    final writes = <models.AppSettings>[];
+    final writes = <AppSettingsState>[];
     when(() => backend.eventStream).thenAnswer((_) => controller.stream);
     when(() => backend.host.rigSettings.getSettings()).thenAnswer((_) async {
       if (fetchError != null) throw fetchError;
@@ -66,7 +66,7 @@ void main() {
         commandId: any(named: 'commandId'),
       ),
     ).thenAnswer((invocation) async {
-      writes.add(invocation.positionalArguments.first as models.AppSettings);
+      writes.add(invocation.positionalArguments.first as AppSettingsState);
       if (writes.length == 1 && firstWriteGate != null) {
         await firstWriteGate.future;
       }
@@ -77,13 +77,12 @@ void main() {
     when(() => backend.host.rigSettings.updateSettings(any())).thenAnswer((
       invocation,
     ) async {
-      writes.add(invocation.positionalArguments.first as models.AppSettings);
+      writes.add(invocation.positionalArguments.first as AppSettingsState);
     });
     // A save sends only the fields it changed; the host merges them onto what
     // it holds. Record the host's document after each merge, so assertions
     // read the settings as the host stores them.
-    var hostJson =
-        jsonDecode(jsonEncode(initial.toJson())) as Map<String, dynamic>;
+    var hostJson = AppSettingsCodec.toWire(initial);
     when(
       () => backend.host.rigSettings.updateSettingsPatchWithCommandId(
         any(),
@@ -93,7 +92,7 @@ void main() {
       final patch =
           invocation.positionalArguments.first as Map<String, dynamic>;
       final merged = {...hostJson, ...patch};
-      writes.add(models.AppSettings.fromJson(merged));
+      writes.add(AppSettingsCodec.fromWire(merged));
       if (writes.length == 1 && firstWriteGate != null) {
         await firstWriteGate.future;
       }
@@ -120,7 +119,7 @@ void main() {
     'failed remote fetch remains visibly unavailable, not defaults',
     () async {
       final h = buildBackend(
-        const models.AppSettings(),
+        const AppSettingsState(),
         fetchError: StateError('host settings unavailable'),
       );
       addTearDown(h.events.close);
@@ -139,7 +138,7 @@ void main() {
 
   test('failed setter futures also publish a visible write failure', () async {
     final h = buildBackend(
-      const models.AppSettings(),
+      const AppSettingsState(),
       firstWriteError: StateError('host rejected write'),
     );
     addTearDown(h.events.close);
@@ -160,10 +159,10 @@ void main() {
   test('queued writes cannot jump from an old host to a new host', () async {
     final gate = Completer<void>();
     final first = buildBackend(
-      const models.AppSettings(defaultGain: 100),
+      const AppSettingsState(defaultGain: 100),
       firstWriteGate: gate,
     );
-    final second = buildBackend(const models.AppSettings(defaultGain: 200));
+    final second = buildBackend(const AppSettingsState(defaultGain: 200));
     addTearDown(first.events.close);
     addTearDown(second.events.close);
     late _FixedBackendNotifier backendNotifier;
@@ -202,7 +201,7 @@ void main() {
   test(
     'image grading enable round-trips through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -229,7 +228,7 @@ void main() {
   test(
     'adaptive-exposure enable round-trips through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -245,7 +244,7 @@ void main() {
   );
 
   test('non-remotable setting FAILS LOUD on a remote save', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -253,7 +252,7 @@ void main() {
     await container.read(appSettingsProvider.future);
 
     // start_minimized is a desktop-shell window pref that is NOT carried by
-    // models.AppSettings (genuinely host-local, not an imaging knob), so a
+    // AppSettingsState (genuinely host-local, not an imaging knob), so a
     // remote save of it would silently vanish on the host. The guard must
     // throw. (This is part of the true residual deny-set: window/shell UI
     // prefs, host-filesystem infra paths, the horizon-mask JSON blob, and the
@@ -274,7 +273,7 @@ void main() {
   // remote client it must persist to the LOCAL store — `POST /api/settings`
   // is admin-scoped.
   test('sidebar collapse is device-local on a remote client', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -310,10 +309,10 @@ void main() {
   // Full remote-settings parity 2026-06-05 — the remaining setter-reachable
   // unattended-night knobs (equipment defaults / web-server / PHD2 connection /
   // notification toggles / session-lifecycle + campaign-rollup / detailed
-  // autofocus sweep) are now carried by models.AppSettings, so a remote save
+  // autofocus sweep) are now carried by AppSettingsState, so a remote save
   // round-trips instead of failing loud.
   test('equipment defaults (gain/offset/cooling) round-trip', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -327,7 +326,7 @@ void main() {
   });
 
   test('web-server enable + port round-trip', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -343,7 +342,7 @@ void main() {
   });
 
   test('PHD2 connection (host/port/path) round-trips', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -363,7 +362,7 @@ void main() {
   test('overlapping remote writes cannot revert each other', () async {
     final firstWriteGate = Completer<void>();
     final h = buildBackend(
-      const models.AppSettings(),
+      const AppSettingsState(),
       firstWriteGate: firstWriteGate,
     );
     addTearDown(h.events.close);
@@ -392,7 +391,7 @@ void main() {
 
   test('one failed settings write does not poison later writes', () async {
     final h = buildBackend(
-      const models.AppSettings(),
+      const AppSettingsState(),
       firstWriteError: StateError('host temporarily unavailable'),
     );
     addTearDown(h.events.close);
@@ -413,7 +412,7 @@ void main() {
   });
 
   test('notification toggles round-trip', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -429,7 +428,7 @@ void main() {
   });
 
   test('detailed autofocus sweep params round-trip', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -447,7 +446,7 @@ void main() {
   });
 
   test('session-lifecycle + campaign-rollup prefs round-trip', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -467,7 +466,7 @@ void main() {
   test(
     'inbound settings.changed for defaultGain is applied in-place',
     () async {
-      final h = buildBackend(const models.AppSettings(defaultGain: 100));
+      final h = buildBackend(const AppSettingsState(defaultGain: 100));
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -494,11 +493,11 @@ void main() {
   // Full-night audit 2026-06-04 follow-up (long tail) — the remaining
   // high-value unattended-night knobs (calibration / dark-library / pre-flight
   // / smart-night defaults / site / meridian-flip detail) are now carried by
-  // models.AppSettings, so a remote save round-trips instead of failing loud.
+  // AppSettingsState, so a remote save round-trips instead of failing loud.
   test(
     'dark-library min coverage round-trips through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -515,7 +514,7 @@ void main() {
   test(
     'pre-flight strictness round-trips (enum carried as its name)',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -525,16 +524,26 @@ void main() {
           .read(appSettingsProvider.notifier)
           .setPreflightStrictness(PreflightStrictness.strict);
 
+      final sent =
+          verify(
+                () =>
+                    h.backend.host.rigSettings.updateSettingsPatchWithCommandId(
+                      captureAny(),
+                      commandId: any(named: 'commandId'),
+                    ),
+              ).captured.last
+              as Map<String, dynamic>;
       expect(
-        h.writes.last.preflightStrictness,
+        sent['preflightStrictness'],
         'strict',
         reason: 'the enum must cross the wire as its .name',
       );
+      expect(h.writes.last.preflightStrictness, PreflightStrictness.strict);
     },
   );
 
   test('smart-night target SNR + max session hours round-trip', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -552,7 +561,7 @@ void main() {
   });
 
   test('smart-night wizard defaults use one complete remote write', () async {
-    final h = buildBackend(const models.AppSettings());
+    final h = buildBackend(const AppSettingsState());
     addTearDown(h.events.close);
     final container = containerFor(h.backend);
     addTearDown(container.dispose);
@@ -589,7 +598,7 @@ void main() {
   test(
     'calibration (settle threshold) + meridian-flip enable round-trip',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -610,7 +619,7 @@ void main() {
   test(
     'site (bortle class) round-trips through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -625,9 +634,7 @@ void main() {
   test(
     'inbound settings.changed for smartNightTargetSnr is applied in-place',
     () async {
-      final h = buildBackend(
-        const models.AppSettings(smartNightTargetSnr: 30.0),
-      );
+      final h = buildBackend(const AppSettingsState(smartNightTargetSnr: 30.0));
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -653,11 +660,11 @@ void main() {
 
   // Full-night audit 2026-06-04 follow-up — the high-value unattended-night
   // knobs (autofocus / dither / weather-safety / recovery) are now carried by
-  // models.AppSettings, so a remote save round-trips instead of failing loud.
+  // AppSettingsState, so a remote save round-trips instead of failing loud.
   test(
     'park-on-unsafe-weather round-trips through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -684,7 +691,7 @@ void main() {
   test(
     'dither enable + scale round-trip through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -706,7 +713,7 @@ void main() {
   test(
     'autofocus disable-guiding round-trips through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -724,7 +731,7 @@ void main() {
   test(
     'recovery max-duration round-trips through the remote wire model',
     () async {
-      final h = buildBackend(const models.AppSettings());
+      final h = buildBackend(const AppSettingsState());
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -742,7 +749,7 @@ void main() {
   test(
     'inbound settings.changed for ditherScale is applied in-place',
     () async {
-      final h = buildBackend(const models.AppSettings(ditherScale: 'Medium'));
+      final h = buildBackend(const AppSettingsState(ditherScale: 'Medium'));
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);
@@ -769,9 +776,7 @@ void main() {
   test(
     'inbound settings.changed for enableImageGrading is applied in-place',
     () async {
-      final h = buildBackend(
-        const models.AppSettings(enableImageGrading: false),
-      );
+      final h = buildBackend(const AppSettingsState(enableImageGrading: false));
       addTearDown(h.events.close);
       final container = containerFor(h.backend);
       addTearDown(container.dispose);

@@ -1,8 +1,9 @@
 /// The stored-row and host/client wire forms of [AppSettingsState], derived
-/// from the settings table.
+/// from the settings table. The wire form is the settings document: one JSON
+/// object with each setting a linked client changes on the host by wire
+/// name and the site as `location`.
 library;
 
-import '../models/settings/app_settings.dart' as models;
 import 'app_settings_state.g.dart';
 import 'app_settings_table.dart';
 import 'setting.dart';
@@ -70,6 +71,12 @@ abstract final class AppSettingsCodec {
   /// Every wire field a setting stands behind.
   static final Set<String> wireFields = Set.unmodifiable(_byWire.keys);
 
+  /// Wire fields of the settings [Setting.heldNatively].
+  static final Set<String> heldNativelyWireFields = Set.unmodifiable({
+    for (final setting in _byWire.values)
+      if (setting.heldNatively) setting.wire,
+  });
+
   /// The setting stored under [key], if any.
   static Setting<Object?>? settingForKey(String key) => _byKey[key];
 
@@ -106,54 +113,34 @@ abstract final class AppSettingsCodec {
     return next;
   }
 
-  /// The wire snapshot of [state]. The settings [Setting.heldNatively] take
-  /// their wire values from [heldNatively] (by wire name), and those and the
-  /// wire fields no setting stands behind otherwise keep the values of
-  /// [previous], the last snapshot received from the host.
-  static models.AppSettings toWire(
+  /// The settings document for [state], every field in document order. The
+  /// settings [Setting.heldNatively] take their values from [heldNatively]
+  /// (by wire name), else their defaults.
+  static Map<String, Object?> toWire(
     AppSettingsState state, {
-    models.AppSettings? previous,
     Map<String, Object?> heldNatively = const {},
   }) {
-    const blank = models.AppSettings();
-    final json = blank
-        .copyWith(
-          observer: previous?.observer ?? blank.observer,
-          telescope: previous?.telescope ?? blank.telescope,
-          instrument: previous?.instrument ?? blank.instrument,
-          updateCheckEnabled:
-              previous?.updateCheckEnabled ?? blank.updateCheckEnabled,
-          updateServerUrl: previous?.updateServerUrl ?? blank.updateServerUrl,
-          updateChannel: previous?.updateChannel ?? blank.updateChannel,
-          updateCheckIntervalHours:
-              previous?.updateCheckIntervalHours ??
-              blank.updateCheckIntervalHours,
-          skippedUpdateVersion:
-              previous?.skippedUpdateVersion ?? blank.skippedUpdateVersion,
-        )
-        .toJson();
-    final previousJson = previous?.toJson();
-    for (final setting in _byWire.values) {
-      if (!setting.heldNatively) {
-        json[setting.wire] = setting.toJson(state.valueOf(setting));
-      } else if (heldNatively.containsKey(setting.wire)) {
-        json[setting.wire] = heldNatively[setting.wire];
-      } else if (previousJson != null) {
-        json[setting.wire] = previousJson[setting.wire];
-      }
-    }
-    json['location'] = <String, dynamic>{
-      'latitude': state.latitude,
-      'longitude': state.longitude,
-      'elevation': state.elevation,
+    final json = <String, Object?>{
+      'location': <String, Object?>{
+        'latitude': state.latitude,
+        'longitude': state.longitude,
+        'elevation': state.elevation,
+      },
     };
-    return models.AppSettings.fromJson(json);
+    for (final setting in _byWire.values) {
+      json[setting.wire] = setting.heldNatively
+          ? heldNatively[setting.wire]
+          : setting.toJson(state.valueOf(setting));
+    }
+    return readDocument(json);
   }
 
-  /// The settings a host snapshot stands for. Settings the wire does not
-  /// carry are at their defaults.
-  static AppSettingsState fromWire(models.AppSettings remote) {
-    final json = remote.toJson();
+  /// The settings [document] stands for. Settings it does not carry are at
+  /// their defaults.
+  ///
+  /// Throws [SettingsDocumentError] for a field of the wrong shape.
+  static AppSettingsState fromWire(Map<String, Object?> document) {
+    final json = readDocument(document);
     var state = const AppSettingsState();
     for (final setting in _byWire.values) {
       if (setting.heldNatively) continue;
@@ -162,15 +149,90 @@ abstract final class AppSettingsCodec {
         state = state.withValue(setting, value);
       }
     }
-    final location = remote.location;
-    if (location != null) {
+    final location = json['location'];
+    if (location is Map<String, Object?>) {
       state = state.copyWith(
-        latitude: location.latitude,
-        longitude: location.longitude,
-        elevation: location.elevation,
+        latitude: location['latitude']! as double,
+        longitude: location['longitude']! as double,
+        elevation: location['elevation']! as double,
       );
     }
     return state;
+  }
+
+  /// [json] as a full settings document: every field, in document order, an
+  /// absent or null one at its wire default and numbers as their field's
+  /// type. Keys that are not fields are dropped.
+  ///
+  /// Throws [SettingsDocumentError] for a field of the wrong shape.
+  static Map<String, Object?> readDocument(Map<String, Object?> json) => {
+    'location': _readLocation(json['location']),
+    for (final setting in _byWire.values)
+      setting.wire: _readField(setting, json[setting.wire]),
+  };
+
+  /// Every field of the settings document, in document order.
+  static final List<String> documentFields = List.unmodifiable(
+    readDocument(const {}).keys,
+  );
+
+  static Object? _wireDefault(Setting<Object?> setting) {
+    if (setting.isNullable) return null;
+    if (setting is TextSetting && setting.emptyWireIsFallback) return '';
+    return setting.toJson(setting.fallback);
+  }
+
+  static Object? _readField(Setting<Object?> setting, Object? value) {
+    if (value == null) return _wireDefault(setting);
+    Never refuse(String expected) =>
+        throw SettingsDocumentError(setting.wire, expected);
+    switch (setting) {
+      case BoolSetting() || OptionalBoolSetting():
+        return value is bool ? value : refuse('true or false');
+      case IntSetting() || OptionalIntSetting():
+        return value is num ? value.toInt() : refuse('a number');
+      case DoubleSetting() || OptionalDoubleSetting():
+        return value is num ? value.toDouble() : refuse('a number');
+      case EnumSetting(:final values):
+        if (value is String && values.any((v) => v.name == value)) {
+          return value;
+        }
+        return refuse('one of ${values.map((v) => v.name).join(', ')}');
+      case TextSetting() || OptionalTextSetting():
+        return value is String ? value : refuse('text');
+      case BoolMapSetting():
+        if (value is! Map<String, Object?>) refuse('an object of switches');
+        return {
+          for (final MapEntry(:key, value: entry) in value.entries)
+            key: entry is bool ? entry : refuse('an object of switches'),
+        };
+      case DoubleMapSetting():
+        if (value is! Map<String, Object?>) refuse('an object of numbers');
+        return {
+          for (final MapEntry(:key, value: entry) in value.entries)
+            key: entry is num
+                ? entry.toDouble()
+                : refuse('an object of numbers'),
+        };
+    }
+  }
+
+  static Map<String, Object?>? _readLocation(Object? value) {
+    if (value == null) return null;
+    const refused = SettingsDocumentError(
+      'location',
+      'an object with latitude, longitude and elevation',
+    );
+    if (value is! Map<String, Object?>) throw refused;
+    double coordinate(String key) => switch (value[key]) {
+      final num n => n.toDouble(),
+      _ => throw refused,
+    };
+    return {
+      'latitude': coordinate('latitude'),
+      'longitude': coordinate('longitude'),
+      'elevation': coordinate('elevation'),
+    };
   }
 
   /// [current] with the one wire field [wireKey] set to [value], or null
@@ -187,4 +249,16 @@ abstract final class AppSettingsCodec {
     if (identical(decoded, invalidWireValue)) return null;
     return current.withValue(setting, decoded);
   }
+}
+
+/// A settings document field of the wrong shape.
+final class SettingsDocumentError extends FormatException {
+  const SettingsDocumentError(this.field, this.expected)
+    : super('settings.$field must be $expected');
+
+  /// The document field, by wire name.
+  final String field;
+
+  /// What the field holds.
+  final String expected;
 }

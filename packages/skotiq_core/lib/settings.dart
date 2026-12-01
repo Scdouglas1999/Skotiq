@@ -3,6 +3,7 @@
 /// Exports only files under `src/settings/`.
 library;
 
+export 'src/settings/app_settings_codec.dart' show SettingsDocumentError;
 export 'src/settings/app_settings_state.g.dart';
 export 'src/settings/app_settings_table.dart' show kAppSettingsTable;
 export 'src/settings/capture_format.dart';

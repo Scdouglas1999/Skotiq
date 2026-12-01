@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_mobile/screens/setup/first_run_setup_screen.dart';
 import 'package:skotiq_mobile/services/mobile_preferences.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -743,9 +744,9 @@ class _SetupBackend extends NetworkBackend {
   final bool catalogInstalled;
   int checks = 0;
 
-  Future<AppSettings> getSettings() async {
+  Future<AppSettingsState> getSettings() async {
     checks++;
-    return AppSettings(imageOutputPath: imageOutputPath);
+    return AppSettingsState(imageOutputPath: imageOutputPath);
   }
 
   @override
@@ -795,7 +796,7 @@ class _PathValidationBackend extends NetworkBackend {
   bool? requiredExistingDirectory;
   bool? requiredWritableDirectory;
   final createdPaths = <String>[];
-  AppSettings? updatedSettings;
+  AppSettingsState? updatedSettings;
 
   Future<HostDirectoryVerdict> validateRemoteDirectory(
     String path, {
@@ -813,9 +814,8 @@ class _PathValidationBackend extends NetworkBackend {
     );
   }
 
-  Future<AppSettings> getSettings() async => const AppSettings();
-
-  Future<void> updateSettings(AppSettings settings) async {
+  Future<AppSettingsState> getSettings() async => const AppSettingsState();
+  Future<void> updateSettings(AppSettingsState settings) async {
     updatedSettings = settings;
   }
 
@@ -857,7 +857,7 @@ class _DetectionFailureBackend extends NetworkBackend {
     );
   }
 
-  Future<AppSettings> getSettings() {
+  Future<AppSettingsState> getSettings() {
     throw StateError('settings endpoint unavailable');
   }
 
@@ -928,14 +928,14 @@ class _NoAdminBackend extends NetworkBackend {
 class _FakeSettings extends HostRigSettings {
   _FakeSettings(super.link, {this.get, this.update});
 
-  final Future<AppSettings> Function()? get;
-  final Future<void> Function(AppSettings settings)? update;
+  final Future<AppSettingsState> Function()? get;
+  final Future<void> Function(AppSettingsState settings)? update;
 
   @override
-  Future<AppSettings> getSettings() => get?.call() ?? super.getSettings();
+  Future<AppSettingsState> getSettings() => get?.call() ?? super.getSettings();
 
   @override
-  Future<void> updateSettings(AppSettings settings) =>
+  Future<void> updateSettings(AppSettingsState settings) =>
       update?.call(settings) ?? super.updateSettings(settings);
 }
 

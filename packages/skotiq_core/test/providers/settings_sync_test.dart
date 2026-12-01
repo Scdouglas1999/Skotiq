@@ -22,12 +22,13 @@ import 'package:mocktail/mocktail.dart';
 // `SkotiqEvent`, `EventCategory`, and the `settingsChangedEventType`
 // constant come through this one import.
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import '../harness/linked_host.dart';
+import 'package:skotiq_core/src/settings/app_settings_codec.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 class _MockNetworkBackend extends MockLinkedBackend {}
 
@@ -39,9 +40,9 @@ class _FixedBackendNotifier extends BackendNotifier {
 
 void main() {
   setUpAll(() {
-    // Mocktail needs an AppSettings instance registered for default
+    // Mocktail needs an AppSettingsState instance registered for default
     // returns on the `getSettings` thenAnswer below.
-    registerFallbackValue(const models.AppSettings());
+    registerFallbackValue(const AppSettingsState());
   });
 
   test(
@@ -54,7 +55,7 @@ void main() {
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
         () => backend.host.rigSettings.getSettings(),
-      ).thenAnswer((_) async => const models.AppSettings(theme: 'dark'));
+      ).thenAnswer((_) async => const AppSettingsState(theme: 'dark'));
 
       final container = ProviderContainer(
         overrides: [
@@ -108,7 +109,7 @@ void main() {
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
         () => backend.host.rigSettings.getSettings(),
-      ).thenAnswer((_) async => const models.AppSettings(language: 'en'));
+      ).thenAnswer((_) async => const AppSettingsState(language: 'en'));
 
       final container = ProviderContainer(
         overrides: [
@@ -150,7 +151,7 @@ void main() {
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
         () => backend.host.rigSettings.getSettings(),
-      ).thenAnswer((_) async => const models.AppSettings());
+      ).thenAnswer((_) async => const AppSettingsState());
 
       final container = ProviderContainer(
         overrides: [
@@ -166,10 +167,9 @@ void main() {
 
       // Server emits a full-snapshot variant — happens on the recovery
       // path when the server cannot read the previous settings.
-      final snapshot = const models.AppSettings(
-        theme: 'midnight',
-        language: 'de',
-      ).toJson();
+      final snapshot = AppSettingsCodec.toWire(
+        const AppSettingsState(theme: 'midnight', language: 'de'),
+      );
       controller.add(
         SkotiqEvent(
           timestamp: DateTime.now().millisecondsSinceEpoch,

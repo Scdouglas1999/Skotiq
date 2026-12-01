@@ -5,26 +5,27 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/daos/settings_dao.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/settings_provider.dart';
+import 'package:skotiq_core/src/settings/app_settings_codec.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 void main() {
   group('remoteSettingsPatch', () {
-    const before = models.AppSettings(
+    const before = AppSettingsState(
       autoConnectEquipment: true,
       fileNamingPattern: r'$TARGET',
       latitude: 44.5,
       longitude: -121.3,
       elevation: 100,
-      location: models.ObserverLocation(
-        latitude: 44.5,
-        longitude: -121.3,
-        elevation: 100,
-      ),
     );
+    Map<String, dynamic> patchOf(AppSettingsState from, AppSettingsState to) =>
+        remoteSettingsPatch(
+          AppSettingsCodec.toWire(from),
+          AppSettingsCodec.toWire(to),
+        );
 
     test('carries only the changed field', () {
-      final patch = remoteSettingsPatch(
+      final patch = patchOf(
         before,
         before.copyWith(fileNamingPattern: r'$TARGET_X'),
       );
@@ -32,21 +33,11 @@ void main() {
     });
 
     test('is empty when nothing changed', () {
-      expect(remoteSettingsPatch(before, before), isEmpty);
+      expect(patchOf(before, before), isEmpty);
     });
 
     test('a site change carries the whole site', () {
-      final patch = remoteSettingsPatch(
-        before,
-        before.copyWith(
-          latitude: 40,
-          location: const models.ObserverLocation(
-            latitude: 40,
-            longitude: -121.3,
-            elevation: 100,
-          ),
-        ),
-      );
+      final patch = patchOf(before, before.copyWith(latitude: 40));
       expect(patch.keys.toSet(), {
         'latitude',
         'longitude',

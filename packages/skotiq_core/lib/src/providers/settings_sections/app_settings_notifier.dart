@@ -2,8 +2,6 @@ part of '../settings_provider.dart';
 
 /// Main app settings notifier that persists all settings to database
 class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
-  models.AppSettings? _remoteSettingsSnapshot;
-
   /// True only once a remote `GET /api/settings` (or a `__snapshot__` push)
   /// has populated real host settings. Guards remote writes: after a failed
   /// fetch `build()` remains in [AsyncError], and writes are refused until a
@@ -67,10 +65,14 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
 
   /// A fresh install's settings as the wire carries them: each setting at the
   /// settings table's default, which for the optional checks that default on
-  /// is not the wire model's null.
-  static final models.AppSettings installDefaults = AppSettingsCodec.toWire(
+  /// is not the document's null.
+  static final Map<String, Object?> installDefaults = AppSettingsCodec.toWire(
     const AppSettingsState(),
   );
+
+  /// [json] as a full settings document ([AppSettingsCodec.readDocument]).
+  static Map<String, Object?> readDocument(Map<String, Object?> json) =>
+      AppSettingsCodec.readDocument(json);
 
   /// [settings] as the stored rows would hold them.
   Map<String, String> storedRowsOf(AppSettingsState settings) =>
@@ -227,16 +229,15 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
       );
     }
 
-    final remote = _toWire(settings);
     // Send only the fields this save changes. The host merges them onto its
     // current settings, so a field changed elsewhere since this client last
     // read it (on the host's own screen, say) keeps that value instead of
     // being reverted by this client's copy.
-    final patch = remoteSettingsPatch(_toWire(before), remote);
-    if (patch.isEmpty) {
-      _remoteSettingsSnapshot = remote;
-      return;
-    }
+    final patch = remoteSettingsPatch(
+      AppSettingsCodec.toWire(before),
+      AppSettingsCodec.toWire(settings),
+    );
+    if (patch.isEmpty) return;
     // Generate a command id, register it in the
     // local echo-suppression list, and forward to the host. The host
     // stamps `correlatingCommandId` on every `settings.changed` event
@@ -256,7 +257,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
         'The settings host changed while saving. Verify the value on the new host.',
       );
     }
-    _remoteSettingsSnapshot = remote;
   }
 
   Future<void> _writeHostStoreRows(
@@ -328,10 +328,9 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
       final snapshot = event.data['value'];
       if (snapshot is Map<String, dynamic>) {
         try {
-          final remote = models.AppSettings.fromJson(snapshot);
-          _remoteSettingsSnapshot = remote;
+          final remote = AppSettingsCodec.fromWire(snapshot);
           _remoteFetchSucceeded = true;
-          state = AsyncData(AppSettingsCodec.fromWire(remote));
+          state = AsyncData(remote);
         } catch (e, st) {
           Log.warning(
             'settings.changed snapshot parse failed: $e\n$st',
@@ -343,26 +342,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
     }
 
     final value = event.data['value'];
-    // Merge into the cached remote snapshot so future diffs are
-    // accurate; the snapshot mirrors what the host has on disk.
-    final snapshot = _remoteSettingsSnapshot;
-    if (snapshot != null) {
-      final updatedRemoteJson = Map<String, dynamic>.from(snapshot.toJson())
-        ..[key] = value;
-      try {
-        _remoteSettingsSnapshot = models.AppSettings.fromJson(
-          updatedRemoteJson,
-        );
-      } catch (e) {
-        // Schema mismatch (e.g. forward-incompat key from a newer host).
-        // Keep the previous snapshot to preserve diff integrity.
-        Log.warning(
-          'settings.changed snapshot merge skipped for key=$key: $e',
-          source: 'AppSettingsNotifier',
-        );
-      }
-    }
-
     final merged = AppSettingsCodec.applyWireChange(current, key, value);
     if (merged != null && merged != current) {
       state = AsyncData(merged);
@@ -374,7 +353,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
     ref.rereadsWithTheHost();
     final generation = ++_backendGeneration;
     _remoteFetchSucceeded = false;
-    _remoteSettingsSnapshot = null;
     _ownCommandIds.clear();
     _pendingRemoteKeys.clear();
     _settingsWriteTail = Future<void>.value();
@@ -435,13 +413,12 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
             ref.backendScopeOver(backend).isStale) {
           throw StateError('Settings host changed while fetching.');
         }
-        _remoteSettingsSnapshot = remoteSettings;
         _remoteFetchSucceeded = true;
         // Overlay this device's own display prefs on top of the host's —
         // theme/accent/font/UI-scale are per-device and were saved locally,
         // so a reconnect must not snap the phone back to the desktop's look.
         final fromHost = await _overlayHostStoreRows(
-          AppSettingsCodec.fromWire(remoteSettings),
+          remoteSettings,
           generation,
         );
         return _overlayDeviceLocalDisplayPrefs(fromHost);
@@ -456,7 +433,6 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
       }
     }
 
-    _remoteSettingsSnapshot = null;
     final dao = ref.read(settingsDaoProvider);
     final allSettings = await dao.getAllSettings();
 
@@ -726,14 +702,17 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
   AppSettingsState debugSettingsFromStoredMap(Map<String, String> stored) =>
       AppSettingsCodec.fromRows(stored);
 
-  /// Apply a full remote [models.AppSettings] on the host and persist every
-  /// field to the database (`POST /api/settings`).
+  /// Apply a full settings [document] on the host and persist every field to
+  /// the database (`POST /api/settings`).
   ///
-  /// The wire model carries only the settings a client can change, so those
+  /// The document carries only the settings a client can change, so those
   /// fields are laid over the current state (host-only settings keep their
   /// values) and the complete snapshot is written in one transaction. Host
   /// only: a linked client's settings go through the section setters.
-  Future<void> applyRemoteSettings(models.AppSettings remote) async {
+  ///
+  /// Throws [SettingsDocumentError] for a field of the wrong shape.
+  Future<void> applyRemoteSettings(Map<String, Object?> document) async {
+    final remote = AppSettingsCodec.readDocument(document);
     final backend = ref.read(backendProvider);
     if (backend.hostPlace.isLinked) {
       throw StateError(
@@ -759,24 +738,27 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
           'applying a remote settings snapshot',
         );
         var next = before;
-        remote.toJson().forEach((key, value) {
+        remote.forEach((key, value) {
           final updated = AppSettingsCodec.applyWireChange(next, key, value);
           if (updated != null) next = updated;
         });
 
         // The document's plate-solver fields are the native preference's
-        // ([Setting.heldNatively]). The choice is not taken from it: the wire
-        // model defaults it to 'ASTAP', so a partial POST built without a
+        // ([Setting.heldNatively]). The choice is not taken from it: the
+        // document defaults it to 'ASTAP', so a partial POST built without a
         // previous snapshot would announce a switch the operator never made;
         // clients change the engine through setPlateSolverConfig. A changed
         // program path is a real request and goes to the preference, judged
         // against the preference as the settings document reports it.
         final solver = await _reportedSolverPreference();
-        if (remote.astapPath != solver.astapPath ||
-            remote.astrometryPath != solver.astrometryPath) {
+        final astapPath = remote[AppSettingDefs.astapPath.wire]! as String;
+        final astrometryPath =
+            remote[AppSettingDefs.astrometryPath.wire]! as String;
+        if (astapPath != solver.astapPath ||
+            astrometryPath != solver.astrometryPath) {
           await _writeSolverPaths(
-            astapPath: remote.astapPath,
-            astrometryPath: remote.astrometryPath,
+            astapPath: astapPath,
+            astrometryPath: astrometryPath,
           );
         }
 
@@ -797,17 +779,13 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
   /// The settings document this host serves its linked clients: the
   /// settings, with the plate-solver choice and program paths read from the
   /// native preference ([reportedPlateSolverPreference]).
-  Future<models.AppSettings> exportHostSettings() async {
+  Future<Map<String, Object?>> exportHostSettings() async {
     final settings = _requireLoadedSettings('exporting the host settings');
     return AppSettingsCodec.toWire(
       settings,
-      previous: _remoteSettingsSnapshot,
       heldNatively: plateSolverWireValues(await _reportedSolverPreference()),
     );
   }
-
-  models.AppSettings _toWire(AppSettingsState settings) =>
-      AppSettingsCodec.toWire(settings, previous: _remoteSettingsSnapshot);
 
   /// [current] with [rows] applied, for a write a linked client sends to the
   /// host. A row the host's typed settings cannot carry would be dropped

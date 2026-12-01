@@ -17,6 +17,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/utils.dart';
 import '../../../skotiq_core/test/harness/linked_host.dart';
@@ -49,7 +50,7 @@ ProviderScope _testScope({
 
 void main() {
   setUpAll(() {
-    registerFallbackValue(const AppSettings());
+    registerFallbackValue(const AppSettingsState());
     registerFallbackValue(<String, dynamic>{});
   });
 
@@ -160,7 +161,8 @@ void main() {
     when(() => backend.host.rigSettings.getSettings()).thenAnswer(
       // The host still holds the old endpoint; the dialog was opened on a new
       // one, so Connect has a change to save before it connects.
-      (_) async => const AppSettings(phd2Host: 'localhost', phd2Port: 4400),
+      (_) async =>
+          const AppSettingsState(phd2Host: 'localhost', phd2Port: 4400),
     );
     when(
       () => backend.host.rigSettings.updateSettingsPatchWithCommandId(
@@ -240,7 +242,8 @@ void main() {
     when(() => backend.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(() => backend.host.rigSettings.getSettings()).thenAnswer(
-      (_) async => const AppSettings(phd2Host: 'localhost', phd2Port: 4400),
+      (_) async =>
+          const AppSettingsState(phd2Host: 'localhost', phd2Port: 4400),
     );
 
     await tester.pumpWidget(
@@ -287,7 +290,8 @@ void main() {
     when(() => backend.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(() => backend.host.rigSettings.getSettings()).thenAnswer(
-      (_) async => const AppSettings(phd2Host: 'localhost', phd2Port: 4400),
+      (_) async =>
+          const AppSettingsState(phd2Host: 'localhost', phd2Port: 4400),
     );
     when(
       () => backend.host.rigSettings.updateSettingsWithCommandId(

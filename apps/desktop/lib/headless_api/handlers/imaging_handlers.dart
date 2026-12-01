@@ -150,11 +150,13 @@ class ImagingHandlers implements RouteSource {
         return plateSolveResultToJson(solve);
       },
     );
-    return jsonOk({
-      'jobId': job.jobId,
-      'status': job.state.wireName,
-      'operation': job.operation,
-    });
+    return jsonOk(
+      PlateSolveStarted(
+        jobId: job.jobId,
+        status: job.state.wireName,
+        operation: job.operation,
+      ).toJson(),
+    );
   }
 
   // Plate solver setup
@@ -191,7 +193,9 @@ class ImagingHandlers implements RouteSource {
         .read(hostLocalBackendProvider)
         .orRefuse(HostLocalOperation.readFitsFile)
         .readFitsFile(filePath: filePath);
-    return jsonOk({'width': fits.width, 'height': fits.height});
+    return jsonOk(
+      FitsDimensions(width: fits.width, height: fits.height).toJson(),
+    );
   }
 
   /// Detects again through the host's own provider, so this window and
@@ -234,11 +238,13 @@ class ImagingHandlers implements RouteSource {
       }
     }
     final info = await backend.verifyPlateSolver(executablePath);
-    return jsonOk({
-      'path': info.path,
-      'flavour': info.flavour,
-      'versionLine': info.versionLine,
-    });
+    return jsonOk(
+      PlateSolverVersion(
+        path: info.path,
+        flavour: info.flavour,
+        versionLine: info.versionLine,
+      ).toJson(),
+    );
   }
 
   Future<Response> handleGetPlateSolverConfig(Request request) async {
@@ -285,7 +291,7 @@ class ImagingHandlers implements RouteSource {
     container
       ..invalidate(plateSolverPreferenceProvider)
       ..invalidate(plateSolverDetectionProvider);
-    return jsonOk({'status': 'saved'});
+    return jsonOk(const FitsSaved().toJson());
   }
 
   Future<Response> handleGetImageStats(Request request) async {
@@ -321,17 +327,7 @@ class ImagingHandlers implements RouteSource {
     );
 
     return jsonOk({
-      'crops': crops
-          .map(
-            (crop) => {
-              'pixels_base64': crop.pixelsBase64,
-              'width': crop.width,
-              'height': crop.height,
-              'hfr': crop.hfr,
-              'snr': crop.snr,
-            },
-          )
-          .toList(),
+      'crops': [for (final crop in crops) crop.toJson()],
     });
   }
 
@@ -412,7 +408,7 @@ class ImagingHandlers implements RouteSource {
       if (showApiCapturesInPreview) {
         unawaited(_showSavedCaptureInPreview(deviceId, savedPath, headerData));
       }
-      return jsonOk({'status': 'saved', 'path': savedPath});
+      return jsonOk(FitsSaved(path: savedPath).toJson());
     }
 
     final filePath = requireString(payload, 'filePath');
@@ -446,7 +442,7 @@ class ImagingHandlers implements RouteSource {
     if (showApiCapturesInPreview) {
       unawaited(_showSavedCaptureInPreview(deviceId, savedPath, headerData));
     }
-    return jsonOk({'status': 'saved', 'path': savedPath});
+    return jsonOk(FitsSaved(path: savedPath).toJson());
   }
 
   /// Every remote capture, keeper or scratch, ends with this save, so it is
@@ -512,7 +508,7 @@ class ImagingHandlers implements RouteSource {
     // driver's last-image cache).
     final backend = container.read(deviceBackendProvider);
     await backend.clearDeviceImage(deviceId);
-    return jsonOk({'status': 'cleared'});
+    return jsonOk(const DeviceImageCleared().toJson());
   }
 
   Future<Response> handleCalibrateImageFile(Request request) async {
@@ -570,14 +566,13 @@ class ImagingHandlers implements RouteSource {
           outputPath: outputPath,
         );
 
-    return jsonOk({
-      'outputPath': outputPath,
-      'darkApplied': darkPath != null,
-      'flatApplied': flatPath != null,
-      'biasApplied': biasPath != null,
-      'darkUsed': darkPath,
-      'flatUsed': flatPath,
-      'biasUsed': biasPath,
-    });
+    return jsonOk(
+      CalibratedFile(
+        outputPath: outputPath,
+        darkUsed: darkPath,
+        flatUsed: flatPath,
+        biasUsed: biasPath,
+      ).toJson(),
+    );
   }
 }

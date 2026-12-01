@@ -15,7 +15,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/database.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/settings/app_settings_codec.dart';
@@ -164,6 +163,21 @@ const Map<String, String> _movedOutSinceBase = {
   'pushover_user': 'pushoverUser',
 };
 
+/// Fields of the base build's settings document no setting stood behind:
+/// the document no longer carries them.
+const Set<String> _documentOnlyDroppedSinceBase = {
+  'useSimulationMode',
+  'observer',
+  'telescope',
+  'instrument',
+  'updateCheckEnabled',
+  'updateServerUrl',
+  'updateChannel',
+  'updateCheckIntervalHours',
+  'skippedUpdateVersion',
+  'mountSiteSyncMode',
+};
+
 /// Wire fields renamed since the base build, base name to current name: the
 /// field had a wire alias of its own.
 const Map<String, String> _wireRenamedSinceBase = {
@@ -184,6 +198,7 @@ Map<String, dynamic> _withChangedDefaults(Map<String, dynamic> fixture) {
       if (map.containsKey(base)) map[current] = map.remove(base);
     });
     _movedOutSinceBase.values.forEach(map.remove);
+    _documentOnlyDroppedSinceBase.forEach(map.remove);
   }
   for (final section in const ['fullLoad', 'partial']) {
     _movedOutSinceBase.keys.forEach((fixture[section] as Map).remove);
@@ -450,13 +465,12 @@ void main() {
   });
 
   test('the wire form matches the base build', () {
-    Map<String, dynamic> plain(models.AppSettings s) =>
-        (jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>)
-          ..removeWhere(
-            (key, _) =>
-                _wireAddedSinceBase.contains(key) ||
-                _movedOutSinceBase.containsValue(key),
-          );
+    Map<String, dynamic> plain(Map<String, Object?> document) =>
+        (jsonDecode(jsonEncode(document)) as Map<String, dynamic>)..removeWhere(
+          (key, _) =>
+              _wireAddedSinceBase.contains(key) ||
+              _movedOutSinceBase.containsValue(key),
+        );
     expect(
       plain(AppSettingsCodec.toWire(const AppSettingsState())),
       fixture['wireDefault'],
@@ -483,20 +497,14 @@ void main() {
       _baseOnly(
         AppSettingsCodec.toRows(
           AppSettingsCodec.fromWire(
-            models.AppSettings.fromJson(
-              Map<String, dynamic>.from(fixture['wireNonDefault'] as Map),
-            ),
+            Map<String, dynamic>.from(fixture['wireNonDefault'] as Map),
           ),
         ),
       ),
       _baseOnly(Map<String, String>.from(fixture['fromWireNonDefault'] as Map)),
     );
     expect(
-      _baseOnly(
-        AppSettingsCodec.toRows(
-          AppSettingsCodec.fromWire(const models.AppSettings()),
-        ),
-      ),
+      _baseOnly(AppSettingsCodec.toRows(AppSettingsCodec.fromWire(const {}))),
       _baseOnly(Map<String, String>.from(fixture['fromWireEmpty'] as Map)),
     );
   });

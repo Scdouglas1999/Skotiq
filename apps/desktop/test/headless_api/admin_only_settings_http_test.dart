@@ -30,8 +30,6 @@ void main() {
   late HeadlessApiServer server;
   late HttpClient client;
 
-  setUpAll(() => registerFallbackValue(const AppSettings()));
-
   setUp(() async {
     db = SkotiqDatabase.forTesting(NativeDatabase.memory());
     await db.settingsDao.setSettings({
@@ -384,8 +382,8 @@ void main() {
     expect(await legacyWebhookRow(), _webhook);
   });
 
-  test('a field of the settings document the host does not keep is refused, '
-      'not reported as updated', () async {
+  test('a field that is not a setting is refused, not reported as '
+      'updated', () async {
     for (final token in const ['control-token', 'admin-token']) {
       final (status, error) = await call(token, 'POST', '/api/settings', {
         'settings': {
@@ -403,15 +401,48 @@ void main() {
       isTrue,
     );
 
-    // Sent back as the host served it, such a field is not a change.
+    // The host does not serve such a field, so no value of it is a setting.
     final (status, _) = await call('control-token', 'POST', '/api/settings', {
       'settings': {'updateChannel': 'stable', 'ditherEnabled': false},
     });
-    expect(status, HttpStatus.ok);
+    expect(status, HttpStatus.badRequest);
     expect(
       (await container.read(appSettingsProvider.future)).ditherEnabled,
-      isFalse,
+      isTrue,
     );
+  });
+
+  test('the settings document carries the settings and the site, nothing '
+      'else', () async {
+    final (status, read) = await call('admin-token', 'GET', '/api/settings');
+    expect(status, HttpStatus.ok);
+    final document = read['settings'] as Map<String, dynamic>;
+    expect(document.keys.toSet().difference(AppSettingsNotifier.wireFields), {
+      'location',
+      'locationStatus',
+    });
+  });
+
+  test('a setting of the wrong shape is refused by name and nothing is '
+      'changed', () async {
+    for (final (field, value) in const [
+      ('ditherEnabled', 'yes'),
+      ('phd2Port', '4411'),
+      ('preflightStrictness', 'extreme'),
+      ('conditionsScoreWeights', {'cloud': 'high'}),
+    ]) {
+      final (status, error) = await call(
+        'admin-token',
+        'POST',
+        '/api/settings',
+        {
+          'settings': {'phd2Port': 4411, field: value},
+        },
+      );
+      expect(status, HttpStatus.badRequest, reason: '$field: $error');
+      expect(error['field'], 'settings.$field');
+    }
+    expect((await container.read(appSettingsProvider.future)).phd2Port, 4400);
   });
 
   test('the routes that hold every setting stay with admin links', () async {

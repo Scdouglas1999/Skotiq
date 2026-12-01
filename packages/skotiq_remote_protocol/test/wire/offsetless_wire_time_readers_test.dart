@@ -5,6 +5,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
+import '../../../skotiq_core/test/harness/in_time_zone.dart';
+
 final DateTime _instant = DateTime.utc(2026, 11, 12, 1, 9, 15);
 const String _offsetless = '2026-11-12T01:09:15.000';
 
@@ -17,7 +19,12 @@ void _reads(String name, Map<String, dynamic> body, String key, _Reader read) {
   });
 }
 
-void main() {
+void main() => testsInTimeZone(
+  'test/wire/offsetless_wire_time_readers_test.dart',
+  _readers,
+);
+
+void _readers() {
   final local = _instant.toLocal();
 
   test('a wire time without an offset is UTC', () {

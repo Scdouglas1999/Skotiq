@@ -7,12 +7,12 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/database/daos/settings_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import '../harness/linked_host.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 class _FailingReadSettingsDao extends SettingsDao {
   _FailingReadSettingsDao(super.db);
@@ -47,7 +47,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
-    registerFallbackValue(const models.AppSettings());
+    registerFallbackValue(const AppSettingsState());
   });
 
   group('unavailable application settings', () {
@@ -103,9 +103,7 @@ void main() {
         final notifier = container.read(appSettingsProvider.notifier);
 
         await expectLater(
-          notifier.applyRemoteSettings(
-            const models.AppSettings(theme: 'light'),
-          ),
+          notifier.applyRemoteSettings(const {'theme': 'light'}),
           throwsA(
             isA<StateError>().having(
               (error) => error.message,
@@ -146,9 +144,10 @@ void main() {
       await container.read(appSettingsProvider.future);
 
       final notifier = container.read(appSettingsProvider.notifier);
-      await notifier.applyRemoteSettings(
-        const models.AppSettings(theme: 'light', language: 'fr'),
-      );
+      await notifier.applyRemoteSettings(const {
+        'theme': 'light',
+        'language': 'fr',
+      });
 
       final state = container.read(appSettingsProvider).requireValue;
       expect(state.theme, 'light');
@@ -170,7 +169,7 @@ void main() {
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(
       () => backend.host.rigSettings.getSettings(),
-    ).thenAnswer((_) async => const models.AppSettings());
+    ).thenAnswer((_) async => const AppSettingsState());
     final container = ProviderContainer(
       overrides: [
         backendProvider.overrideWith(
@@ -182,9 +181,9 @@ void main() {
     await container.read(appSettingsProvider.future);
 
     await expectLater(
-      container
-          .read(appSettingsProvider.notifier)
-          .applyRemoteSettings(const models.AppSettings(theme: 'light')),
+      container.read(appSettingsProvider.notifier).applyRemoteSettings(const {
+        'theme': 'light',
+      }),
       throwsA(
         isA<StateError>().having(
           (error) => error.message,
@@ -311,7 +310,7 @@ void main() {
       // Host serves its own theme (dark); the device will override to redNight.
       when(
         () => backend.host.rigSettings.getSettings(),
-      ).thenAnswer((_) async => const models.AppSettings(theme: 'dark'));
+      ).thenAnswer((_) async => const AppSettingsState(theme: 'dark'));
       container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(database),

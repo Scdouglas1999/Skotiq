@@ -131,6 +131,14 @@ class StarCrop {
     required this.snr,
   });
 
+  Map<String, Object?> toJson() => {
+    'pixels_base64': pixelsBase64,
+    'width': width,
+    'height': height,
+    'hfr': hfr,
+    'snr': snr,
+  };
+
   factory StarCrop.fromJson(Map<String, dynamic> json) {
     return StarCrop(
       pixelsBase64: json['pixels_base64'] as String,
