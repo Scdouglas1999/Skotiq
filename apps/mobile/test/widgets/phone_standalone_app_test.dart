@@ -108,4 +108,38 @@ void main() {
     expect(locale, const Locale('es'));
     expect(scaler, const TextScaler.linear(1.15));
   });
+
+  testWidgets('the error screen speaks the chosen language in the app theme, '
+      'and Retry starts over', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    var retries = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appSettingsProvider.overrideWith(
+            () => _Settings(const AppSettingsState(language: 'es')),
+          ),
+        ],
+        child: PhoneStandaloneApp(
+          home: PhoneAppErrorScreen(
+            error: StateError('no rig'),
+            onRetry: () => retries++,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Error al cargar la aplicaci\u00F3n'), findsOneWidget);
+    final appTheme = Theme.of(tester.element(find.byType(Scaffold)));
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.error_outline)).color,
+      appTheme.colorScheme.error,
+    );
+
+    await tester.tap(find.text('Reintentar'));
+    expect(retries, 1);
+  });
 }

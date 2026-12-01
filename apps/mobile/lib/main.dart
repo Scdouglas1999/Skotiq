@@ -9,7 +9,6 @@ import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/screens/connection/link_mismatch_actions.dart';
 import 'package:skotiq_app/startup/app_overrides.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
-import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
@@ -296,50 +295,12 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
         stackTrace: stackTrace,
       );
       return PhoneStandaloneApp(
-        home: Scaffold(
-          body: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.error_outline,
-                    size: 48,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    SkotiqLocalizations.of(
-                      context,
-                    ).text('mobileErrorLoadingApp'),
-                    style: const TextStyle(
-                      fontSize: SkotiqTypography.fontSize18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Error: ${userFacingError(e)}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: SkotiqTypography.fontSize12,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton(
-                    onPressed: () {
-                      _connection.resetAfterAppError();
-                      unawaited(_connection.autoConnect());
-                    },
-                    child: Text(
-                      SkotiqLocalizations.of(context).text('mobileRetry'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+        home: PhoneAppErrorScreen(
+          error: e,
+          onRetry: () {
+            _connection.resetAfterAppError();
+            unawaited(_connection.autoConnect());
+          },
         ),
       );
     }

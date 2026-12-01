@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_app/app_frame.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
+import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -32,6 +33,60 @@ class PhoneStandaloneApp extends ConsumerWidget {
         ),
         navigatorObservers: skotiqNavigatorObservers(),
         home: home,
+      ),
+    );
+  }
+}
+
+/// What the phone shows when building the app failed, with a retry that
+/// starts the connection over.
+class PhoneAppErrorScreen extends StatelessWidget {
+  const PhoneAppErrorScreen({
+    super.key,
+    required this.error,
+    required this.onRetry,
+  });
+
+  final Object error;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = SkotiqLocalizations.of(context);
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 48,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                l10n.text('mobileErrorLoadingApp'),
+                style: const TextStyle(
+                  fontSize: SkotiqTypography.fontSize18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Error: ${userFacingError(error)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: SkotiqTypography.fontSize12),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: onRetry,
+                child: Text(l10n.text('mobileRetry')),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
