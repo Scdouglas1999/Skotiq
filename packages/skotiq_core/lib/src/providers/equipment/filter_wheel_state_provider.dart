@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
+import '../../services/device_service/device_ports.dart';
 import 'device_connection_notifier.dart';
 import '../profiles_provider.dart';
 import '../../models/equipment_profile_model.dart';
@@ -16,7 +17,8 @@ final filterWheelStateProvider =
       return FilterWheelStateNotifier(ref);
     });
 
-class FilterWheelStateNotifier extends DeviceSlotNotifier<FilterWheelState> {
+class FilterWheelStateNotifier extends DeviceSlotNotifier<FilterWheelState>
+    implements FilterWheelStateSink {
   FilterWheelStateNotifier(Ref ref)
     : super(ref, DeviceType.filterWheel, const FilterWheelState()) {
     // Watch for profile changes and re-sync filter names when the active
@@ -151,6 +153,7 @@ class FilterWheelStateNotifier extends DeviceSlotNotifier<FilterWheelState> {
     state = state.copyWith(deviceName: deviceName);
   }
 
+  @override
   void updatePosition(int position) {
     state = state.copyWith(currentPosition: position);
   }
@@ -161,6 +164,7 @@ class FilterWheelStateNotifier extends DeviceSlotNotifier<FilterWheelState> {
     state = state.copyWith(filterNames: names);
   }
 
+  @override
   void setMoving(bool moving) {
     state = state.copyWith(isMoving: moving);
   }

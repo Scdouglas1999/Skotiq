@@ -125,7 +125,8 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
         'and focuser, so it cannot start until autofocus finishes.',
       );
     }
-    if (_isFocuserMoveRunning || _ref.read(focuserStateProvider).isMoving) {
+    if (this.focuser.isMoveRunning ||
+        _ref.read(focuserStateProvider).isMoving) {
       throw StateError(
         'Cannot measure backlash while the focuser is already moving.',
       );

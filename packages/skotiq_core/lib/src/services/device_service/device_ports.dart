@@ -1,6 +1,10 @@
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
+import '../../models/equipment_profile_model.dart';
+import '../../models/notification/notification_categories.dart'
+    show NotificationCategory;
 import '../../models/operation_type.dart';
+import '../../settings/app_settings_state.g.dart' show AppSettingsState;
 import '../../utils/logging_service.dart';
 import '../mount_home_watcher.dart';
 import '../mount_slew_watcher.dart';
@@ -95,6 +99,64 @@ abstract interface class RotatorPorts implements DevicePorts {
   RotatorStateSink get rotatorSink;
 }
 
+/// Tells the operator, on [category]'s notification row.
+typedef DeviceNotice =
+    void Function(
+      NotificationCategory category, {
+      required String title,
+      required String body,
+      EventSeverity severity,
+    });
+
+/// Where the focuser's state is written.
+abstract interface class FocuserStateSink {
+  void updatePosition(int position);
+  void updateTemperature(double temp);
+  void setMoving(bool moving);
+}
+
+/// Hears of the focuser moves a filter's focus offset makes, which
+/// temperature compensation does not judge.
+abstract interface class OffsetMoveListener {
+  void beginOffsetMove();
+
+  /// The move ended having moved the focuser [appliedSteps] (0 when it
+  /// failed).
+  void endOffsetMove({required int appliedSteps});
+}
+
+/// What `FocuserController` reads and writes.
+abstract interface class FocuserPorts implements DevicePorts {
+  FocuserState get focuser;
+  FocuserStateSink get focuserSink;
+  FilterWheelState get filterWheel;
+
+  /// The app settings, or null while they load.
+  AppSettingsState? get appSettings;
+
+  /// The general filter-offset table.
+  ({Map<String, int> offsets}) get filterOffsets;
+
+  OffsetMoveListener get offsetMoves;
+}
+
+/// Where the filter wheel's state is written.
+abstract interface class FilterWheelStateSink {
+  void setConnected({List<String>? filterNames});
+  void updatePosition(int position);
+  void setMoving(bool moving);
+}
+
+/// What `FilterWheelController` reads and writes.
+abstract interface class FilterWheelPorts implements DevicePorts {
+  FilterWheelState get filterWheel;
+  FilterWheelStateSink get filterWheelSink;
+  EquipmentProfileModel? get activeProfile;
+
+  /// Filter names set for this session only, or null.
+  List<String>? get sessionFilterNames;
+}
+
 /// Every port the device controllers take.
 abstract interface class DeviceControlPorts
-    implements MountPorts, RotatorPorts {}
+    implements MountPorts, RotatorPorts, FocuserPorts, FilterWheelPorts {}

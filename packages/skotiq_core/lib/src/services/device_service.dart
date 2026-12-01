@@ -20,7 +20,6 @@ import '../providers/session_provider.dart';
 import '../providers/settings_provider.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingsState;
 import '../providers/operation_progress_provider.dart';
-import '../providers/filter_offset_provider.dart';
 import '../models/app_screen.dart';
 import '../providers/app_version_provider.dart';
 import '../providers/autofocus_progress_provider.dart';
@@ -56,6 +55,8 @@ import 'device_service/profile_device_resolution.dart';
 import 'device_service/device_ports.dart';
 import 'device_service/mount_controller.dart';
 import 'device_service/rotator_controller.dart';
+import 'device_service/focuser_controller.dart';
+import 'device_service/filter_wheel_controller.dart';
 import '../models/focuser_backlash_calibration.dart';
 import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
@@ -79,10 +80,8 @@ part 'device_service/connections/environment_codes.dart';
 part 'device_service/connections/switch_device.dart';
 part 'device_service/device_slots.dart';
 part 'device_service/profile_connections.dart';
-part 'device_service/focuser_rotator_controls.dart';
 part 'device_service/autofocus_controls.dart';
 part 'device_service/focuser_backlash_calibration.dart';
-part 'device_service/filter_wheel_controls.dart';
 part 'device_service/guiding_sequencer_controls.dart';
 
 /// Service for managing device discovery and connections
@@ -101,9 +100,6 @@ class DeviceService {
   /// On a remote client, follows the host's warm-up until it ends.
   Timer? _hostWarmUpWatch;
 
-  /// Re-reads the focuser while a move it did not command reads as moving;
-  /// see [_DeviceServiceEventHandling._watchFocuserMoveSettle].
-  Timer? _focuserMoveSettleWatch;
   late final Phd2Launcher _phd2Launcher;
   late final DeviceReconnectCoordinator _reconnectCoordinator;
 
@@ -120,21 +116,14 @@ class DeviceService {
 
   final MountController mount;
   final RotatorController rotator;
-
-  static const Duration _filterWheelVerifyTimeout = Duration(seconds: 60);
+  late final FocuserController focuser;
+  late final FilterWheelController filterWheel;
 
   /// Bound on the discovery that checks a profile's positional device ids
   /// before Connect All. ASCOM enumeration is the slow part.
   static const Duration _profilePositionDiscoveryTimeout = Duration(
     seconds: 20,
   );
-  static const Duration _filterWheelVerifyPollInterval = Duration(
-    milliseconds: 250,
-  );
-
-  static const Duration _focuserMoveTimeout = Duration(seconds: 300);
-  static const Duration _focuserMovePollInterval = Duration(milliseconds: 500);
-  static const Duration _focuserStallSettle = Duration(seconds: 2);
 
   /// The device each profile slot resolved to, and the model it must be,
   /// keyed by slot label (`camera`, `guide camera`, ...). Read by
@@ -155,8 +144,6 @@ class DeviceService {
     return _slotExpectations[label];
   }
 
-  int _focuserVerifyGeneration = 0;
-  int _filterWheelVerifyGeneration = 0;
   Timer? _environmentPollTimer;
   bool _environmentPollInFlight = false;
   int _safetyMonitorFailedReads = 0;
@@ -184,16 +171,6 @@ class DeviceService {
   /// being read. Shorter than the 5 s tick so a wedged read surfaces
   /// as an error before the next poll instead of silently stacking up.
   static const Duration _environmentReadTimeout = Duration(seconds: 4);
-
-  /// Manual focuser moves are exclusive across every UI surface. A widget's
-  /// local busy flag cannot prevent a dashboard button and an equipment dialog
-  /// from driving the same focuser at the same time.
-  bool _isFocuserMoveRunning = false;
-  bool _isFilterWheelCommandRunning = false;
-
-  /// Tracks the last applied filter focus offset per filter wheel so that
-  /// multiple wheels do not clobber each other's delta calculations.
-  final Map<String, int> _lastAppliedFilterOffsetByWheel = {};
 
   /// In-flight guarded operations — backend swap waits for zero.
   int _inFlightOperations = 0;
@@ -319,6 +296,18 @@ class DeviceService {
       hostDevices: hostDevices,
       notices: notices,
     );
+    focuser = FocuserController(
+      backend: _backend,
+      ports: ports,
+      isAutofocusRunning: () => _isAutofocusRunning,
+      tell: _tell,
+    );
+    filterWheel = FilterWheelController(
+      backend: _backend,
+      ports: ports,
+      focuser: focuser,
+      isAutofocusRunning: () => _isAutofocusRunning,
+    );
     DeviceServiceLifecycle.register(this);
     _initEventListening();
   }
@@ -326,16 +315,6 @@ class DeviceService {
   /// Active equipment profile from [equipmentProfilesProvider] (host API or local DB).
   EquipmentProfileModel? get _activeProfile =>
       _ref.read(activeEquipmentProfileProvider);
-
-  Future<void> _writeFilterNamesToBackend({
-    required List<String> syncedNames,
-  }) async {
-    // Use the selected backend for both local and remote sessions. The former
-    // NetworkBackend special case only changed this client's labels, leaving
-    // the host driver (and every other client) unchanged while logging a
-    // successful sync.
-    await _setFilterWheelNames(syncedNames);
-  }
 
   void _initEventListening() {
     _eventSubscription?.cancel();
@@ -395,11 +374,11 @@ class DeviceService {
     if (_isFocuserBacklashCalibrationRunning) {
       await _cancelFocuserBacklashCalibration();
     }
-    _focuserVerifyGeneration++;
+    focuser.cancelVerify();
     rotator.cancelVerify();
     mount.releaseSlewWatch();
-    _filterWheelVerifyGeneration++;
-    _lastAppliedFilterOffsetByWheel.clear();
+    filterWheel.cancelVerify();
+    focuser.clearWheelOffsets();
     await quiesce();
   }
 
@@ -425,6 +404,8 @@ class DeviceService {
     _disposed = true;
     mount.dispose();
     rotator.dispose();
+    focuser.dispose();
+    filterWheel.dispose();
     DeviceServiceLifecycle.unregister(this);
     _eventSubscription?.cancel();
     _environmentPollTimer?.cancel();
@@ -434,8 +415,6 @@ class DeviceService {
     _frameDefaultsOwner?.dispose();
     _hostWarmUpWatch?.cancel();
     _hostWarmUpWatch = null;
-    _focuserMoveSettleWatch?.cancel();
-    _focuserMoveSettleWatch = null;
   }
 
   /// Discover available devices of a specific type
@@ -600,10 +579,10 @@ class DeviceService {
   );
 
   Future<void> moveFocuserTo(int position) =>
-      _trackInFlight(() => _moveFocuserTo(position));
+      _trackInFlight(() => focuser.moveTo(position));
   Future<void> moveFocuserRelative(int delta) =>
-      _trackInFlight(() => _moveFocuserRelative(delta));
-  Future<void> haltFocuser() => _trackInFlight(_haltFocuser);
+      _trackInFlight(() => focuser.moveRelative(delta));
+  Future<void> haltFocuser() => _trackInFlight(focuser.halt);
   Future<void> moveRotatorTo(double angle) =>
       _trackInFlight(() => rotator.moveTo(angle));
   Future<void> moveRotatorRelative(double delta) =>
@@ -668,9 +647,9 @@ class DeviceService {
     () => _planFocuserBacklashCalibration(centerPosition: centerPosition),
   );
   Future<void> setFilterWheelPosition(int position) =>
-      _trackInFlight(() => _setFilterWheelPosition(position));
+      _trackInFlight(() => filterWheel.setPosition(position));
   Future<void> setFilterWheelNames(List<String> names) =>
-      _trackInFlight(() => _setFilterWheelNames(names));
+      _trackInFlight(() => filterWheel.setNames(names));
 
   Future<void> stopGuiding() => _stopGuiding();
 

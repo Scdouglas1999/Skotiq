@@ -2,15 +2,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/backend/backend_types.dart';
 import '../models/equipment/equipment_models.dart';
+import '../models/equipment_profile_model.dart';
 import '../models/operation_type.dart';
 import '../services/device_service/device_ports.dart';
 import '../services/mount_home_watcher.dart';
 import '../services/mount_slew_watcher.dart';
+import '../settings/app_settings_state.g.dart' show AppSettingsState;
 import '../utils/logging_service.dart';
 import 'equipment/device_slots.dart';
 import 'equipment/guider_silent_move.dart';
 import 'equipment/mount_state_provider.dart';
 import 'equipment/rotator_state_provider.dart';
+import 'equipment/filter_wheel_state_provider.dart';
+import 'equipment/focuser_state_provider.dart';
+import 'equipment/focuser_temp_compensation_provider.dart';
+import 'filter_offset_provider.dart';
+import 'profiles_provider.dart';
+import 'settings_provider.dart';
 import 'logging_service_provider.dart';
 import 'mount_home_watcher_provider.dart';
 import 'mount_slew_watcher_providers.dart';
@@ -77,4 +85,36 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
 
   @override
   RotatorStateSink get rotatorSink => _ref.read(rotatorStateProvider.notifier);
+
+  @override
+  FocuserState get focuser => _ref.read(focuserStateProvider);
+
+  @override
+  FocuserStateSink get focuserSink => _ref.read(focuserStateProvider.notifier);
+
+  @override
+  FilterWheelState get filterWheel => _ref.read(filterWheelStateProvider);
+
+  @override
+  FilterWheelStateSink get filterWheelSink =>
+      _ref.read(filterWheelStateProvider.notifier);
+
+  @override
+  AppSettingsState? get appSettings =>
+      _ref.read(appSettingsProvider).valueOrNull;
+
+  @override
+  ({Map<String, int> offsets}) get filterOffsets =>
+      (offsets: _ref.read(filterOffsetProvider).offsets);
+
+  @override
+  OffsetMoveListener get offsetMoves =>
+      _ref.read(idleFocusCompensationProvider);
+
+  @override
+  EquipmentProfileModel? get activeProfile =>
+      _ref.read(activeEquipmentProfileProvider);
+
+  @override
+  List<String>? get sessionFilterNames => _ref.read(sessionFilterNamesProvider);
 }

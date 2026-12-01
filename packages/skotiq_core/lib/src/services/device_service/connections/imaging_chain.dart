@@ -450,13 +450,12 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
     // that is already physically embodied in the focuser position (the
     // rig was focused with the current filter in place).
     if (status.position >= 0 && status.position < status.filterNames.length) {
-      _lastAppliedFilterOffsetByWheel[deviceId] =
-          _resolveConfiguredFilterOffset(status.filterNames[status.position]);
+      focuser.seedWheelOffset(deviceId, status.filterNames[status.position]);
     }
 
     // After connection, sync profile/session filter names to the native
     // driver so user-defined names (Ha, OIII, SII, etc.) are used in
     // sequences and UI instead of generic "Filter 1", "Filter 2".
-    await _syncFilterNamesToDriver(status.filterNames);
+    await filterWheel.syncNamesToDriver(status.filterNames);
   }
 }
