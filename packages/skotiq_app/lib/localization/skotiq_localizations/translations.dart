@@ -146,9 +146,6 @@ final Map<String, Map<String, String>> _localizedValues = {
     'savedServersTitle': 'Saved servers',
     'savedServersLoadError': 'Failed to load saved servers: {error}',
     'savedServersAdd': 'Add server',
-    'savedServersUnreachable': 'Could not reach {name} at {host}',
-    'savedServersPairingExpired':
-        '{name} is online but rejected this device. Pair again',
     'savedServersOpenError': 'Failed to open {name}: {error}',
     'savedServersUpdateError': 'Could not update {name}: {error}',
     'savedServersAddDisabled':
@@ -1993,9 +1990,6 @@ final Map<String, Map<String, String>> _localizedValues = {
     'savedServersLoadError':
         'No se pudieron cargar los servidores guardados: {error}',
     'savedServersAdd': 'Agregar servidor',
-    'savedServersUnreachable': 'No se pudo acceder a {name} en {host}',
-    'savedServersPairingExpired':
-        '{name} está en línea pero rechazó este dispositivo. Vuelve a emparejar',
     'savedServersOpenError': 'No se pudo abrir {name}: {error}',
     'savedServersUpdateError': 'No se pudo actualizar {name}: {error}',
     'savedServersAddDisabled':
