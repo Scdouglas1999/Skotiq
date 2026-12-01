@@ -1,27 +1,13 @@
-// Saved servers screen.
+// Saved servers screen: every rig this phone paired with, so the operator can
+// move between rigs without searching or pairing again.
 //
-// Surfaces every server the operator has paired with so they can roam
-// between rigs without re-running discovery / re-pairing. Composes
-// SavedServersService for persistence and the existing BackendNotifier
-// for live connection switching.
-//
-// UX contract:
-//   * Each row: display name, last-connected relative time, dot
-//     indicator showing last-known reachability.
-//   * Tap a row → open that server (BackendNotifier.connect + persist
-//     into EnhancedSkotiqDiscovery so the auto-reconnect path also
-//     updates).
-//   * Long-press → rename / edit notes / remove.
-//   * FAB → kicks off the existing pairing flow (passes the new host
-//     through the same SavedServersService.upsert path so the row is
-//     visible immediately).
-//   * Pull-to-refresh → pings each saved host's /api/info and refreshes
-//     the reachability dots.
-//
-// We do *not* duplicate the QR / mDNS discovery UI from main.dart's
-// connection screen; "Add a server" routes back through the existing
-// pairing helper exposed to the screen via the [onAddServer] callback
-// so there's one canonical pairing path.
+//   * Tap a row: the row goes to the connect flow (RigConnectionService),
+//     which links or says on the connection screen why not.
+//   * Long-press: rename, edit notes, remove, connect over Tailscale.
+//   * "Add a server": back to the connection screen's search, scan and
+//     address actions ([onAddServer]); each saves the rig once linked.
+//   * Pull to refresh: asks each saved host's /api/info for the
+//     reachability dots.
 
 import 'dart:async';
 
@@ -218,79 +204,40 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
     }
   }
 
-  /// Open a saved server.
+  /// Hands a saved server to the connect flow, which checks the host, pairs
+  /// again when the host no longer knows this phone, and links. Whether it
+  /// linked or not, the list then closes onto the connection screen, which
+  /// shows the linked app or what came of the attempt.
   ///
-  /// [hostOverride] forces a specific host — used by the "Connect over
-  /// Tailscale" action to dial the rig's tailnet address rather than its
-  /// (possibly off-LAN-unreachable) primary host. When null the primary
-  /// [SavedServer.host] is used. The transport [SavedServer.scheme] is
-  /// honoured throughout so a TLS-fronted tailnet host is probed and
-  /// dialled over https, not plain http.
+  /// [hostOverride] dials the rig's tailnet address instead of its primary
+  /// [SavedServer.host] ("Connect over Tailscale"). The row's
+  /// [SavedServer.scheme] is kept, so a TLS-fronted tailnet host is dialled
+  /// over https.
   Future<void> _activateServer(
     SavedServer server, {
     String? hostOverride,
   }) async {
     if (_busy) return;
-    // Relay rows can't be dialled directly — their host:port is a synthetic
-    // loopback placeholder. Route them through the relay tunnel flow owned by
-    // the connection shell (registered into relayReconnectProvider).
+    // A relay row's host:port is a loopback placeholder: it connects through
+    // the relay tunnel.
     if (server.isRelay) {
       await _activateRelayServer(server);
       return;
     }
     setState(() => _busy = true);
-    final host = hostOverride ?? server.host;
-    final scheme = server.scheme;
     try {
-      final service = ref.read(savedServersServiceProvider);
-      final token = await service.tokenFor(server.id);
-      // Sanity-check reachability before swapping backends — a fail-
-      // fast here keeps the dashboard from booting into a hung WS.
-      //
-      // `probeServer`, not `testServerConnection`: the bool form reports a
-      // live host that REJECTED our token as `false`, and this screen then
-      // told the operator "Could not reach <host>". A Skotiq host drops
-      // every paired token when it restarts, so that is the single most
-      // common failure here — and the message sent people to debug their
-      // network when the actual fix is to pair again.
-      final outcome = await EnhancedSkotiqDiscovery.probeServer(
-        host,
-        server.port,
-        authToken: token,
-        scheme: scheme,
-      );
-      // A host of another release goes on to the connect flow, which says
-      // which side to update.
-      if (outcome != ServerProbeOutcome.reachable &&
-          outcome != ServerProbeOutcome.incompatible) {
-        if (!mounted) return;
-        final authExpired = outcome == ServerProbeOutcome.authRejected;
-        _showSnack(
-          context.l10n.text(
-            authExpired
-                ? 'savedServersPairingExpired'
-                : 'savedServersUnreachable',
-            params: {'name': server.displayName, 'host': host},
-          ),
-          isError: true,
-        );
-        // Only a genuine reachability failure marks the row unreachable; a
-        // rejected credential must not paint the host as down, because it is
-        // demonstrably up and answering.
-        ref
-            .read(_reachabilityProvider.notifier)
-            .setStatus(server.id, authExpired);
-        return;
-      }
+      final token = await ref
+          .read(savedServersServiceProvider)
+          .tokenFor(server.id);
       final linked = await ref
           .read(rigConnectionProvider)
           .connect(
             DiscoveredServer(
               name: server.displayName,
-              host: host,
+              host: hostOverride ?? server.host,
               webPort: server.port,
               mode: 'headless',
-              scheme: scheme,
+              scheme: server.scheme,
               authToken: token,
               authRequired: token != null,
               pairingSupported: true,
@@ -298,12 +245,7 @@ class _SavedServersScreenState extends ConsumerState<SavedServersScreen> {
             ),
             savedServerId: server.id,
           );
-      if (!linked) {
-        // The connect flow said why on the connection screen.
-        return;
-      }
-      ref.read(_reachabilityProvider.notifier).setStatus(server.id, true);
-      ref.invalidate(_savedServersListProvider);
+      if (linked) ref.invalidate(_savedServersListProvider);
       if (!mounted) return;
       if (widget.onServerSelected != null) {
         widget.onServerSelected!(context, server);
