@@ -133,8 +133,10 @@ Widget _screen(AppRoute route, GoRouterState state) {
       ),
     // `?section=<key>` opens that section; an unknown or missing key opens
     // the first one.
+    // `&row=<title>` also marks that row.
     AppRoute.settings => SettingsScreen(
         initialSection: SettingsSectionId.resolve(query['section']),
+        initialRow: query[AppRoutes.settingsRowParam],
       ),
     AppRoute.plateSolvingSettings => const PlateSolvingSettingsScreen(),
     AppRoute.polarAlignment => const PolarAlignmentScreen(),

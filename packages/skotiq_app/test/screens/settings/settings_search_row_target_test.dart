@@ -7,7 +7,9 @@
 // thrown away.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/screens/settings/settings_screen.dart';
+import 'package:skotiq_app/screens/settings/widgets/sequencer_settings.dart';
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
@@ -148,6 +150,48 @@ void main() {
       reason: 'a heading result must point at the heading, not just open the '
           'page',
     );
+  });
+
+  testWidgets('a link that names a row opens its section on that row',
+      (tester) async {
+    _swallowKnownOverflows();
+    await pumpAppScreen(
+      tester,
+      const SettingsScreen(
+        initialSection: SettingsSectionId.sequencer,
+        initialRow: kMeridianFlipSettingsHeading,
+      ),
+      size: _windowSize,
+      settle: false,
+      extraOverrides: [
+        appSettingsProvider.overrideWith(_StubAppSettingsNotifier.new),
+      ],
+    );
+    // Within the mark's few seconds: the page loads, then scrolls.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    final heading = _detailRow(kMeridianFlipSettingsHeading.toUpperCase());
+    expect(heading, findsOneWidget,
+        reason: 'the Sequencer section has a Meridian flip heading');
+    final rect = tester.getRect(heading);
+    expect(rect.top, greaterThanOrEqualTo(0));
+    expect(rect.bottom, lessThanOrEqualTo(_windowSize.height));
+    expect(_highlighted(tester, kMeridianFlipSettingsHeading.toUpperCase()),
+        isTrue);
+  });
+
+  test('the row link names its section and row', () {
+    final uri = Uri.parse(
+      AppRoutes.settingsRow(
+        SettingsSectionId.sequencer,
+        kMeridianFlipSettingsHeading,
+      ),
+    );
+    expect(uri.path, AppRoute.settings.path);
+    expect(uri.queryParameters['section'], SettingsSectionId.sequencer.key);
+    expect(uri.queryParameters[AppRoutes.settingsRowParam], 'Meridian flip');
   });
 
   // A row result that only repeats the section name above it is noise: it

@@ -23,10 +23,13 @@ import 'night_mount_tab.dart';
 import '../panel_widgets.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
+import '../../../settings/widgets/sequencer_settings.dart'
+    show kMeridianFlipSettingsHeading;
 
-/// Where Limits… goes: the sequencer settings, which hold the meridian flip.
-final String kNightMountLimitsRoute = AppRoutes.settings(
+/// Where Limits… goes: the meridian flip in the sequencer settings.
+final String kNightMountLimitsRoute = AppRoutes.settingsRow(
   SettingsSectionId.sequencer,
+  kMeridianFlipSettingsHeading,
 );
 
 /// Why Home is refused now, or null. [busy] is the refusal of a command

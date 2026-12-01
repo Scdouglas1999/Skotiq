@@ -109,6 +109,7 @@ void main() {
       ('meridian flip', 'Flip now'),
       ('tracking', 'Track'),
       ('live stack', 'Start live stack'),
+      ('meridian', 'Meridian flip settings'),
     ]) {
       await search(tester, query);
       expect(await listed(tester, row), findsWidgets,

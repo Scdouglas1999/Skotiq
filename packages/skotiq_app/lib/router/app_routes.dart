@@ -694,6 +694,17 @@ abstract final class AppRoutes {
         if (section != null) 'section': section.key,
       });
 
+  /// Settings on [section], with the row or heading titled [row] scrolled
+  /// into view and marked for a moment.
+  static String settingsRow(SettingsSectionId section, String row) =>
+      _location(AppRoute.settings.path, {
+        'section': section.key,
+        settingsRowParam: row,
+      });
+
+  /// The query parameter that names the row [settingsRow] points at.
+  static const String settingsRowParam = 'row';
+
   static String darkroom(DarkroomRoute route) =>
       _location(AppRoute.darkroom.path, route.query);
 
@@ -741,3 +752,11 @@ extension SettingsNavigation on GoRouter {
 /// The one way to open Settings from a widget.
 void openSettings(BuildContext context, [SettingsSectionId? section]) =>
     GoRouter.of(context).goToSettings(section);
+
+/// Opens Settings on [section] at the row or heading titled [row].
+void openSettingsRow(
+  BuildContext context,
+  SettingsSectionId section,
+  String row,
+) =>
+    GoRouter.of(context).go(AppRoutes.settingsRow(section, row));

@@ -8,6 +8,11 @@ import '../../../widgets/help/field_help_copy.dart';
 import 'safety_fail_mode_labels.dart';
 import 'settings_widgets.dart';
 
+/// The heading of the meridian-flip settings, which links point at with
+/// `AppRoutes.settingsRow`. The section below spells its title out because
+/// the settings search index is generated from title literals.
+const String kMeridianFlipSettingsHeading = 'Meridian flip';
+
 class SequencerSettings extends ConsumerStatefulWidget {
   const SequencerSettings({super.key});
 

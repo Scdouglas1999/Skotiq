@@ -13,6 +13,8 @@ import 'package:skotiq_astro/skotiq_astro.dart'
 import '../../../localization/skotiq_localizations.dart';
 import '../../../router/show_in_sky.dart';
 import '../../settings/settings_catalog.dart';
+import '../../settings/widgets/sequencer_settings.dart'
+    show kMeridianFlipSettingsHeading;
 import '../../equipment/utils/connect_all_action.dart';
 import '../../settings/settings_search_index.g.dart';
 import '../../../router/app_routes.dart';
@@ -81,6 +83,22 @@ List<CommandEntry> buildScreenEntries(BuildContext context) {
       ),
     );
   }
+
+  entries.add(
+    CommandEntry(
+      id: 'screen:settings-meridian-flip',
+      group: CommandGroup.screens,
+      icon: LucideIcons.flipHorizontal,
+      label: 'Meridian flip settings',
+      hint: l10n.text('settingsTitle'),
+      keywords: const ['meridian', 'flip', 'pier', 'limits'],
+      invoke: (context, ref) => openSettingsRow(
+        context,
+        SettingsSectionId.sequencer,
+        kMeridianFlipSettingsHeading,
+      ),
+    ),
+  );
 
   entries.addAll(buildTonightTabEntries(context));
 
@@ -212,8 +230,11 @@ List<CommandEntry> buildSettingEntries(BuildContext context, String query) {
           label: label,
           hint: section.label,
           keywords: label == term ? const [] : [term],
-          invoke: (context, ref) =>
-              openSettings(context, SettingsSectionId.resolve(sectionKey)),
+          invoke: (context, ref) {
+            final id = SettingsSectionId.resolve(sectionKey);
+            if (id == null) return openSettings(context);
+            openSettingsRow(context, id, label);
+          },
         ),
       );
     }
