@@ -33,17 +33,10 @@ Future<AutofocusResult> runAutofocusWithOffer(
   VoidCallback? onStarted,
 }) async {
   final focusSettings = ref.read(focusSettingsProvider.notifier);
-  late AutofocusResult result;
-  await runWithBacklashOffer(
-    context,
-    ref,
-    proceed: () async {
-      await focusSettings.saved;
-      onStarted?.call();
-      result = await service.runAutofocus();
-    },
-  );
-  return result;
+  await offerBacklashCalibrationIfDue(context, ref);
+  await focusSettings.saved;
+  onStarted?.call();
+  return service.runAutofocus();
 }
 
 /// Runs [proceed], offering the backlash measurement first if one is due.
