@@ -1766,9 +1766,8 @@ packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	build	literal_null_c
 packages/skotiq_app/lib/screens/stack_result/stack_result_screen.dart	_scheduleStretch	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/screens/stack_result/stack_result_screen.dart	_exportAstroBin	literal_null_coalesce	1	V0121	text: 'AstroBin acquisition details: ${result.targetName ?? ''}',
 packages/skotiq_app/lib/screens/suggestions/widgets/transient_alerts_panel.dart	_runAlertStateAction	empty_catch	1	V0214	} catch (_) {
-packages/skotiq_app/lib/screens/suggestions/widgets/transient_alerts_panel_parts/_settings_dialog.dart	_run	empty_catch	1	V0529	} catch (_) {
+packages/skotiq_app/lib/screens/transients/transient_alert_settings_dialog.dart	_run	empty_catch	1	V0529	} catch (_) {
 packages/skotiq_app/lib/screens/transients/transients_screen.dart	_dismissAlert	empty_catch	1	V0215	} catch (_) {
-packages/skotiq_app/lib/screens/transients/transients_screen.dart	_run	empty_catch	1	V0215	} catch (_) {
 packages/skotiq_app/lib/screens/weather/weather_screen.dart	_buildRadarBody	literal_null_coalesce	1	V0002	alertRadiusKm: alertRadiusKm ?? 0,
 packages/skotiq_app/lib/screens/weather/weather_screen.dart	build	literal_null_coalesce	1	V0002	final latitude = appSettings?.latitude ?? 0.0;
 packages/skotiq_app/lib/screens/weather/weather_screen.dart	build	literal_null_coalesce	1	V0002	final longitude = appSettings?.longitude ?? 0.0;
@@ -2926,8 +2925,6 @@ packages/skotiq_core/lib/src/services/night_analysis_service.dart	_loadEccentric
 packages/skotiq_core/lib/src/services/night_analysis_service.dart	_loadOpticalDiagnostics	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/night_analysis_service.dart	_loadPsfFwhm	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/night_analysis_service.dart	_loadScienceSnr	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/services/night_analysis_service.dart	_loadPsfFwhm	literal_null_coalesce	1	V0121	counts[id] = (counts[id] ?? 0) + 1;
-packages/skotiq_core/lib/src/services/night_analysis_service.dart	_loadPsfFwhm	literal_null_coalesce	1	V0121	sums[id] = (sums[id] ?? 0) + r.medianFwhm;
 packages/skotiq_core/lib/src/services/night_analysis_service.dart	_score	literal_null_coalesce	1	V0121	score -= _penalty[f.severity] ?? 0;
 packages/skotiq_core/lib/src/services/night_end/night_end_run.dart	NightEndRun.fromJson	literal_null_coalesce	1	V0842	reason: json['reason'] as String? ?? '',
 packages/skotiq_core/lib/src/services/night_end/night_end_settings.dart	load	literal_null_coalesce	1	V0843	await dao.getSetting(minRetainedAreaKey) ?? '',
