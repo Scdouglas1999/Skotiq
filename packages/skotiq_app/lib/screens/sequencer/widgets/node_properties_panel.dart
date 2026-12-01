@@ -143,7 +143,7 @@ class NodePropertiesPanel extends ConsumerWidget {
         ],
         Expanded(
           child: selectedNode == null
-              ? _EmptySelection(colors: colors, isMobile: true)
+              ? _EmptySelection(colors: colors)
               : _buildTabBody(selectedNode),
         ),
         if (selectedNode != null) _SelectedNodeBanner(nodeId: selectedNode.id),
@@ -252,7 +252,6 @@ class NodePropertiesPanel extends ConsumerWidget {
               colors: colors,
               node: node,
               scrollController: scrollController,
-              isMobile: isMobileSheet,
             ),
         };
       },

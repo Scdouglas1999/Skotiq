@@ -5,9 +5,7 @@ part of '../node_properties_panel.dart';
 /// on screen beside it (06 §Sequencer).
 class _EmptySelection extends StatelessWidget {
   final SkotiqColors colors;
-  final bool isMobile;
-
-  const _EmptySelection({required this.colors, this.isMobile = false});
+  const _EmptySelection({required this.colors});
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +21,11 @@ class _NodeEditor extends ConsumerWidget {
   final SkotiqColors colors;
   final SequenceNode node;
   final ScrollController? scrollController;
-  final bool isMobile;
 
   const _NodeEditor({
     required this.colors,
     required this.node,
     this.scrollController,
-    this.isMobile = false,
   });
 
   @override
@@ -59,7 +55,7 @@ class _NodeEditor extends ConsumerWidget {
         opacity: canEdit ? 1.0 : SkotiqTokens.opacityDisabled,
         child: SingleChildScrollView(
           controller: scrollController,
-          padding: EdgeInsets.all(isMobile ? 20 : 16),
+          padding: EdgeInsets.all(ShellLayout.of(context).isPhone ? 20 : 16),
           child: IgnorePointer(
             ignoring: !canEdit,
             child: Column(
