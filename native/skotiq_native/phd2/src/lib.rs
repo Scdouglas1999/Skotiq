@@ -500,7 +500,7 @@ impl std::error::Error for SettleError {}
 /// A detached handle that can wait for the current settle to complete WITHOUT
 /// borrowing the `Phd2Client`.
 ///
-/// Why: the bridge's `api_phd2_dither` holds a global async write-lock over the
+/// Why: the bridge's dither holds a global async write-lock over the
 /// PHD2 client storage. Blocking on the multi-second settle while holding that
 /// lock would stall every other PHD2 operation (status polls, stop, etc.). The
 /// bridge instead issues the dither RPC under the lock, takes one of these
