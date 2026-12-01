@@ -688,6 +688,8 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
     });
   }
 
+  static bool _notCancelled() => false;
+
   /// Add [framePaths] to the running session in order, each as
   /// [addFrameFromFile] adds one, reporting the count examined so far to
   /// [onFrame]. A Stop, a host change or [cancelled] ends it after the frame
@@ -695,7 +697,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   Future<int> addFrames(
     List<String> framePaths, {
     void Function(int framesDone)? onFrame,
-    bool Function()? cancelled,
+    bool Function() cancelled = _notCancelled,
   }) async {
     final generation = _sessionGeneration;
     final authority = _sessionAuthority;
@@ -705,7 +707,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       if (authority == null ||
           !_isCurrentSession(generation, authority) ||
           state.status != LiveStackingStatus.running ||
-          (cancelled?.call() ?? false)) {
+          cancelled()) {
         break;
       }
       if (await addFrameFromFile(path) != null) added++;
