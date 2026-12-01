@@ -295,71 +295,71 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
         maxExposure: maxExposure,
       );
 
-      final flatService = ref.read(flatWizardServiceProvider);
-      for (var i = 0; i < snapshot.filters.length; i++) {
-        if (token.isCancelled) break;
-        final filter = snapshot.filters[i];
-
-        if (liveWheel.connectionState == DeviceConnectionState.connected &&
-            liveWheel.deviceId != null) {
-          final position = available.indexOf(filter);
-          final moveError = await ref
-              .read(flatWizardProvider.notifier)
-              .moveFilterWheelAndWait(position, token);
-          if (!_isActiveRun(generation, token)) return;
-          if (token.isCancelled) break;
-          if (moveError != null) {
-            setState(() {
-              _errorMessage = '$filter: $moveError. Calibration stopped.';
-            });
-            break;
-          }
-        }
-
-        if (!_snapshotContextIsCurrent(snapshot)) {
+      final wheelConnected =
+          liveWheel.connectionState == DeviceConnectionState.connected &&
+              liveWheel.deviceId != null;
+      final outcome =
+          await ref.read(flatWizardProvider.notifier).searchExposures(
+                cameraId: snapshot.cameraId,
+                filters: [
+                  for (final filter in snapshot.filters)
+                    (
+                      filter: filter,
+                      wheelPosition:
+                          wheelConnected ? available.indexOf(filter) : null,
+                    ),
+                ],
+                config: config,
+                targetAdu: snapshot.targetAdu,
+                tolerance: _tolerancePercent,
+                minExposure: snapshot.minExposure,
+                maxExposure: snapshot.maxExposure,
+                cancelToken: token,
+                setupUnchanged: () => _snapshotContextIsCurrent(snapshot),
+                onProgress: (index, progress) {
+                  if (!_isActiveRun(generation, token) || token.isCancelled) {
+                    return;
+                  }
+                  setState(() {
+                    _calculationStatus =
+                        '${snapshot.filters[index]} (${index + 1}/'
+                        '${snapshot.filters.length}): iteration '
+                        '${progress.iteration}: '
+                        '${QuantityFormat.exposure(progress.exposure, space: false)}, '
+                        'ADU ${progress.adu.toStringAsFixed(0)}';
+                  });
+                },
+                onResult: (result) {
+                  if (!_isActiveRun(generation, token)) return;
+                  setState(() {
+                    _results[result.filter] = result;
+                    if (!result.success) {
+                      _errorMessage =
+                          '${result.filter}: ${result.errorMessage ?? 'did '
+                              'not converge within the configured exposure '
+                              'limits.'}';
+                    }
+                  });
+                },
+              );
+      if (!_isActiveRun(generation, token)) return;
+      switch (outcome.stop) {
+        case FlatSearchStop.wheelFailed:
+          setState(() {
+            _errorMessage =
+                '${outcome.filter}: ${outcome.error}. Calibration stopped.';
+          });
+        case FlatSearchStop.setupChanged:
           token.cancel();
           setState(() {
             _results.clear();
-            _errorMessage =
-                'The sequence or equipment configuration changed during '
-                'calibration. Recalculate with the current setup.';
+            _errorMessage = 'The sequence or equipment configuration changed '
+                'during calibration. Recalculate with the current setup.';
           });
+        case FlatSearchStop.finished ||
+              FlatSearchStop.canceled ||
+              FlatSearchStop.halted:
           break;
-        }
-
-        final result = await flatService.calibrateFilter(
-          deviceId: snapshot.cameraId,
-          filter: filter,
-          gain: config.gain,
-          offset: config.offset,
-          targetAdu: snapshot.targetAdu,
-          tolerance: _tolerancePercent,
-          minExposure: snapshot.minExposure,
-          maxExposure: snapshot.maxExposure,
-          binX: config.binX,
-          binY: config.binY,
-          cancelToken: token,
-          onProgress: (iteration, exposure, adu) {
-            if (!_isActiveRun(generation, token) || token.isCancelled) return;
-            setState(() {
-              _calculationStatus =
-                  '$filter (${i + 1}/${snapshot.filters.length}): iteration '
-                  '$iteration: ${QuantityFormat.exposure(exposure, space: false)}, ADU '
-                  '${adu.toStringAsFixed(0)}';
-            });
-          },
-        );
-        if (!_isActiveRun(generation, token)) return;
-        if (result.cancelled || token.isCancelled) break;
-        setState(() {
-          _results[filter] = result;
-          if (!result.success) {
-            _errorMessage =
-                '$filter: ${result.errorMessage ?? 'did not converge within '
-                    'the configured exposure limits.'}';
-          }
-        });
-        if (result.haltRun) break;
       }
 
       if (!_isActiveRun(generation, token)) return;

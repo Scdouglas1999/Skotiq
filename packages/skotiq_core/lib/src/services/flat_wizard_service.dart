@@ -27,6 +27,7 @@ part 'flat_wizard_service/flat_wizard_models.dart';
 part 'flat_wizard_service/exposure_events.dart';
 part 'flat_wizard_service/capability_range.dart';
 part 'flat_wizard_service/panel_calibration.dart';
+part 'flat_wizard_service/exposure_search.dart';
 
 class FlatWizardService {
   final SkotiqBackend backend;

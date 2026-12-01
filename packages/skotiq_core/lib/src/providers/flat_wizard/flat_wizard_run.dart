@@ -66,18 +66,10 @@ extension FlatWizardRun on FlatWizardNotifier {
       final backend = ref.read(backendProvider);
       final hostFiles = ref.read(linkedHostFilesProvider);
       final cameraState = ref.read(cameraStateProvider);
-      // Build the service inline from the current backend + settings rather
-      // than `ref.read(flatWizardServiceProvider)`: that provider `ref.watch`es
-      // THIS provider's state, so reading it from our own notifier would form a
-      // circular provider dependency.
       final calibrationAttempts =
           ref.read(appSettingsProvider).valueOrNull?.flatCalibrationAttempts ??
           20;
-      final flatService = FlatWizardService.fromSettings(
-        backend,
-        runSettings,
-        calibrationAttempts: calibrationAttempts,
-      );
+      final flatService = _flatService(runSettings);
       final db = ref.read(databaseProvider);
       final activeProfile = ref.read(activeEquipmentProfileProvider);
       final profileId = activeProfile?.id;
@@ -326,90 +318,50 @@ extension FlatWizardRun on FlatWizardNotifier {
         final maxExp =
             filterSetting.maxExposureOverride ?? runSettings.maxExposure;
 
-        final FlatResult calibration;
-        if (panelSession != null) {
-          calibration = await flatService.calibrateFilterWithPanel(
-            deviceId: cameraId,
-            filter: filterSetting.label,
-            gain: config.gain,
-            offset: config.offset,
-            targetAdu: targetAdu,
-            tolerance: tolerance,
-            minExposure: minExp,
-            maxExposure: maxExp,
-            panelExposure: runSettings.panelExposure,
-            maxBrightness: panelSession.maxBrightness,
-            startBrightness: _learnedBrightness(
-              filterSetting,
-              runSettings.panelExposure,
+        final calibration = await flatService.searchExposure(
+          deviceId: cameraId,
+          filter: filterSetting.label,
+          config: config,
+          targetAdu: targetAdu,
+          tolerance: tolerance,
+          minExposure: minExp,
+          maxExposure: maxExp,
+          light: switch (panelSession) {
+            final session? => DrivenPanelLight(
+              exposure: runSettings.panelExposure,
+              maxBrightness: session.maxBrightness,
+              startBrightness: _learnedBrightness(
+                filterSetting,
+                runSettings.panelExposure,
+              ),
+              setBrightness: session.setBrightness,
             ),
-            setBrightness: panelSession.setBrightness,
-            binX: config.binX,
-            binY: config.binY,
-            cancelToken: cancelToken,
-            onProgress: (iteration, exposure, adu, brightness) {
-              addAduMeasurement(exposure, adu);
-              updateFilterCalibration(idx, exposure, adu);
+            null when runMode == FlatWizardMode.skyFlats => TwilightFlatLight(
+              tracker: brightnessTracker,
+              historicalExposure: filterSetting.suggestedExposure,
+            ),
+            null => const SteadyFlatLight(),
+          },
+          cancelToken: cancelToken,
+          onProgress: (progress) {
+            final exposure = progress.exposure;
+            final adu = progress.adu;
+            addAduMeasurement(exposure, adu);
+            updateFilterCalibration(idx, exposure, adu);
+            final brightness = progress.brightness;
+            if (brightness != null) {
               updateFilterPanelResult(idx, brightness: brightness);
-              setStatusMessage(
-                '${filterSetting.label}: brightness $brightness, '
-                '${QuantityFormat.exposure(exposure, space: false)}, '
-                'ADU ${adu.toStringAsFixed(0)}',
-              );
-            },
-          );
+            }
+            setStatusMessage(_searchStatus(filterSetting.label, progress));
+          },
+        );
+        if (panelSession != null) {
           updateFilterPanelResult(
             idx,
             brightness: calibration.panelBrightness,
             note: calibration.success
                 ? calibration.note
                 : calibration.errorMessage,
-          );
-        } else if (runMode == FlatWizardMode.skyFlats) {
-          calibration = await flatService.calibrateFilterWithRateTracking(
-            deviceId: cameraId,
-            filter: filterSetting.label,
-            gain: config.gain,
-            offset: config.offset,
-            targetAdu: targetAdu,
-            tolerance: tolerance,
-            minExposure: minExp,
-            maxExposure: maxExp,
-            binX: config.binX,
-            binY: config.binY,
-            brightnessTracker: brightnessTracker,
-            historicalExposure: filterSetting.suggestedExposure,
-            cancelToken: cancelToken,
-            onProgress: (iteration, exposure, adu, status) {
-              addAduMeasurement(exposure, adu);
-              updateFilterCalibration(idx, exposure, adu);
-              setStatusMessage(
-                '${filterSetting.label}: $status '
-                '(${QuantityFormat.exposure(exposure, space: false)}, ADU: ${adu.toStringAsFixed(0)})',
-              );
-            },
-          );
-        } else {
-          calibration = await flatService.calibrateFilter(
-            deviceId: cameraId,
-            filter: filterSetting.label,
-            gain: config.gain,
-            offset: config.offset,
-            targetAdu: targetAdu,
-            tolerance: tolerance,
-            minExposure: minExp,
-            maxExposure: maxExp,
-            binX: config.binX,
-            binY: config.binY,
-            cancelToken: cancelToken,
-            onProgress: (iteration, exposure, adu) {
-              addAduMeasurement(exposure, adu);
-              updateFilterCalibration(idx, exposure, adu);
-              setStatusMessage(
-                '${filterSetting.label}: Iteration $iteration '
-                '(${QuantityFormat.exposure(exposure, space: false)}, ADU: ${adu.toStringAsFixed(0)})',
-              );
-            },
           );
         }
 
@@ -837,6 +789,19 @@ extension FlatWizardRun on FlatWizardNotifier {
         'calibration library ($e).',
       );
     }
+  }
+
+  /// The status line for one test exposure, in the words of its light.
+  String _searchStatus(String filter, FlatSearchProgress progress) {
+    final exposure = QuantityFormat.exposure(progress.exposure, space: false);
+    final adu = progress.adu.toStringAsFixed(0);
+    if (progress.brightness case final brightness?) {
+      return '$filter: brightness $brightness, $exposure, ADU $adu';
+    }
+    if (progress.status case final status?) {
+      return '$filter: $status ($exposure, ADU: $adu)';
+    }
+    return '$filter: Iteration ${progress.iteration} ($exposure, ADU: $adu)';
   }
 
   /// Where a filter's brightness search starts: its last panel brightness,
