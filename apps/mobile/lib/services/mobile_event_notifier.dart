@@ -5,7 +5,6 @@ import 'package:skotiq_core/bridge_events.dart'
     show EventPayload_PolarAlignmentStatus;
 import 'package:skotiq_core/models.dart';
 
-import 'mobile_preferences.dart';
 import 'notification_service.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
@@ -22,23 +21,24 @@ import 'package:skotiq_remote_protocol/wire_models.dart' show JobOperation;
 /// app surfaces alarms even when desktop push is disabled or the desktop
 /// crashes mid-publish.
 ///
-/// Why a category-mute matrix lives in [MobilePreferences] rather than in
-/// the shared desktop `PushNotificationConfig`: those toggles drive the
-/// desktop's outbound stream and are scoped to a *server*; per-device mute
-/// preferences (e.g., "this phone is in DnD") are scoped to the *client*.
-/// A phone in your pocket has different mute needs than a tablet on the
-/// observatory wall sharing the same server.
+/// Each alert obeys the host's Settings → Notifications: its phone-push row
+/// and its built-in alert switch ([NotificationPresentation.reachesPhone]).
 class MobileEventNotifier {
   MobileEventNotifier({
     required Stream<SkotiqEvent> eventStream,
-    required MobilePreferences preferences,
+    bool Function(NotificationCategory category)? allows,
     MobileNotificationSink? notificationService,
   }) : _eventStream = eventStream,
-       _preferences = preferences,
+       _allows = allows ?? _allowAll,
        _notifications = notificationService ?? MobileNotificationService();
 
   final Stream<SkotiqEvent> _eventStream;
-  final MobilePreferences _preferences;
+
+  /// Whether the host's switches let a [NotificationCategory] reach the
+  /// phone.
+  final bool Function(NotificationCategory category) _allows;
+
+  static bool _allowAll(NotificationCategory _) => true;
   final MobileNotificationSink _notifications;
 
   StreamSubscription<SkotiqEvent>? _subscription;
@@ -151,7 +151,7 @@ class MobileEventNotifier {
   }
 
   /// Wake the phone for [classified] when its category is one the phone
-  /// alerts on directly and the operator has not muted it here. The title and
+  /// alerts on directly and the host's switches let it through. The title and
   /// body are the ones the host's own notifications use for the category.
   Future<void> _notifyCategory(ClassifiedNotification classified) async {
     final category = classified.category;
@@ -164,29 +164,24 @@ class MobileEventNotifier {
     final body = renderNotificationTemplate(presentation.body, context);
     final values = classified.context;
     final sink = _notifications;
-    final (enabled, window, send) = switch (category) {
+    final (window, send) = switch (category) {
       NotificationCategory.weatherUnsafe => (
-        _preferences.notifySafety,
         _repeatWindow,
         () => sink.notifySafety(title: title, body: body),
       ),
       NotificationCategory.guidingLost => (
-        _preferences.notifyGuiding,
         _repeatWindow,
         () => sink.notifyGuidingLost(body),
       ),
       NotificationCategory.guidingRecovered => (
-        _preferences.notifyGuiding,
         _repeatWindow,
         () => sink.notifyGuidingRecovered(body),
       ),
       NotificationCategory.exposureFailed => (
-        _preferences.notifyExposureFailed,
         _repeatWindow,
         () => sink.notifyExposureFailed(body),
       ),
       NotificationCategory.equipmentDisconnected => (
-        _preferences.notifyEquipmentDisconnected,
         _repeatWindow,
         () => sink.notifyEquipmentDisconnected(
           values['equipment.device_type'] ?? '',
@@ -195,17 +190,14 @@ class MobileEventNotifier {
       ),
       NotificationCategory.autofocusFailed ||
       NotificationCategory.autofocusContinued => (
-        _preferences.notifyAutofocusFailed,
         _repeatWindow,
         sink.notifyAutofocusFailed,
       ),
       NotificationCategory.targetCompleted => (
-        _preferences.notifyTargetCompleted,
         _repeatWindow,
         () => sink.notifyTargetCompleted(values['target.name'] ?? ''),
       ),
       NotificationCategory.meridianFlipPerformed => (
-        _preferences.notifyMeridianFlip,
         _repeatWindow,
         () => sink.notifyMeridianFlip(
           values['flip.target'] ?? '',
@@ -216,23 +208,20 @@ class MobileEventNotifier {
       // as by the host's push, so a host whose push is off still pages it.
       NotificationCategory.sequenceFailed ||
       NotificationCategory.recoveryGaveUp => (
-        _preferences.notifySequence,
         _repeatWindow,
         () => sink.notifySequenceFailed(title: title, body: body),
       ),
       NotificationCategory.mountFault => (
-        _preferences.notifySafety,
         _repeatWindow,
         () => sink.notifyMountFault(title: title, body: body),
       ),
       NotificationCategory.diskSpaceLow => (
-        _preferences.notifyDiskLow,
         const Duration(minutes: 5),
         () => sink.notifyLowDiskSpace(body),
       ),
-      _ => (false, _repeatWindow, null),
+      _ => (_repeatWindow, null),
     };
-    if (!enabled || send == null) return;
+    if (send == null || !_allows(category)) return;
     // The host's push names the category it is about.
     final key = category.storageKey;
     if (_firedRecently(key, window)) return;
@@ -285,17 +274,17 @@ class MobileEventNotifier {
       case JobOperation.autofocus:
         return;
       case JobOperation.plateSolve:
-        if (!_preferences.notifyExposureFailed) return;
+        if (!_allows(NotificationCategory.exposureFailed)) return;
         await _notifications.notifyPlateSolveFailed(errorMessage);
         _markFired(key);
       case JobOperation.centerOnTarget:
-        if (!_preferences.notifyExposureFailed) return;
+        if (!_allows(NotificationCategory.exposureFailed)) return;
         await _notifications.notifyCenteringFailed(errorMessage);
         _markFired(key);
       case final JobOperation job:
         // The host's own jobs a client started; gated on the same "exposure
-        // failed" pref as the imaging failures.
-        if (!_preferences.notifyExposureFailed) return;
+        // failed" switch as the imaging failures.
+        if (!_allows(NotificationCategory.exposureFailed)) return;
         await _notifications.notifyHostJobFailed(
           title: _hostJobTitle(job),
           message: errorMessage,
@@ -337,13 +326,13 @@ class MobileEventNotifier {
   /// A polar alignment that ends in error pages the phone: the operator may
   /// have walked off mid-routine. Its own status event says so (phase
   /// `error`); polar alignment is not a host job. Gated on the same
-  /// "exposure failed" pref as the imaging failures.
+  /// "exposure failed" switch as the imaging failures.
   Future<void> _handlePolarAlignment(SkotiqEvent event) async {
     final payload = typedEventFromWire(event)?.payload;
     if (payload case EventPayload_PolarAlignmentStatus(
       :final field0,
     ) when polarAlignPhaseFromWire(field0.phase) == PolarAlignPhase.error) {
-      if (!_preferences.notifyExposureFailed) return;
+      if (!_allows(NotificationCategory.exposureFailed)) return;
       const key = 'polar-alignment:error';
       if (_firedRecently(key, _repeatWindow)) return;
       await _notifications.notifyPolarAlignmentFailed(

@@ -7,6 +7,7 @@ import 'package:skotiq_remote_protocol/wire.dart' show NotificationPayloadType;
 
 import '../../models/backend/event_types.dart';
 import '../../models/notification/notification_categories.dart';
+import '../../settings/app_settings_state.g.dart';
 import '../push_notification_service.dart';
 import 'built_in_alerts.dart';
 
@@ -125,6 +126,24 @@ class NotificationPresentation {
 
   static const _critical = PushNotificationPriority.critical;
   static const _normal = PushNotificationPriority.normal;
+
+  /// Whether Settings → Notifications lets this notice reach a phone: its
+  /// phone-push row and its built-in alert switch. A switch whose store has
+  /// not loaded lets it through. The master push switch is not consulted:
+  /// it stops the host's sending, not the phone's own reading of the event.
+  bool reachesPhone({
+    PushNotificationConfig? pushConfig,
+    AppSettingsState? settings,
+  }) {
+    final toggle = push?.toggle;
+    if (toggle != null && pushConfig != null && !pushConfig.allows(toggle)) {
+      return false;
+    }
+    final family = builtInSwitch;
+    return family == null ||
+        settings == null ||
+        builtInAlertOn(family, settings);
+  }
 
   static NotificationPresentation of(
     NotificationCategory category,
