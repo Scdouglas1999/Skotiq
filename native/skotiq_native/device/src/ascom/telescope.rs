@@ -208,6 +208,31 @@ mod tests {
         assert_eq!(ranges(&rates), vec![(0.0, 0.1), (0.5, 2.0)]);
     }
 
+    /// A driver with fixed speeds reports each as Minimum == Maximum on both
+    /// axes; every one of them stays a rate.
+    #[test]
+    fn fixed_speeds_on_both_axes_stay_rates() {
+        let fixed = || {
+            Some(vec![
+                rate(0.0042, 0.0042),
+                rate(0.067, 0.067),
+                rate(2.0, 2.0),
+            ])
+        };
+        let speeds: Vec<_> = move_rates_of_axes(fixed(), fixed())
+            .into_iter()
+            .map(|r| (r.min_deg_s, r.max_deg_s))
+            .collect();
+        assert_eq!(
+            speeds,
+            vec![
+                (Some(0.0042), Some(0.0042)),
+                (Some(0.067), Some(0.067)),
+                (Some(2.0), Some(2.0)),
+            ]
+        );
+    }
+
     #[test]
     fn nothing_reported_is_no_rates_and_bad_ranges_are_dropped() {
         assert!(move_rates_of_axes(None, None).is_empty());

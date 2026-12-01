@@ -602,7 +602,26 @@ void main() {
       ]).rates;
       expect(rates.map((r) => r.label),
           ['0.5×', '1×', '2×', '128×', '256×', 'Max']);
-      expect(defaultMountJogRate(rates).label, '0.5×');
+      expect(defaultMountJogRate(rates).label, '2×');
+    });
+
+    test('fixed speeds the driver reports are offered as they are', () {
+      final list = mountJogRates(const [
+        MountMoveRate(minDegS: 0.0042, maxDegS: 0.0042),
+        MountMoveRate(minDegS: 0.067, maxDegS: 0.067),
+        MountMoveRate(minDegS: 2, maxDegS: 2),
+      ]);
+      expect([
+        for (final r in list.rates) '$r'
+      ], [
+        '1× · 0.004°/s',
+        '16× · 0.067°/s',
+        'Max · 479× · 2.00°/s',
+      ]);
+      expect(defaultMountJogRate(list.rates).label, '1×');
+      for (final rate in list.rates) {
+        expect(rate.degPerSec, lessThanOrEqualTo(2), reason: '$rate');
+      }
     });
 
     test('INDI standard names read as words', () {

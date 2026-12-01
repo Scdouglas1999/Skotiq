@@ -143,8 +143,9 @@ MountJogMode mountJogModeFor(MountCapabilities? capabilities) {
 /// - A fixed rate the driver names (an INDI slew-rate switch) is one entry
 ///   under its own name.
 /// - A range of speeds (ASCOM `AxisRates`) offers the standard steps inside
-///   it, then its fastest speed as `Max`. No entry is faster than the fastest
-///   speed reported.
+///   it; a range no standard step falls in (a driver's fixed speed, reported
+///   as Minimum == Maximum) offers its own speed. The fastest speed reported
+///   is `Max`, and no entry is faster.
 /// - Nothing reported falls back to [kMountJogFallbackMultiples].
 MountJogRates mountJogRates(List<MountMoveRate> reported) {
   final named = <MountJogRate>[];
@@ -183,16 +184,24 @@ MountJogRates mountJogRates(List<MountMoveRate> reported) {
   }
 
   final fastest = ranges.map((r) => r.max).reduce((a, b) => a > b ? a : b);
-  final steps = [
+  bool inside(double speed, ({double min, double max}) r) =>
+      r.min <= speed && speed <= r.max;
+  final speeds = <double>{
     for (final multiple in kMountJogRangeMultiples)
-      if (multiple * kSiderealDegPerSec < fastest &&
-          ranges.any(
-            (r) =>
-                r.min <= multiple * kSiderealDegPerSec &&
-                multiple * kSiderealDegPerSec <= r.max,
-          ))
-        _step(multiple * kSiderealDegPerSec),
-  ];
+      if (ranges.any((r) => inside(multiple * kSiderealDegPerSec, r)))
+        multiple * kSiderealDegPerSec,
+    for (final r in ranges)
+      if (!kMountJogRangeMultiples.any(
+        (multiple) => inside(multiple * kSiderealDegPerSec, r),
+      ))
+        r.max,
+  }.where((speed) => speed < fastest).toList()
+    ..sort();
+  final steps = <MountJogRate>[];
+  for (final speed in speeds) {
+    final step = _step(speed);
+    if (steps.every((s) => s.key != step.key)) steps.add(step);
+  }
   return MountJogRates([
     ...steps,
     MountJogRate(
@@ -242,25 +251,27 @@ String _driverLabel(String? label, int index) {
   return '${word[0].toUpperCase()}${word.substring(1)}';
 }
 
-/// The rate the pad starts on: the centering speed ([kMountJogDefaultMultiple])
-/// when it is offered, else a rate the driver names as centering, else the
-/// slowest. Never the fastest unless it is the only one.
+/// The rate the pad starts on: a rate the driver names as centering, else
+/// the fastest one up to a centering speed ([kMountJogDefaultMultiple]),
+/// else the slowest. Never `Max` while there is another rate.
 MountJogRate defaultMountJogRate(List<MountJogRate> rates) {
-  for (final rate in rates) {
+  final choices = [
+    for (final rate in rates)
+      if (rate.key != 'max') rate,
+  ];
+  if (choices.isEmpty) return rates.first;
+  for (final rate in choices) {
+    final label = rate.label.toLowerCase();
+    if (label.startsWith('center') || label.startsWith('centre')) return rate;
+  }
+  MountJogRate? centering;
+  for (final rate in choices) {
     final multiple = rate.multiple;
-    if (rate.key != 'max' &&
-        multiple != null &&
-        (multiple - kMountJogDefaultMultiple).abs() < 1e-6) {
-      return rate;
+    if (multiple != null && multiple <= kMountJogDefaultMultiple * 1.25) {
+      centering = rate;
     }
   }
-  for (final rate in rates) {
-    if (rate.label.toLowerCase().startsWith('center') ||
-        rate.label.toLowerCase().startsWith('centre')) {
-      return rate;
-    }
-  }
-  return rates.first;
+  return centering ?? choices.first;
 }
 
 /// Map a compass direction and speed onto the MoveAxis pair.
