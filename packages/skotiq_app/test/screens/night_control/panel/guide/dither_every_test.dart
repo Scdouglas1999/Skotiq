@@ -82,6 +82,38 @@ void main() {
     expect(every, 5);
   });
 
+  test(
+      'before a run, a loaded smart exposure whose plans have no cadence '
+      'does not dither, whatever the app says', () async {
+    final smart = SmartExposureNode(
+      id: 'lr',
+      parentId: 'root',
+      plans: const [
+        FilterPlan(filterName: 'L', count: 20),
+        FilterPlan(filterName: 'R', count: 10),
+      ],
+    );
+    final root = InstructionSetNode(id: 'root', childIds: const ['lr']);
+    final container = ProviderContainer(
+      overrides: [
+        appSettingsProvider.overrideWith(_AppDitherEvery3.new),
+        nightActiveStepProvider.overrideWithValue(null),
+        nightPlanTreeProvider.overrideWithValue(
+          buildNightPlanTree(
+            Sequence.create(
+              name: 'LR',
+              rootNodeId: 'root',
+              nodes: {root.id: root, smart.id: smart},
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(appSettingsProvider.future);
+    expect(container.read(nightDitherEveryProvider), isNull);
+  });
+
   test('a running dark step does not dither', () async {
     final every = await _ditherEvery(
       _running(ExposureNode(frameType: FrameType.dark, ditherEvery: null)),
