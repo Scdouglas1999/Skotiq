@@ -713,8 +713,8 @@ class RunWatchHandlers implements RouteSource {
         'cache-control': 'no-store, no-cache, must-revalidate',
         'x-frame-timestamp': timestamp,
         'x-frame-exposure-secs': image.exposureTime.toString(),
-        // The HFR and the name of the measurement travel together — see
-        // [kFrameHfrBasisHeader] for why an unqualified number here misleads.
+        // The HFR and the name of its measurement travel together
+        // ([kFrameHfrBasisHeader]).
         if (image.stats.hfr != null) ...{
           'x-frame-hfr': image.stats.hfr!.toString(),
           kFrameHfrBasisHeader: kFrameHfrBasisLivePreview,

@@ -32,7 +32,7 @@ class RateLimitDecision {
 
 /// Default per-second budgets for each token route class. Held in a
 /// separate const so tests can override them via [TokenBucketRateLimiter]'s
-/// `configForClass` injection point without having to monkey-patch the
+/// `configByClass` injection point without having to monkey-patch the
 /// router.
 const Map<ApiBucket, TokenBucketConfig> defaultTokenBucketConfigs = {
   ApiBucket.read: TokenBucketConfig(

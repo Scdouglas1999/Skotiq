@@ -670,24 +670,22 @@ class DbReadHandlers implements RouteSource {
     return value;
   }
 
-  /// `GET /api/sequence-runs/<runId>/events` — paginated events captured
-  /// during the run's time window.
+  /// `GET /api/sequence-runs/<runId>/events` — paginated events captured during
+  /// the run's time window.
   ///
-  /// The headless server does NOT (yet) persist `SkotiqEvent`
-  /// instances to a dedicated DAO — events are forwarded to the
-  /// LoggingService which keeps an in-memory ring buffer (1000 entries)
-  /// and the Rust tracing appender that writes to disk. The disk format
-  /// is human-readable text, not structured JSON, and is not indexed
-  /// by sequence-run id; for now the ring buffer is the only structured
-  /// source we can hand back.
+  /// The headless server does not persist `SkotiqEvent` instances to a
+  /// dedicated DAO — events are forwarded to the LoggingService, which keeps an
+  /// in-memory ring buffer (1000 entries), and to the Rust tracing appender
+  /// that writes to disk. The disk format is human-readable text, not
+  /// structured JSON, and is not indexed by sequence-run id, so the ring buffer
+  /// is the only structured source to hand back.
   ///
-  /// Consequence: any run older than ~the last 1000 log entries (or one
-  /// that ended before the server restarted) will return a sparse event
-  /// list. We surface this loudly via `is_partial: true` in the
-  /// envelope so the phone UI can render a banner explaining the gap
-  /// rather than silently misleading the operator. Follow-up work is
-  /// tracked in the W7B report — a `skotiq_events` DAO writing every
-  /// broadcast event would make this lossless.
+  /// Consequence: any run older than ~the last 1000 log entries (or one that
+  /// ended before the server restarted) returns a sparse event list. The
+  /// envelope says so with `is_partial: true` so the phone UI can render a
+  /// banner explaining the gap rather than silently misleading the operator. A
+  /// `skotiq_events` DAO writing every broadcast event would make this
+  /// lossless.
   Future<Response> handleGetSequenceRunEvents(
     Request request,
     String runIdRaw,

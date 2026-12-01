@@ -266,13 +266,12 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     }
   }
 
-  /// Register the [TokenManager] revocation listener so revocations from
-  /// any code path (`TokenManager.revokeDevice`, the periodic sweep, the
-  /// expiry path in `verifySessionToken`) propagate to the in-memory map.
+  /// Register the [TokenManager] revocation listener so revocations from any
+  /// code path (`TokenManager.revokeDevice`, the periodic sweep, the expiry
+  /// path in `verifySessionToken`) propagate to the in-memory map.
   ///
-  /// Skipped when no PairingService has been injected; the lazy-construct
-  /// path inside [_handlePairingVerify] re-registers the listener via
-  /// [_ensurePairingService] once a service exists. See
+  /// Skipped when no PairingService has been injected; [_ensurePairingService]
+  /// installs the listener once it constructs one. See
   /// [_hydratePairedSessionTokens] for the symmetric reasoning.
   void _installRevocationListener() {
     final service = _pairingService;

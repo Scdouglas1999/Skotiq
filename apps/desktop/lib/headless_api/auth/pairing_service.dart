@@ -26,7 +26,7 @@ class PairingVerifyResult {
 /// Pairing service for the headless REST API and dashboard.
 ///
 /// Delegates storage and code generation to [TokenManager] so GUI pairing
-/// (`PairingScreen`) and HTTP pairing (`/api/pairing/*`) share one Drift DB.
+/// (the paired devices settings, `PairingNotifier`) and HTTP pairing (`/api/pairing/*`) share one Drift DB.
 class PairingService {
   static const Duration _defaultPairingTimeout = Duration(minutes: 5);
   static const Duration _defaultSessionTokenLifetime = Duration(days: 365);

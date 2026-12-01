@@ -263,7 +263,7 @@ class HeadlessApiServer {
   // Bounded with LRU-on-write eviction so a pairing flood, or a very
   // long-lived appliance, cannot grow it without bound — every authenticated
   // request linearly scans this map in [_scopeForToken]. The mint routes are
-  // rate-limited (see `_rateLimitedPairingPaths`); the cap is the backstop,
+  // rate-limited (the per-client endpoint window in `_rateLimitMiddleware`); the cap is the backstop,
   // and its ceiling is far above any realistic paired-device count.
   final RecencyBoundedMap<String, HeadlessAuthGrant> _pairedSessionTokens =
       RecencyBoundedMap(maxEntries: 1024);
