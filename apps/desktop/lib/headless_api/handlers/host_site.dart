@@ -10,7 +10,6 @@ Future<ObserverLocation?> hostSite(ProviderContainer container) async =>
     (await container.read(appSettingsProvider.future)).observerSite;
 
 /// The 400 a route that cannot answer without an observing site gives.
-Response noHostSite([
-  String message =
-      'No observer location configured. Set location in settings first.',
-]) => jsonBadRequest({'error': message});
+Response noHostSite() => jsonBadRequest({
+  'error': 'No observer location configured. Set location in settings first.',
+});

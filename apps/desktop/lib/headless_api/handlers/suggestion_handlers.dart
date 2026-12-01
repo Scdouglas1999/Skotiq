@@ -126,11 +126,7 @@ class SuggestionHandlers implements RouteSource {
     final database = container.read(databaseProvider);
 
     final site = await hostSite(container);
-    if (site == null) {
-      return noHostSite(
-        'No location configured. Set location in settings first.',
-      );
-    }
+    if (site == null) return noHostSite();
     final latitude = site.latitude;
     final longitude = site.longitude;
 
@@ -262,7 +258,7 @@ class SuggestionHandlers implements RouteSource {
     }
 
     final site = await hostSite(container);
-    if (site == null) return noHostSite('No location configured');
+    if (site == null) return noHostSite();
     final latitude = site.latitude;
     final longitude = site.longitude;
 
