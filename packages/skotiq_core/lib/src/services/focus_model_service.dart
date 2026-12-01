@@ -5,7 +5,8 @@ import 'dart:math' as math;
 import 'package:drift/drift.dart' show Value;
 import 'package:path/path.dart' as p;
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_remote_protocol/wire.dart' show WireTime, parseWireTime;
+import 'package:skotiq_remote_protocol/wire.dart'
+    show Offsetless, WireTime, parseInstant;
 import '../database/daos/focus_history_dao.dart';
 import '../database/database.dart' as db;
 import '../utils/skotiq_data_directory.dart';
@@ -78,7 +79,7 @@ class FocusHistoryPoint {
 
   factory FocusHistoryPoint.fromJson(Map<String, dynamic> json) =>
       FocusHistoryPoint(
-        timestamp: parseWireTime(json['timestamp'] as String),
+        timestamp: _storedTime(json['timestamp'] as String),
         temperatureCelsius: (json['temperature'] as num).toDouble(),
         focusPosition: json['position'] as int,
         hfr: (json['hfr'] as num).toDouble(),
@@ -132,9 +133,15 @@ class FocusModel {
     intercept: (json['intercept'] as num).toDouble(),
     rSquared: (json['rSquared'] as num).toDouble(),
     dataPointCount: json['dataPointCount'] as int,
-    lastUpdated: parseWireTime(json['lastUpdated'] as String),
+    lastUpdated: _storedTime(json['lastUpdated'] as String),
   );
 }
+
+/// A time of a stored focus model: the database row, a profile file or an
+/// export. Those written before wire times hold the local wall clock with no
+/// offset, so an offset-less one reads as local time.
+DateTime _storedTime(String raw) =>
+    parseInstant(raw, offsetless: Offsetless.local).toLocal();
 
 /// Coarse confidence ladder for filter-offset estimation.
 ///

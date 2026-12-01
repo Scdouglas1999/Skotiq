@@ -185,7 +185,9 @@ class RemoteCatalogVerifyResult {
   }
 }
 
+/// The host writes a catalog's install times as its local wall clock with no
+/// offset (`catalog_install_models.dart`), so they read as local time here.
 DateTime? _parseDateField(Object? raw) {
   if (raw is! String) return null;
-  return tryParseWireTime(raw);
+  return tryParseInstant(raw, offsetless: Offsetless.local)?.toLocal();
 }
