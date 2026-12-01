@@ -54,7 +54,7 @@ class AtlasHandlers implements RouteSource {
   Future<Response> handleGetRegions(Request request) async {
     final regions = await _service.regions();
     return jsonOk({
-      'regions': regions.map(_regionToJson).toList(),
+      'regions': regions.map(skyAtlasRegionToWire).toList(),
       'count': regions.length,
     });
   }
@@ -133,7 +133,7 @@ class AtlasHandlers implements RouteSource {
     // so a companion's coverage poll never thrashes the host's disk.
     final tiles = await _service.coverageFromIndex();
     return jsonOk({
-      'tiles': tiles.map(_coverageToJson).toList(),
+      'tiles': tiles.map(atlasTileCoverageToWire).toList(),
       'count': tiles.length,
     });
   }
@@ -161,9 +161,9 @@ class AtlasHandlers implements RouteSource {
     final tiles = await _service.tilesForRegion(regionId);
 
     return jsonOk({
-      'region': _regionToJson(region),
+      'region': skyAtlasRegionToWire(region),
       'coverage': coverage,
-      'tiles': tiles.map(_tileToJson).toList(),
+      'tiles': tiles.map(skyTileRowToWire).toList(),
     });
   }
 
@@ -271,7 +271,7 @@ class AtlasHandlers implements RouteSource {
 
     return jsonOk({
       'regionId': regionId,
-      'folds': folds.map(_foldToJson).toList(),
+      'folds': folds.map(skyAtlasFoldRowToWire).toList(),
       'growth': growth,
     });
   }
@@ -328,64 +328,4 @@ class AtlasHandlers implements RouteSource {
     }
     return AtlasInterp.lanczos3;
   }
-
-  /// Serialize a coverage row using the bridge-native key names
-  /// [AtlasTileCoverage.fromJson] consumes (`centerRa` / `centerDec`), so the
-  /// companion reconstructs rows with the same decoder the local path uses.
-  Map<String, dynamic> _coverageToJson(AtlasTileCoverage tile) => {
-    'tileId': tile.tileId,
-    'centerRa': tile.centerRaDeg,
-    'centerDec': tile.centerDecDeg,
-    'coverageMean': tile.coverageMean,
-    'totalFrames': tile.totalFrames,
-    'integrationSeconds': tile.integrationSeconds,
-    'lastFoldIso': tile.lastFoldIso,
-    'channels': tile.channels,
-  };
-
-  /// Serialize a tile row for the companion's region detail. Carries the
-  /// `(tileId, healpixOrder)` identity, centre + own-light totals, and the
-  /// blended swarm-overlay depth so the slave renders the same rollups the host
-  /// computes locally.
-  Map<String, dynamic> _tileToJson(SkyTileRow tile) => {
-    'id': tile.id,
-    'tileId': tile.tileId,
-    'healpixOrder': tile.healpixOrder,
-    'channels': tile.channels,
-    'centerRaDeg': tile.centerRaDeg,
-    'centerDecDeg': tile.centerDecDeg,
-    'coverageMean': tile.coverageMean,
-    'totalFrames': tile.totalFrames,
-    'integrationSeconds': tile.integrationSeconds,
-    'swarmOverlayFrames': tile.swarmOverlayFrames,
-    'swarmOverlayIntegrationSeconds': tile.swarmOverlayIntegrationSeconds,
-    'regionId': tile.regionId,
-  };
-
-  Map<String, dynamic> _regionToJson(SkyAtlasRegionRow region) => {
-    'id': region.id,
-    'name': region.name,
-    'kind': region.kind,
-    'centerRaDeg': region.centerRaDeg,
-    'centerDecDeg': region.centerDecDeg,
-    'radiusDeg': region.radiusDeg,
-    'targetId': region.targetId,
-    'tileCount': region.tileCount,
-    'integrationSeconds': region.integrationSeconds,
-    'createdAt': region.createdAt.toUtc().toIso8601String(),
-  };
-
-  Map<String, dynamic> _foldToJson(SkyAtlasFoldRow fold) => {
-    'id': fold.id,
-    'tileId': fold.tileId,
-    'healpixOrder': fold.healpixOrder,
-    'sessionId': fold.sessionId,
-    'foldedAt': fold.foldedAt.toUtc().toIso8601String(),
-    'framesAdded': fold.framesAdded,
-    'weightAdded': fold.weightAdded,
-    'integrationSecondsAdded': fold.integrationSecondsAdded,
-    'rejected': fold.rejected,
-    'contributor': fold.contributor,
-    'label': fold.label,
-  };
 }

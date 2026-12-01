@@ -1,18 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
-import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 /// The remote "Your Sky" atlas browser reconstructs `SkyAtlasRegionRow`s from
 /// the appliance's `/api/atlas/regions` wire JSON (companion mode reads the
 /// host's atlas, not its own empty local store). This pins that the
 /// reconstruction is a faithful round-trip of the shape
-/// `AtlasHandlers._regionToJson` emits — in particular that `createdAt` is
+/// `skyAtlasRegionToWire` emits — in particular that `createdAt` is
 /// parsed from the ISO-8601 string the handler serializes, NOT the epoch-millis
 /// the Drift default serializer would otherwise expect.
 void main() {
   group('skyAtlasRegionFromWireJson', () {
-    // Mirrors AtlasHandlers._regionToJson exactly.
+    // The shape skyAtlasRegionToWire writes.
     Map<String, dynamic> wire({int? targetId}) => {
       'id': 7,
       'name': 'Orion',
@@ -68,7 +67,7 @@ void main() {
   });
 
   group('skyTileRowFromWireJson (host region-detail tiles[] row)', () {
-    // Mirrors AtlasHandlers._tileToJson — the additive `tiles` array the
+    // The shape skyTileRowToWire writes: the additive `tiles` array the
     // `GET /api/atlas/region/<id>` payload now carries so the slave's region
     // detail renders the same tile rollups the host computes locally.
     Map<String, dynamic> wire() => {
@@ -104,7 +103,7 @@ void main() {
   });
 
   group('skyAtlasFoldRowFromWireJson (host /timeline folds[] row)', () {
-    // Mirrors AtlasHandlers._foldToJson — the timeline rows the slave's
+    // The shape skyAtlasFoldRowToWire writes: the timeline rows the slave's
     // scrubber + contributing-frames list decode from `/region/<id>/timeline`.
     Map<String, dynamic> wire() => {
       'id': 5,
@@ -224,7 +223,7 @@ void main() {
   });
 
   group('AtlasTileCoverage.fromJson (host /api/atlas/coverage row)', () {
-    // Mirrors AtlasHandlers._coverageToJson, which emits the bridge-native
+    // The shape atlasTileCoverageToWire writes: the bridge-native
     // key names AtlasTileCoverage.fromJson already consumes.
     test('reconstructs a coverage row from the host wire shape', () {
       final row = AtlasTileCoverage.fromJson({

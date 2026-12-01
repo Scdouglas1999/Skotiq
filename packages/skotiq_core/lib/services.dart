@@ -283,6 +283,7 @@ export 'src/services/master_annotation_service.dart';
 export 'src/services/sky_atlas/sky_atlas_models.dart';
 export 'src/services/sky_atlas/sky_atlas_seam.dart';
 export 'src/services/sky_atlas/sky_atlas_service.dart';
+export 'src/services/sky_atlas/sky_atlas_wire.dart';
 export 'src/services/constellation/constellation_models.dart';
 export 'src/services/coimaging/coimaging_session_service.dart';
 export 'src/services/constellation/constellation_client.dart';
