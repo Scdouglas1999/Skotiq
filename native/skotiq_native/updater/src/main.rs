@@ -1991,6 +1991,10 @@ mod tests {
         write(&src, b"new");
         write(&dst, b"old");
         fs::set_permissions(&dst, fs::Permissions::from_mode(0o444)).unwrap();
+        if fs::OpenOptions::new().write(true).open(&dst).is_ok() {
+            // Running as root: permissions do not block, nothing to test.
+            return;
+        }
         let unlock = dst.clone();
         let t = thread::spawn(move || {
             thread::sleep(Duration::from_millis(300));
