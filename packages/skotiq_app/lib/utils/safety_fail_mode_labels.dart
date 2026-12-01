@@ -20,12 +20,14 @@ extension SafetyFailModeLabels on SafetyFailMode {
       };
 
   /// What this mode does while no weather or safety data arrives, by the
-  /// sequencer's no-data table: fail closed holds the run (and parks when
-  /// auto-park is on), fail open carries on, warn only keeps the last reading.
+  /// sequencer's no-data table: fail closed treats it as unsafe weather (with
+  /// auto-park on the mount parks and the run ends, otherwise the run holds),
+  /// fail open carries on, warn only keeps the last reading.
   String get noDataConsequence => switch (this) {
         SafetyFailMode.failClosed =>
-          'With $label, missing data counts as unsafe: a run holds until the '
-              'sky reads safe, and the mount parks when auto-park is on.',
+          'With $label, missing data counts as unsafe: with auto-park on the '
+              'mount parks and the run ends; with it off the run holds until '
+              'the sky reads safe.',
         SafetyFailMode.failOpen =>
           'With $label, missing data counts as safe and imaging goes on '
               'unchecked.',

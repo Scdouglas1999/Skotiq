@@ -20,13 +20,13 @@ final _now = DateTime(2026, 7, 29, 22, 0);
 
 void main() {
   group('weatherNoDataRuleText', () {
-    test('fail-closed says a run stops and the mount parks', () {
+    test('fail-closed says the mount parks and the run ends', () {
       expect(
         weatherNoDataRuleText(
           monitoring: true,
           failMode: SafetyFailMode.failClosed,
         ),
-        contains('mount parks'),
+        contains('mount parks and the run ends'),
       );
     });
 
