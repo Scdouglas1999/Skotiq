@@ -470,12 +470,12 @@ class _DestinationEditorDialogState
   }
 
   Future<void> _browse() async {
-    final chosen = await getDirectoryPath(
-      confirmButtonText: 'Deliver here',
-      initialDirectory: _pathController.text.trim().isEmpty
-          ? null
-          : _pathController.text.trim(),
-    );
+    final chosen = await ref.read(pathPickerProvider).getDirectoryPath(
+          confirmButtonText: 'Deliver here',
+          initialDirectory: _pathController.text.trim().isEmpty
+              ? null
+              : _pathController.text.trim(),
+        );
     if (chosen == null || !mounted) return;
     setState(() {
       _pathController.text = chosen;

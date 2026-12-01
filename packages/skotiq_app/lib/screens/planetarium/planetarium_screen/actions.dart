@@ -183,7 +183,7 @@ extension _PlanetariumScreenActions on _PlanetariumScreenState {
       // Android/iOS have no save dialog — `getSavePath` throws
       // UnimplementedError there — so the chart goes to a sandbox path and
       // reaches the user through the share sheet below.
-      final target = await chooseExportTarget(
+      final target = await ref.read(pathPickerProvider).chooseExportTarget(
         suggestedName: suggestedName,
         acceptedTypeGroups: [
           const XTypeGroup(label: 'PDF files', extensions: ['pdf']),

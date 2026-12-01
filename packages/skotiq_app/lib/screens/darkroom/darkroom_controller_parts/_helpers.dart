@@ -117,8 +117,10 @@ class DarkroomSidecarPick {
 /// out of the chooser.
 typedef DarkroomSidecarReader = Future<DarkroomSidecarPick?> Function();
 
-Future<DarkroomSidecarPick?> _defaultDarkroomSidecarReader() async {
-  final file = await openFile(
+Future<DarkroomSidecarPick?> _defaultDarkroomSidecarReader(
+  PathPicker picker,
+) async {
+  final file = await picker.openFile(
     acceptedTypeGroups: const [
       XTypeGroup(
         label: 'Skotiq recipe sidecar',
@@ -137,7 +139,7 @@ Future<DarkroomSidecarPick?> _defaultDarkroomSidecarReader() async {
 
 /// Override point for the `.skrecipe` import source (tests script this).
 final darkroomSidecarReaderProvider = Provider<DarkroomSidecarReader>(
-  (ref) => _defaultDarkroomSidecarReader,
+  (ref) => () => _defaultDarkroomSidecarReader(ref.read(pathPickerProvider)),
 );
 
 /// A `.skrecipe` sidecar, read back.

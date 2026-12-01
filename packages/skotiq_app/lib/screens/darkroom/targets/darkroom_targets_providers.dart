@@ -39,6 +39,8 @@ final darkroomTargetsProvider =
   ref.watch(darkroomDraftPreviewRevisionProvider);
   final db = ref.watch(databaseProvider);
   final mastersDao = ref.watch(integratedMastersDaoProvider);
+  final targetsDao = ref.watch(targetsDaoProvider);
+  final recipes = ref.watch(recipesDaoProvider);
   final rule = await ref.watch(darkroomProjectRuleProvider.future);
   final placements = await ref.watch(darkroomTargetPlacementsProvider.future);
   final grouped = await loadDarkroomTargets(
@@ -48,13 +50,12 @@ final darkroomTargetsProvider =
   );
   final masters = await mastersDao.getAll();
   final rows = await withCatalogObjectTypes(
-    await db.targetsDao.getAllTargets(),
+    await targetsDao.getAllTargets(),
     ref.read(loggingServiceProvider),
   );
   final folded = <int, Set<int>>{};
   final used = <int, Set<int>>{};
   final drafts = <int, String>{};
-  final recipes = db.recipesDao;
   final records = await mastersDao.getFramesByMaster();
   for (final m in masters) {
     final path = m.masterFitsPath;

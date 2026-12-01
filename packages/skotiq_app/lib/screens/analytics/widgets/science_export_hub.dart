@@ -2,7 +2,6 @@ import '../analytics_exports.dart';
 import 'dart:io';
 
 import 'package:csv/csv.dart';
-import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -10,15 +9,17 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart'
+    show ScienceCsvFormat, ScienceCsvFormats;
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../services/path_picker_port.dart';
 import '../../../utils/authority_bound_dialog.dart';
 import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'mpc_export_panel.dart';
 import 'transient_report_panel.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
 
 part 'science_export_hub/export_controls.dart';
 
@@ -47,40 +48,6 @@ final scienceExportDirectoryProvider = FutureProvider<Directory>(
   (ref) => resolveSkotiqExportsDirectory(),
 );
 
-/// Chooses the destination for a science export. Returns null when the operator
-/// cancels the dialog.
-typedef ScienceExportSavePicker = Future<String?> Function({
-  required String fileName,
-  required String initialDirectory,
-  required List<String> allowedExtensions,
-});
-
-Future<String?> _defaultScienceExportSavePicker({
-  required String fileName,
-  required String initialDirectory,
-  required List<String> allowedExtensions,
-}) async {
-  // [chooseExportTarget], as used by every other export in the app: a native
-  // save dialog on desktop, and on a phone a sandbox path the caller finishes
-  // with the share sheet (the platform save picker is unavailable there).
-  final target = await chooseExportTarget(
-    suggestedName: fileName,
-    initialDirectory: initialDirectory,
-    acceptedTypeGroups: [
-      XTypeGroup(
-        label: allowedExtensions.map((e) => e.toUpperCase()).join(' / '),
-        extensions: allowedExtensions,
-      ),
-    ],
-  );
-  return target?.path;
-}
-
-/// Override point for the science-export save dialog (tests stub this).
-final scienceExportSavePickerProvider = Provider<ScienceExportSavePicker>(
-  (ref) => _defaultScienceExportSavePicker,
-);
-
 typedef ScienceExportFileWriter = Future<void> Function(
   File file,
   String contents,
@@ -91,14 +58,6 @@ final scienceExportFileWriterProvider = Provider<ScienceExportFileWriter>(
     await file.writeAsString(contents);
   },
 );
-
-/// Timestamp as UTC ISO-8601, always ending in `Z`.
-///
-/// `toIso8601String()` on a LOCAL DateTime carries no offset and no `Z`, so
-/// anything parsing it as ISO-8601 places the measurement hours from where it
-/// was taken — by an amount that changes with the observer's timezone and with
-/// DST inside one observing season.
-String _utcStamp(DateTime dt) => dt.toUtc().toIso8601String();
 
 /// Dialog listing all exportable science data types with CSV export and filters.
 class ScienceExportHub extends ConsumerStatefulWidget {

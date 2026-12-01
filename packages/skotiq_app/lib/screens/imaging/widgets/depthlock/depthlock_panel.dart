@@ -12,7 +12,7 @@ import '../../../../utils/snackbar_helper.dart';
 import 'depthlock_commit_host.dart';
 import 'depthlock_curve_chart.dart';
 import 'depthlock_goal_editor.dart';
-import 'depthlock_pickers.dart';
+import '../../../../services/host_folders.dart';
 import 'depthlock_presentation.dart';
 import 'depthlock_progress.dart';
 import 'depthlock_region_layer.dart';
@@ -503,7 +503,9 @@ class _DepthLockGoalDetailState extends ConsumerState<DepthLockGoalDetail> {
   }
 
   Future<void> _ingest() async {
-    final paths = await ref.read(depthLockFramesPickerProvider)(context);
+    final paths = await ref
+        .read(hostFoldersProvider)
+        .pickFrameFiles(context, title: 'Offer frames to the goal');
     if (paths.isEmpty || !mounted) return;
     final outcomes = <String>[];
     await _run(() async {

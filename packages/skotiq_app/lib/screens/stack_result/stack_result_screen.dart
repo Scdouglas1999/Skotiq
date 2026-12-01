@@ -2,12 +2,10 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/backend.dart';
-import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -17,6 +15,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
+import '../../services/path_picker_port.dart';
 import '../../utils/darkroom_navigation.dart';
 import '../../utils/host_only.dart';
 import '../../widgets/astro_image_viewer.dart';
@@ -693,7 +692,7 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
     ShareExportFormat format,
   ) async {
     if (_exporting) return;
-    final picker = ref.read(stackResultSavePickerProvider);
+    final picker = ref.read(pathPickerProvider);
     final share = ref.read(stackResultShareProvider);
     final service = ref.read(stackShareExportServiceProvider);
     final stampPersistedResult = !ref.read(isRemoteModeProvider);
@@ -710,10 +709,10 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
 
     setState(() => _exporting = true);
     try {
-      final outputPath = await picker(
-        dialogTitle: title,
-        fileName: _suggestedFileName(result, extension),
-        allowedExtensions: allowed,
+      final outputPath = await picker.chooseExportPath(
+        confirmButtonText: title,
+        suggestedName: _suggestedFileName(result, extension),
+        extensions: allowed,
       );
       if (outputPath == null || !mounted) return;
 
@@ -793,31 +792,24 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
   }
 
   /// The night the subs were acquired: the imaging session's start time when
-  /// the result is attached to one. Falls back to null so the service uses the
-  /// run's own timestamp — restacking last month's data would otherwise stamp
-  /// the CSV with today.
-  ///
-  /// Awaits the session list rather than reading it synchronously: nothing on
-  /// this screen watches [allSessionsProvider], so at the moment the export
-  /// button is tapped the stream has not emitted and `.valueOrNull` is null —
-  /// which silently produced exactly the today-stamped CSV this exists to
-  /// prevent. The timeout keeps a stalled remote session poll from hanging the
-  /// export; the run timestamp is then the honest fallback.
+  /// the result is attached to one, so a restack of last month's subs is not
+  /// dated today. Null (no session, or a host that has not answered within
+  /// 5 s) leaves the service on the run's own timestamp.
   Future<DateTime?> _acquisitionDate(StackAndShareResult result) async {
     final sessionId = result.sessionId;
     if (sessionId == null) return null;
-    final sessions = await ref.read(allSessionsProvider.future).timeout(
+    final session = await ref
+        .read(imagingRecordsProvider)
+        .getSessionById(sessionId)
+        .timeout(
           const Duration(seconds: 5),
-          onTimeout: () => const <ImagingSession>[],
+          onTimeout: () => null,
         );
-    for (final session in sessions) {
-      if (session.id == sessionId) return session.startTime;
-    }
-    return null;
+    return session?.startTime;
   }
 
   Future<void> _exportAstroBin(StackAndShareResult result) async {
-    final picker = ref.read(stackResultSavePickerProvider);
+    final picker = ref.read(pathPickerProvider);
     final share = ref.read(stackResultShareProvider);
     final service = ref.read(stackShareExportServiceProvider);
 
@@ -825,10 +817,10 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
     // button does what its name promises with one file. The picker still allows
     // .md / .json for anyone who wants the copy-paste block or the payload, and
     // the service honours whichever extension comes back.
-    final outputPath = await picker(
-      dialogTitle: 'Export AstroBin acquisition details',
-      fileName: _suggestedFileName(result, 'csv'),
-      allowedExtensions: ['csv', 'md', 'json'],
+    final outputPath = await picker.chooseExportPath(
+      confirmButtonText: 'Export AstroBin acquisition details',
+      suggestedName: _suggestedFileName(result, 'csv'),
+      extensions: ['csv', 'md', 'json'],
     );
     if (outputPath == null) return;
     if (!mounted) return;

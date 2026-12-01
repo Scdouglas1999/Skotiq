@@ -7,6 +7,7 @@ import 'package:skotiq_app/services/file_download_service.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../harness/fake_path_picker.dart';
 
 class _MockImagingBackend extends Mock implements ImagingBackend {}
 
@@ -62,11 +63,13 @@ void main() {
       imageId: 42,
       fileName: 'light_001.fits',
       temporaryDirectory: () async => tmp,
-      desktopSavePicker: (suggested) async {
-        expect(suggested, 'light_001.fits');
-        await dest.parent.create(recursive: true);
-        return ExportTarget(path: dest.path, needsShareSheet: false);
-      },
+      pathPicker: FakePathPicker(
+        onExportTarget: (request) async {
+          expect(request.suggestedName, 'light_001.fits');
+          await dest.parent.create(recursive: true);
+          return ExportTarget(path: dest.path, needsShareSheet: false);
+        },
+      ),
     );
 
     expect(outcome.status, FileDownloadStatus.saved);
@@ -90,7 +93,7 @@ void main() {
       imageId: 7,
       fileName: 'a.fits',
       temporaryDirectory: () async => tmp,
-      desktopSavePicker: (_) async => null,
+      pathPicker: FakePathPicker.exportTo(null),
     );
     expect(outcome.status, FileDownloadStatus.cancelled);
     final staging = Directory('${tmp.path}/skotiq-dl');
@@ -121,8 +124,10 @@ void main() {
       imageId: 5,
       fileName: 'b.fits',
       temporaryDirectory: () async => tmp,
-      desktopSavePicker: (_) async =>
-          fail('picker must not run after a failed download'),
+      pathPicker: FakePathPicker(
+        onExportTarget: (_) async =>
+            fail('picker must not run after a failed download'),
+      ),
     );
 
     expect(outcome.status, FileDownloadStatus.failed);

@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_app/router/darkroom_route.dart';
 import 'package:skotiq_app/screens/darkroom/darkroom_screen.dart';
-import 'package:skotiq_app/screens/darkroom/targets/calibration_panel.dart';
 import 'package:skotiq_app/screens/darkroom/targets/darkroom_targets_providers.dart';
 import 'package:skotiq_app/screens/darkroom/targets/framing_check.dart';
 import 'package:skotiq_app/screens/darkroom/targets/tile_crop.dart';
@@ -24,6 +23,9 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../harness/mock_backend.dart';
 import '../../../harness/pump_app_screen.dart' show TestBackendNotifier;
 import 'owner_nights_fixture.dart';
+import 'package:file_selector/file_selector.dart' show XFile;
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../../harness/fake_path_picker.dart';
 
 /// The native side of the framing check: every light lands on the grid
 /// except one late East sub, shifted far enough to cut the common area to
@@ -931,13 +933,10 @@ void main() {
   });
 
   testWidgets('a flat chosen from a file is shown by name', (tester) async {
+    final picker = FakePathPicker.opening(XFile('/flats/G_from_disk.fits'));
     final h = await _pump(
       tester,
-      overrides: [
-        darkroomFlatPickerProvider.overrideWithValue(
-          (filter) async => '/flats/G_from_disk.fits',
-        ),
-      ],
+      overrides: [pathPickerProvider.overrideWithValue(picker)],
     );
     await tester.ensureVisible(
       find.byKey(const ValueKey('darkroom_choose_flat_G')),
@@ -952,6 +951,10 @@ void main() {
       find.text('Flat G_from_disk.fits', findRichText: true),
       findsOneWidget,
     );
+    final request = picker.requests.single;
+    expect(request.kind, 'openFile');
+    expect(request.confirmButtonText, 'Use this flat for G');
+    expect(request.extensions, FrameFiles.archive);
   });
 
   group('projects and Other captures', () {

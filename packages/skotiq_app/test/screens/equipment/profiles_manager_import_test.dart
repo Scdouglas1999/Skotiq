@@ -10,6 +10,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../harness/harness.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -49,10 +51,14 @@ void main() {
         profileSettingsBackendProvider.overrideWithValue(
           _ProfileSettingsBackendFake(),
         ),
-        equipmentProfileImportPickerProvider.overrideWithValue(() {
-          pickerCalls++;
-          return pick.future;
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (_) {
+              pickerCalls++;
+              return pick.future;
+            },
+          ),
+        ),
       ],
     );
 
@@ -80,17 +86,17 @@ void main() {
   testWidgets('profile import completion after disposal is ignored',
       (tester) async {
     final pick = Completer<XFile?>();
+    final picker = FakePathPicker(onOpenFile: (_) => pick.future);
     await pumpAppScreen(
       tester,
       const ProfilesManager(),
-      extraOverrides: [
-        equipmentProfileImportPickerProvider
-            .overrideWithValue(() => pick.future),
-      ],
+      extraOverrides: [pathPickerProvider.overrideWithValue(picker)],
     );
 
     await tester.tap(find.byTooltip('Import profiles'));
     await tester.pump();
+    expect(picker.requests.single.typeLabels, ['JSON files']);
+    expect(picker.requests.single.extensions, ['json']);
     await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
 
     pick.complete(XFile('/late-profiles.json'));
@@ -107,10 +113,14 @@ void main() {
       tester,
       const ProfilesManager(),
       extraOverrides: [
-        equipmentProfileImportPickerProvider.overrideWithValue(() async {
-          pickerCalls++;
-          throw StateError('picker unavailable');
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (_) async {
+              pickerCalls++;
+              throw StateError('picker unavailable');
+            },
+          ),
+        ),
       ],
     );
 

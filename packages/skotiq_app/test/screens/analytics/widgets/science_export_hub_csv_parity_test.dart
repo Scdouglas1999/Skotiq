@@ -17,6 +17,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../../harness/fake_path_picker.dart';
 
 TestFlutterView get _view =>
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
@@ -224,13 +226,8 @@ void main() {
               return Directory('${tempDir.path}/exports')
                 ..createSync(recursive: true);
             }),
-            scienceExportSavePickerProvider.overrideWithValue(
-              ({
-                required fileName,
-                required initialDirectory,
-                required allowedExtensions,
-              }) async =>
-                  '$initialDirectory/$fileName',
+            pathPickerProvider.overrideWithValue(
+              FakePathPicker.exportIntoOfferedFolder(),
             ),
             scienceExportFileWriterProvider.overrideWithValue((file, contents) {
               csv = contents;

@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:skotiq_core/errors.dart' show userFacingError, failureText;
-import 'package:skotiq_core/utils.dart' show ExportTarget, chooseExportTarget;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:skotiq_core/utils.dart';
+import 'path_picker_port.dart';
 
 /// Result of a "download this remote file to the device" flow.
 ///
@@ -38,10 +38,8 @@ class FileDownloadOutcome {
       status == FileDownloadStatus.saved || status == FileDownloadStatus.shared;
 }
 
-/// Injection seam so widget tests can drive the destination step without a
-/// native picker / share sheet. Production wiring is the platform default.
-typedef DesktopSaveLocationPicker = Future<ExportTarget?> Function(
-    String suggestedName);
+/// Injection seam so widget tests can drive the share step without the
+/// platform share sheet.
 typedef MobileFileShare = Future<ShareResult> Function(
     String filePath, String subject);
 
@@ -65,7 +63,7 @@ Future<FileDownloadOutcome> downloadFileToDevice({
   String tempKey = 'file',
   void Function(double progress)? onProgress,
   // Test seams — default to the real platform behaviour.
-  DesktopSaveLocationPicker? desktopSavePicker,
+  PathPicker pathPicker = const PlatformPathPicker(),
   MobileFileShare? mobileShare,
   Future<Directory> Function()? temporaryDirectory,
 }) async {
@@ -112,14 +110,12 @@ Future<FileDownloadOutcome> downloadFileToDevice({
       return const FileDownloadOutcome.shared();
     }
 
-    // [chooseExportTarget] rather than `getSaveLocation` directly: the latter
+    // [PathPicker.chooseExportTarget], not `getSaveLocation`: the latter
     // throws UnimplementedError on Android/iOS, so this branch must never be
     // the one a phone reaches. The mobile share path above already returned,
     // but going through the shared helper keeps that true if the branch is
     // ever restructured.
-    final picker = desktopSavePicker ??
-        (suggested) => chooseExportTarget(suggestedName: suggested);
-    final target = await picker(safeName);
+    final target = await pathPicker.chooseExportTarget(suggestedName: safeName);
     if (target == null) {
       await _deleteQuietly(tempPath);
       return const FileDownloadOutcome.cancelled();

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/database.dart' show ImagingSession;
+import 'package:skotiq_core/providers.dart';
 
 /// The session-picker entry that means "the frames shot outside any session".
 ///
@@ -10,7 +11,7 @@ import 'package:skotiq_core/database.dart' show ImagingSession;
 const int kQuickCaptureSessionSelection = -1;
 
 /// What every picker calls that entry. One string, so a user who learns it on
-/// Diagnostics recognises it on Session and Science.
+/// Diagnostics recognizes it on Session and Science.
 const String kQuickCaptureSessionLabel = 'Quick captures (no session)';
 
 /// The session the operator picked in an Analytics picker (Session, Science,
@@ -24,7 +25,7 @@ final analyticsSessionPickProvider = StateProvider<int?>((ref) => null);
 /// then the live session, then the [defaultSessionId] the Science tab opens
 /// on, then the newest session on record. A [kQuickCaptureSessionSelection]
 /// pick shows the quick captures whatever else is there.
-int? analyticsSessionInView({
+int? _sessionInView({
   required int? pick,
   required List<ImagingSession> sessions,
   required int? liveSessionId,
@@ -37,3 +38,39 @@ int? analyticsSessionInView({
       defaultSessionId ??
       sessions.firstOrNull?.id;
 }
+
+/// The session the Analytics Session and Science tabs show, and what their
+/// pickers mark as chosen.
+class AnalyticsSessionInView {
+  const AnalyticsSessionInView({
+    required this.sessionId,
+    required this.quickCapturesPinned,
+  });
+
+  /// The session on screen, or null for the quick captures.
+  final int? sessionId;
+
+  /// Whether the operator picked the quick captures.
+  final bool quickCapturesPinned;
+
+  /// What the session picker shows as chosen.
+  int? get selectionId =>
+      quickCapturesPinned ? kQuickCaptureSessionSelection : sessionId;
+}
+
+/// The one session-in-view rule for the Analytics tabs, over the shared pick,
+/// the recorded sessions, the live session and the Science tab's default.
+final analyticsSessionInViewProvider = Provider<AnalyticsSessionInView>((ref) {
+  final pick = ref.watch(analyticsSessionPickProvider);
+  return AnalyticsSessionInView(
+    sessionId: _sessionInView(
+      pick: pick,
+      sessions: ref.watch(allSessionsProvider).valueOrNull ??
+          const <ImagingSession>[],
+      liveSessionId:
+          ref.watch(sessionStateProvider.select((state) => state.dbSessionId)),
+      defaultSessionId: ref.watch(scienceDefaultSessionProvider).valueOrNull,
+    ),
+    quickCapturesPinned: pick == kQuickCaptureSessionSelection,
+  );
+});

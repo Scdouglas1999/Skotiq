@@ -18,6 +18,7 @@ export 'delivery_naming.dart';
 export 'delivery_retry_policy.dart';
 export 'delivery_retry_sweeper.dart';
 export 'delivery_service.dart';
+export 'delivery_settings_store.dart';
 export 'delivery_transport_factory.dart';
 export 'peer_manifest_service.dart';
 export 'peer_publication_transport.dart';

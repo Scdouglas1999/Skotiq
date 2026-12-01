@@ -14,6 +14,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../../services/path_picker_port.dart';
 import '../../stack_result/recent_stacks_panel.dart';
 import '../../stack_result/stack_and_share_dialog.dart';
 import '../../../widgets/osc_stacking_controls.dart';
@@ -27,44 +28,10 @@ part 'stacking_panel/status_widgets.dart';
 part 'stacking_panel/stacked_preview.dart';
 part 'stacking_panel/osc_stacking_section.dart';
 
-typedef StackingReferencePicker = Future<XFile?> Function();
-
-Future<XFile?> _pickStackingReference() {
-  const typeGroup = XTypeGroup(
-    label: 'Image files',
-    extensions: [...FrameFiles.all, 'tif', 'tiff', 'png'],
-  );
-  return openFile(acceptedTypeGroups: [typeGroup]);
-}
-
-final stackingReferencePickerProvider =
-    Provider<StackingReferencePicker>((ref) => _pickStackingReference);
-
-/// Picks the destination for a stacked master, returning null when the
-/// operator cancels.
-typedef StackingMasterDestinationPicker = Future<String?> Function(
-    String suggestedName);
-
-Future<String?> _pickStackingMasterDestination(String suggestedName) async {
-  // Named for what is actually written: a FITS master of the integration, or
-  // a PNG of the render for anyone who wants the picture. The chooser cannot
-  // stop an operator typing a third extension, so
-  // `LiveStackingService.saveMaster` refuses it rather than renaming the file
-  // behind their back.
-  const typeGroup = XTypeGroup(
-    label: 'Stacked master (FITS, or PNG render)',
-    extensions: ['fits', 'fit', 'fts', 'png'],
-  );
-  final target = await chooseExportTarget(
-    suggestedName: suggestedName,
-    acceptedTypeGroups: [typeGroup],
-  );
-  return target?.path;
-}
-
-final stackingMasterDestinationPickerProvider =
-    Provider<StackingMasterDestinationPicker>(
-        (ref) => _pickStackingMasterDestination);
+const _stackingReferenceFiles = XTypeGroup(
+  label: 'Image files',
+  extensions: [...FrameFiles.all, 'tif', 'tiff', 'png'],
+);
 
 /// What the operator chose when asked to end a session that has stacked
 /// frames in it.
@@ -179,7 +146,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
         // The selection belongs to the backend that opened the native dialog;
         // reconnecting while it is open must never send that local path to
         // the new host.
-        final file = await ref.read(stackingReferencePickerProvider)();
+        final file = await ref
+            .read(pathPickerProvider)
+            .openFile(acceptedTypeGroups: const [_stackingReferenceFiles]);
         if (file == null || !stillCurrent()) return;
         await ref.read(liveStackingProvider.notifier).startFromFile(
               file.path,
@@ -351,8 +320,20 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
           filterKey: filterKey,
           at: DateTime.now(),
         );
-    final destination =
-        await ref.read(stackingMasterDestinationPickerProvider)(name);
+    // Named for what is actually written: a FITS master of the integration, or
+    // a PNG of the render. The chooser cannot stop an operator typing a third
+    // extension, so `LiveStackingService.saveMaster` refuses it rather than
+    // renaming the file behind their back.
+    final destination = (await ref.read(pathPickerProvider).chooseExportTarget(
+      suggestedName: name,
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'Stacked master (FITS, or PNG render)',
+          extensions: ['fits', 'fit', 'fts', 'png'],
+        ),
+      ],
+    ))
+        ?.path;
     if (!mounted || destination == null || destination.trim().isEmpty) {
       return false;
     }

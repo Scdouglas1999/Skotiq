@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_pickers.dart';
 import 'package:skotiq_app/services/host_folders.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart' show ServerError;
@@ -88,10 +87,10 @@ void main() {
             body: Consumer(
               builder: (context, ref, _) => ElevatedButton(
                 onPressed: () async => picked.add(
-                  await ref.read(depthLockFilePickerProvider)(
-                    context,
-                    'Select master dark',
-                  ),
+                  await ref.read(hostFoldersProvider).pickFrameFile(
+                        context,
+                        title: 'Select master dark',
+                      ),
                 ),
                 child: const Text('choose'),
               ),
@@ -178,7 +177,8 @@ void main() {
             body: Consumer(
               builder: (context, ref, _) => ElevatedButton(
                 onPressed: () async => picked.add(
-                  await ref.read(depthLockFramesPickerProvider)(context),
+                  await ref.read(hostFoldersProvider).pickFrameFiles(context,
+                      title: 'Offer frames to the goal'),
                 ),
                 child: const Text('offer'),
               ),
@@ -247,7 +247,8 @@ void main() {
             body: Consumer(
               builder: (context, ref, _) => ElevatedButton(
                 onPressed: () async => picked.add(
-                  await ref.read(depthLockFramesPickerProvider)(context),
+                  await ref.read(hostFoldersProvider).pickFrameFiles(context,
+                      title: 'Offer frames to the goal'),
                 ),
                 child: const Text('offer'),
               ),

@@ -33,18 +33,9 @@ class _SessionTabState extends ConsumerState<_SessionTab> {
 
     final allSessions =
         ref.watch(allSessionsProvider).valueOrNull ?? const <ImagingSession>[];
-    // Watched unconditionally: a watch inside the chain would come and go
-    // with the pick and silently drop the dependency.
-    final defaultSessionId =
-        ref.watch(scienceDefaultSessionProvider).valueOrNull;
-    final quickCapturesPinned =
-        _selectedSessionId == kQuickCaptureSessionSelection;
-    final reviewSessionId = analyticsSessionInView(
-      pick: _selectedSessionId,
-      sessions: allSessions,
-      liveSessionId: sessionState.dbSessionId,
-      defaultSessionId: defaultSessionId,
-    );
+    final inView = ref.watch(analyticsSessionInViewProvider);
+    final quickCapturesPinned = inView.quickCapturesPinned;
+    final reviewSessionId = inView.sessionId;
     final reviewSession = allSessions
         .cast<ImagingSession?>()
         .firstWhere((s) => s?.id == reviewSessionId, orElse: () => null);
@@ -63,10 +54,7 @@ class _SessionTabState extends ConsumerState<_SessionTab> {
         : standaloneAsync;
     final offerQuickCaptures = quickCapturesPinned ||
         (standaloneAsync.valueOrNull?.isNotEmpty ?? false);
-    // What the picker shows as chosen: the sentinel when the operator pinned
-    // the quick captures, otherwise whichever session is under review.
-    final reviewSelectionId =
-        quickCapturesPinned ? kQuickCaptureSessionSelection : reviewSessionId;
+    final reviewSelectionId = inView.selectionId;
     // Non-null when the frame stream failed. Read once so the tab raises ONE
     // banner rather than one per surface that needed the frames.
     final Object? framesError = imagesAsyncValue.error;

@@ -1,34 +1,24 @@
 part of '../annotation_panel.dart';
 
-typedef AnnotationPngSavePicker = Future<String?> Function(
-  String suggestedName,
-);
-
 typedef AnnotationPngWriter = Future<void> Function(
   String path,
   Uint8List bytes,
 );
 
-/// Override points keep native dialogs and disk writes deterministic in tests.
-///
-/// The destination comes from [chooseExportTarget], not `getSaveLocation`:
-/// Android/iOS have no save dialog (`getSavePath` throws UnimplementedError),
-/// so saving an annotated image was dead on a phone. On touch platforms the
-/// returned path is inside the app sandbox and callers finish with
-/// [revealExportedFile].
-final annotationPngSavePickerProvider =
-    Provider<AnnotationPngSavePicker>((ref) {
-  return (suggestedName) async {
-    final target = await chooseExportTarget(
-      suggestedName: suggestedName,
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'PNG images', extensions: ['png']),
-      ],
-    );
-    return target?.path;
-  };
-});
+/// Where an annotated PNG is saved. On a phone the path is inside the app
+/// sandbox and callers finish with [revealExportedFile].
+Future<String?> _chooseAnnotationPngPath(
+    WidgetRef ref, String suggestedName) async {
+  final target = await ref.read(pathPickerProvider).chooseExportTarget(
+    suggestedName: suggestedName,
+    acceptedTypeGroups: const [
+      XTypeGroup(label: 'PNG images', extensions: ['png']),
+    ],
+  );
+  return target?.path;
+}
 
+/// Override point keeping disk writes deterministic in tests.
 final annotationPngWriterProvider = Provider<AnnotationPngWriter>((ref) {
   return (path, bytes) => File(path).writeAsBytes(bytes);
 });
@@ -199,7 +189,8 @@ class _AnnotationObjectsPanelState
     setState(() => _isSaving = true);
 
     try {
-      final savePath = await ref.read(annotationPngSavePickerProvider)(
+      final savePath = await _chooseAnnotationPngPath(
+        ref,
         annotationPngSuggestedName(
           sourcePath: currentImage.filePath,
           capturedAt: currentImage.capturedAt,

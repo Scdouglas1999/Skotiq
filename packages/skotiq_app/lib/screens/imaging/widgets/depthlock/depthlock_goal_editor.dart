@@ -7,7 +7,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../panel_widgets.dart';
-import 'depthlock_pickers.dart';
+import '../../../../services/host_folders.dart';
 import 'depthlock_presets.dart';
 
 /// A calibration master as the editor shows it: what went into it, not where
@@ -330,11 +330,11 @@ class _DepthLockGoalEditorState extends ConsumerState<DepthLockGoalEditor> {
   }
 
   Future<void> _pickMaster({required bool dark}) async {
-    final picker = ref.read(depthLockFilePickerProvider);
-    final path = await picker(
-      context,
-      dark ? 'Select master dark' : 'Select master flat',
-    );
+    // The host reads the master, so a linked client browses the host's files.
+    final path = await ref.read(hostFoldersProvider).pickFrameFile(
+          context,
+          title: dark ? 'Select master dark' : 'Select master flat',
+        );
     if (path == null || path.isEmpty || !mounted) return;
     setState(() {
       if (dark) {

@@ -1,44 +1,5 @@
 part of '../stack_result_screen.dart';
 
-/// Signature of the save-file picker used by the Stack Result viewer to choose
-/// an export destination.
-///
-/// Defaults to [_defaultSavePicker]; injected via
-/// [stackResultSavePickerProvider] so widget tests can stub the picker without
-/// invoking platform channels.
-typedef StackResultSavePicker = Future<String?> Function({
-  required String dialogTitle,
-  required String fileName,
-  required List<String> allowedExtensions,
-});
-
-/// Resolve the export destination for [fileName].
-///
-/// Goes through [chooseExportTarget] rather than `FilePicker.saveFile`: on
-/// Android/iOS `file_picker` throws `ArgumentError('Bytes are required on
-/// Android & iOS when saving a file.')` when called without `bytes:`, which
-/// dead-ended all four actions in the phone-only overflow menu (the exported
-/// bytes don't exist yet at picker time — the service renders them into the
-/// chosen path). Desktop still gets the native save dialog; on touch the path
-/// is inside the app sandbox and the caller finishes with the share sheet.
-Future<String?> _defaultSavePicker({
-  required String dialogTitle,
-  required String fileName,
-  required List<String> allowedExtensions,
-}) async {
-  final target = await chooseExportTarget(
-    suggestedName: fileName,
-    acceptedTypeGroups: [
-      XTypeGroup(
-        label: allowedExtensions.map((e) => e.toUpperCase()).join(' / '),
-        extensions: allowedExtensions,
-      ),
-    ],
-    confirmButtonText: dialogTitle,
-  );
-  return target?.path;
-}
-
 /// Signature of the OS share-sheet call used after an export completes.
 ///
 /// Defaults to [Share.shareXFiles]; injected via [stackResultShareProvider] so
@@ -51,9 +12,6 @@ typedef StackResultShare = Future<void> Function(
 Future<void> _defaultShare(String filePath, {required String text}) async {
   await Share.shareXFiles([XFile(filePath)], text: text);
 }
-
-final stackResultSavePickerProvider =
-    Provider<StackResultSavePicker>((ref) => _defaultSavePicker);
 
 final stackResultShareProvider =
     Provider<StackResultShare>((ref) => _defaultShare);

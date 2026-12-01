@@ -12,6 +12,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
 
 class _MockBackupService extends Mock implements BackupService {}
 
@@ -59,10 +61,14 @@ void main() {
           (ref) => _SwappableBackendNotifier(ref, DisconnectedBackend()),
         ),
         backupServiceProvider.overrideWithValue(service),
-        backupImportPickerProvider.overrideWithValue(() {
-          pickerCalls++;
-          return pick.future;
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (_) {
+              pickerCalls++;
+              return pick.future;
+            },
+          ),
+        ),
       ],
     );
     await _finishInitialLoad(tester);
@@ -124,6 +130,7 @@ void main() {
       ),
     );
 
+    final picker = FakePathPicker.opening(XFile('/selected-backup.skbackup'));
     await pumpAppScreen(
       tester,
       const BackupScreen(),
@@ -131,9 +138,7 @@ void main() {
       settle: false,
       extraOverrides: [
         backupServiceProvider.overrideWithValue(service),
-        backupImportPickerProvider.overrideWithValue(
-          () async => XFile('/selected-backup.skbackup'),
-        ),
+        pathPickerProvider.overrideWithValue(picker),
       ],
     );
     await _finishInitialLoad(tester);
@@ -143,6 +148,12 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Restore backup'), findsOneWidget);
+    expect(picker.requests.single.kind, 'openFile');
+    expect(picker.requests.single.typeLabels, ['Skotiq backup']);
+    expect(
+      picker.requests.single.extensions,
+      BackupFileNames.readableExtensions,
+    );
 
     await tester.tap(find.widgetWithText(SkotiqButton, 'Add missing records'));
     await tester.pump();
@@ -179,8 +190,10 @@ void main() {
       settle: false,
       extraOverrides: [
         backupServiceProvider.overrideWithValue(service),
-        backupImportPickerProvider.overrideWithValue(
-          () async => throw StateError('picker unavailable'),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (_) async => throw StateError('picker unavailable'),
+          ),
         ),
       ],
     );

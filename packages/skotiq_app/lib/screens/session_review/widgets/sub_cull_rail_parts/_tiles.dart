@@ -163,6 +163,7 @@ class _SubDownloadButtonState extends ConsumerState<_SubDownloadButton> {
         backend: ref.read(imagingBackendProvider),
         imageId: widget.sub.id,
         fileName: widget.sub.fileName,
+        pathPicker: ref.read(pathPickerProvider),
       );
       if (!mounted) return;
       switch (outcome.status) {

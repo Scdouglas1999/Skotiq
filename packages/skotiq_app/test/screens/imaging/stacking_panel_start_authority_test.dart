@@ -10,6 +10,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -42,7 +44,7 @@ class _RecordingLiveStackingNotifier extends LiveStackingNotifier {
 Future<({ProviderContainer container, _RecordingLiveStackingNotifier stacker})>
     _pumpPanel(
   WidgetTester tester,
-  StackingReferencePicker picker,
+  Future<XFile?> Function() picker,
 ) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(420, 1600);
@@ -60,7 +62,9 @@ Future<({ProviderContainer container, _RecordingLiveStackingNotifier stacker})>
       ),
       isRemoteModeProvider.overrideWithValue(false),
       connectedCameraIdProvider.overrideWithValue(null),
-      stackingReferencePickerProvider.overrideWithValue(picker),
+      pathPickerProvider.overrideWithValue(
+        FakePathPicker(onOpenFile: (_) => picker()),
+      ),
       liveStackingProvider.overrideWith((ref) {
         stacker = _RecordingLiveStackingNotifier(ref);
         return stacker;

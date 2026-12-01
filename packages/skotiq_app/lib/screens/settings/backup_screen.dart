@@ -15,6 +15,7 @@ import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as path;
 
+import '../../services/path_picker_port.dart';
 import '../../utils/confirm_dialog.dart';
 import '../../utils/exported_file_reveal.dart';
 import '../../utils/snackbar_helper.dart';
@@ -26,25 +27,12 @@ import 'settings_authority.dart';
 
 part 'backup_screen/restore_widgets.dart';
 
-typedef BackupDownloadSavePicker = Future<ExportTarget?> Function(
-  String suggestedName,
-);
-typedef BackupImportPicker = Future<XFile?> Function();
 typedef BackupImportReader = Future<List<int>> Function(XFile file);
 
-Future<XFile?> _pickBackupImport() {
-  return openFile(
-    acceptedTypeGroups: const [
-      XTypeGroup(
-        label: 'Skotiq backup',
-        extensions: BackupFileNames.readableExtensions,
-      ),
-    ],
-  );
-}
-
-final backupImportPickerProvider =
-    Provider<BackupImportPicker>((ref) => _pickBackupImport);
+const _readableBackups = XTypeGroup(
+  label: 'Skotiq backup',
+  extensions: BackupFileNames.readableExtensions,
+);
 
 final backupImportReaderProvider = Provider<BackupImportReader>(
   (ref) => (file) => File(file.path).readAsBytes(),
@@ -62,19 +50,6 @@ final backupImportReaderProvider = Provider<BackupImportReader>(
 /// In-memory and never persisted is the right lifetime — restarting Skotiq
 /// is what resolves the condition, and a restart clears the provider for free.
 final restoreRestartNoticeProvider = StateProvider<String?>((ref) => null);
-
-final backupDownloadSavePickerProvider =
-    Provider<BackupDownloadSavePicker>((ref) {
-  return (suggestedName) => chooseExportTarget(
-        suggestedName: suggestedName,
-        acceptedTypeGroups: const [
-          XTypeGroup(
-            label: 'Skotiq backup',
-            extensions: BackupFileNames.writableExtensions,
-          ),
-        ],
-      );
-});
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -363,7 +338,9 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     setState(() => _isImportingBackup = true);
 
     try {
-      final file = await ref.read(backupImportPickerProvider)();
+      final file = await ref
+          .read(pathPickerProvider)
+          .openFile(acceptedTypeGroups: const [_readableBackups]);
       if (file == null || !mounted || !_isCurrentImport(generation, scope)) {
         return;
       }
@@ -446,8 +423,14 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
     try {
       // Reserve the operation before opening the native dialog. Without this,
       // repeated clicks could launch multiple save pickers and downloads.
-      final target = await ref.read(backupDownloadSavePickerProvider)(
-        backup.fileName,
+      final target = await ref.read(pathPickerProvider).chooseExportTarget(
+        suggestedName: backup.fileName,
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'Skotiq backup',
+            extensions: BackupFileNames.writableExtensions,
+          ),
+        ],
       );
       if (target == null || !mounted) return;
       if (scope.isStale) {

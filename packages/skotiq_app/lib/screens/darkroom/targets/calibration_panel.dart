@@ -1,4 +1,4 @@
-import 'package:file_selector/file_selector.dart';
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +8,7 @@ import 'package:skotiq_core/errors.dart' show userFacingError;
 import 'package:skotiq_core/models.dart' show FrameFiles;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../services/path_picker_port.dart';
 import '../../../utils/darkroom_navigation.dart';
 import 'darkroom_targets_model.dart';
 import 'darkroom_targets_providers.dart';
@@ -15,17 +16,6 @@ import 'darkroom_targets_providers.dart';
 const _fitsFiles = XTypeGroup(
   label: 'FITS and XISF images',
   extensions: FrameFiles.archive,
-);
-
-/// Picks a master flat file; replaceable in tests.
-typedef DarkroomFlatPicker = Future<String?> Function(String filter);
-
-final darkroomFlatPickerProvider = Provider<DarkroomFlatPicker>(
-  (ref) => (filter) async => (await openFile(
-        acceptedTypeGroups: const [_fitsFiles],
-        confirmButtonText: 'Use this flat for $filter',
-      ))
-          ?.path,
 );
 
 const double _filterColumn = 28;
@@ -174,7 +164,11 @@ class _FilterRow extends ConsumerWidget {
           variant: ButtonVariant.ghost,
           size: ButtonSize.small,
           onPressed: () async {
-            final path = await ref.read(darkroomFlatPickerProvider)(filter);
+            final path = (await ref.read(pathPickerProvider).openFile(
+              acceptedTypeGroups: const [_fitsFiles],
+              confirmButtonText: 'Use this flat for $filter',
+            ))
+                ?.path;
             if (path != null) {
               choicesNotifier.state = {...choices, filter: path};
             }
