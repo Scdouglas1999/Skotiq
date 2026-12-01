@@ -76,8 +76,8 @@ void main() {
       // The desktop builds go through the shared recipe, which hands
       // everything after `--` to flutter.
       const desktopBuilds = {
-        'linux': r'scripts/build\.dart (?:desktop|flutter) linux\b[^\n]*',
-        'windows': r'scripts/build\.dart (?:desktop|flutter) windows\b[^\n]*',
+        'linux': r'scripts/build\.dart (?:desktop|flutter|release) linux\b[^\n]*',
+        'windows': r'scripts/build\.dart (?:desktop|flutter|release) windows\b[^\n]*',
       };
       for (final MapEntry(key: target, value: pattern)
           in desktopBuilds.entries) {
