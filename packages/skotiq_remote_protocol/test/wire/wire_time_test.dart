@@ -23,9 +23,10 @@ void main() {
     expect(tryParseWireTime('not a time'), isNull);
   });
 
-  test('a time without an offset, from an older host, still reads', () {
-    final read = parseWireTime('2026-11-11T20:09:15.000');
-    expect(read, startedLocal);
+  test('a time without an offset reads as UTC', () {
+    final read = parseWireTime('2026-11-12T01:09:15.000');
+    expect(read.isAtSameMomentAs(DateTime.utc(2026, 11, 12, 1, 9, 15)), isTrue);
+    expect(read.isUtc, isFalse);
   });
 
   test('every row that carries a time sends it with a Z', () {
@@ -100,18 +101,28 @@ void main() {
         };
     final instant = DateTime.utc(2026, 11, 12, 1, 9, 15);
 
-    test('from an older host in another time zone is read by its epoch '
-        'milliseconds', () {
-      // The host's wall clock, nine hours from this instant wherever the
-      // reader is: no reader's zone makes the string name it.
+    test('without an offset names its UTC instant', () {
       final read = RemoteReplayFrame.fromJson(
         frame(
-          capturedAt: '2026-11-12T10:09:15.000',
+          capturedAt: '2026-11-12T01:09:15.000',
           ms: instant.millisecondsSinceEpoch,
         ),
       );
       expect(read.capturedAt.isAtSameMomentAs(instant), isTrue);
       expect(read.capturedAt.isUtc, isFalse);
+    });
+
+    test('without an offset, naming another instant than its milliseconds, '
+        'is refused', () {
+      expect(
+        () => RemoteReplayFrame.fromJson(
+          frame(
+            capturedAt: '2026-11-12T10:09:15.000',
+            ms: instant.millisecondsSinceEpoch,
+          ),
+        ),
+        throwsFormatException,
+      );
     });
 
     test('whose wire time names another instant than its milliseconds is '
