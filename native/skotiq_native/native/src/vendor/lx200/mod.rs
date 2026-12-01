@@ -8,6 +8,7 @@
 //! - 10Micron mounts
 //! - Many other compatible mounts
 
+use super::move_rate::{self, FixedRate};
 use super::serial_link::{
     self, OnOpenFailure, Probe, ProbedPort, ReplyRule, ScanPlan, SerialLink, REPLY_DEADLINE,
 };

@@ -271,12 +271,82 @@ impl MountDriver for Lx200Mount {
 
         tracing::info!("Aborting slew");
         self.pulse_guide_cancel.notify_waiters();
+        self.stop_own_moves();
         self.send_command_no_response(commands::STOP_SLEW)?;
         *self
             .is_slewing
             .lock()
             .map_err(|_| DriverError::SdkError("Lock poisoned".into()))? = false;
 
+        Ok(())
+    }
+
+    async fn move_rates(&self) -> Vec<MoveRate> {
+        let rates: Vec<FixedRate> = self
+            .mount_type
+            .move_rates()
+            .iter()
+            .map(|(_, rate)| *rate)
+            .collect();
+        move_rate::fixed_move_rates(&rates)
+    }
+
+    /// Sends the rate command now; the next start of a move takes the
+    /// selection.
+    async fn select_move_rate(&mut self, index: u32) -> Result<(), DriverError> {
+        let rates = self.mount_type.move_rates();
+        if rates.is_empty() {
+            return Err(DriverError::NotSupported);
+        }
+        let (command, _) = rates
+            .get(index as usize)
+            .ok_or_else(|| move_rate::rate_out_of_range(index, rates.len()))?;
+        if !self.is_connected() {
+            return Err(DriverError::NotConnected);
+        }
+        self.send_command_no_response(command)?;
+        *self.move_rate.lock().unwrap_or_else(|e| e.into_inner()) = Some(index);
+        Ok(())
+    }
+
+    /// A start runs at the rate selected for it and only its sign counts. A
+    /// stop sends both directions' halt for the axis, whatever this driver
+    /// knows of its motion, and is sent to a parked mount too.
+    async fn move_axis(&mut self, axis: i32, rate: f64) -> Result<(), DriverError> {
+        if self.mount_type.move_rates().is_empty() {
+            return Err(DriverError::NotSupported);
+        }
+        move_rate::check_rate(rate)?;
+        let letter = move_rate::compass_letter(axis, rate)?;
+        if !self.is_connected() {
+            return Err(DriverError::NotConnected);
+        }
+        let slot = axis as usize;
+        if rate == 0.0 {
+            return self.stop_axis(slot);
+        }
+
+        let selected = self
+            .move_rate
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take();
+        if selected.is_none() {
+            return Err(move_rate::no_rate_selected());
+        }
+        match self.is_parked().await {
+            Ok(true) => return Err(DriverError::InvalidParameter(move_rate::PARKED.into())),
+            Ok(false) => {}
+            Err(e) if e.kind() == FailureKind::NotSupported => {}
+            Err(e) => return Err(e),
+        }
+
+        let running = self.moving.lock().unwrap_or_else(|e| e.into_inner())[slot];
+        if let Some(other) = running.filter(|&other| other != letter) {
+            self.send_command_no_response(&format!(":Q{other}#"))?;
+        }
+        self.send_command_no_response(&format!(":M{letter}#"))?;
+        self.moving.lock().unwrap_or_else(|e| e.into_inner())[slot] = Some(letter);
         Ok(())
     }
 
@@ -619,6 +689,41 @@ impl Lx200Mount {
             Ok(())
         } else {
             Err(DriverError::SdkError(refused.to_string()))
+        }
+    }
+
+    /// Halts both directions of `axis`: Meade halts a move by its direction
+    /// (`:Qe#` stops an eastward move only), and the direction of a move this
+    /// driver did not start is not known.
+    fn stop_axis(&self, axis: usize) -> Result<(), DriverError> {
+        let (first, second) = if axis == 0 {
+            (commands::STOP_MOVE_EAST, commands::STOP_MOVE_WEST)
+        } else {
+            (commands::STOP_MOVE_NORTH, commands::STOP_MOVE_SOUTH)
+        };
+        let sent = self
+            .send_command_no_response(first)
+            .and(self.send_command_no_response(second));
+        if sent.is_ok() {
+            self.moving.lock().unwrap_or_else(|e| e.into_inner())[axis] = None;
+        }
+        sent
+    }
+
+    /// Halts the moves this driver started and has not stopped. Motion it
+    /// did not start (a hand controller) is left alone.
+    pub(crate) fn stop_own_moves(&self) {
+        let moving = *self.moving.lock().unwrap_or_else(|e| e.into_inner());
+        for (axis, letter) in moving.iter().enumerate() {
+            if letter.is_none() {
+                continue;
+            }
+            if let Err(e) = self.stop_axis(axis) {
+                tracing::error!(
+                    "LX200 {}: could not stop the move on axis {axis}: {e}. The mount may still be moving: stop it at the hand controller.",
+                    self.device_id
+                );
+            }
         }
     }
 

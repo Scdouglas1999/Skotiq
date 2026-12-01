@@ -37,6 +37,11 @@ struct Mount {
     lon_west: f64,
     utc_wire: f64,
     sync_too_far: bool,
+    /// The rate letter of the last `:R?#`.
+    move_rate: Option<char>,
+    /// Per axis, the direction letter of a manual move and the rate letter
+    /// it started at.
+    moves: [Option<(char, Option<char>)>; 2],
     log: Vec<String>,
     refused: Vec<String>,
 }
@@ -62,6 +67,8 @@ impl Mount {
             lon_west: 75.0,
             utc_wire: 5.0,
             sync_too_far: false,
+            move_rate: None,
+            moves: [None; 2],
             log: Vec::new(),
             refused: Vec::new(),
         }
@@ -485,6 +492,43 @@ fn answer(m: &mut Mount, cmd: &str) -> Vec<u8> {
         "Q" => {
             m.slew_polls = 0;
             m.sensor_homing_polls = 0;
+            // OnStep `:Q#` halts guides too; Meade documents it as "Stop the
+            // Slew" only.
+            if fw == Fw::OnStep {
+                m.moves = [None; 2];
+            }
+            Vec::new()
+        }
+        // Meade R "Set Movement Rate": C, G, M, S. OnStep and OnStepX take
+        // the same four; `:RF#` only OnStepX.
+        "RG" | "RC" | "RM" | "RS" if matches!(fw, Fw::Meade | Fw::OnStep) => {
+            m.move_rate = cmd.chars().nth(1);
+            Vec::new()
+        }
+        "Me" | "Mw" | "Mn" | "Ms" if matches!(fw, Fw::Meade | Fw::OnStep) => {
+            // OnStep refuses a guide on a parked mount, without a reply.
+            if fw == Fw::OnStep && m.parked {
+                m.refused.push(cmd.to_string());
+                return Vec::new();
+            }
+            let direction = cmd.chars().nth(1).unwrap();
+            let axis = usize::from(matches!(direction, 'n' | 's'));
+            m.moves[axis] = Some((direction, m.move_rate));
+            Vec::new()
+        }
+        "Qe" | "Qw" | "Qn" | "Qs" if matches!(fw, Fw::Meade | Fw::OnStep) => {
+            let direction = cmd.chars().nth(1).unwrap();
+            let axis = usize::from(matches!(direction, 'n' | 's'));
+            // OnStep halts the axis whichever letter; Meade halts the move
+            // in that direction only.
+            if fw == Fw::OnStep || m.moves[axis].map(|(d, _)| d) == Some(direction) {
+                m.moves[axis] = None;
+            }
+            Vec::new()
+        }
+        "RG" | "RC" | "RM" | "RS" | "RF" | "Me" | "Mw" | "Mn" | "Ms" | "Qe" | "Qw" | "Qn"
+        | "Qs" => {
+            m.refused.push(cmd.to_string());
             Vec::new()
         }
         _ => Vec::new(),
@@ -899,4 +943,283 @@ async fn alt_az_and_sidereal_time_parse() {
         );
         assert!((mount.get_sidereal_time().await.unwrap() - 7.25).abs() < 1e-6);
     }
+}
+
+fn tail(state: &Shared, from: usize) -> Vec<String> {
+    state.lock().unwrap().log[from..].to_vec()
+}
+
+fn log_len(state: &Shared) -> usize {
+    state.lock().unwrap().log.len()
+}
+
+/// Start, rate change and stop on both axes reach the firmware as its
+/// document spells them, and the fake's own reading of them (which axis
+/// moves which way at which rate) follows.
+#[tokio::test]
+async fn moves_start_change_rate_and_stop_on_both_axes() {
+    // Park readings are written to the shared park-state file.
+    let _guard = isolate_park_state().await;
+    for (fw, first, second, first_letter, second_letter) in
+        [(Fw::Meade, 1, 2, 'C', 'M'), (Fw::OnStep, 0, 1, 'C', 'M')]
+    {
+        let (mut mount, state) = connect(fw, |_| {}).await;
+        let from = log_len(&state);
+
+        mount.select_move_rate(first).await.unwrap();
+        mount.move_axis(0, 0.1).await.unwrap();
+        settle().await;
+        assert_eq!(
+            state.lock().unwrap().moves,
+            [Some(('e', Some(first_letter))), None],
+            "{fw:?}"
+        );
+        mount.move_axis(0, 0.0).await.unwrap();
+        mount.select_move_rate(second).await.unwrap();
+        mount.move_axis(0, -0.1).await.unwrap();
+        settle().await;
+        assert_eq!(
+            state.lock().unwrap().moves,
+            [Some(('w', Some(second_letter))), None],
+            "{fw:?}"
+        );
+        mount.move_axis(0, 0.0).await.unwrap();
+
+        mount.select_move_rate(first).await.unwrap();
+        mount.move_axis(1, 0.1).await.unwrap();
+        settle().await;
+        assert_eq!(
+            state.lock().unwrap().moves,
+            [None, Some(('n', Some(first_letter)))],
+            "{fw:?}"
+        );
+        mount.move_axis(1, 0.0).await.unwrap();
+        mount.select_move_rate(second).await.unwrap();
+        mount.move_axis(1, -0.1).await.unwrap();
+        mount.move_axis(1, 0.0).await.unwrap();
+        settle().await;
+
+        let commands: Vec<String> = tail(&state, from)
+            .into_iter()
+            .filter(|c| !matches!(c.as_str(), "GU" | "GW"))
+            .collect();
+        let r1 = format!("R{first_letter}");
+        let r2 = format!("R{second_letter}");
+        assert_eq!(
+            commands,
+            [
+                r1.as_str(),
+                "Me",
+                "Qe",
+                "Qw",
+                r2.as_str(),
+                "Mw",
+                "Qe",
+                "Qw",
+                r1.as_str(),
+                "Mn",
+                "Qn",
+                "Qs",
+                r2.as_str(),
+                "Ms",
+                "Qn",
+                "Qs",
+            ],
+            "{fw:?}"
+        );
+        let m = state.lock().unwrap();
+        assert_eq!(m.moves, [None, None], "{fw:?}");
+        assert!(m.refused.is_empty(), "{fw:?} refused {:?}", m.refused);
+    }
+}
+
+async fn named(mount: &Lx200Mount) -> (bool, Vec<(String, Option<f64>, Option<u32>)>) {
+    let described = mount.describe().await;
+    let rates = described
+        .move_rates
+        .iter()
+        .map(|r| (r.label.clone().unwrap(), r.max_deg_s, r.index))
+        .collect();
+    (described.can_move_axis, rates)
+}
+
+/// The rates each dialect lists, slowest first. OnStep leaves out `:RG#`
+/// (it also stores the pulse-guide rate) and `:RF#` (OnStep refuses it).
+#[tokio::test]
+async fn each_dialect_lists_the_rates_its_document_gives() {
+    // Park readings are written to the shared park-state file.
+    let _guard = isolate_park_state().await;
+    let sidereal = skotiq_astro_math::SIDEREAL_DEGREES_PER_SECOND;
+    let (onstep, _) = connect(Fw::OnStep, |_| {}).await;
+    let (can_move, rates) = named(&onstep).await;
+    assert!(can_move);
+    assert_eq!(
+        rates,
+        [
+            ("Centering".to_string(), Some(8.0 * sidereal), Some(0)),
+            ("Find".to_string(), Some(20.0 * sidereal), Some(1)),
+            ("Slew".to_string(), None, Some(2)),
+        ]
+    );
+    let (meade, _) = connect(Fw::Meade, |_| {}).await;
+    let (can_move, rates) = named(&meade).await;
+    assert!(can_move);
+    assert_eq!(
+        rates,
+        [
+            ("Guide".to_string(), None, Some(0)),
+            ("Center".to_string(), None, Some(1)),
+            ("Move".to_string(), None, Some(2)),
+            ("Slew".to_string(), None, Some(3)),
+        ]
+    );
+    for fw in [Fw::Gemini, Fw::TenMicron] {
+        let (mut mount, state) = connect(fw, |_| {}).await;
+        let (can_move, rates) = named(&mount).await;
+        assert!(!can_move && rates.is_empty(), "{fw:?}");
+        assert!(matches!(
+            mount.select_move_rate(0).await,
+            Err(DriverError::NotSupported)
+        ));
+        assert!(matches!(
+            mount.move_axis(0, 0.1).await,
+            Err(DriverError::NotSupported)
+        ));
+        assert!(matches!(
+            mount.move_axis(0, 0.0).await,
+            Err(DriverError::NotSupported)
+        ));
+        assert!(state.lock().unwrap().refused.is_empty(), "{fw:?}");
+    }
+}
+
+/// A start runs only at a rate chosen for it: the back-off from a limit
+/// asks for a speed with no rate, and a rate left from an earlier move
+/// could be the fastest.
+#[tokio::test]
+async fn a_start_without_a_rate_of_its_own_is_refused_and_sends_nothing() {
+    // Park readings are written to the shared park-state file.
+    let _guard = isolate_park_state().await;
+    let (mut mount, state) = connect(Fw::OnStep, |_| {}).await;
+    let from = log_len(&state);
+    assert!(matches!(
+        mount.move_axis(0, 1.0).await,
+        Err(DriverError::InvalidParameter(_))
+    ));
+    mount.select_move_rate(2).await.unwrap();
+    mount.move_axis(0, 1.0).await.unwrap();
+    mount.move_axis(0, 0.0).await.unwrap();
+    assert!(mount.move_axis(0, 1.0).await.is_err());
+    assert!(mount.select_move_rate(3).await.is_err());
+    settle().await;
+    let moves: Vec<String> = tail(&state, from)
+        .into_iter()
+        .filter(|c| c.starts_with('M'))
+        .collect();
+    assert_eq!(moves, ["Me"]);
+}
+
+/// A parked mount never starts a move; the stop still goes out.
+#[tokio::test]
+async fn a_parked_mount_refuses_a_start_and_takes_a_stop() {
+    let _guard = isolate_park_state().await;
+    for fw in [Fw::OnStep, Fw::Meade] {
+        let (mut mount, state) = connect(fw, |_| {}).await;
+        mount.park().await.unwrap();
+        settle().await;
+        let from = log_len(&state);
+        mount.select_move_rate(0).await.unwrap();
+        let refused = mount.move_axis(1, 0.1).await;
+        assert!(
+            matches!(&refused, Err(DriverError::InvalidParameter(why)) if why.contains("parked")),
+            "{fw:?}: {refused:?}"
+        );
+        mount.move_axis(1, 0.0).await.unwrap();
+        settle().await;
+        let sent = tail(&state, from);
+        assert!(
+            !sent.iter().any(|c| c.starts_with('M')),
+            "{fw:?} started a move on a parked mount: {sent:?}"
+        );
+        assert!(
+            sent.ends_with(&["Qn".to_string(), "Qs".to_string()]),
+            "{fw:?}: {sent:?}"
+        );
+        mount.unpark().await.unwrap();
+    }
+}
+
+/// The pad's watchdog (and a recovery) sends a stop that may reach a
+/// driver that never saw the start, after a reconnect: it halts both
+/// directions of the axis anyway.
+#[tokio::test]
+async fn a_stop_with_no_start_on_record_halts_both_directions() {
+    // Park readings are written to the shared park-state file.
+    let _guard = isolate_park_state().await;
+    for fw in [Fw::OnStep, Fw::Meade] {
+        let (mut first, state) = connect(fw, |_| {}).await;
+        first.select_move_rate(1).await.unwrap();
+        first.move_axis(0, -0.1).await.unwrap();
+        settle().await;
+        assert!(state.lock().unwrap().moves[0].is_some());
+        let mut second = Lx200Mount::new(
+            first.port_name.clone(),
+            mount_type(fw),
+            Some(first.baud_rate),
+        );
+        first.link.detach().unwrap();
+        second.connect().await.unwrap();
+        let from = log_len(&state);
+        second.move_axis(0, 0.0).await.unwrap();
+        settle().await;
+        assert_eq!(tail(&state, from), ["Qe", "Qw"], "{fw:?}");
+        assert_eq!(state.lock().unwrap().moves, [None, None], "{fw:?}");
+    }
+}
+
+/// A disconnect halts the move this driver started; motion it did not
+/// start (a hand controller's) is left to whoever started it.
+#[tokio::test]
+async fn a_disconnect_halts_the_drivers_own_move_only() {
+    // Park readings are written to the shared park-state file.
+    let _guard = isolate_park_state().await;
+    let (mut mount, state) = connect(Fw::Meade, |_| {}).await;
+    mount.select_move_rate(2).await.unwrap();
+    mount.move_axis(1, 0.1).await.unwrap();
+    settle().await;
+    let from = log_len(&state);
+    mount.disconnect().await.unwrap();
+    settle().await;
+    assert_eq!(tail(&state, from), ["Qn", "Qs", "Q"]);
+    assert_eq!(state.lock().unwrap().moves, [None, None]);
+
+    let (mut mount, state) = connect(Fw::Meade, |_| {}).await;
+    state.lock().unwrap().moves[0] = Some(('e', Some('S')));
+    let from = log_len(&state);
+    mount.disconnect().await.unwrap();
+    settle().await;
+    assert_eq!(tail(&state, from), ["Q"]);
+    assert_eq!(state.lock().unwrap().moves[0], Some(('e', Some('S'))));
+}
+
+/// A start the other way on a moving axis halts the first move before the
+/// new one: Meade halts by direction and would otherwise get both.
+#[tokio::test]
+async fn reversing_a_moving_axis_halts_the_first_direction() {
+    // Park readings are written to the shared park-state file.
+    let _guard = isolate_park_state().await;
+    let (mut mount, state) = connect(Fw::Meade, |_| {}).await;
+    mount.select_move_rate(1).await.unwrap();
+    mount.move_axis(0, 0.1).await.unwrap();
+    settle().await;
+    let from = log_len(&state);
+    mount.select_move_rate(1).await.unwrap();
+    mount.move_axis(0, -0.1).await.unwrap();
+    settle().await;
+    let sent: Vec<String> = tail(&state, from)
+        .into_iter()
+        .filter(|c| c != "GW")
+        .collect();
+    assert_eq!(sent, ["RC", "Qe", "Mw"]);
+    assert_eq!(state.lock().unwrap().moves[0], Some(('w', Some('C'))));
 }
