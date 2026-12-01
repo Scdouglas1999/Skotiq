@@ -182,8 +182,6 @@ extension _DeviceServiceEventHandling on DeviceService {
           deviceType: deviceType,
           deviceId: deviceId,
           message: message,
-          errorCode:
-              data['error_code']?.toString() ?? data['errorCode']?.toString(),
           severity: event.severity,
           failedConnect: failedConnect,
         );
@@ -301,78 +299,63 @@ extension _DeviceServiceEventHandling on DeviceService {
         }
         break;
 
-      // Heartbeat-health routing.
-      //
-      // The Rust heartbeat monitor publishes status changes via the
-      // equipment EventBus. We forward them into the dedicated
-      // `deviceHeartbeatHealthProvider` so per-device cards can render
-      // a colored indicator without each card subscribing to the
-      // entire equipment event stream itself. Connection-state
-      // notifiers and the driver-error handler
-      // are intentionally untouched here — heartbeat health is a
-      // separate gradient layered on top of connection state.
-      //
-      // Each case wraps the dispatch in a try/catch because the
-      // notifier provider may be unavailable mid-disposal (e.g. during
-      // a backend swap) and we never want a heartbeat-routing failure
-      // to mask the higher-priority connection events that share this
-      // method.
-      case bridge.EquipmentEvent_HeartbeatStarted():
-        _heartbeat.onHeartbeatStarted(data['device_id'] as String?);
+      // Heartbeat health is a gradient on top of connection state; the
+      // connection notifiers and the driver-error handler are not touched
+      // here.
+      case bridge.EquipmentEvent_HeartbeatStarted(:final deviceId):
+        _heartbeat.onHeartbeatStarted(deviceId);
         break;
 
-      case bridge.EquipmentEvent_HeartbeatStatusChanged():
-        final hbStatus = data['status'] as String?;
+      case bridge.EquipmentEvent_HeartbeatStatusChanged(
+        :final deviceType,
+        :final deviceId,
+        :final status,
+        :final consecutiveFailures,
+        :final lastRttMs,
+      ):
         _heartbeat.onStatusChanged(
-          deviceId: data['device_id'] as String?,
-          status: hbStatus,
-          consecutiveFailures: (data['consecutive_failures'] as num?)?.toInt(),
-          lastRttMs: DeviceHeartbeatRouter.coerceIntFromBigInt(
-            data['last_rtt_ms'],
-          ),
+          deviceId: deviceId,
+          status: status,
+          consecutiveFailures: consecutiveFailures,
+          lastRttMs: lastRttMs?.toInt(),
         );
         // The heartbeat-lost path emits no standalone
-        // `EquipmentEvent::Disconnected`, so this canonical
-        // `HeartbeatStatusChanged{Disconnected}` status is what drives the
-        // disconnect side effects: clearing the per-device heartbeat health
-        // dot and honouring the per-type auto-reconnect preference. State
-        // transition and reconnect only — the operator-facing notification
-        // comes solely from the accompanying `Error` event, so one lost
-        // device still raises one toast.
-        if (hbStatus != null && hbStatus.toLowerCase() == 'disconnected') {
-          _handleDeviceDisconnected(
-            data['device_type'] as String?,
-            data['device_id'] as String?,
-          );
+        // `EquipmentEvent::Disconnected`, so this status is what drives the
+        // disconnect side effects. The operator-facing notification comes
+        // solely from the accompanying `Error` event, so one lost device
+        // still raises one toast.
+        if (status == bridge.HeartbeatStatus.disconnected) {
+          _handleDeviceDisconnected(deviceType, deviceId);
         }
         break;
 
-      case bridge.EquipmentEvent_HeartbeatReconnecting():
+      case bridge.EquipmentEvent_HeartbeatReconnecting(
+        :final deviceId,
+        :final attempt,
+        :final maxAttempts,
+      ):
         _heartbeat.onReconnecting(
-          deviceId: data['device_id'] as String?,
-          attempt: (data['attempt'] as num?)?.toInt(),
-          maxAttempts: (data['max_attempts'] as num?)?.toInt(),
+          deviceId: deviceId,
+          attempt: attempt,
+          maxAttempts: maxAttempts,
         );
         break;
 
-      case bridge.EquipmentEvent_HeartbeatReconnected():
+      case bridge.EquipmentEvent_HeartbeatReconnected(
+        :final deviceId,
+        :final afterAttempts,
+      ):
         _heartbeat.onReconnected(
-          deviceId: data['device_id'] as String?,
-          afterAttempts: (data['after_attempts'] as num?)?.toInt(),
+          deviceId: deviceId,
+          afterAttempts: afterAttempts,
         );
         break;
 
-      case bridge.EquipmentEvent_HeartbeatStopped():
-        // Heartbeat monitoring intentionally stopped (e.g. user
-        // disconnected the device through the UI). Clear the entry so
-        // the indicator returns to the gray "unknown" baseline. The
-        // matching `Disconnected` event handler also clears, but the
-        // events are emitted independently and either may arrive
-        // first.
-        final stoppedId = data['device_id'] as String?;
-        if (stoppedId != null && stoppedId.isNotEmpty) {
-          _heartbeat.clearDevice(stoppedId);
-        }
+      // Heartbeat monitoring stopped on purpose (the device was
+      // disconnected). The `Disconnected` event also clears the entry; the
+      // two arrive in either order.
+      case bridge.EquipmentEvent_HeartbeatStopped(:final deviceId):
+        _heartbeat.clearDevice(deviceId);
         break;
 
       case bridge.EquipmentEvent_DeviceDiscovered() ||
@@ -387,11 +370,8 @@ extension _DeviceServiceEventHandling on DeviceService {
 
   /// Whether a `deviceType`/`deviceId` event is about the profile's guide
   /// camera, which has no slot of its own and must not take the camera's.
-  bool _isGuideCameraEvent(String? deviceType, String? deviceId) {
-    if (deviceTypeFromWireName(deviceType ?? '') != DeviceType.camera ||
-        deviceId == null) {
-      return false;
-    }
+  bool _isGuideCameraEvent(String deviceType, String deviceId) {
+    if (deviceTypeFromWireName(deviceType) != DeviceType.camera) return false;
     // The cameras' ids were just moved (the bus enumerated them in another
     // order) and the profile may not show it yet: the main camera can be at
     // the guide camera's old id.
@@ -513,9 +493,7 @@ extension _DeviceServiceEventHandling on DeviceService {
   }
 
   /// Handle device disconnection event
-  void _handleDeviceDisconnected(String? deviceType, String? deviceId) {
-    if (deviceType == null || deviceId == null) return;
-
+  void _handleDeviceDisconnected(String deviceType, String deviceId) {
     // Clear the heartbeat health entry so the per-card indicator falls back to
     // "unknown" (gray dot) rather than getting stuck on the last-known value.
     // Done unconditionally up-front so a clear failure here cannot block the
@@ -610,30 +588,20 @@ extension _DeviceServiceEventHandling on DeviceService {
   /// here, on the router's equipment row, because only this service can say
   /// whether it was this app's own connect, which its caller tells.
   void _handleDeviceError({
-    required String? deviceType,
-    required String? deviceId,
-    required String? message,
-    required String? errorCode,
+    required String deviceType,
+    required String deviceId,
+    required String message,
     required EventSeverity severity,
     required bool failedConnect,
   }) {
-    final composedMessage = StringBuffer();
-    if (message != null && message.isNotEmpty) {
-      composedMessage.write(message);
-    } else {
-      composedMessage.write('Driver reported an error (no message provided)');
-    }
-    if (errorCode != null && errorCode.isNotEmpty) {
-      composedMessage.write(' [code: $errorCode]');
-    }
-    final fullMessage = composedMessage.toString();
+    final fullMessage = message.isNotEmpty
+        ? message
+        : 'Driver reported an error (no message provided)';
 
     logSafely(
       _ref,
       (logger) => logger.error(
-        'Driver error: type=${deviceType ?? "unknown"} '
-        'id=${deviceId ?? "unknown"} code=${errorCode ?? "none"} :: '
-        '$fullMessage',
+        'Driver error: type=$deviceType id=$deviceId :: $fullMessage',
         source: 'DeviceService',
       ),
     );
@@ -641,9 +609,9 @@ extension _DeviceServiceEventHandling on DeviceService {
     // The failure of this service's own connect. The connect call leaves the
     // slot showing it and hands it to whoever asked for the connect, so it
     // is told there, once.
-    if (deviceId != null && _attempts.isOwn(deviceId)) return;
+    if (_attempts.isOwn(deviceId)) return;
 
-    final type = deviceTypeFromWireName(deviceType ?? '');
+    final type = deviceTypeFromWireName(deviceType);
     final isGuideCamera = _isGuideCameraEvent(deviceType, deviceId);
     // An error while the slot is connecting this device is a connect that
     // somebody else started (the native reconnect, the host, another client)
@@ -693,7 +661,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     // A flapping device retries its connect over and over: an identical
     // (device, message) failure is told once per window.
     final now = DateTime.now();
-    final dedupKey = '${deviceId ?? deviceType ?? '?'}::$toldMessage';
+    final dedupKey = '$deviceId::$toldMessage';
     final lastShown = _recentDeviceErrorToasts[dedupKey];
     if (lastShown != null &&
         now.difference(lastShown) < _deviceErrorToastWindow) {
@@ -708,7 +676,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     final critical = severity == EventSeverity.critical;
     _tell(
       NotificationCategory.equipmentDisconnected,
-      title: critical ? 'Critical: Device' : '${deviceType ?? "Device"} Error',
+      title: critical ? 'Critical: Device' : '$deviceType Error',
       body: describeError(toldMessage, domain: ErrorDomain.device).full,
       severity: severity,
     );

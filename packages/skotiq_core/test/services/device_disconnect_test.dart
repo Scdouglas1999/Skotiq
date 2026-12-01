@@ -559,37 +559,6 @@ void main() {
       );
     });
 
-    test(
-      'Error event with errorCode includes code in stored message',
-      () async {
-        final mountNotifier = container.read(mountStateProvider.notifier);
-        mountNotifier.setConnecting('mount-1');
-        mountNotifier.setConnected();
-
-        eventStreamController.add(
-          SkotiqEvent(
-            timestamp: DateTime.now().millisecondsSinceEpoch,
-            severity: EventSeverity.error,
-            category: EventCategory.equipment,
-            eventType: 'Error',
-            data: {
-              'device_type': 'mount',
-              'device_id': 'mount-1',
-              'message': 'Slew refused: park engaged',
-              'error_code': 'ASCOM_E04',
-            },
-          ),
-        );
-
-        await Future.delayed(const Duration(milliseconds: 50));
-
-        final state = container.read(mountStateProvider);
-        expect(state.connectionState, DeviceConnectionState.error);
-        expect(state.lastError!.message, contains('Slew refused'));
-        expect(state.lastError!.message, contains('ASCOM_E04'));
-      },
-    );
-
     // A warning-level Error is a notice about a device that still works (a
     // setting not restored after a reconnect, a connect-check note).
     test('a warning-level Error leaves a working device connected', () async {

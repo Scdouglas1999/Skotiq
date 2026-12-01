@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
 import '../providers/device_heartbeat_health_provider.dart';
 import '../providers/logging_service_provider.dart';
@@ -18,25 +19,9 @@ class DeviceHeartbeatRouter {
 
   final Ref _ref;
 
-  /// `last_rtt_ms` arrives as a `BigInt` over FRB. Squeeze it down to a
-  /// Dart `int` for the heartbeat provider, which only cares about
-  /// display. Returns null when the input is null or not coercible.
-  static int? coerceIntFromBigInt(dynamic value) {
-    if (value == null) return null;
-    if (value is int) return value;
-    if (value is BigInt) {
-      // Anything above 2^31 is meaningless for a millisecond RTT
-      // display tooltip. `isValidInt` guards the (theoretical) JS-int
-      // overflow; on native Dart ints are 64-bit so this is a no-op.
-      return value.isValidInt ? value.toInt() : null;
-    }
-    if (value is num) return value.toInt();
-    return null;
-  }
-
   /// Apply a `HeartbeatStarted` event to the provider.
-  void onHeartbeatStarted(String? deviceId) {
-    if (deviceId == null || deviceId.isEmpty) return;
+  void onHeartbeatStarted(String deviceId) {
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-started',
       apply: (notifier) => notifier.applyHeartbeatStarted(deviceId: deviceId),
@@ -45,28 +30,18 @@ class DeviceHeartbeatRouter {
 
   /// Apply a `HeartbeatStatusChanged` event to the provider.
   void onStatusChanged({
-    required String? deviceId,
-    required String? status,
-    required int? consecutiveFailures,
+    required String deviceId,
+    required HeartbeatStatus status,
+    required int consecutiveFailures,
     required int? lastRttMs,
   }) {
-    if (deviceId == null || deviceId.isEmpty) return;
-    if (status == null || status.isEmpty) {
-      logSafely(
-        _ref,
-        (l) => l.warning(
-          'HeartbeatStatusChanged for $deviceId missing status field; '
-          'dropping. Payload may be malformed.',
-        ),
-      );
-      return;
-    }
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-status',
       apply: (notifier) => notifier.applyStatusEvent(
         deviceId: deviceId,
         status: status,
-        consecutiveFailures: consecutiveFailures ?? 0,
+        consecutiveFailures: consecutiveFailures,
         lastRttMs: lastRttMs,
       ),
     );
@@ -74,29 +49,29 @@ class DeviceHeartbeatRouter {
 
   /// Apply a `HeartbeatReconnecting` event to the provider.
   void onReconnecting({
-    required String? deviceId,
-    required int? attempt,
-    required int? maxAttempts,
+    required String deviceId,
+    required int attempt,
+    required int maxAttempts,
   }) {
-    if (deviceId == null || deviceId.isEmpty) return;
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-reconnecting',
       apply: (notifier) => notifier.applyReconnecting(
         deviceId: deviceId,
-        attempt: attempt ?? 0,
-        maxAttempts: maxAttempts ?? 0,
+        attempt: attempt,
+        maxAttempts: maxAttempts,
       ),
     );
   }
 
   /// Apply a `HeartbeatReconnected` event to the provider.
-  void onReconnected({required String? deviceId, required int? afterAttempts}) {
-    if (deviceId == null || deviceId.isEmpty) return;
+  void onReconnected({required String deviceId, required int afterAttempts}) {
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-reconnected',
       apply: (notifier) => notifier.applyReconnected(
         deviceId: deviceId,
-        afterAttempts: afterAttempts ?? 0,
+        afterAttempts: afterAttempts,
       ),
     );
   }

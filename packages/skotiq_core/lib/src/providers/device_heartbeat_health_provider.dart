@@ -15,6 +15,7 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
 /// Heartbeat health classification for a single device.
 enum HeartbeatHealth {
@@ -126,16 +127,10 @@ class DeviceHeartbeatHealthNotifier
     return state[deviceId] ?? DeviceHeartbeatHealthState.unknown();
   }
 
-  /// Apply a fresh heartbeat status event for [deviceId]. The status
-  /// string is the snake_case name of the Rust `HeartbeatStatus` enum
-  /// (`healthy`, `degraded`, `disconnected`, `reconnecting`,
-  /// `reconnected`) — see `bridge::event::HeartbeatStatus`. Unknown
-  /// strings are mapped to `unknown` rather than thrown so a future
-  /// Rust addition cannot crash the card; the diagnostics path is
-  /// elsewhere.
+  /// Apply a fresh heartbeat status event for [deviceId].
   void applyStatusEvent({
     required String deviceId,
-    required String status,
+    required HeartbeatStatus status,
     int consecutiveFailures = 0,
     int? lastRttMs,
   }) {
@@ -256,14 +251,14 @@ class DeviceHeartbeatHealthNotifier
   }
 
   (HeartbeatHealth, String?) _mapStatus({
-    required String status,
+    required HeartbeatStatus status,
     required int consecutiveFailures,
     int? lastRttMs,
   }) {
-    switch (status.toLowerCase()) {
-      case 'healthy':
+    switch (status) {
+      case HeartbeatStatus.healthy:
         return (HeartbeatHealth.healthy, null);
-      case 'degraded':
+      case HeartbeatStatus.degraded:
         final buf = StringBuffer();
         if (consecutiveFailures > 0) {
           buf.write(
@@ -277,7 +272,7 @@ class DeviceHeartbeatHealthNotifier
           buf.write(' (last RTT ${lastRttMs}ms)');
         }
         return (HeartbeatHealth.degraded, buf.toString());
-      case 'disconnected':
+      case HeartbeatStatus.disconnected:
         // The Rust monitor marks the device disconnected after the failure
         // threshold is crossed. The heartbeat-lost path emits no standalone
         // equipment `Disconnected` event, which would raise a second
@@ -293,15 +288,10 @@ class DeviceHeartbeatHealthNotifier
               ? 'Device unresponsive after $consecutiveFailures failure${consecutiveFailures == 1 ? '' : 's'}'
               : 'Device unresponsive',
         );
-      case 'reconnecting':
+      case HeartbeatStatus.reconnecting:
         return (HeartbeatHealth.reconnecting, 'Heartbeat reconnecting');
-      case 'reconnected':
+      case HeartbeatStatus.reconnected:
         return (HeartbeatHealth.healthy, null);
-      default:
-        // Unknown status string — surface the raw value on the tooltip
-        // so a future Rust enum addition still tells the user something
-        // useful rather than silently swallowing it.
-        return (HeartbeatHealth.degraded, 'Unknown heartbeat status "$status"');
     }
   }
 }
