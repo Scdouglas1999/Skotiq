@@ -209,7 +209,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                       decoration: SkotiqDecorations.statusChip(
                         widget.colors.warning,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                         bordered: false,
                       ),
                       child: Row(
@@ -290,7 +290,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                       decoration: SkotiqDecorations.statusChip(
                         widget.colors.primary,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                         bordered: false,
                       ),
                       child: Text(
@@ -326,7 +326,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                     decoration: BoxDecoration(
                       color: widget.colors.surfaceAlt,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline4),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                     ),
                   ),
                   FractionallySizedBox(
@@ -336,7 +336,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                       decoration: BoxDecoration(
                         color: widget.colors.primary,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                       ),
                     ),
                   ),
@@ -352,7 +352,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
                           color: ImageOverlayColors.foreground
                               .withValues(alpha: 0.1),
                           borderRadius:
-                              BorderRadius.circular(SkotiqTokens.radiusInline4),
+                              BorderRadius.circular(SkotiqTokens.radiusXs),
                         ),
                       ),
                     ),

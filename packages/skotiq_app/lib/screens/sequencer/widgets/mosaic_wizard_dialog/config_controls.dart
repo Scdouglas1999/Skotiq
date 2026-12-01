@@ -29,7 +29,7 @@ class _GridSizer extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(
@@ -283,7 +283,7 @@ class _StatsCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(
@@ -381,7 +381,7 @@ class _AdvancedPanel extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(
@@ -399,7 +399,7 @@ class _AdvancedPanel extends StatelessWidget {
             label: 'Advanced (numerical)',
             child: InkWell(
               onTap: onToggle,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -643,7 +643,7 @@ class _FilterPlanCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(

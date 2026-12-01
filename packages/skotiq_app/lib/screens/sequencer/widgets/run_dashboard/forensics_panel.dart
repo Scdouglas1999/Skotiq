@@ -196,8 +196,7 @@ class _CauseDistributionBar extends StatelessWidget {
                   height: 8,
                   decoration: BoxDecoration(
                     color: forensicsCauseColor(e.key, colors),
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline2),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   ),
                 ),
                 const SizedBox(width: 4),
@@ -249,7 +248,7 @@ class _ForensicsRow extends StatelessWidget {
               margin: const EdgeInsets.only(right: SkotiqTokens.spaceMd),
               decoration: BoxDecoration(
                 color: causeColor,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
             ),
             Expanded(

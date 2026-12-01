@@ -65,7 +65,7 @@ class _AdaptiveExposureSectionState
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.4),
         border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       padding: const EdgeInsets.all(12),
       child: Column(

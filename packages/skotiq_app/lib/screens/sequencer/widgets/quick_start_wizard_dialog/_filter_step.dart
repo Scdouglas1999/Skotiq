@@ -28,7 +28,7 @@ extension _FilterStep on _QuickStartWizardDialogState {
               final isSelected = _selectedPreset == preset;
               return InkWell(
                 onTap: () => _applyPreset(preset),
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -36,13 +36,12 @@ extension _FilterStep on _QuickStartWizardDialogState {
                     color: isSelected
                         ? SkotiqDecorations.statusChip(
                             colors.primary,
-                            borderRadius: BorderRadius.circular(
-                                SkotiqTokens.radiusInline8),
+                            borderRadius:
+                                BorderRadius.circular(SkotiqTokens.radiusLg),
                             bordered: false,
                           ).color
                         : colors.surfaceAlt,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(
                       color: isSelected ? colors.primary : colors.border,
                     ),
@@ -129,13 +128,11 @@ extension _FilterStep on _QuickStartWizardDialogState {
                 decoration: InputDecoration(
                   labelText: 'Frames per filter',
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   filled: true,

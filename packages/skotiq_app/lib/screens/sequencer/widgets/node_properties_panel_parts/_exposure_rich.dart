@@ -485,7 +485,7 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
             padding: const EdgeInsets.all(12),
             decoration: SkotiqDecorations.tintedBadge(
               colors.primary,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             ),
             child: Row(
               children: [
@@ -567,8 +567,7 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: colors.surfaceAlt,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(color: colors.border),
                   ),
                   child: DropdownButtonHideUnderline(
@@ -695,7 +694,7 @@ class _ExposureRecommendationCard extends StatelessWidget {
       padding: const EdgeInsets.all(10),
       decoration: SkotiqDecorations.iconChip(
         colors.primary,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         borderAlpha: 0.28,
       ),
       child: Column(
@@ -785,7 +784,7 @@ class _LongValueWarning extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: colors.warning.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.warning.withValues(alpha: 0.4)),
         ),
         child: Row(

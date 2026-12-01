@@ -123,7 +123,7 @@ extension _CompletionPanel on _PolarAlignmentScreenState {
           width: cardWidth,
           child: SkotiqCard(
             variant: CardVariant.subtle,
-            borderRadius: SkotiqTokens.radiusInline8,
+            borderRadius: SkotiqTokens.radiusLg,
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +154,7 @@ extension _CompletionPanel on _PolarAlignmentScreenState {
                         padding: const EdgeInsets.all(12),
                         decoration: SkotiqDecorations.tintedBadge(
                           colors.error,
-                          borderRadius: SkotiqTokens.borderRadiusInline8,
+                          borderRadius: SkotiqTokens.borderRadiusLg,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,7 +211,7 @@ extension _CompletionPanel on _PolarAlignmentScreenState {
                         padding: const EdgeInsets.all(12),
                         decoration: SkotiqDecorations.tintedBadge(
                           chipColor,
-                          borderRadius: SkotiqTokens.borderRadiusInline8,
+                          borderRadius: SkotiqTokens.borderRadiusLg,
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,7 +265,7 @@ extension _CompletionPanel on _PolarAlignmentScreenState {
                   children: [
                     Expanded(
                       child: ClipRRect(
-                        borderRadius: SkotiqTokens.borderRadiusInline4,
+                        borderRadius: SkotiqTokens.borderRadiusXs,
                         child: LinearProgressIndicator(
                           value: improvementPercent / 100.0,
                           backgroundColor: colors.surfaceAlt,
@@ -284,7 +284,7 @@ extension _CompletionPanel on _PolarAlignmentScreenState {
                           horizontal: 10, vertical: 4),
                       decoration: SkotiqDecorations.tintedBadge(
                         chipColor,
-                        borderRadius: SkotiqTokens.borderRadiusInline4,
+                        borderRadius: SkotiqTokens.borderRadiusXs,
                       ),
                       child: Text(
                         chipLabel,

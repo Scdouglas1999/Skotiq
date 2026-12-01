@@ -443,8 +443,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
                 margin: EdgeInsets.only(right: isMobile ? 12 : 10),
                 decoration: BoxDecoration(
                   color: statusColor,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline2),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 ),
               ),
             ),

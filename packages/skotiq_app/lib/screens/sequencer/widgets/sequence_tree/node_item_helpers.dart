@@ -73,7 +73,7 @@ class _SaveAsSnippetDialogState extends State<_SaveAsSnippetDialog> {
     return AlertDialog(
       backgroundColor: colors.surfaceOverlay,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       title: Row(
         children: [
@@ -111,18 +111,15 @@ class _SaveAsSnippetDialogState extends State<_SaveAsSnippetDialog> {
                 filled: true,
                 fillColor: colors.surfaceAlt,
                 border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   borderSide: BorderSide(color: colors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   borderSide: BorderSide(color: colors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   borderSide: BorderSide(color: colors.primary),
                 ),
                 contentPadding:
@@ -145,18 +142,15 @@ class _SaveAsSnippetDialogState extends State<_SaveAsSnippetDialog> {
                 filled: true,
                 fillColor: colors.surfaceAlt,
                 border: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   borderSide: BorderSide(color: colors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   borderSide: BorderSide(color: colors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   borderSide: BorderSide(color: colors.primary),
                 ),
                 contentPadding:
@@ -172,7 +166,7 @@ class _SaveAsSnippetDialogState extends State<_SaveAsSnippetDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 border: Border.all(color: colors.border),
               ),
               child: DropdownButtonHideUnderline(

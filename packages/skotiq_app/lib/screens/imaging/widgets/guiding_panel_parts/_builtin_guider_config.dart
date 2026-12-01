@@ -44,8 +44,7 @@ class _BuiltinGuiderConfigSection extends StatelessWidget {
                       const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   decoration: SkotiqDecorations.tintedBadge(
                     colors.primary,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   ),
                   child: Text(
                     'Built-in',

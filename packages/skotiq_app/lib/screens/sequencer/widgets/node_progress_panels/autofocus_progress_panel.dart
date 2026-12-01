@@ -56,7 +56,7 @@ class _AutofocusProgressPanelState
               height: 40,
               decoration: BoxDecoration(
                 color: widget.colors.surface,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 border: Border.all(color: widget.colors.border),
               ),
               child: Center(
@@ -76,7 +76,7 @@ class _AutofocusProgressPanelState
                       decoration: BoxDecoration(
                         color: widget.colors.surface,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                         border: Border.all(color: widget.colors.border),
                       ),
                       child: CustomPaint(

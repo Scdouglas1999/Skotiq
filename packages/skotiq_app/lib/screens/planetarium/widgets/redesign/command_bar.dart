@@ -201,7 +201,7 @@ class _SearchEntry extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: colors.surface.withValues(alpha: 0.8),
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline4),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                       border: Border.all(
                           color: colors.border.withValues(alpha: 0.5)),
                     ),

@@ -135,7 +135,7 @@ class _SaveTemplateDialogState extends ConsumerState<_SaveTemplateDialog>
     final dialog = Dialog(
       backgroundColor: widget.colors.surface,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8)),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
       child: ConstrainedBox(
         constraints: AdaptiveDialogConstraints.hybrid(
           context,
@@ -381,8 +381,7 @@ class _TargetOptionState extends State<_TargetOption> {
                 height: 32,
                 decoration: SkotiqDecorations.statusChip(
                   widget.colors.warning,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   bordered: false,
                 ),
                 child: Icon(

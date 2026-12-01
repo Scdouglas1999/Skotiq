@@ -217,7 +217,7 @@ class _AlpacaServerDialogState extends ConsumerState<AlpacaServerDialog> {
               padding: const EdgeInsets.all(12),
               decoration: SkotiqDecorations.emphasisSurface(
                 colors.primary,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

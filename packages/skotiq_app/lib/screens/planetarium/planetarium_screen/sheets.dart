@@ -103,7 +103,7 @@ extension _PlanetariumScreenSheets on _PlanetariumScreenState {
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SkotiqTokens.radiusInline8)),
+                top: Radius.circular(SkotiqTokens.radiusLg)),
             border: Border.all(color: colors.border),
           ),
           child: SafeArea(
@@ -119,7 +119,7 @@ extension _PlanetariumScreenSheets on _PlanetariumScreenState {
                     decoration: BoxDecoration(
                       color: colors.textMuted,
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline2),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                     ),
                   ),
                 ),
@@ -184,7 +184,7 @@ extension _PlanetariumScreenSheets on _PlanetariumScreenState {
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SkotiqTokens.radiusInline8)),
+                top: Radius.circular(SkotiqTokens.radiusLg)),
             border: Border.all(color: colors.border),
           ),
           child: MobileSearchSheet(

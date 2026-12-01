@@ -602,8 +602,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: colors.surface,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   border: Border.all(color: colors.border),
                 ),
                 child: Column(
@@ -833,7 +832,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: accent),
       ),
       child: Row(

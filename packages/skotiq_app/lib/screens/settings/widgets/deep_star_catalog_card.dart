@@ -198,7 +198,7 @@ class _DeepStarCatalogCardState extends ConsumerState<DeepStarCatalogCard> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: isInstalled
               ? colors.success.withValues(alpha: 0.3)
@@ -299,7 +299,7 @@ class _DeepStarCatalogCardState extends ConsumerState<DeepStarCatalogCard> {
             if (_busy && _progress != null) ...[
               const SizedBox(height: 16),
               ClipRRect(
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 child: LinearProgressIndicator(
                   value: _progress!.fraction,
                   backgroundColor: colors.border,
@@ -434,7 +434,7 @@ class _Badge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
       ),
       child: Text(label,
           style: SkotiqTypography.labelQuiet.copyWith(color: color)),

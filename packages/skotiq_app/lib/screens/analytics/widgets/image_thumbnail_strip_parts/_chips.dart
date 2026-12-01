@@ -98,7 +98,7 @@ class _TileBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.9),
         border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
       ),
       child: Text(
         label,

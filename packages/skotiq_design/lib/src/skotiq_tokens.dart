@@ -95,11 +95,7 @@ abstract final class SkotiqTokens {
   // Border radius scale
 
   // There are four radii in the Observatory language and no others: 4 for
-  // chips, 6 for controls, 8 for panels, 12 for the floating layer. The
-  // previous scale (3/5/6/7/10/13) had six values and no rule, so a reviewer
-  // could not tell 5 from 6 from 7 by looking, and neither could a designer.
-  // The names are unchanged so all 979 existing call sites take the new value
-  // without an edit.
+  // chips, 6 for controls, 8 for panels, 12 for the floating layer.
 
   /// 4px - chips, badges, thumbnails, kbd
   static const double radiusXs = 4.0;
@@ -122,28 +118,10 @@ abstract final class SkotiqTokens {
   /// Fully rounded (for circular elements)
   static const double radiusFull = 999.0;
 
-  // In-use migration radii — ALIASES of the semantic scale
-  //
-  // Each one forwards to the semantic radius it maps to
-  // (`docs/design/overhaul/03-tokens.md` §3.2).
-  //
-  // Do NOT add new call sites at these names in fresh code — reach for the
-  // semantic scale (radiusXs..radiusXl) instead.
-
-  /// Folds into [radiusXs].
-  static const double radiusInline2 = radiusXs;
-
-  /// Equals [radiusXs].
+  /// The old names of [radiusXs] and [radiusLg], kept until the last callers
+  /// move to the scale.
   static const double radiusInline4 = radiusXs;
-
-  /// Equals [radiusLg] — the single most common radius in the app.
   static const double radiusInline8 = radiusLg;
-
-  /// Rounds to [radiusLg].
-  static const double radiusInline9 = radiusLg;
-
-  /// Rounds to [radiusXl].
-  static const double radiusInline11 = radiusXl;
 
   // Convenience BorderRadius objects
   static final BorderRadius borderRadiusXs = BorderRadius.circular(radiusXs);
@@ -156,23 +134,6 @@ abstract final class SkotiqTokens {
   static final BorderRadius borderRadiusXl = BorderRadius.circular(radiusXl);
   static final BorderRadius borderRadiusFull = BorderRadius.circular(
     radiusFull,
-  );
-
-  // Convenience BorderRadius objects for the in-use migration radii above.
-  static final BorderRadius borderRadiusInline2 = BorderRadius.circular(
-    radiusInline2,
-  );
-  static final BorderRadius borderRadiusInline4 = BorderRadius.circular(
-    radiusInline4,
-  );
-  static final BorderRadius borderRadiusInline8 = BorderRadius.circular(
-    radiusInline8,
-  );
-  static final BorderRadius borderRadiusInline9 = BorderRadius.circular(
-    radiusInline9,
-  );
-  static final BorderRadius borderRadiusInline11 = BorderRadius.circular(
-    radiusInline11,
   );
 
   // Animation durations

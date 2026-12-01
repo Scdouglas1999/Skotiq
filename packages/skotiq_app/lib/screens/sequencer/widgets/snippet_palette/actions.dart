@@ -46,15 +46,15 @@ extension _SnippetPaletteActions on _SnippetPaletteState {
         filled: true,
         fillColor: widget.colors.surfaceAlt,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           borderSide: BorderSide(color: widget.colors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           borderSide: BorderSide(color: widget.colors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           borderSide: BorderSide(color: widget.colors.primary),
         ),
         contentPadding:
@@ -93,21 +93,19 @@ extension _SnippetPaletteActions on _SnippetPaletteState {
         final isSelected = name == selectedIconName;
         return InkWell(
           onTap: () => onIconSelected(name),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: Container(
             width: 40,
             height: 40,
             decoration: isSelected
                 ? SkotiqDecorations.selectedSurface(
                     widget.colors.primary,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     fillAlpha: 0.2,
                   )
                 : BoxDecoration(
                     color: widget.colors.surfaceAlt,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(color: widget.colors.border),
                   ),
             child: Icon(
@@ -163,7 +161,7 @@ extension _SnippetPaletteActions on _SnippetPaletteState {
       builder: (context) => AlertDialog(
         backgroundColor: widget.colors.surfaceOverlay,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         ),
         title: Row(
           children: [
@@ -348,7 +346,7 @@ extension _SnippetPaletteActions on _SnippetPaletteState {
       builder: (ctx) => AlertDialog(
         backgroundColor: widget.colors.surfaceOverlay,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         ),
         title: Row(
           children: [
@@ -471,7 +469,7 @@ class _CreateSnippetDialogState extends State<_CreateSnippetDialog> {
     return AlertDialog(
       backgroundColor: colors.surfaceOverlay,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       title: Row(
         children: [
@@ -521,7 +519,7 @@ class _CreateSnippetDialogState extends State<_CreateSnippetDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               decoration: BoxDecoration(
                 color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 border: Border.all(color: colors.border),
               ),
               child: DropdownButtonHideUnderline(

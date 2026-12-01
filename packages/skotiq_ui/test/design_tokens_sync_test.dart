@@ -274,14 +274,8 @@ void main() {
       expect(SkotiqTokens.radiusLg, (radius['lg'] as num).toDouble());
       expect(SkotiqTokens.radiusXl, (radius['xl'] as num).toDouble());
       expect(SkotiqTokens.radiusFull, (radius['full'] as num).toDouble());
-      // radiusButton is an alias of Sm, and the migration aliases fold onto
-      // the scale; they must not drift.
+      // radiusButton is an alias of Sm; it must not drift.
       expect(SkotiqTokens.radiusButton, SkotiqTokens.radiusSm);
-      expect(SkotiqTokens.radiusInline2, SkotiqTokens.radiusXs);
-      expect(SkotiqTokens.radiusInline4, SkotiqTokens.radiusXs);
-      expect(SkotiqTokens.radiusInline8, SkotiqTokens.radiusLg);
-      expect(SkotiqTokens.radiusInline9, SkotiqTokens.radiusLg);
-      expect(SkotiqTokens.radiusInline11, SkotiqTokens.radiusXl);
     });
 
     test('the spacing scale matches the JSON', () {

@@ -257,7 +257,7 @@ class CelestialGridPainter extends CustomPainter {
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-          bgRect, const Radius.circular(SkotiqTokens.radiusInline2)),
+          bgRect, const Radius.circular(SkotiqTokens.radiusXs)),
       Paint()..color = _labelBgColor,
     );
 

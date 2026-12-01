@@ -109,8 +109,7 @@ class _FilterChangeProperties extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: colors.surfaceAlt,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(color: colors.border),
                   ),
                   child: DropdownButtonHideUnderline(
@@ -252,7 +251,7 @@ class _WarmCameraProperties extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           decoration: SkotiqDecorations.tintedBadge(
             colors.warning,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           ),
           child: Row(
             children: [

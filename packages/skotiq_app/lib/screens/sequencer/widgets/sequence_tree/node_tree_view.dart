@@ -318,8 +318,7 @@ class _NodeTreeView extends ConsumerWidget {
             curve: SkotiqTokens.curveStandard,
             decoration: isOver
                 ? BoxDecoration(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(
                       color: colors.primary.withValues(alpha: 0.4),
                       width: 1.5,
@@ -405,8 +404,8 @@ class _NodeTreeView extends ConsumerWidget {
                     curve: SkotiqTokens.curveStandard,
                     decoration: isContainerHovered
                         ? BoxDecoration(
-                            borderRadius: BorderRadius.circular(
-                                SkotiqTokens.radiusInline8),
+                            borderRadius:
+                                BorderRadius.circular(SkotiqTokens.radiusLg),
                             border: Border.all(
                               color: colors.primary.withValues(alpha: 0.4),
                               width: 1.5,
@@ -763,7 +762,7 @@ class _AddStepLine extends StatelessWidget {
         message: 'Add a step',
         child: InkWell(
           onTap: onPressed,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Row(

@@ -277,7 +277,7 @@ class TargetGroupProperties extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: colors.surfaceAlt,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline8),
+                            BorderRadius.circular(SkotiqTokens.radiusLg),
                         border: Border.all(color: colors.border),
                       ),
                       child: Row(
@@ -340,7 +340,7 @@ class TargetGroupProperties extends ConsumerWidget {
                       decoration: BoxDecoration(
                         color: colors.surfaceAlt,
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline8),
+                            BorderRadius.circular(SkotiqTokens.radiusLg),
                         border: Border.all(color: colors.border),
                       ),
                       child: Row(

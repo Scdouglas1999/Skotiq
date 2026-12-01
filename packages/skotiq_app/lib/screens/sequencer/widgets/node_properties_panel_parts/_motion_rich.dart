@@ -230,7 +230,7 @@ class _AutofocusProperties extends ConsumerWidget {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border.withValues(alpha: 0.5)),
       ),
       child: Column(
@@ -608,7 +608,7 @@ class _TargetResolutionPreview extends ConsumerWidget {
         padding: const EdgeInsets.all(12),
         decoration: SkotiqDecorations.tintedBadge(
           resolved ? colors.success : colors.warning,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         ),
         child: Row(
           children: [

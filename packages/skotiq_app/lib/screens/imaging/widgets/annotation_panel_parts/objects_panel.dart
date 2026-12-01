@@ -489,8 +489,7 @@ class _AnnotationObjectsPanelState
                 )
               : InkWell(
                   onTap: _handleReAnnotate,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   child: Tooltip(
                     message: 'Re-annotate image',
                     child: Padding(
@@ -516,8 +515,7 @@ class _AnnotationObjectsPanelState
                 )
               : InkWell(
                   onTap: annotation != null ? _handleSaveAnnotatedImage : null,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   child: Tooltip(
                     message: 'Save annotated image',
                     child: Padding(
@@ -542,7 +540,7 @@ class _AnnotationObjectsPanelState
           InkWell(
             onTap: () =>
                 ref.read(annotationPanelVisibleProvider.notifier).state = false,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
             child: Padding(
               padding: const EdgeInsets.all(4),
               child: Icon(

@@ -354,7 +354,7 @@ Widget buildCheckpointRecoveryDialog({
   return AlertDialog(
     backgroundColor: colors.surface,
     shape: RoundedRectangleBorder(
-      borderRadius: SkotiqTokens.borderRadiusInline8,
+      borderRadius: SkotiqTokens.borderRadiusLg,
       side: BorderSide(color: colors.border),
     ),
     title: Row(
@@ -393,7 +393,7 @@ Widget buildCheckpointRecoveryDialog({
           const SizedBox(height: 16),
           SkotiqCard(
             variant: CardVariant.standard,
-            borderRadius: SkotiqTokens.radiusInline8,
+            borderRadius: SkotiqTokens.radiusLg,
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

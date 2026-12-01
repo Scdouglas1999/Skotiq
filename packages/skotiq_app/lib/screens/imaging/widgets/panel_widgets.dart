@@ -687,8 +687,7 @@ class _SmallButtonState extends State<SmallButton> {
                           alpha: SkotiqTokens.opacitySubtle,
                         )
                       : Colors.transparent,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   border: Border.all(color: outlineColor),
                 )
               : SkotiqDecorations.filledButton(

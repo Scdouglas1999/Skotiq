@@ -783,14 +783,14 @@ class _InSequenceRow extends ConsumerWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _select(context, ref),
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           child: Container(
             decoration: BoxDecoration(
               color: isSelected
                   ? colors.primary
                       .withValues(alpha: SkotiqTokens.opacityStatusFill)
                   : colors.well,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(
                 color: isSelected ? colors.primary : colors.border,
               ),
@@ -1006,7 +1006,7 @@ class _RowCard extends StatelessWidget {
         color: target.isActive
             ? colors.primary.withValues(alpha: 0.06)
             : colors.well,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: accent),
       ),
       padding: const EdgeInsets.all(10),
@@ -1033,8 +1033,7 @@ class _RowCard extends StatelessWidget {
                   message: 'Add to sequence',
                   child: InkWell(
                     onTap: onAddPressed,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                     child: Padding(
                       padding: const EdgeInsets.all(3),
                       child: Icon(LucideIcons.plus,
@@ -1047,8 +1046,7 @@ class _RowCard extends StatelessWidget {
                   message: 'Remove from queue',
                   child: InkWell(
                     onTap: onRemovePressed,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                     child: Padding(
                       padding: const EdgeInsets.all(3),
                       child: Icon(LucideIcons.x,

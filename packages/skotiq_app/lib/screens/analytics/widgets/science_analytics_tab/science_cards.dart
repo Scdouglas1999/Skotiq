@@ -338,7 +338,7 @@ class _PsfHeatmapGrid extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.85),
                       borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusInline4),
+                          BorderRadius.circular(SkotiqTokens.radiusXs),
                     ),
                     child: Center(
                       child: Text(

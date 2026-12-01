@@ -432,8 +432,7 @@ class _PanelLayer extends StatelessWidget {
                   decoration: BoxDecoration(
                     // absolute: label scrim over the dark sky planner canvas
                     color: ImageOverlayColors.shadow.withValues(alpha: 0.55),
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   ),
                   child: Text(
                     '${p.panel.number}',

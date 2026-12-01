@@ -375,7 +375,7 @@ class _Placeholder extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       alignment: Alignment.center,
       padding: const EdgeInsets.symmetric(horizontal: 24),

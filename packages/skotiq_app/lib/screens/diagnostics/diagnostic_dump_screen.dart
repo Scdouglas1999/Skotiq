@@ -266,7 +266,7 @@ class _ContentsCard extends StatelessWidget {
 
     return SkotiqCard(
       variant: CardVariant.subtle,
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,7 +332,7 @@ class _LastResultCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.success),
       ),
       child: Row(

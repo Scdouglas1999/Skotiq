@@ -161,7 +161,7 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 border: Border.all(color: colors.border),
               ),
               child: Column(
@@ -308,7 +308,7 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(color: colors.border),
             ),
             child: Column(
@@ -425,8 +425,7 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: SkotiqDecorations.statusChip(
                   plannedCount == 0 ? colors.warning : colors.primary,
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline8),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 ),
                 child: Text(
                   plannedCount == 0
@@ -870,7 +869,7 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(color: colors.border),
             ),
             child: Column(

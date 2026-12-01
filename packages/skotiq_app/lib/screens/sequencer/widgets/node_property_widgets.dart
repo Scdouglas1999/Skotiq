@@ -212,7 +212,7 @@ class _NodeTextInputState extends State<NodeTextInput> {
       padding: EdgeInsets.symmetric(horizontal: inputPaddingH),
       decoration: BoxDecoration(
         color: widget.colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: widget.hasError ? widget.colors.error : widget.colors.border,
         ),
@@ -444,7 +444,7 @@ class _NodeNumberInputState extends State<NodeNumberInput> {
           padding: EdgeInsets.symmetric(horizontal: inputPaddingH),
           decoration: BoxDecoration(
             color: widget.colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: _invalid
                   ? widget.colors.error
@@ -610,7 +610,7 @@ class NodeDropdown<T> extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: dropdownPaddingH),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: DropdownButtonHideUnderline(
@@ -682,11 +682,10 @@ class _NodeDangerButtonState extends State<NodeDangerButton> {
             color: _isHovered
                 ? SkotiqDecorations.tintedBadge(
                     widget.colors.error,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                   ).color
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(
               color: _isHovered ? widget.colors.error : widget.colors.border,
             ),

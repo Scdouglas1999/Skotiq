@@ -48,7 +48,7 @@ class _ShareSessionDialog extends ConsumerWidget {
     return AlertDialog(
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: SkotiqTokens.borderRadiusInline8,
+        borderRadius: SkotiqTokens.borderRadiusLg,
         side: BorderSide(color: colors.border),
       ),
       title: Row(
@@ -108,7 +108,7 @@ class _ShareSessionDialog extends ConsumerWidget {
                 color: connected > 0
                     ? colors.success.withValues(alpha: 0.08)
                     : colors.surfaceAlt,
-                borderRadius: SkotiqTokens.borderRadiusInline8,
+                borderRadius: SkotiqTokens.borderRadiusLg,
                 border: Border.all(
                   color: connected > 0
                       ? colors.success.withValues(alpha: 0.3)
@@ -141,7 +141,7 @@ class _ShareSessionDialog extends ConsumerWidget {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: colors.error.withValues(alpha: 0.08),
-                  borderRadius: SkotiqTokens.borderRadiusInline8,
+                  borderRadius: SkotiqTokens.borderRadiusLg,
                   border: Border.all(
                     color: colors.error.withValues(alpha: 0.2),
                   ),
@@ -197,7 +197,7 @@ class _UrlCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SkotiqCard(
       variant: CardVariant.standard,
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

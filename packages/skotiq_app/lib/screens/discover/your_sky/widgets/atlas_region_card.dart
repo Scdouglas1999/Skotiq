@@ -245,7 +245,7 @@ class _Pill extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: SkotiqTokens.borderRadiusInline8,
+        borderRadius: SkotiqTokens.borderRadiusLg,
         border: Border.all(color: colors.border.withValues(alpha: 0.6)),
       ),
       child: Row(

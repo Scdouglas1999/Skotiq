@@ -165,7 +165,7 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
               margin: const EdgeInsets.only(right: 10),
               decoration: BoxDecoration(
                 color: statusColor,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline2),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
             ),
 
@@ -352,7 +352,7 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: widget.colors.surfaceAlt,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Text(
                 'P${node.priority}',

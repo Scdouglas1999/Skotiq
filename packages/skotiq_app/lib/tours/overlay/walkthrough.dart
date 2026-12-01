@@ -173,7 +173,7 @@ class _Walkthrough extends StatelessWidget {
                                 : i < index
                                     ? colors.primary.withValues(alpha: 0.5)
                                     : colors.border,
-                            borderRadius: SkotiqTokens.borderRadiusInline4,
+                            borderRadius: SkotiqTokens.borderRadiusXs,
                           ),
                         ),
                       ),

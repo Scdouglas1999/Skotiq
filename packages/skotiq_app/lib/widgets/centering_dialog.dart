@@ -369,7 +369,7 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
       padding: const EdgeInsets.all(12),
       decoration: SkotiqDecorations.statusChip(
         stateColor,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -402,8 +402,7 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
               children: [
                 Expanded(
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                     child: LinearProgressIndicator(
                       value: (status.currentOffsetArcsec! / tolerance)
                               .clamp(0.0, 2.0) /

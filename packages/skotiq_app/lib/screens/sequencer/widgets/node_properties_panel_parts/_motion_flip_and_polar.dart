@@ -100,7 +100,7 @@ class _MeridianFlipProperties extends ConsumerWidget {
               padding: const EdgeInsets.all(10),
               decoration: SkotiqDecorations.tintedBadge(
                 colors.info,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,7 +244,7 @@ class _MeridianFlipProperties extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           decoration: SkotiqDecorations.tintedBadge(
             colors.info,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,7 +454,7 @@ class _PolarAlignmentProperties extends ConsumerWidget {
           padding: const EdgeInsets.all(12),
           decoration: SkotiqDecorations.tintedBadge(
             colors.info,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

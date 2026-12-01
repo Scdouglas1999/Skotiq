@@ -31,15 +31,15 @@ extension _TargetStep on _QuickStartWizardDialogState {
                   )
                 : null,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               borderSide: BorderSide(color: colors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               borderSide: BorderSide(color: colors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               borderSide: BorderSide(color: colors.primary),
             ),
             filled: true,
@@ -58,7 +58,7 @@ extension _TargetStep on _QuickStartWizardDialogState {
             constraints: const BoxConstraints(maxHeight: 150),
             decoration: BoxDecoration(
               color: colors.surfaceAlt,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
               border: Border.all(color: colors.border),
             ),
             // The rows are ListTiles inside a decorated box, so without an
@@ -133,18 +133,15 @@ extension _TargetStep on _QuickStartWizardDialogState {
                   labelText: 'Right ascension',
                   hintText: '12h 30m 0s or 12.5',
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.primary),
                   ),
                   filled: true,
@@ -164,18 +161,15 @@ extension _TargetStep on _QuickStartWizardDialogState {
                   labelText: 'Declination',
                   hintText: "+45d 30' 0\" or 45.5",
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     borderSide: BorderSide(color: colors.primary),
                   ),
                   filled: true,
@@ -195,7 +189,7 @@ extension _TargetStep on _QuickStartWizardDialogState {
             padding: const EdgeInsets.all(12),
             decoration: SkotiqDecorations.emphasisSurface(
               colors.primary,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             ),
             child: Row(
               children: [
@@ -261,7 +255,7 @@ extension _TargetStep on _QuickStartWizardDialogState {
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
       decoration: BoxDecoration(
         color: colors.well,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Column(

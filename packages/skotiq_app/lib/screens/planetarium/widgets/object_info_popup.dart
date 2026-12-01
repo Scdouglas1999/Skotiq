@@ -228,7 +228,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
               constraints: BoxConstraints(maxHeight: layout.height),
               decoration: BoxDecoration(
                 color: widget.colors.surfaceOverlay.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 border: Border.all(
                   color: widget.colors.border,
                   width: 1,
@@ -242,7 +242,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
                 ],
               ),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                 child: BackdropFilter(
                   filter: ui.ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                   child: Column(
@@ -321,7 +321,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: iconColor.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             ),
             child: Icon(icon, size: 20, color: iconColor),
           ),
@@ -348,7 +348,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
                       decoration: BoxDecoration(
                         color: widget.colors.primary.withValues(alpha: 0.2),
                         borderRadius:
-                            BorderRadius.circular(SkotiqTokens.radiusInline4),
+                            BorderRadius.circular(SkotiqTokens.radiusXs),
                       ),
                       child: Text(
                         // A planet's id is the internal join key
@@ -577,7 +577,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: altColor.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
               ),
               child: Text(
                 statusText,

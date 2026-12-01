@@ -78,7 +78,7 @@ extension _CenteringDialogSectionBuilders on _CenteringDialogState {
     return Container(
       decoration: BoxDecoration(
         color: colors.background,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(
           color: colors.border,
         ),
@@ -123,8 +123,7 @@ extension _CenteringDialogSectionBuilders on _CenteringDialogState {
                 decoration: BoxDecoration(
                   // absolute: HUD badge scrim over the preview image canvas
                   color: ImageOverlayColors.shadow.withValues(alpha: 0.7),
-                  borderRadius:
-                      BorderRadius.circular(SkotiqTokens.radiusInline4),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 ),
                 child: Text(
                   '${imageData.width}x${imageData.height}',
@@ -168,7 +167,7 @@ extension _CenteringDialogSectionBuilders on _CenteringDialogState {
         );
     return SkotiqCard(
       padding: const EdgeInsets.all(12),
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       child: Column(children: [
         pair('Target', widget.targetRa!, widget.targetDec!),
         if (status.solvedRa != null && status.solvedDec != null) ...[
@@ -185,7 +184,7 @@ extension _CenteringDialogSectionBuilders on _CenteringDialogState {
     final hasError = _exposureError != null;
     return SkotiqCard(
       padding: const EdgeInsets.all(12),
-      borderRadius: SkotiqTokens.radiusInline8,
+      borderRadius: SkotiqTokens.radiusLg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -334,7 +333,7 @@ extension _CenteringDialogSectionBuilders on _CenteringDialogState {
       padding: const EdgeInsets.all(12),
       decoration: SkotiqDecorations.statusChip(
         color,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -405,8 +404,7 @@ extension _CenteringDialogSectionBuilders on _CenteringDialogState {
                   height: 22,
                   decoration: SkotiqDecorations.tintedBadge(
                     color,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline11),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXl),
                   ),
                   child: Center(
                     child: Text(

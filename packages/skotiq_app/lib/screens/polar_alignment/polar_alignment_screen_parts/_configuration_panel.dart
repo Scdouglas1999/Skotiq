@@ -97,7 +97,7 @@ extension _ConfigurationPanel on _PolarAlignmentScreenState {
       padding: const EdgeInsets.all(10),
       decoration: SkotiqDecorations.tintedBadge(
         colors.info,
-        borderRadius: SkotiqTokens.borderRadiusInline8,
+        borderRadius: SkotiqTokens.borderRadiusLg,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -19,7 +19,7 @@ class _ProgressPanelContainer extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: SkotiqDecorations.emphasisSurface(
         accent,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: child,
     );
@@ -168,7 +168,7 @@ class _PowerGauge extends StatelessWidget {
               width: 40,
               height: 8,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline4),
+                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                 child: LinearProgressIndicator(
                   value: power / 100.0,
                   backgroundColor: colors.border,

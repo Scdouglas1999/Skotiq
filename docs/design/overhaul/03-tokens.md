@@ -212,22 +212,12 @@ used directly by Skotiq widgets.
 | `radiusXs` | 4 | 3 | chips, badges, thumbnails, kbd |
 | `radiusSm` | 6 | 5 | buttons, fields, wells, segmented control |
 | `radiusMd` | 6 | 6 | inputs (same as Sm on purpose; both mean "control") |
-| `radiusButton` | 6 | 7 | alias of Sm |
+| `radiusButton` | 6 | 7 | every button (same value as Sm) |
 | `radiusLg` | 8 | 10 | panels, rail items, device cards, score badges |
 | `radiusXl` | 12 | 13 | dialogs, popovers, command palette |
-| `radiusInline2` | 4 | 2 | fold into Xs |
-| `radiusInline4` | 4 | 4 | = Xs |
-| `radiusInline8` | 8 | 8 | = Lg |
-| `radiusInline9/11/12/…` | nearest of 4/6/8/12 | | see `docs/design/overhaul/archive/token-migration-map.md`; round 9→8, 11→12, 12→12, 14+→12 |
 
-Edit: `theme/skotiq_tokens.dart`, change the constants. Because 979 call sites in
-`packages/skotiq_app/lib` already reference `SkotiqTokens.radiusInline*` / `radius*`, the
-value change reaches them with no edit. The remaining literals are: 110 `BorderRadius.circular(<n>)`
-and 29 `Radius.circular(<n>)`. Wave 0 replaces those by value: `(8)` → `borderRadiusLg`, `(6)` →
-`borderRadiusSm`, `(4)` and `(2)` → `borderRadiusXs`, `(12)` and larger → `borderRadiusXl`,
-`(10)` → `borderRadiusLg`, others → nearest. Wave 4 then sed-replaces `radiusInline2/4` →
-`radiusXs`, `radiusInline8` → `radiusLg`, `radiusInline9` → `radiusLg`, `radiusInline11/12` and
-above → `radiusXl` (979 mechanical edits, one commit) and deletes the `radiusInline*` constants.
+The `radiusInline*` migration names are folded into the scale: `radiusInline2/4` became
+`radiusXs`, `radiusInline8/9` `radiusLg`, `radiusInline11` `radiusXl`.
 
 ### 3.3 Component sizes (applied in wave 2, not wave 0 — they change layout)
 

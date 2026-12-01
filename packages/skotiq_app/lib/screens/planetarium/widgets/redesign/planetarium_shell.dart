@@ -490,7 +490,7 @@ extension _PlanetariumShell on _PlanetariumScreenState {
           decoration: BoxDecoration(
             color: colors.surface,
             borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(SkotiqTokens.radiusInline8)),
+                top: Radius.circular(SkotiqTokens.radiusLg)),
             border: Border.all(color: colors.border),
           ),
           child: SafeArea(
@@ -744,7 +744,7 @@ class _PerfHud extends ConsumerWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: Padding(

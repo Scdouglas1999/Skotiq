@@ -232,8 +232,7 @@ class SmartExposureProperties extends ConsumerWidget {
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: colors.warning.withValues(alpha: 0.12),
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline8),
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
                     border: Border.all(
                         color: colors.warning.withValues(alpha: 0.4)),
                   ),
@@ -328,7 +327,7 @@ class _PlanList extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.border),
         ),
         child: Row(
@@ -449,7 +448,7 @@ class _PlanRow extends ConsumerWidget {
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
           border: Border.all(color: colors.border),
         ),
         child: Column(
@@ -497,7 +496,7 @@ class _PlanRow extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: colors.surface,
                           borderRadius:
-                              BorderRadius.circular(SkotiqTokens.radiusInline8),
+                              BorderRadius.circular(SkotiqTokens.radiusLg),
                           border: Border.all(color: colors.border),
                         ),
                         child: Text(
@@ -622,7 +621,7 @@ class _PlanRow extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
         border: Border.all(color: colors.border),
       ),
       child: DropdownButtonHideUnderline(
@@ -771,7 +770,7 @@ class _BudgetInputState extends State<_BudgetInput> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           decoration: BoxDecoration(
             color: colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
             border: Border.all(color: colors.border),
           ),
           child: TextField(
@@ -862,7 +861,7 @@ class _EstimateSummary extends ConsumerWidget {
       padding: const EdgeInsets.all(12),
       decoration: SkotiqDecorations.tintedBadge(
         colors.primary,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
