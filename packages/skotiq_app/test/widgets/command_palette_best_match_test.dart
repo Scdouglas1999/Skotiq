@@ -9,6 +9,7 @@ CommandEntry _entry(
   CommandGroup group,
   String label, {
   List<String> keywords = const [],
+  bool movesMount = false,
 }) =>
     CommandEntry(
       id: id,
@@ -16,6 +17,7 @@ CommandEntry _entry(
       icon: const IconData(0),
       label: label,
       keywords: keywords,
+      movesMount: movesMount,
       invoke: (_, __) {},
     );
 
@@ -70,5 +72,22 @@ void main() {
     expect(entries[bestCommandIndex(entries, 'focus')].id, 'tonight-focus');
     // A label still beats a keyword: "flat" names the Flat wizard itself.
     expect(entries[bestCommandIndex(entries, 'flat')].id, 'flat-wizard');
+  });
+
+  test('Enter never picks a row that moves the mount', () {
+    final entries = [
+      _entry('mount-tab', CommandGroup.screens, 'Tonight › Mount',
+          keywords: ['park', 'unpark']),
+      _entry('park', CommandGroup.actions, 'Park', movesMount: true),
+      _entry('snapshot', CommandGroup.actions, 'Snapshot'),
+      _entry('backup', CommandGroup.screens, 'Backup & restore',
+          keywords: ['snapshot']),
+    ];
+    expect(entries[bestCommandIndex(entries, 'park')].id, 'mount-tab');
+    // An action that moves nothing, named by the query, still runs.
+    expect(entries[bestCommandIndex(entries, 'snapshot')].id, 'snapshot');
+    // Alone, a mount move is still what Enter reaches.
+    final only = [entries[1]];
+    expect(only[bestCommandIndex(only, 'park')].id, 'park');
   });
 }

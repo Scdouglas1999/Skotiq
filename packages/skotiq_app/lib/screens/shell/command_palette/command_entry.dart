@@ -66,6 +66,11 @@ class CommandEntry {
   /// way to go; its hint names it.
   final void Function(BuildContext context, WidgetRef ref)? invokeAlternate;
 
+  /// True for a row that moves the mount (park, slew, flip, a run). Enter
+  /// never picks it while anything else matches; it runs from a click, or
+  /// from Enter after the arrows chose it.
+  final bool movesMount;
+
   const CommandEntry({
     required this.id,
     required this.group,
@@ -77,6 +82,7 @@ class CommandEntry {
     this.enabled = true,
     this.disabledReason,
     this.invokeAlternate,
+    this.movesMount = false,
   });
 
   /// True when [query] (already lower-cased and trimmed) matches.
@@ -132,20 +138,33 @@ int bestCommandIndex(List<CommandEntry> entries, String query) {
 }
 
 int _enterRank(CommandEntry entry, String query) {
-  // A label match beats a keyword match of the same kind: label ranks are
-  // even, keyword ranks odd. The part after "›" counts as a name of its own,
-  // so "focus" names "Tonight › Focus".
-  final parts = entry.label.split(' › ');
-  var rank = 2 * entry.rank(query);
-  for (final name in <String>[...parts.skip(1), ...entry.keywords]) {
-    final keyword = 2 * CommandEntry._rankText(name, query) + 1;
-    if (keyword < rank) rank = keyword;
+  final label = entry.rank(query);
+  switch (entry.group) {
+    case CommandGroup.screens:
+      // The part after "›" is a name of its own: "focus" names
+      // "Tonight › Focus".
+      final named = [
+        label,
+        for (final part in entry.label.split(' › ').skip(1))
+          CommandEntry._rankText(part, query),
+      ].reduce((a, b) => a < b ? a : b);
+      if (named <= 1) return named - 10;
+      // A keyword that is the query, word for word ("flats" on the Flat
+      // wizard), beats a setting or a target that is only named by it.
+      final tagged = entry.keywords.any(
+        (keyword) => CommandEntry._rankText(keyword, query) == 0,
+      );
+      return tagged ? -7 : label;
+    case CommandGroup.actions:
+      if (entry.movesMount) return label + 10;
+      if (label <= 1) return label - 8;
+      return entry.keywords.any(
+        (keyword) => CommandEntry._rankText(keyword, query) == 0,
+      )
+          ? -6
+          : label;
+    case CommandGroup.targets:
+    case CommandGroup.settings:
+      return label;
   }
-  // A screen named, or tagged, by the start of what was typed beats every
-  // target, setting and action: "flats" opens the Flat wizard, not the
-  // "Include flats at end" setting.
-  const screenNamePrefix = 3;
-  return entry.group == CommandGroup.screens && rank <= screenNamePrefix
-      ? rank - screenNamePrefix - 1
-      : rank;
 }

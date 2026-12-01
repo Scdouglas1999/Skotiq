@@ -145,6 +145,7 @@ const Map<NightPanelTab, List<String>> _tonightTabKeywords = {
     'home',
     'slew',
     'go to',
+    'track',
     'tracking',
     'meridian flip',
   ],
@@ -290,6 +291,7 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
       enabled: start?.enabled == true,
       disabledReason: startReason,
       keywords: const ['run', 'begin', 'sequence'],
+      movesMount: true,
       invoke: (context, ref) {
         // The checks' Start unparks the mount: ask the run again at the
         // moment of the press, not when the list was built.
@@ -332,6 +334,7 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
       enabled: mountConnected,
       disabledReason: mountConnected ? null : 'No mount connected',
       keywords: const ['mount', 'stow', 'home'],
+      movesMount: true,
       invoke: (context, ref) => ref.read(mountCommandServiceProvider).park(),
     ),
     CommandEntry(
@@ -343,6 +346,7 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
       enabled: nightUnparkReason(mountFacts, l10n) == null,
       disabledReason: nightUnparkReason(mountFacts, l10n),
       keywords: const ['mount', 'wake'],
+      movesMount: true,
       invoke: (context, ref) {
         _openTonight(context, ref, NightPanelTab.mount);
         ref.read(mountCommandServiceProvider).unpark();
@@ -357,6 +361,7 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
       enabled: nightHomeReason(mountFacts, l10n) == null,
       disabledReason: nightHomeReason(mountFacts, l10n),
       keywords: const ['mount', 'find home', 'home position'],
+      movesMount: true,
       invoke: (context, ref) {
         _openTonight(context, ref, NightPanelTab.mount);
         ref.read(mountCommandServiceProvider).findHome();
@@ -373,6 +378,7 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
           enabled: vm.enabled,
           disabledReason: vm.disabledReason?.resolve(l10n),
           keywords: _nightActionKeywords(id),
+          movesMount: _nightActionsMovingTheMount.contains(id),
           invoke: (context, ref) {
             _openTonight(context, ref, id.panelTab);
             ref.read(nightActionApiProvider).run(id);
@@ -425,6 +431,14 @@ const List<ManualActionId> _paletteNightActions = [
   ManualActionId.tracking,
   ManualActionId.cooler,
 ];
+
+/// The Tonight actions that move the mount: Enter never picks them on its own.
+const Set<ManualActionId> _nightActionsMovingTheMount = {
+  ManualActionId.center,
+  ManualActionId.dither,
+  ManualActionId.flip,
+  ManualActionId.tracking,
+};
 
 IconData _nightActionIcon(ManualActionId id) => switch (id) {
       ManualActionId.snapshot => LucideIcons.camera,
