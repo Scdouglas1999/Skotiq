@@ -11,7 +11,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/models.dart'
     as remote_profile
     show EquipmentProfile;
-import 'package:skotiq_desktop/headless/headless_auth_config.dart';
+import 'package:skotiq_desktop/host/host_server_config.dart';
+import 'package:skotiq_remote_protocol/wire.dart' show SkotiqHostMode;
 import 'package:skotiq_app/services/night_session/night_guide_samples.dart';
 import 'package:skotiq_desktop/host/host_startup.dart';
 import 'package:skotiq_desktop/host/host_steps.dart';
@@ -50,7 +51,9 @@ HostStartup _host(HostKind kind) {
     logSource: 'test',
     appVersion: const AppVersionInfo(version: '0.0.0', buildNumber: 1),
     args: const [],
-    daemonConfig: kind == HostKind.daemon ? HeadlessAuthConfig() : null,
+    daemonServer: kind == HostKind.daemon
+        ? HostServerConfig(hostMode: SkotiqHostMode.headless)
+        : null,
   );
 }
 
@@ -101,7 +104,7 @@ void main() {
         logSource: 'test',
         appVersion: const AppVersionInfo(version: '0.0.0', buildNumber: 1),
         args: const [],
-        daemonConfig: HeadlessAuthConfig(),
+        daemonServer: HostServerConfig(hostMode: SkotiqHostMode.headless),
       );
       await step.run(host);
       expect(container.exists(nightGuideSamplesProvider), isTrue);
@@ -198,7 +201,9 @@ void main() {
           logSource: 'test',
           appVersion: const AppVersionInfo(version: '0.0.0', buildNumber: 1),
           args: const [],
-          daemonConfig: kind == HostKind.daemon ? HeadlessAuthConfig() : null,
+          daemonServer: kind == HostKind.daemon
+              ? HostServerConfig(hostMode: SkotiqHostMode.headless)
+              : null,
         );
         await runHostStartup(host, HostStartupPhase.core, [
           hostStartupSteps.singleWhere(
@@ -254,7 +259,9 @@ void main() {
           logSource: 'test',
           appVersion: const AppVersionInfo(version: '0.0.0', buildNumber: 1),
           args: const [],
-          daemonConfig: kind == HostKind.daemon ? HeadlessAuthConfig() : null,
+          daemonServer: kind == HostKind.daemon
+              ? HostServerConfig(hostMode: SkotiqHostMode.headless)
+              : null,
         )..backendReady = Future<void>.value();
         await runHostStartup(
           host,

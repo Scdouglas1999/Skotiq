@@ -97,20 +97,12 @@ static WORKER: OnceLock<Sender<Registration>> = OnceLock::new();
 /// driver-internal connection chooser) may be shown.
 ///
 /// `false` in headless mode: there is no operator to dismiss a modal dialog, so
-/// showing one blocks the connect indefinitely. Headless is detected the same
-/// way the Flutter entrypoint decides it (`apps/desktop/lib/main.dart`): the
-/// `--headless` process argument or `SKOTIQ_HEADLESS=1`. The native process
-/// shares its argv/env with the Dart side, so no extra FFI is needed. Cached —
-/// neither signal changes after process start.
+/// showing one blocks the connect indefinitely. Headless is decided by the
+/// same rule as the Dart entry point ([`crate::launch_mode`]). Cached: neither
+/// the argv nor the environment changes after process start.
 pub(crate) fn interactive_dialogs_allowed() -> bool {
     static ALLOWED: OnceLock<bool> = OnceLock::new();
-    *ALLOWED.get_or_init(|| {
-        let headless = std::env::args().any(|a| a == "--headless")
-            || std::env::var("SKOTIQ_HEADLESS")
-                .map(|v| v == "1")
-                .unwrap_or(false);
-        !headless
-    })
+    *ALLOWED.get_or_init(|| !crate::launch_mode::process_is_headless())
 }
 
 /// Start the process-wide STA worker thread if it is not already running.

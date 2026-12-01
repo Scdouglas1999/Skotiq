@@ -43,6 +43,7 @@ import 'headless_api/bounded_window.dart';
 import 'headless_api/rate_limiting.dart';
 import 'headless_api/session_ownership.dart';
 import 'headless_api_server/http_middleware.dart';
+import 'launch_arguments.dart' show LaunchVariable;
 import 'package:skotiq_core/utils.dart';
 
 part 'headless_api_server/auth_middleware.dart';
@@ -77,7 +78,6 @@ class HeadlessApiServer {
   final int port;
   final ProviderContainer container;
   final bool bindLocalOnly;
-  final bool dispatchPluginNodes;
 
   /// Whether a frame a remote client saves is also shown in this process's
   /// own image view (a desktop host with a window).
@@ -393,7 +393,6 @@ class HeadlessApiServer {
     required this.port,
     required this.container,
     this.bindLocalOnly = true,
-    this.dispatchPluginNodes = true,
     this.showApiCapturesInPreview = false,
     this.hostMode = SkotiqHostMode.headless,
     this.authToken,

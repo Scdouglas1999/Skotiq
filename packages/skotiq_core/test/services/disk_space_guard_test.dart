@@ -570,4 +570,60 @@ void main() {
       expect(events, isEmpty);
     });
   });
+
+  group('DiskSpaceGuardService watches', () {
+    DiskSpaceInfo plenty(String path) => DiskSpaceInfo(
+      path: path,
+      totalBytes: _gb(500),
+      freeBytes: _gb(200),
+      sampledAt: DateTime.now(),
+    );
+
+    test("a run's end leaves the host's own watch polling", () async {
+      final fake = _PendingDiskSpaceService();
+      final guard = DiskSpaceGuardService(diskService: fake);
+      addTearDown(guard.dispose);
+
+      final host = guard.watch(capturePath: '/frames', onEvent: (_) {});
+      final run = guard.watch(
+        capturePath: '/frames',
+        forRun: true,
+        onEvent: (_) {},
+      );
+      expect(guard.runIsWatching, isTrue);
+
+      run.release();
+      for (final request in fake.requests) {
+        request.complete(plenty('/frames'));
+      }
+      await Future<void>.delayed(Duration.zero);
+
+      expect(guard.isRunning, isTrue, reason: 'the host still watches');
+      expect(guard.runIsWatching, isFalse);
+
+      host.release();
+      expect(guard.isRunning, isFalse);
+    });
+
+    test(
+      'a released watch hands the poll back to the path still watched',
+      () async {
+        final fake = _PendingDiskSpaceService();
+        final guard = DiskSpaceGuardService(diskService: fake);
+        addTearDown(guard.dispose);
+
+        final host = guard.watch(capturePath: '/frames', onEvent: (_) {});
+        final run = guard.watch(
+          capturePath: '/other',
+          forRun: true,
+          onEvent: (_) {},
+        );
+        run.release();
+        await Future<void>.delayed(Duration.zero);
+
+        expect(fake.paths.last, '/frames');
+        host.release();
+      },
+    );
+  });
 }

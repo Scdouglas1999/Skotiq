@@ -53,7 +53,13 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    expect(await safeRigForDesktopShutdown(container), isFalse);
+    expect(
+      await safeRigForHostShutdown(
+        container,
+        reason: 'Skotiq is shutting down',
+      ),
+      isFalse,
+    );
     container.read(safeRigServiceProvider);
     expect(spy.calls, 0);
   });

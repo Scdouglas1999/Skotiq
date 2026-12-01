@@ -17,13 +17,13 @@ import 'package:skotiq_updater/skotiq_updater.dart'
 import 'package:window_manager/window_manager.dart';
 
 import 'desktop_app_bootstrap.dart';
-import 'desktop_last_gasp.dart';
 import 'desktop_shutdown_safing.dart';
 import 'desktop_logging_init.dart';
 import 'desktop_relaunch.dart';
 import 'host/host_pairing.dart';
 import 'frame_timing_probe.dart';
-import 'host/accepted_quit.dart';
+import 'host/host_session_record.dart';
+import 'host/host_shutdown.dart';
 import 'host/host_startup.dart';
 import 'host/host_steps.dart';
 import 'launch_arguments.dart';
@@ -59,46 +59,14 @@ class _RemoteClientTarget {
   });
 }
 
-/// The first value given to [option] in [args], else its environment variable.
-/// Null when neither is present so callers can apply their own defaults.
-String? _flagValue(List<String> args, LaunchOption option) {
-  final value = option.valuesIn(args).firstOrNull;
-  if (value != null) return value;
-  final env = Platform.environment[option.env!];
-  return (env != null && env.isNotEmpty) ? env : null;
-}
-
-/// True when the operator asked this instance to be a MASTER — i.e. own the
-/// hardware AND expose the embedded remote-access server so slave clients (and
-/// the mobile app) can connect. Accepts `--serve` / `--master` (presence or
-/// `=1`/`=true`) and the `SKOTIQ_SERVE` env var. This is the easy, reliable
-/// switch for Pi / scripted launches: it forces the effective
-/// `web_server_enabled` setting true for this run WITHOUT flipping the global
-/// default (so a plain desktop launch never silently exposes a LAN server).
-bool _parseServeFlag(List<String> args) {
-  for (final option in const [LaunchOption.serve, LaunchOption.master]) {
-    for (final arg in args) {
-      if (arg == option.flag) {
-        return true;
-      }
-      if (arg.startsWith('${option.flag}=')) {
-        final value = arg.substring(option.flag.length + 1).toLowerCase();
-        return value == '1' || value == 'true' || value.isEmpty;
-      }
-    }
-  }
-  final env = Platform.environment[LaunchOption.serve.env!];
-  return env == '1' || env == 'true';
-}
-
 _RemoteClientTarget? _parseRemoteTarget(List<String> args) {
-  final host = _flagValue(args, LaunchOption.remoteHostAddress);
+  final host = LaunchOption.remoteHostAddress.firstValue(args);
   if (host == null || host.isEmpty) {
     return null;
   }
-  final portRaw = _flagValue(args, LaunchOption.remotePort);
-  final token = _flagValue(args, LaunchOption.remoteToken);
-  final scheme = _flagValue(args, LaunchOption.remoteScheme) ?? 'http';
+  final portRaw = LaunchOption.remotePort.firstValue(args);
+  final token = LaunchOption.remoteToken.firstValue(args);
+  final scheme = LaunchOption.remoteScheme.firstValue(args) ?? 'http';
   return _RemoteClientTarget(
     host: host,
     port: int.tryParse(portRaw ?? '') ?? kDefaultHeadlessPort,
@@ -111,9 +79,7 @@ void main(List<String> args) async {
   Log.listen();
   startupTimeline.mark('main');
   WidgetsFlutterBinding.ensureInitialized();
-  final isHeadless =
-      args.contains(LaunchOption.headless.flag) ||
-      Platform.environment[LaunchOption.headless.env!] == '1';
+  final isHeadless = launchIsHeadless(args);
   await answerLaunchArguments(
     args,
     isHeadless ? LaunchMode.headless : LaunchMode.desktop,
@@ -136,7 +102,7 @@ void main(List<String> args) async {
   }
 
   final explicitTarget = _parseRemoteTarget(args);
-  final serveRequested = _parseServeFlag(args);
+  final serveRequested = launchServes(args);
 
   // Single-owner invariant: one instance cannot both OWN the hardware (master)
   // and be a thin client of another rig (slave). Refuse the contradictory
@@ -278,20 +244,32 @@ void main(List<String> args) async {
     );
   }
 
-  // A GUI that dies with devices connected must not leave nothing behind: no
-  // shutdown record, no safing, a log whose last line is an unrelated warning.
-  // Two halves prevent that. (1) Every session stamps a record and a normal
-  // quit marks it clean, so a session that just vanishes is visible at the
-  // NEXT launch instead of being indistinguishable from a normal one. (2) The
-  // death paths this process can actually see — a stop signal from a logout,
-  // `systemctl stop`, or Ctrl+C on a terminal launch — record and safe the rig
-  // on the way out, as the headless daemon does. Framework errors are
-  // recorded, never acted on: an overflow is not a reason to park a mount
-  // mid-sequence.
-  final lastGasp = DesktopLastGasp(
-    recordFile: resolveDesktopSessionRecordFile(bootPaths.dataDirectory),
+  // Every session stamps a record and a normal quit marks it clean, so a
+  // session that just vanishes is visible at the NEXT launch. The stop signals
+  // this process can see (a logout, `systemctl stop`, Ctrl+C on a terminal
+  // launch) record and safe the rig on the way out.
+  final session = HostSessionLog(
+    recordFile: hostSessionRecordFile(bootPaths.dataDirectory, HostKind.gui),
+    onCritical: (message, {error}) => logger.error(
+      message,
+      source: 'desktop.shutdown',
+      fields: {if (error != null) 'error': '$error'},
+    ),
+    version: appVersion.version,
+    pid: pid,
+    ownsRig: remoteTarget == null,
+  );
+  // The host start-up's stop steps; a linked client has none. Read at
+  // shutdown, when every step has registered its own.
+  HostStartup? startedHost;
+  final shutdown = HostShutdown(
+    session: session,
+    stops: () => startedHost?.teardownSteps ?? const [],
     safeRig: () async {
-      final safed = await safeRigForDesktopShutdown(container);
+      final safed = await safeRigForHostShutdown(
+        container,
+        reason: 'Skotiq is shutting down',
+      );
       if (!safed) {
         logger.info(
           'Linked or disconnected: this app owns no rig, so nothing is safed '
@@ -301,11 +279,6 @@ void main(List<String> args) async {
       }
     },
     exitProcess: exit,
-    // The GUI drains the same dawn queue the daemon does (see
-    // desktop_app_bootstrap's resumeDarkroomWork), so it owes the same hand-back
-    // the daemon's teardown makes: a pass left `running` by an orderly quit is
-    // read at the next open as a dead process and charged one of the job's three
-    // starts.
     releaseDarkroomJobs: () async {
       await container
           .read(dawnAutopilotServiceProvider)
@@ -318,11 +291,9 @@ void main(List<String> args) async {
       source: 'desktop.shutdown',
       fields: {if (error != null) 'error': '$error'},
     ),
-    version: appVersion.version,
-    pid: pid,
-    ownsRig: remoteTarget == null,
+    safingTimeout: const Duration(seconds: 45),
   );
-  final previousSession = lastGasp.readPreviousSession();
+  final previousSession = session.readPreviousSession();
   final previousReport = previousSessionShutdownReport(
     previousSession,
     thisLaunchOwnsRig: remoteTarget == null,
@@ -347,28 +318,17 @@ void main(List<String> args) async {
       );
     }
   }
-  lastGasp.markRunning();
-  lastGasp.install(
-    signals: [
-      ProcessSignal.sigint,
-      // SIGTERM cannot be watched on Windows; install() logs and moves on.
-      if (!Platform.isWindows) ProcessSignal.sigterm,
-    ],
-  );
+  session.markRunning();
+  session.recordFrameworkErrors();
+  shutdown.watchSignals([
+    ProcessSignal.sigint,
+    // SIGTERM cannot be watched on Windows.
+    if (!Platform.isWindows) ProcessSignal.sigterm,
+  ], exitCode: 70);
   // The shell owns the close decision (confirmation + edit flush); it tells us
   // when the operator's quit was accepted so a normal exit is never reported as
   // a silent death.
-  ShellExit.register(lastGasp.recordCleanExit);
-  // An accepted close ends the process here, as the signal path above and
-  // the headless daemon do, on every desktop platform and in one order: the
-  // clean-exit record, the restart if one was asked for, the Darkroom
-  // hand-back, then exit. The window teardown instead shuts the Dart VM down
-  // with the stores' native finalizers still pending: under GTK
-  // sqlite3_finalize then crashed the process on every quit (a core dump each
-  // time, and a restart that raced a dying process). The Windows runner's
-  // engine teardown after window_manager's WM_QUIT and AppKit's terminate
-  // after the last window closes shut the VM down the same way, and neither
-  // waits for the hand-back.
+  ShellExit.register(shutdown.recordCleanExit);
   final placementRecorder = WindowPlacementRecorder.forWindow(
     store: placementStore,
     initial:
@@ -379,12 +339,14 @@ void main(List<String> args) async {
       source: 'desktop.main',
     ),
   );
+  // An accepted close ends the process here. Letting the window teardown shut
+  // the Dart VM down instead leaves the stores' native finalizers pending:
+  // under GTK sqlite3_finalize then crashed the process on every quit, and the
+  // Windows and macOS teardowns do not wait for the Darkroom hand-back.
   ShellExit.registerEnd(
-    () => AcceptedDesktopQuit.run(
+    () => shutdown.quit(
       flushPlacement: placementRecorder.flush,
-      handOffDarkroomWork: lastGasp.handOffDarkroomWork,
       closeDatabase: () => container.read(databaseProvider).close(),
-      exitProcess: exit,
     ),
   );
   startupTimeline.mark('last-session record');
@@ -404,7 +366,7 @@ void main(List<String> args) async {
 
   // A host runs the shared host start-up; a linked client owns no hardware
   // and needs only its catalogs.
-  final host = remoteTarget != null
+  final host = startedHost = remoteTarget != null
       ? null
       : HostStartup(
           kind: HostKind.gui,
@@ -452,9 +414,7 @@ void main(List<String> args) async {
   // chrome), and a frameless window only resizes where something answers the
   // edge hit-test. On Windows and macOS the window_manager plugin answers it
   // natively; on Linux nothing does, so without these edge zones the window
-  // is simply not resizable by mouse — found by the first human to grab a
-  // corner after a campaign of harness runs that resized via xdotool, which
-  // bypasses the window manager and masked the gap.
+  // is not resizable by mouse.
   //
   // [WindowResizeEdges] paints no Directionality-requiring widget: the grips
   // are Positioned by absolute left/right/top/bottom, so the app root needs
@@ -469,9 +429,8 @@ void main(List<String> args) async {
   // not the new root` whenever semantics nodes churn (tooltips, overlays,
   // live telemetry). Engine bug, not a Skotiq fault; ExcludeSemantics
   // stops those updates reaching AXTree. Screen-reader users can opt back
-  // in with SKOTIQ_ENABLE_SEMANTICS=1.
-  final enableSemantics =
-      Platform.environment['SKOTIQ_ENABLE_SEMANTICS'] == '1';
+  // in with SKOTIQ_ENABLE_SEMANTICS.
+  final enableSemantics = LaunchVariable.enableSemantics.environmentFlag();
   if (Platform.isWindows && !enableSemantics) {
     appRoot = ExcludeSemantics(child: appRoot);
   }

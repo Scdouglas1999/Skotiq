@@ -9,15 +9,42 @@ const _both = {LaunchMode.desktop, LaunchMode.headless};
 const _desktop = {LaunchMode.desktop};
 const _headless = {LaunchMode.headless};
 
+/// Reads one environment variable of the launch.
+mixin LaunchEnvironmentRead {
+  /// The variable's name, if there is one.
+  String? get env;
+
+  /// The variable's value as set, or null when it is unset.
+  String? environmentValue([Map<String, String>? environment]) {
+    final name = env;
+    if (name == null) return null;
+    return (environment ?? Platform.environment)[name];
+  }
+
+  /// True when the variable says yes: `1`, `true` or `yes`, in any case,
+  /// surrounding spaces ignored.
+  bool environmentFlag([Map<String, String>? environment]) {
+    final value = environmentValue(environment)?.trim().toLowerCase();
+    return value == '1' || value == 'true' || value == 'yes';
+  }
+}
+
+/// [input] trimmed, or null when it is null or blank.
+String? trimToNull(String? input) {
+  final trimmed = input?.trim();
+  if (trimmed == null || trimmed.isEmpty) return null;
+  return trimmed;
+}
+
 /// Every command-line option either start reads, with the environment variable
 /// that stands in for it. A flag that is not here is refused before the app
 /// opens a window, a database or a device.
-enum LaunchOption {
+enum LaunchOption with LaunchEnvironmentRead {
   help('--help', summary: 'Print this help and exit.', modes: _both),
   version('--version', summary: 'Print the version and exit.', modes: _both),
   headless(
     '--headless',
-    summary: 'Run as a host with no window (also SKOTIQ_HEADLESS=1).',
+    summary: 'Run as a host with no window.',
     modes: _both,
     env: 'SKOTIQ_HEADLESS',
   ),
@@ -203,6 +230,7 @@ enum LaunchOption {
   final bool hidden;
 
   /// The environment variable that sets the same thing, if there is one.
+  @override
   final String? env;
 
   /// True when the option picks the desktop's role (host, linked client). A
@@ -236,7 +264,77 @@ enum LaunchOption {
       if (arg.startsWith(prefix)) yield arg.substring(prefix.length);
     }
   }
+
+  /// Whether [args] turn this switch on: the flag alone, or with `=1`,
+  /// `=true`, `=yes` or `=` (any case). Null when [args] do not name it.
+  bool? switchIn(List<String> args) {
+    for (final arg in args) {
+      if (arg == flag) return true;
+      if (arg.startsWith('$flag=')) {
+        final value = arg.substring(flag.length + 1).trim().toLowerCase();
+        return value.isEmpty ||
+            value == '1' ||
+            value == 'true' ||
+            value == 'yes';
+      }
+    }
+    return null;
+  }
+
+  /// The switch as [args] give it, else as its environment variable does.
+  bool isOn(List<String> args, [Map<String, String>? environment]) =>
+      switchIn(args) ?? environmentFlag(environment);
+
+  /// The first value given in [args], else the environment variable's when it
+  /// is set and not empty.
+  String? firstValue(List<String> args, [Map<String, String>? environment]) {
+    final value = valuesIn(args).firstOrNull;
+    if (value != null) return value;
+    final fromEnvironment = environmentValue(environment);
+    return (fromEnvironment != null && fromEnvironment.isNotEmpty)
+        ? fromEnvironment
+        : null;
+  }
 }
+
+/// Environment variables with no command-line option.
+enum LaunchVariable with LaunchEnvironmentRead {
+  pairingMode(
+    'SKOTIQ_PAIRING_MODE',
+    summary: 'Host pairing: lan-open (default) or code-required.',
+  ),
+  trustProxy(
+    'SKOTIQ_TRUST_PROXY',
+    summary:
+        'Believe X-Forwarded-For from a loopback reverse proxy for rate '
+        'limits (only behind the nginx setup in docs/remote-control.md).',
+  ),
+  enableSemantics(
+    'SKOTIQ_ENABLE_SEMANTICS',
+    summary: 'Windows: keep the screen-reader tree on.',
+  );
+
+  const LaunchVariable(this.env, {required this.summary});
+
+  @override
+  final String env;
+
+  final String summary;
+}
+
+/// True when this start runs as the headless host: `--headless` or
+/// `SKOTIQ_HEADLESS`.
+bool launchIsHeadless(List<String> args, [Map<String, String>? environment]) =>
+    LaunchOption.headless.isOn(args, environment);
+
+/// True when the desktop start owns the equipment and turns remote access on
+/// for this run only: `--serve` / `--master` or `SKOTIQ_SERVE`. The stored
+/// Remote Access setting is left as it is, so a plain launch never exposes a
+/// LAN server.
+bool launchServes(List<String> args, [Map<String, String>? environment]) =>
+    LaunchOption.serve.switchIn(args) ??
+    LaunchOption.master.switchIn(args) ??
+    LaunchOption.serve.environmentFlag(environment);
 
 /// What the command line asks for.
 sealed class LaunchRequest {
@@ -331,6 +429,17 @@ String launchUsage() {
     'Host options (with --headless):',
     (o) => o.modes.length == 1 && o.modes.contains(LaunchMode.headless),
   );
+  buffer
+    ..writeln()
+    ..writeln('Environment variables (a switch takes 1, true or yes):');
+  for (final option in LaunchOption.values) {
+    final env = option.env;
+    if (option.hidden || env == null) continue;
+    buffer.writeln('  ${env.padRight(30)} Same as ${option.flag}.');
+  }
+  for (final variable in LaunchVariable.values) {
+    buffer.writeln('  ${variable.env.padRight(30)} ${variable.summary}');
+  }
   return buffer.toString();
 }
 

@@ -373,6 +373,51 @@ class DiskSpaceGuardService {
 
   bool get isRunning => _watchdogTimer?.isActive == true;
 
+  final List<DiskSpaceWatch> _watches = [];
+
+  /// Polls [capturePath] while the returned watch is held and hands every
+  /// event to [onEvent].
+  ///
+  /// Each new watch restarts the poll at its path with fresh thresholds, so a
+  /// watch taken on a disk that is already full hears about it at the first
+  /// sample. A watch [forRun] belongs to a run that reacts to the events
+  /// itself.
+  DiskSpaceWatch watch({
+    required String capturePath,
+    required void Function(DiskSpaceWatchdogEvent event) onEvent,
+    bool forRun = false,
+  }) {
+    final watch = DiskSpaceWatch._(
+      this,
+      events.listen(onEvent),
+      capturePath,
+      forRun,
+    );
+    _watches.add(watch);
+    _pollPath = capturePath;
+    start(capturePath: capturePath);
+    return watch;
+  }
+
+  String? _pollPath;
+
+  /// A run holds a watch and reacts to the events itself.
+  bool get runIsWatching => _watches.any((watch) => watch.forRun);
+
+  /// The poll runs while any watch is held, on the path of the newest one.
+  void _release(DiskSpaceWatch watch) {
+    if (!_watches.remove(watch)) return;
+    if (_watches.isEmpty) {
+      _pollPath = null;
+      stop();
+      return;
+    }
+    final path = _watches.last.capturePath;
+    if (path == _pollPath) return;
+    _pollPath = path;
+    start(capturePath: path);
+  }
+
   /// Stream of watchdog events. Closed when [stop] is called.
   Stream<DiskSpaceWatchdogEvent> get events {
     _eventsController ??= StreamController<DiskSpaceWatchdogEvent>.broadcast();
@@ -484,6 +529,28 @@ class DiskSpaceGuardService {
 
   void _emit(DiskSpaceWatchdogEvent event) {
     _eventsController?.add(event);
+  }
+}
+
+/// One holder's interest in the disk-space poll; see
+/// [DiskSpaceGuardService.watch].
+class DiskSpaceWatch {
+  DiskSpaceWatch._(
+    this._guard,
+    this._subscription,
+    this.capturePath,
+    this.forRun,
+  );
+
+  final DiskSpaceGuardService _guard;
+  final StreamSubscription<DiskSpaceWatchdogEvent> _subscription;
+  final String capturePath;
+  final bool forRun;
+
+  /// Stops listening. Releasing twice does nothing.
+  void release() {
+    unawaited(_subscription.cancel());
+    _guard._release(this);
   }
 }
 

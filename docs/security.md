@@ -33,8 +33,8 @@ and firewalling — none of which are forced on by default.
 
 ## 2. Authentication defaults
 
-Authentication is **off by default**. `parseHeadlessAuthConfig`
-(`apps/desktop/lib/headless/headless_auth_config.dart`) only requires auth when
+Authentication is **off by default**. `HostServerConfig.fromCommandLine`
+(`apps/desktop/lib/host/host_server_config.dart`) only requires auth when
 one of `--auth-token` / `SKOTIQ_AUTH_TOKEN`, `--require-auth`, or a scoped
 token (`--view-token` / `--control-token` / `SKOTIQ_VIEW_TOKEN` /
 `SKOTIQ_CONTROL_TOKEN`) is supplied. When none is set, the server binds to
@@ -124,7 +124,7 @@ cookie-session path.
 
 The default bind is **loopback (`127.0.0.1`) only**. `bindLocalOnly` is computed
 as `!hasAuthentication && !allowUnauthenticatedLan` in
-`headless_auth_config.dart`: enabling any form of authentication flips the bind
+`host_server_config.dart`: enabling any form of authentication flips the bind
 to the LAN interface, and `--allow-unauthenticated-lan` /
 `SKOTIQ_ALLOW_UNAUTHENTICATED_LAN=true` forces LAN exposure without auth.
 

@@ -1,14 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_desktop/headless/headless_shutdown.dart';
+import 'package:skotiq_desktop/host/host_shutdown.dart';
+import 'package:skotiq_desktop/host/host_startup.dart';
 
-/// Coverage for the bounded, idempotent, repeated-signal-safe headless
-/// shutdown coordinator. These pin the trust/reliability contract that a hung
-/// or throwing teardown step — or an impatient operator mashing Ctrl+C — can
-/// never wedge the daemon with the process still alive.
+/// A hung or throwing stop step, or an operator pressing Ctrl+C again, never
+/// leaves the host process alive.
 void main() {
-  group('HeadlessShutdown', () {
+  group('HostShutdown.stop', () {
     late List<int> exitCodes;
     late List<String> events;
 
@@ -17,21 +16,20 @@ void main() {
       events = [];
     });
 
-    HeadlessShutdown build({
+    HostShutdown build({
       Future<void> Function()? safeRig,
-      List<ShutdownStep> Function()? teardownSteps,
+      List<HostStop> Function()? teardownSteps,
       Duration safingTimeout = const Duration(seconds: 60),
       Duration stepTimeout = const Duration(seconds: 20),
       Duration hardDeadline = const Duration(seconds: 90),
-      int completionExitCode = 0,
     }) {
-      return HeadlessShutdown(
+      return HostShutdown(
         safeRig: safeRig ?? () async => events.add('safeRig'),
-        teardownSteps:
+        stops:
             teardownSteps ??
             () => [
-              (name: 'a', action: () async => events.add('a')),
-              (name: 'b', action: () async => events.add('b')),
+              HostStop('a', () async => events.add('a')),
+              HostStop('b', () async => events.add('b')),
             ],
         exitProcess: (code) {
           exitCodes.add(code);
@@ -44,13 +42,12 @@ void main() {
         safingTimeout: safingTimeout,
         stepTimeout: stepTimeout,
         hardDeadline: hardDeadline,
-        completionExitCode: completionExitCode,
       );
     }
 
     test('runs safing first, then every step in order, then exit(0)', () async {
       final coordinator = build();
-      await coordinator.request('Received SIGINT');
+      await coordinator.stop('Received SIGINT', exitCode: 0);
 
       expect(events, [
         'info:Received SIGINT; shutting down',
@@ -69,7 +66,7 @@ void main() {
         final coordinator = build(
           safeRig: () async => throw StateError('mount wedged'),
         );
-        await coordinator.request('Received SIGTERM');
+        await coordinator.stop('Received SIGTERM', exitCode: 0);
 
         // Teardown still ran to completion and the daemon still exited.
         expect(events, containsAllInOrder(['a', 'b', 'exit(0)']));
@@ -85,9 +82,9 @@ void main() {
     test(
       'a startup-failure cleanup can preserve a non-zero exit code',
       () async {
-        final coordinator = build(completionExitCode: 1);
+        final coordinator = build();
 
-        await coordinator.request('Startup failed');
+        await coordinator.stop('Startup failed', exitCode: 1);
 
         expect(events, containsAllInOrder(['safeRig', 'a', 'b', 'exit(1)']));
         expect(exitCodes, [1]);
@@ -99,12 +96,12 @@ void main() {
       () async {
         final coordinator = build(
           teardownSteps: () => [
-            (name: 'first', action: () async => events.add('first')),
-            (name: 'boom', action: () async => throw Exception('stop failed')),
-            (name: 'third', action: () async => events.add('third')),
+            HostStop('first', () async => events.add('first')),
+            HostStop('boom', () async => throw Exception('stop failed')),
+            HostStop('third', () async => events.add('third')),
           ],
         );
-        await coordinator.request('Received SIGINT');
+        await coordinator.stop('Received SIGINT', exitCode: 0);
 
         // 'third' STILL ran despite 'boom' throwing, and we exited cleanly.
         expect(events, containsAllInOrder(['first', 'third', 'exit(0)']));
@@ -126,12 +123,12 @@ void main() {
       final coordinator = build(
         stepTimeout: const Duration(milliseconds: 40),
         teardownSteps: () => [
-          (name: 'wedged', action: () => hang.future), // never completes
-          (name: 'after', action: () async => events.add('after')),
+          HostStop('wedged', () => hang.future), // never completes
+          HostStop('after', () async => events.add('after')),
         ],
       );
 
-      await coordinator.request('Received SIGINT');
+      await coordinator.stop('Received SIGINT', exitCode: 0);
 
       // The hung step was abandoned after the timeout, the next step ran, and
       // the daemon exited without waiting on the wedged future.
@@ -158,12 +155,12 @@ void main() {
         );
 
         // First signal: parks awaiting the safing gate.
-        final first = coordinator.request('Received SIGINT');
+        final first = coordinator.stop('Received SIGINT', exitCode: 0);
         await Future<void>.delayed(Duration.zero);
         expect(exitCodes, isEmpty, reason: 'still safing, no exit yet');
 
         // Second signal while wedged: immediate forced exit.
-        await coordinator.request('Received SIGINT');
+        await coordinator.stop('Received SIGINT', exitCode: 0);
         expect(exitCodes, [1], reason: 'repeated signal forces exit(1)');
 
         // Releasing the gate lets the first shutdown finish, but it must NOT
@@ -187,10 +184,10 @@ void main() {
           // rescue a wedged step.
           stepTimeout: const Duration(seconds: 30),
           hardDeadline: const Duration(milliseconds: 40),
-          teardownSteps: () => [(name: 'wedged', action: () => hang.future)],
+          teardownSteps: () => [HostStop('wedged', () => hang.future)],
         );
 
-        unawaited(coordinator.request('Received SIGINT'));
+        unawaited(coordinator.stop('Received SIGINT', exitCode: 0));
         await Future<void>.delayed(const Duration(milliseconds: 200));
 
         expect(exitCodes, [1], reason: 'hard deadline forced the exit');
@@ -211,7 +208,7 @@ void main() {
         safeRig: () => safingHang.future, // never completes
       );
 
-      await coordinator.request('Received SIGINT');
+      await coordinator.stop('Received SIGINT', exitCode: 0);
 
       expect(events, containsAllInOrder(['a', 'b', 'exit(0)']));
       expect(exitCodes, [0]);
