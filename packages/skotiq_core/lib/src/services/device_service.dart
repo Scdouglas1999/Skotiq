@@ -677,6 +677,14 @@ class DeviceService {
   final ManualCommandSender _sendManualCommand;
   final DeviceControlPorts _ports;
 
+  /// Runs [send], a manual [command] that lasts as long as [send] does (a
+  /// held jog), as every hand command here runs: refused while the run
+  /// drives the rig, and a paused run held until [send] completes.
+  Future<void> runManualCommand(
+    RigActivity command,
+    Future<void> Function() send,
+  ) => _manualCommand(command, send);
+
   /// A manual [command], sent only when the run admits it. A linked host
   /// admits it again and holds its own paused run.
   Future<void> _manualCommand(

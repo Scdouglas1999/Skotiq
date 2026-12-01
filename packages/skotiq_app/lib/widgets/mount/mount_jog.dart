@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:skotiq_core/models.dart';
 
+export '../../services/mount_command_service.dart' show kMountJogMaxHold;
+
 /// Identity for one arrow of the jog pad. The arrows carry an explicit key
 /// rather than relying on their glyph or letter, which other controls share.
 ValueKey<String> mountJogButtonKey(String direction) =>
@@ -50,12 +52,6 @@ const double kMountJogDefaultMultiple = 4;
 /// How long a single guide pulse lasts in the [MountJogMode.pulse] fallback,
 /// unless the mount's pulse range does not allow it.
 const int kMountJogPulseMs = 500;
-
-/// A held jog is stopped unconditionally after this long. A MoveAxis that never
-/// receives its matching stop drives the mount into the pier, so a dropped
-/// pointer-up (a crashed frame, a widget torn down mid-press) must not leave the
-/// axis running.
-const Duration kMountJogMaxHold = Duration(seconds: 30);
 
 /// What the arrow pad will actually do, decided from what the driver says it
 /// can do rather than assumed.
