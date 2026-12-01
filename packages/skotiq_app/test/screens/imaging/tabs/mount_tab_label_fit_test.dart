@@ -111,8 +111,8 @@ void main() {
   });
 
   testWidgets(
-      'the stop actions lead, Park follows with Home beside it, never in the '
-      'first slot', (tester) async {
+      'polar alignment opens the section; then the stop actions lead, Park '
+      'follows with Home beside it, never in the first slot', (tester) async {
     await _pumpAt(tester, 320);
 
     // Reading order: top to bottom, then left to right.
@@ -129,14 +129,20 @@ void main() {
         return byRow != 0 ? byRow : pa.dx.compareTo(pb.dx);
       });
     expect(order, <String>[
+      'Polar alignment',
       'Start tracking',
       'Abort slew',
       'Unpark',
       'Home',
-      'Polar alignment',
     ]);
-    // Polar alignment is an action in this grid now, not a card of its own.
-    expect(find.text('Alignment'), findsNothing);
+    // A setup tool, set up before the rest is used: above the mount's
+    // status and its actions, with the profile's last result under it.
+    expect(
+      _topLeftOf(tester, 'Polar alignment').dy,
+      lessThan(tester.getTopLeft(find.text('Mount status')).dy),
+    );
+    expect(
+        find.text('No alignment on record for this profile'), findsOneWidget);
   });
 
   testWidgets('the stop actions share one row at the side panel width',
@@ -154,7 +160,7 @@ void main() {
     expect(home.dy, park.dy, reason: 'Home shares the Park row');
     expect(home.dx, greaterThan(park.dx));
     expect(park.dy, greaterThan(tracking.dy));
-    expect(polar.dy, greaterThan(park.dy));
+    expect(polar.dy, lessThan(tracking.dy));
     expect(_buttonLabels(tester).every(((String, bool) e) => !e.$2), isTrue);
   });
 

@@ -1086,6 +1086,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightAfterRunWarm': 'Warm camera…',
     'nightAfterRunWarmHint':
         'The cooler is on. Opens the Camera tab, where Warm up is.',
+    'nightAfterRunFlats': 'Take flats…',
+    'nightAfterRunFlatsHint': 'Opens the flat wizard.',
     'nightSetupTitle': 'Setup',
     'nightSetupShow': 'Show the setup tools',
     'nightSetupHide': 'Fold the setup tools to one line',
@@ -2974,6 +2976,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightAfterRunWarm': 'Calentar cámara…',
     'nightAfterRunWarmHint':
         'El enfriador está encendido. Abre la pestaña Cámara, donde está Calentar.',
+    'nightAfterRunFlats': 'Tomar flats…',
+    'nightAfterRunFlatsHint': 'Abre el asistente de flats.',
     'nightSetupTitle': 'Preparación',
     'nightSetupShow': 'Mostrar las herramientas de preparación',
     'nightSetupHide': 'Reducir las herramientas de preparación a una línea',

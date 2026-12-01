@@ -103,6 +103,18 @@ class CalibrationSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SkotiqButton(
+              key: const ValueKey<String>('imaging.takeFlats'),
+              label: 'Take flats',
+              icon: AppRoute.flatWizard.icon,
+              variant: ButtonVariant.secondary,
+              size: ButtonSize.small,
+              onPressed: () => context.push(AppRoute.flatWizard.path),
+            ),
+          ),
+          const SizedBox(height: 12),
           _StatusBlock(
             colors: colors,
             cameraId: cameraId,
@@ -160,17 +172,6 @@ class CalibrationSection extends ConsumerWidget {
             sensorWidth: sensorWidth,
             sensorHeight: sensorHeight,
             temperatureC: temperatureC,
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: SkotiqButton(
-              label: 'Flat wizard',
-              icon: LucideIcons.sun,
-              variant: ButtonVariant.secondary,
-              size: ButtonSize.small,
-              onPressed: () => context.push(AppRoute.flatWizard.path),
-            ),
           ),
         ],
       ),

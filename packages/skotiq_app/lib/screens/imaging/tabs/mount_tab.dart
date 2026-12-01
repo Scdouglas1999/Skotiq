@@ -12,6 +12,8 @@ import 'package:skotiq_core/providers.dart'
     show
         mountStateProvider,
         equipmentMountCapabilitiesProvider,
+        ClockTimeOfDay,
+        clockProvider,
         gateCapability,
         slewCoordinatesProvider;
 import 'package:skotiq_core/utils.dart' show CoordinateParser;
@@ -20,6 +22,8 @@ import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/slew_dropdown_button.dart';
 import '../widgets/panel_widgets.dart';
 import '../../../router/app_routes.dart';
+import '../../polar_alignment/polar_alignment_error_format.dart';
+import '../../polar_alignment/polar_last_alignment.dart';
 import '../../../utils/watch_while_shown.dart';
 
 /// The trailing half of [SlewDropdownButton]: a 4px gap and the popup that
@@ -32,6 +36,40 @@ const double _slewMenuAffordance = 4 + kMinInteractiveDimension;
 /// pads (the cross's empty centre).
 const double _pulsePadSize = 48;
 const double _pulseCentreGap = 48;
+
+/// Polar alignment's door on the Mount section, first because it is set up
+/// before anything else here is used, with the profile's last result.
+class _PolarAlignmentEntry extends ConsumerWidget {
+  const _PolarAlignmentEntry();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.skotiqColors;
+    final last = ref.watch(lastPolarAlignmentOfProfileProvider);
+    final clock = ref.watch(clockProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _LabelFirstButton(
+          key: const ValueKey<String>('mount-polar-alignment-button'),
+          label: 'Polar alignment',
+          icon: AppRoute.polarAlignment.icon!,
+          size: ButtonSize.small,
+          variant: ButtonVariant.secondary,
+          onPressed: () => context.push(AppRoute.polarAlignment.path),
+        ),
+        const SizedBox(height: SkotiqTokens.spaceXs),
+        Text(
+          last == null
+              ? 'No alignment on record for this profile'
+              : 'Last: ${formatPolarError(last.errorArcsec.abs())} · '
+                  '${ClockFormat.monthDayHm(clock.wallClockOf(last.completedAt))}',
+          style: SkotiqTypography.captionSm.copyWith(color: colors.textMuted),
+        ),
+      ],
+    );
+  }
+}
 
 /// The Mount section of the Imaging side panel.
 class MountTab extends ConsumerStatefulWidget {
@@ -212,6 +250,8 @@ class _MountTabState extends ConsumerState<MountTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          const _PolarAlignmentEntry(),
+          const SizedBox(height: SkotiqTokens.spaceLg),
           PanelSection(
             title: 'Mount status',
             colors: colors,
@@ -227,8 +267,7 @@ class _MountTabState extends ConsumerState<MountTab> {
             // Compact rows, read in order: the two "stop" actions an operator
             // reaches for mid-run lead; Park follows — it is never pressed
             // unasked, so it does not get the first, loudest slot — beside
-            // Home, the other "put the mount somewhere known" action; Polar
-            // alignment closes the grid.
+            // Home, the other "put the mount somewhere known" action.
             child: _ActionPairs(
               cells: <AdaptiveCell>[
                 _actionCell(
@@ -332,21 +371,6 @@ class _MountTabState extends ConsumerState<MountTab> {
                               }
                             })
                         : null,
-                  ),
-                ),
-                // "Polar alignment" is what the screen behind this button is
-                // called everywhere else it is offered (the Sequencer toolbar,
-                // the command palette). Three-point is the method chosen
-                // inside it, not the name of the door.
-                _actionCell(
-                  context,
-                  label: 'Polar alignment',
-                  child: _LabelFirstButton(
-                    label: 'Polar alignment',
-                    icon: SkotiqIcons.compass,
-                    size: ButtonSize.small,
-                    variant: ButtonVariant.secondary,
-                    onPressed: () => context.push(AppRoute.polarAlignment.path),
                   ),
                 ),
               ],

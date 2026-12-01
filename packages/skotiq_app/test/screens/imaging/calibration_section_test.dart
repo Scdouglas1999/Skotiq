@@ -34,11 +34,62 @@ GoRouter _buildRouter() {
         builder: (_, __) =>
             const Scaffold(body: Text('equipment stub for test')),
       ),
+      GoRoute(
+        path: '/flat-wizard',
+        builder: (_, __) => const Scaffold(body: Text('flat wizard stub')),
+      ),
     ],
   );
 }
 
 void main() {
+  testWidgets('Take flats leads the section and opens the wizard over Imaging',
+      (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(900, 1200);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final router = _buildRouter();
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp.router(
+          theme: SkotiqTheme.dark,
+          routerConfig: router,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final takeFlats = find.widgetWithText(SkotiqButton, 'Take flats');
+    expect(takeFlats, findsOneWidget);
+    expect(find.text('Flat wizard'), findsNothing);
+    expect(
+      tester.getTopLeft(takeFlats).dy,
+      lessThan(
+        tester
+            .getTopLeft(find.widgetWithText(SkotiqButton, 'Go to Equipment'))
+            .dy,
+      ),
+    );
+
+    // Something on the section animates, so the route change is pumped.
+    Future<void> settleRoute() async {
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tester.tap(takeFlats);
+    await settleRoute();
+    expect(find.text('flat wizard stub'), findsOneWidget);
+    router.pop();
+    await settleRoute();
+    expect(takeFlats, findsOneWidget);
+  });
+
   testWidgets(
     'CalibrationSection disables all controls when no camera is connected',
     (tester) async {
