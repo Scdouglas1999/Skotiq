@@ -648,11 +648,7 @@ class _LedgerRowState extends ConsumerState<_LedgerRow> {
       isStruckThrough: isStruckThrough,
     );
 
-    final progressBar = _buildProgressBar(
-      isRunning: isRunning,
-      isSuccess: isSuccess,
-      isFailed: isFailed,
-    );
+    final progressBar = _buildProgressBar(status);
 
     final row = _LedgerRowShell(
       colors: colors,
@@ -796,33 +792,20 @@ class _LedgerRowState extends ConsumerState<_LedgerRow> {
     );
   }
 
-  /// The 2 px bar along the bottom edge: warm while running — the brand's
-  /// "now" mark — success when complete, error when failed, and nothing at
-  /// all before the node has run.
+  /// The 2 px bar along the bottom edge in the step's run mark, and nothing
+  /// at all where the run left none.
   ///
   /// The failure case is not in the spec's list, but Ledger rows have no status
   /// stripe of their own, so leaving a failed row unmarked would lose the one
   /// outcome the operator most needs to spot.
-  Widget? _buildProgressBar({
-    required bool isRunning,
-    required bool isSuccess,
-    required bool isFailed,
-  }) {
+  Widget? _buildProgressBar(NodeStatus? status) {
     final colors = widget.colors;
-    final Color fill;
-    final double fraction;
-    if (isRunning) {
-      fill = colors.brandWarm;
-      fraction = ((widget.progressPercent ?? 0) / 100.0).clamp(0.0, 1.0);
-    } else if (isSuccess) {
-      fill = colors.success;
-      fraction = 1.0;
-    } else if (isFailed) {
-      fill = colors.error;
-      fraction = 1.0;
-    } else {
-      return null;
-    }
+    final fill = nodeRunMarkColor(status, colors);
+    if (fill == null) return null;
+    final isRunning = status == NodeStatus.running;
+    final fraction = isRunning
+        ? ((widget.progressPercent ?? 0) / 100.0).clamp(0.0, 1.0)
+        : 1.0;
 
     return _LedgerProgressBar(
       colors: colors,

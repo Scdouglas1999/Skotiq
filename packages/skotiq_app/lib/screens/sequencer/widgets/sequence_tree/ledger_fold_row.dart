@@ -254,18 +254,15 @@ class _LedgerFoldRowState extends ConsumerState<_LedgerFoldRow> {
   /// The 2 px bar: the run's aggregate progress, not any one member's.
   Widget _buildProgressBar(_FoldRowState state) {
     final colors = widget.colors;
-    final Color fill;
-    if (state.isRunning) {
-      fill = colors.brandWarm;
-    } else if (state.hasFailure) {
-      fill = colors.error;
-    } else {
-      fill = colors.success;
-    }
+    final status = state.isRunning
+        ? NodeStatus.running
+        : state.hasFailure
+            ? NodeStatus.failure
+            : NodeStatus.success;
 
     return _LedgerProgressBar(
       colors: colors,
-      fill: fill,
+      fill: nodeRunMarkColor(status, colors)!,
       fraction: state.fraction,
       showTrack: state.isRunning,
     );

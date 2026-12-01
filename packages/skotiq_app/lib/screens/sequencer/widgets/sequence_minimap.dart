@@ -10,6 +10,7 @@ import 'sequence_tree.dart' show revealSequenceRow, treeNodeKeyRegistryProvider;
 import 'sequence_tree_shortcuts.dart'
     show VisibleNode, visibleNodeOrderProvider;
 import 'node_appearance.dart';
+import 'node_status_color.dart';
 
 /// One row of the sequence overview, the 80 px strip below the tree.
 @immutable
@@ -254,8 +255,8 @@ class SequenceMapPainter extends CustomPainter {
       final indent =
           maxDepth > 0 ? (entry.depth / (maxDepth + 1)) * depthWidth : 0.0;
 
-      // The map colours a step exactly as its row's glyph does, so a block and
-      // the row it stands for are recognisably the same step.
+      // The map colors a step exactly as its row's glyph does, so a block and
+      // the row it stands for are recognizably the same step.
       var blockColor = nodeCategoryTint(entry.node.category, colors);
       if (!entry.node.isEnabled) {
         blockColor = blockColor.withValues(alpha: SkotiqTokens.opacityMedium);
@@ -263,18 +264,13 @@ class SequenceMapPainter extends CustomPainter {
 
       // Run state outranks category: while a run is on, where it is and what
       // it has already done is the only thing the strip is being read for.
-      switch (progress.nodeStatuses[entry.node.id]) {
-        case NodeStatus.running:
-          // brandWarm, not primary: the running block is the strip's "now"
-          // marker, the same role the warm lane plays in the brand mark.
-          blockColor = colors.brandWarm;
-        case NodeStatus.success:
-          blockColor =
-              colors.success.withValues(alpha: SkotiqTokens.opacityMuted);
-        case NodeStatus.failure:
-          blockColor = colors.error;
-        case _:
-          break;
+      final status = progress.nodeStatuses[entry.node.id];
+      final runMark = nodeRunMarkColor(status, colors);
+      if (runMark != null) {
+        // A finished step recedes so the running block stands out.
+        blockColor = status == NodeStatus.success
+            ? runMark.withValues(alpha: SkotiqTokens.opacityMuted)
+            : runMark;
       }
 
       final rect = Rect.fromLTWH(
