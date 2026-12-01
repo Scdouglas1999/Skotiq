@@ -38,8 +38,8 @@ String weatherSafetyStatusText({
   }
 }
 
-/// What weather safety does while no weather data arrives, from the fail
-/// mode (`noDataFailModeResolution`). A null [failMode] is the shipped
+/// What weather safety does while no weather data arrives: the fail mode's
+/// [SafetyFailModeLabels.noDataConsequence]. A null [failMode] is the shipped
 /// fail-closed default while settings load.
 @visibleForTesting
 String weatherNoDataRuleText({
@@ -50,16 +50,7 @@ String weatherNoDataRuleText({
     return 'Weather safety is off, so missing weather data never stops a run '
         'or parks the mount.';
   }
-  switch (failMode ?? SafetyFailMode.failClosed) {
-    case SafetyFailMode.failClosed:
-      return 'With no weather data, safety treats the sky as unsafe: a run '
-          'stops and the mount parks.';
-    case SafetyFailMode.failOpen:
-      return 'With no weather data, safety treats the sky as safe and '
-          'imaging goes on.';
-    case SafetyFailMode.warnOnly:
-      return 'With no weather data, imaging goes on and Skotiq warns you.';
-  }
+  return (failMode ?? SafetyFailMode.failClosed).noDataConsequence;
 }
 
 /// How an auto-park / auto-resume policy is reported.

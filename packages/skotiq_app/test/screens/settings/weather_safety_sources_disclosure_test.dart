@@ -58,8 +58,8 @@ void main() {
     );
     expect(
       find.textContaining(
-        'With Fail Closed (Park), missing data counts as unsafe: a run will '
-        'refuse to start and the rig is parked.',
+        'With Fail Closed (Park), missing data counts as unsafe: a run holds '
+        'until the sky reads safe, and the mount parks when auto-park is on.',
       ),
       findsOneWidget,
     );

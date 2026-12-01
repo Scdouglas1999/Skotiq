@@ -13,6 +13,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/weather/weather_screen.dart';
+import 'package:skotiq_app/utils/safety_fail_mode_labels.dart';
 import 'package:skotiq_core/models.dart';
 
 final _now = DateTime(2026, 7, 29, 22, 0);
@@ -47,6 +48,16 @@ void main() {
         ),
         contains('never stops a run'),
       );
+    });
+
+    test('the Weather screen states the settings pages\' no-data rule', () {
+      for (final mode in SafetyFailMode.values) {
+        expect(
+          weatherNoDataRuleText(monitoring: true, failMode: mode),
+          mode.noDataConsequence,
+          reason: '$mode',
+        );
+      }
     });
 
     test('the permissive modes say imaging goes on', () {
