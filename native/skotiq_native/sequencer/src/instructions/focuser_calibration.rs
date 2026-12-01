@@ -24,7 +24,7 @@ fn default_calibration_step_size() -> i32 {
     30
 }
 
-/// Points either side of the centre. 6 gives a 13-point scan spanning ±180
+/// Points either side of the center. 6 gives a 13-point scan spanning ±180
 /// steps, which brackets focus comfortably on the owner's rig (HFR 3.0 at
 /// focus, ~8 at ±180) without the scan taking all night.
 fn default_calibration_steps_out() -> u32 {
@@ -80,7 +80,7 @@ fn default_calibration_max_duration_secs() -> f64 {
 /// What to measure, and how carefully.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BacklashCalibrationConfig {
-    /// Centre of the scan. `None` means "wherever the focuser is", which is
+    /// Center of the scan. `None` means "wherever the focuser is", which is
     /// the operator's rough focus — the only place this measurement is worth
     /// taking.
     #[serde(default)]

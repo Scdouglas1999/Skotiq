@@ -117,8 +117,8 @@ impl FliCamera {
         }
 
         // `bit_depth`/`max_adu` describe the 16-bit mode confirmed above. libfli
-        // reports no colour-filter-array information and delivers frames with no
-        // Bayer metadata, so frames are published as mono; a one-shot-colour FLI
+        // reports no color-filter-array information and delivers frames with no
+        // Bayer metadata, so frames are published as mono; a one-shot-color FLI
         // body is therefore not debayered.
         self.core.sensor_info = SensorInfo {
             width: self.visible.width,

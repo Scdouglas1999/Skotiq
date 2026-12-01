@@ -909,7 +909,7 @@ impl ImagingTrainClaimGuard {
     /// The wait is bounded by the current holder's claim expiry, which is
     /// derived from the operation actually in flight rather than from a fixed
     /// number — see `IMAGING_TRAIN_CLAIM_OVERRUN_GRACE_SECS`. Returns the
-    /// instruction's cancellation result if the run is cancelled while waiting,
+    /// instruction's cancellation result if the run is canceled while waiting,
     /// so an operator Stop is never made to sit behind a 180 s frame.
     pub(crate) async fn acquire(
         ctx: &InstructionContext,

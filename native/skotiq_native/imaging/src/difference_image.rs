@@ -75,7 +75,7 @@ pub enum TransientKind {
     /// An elongated positive residual — a trailed object (asteroid / satellite).
     MovingStreak,
     /// A positive lobe paired with an adjacent negative lobe — a subtraction
-    /// artefact from registration / PSF mismatch, not an astrophysical change.
+    /// artifact from registration / PSF mismatch, not an astrophysical change.
     Dipole,
     /// A point source present in the frame with little or no template signal under
     /// it (a genuine new source — the headline First Light case).
@@ -543,7 +543,7 @@ pub fn difference_against_decoded(
     let neg_sources = extract_best_across_planes(&detect_planes, &overlap, tw, th, star_cfg, -1.0);
 
     // Aperture noise measured empirically on the residual and the template
-    // (resampling and PSF matching correlate neighbouring pixels, so a
+    // (resampling and PSF matching correlate neighboring pixels, so a
     // per-pixel σ·√N would understate it).
     let resid_ap_sigma = empirical_aperture_sigma(&lum_plane, &interior, tw, th, aperture);
     let tmpl_ap_sigma = empirical_aperture_sigma(&tmpl_lum, &interior, tw, th, aperture);
@@ -692,7 +692,7 @@ pub fn difference_against_decoded(
 
 /// Subtract a smooth background from one channel: the median of each
 /// [`BACKGROUND_MESH`]² cell (over `mask` pixels), bilinearly interpolated
-/// between cell centres. Pixels outside `mask` are left unchanged.
+/// between cell centers. Pixels outside `mask` are left unchanged.
 fn subtract_mesh_background(
     plane: &mut [f64],
     mask: &[bool],
@@ -990,7 +990,7 @@ fn frame_window_max(
 }
 
 /// Whether the brightest frame pixel near `(fx, fy)` stands out from its four
-/// neighbours more than a PSF of σ `sigma_px` allows: a hot pixel or a cosmic
+/// neighbors more than a PSF of σ `sigma_px` allows: a hot pixel or a cosmic
 /// ray rather than a star.
 fn too_sharp(
     src: &[f64],
@@ -1133,10 +1133,10 @@ struct ResidualSource {
 }
 
 /// Run [`extract_residual_sources`] over several detection planes (the luminance
-/// mean plus each colour channel) and merge the results, keeping the **best-SNR**
+/// mean plus each color channel) and merge the results, keeping the **best-SNR**
 /// detection for each physical source. Two detections are the same source when
 /// their centroids sit within one PSF (the dipole search radius). This is the
-/// per-channel extraction that stops a single-colour transient from being diluted
+/// per-channel extraction that stops a single-color transient from being diluted
 /// in the channel-mean luminance plane: whichever plane the source is strongest in
 /// supplies its measured flux/SNR/shape.
 fn extract_best_across_planes(
@@ -1203,7 +1203,7 @@ fn extract_residual_sources(
 
     let mut visited = vec![false; n];
     let mut out = Vec::new();
-    // Interior pixels only (the 8-neighbour maximum test needs a 1-px border).
+    // Interior pixels only (the 8-neighbor maximum test needs a 1-px border).
     for y in 1..height.saturating_sub(1) {
         for x in 1..width.saturating_sub(1) {
             let idx = y * width + x;
@@ -1961,8 +1961,8 @@ mod tests {
 
     #[test]
     fn tile_center_is_reachable() {
-        // Sanity that the test tiles' centres are well-formed (the differencing
-        // path projects through the tile WCS, which is centred there).
+        // Sanity that the test tiles' centers are well-formed (the differencing
+        // path projects through the tile WCS, which is centered there).
         let order = ATLAS_HEALPIX_ORDER;
         let tile_id = crate::sky_atlas::radec_to_tile(120.0, 25.0, order);
         let (ra, dec) = tile_center(tile_id, order);

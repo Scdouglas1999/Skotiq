@@ -324,7 +324,7 @@ fn border_pixel<S: CfaSample>(
         ),
         BayerColor::Green => {
             // A green site has two phases: in a red row its horizontal
-            // neighbours are red and its vertical neighbours blue; in a blue
+            // neighbors are red and its vertical neighbors blue; in a blue
             // row this is reversed.
             let horiz_neighbor = if x + 1 < w {
                 pattern.color_at(x + 1, y)
@@ -696,12 +696,12 @@ mod tests {
     #[test]
     fn vng_border_green_phase_picks_correct_axis() {
         // A green border pixel in a *blue* row (RGGB (0,1)) has blue
-        // neighbours horizontally and red vertically, so the border handler
+        // neighbors horizontally and red vertically, so the border handler
         // must pick the phase from the row, not assume the red-row phase. A
         // 4x4 image is entirely within the 2-pixel VNG border, so every pixel
         // exercises `border_pixel`.
-        // With uniform per-colour values (R=1000, G=500, B=100) the recovered
-        // channels must equal the true colours regardless of stencil size.
+        // With uniform per-color values (R=1000, G=500, B=100) the recovered
+        // channels must equal the true colors regardless of stencil size.
         let pixels = patterned_raw(BayerPattern::Rggb, 4, 4);
         let rgb =
             debayer_bayer(&pixels, 4, 4, BayerPattern::Rggb, DebayerAlgorithm::VNG).to_rgb16();

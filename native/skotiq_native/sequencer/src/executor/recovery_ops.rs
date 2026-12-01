@@ -181,7 +181,7 @@ async fn reacquire_guide_star(
 ) -> crate::recovery::AttemptOutcome {
     use crate::recovery::AttemptOutcome;
 
-    // Honour an existing lock, but only one that is holding the star:
+    // Honor an existing lock, but only one that is holding the star:
     // `is_guiding` alone stays true while PHD2 chases a star it has lost.
     // Issuing guider_start when already guiding can force an unnecessary
     // re-calibration on some setups.

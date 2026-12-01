@@ -46,7 +46,7 @@ pub(crate) struct SimSwitchChannel {
     pub(crate) min: f64,
     pub(crate) max: f64,
     /// Resolution the controller can actually produce. A commanded value is
-    /// quantised to this, because a real DAC/PWM register cannot hold 30.7 %.
+    /// quantized to this, because a real DAC/PWM register cannot hold 30.7 %.
     pub(crate) step: f64,
     pub(crate) writable: bool,
     pub(crate) value: f64,

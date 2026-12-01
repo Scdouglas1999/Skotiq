@@ -59,7 +59,7 @@ impl Drop for CameraExposureAbortGuard {
 }
 
 /// Run-scoped controls a burst needs but an [`InstructionContext`] cannot
-/// carry: the operator-pause handle the per-frame loop honours, and a status
+/// carry: the operator-pause handle the per-frame loop honors, and a status
 /// sink so a legitimate hold explains itself instead of looking like a stall.
 ///
 /// [`Default`] is "never paused, nowhere to report" — correct for the
@@ -300,7 +300,7 @@ async fn take_burst(
 
         // Image Grading: decide accept/reject BEFORE picking the
         // final path — rejects go to a sibling Reject/ folder. The
-        // grading honours the per-burst override (`config.quality_check`)
+        // grading honors the per-burst override (`config.quality_check`)
         // first, then falls back to the operator's default as it stood when
         // this frame started. If neither is configured
         // the frame is accepted unconditionally and the path stays the
@@ -689,7 +689,7 @@ async fn capture_frame(
             return Err(result);
         }
 
-        // Operator Pause, honoured BETWEEN frames. The node tree checks
+        // Operator Pause, honored BETWEEN frames. The node tree checks
         // `is_paused` at instruction boundaries, but a burst is N frames
         // inside ONE instruction. An operator pauses to walk in front of the
         // telescope, so no NEW exposure may start while paused.
@@ -751,7 +751,7 @@ async fn capture_frame(
         // loop simply started the next frame *during* the autofocus and the
         // same "No exposure is available to download" failure came back 20 s
         // later — the race had swapped ends, not closed. One claim, taken by
-        // whoever gets there first, is what actually serialises them.
+        // whoever gets there first, is what actually serializes them.
         //
         // The wait for the train can outlast the pause check above: the action
         // that held it may have paused the run before handing it back (an
@@ -1320,7 +1320,7 @@ enum MountFaultRecenter {
     /// The center did not succeed; the run is paused again and the center is
     /// tried after the next resume.
     HeldAgain,
-    /// The run was cancelled.
+    /// The run was canceled.
     Stop(InstructionResult),
 }
 

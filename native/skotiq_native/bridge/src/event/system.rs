@@ -57,7 +57,7 @@ pub enum SystemEvent {
         message: String,
         level: String,
         /// per-NotificationNode override list of
-        /// NotificationTransportKind names (Dart enum, serialised as strings).
+        /// NotificationTransportKind names (Dart enum, serialized as strings).
         /// The Dart NotificationRouter consumes this field to bypass the
         /// matrix's `custom` rule and dispatch to the user-picked transports
         /// directly. `None` or empty = use matrix routing.

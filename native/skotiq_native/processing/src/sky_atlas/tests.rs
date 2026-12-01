@@ -138,7 +138,7 @@ fn fold_then_coverage_then_finalize() {
     let cov: CoverageResult = serde_json::from_str(&sky_atlas(cov_args).unwrap()).unwrap();
     assert!(cov.tiles.iter().any(|t| t.tile_id == tid));
 
-    // Finalize writes a FITS that recovers ~1000 at the centre.
+    // Finalize writes a FITS that recovers ~1000 at the center.
     let out = temp_file(&dir, "tile.fits");
     let fin_args = serde_json::json!({
         "action": "finalize", "atlasRoot": dir.to_string_lossy(), "order": order,
@@ -189,7 +189,7 @@ fn query_cutout_recovers_signal_and_coverage() {
     assert!(res.covered_fraction > 0.5, "frac {}", res.covered_fraction);
     assert!(res.mean_coverage > 0.0);
     assert!(res.tiles_used >= 1);
-    // The co-added centre should recover ~1234.
+    // The co-added center should recover ~1234.
     let (img, _) = skotiq_imaging::read_frame(&out).unwrap();
     let f = img.as_f32().unwrap();
     let w = img.width as usize;

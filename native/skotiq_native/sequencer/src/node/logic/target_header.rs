@@ -196,7 +196,7 @@ async fn run_target_body(
 /// Same shape as [`execute_children_sequential`] but inserts a budget
 /// evaluation at every child boundary. When the budget is met:
 /// * remaining children are marked `Skipped` (lifecycle event so the UI
-///   can grey them out without ambiguity);
+///   can gray them out without ambiguity);
 /// * a lifecycle event is sent against the target itself describing
 ///   *why* the budget terminated ("total reached" vs "all filters
 ///   complete");
@@ -774,7 +774,7 @@ pub const TARGET_END_WHEN_TRIGGER_ID: &str = "target_end_when";
 /// classification key, `trigger_name` is the operator-readable name of the
 /// trigger that fired (which target it guards and what it tests), and `action`
 /// is what the executor did about it. The consequence sentence is composed on
-/// the Dart side from those, the same division of labour the meridian-flip
+/// the Dart side from those, the same division of labor the meridian-flip
 /// outcome uses.
 fn emit_end_when_skipped_at_entry(
     context: &ExecutionContext,
@@ -799,7 +799,7 @@ fn emit_end_when_skipped_at_entry(
         });
     }
     // Paint the reason onto the target node itself as well, so the tree shows
-    // WHY it went grey — the same lifecycle channel [`emit_end_when_met`] uses
+    // WHY it went gray — the same lifecycle channel [`emit_end_when_met`] uses
     // for the mid-target case, which was the only one of the two that ever
     // said anything.
     context.send_progress(ProgressUpdate::lifecycle(
@@ -922,7 +922,7 @@ async fn emit_budget_met(
 }
 
 /// Mark every child from index `start` onward as Skipped so the UI
-/// renders them greyed-out. Idempotent — calling this twice in a row
+/// renders them grayed-out. Idempotent — calling this twice in a row
 /// (e.g. on resume) just re-emits the lifecycle events.
 async fn mark_remaining_skipped(
     node: &crate::node::runtime::RuntimeNode,
@@ -1343,7 +1343,7 @@ mod tests {
         assert!(ctx.run.clock.now_utc().timestamp() >= target_ts);
     }
 
-    /// `wait_for_trigger` honours cancellation while waiting.
+    /// `wait_for_trigger` honors cancellation while waiting.
     #[tokio::test]
     async fn wait_for_trigger_cancels() {
         let clock = MockClock::at("2026-01-15T22:00:00Z");
@@ -1373,7 +1373,7 @@ mod tests {
     // Operator Pause honored in the end_when / budget walkers
 
     /// A paused TargetHeader carrying an `end_when` trigger must NOT execute its
-    /// children, and must unwind to Cancelled when the sequence is cancelled while
+    /// children, and must unwind to Cancelled when the sequence is canceled while
     /// paused. This exercises the `execute_children_with_end_when` walker
     /// (end_when set, not satisfied at entry): a walker that checks only
     /// `is_cancelled` / `is_skip_to_next_target_requested` keeps exposing and slewing on an

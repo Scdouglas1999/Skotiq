@@ -8,24 +8,24 @@
 //!
 //! Tokens are keyed by the caller's run id so a cancellation aimed at one run
 //! can never stop the next one. A run started without a run id is not
-//! cancellable, and says so rather than pretending otherwise.
+//! cancelable, and says so rather than pretending otherwise.
 //!
 //! Cancellation is checked at every stage boundary and inside the per-frame
 //! loops, and always **before** the master is written. Once the master exists on
-//! disk the run finishes normally: reporting a cancelled run while a complete
+//! disk the run finishes normally: reporting a canceled run while a complete
 //! master sits beside it would misdescribe what is on disk.
 
 use crate::run_cancel::CancelRegistry;
 pub(crate) use crate::run_cancel::CancelToken;
 use serde::{Deserialize, Serialize};
 
-/// The `kind` discriminator every cancelled post-session call carries.
+/// The `kind` discriminator every canceled post-session call carries.
 pub(crate) const CANCELLED_KIND: &str = "cancelled";
 
 /// The cancellation flags of post-session runs, keyed by run id.
 pub(crate) static RUNS: CancelRegistry = CancelRegistry::new("post-session run");
 
-/// The typed outcome a cancelled run returns as its `Err` payload: the JSON
+/// The typed outcome a canceled run returns as its `Err` payload: the JSON
 /// encoding of this struct, so a caller decodes it instead of matching on prose.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,7 +42,7 @@ pub(crate) struct CancelledOutcome {
 }
 
 /// `Err` carrying the encoded [`CancelledOutcome`] when the run holding
-/// `token` has been cancelled, `Ok(())` otherwise. Called at every stage
+/// `token` has been canceled, `Ok(())` otherwise. Called at every stage
 /// boundary and inside the per-frame loops.
 pub(crate) fn check_stage(
     token: &CancelToken,

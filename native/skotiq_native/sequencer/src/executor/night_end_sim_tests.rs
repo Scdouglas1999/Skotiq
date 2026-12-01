@@ -1,6 +1,6 @@
 //! Scenario sims for the ways a run ends at the end of the night: the plan's
 //! shutdown steps after its targets must still run when a trigger ends the
-//! night by cancelling the node tree.
+//! night by canceling the node tree.
 
 use super::scenario_sim_tests::{
     bring_dawn_near, drain_fired_and_errors, start_run_in_guide_star_recovery, wait_for_monitor,

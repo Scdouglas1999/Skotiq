@@ -10,7 +10,7 @@ const W: usize = 256;
 const H: usize = 256;
 
 /// A neutral sky at 1000 with independent per-channel noise, and one bright
-/// orange star at the centre.
+/// orange star at the center.
 fn scene() -> OpImage {
     let mut rng = Lcg::new(4);
     let mut data = vec![0.0_f32; W * H * 3];

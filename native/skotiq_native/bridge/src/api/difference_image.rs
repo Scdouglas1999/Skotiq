@@ -10,7 +10,7 @@ pub fn api_difference_image(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::difference_image::difference_image(args_json).map_err(SkotiqError::from)
 }
 
-/// Tile-centre helper: resolve a HEALPix tile id to its sky position, so the Dart
+/// Tile-center helper: resolve a HEALPix tile id to its sky position, so the Dart
 /// side can annotate a skipped/no-template tile without re-deriving the addressing.
 /// JSON in (`{ "tileId": 42, "order": 9 }`) / JSON out (`{ "tileId", "ra", "dec" }`),
 /// matching the rest of this surface's JSON boundary (FRB cannot wire a bare

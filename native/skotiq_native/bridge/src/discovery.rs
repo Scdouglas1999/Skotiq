@@ -1007,7 +1007,7 @@ pub(crate) mod tests {
 
     #[test]
     fn ascom_simulators_stay_hidden() {
-        // The simulator filter is deliberate product behaviour and must not
+        // The simulator filter is deliberate product behavior and must not
         // regress while un-hiding hubs.
         for (prog_id, name) in [
             ("ASCOM.Simulator.Camera", "Camera V3 simulator"),

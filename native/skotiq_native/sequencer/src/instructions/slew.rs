@@ -140,7 +140,7 @@ pub async fn execute_slew(
 const UNPARK_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Unpark a parked mount so a slew can go ahead. Returns `Some` to end the
-/// slew: the mount stayed parked, or the run was cancelled while waiting.
+/// slew: the mount stayed parked, or the run was canceled while waiting.
 ///
 /// A park-state read that fails is treated as not parked: old INDI drivers and
 /// some serial mounts cannot report it, and the slew itself is the better test.

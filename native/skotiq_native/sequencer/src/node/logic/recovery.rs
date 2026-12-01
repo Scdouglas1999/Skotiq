@@ -103,7 +103,7 @@ pub async fn execute_recovery(
                 RecoveryAction::ParkAndAbort => {
                     // Both ParkAndAbort recovery paths
                     // (here and in `device_ops::park_and_close_safe_state`)
-                    // route through `device_ops::try_park_with_retry` so park behaviour is
+                    // route through `device_ops::try_park_with_retry` so park behavior is
                     // consistent.
                     if let Some(mount_id) = &context.run.rig.mount_id {
                         tracing::warn!(
@@ -163,7 +163,7 @@ pub async fn execute_recovery(
             max_attempts
         );
 
-        // The backoff sleep must remain cancellable — a 64 s wait that
+        // The backoff sleep must remain cancelable — a 64 s wait that
         // ignores Stop would leave the user staring at a "stopping…" UI.
         tokio::select! {
             _ = tokio::time::sleep(std::time::Duration::from_secs(backoff_secs)) => {}

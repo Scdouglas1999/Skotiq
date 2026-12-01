@@ -1,35 +1,35 @@
 //! Photometric color calibration — per-channel white balance solve + apply (Pillar 3a).
 //!
 //! This is the native half of an SPCC-style ("Spectrophotometric Color
-//! Calibration", as popularised by PixInsight) colour calibration. The
-//! catalogue cross-match — turning detected stars into entries with a known
-//! photometric colour index `B − V` — happens in Dart against a star catalogue.
+//! Calibration", as popularized by PixInsight) color calibration. The
+//! catalog cross-match — turning detected stars into entries with a known
+//! photometric color index `B − V` — happens in Dart against a star catalog.
 //! What this module does is the *photometry-driven* part: given a set of
 //! matched stars, each carrying its measured background-subtracted flux in
-//! every image channel and its catalogue `B − V`, it solves the per-channel
-//! scale factors that render a chosen reference-colour star neutral, then
+//! every image channel and its catalog `B − V`, it solves the per-channel
+//! scale factors that render a chosen reference-color star neutral, then
 //! applies those scales to the image.
 //!
-//! ## Why a colour-vs-flux fit and not a simple ratio
+//! ## Why a color-vs-flux fit and not a simple ratio
 //!
 //! A single white star would, in principle, give you the channel balance
 //! directly: scale each channel so that star reads equal across channels. In
 //! practice a single star is a terrible estimator — it may be a blend, slightly
 //! saturated, sitting on a gradient, or simply mismeasured. The robust answer
 //! is to use the *whole population* of matched stars, which span a range of
-//! colours, and fit the channel response as a function of colour:
+//! colors, and fit the channel response as a function of color:
 //!
 //! ```text
 //!     log10(flux_c) = a_c + b_c · (B − V)        (per channel c)
 //! ```
 //!
 //! The instrument's channel response is, to first order, an affine function of
-//! colour index in log-flux space (a star that is redder by Δ(B−V) is fainter
+//! color index in log-flux space (a star that is redder by Δ(B−V) is fainter
 //! in blue and brighter in red by a roughly fixed number of magnitudes, and a
 //! magnitude *is* a log-flux). Fitting a line through every matched star and
-//! then evaluating it at the reference colour `B − V = white_ref_bv` gives the
-//! flux a reference-colour star *would* read in each channel; the inverse of
-//! that flux is the scale that neutralises it. Using the fit rather than a raw
+//! then evaluating it at the reference color `B − V = white_ref_bv` gives the
+//! flux a reference-color star *would* read in each channel; the inverse of
+//! that flux is the scale that neutralizes it. Using the fit rather than a raw
 //! average means a handful of blends or outliers cannot move the answer.
 //!
 //! ## Robust fit
@@ -38,7 +38,7 @@
 //! slopes) followed by a median-based intercept, then **one IRLS-style
 //! refinement** pass that down-weights points by their residual using Tukey's
 //! biweight. Theil–Sen has a ~29.3% breakdown point — it tolerates a large
-//! fraction of gross outliers (blends, mismatched catalogue rows, cosmic-ray
+//! fraction of gross outliers (blends, mismatched catalog rows, cosmic-ray
 //! contaminated stars) that would wreck an ordinary least-squares slope. This
 //! is the standard robust-regression choice when the contamination is in the
 //! response variable and the predictor is low-dimensional, which is exactly the
@@ -49,18 +49,18 @@
 //!
 //! * `white_ref_bv` defaults (at the call site) to ≈ 0.65, the `B − V` of a G2V
 //!   star (the Sun) — the conventional "white" reference for daylight-balanced
-//!   colour. This is a *defensible convention*, not a corpus-tuned constant; a
+//!   color. This is a *defensible convention*, not a corpus-tuned constant; a
 //!   user targeting a different white point (e.g. average-spiral-galaxy or a
 //!   D50/D65 photometric white) should pass their own value.
 //! * [`MIN_MATCHED_STARS`] = 8 is a sanity floor, not a statistically derived
 //!   minimum. Below it the per-channel line is too poorly constrained to trust;
 //!   it is exposed as a named constant so it can be revisited.
 //! * The affine-in-log model captures the first-order channel response. It does
-//!   *not* model second-order colour terms, extinction, or per-star atmospheric
+//!   *not* model second-order color terms, extinction, or per-star atmospheric
 //!   reddening — those belong to a full spectrophotometric pipeline and are out
 //!   of scope for this white-balance step.
 //!
-//! The catalogue cross-match, the spectral/transmission database, and the
+//! The catalog cross-match, the spectral/transmission database, and the
 //! choice of which stars to feed in all live in Dart; this module is the
 //! deterministic, unit-tested numeric core.
 
@@ -71,19 +71,19 @@ use rayon::prelude::*;
 
 /// Minimum number of matched stars required to attempt a solve.
 ///
-/// Below this the per-channel colour-vs-flux line is too weakly constrained to
+/// Below this the per-channel color-vs-flux line is too weakly constrained to
 /// produce a trustworthy white balance, so [`solve_color_calibration`] returns
 /// [`ColorCalError::TooFewStars`] rather than emitting a confidently-wrong
 /// scale. This is a sanity floor (see the module "Limitations"), not a
 /// corpus-tuned value.
 pub const MIN_MATCHED_STARS: usize = 8;
 
-/// One matched catalogue star, ready for the photometric solve.
+/// One matched catalog star, ready for the photometric solve.
 ///
 /// Produced in Dart by cross-matching a detected star against a photometric
-/// catalogue: `channel_flux[c]` is the star's background-subtracted flux in
+/// catalog: `channel_flux[c]` is the star's background-subtracted flux in
 /// image channel `c` (so the slice length must equal the image's channel
-/// count), and `catalog_bv` is the catalogue colour index `B − V` for the
+/// count), and `catalog_bv` is the catalog color index `B − V` for the
 /// matched source.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorStar {
@@ -93,7 +93,7 @@ pub struct ColorStar {
     /// (a star cannot inform the log-flux line where it has no measurable
     /// signal), but a star may still contribute to the channels where it does.
     pub channel_flux: Vec<f64>,
-    /// Catalogue colour index `B − V` for the matched source (the predictor in
+    /// Catalog color index `B − V` for the matched source (the predictor in
     /// the per-channel `log10(flux) = a + b·(B−V)` fit). Bluer stars have
     /// smaller (or negative) `B − V`; redder stars larger.
     pub catalog_bv: f64,
@@ -101,9 +101,9 @@ pub struct ColorStar {
 
 /// The solved per-channel white balance.
 ///
-/// Multiplying channel `c` of an image by `channel_scale[c]` neutralises a
-/// reference-colour star (`B − V == white_ref_bv`): after scaling, such a star
-/// reads equal across channels. The scales are normalised so the green / middle
+/// Multiplying channel `c` of an image by `channel_scale[c]` neutralizes a
+/// reference-color star (`B − V == white_ref_bv`): after scaling, such a star
+/// reads equal across channels. The scales are normalized so the green / middle
 /// channel is exactly `1.0` for a 3-channel image (or so the mean scale is
 /// `1.0` for any other channel count) — i.e. the calibration is a *relative*
 /// rebalance that never changes the overall image brightness reference.
@@ -111,7 +111,7 @@ pub struct ColorStar {
 pub struct ColorCalibration {
     /// Multiplicative scale to apply to each channel, in image channel order.
     pub channel_scale: Vec<f64>,
-    /// The reference colour index the calibration was solved for. A star of
+    /// The reference color index the calibration was solved for. A star of
     /// this `B − V` is the one rendered neutral.
     pub white_ref_bv: f64,
     /// Number of matched stars that informed the solve (the input population
@@ -119,14 +119,14 @@ pub struct ColorCalibration {
     /// non-positive fluxes).
     pub matched: usize,
     /// Robust RMS of the per-channel fit residuals (in log10-flux units),
-    /// aggregated across channels. A small value means the colour-vs-flux line
+    /// aggregated across channels. A small value means the color-vs-flux line
     /// fit the matched stars tightly; a large value flags a poor cross-match or
     /// a non-affine channel response.
     pub residual: f64,
 }
 
 /// Errors returned by [`solve_color_calibration`] for caller mistakes or
-/// numerically un-solvable inputs. Never a silent best-effort: a bad colour
+/// numerically un-solvable inputs. Never a silent best-effort: a bad color
 /// solve quietly applied would tint every downstream frame.
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum ColorCalError {
@@ -146,8 +146,8 @@ pub enum ColorCalError {
         /// The offending star's `channel_flux` length.
         actual: usize,
     },
-    /// A channel had too few usable (positive-flux) stars or no colour spread,
-    /// so its colour-vs-flux line could not be fit. Applying an undefined scale
+    /// A channel had too few usable (positive-flux) stars or no color spread,
+    /// so its color-vs-flux line could not be fit. Applying an undefined scale
     /// would tint the image, so we fail loudly instead.
     #[error(
         "degenerate fit: channel {channel} could not be solved (too few positive-flux stars or no color spread)"
@@ -170,27 +170,27 @@ struct ChannelFit {
 }
 
 impl ChannelFit {
-    /// Predicted `log10(flux)` for a star of colour `bv`.
+    /// Predicted `log10(flux)` for a star of color `bv`.
     #[inline]
     fn predict_log10(&self, bv: f64) -> f64 {
         self.a + self.b * bv
     }
 }
 
-/// Solve a per-channel white balance from matched, colour-indexed stars.
+/// Solve a per-channel white balance from matched, color-indexed stars.
 ///
 /// For each channel `c` this fits `log10(flux_c) = a_c + b_c·(B−V)` robustly
 /// (Theil–Sen slope + median intercept, then one Tukey-biweight IRLS pass — see
 /// the module docs) over every matched star with a positive flux in that
-/// channel. The flux a reference-colour star would read is
-/// `10^(a_c + b_c·white_ref_bv)`, so the scale that neutralises it is its
+/// channel. The flux a reference-color star would read is
+/// `10^(a_c + b_c·white_ref_bv)`, so the scale that neutralizes it is its
 /// reciprocal:
 ///
 /// ```text
 ///     scale_c ∝ 10^(−(a_c + b_c · white_ref_bv))
 /// ```
 ///
-/// The raw scales are then normalised so the green / middle channel is exactly
+/// The raw scales are then normalized so the green / middle channel is exactly
 /// `1.0` for a 3-channel image, or the mean scale is `1.0` for any other
 /// channel count. This makes the calibration a pure *relative* rebalance.
 ///
@@ -201,7 +201,7 @@ impl ChannelFit {
 /// * [`ColorCalError::ChannelMismatch`] if `channels == 0`, or any star's
 ///   `channel_flux` length differs from `channels`.
 /// * [`ColorCalError::DegenerateFit`] if any channel has too few positive-flux
-///   stars (< [`MIN_MATCHED_STARS`]) or no colour spread to fit a line.
+///   stars (< [`MIN_MATCHED_STARS`]) or no color spread to fit a line.
 pub fn solve_color_calibration(
     stars: &[ColorStar],
     channels: usize,
@@ -257,14 +257,14 @@ pub fn solve_color_calibration(
         out
     };
 
-    // Predicted reference-colour flux per channel → reciprocal scale.
+    // Predicted reference-color flux per channel → reciprocal scale.
     // Work in log space to avoid overflow, then exponentiate.
     let raw_scale: Vec<f64> = fits
         .iter()
         .map(|fit| 10f64.powf(-fit.predict_log10(white_ref_bv)))
         .collect();
 
-    // Normalise: green/middle channel == 1.0 for 3 channels, else mean == 1.0.
+    // Normalize: green/middle channel == 1.0 for 3 channels, else mean == 1.0.
     let channel_scale = normalize_scales(&raw_scale, channels);
 
     // Aggregate residual: RMS across the per-channel robust RMS values. This
@@ -282,12 +282,12 @@ pub fn solve_color_calibration(
     })
 }
 
-/// Normalise raw per-channel scales so the rebalance is brightness-neutral.
+/// Normalize raw per-channel scales so the rebalance is brightness-neutral.
 ///
 /// For a 3-channel image the green (middle) channel is pinned to `1.0`, the
 /// long-standing convention for RGB white balance (green is the reference the
 /// human eye and Bayer arrays are most sensitive to). For any other channel
-/// count there is no canonical "middle", so we normalise the *mean* scale to
+/// count there is no canonical "middle", so we normalize the *mean* scale to
 /// `1.0` instead. If the anchor is non-finite or non-positive the function
 /// falls back to the mean, and if that too is degenerate it returns the raw
 /// scales unchanged (the caller has already validated the fit, so this is only
@@ -320,7 +320,7 @@ fn normalize_scales(raw: &[f64], channels: usize) -> Vec<f64> {
 ///
 /// Returns `None` (a degenerate fit) when there are fewer than
 /// [`MIN_MATCHED_STARS`] usable points or the points share a single `B − V`
-/// value (no colour spread ⇒ the slope is undefined).
+/// value (no color spread ⇒ the slope is undefined).
 ///
 /// Algorithm:
 /// 1. **Theil–Sen** slope: the median of the pairwise slopes
@@ -348,7 +348,7 @@ fn fit_channel(points: &[(f64, f64)]) -> Option<ChannelFit> {
         }
     }
     if slopes.is_empty() {
-        // All stars share one B−V: no colour spread, slope undefined.
+        // All stars share one B−V: no color spread, slope undefined.
         return None;
     }
     let b0 = median_in_place(&mut slopes);
@@ -429,7 +429,7 @@ fn irls_refine(points: &[(f64, f64)], a0: f64, b0: f64) -> (f64, f64) {
 /// or a malformed buffer leave the image untouched — the apply step never
 /// fabricates or corrupts data on a shape it does not understand.
 ///
-/// The work is parallelised per pixel-group with rayon, exactly like the
+/// The work is parallelized per pixel-group with rayon, exactly like the
 /// per-pixel passes in `calibration.rs` / `integration.rs`.
 pub fn apply_color_calibration(image: &mut ImageData, cal: &ColorCalibration) {
     let channels = image.channels as usize;
@@ -489,7 +489,7 @@ pub fn apply_color_calibration(image: &mut ImageData, cal: &ColorCalibration) {
                     }
                 });
         }
-        // Other pixel types are not part of the colour-calibration path; leave
+        // Other pixel types are not part of the color-calibration path; leave
         // the image untouched rather than guessing a conversion.
         _ => {}
     }
@@ -556,7 +556,7 @@ mod tests {
         stars
     }
 
-    /// For a solved calibration, the flux a reference-colour star reads in each
+    /// For a solved calibration, the flux a reference-color star reads in each
     /// channel *after* scaling. With the planted lines this is
     /// `scale_c · 10^(a_c + b_c·white_ref_bv)`; a correct solve makes these
     /// equal across channels.
@@ -571,11 +571,11 @@ mod tests {
     #[test]
     fn solver_neutralizes_reference_color_star_under_channel_imbalance() {
         // Plant three channel lines with a deliberate imbalance: blue channel is
-        // ~0.5 dex dimmer (a_2 lower) and the colour slopes differ per channel
-        // (blue falls with redder colour, red rises). A correct solve must make
+        // ~0.5 dex dimmer (a_2 lower) and the color slopes differ per channel
+        // (blue falls with redder color, red rises). A correct solve must make
         // a B−V=0.65 (G2V) star read equal across channels.
         let a = [3.00, 3.10, 2.55]; // R, G, B intercepts (log10 flux)
-        let b = [0.30, 0.00, -0.40]; // colour slopes per channel
+        let b = [0.30, 0.00, -0.40]; // color slopes per channel
         let white_ref_bv = 0.65;
         let stars = synth_stars(40, &a, &b, 0.01, 0xC0FFEE);
 
@@ -588,7 +588,7 @@ mod tests {
             cal.channel_scale[1]
         );
 
-        // After scaling, a reference-colour star is neutral across channels.
+        // After scaling, a reference-color star is neutral across channels.
         let ref_flux = neutralized_ref_flux(&a, &b, &cal);
         let mean = ref_flux.iter().sum::<f64>() / ref_flux.len() as f64;
         for (c, &f) in ref_flux.iter().enumerate() {
@@ -601,14 +601,14 @@ mod tests {
         assert_eq!(cal.matched, 40);
         assert!(cal.residual.is_finite() && cal.residual >= 0.0);
 
-        // SLOPE-SENSITIVE CHECK: neutrality at the reference colour
+        // SLOPE-SENSITIVE CHECK: neutrality at the reference color
         // alone is satisfied by ANY solve that merely passes through the right value
         // there — even one with a wildly wrong slope — so the assertion above does
-        // not actually constrain the recovered colour dependence. We pin it directly
+        // not actually constrain the recovered color dependence. We pin it directly
         // by refitting each channel's planted line with the module's own fitter and
-        // requiring the recovered slope to match. (Neutrality at a *second* colour
+        // requiring the recovered slope to match. (Neutrality at a *second* color
         // is NOT the right check: a white balance is a single per-channel constant,
-        // so it correctly does NOT make a star of a different colour read neutral
+        // so it correctly does NOT make a star of a different color read neutral
         // when the channel slopes genuinely differ — that is real chromatic
         // content, not a calibration error.)
         for (c, (&b_planted, &a_planted)) in b.iter().zip(a.iter()).enumerate() {
@@ -633,8 +633,8 @@ mod tests {
     #[test]
     fn robust_fit_resists_gross_outliers() {
         // Plant clean lines, then corrupt a quarter of the stars with gross
-        // multiplicative blunders (blends / mismatched catalogue rows). The
-        // Theil–Sen + biweight fit must still neutralise the reference star to
+        // multiplicative blunders (blends / mismatched catalog rows). The
+        // Theil–Sen + biweight fit must still neutralize the reference star to
         // tight tolerance — a tolerance a non-robust (OLS) fit cannot meet with
         // this much contamination.
         let a = [3.00, 3.10, 2.70];
@@ -678,7 +678,7 @@ mod tests {
     fn non_robust_baseline_would_fail_on_same_contamination() {
         // Demonstrates the *need* for the robust fit: an ordinary least-squares
         // slope on the contaminated population is dragged well off the planted
-        // slope, which would mis-neutralise the reference star. This guards the
+        // slope, which would mis-neutralize the reference star. This guards the
         // claim in `robust_fit_resists_gross_outliers` that a non-robust fit
         // would fail the same tolerance.
         let a_true = 3.0;
@@ -859,7 +859,7 @@ mod tests {
 
         // Slope-sensitive check across all four channels: pin the
         // recovered per-channel slope directly (see the 3-channel test for why a
-        // second-colour neutrality check is the wrong instrument here).
+        // second-color neutrality check is the wrong instrument here).
         for (c, &b_planted) in b.iter().enumerate() {
             let pts: Vec<(f64, f64)> = stars
                 .iter()
@@ -877,11 +877,11 @@ mod tests {
     #[test]
     fn solver_recovers_per_channel_slopes_not_just_reference_value() {
         // Assert the recovered per-channel SLOPES match the planted ones. The
-        // neutralization tests above are slope-sensitive via the second-colour
+        // neutralization tests above are slope-sensitive via the second-color
         // check; this one pins the slope directly through the module's own
         // fitter so a failure is unambiguous about *what* broke.
         // We plant three channels with deliberately different, non-zero slopes and
-        // an off-centre reference colour, then refit each channel's (B−V, log-flux)
+        // an off-center reference color, then refit each channel's (B−V, log-flux)
         // points exactly as solve_color_calibration does and compare b_fit to the
         // planted slope.
         let a = [3.00, 3.10, 2.55];

@@ -211,7 +211,7 @@ impl HorizonProfile {
     /// (`test_fixtures/altitude_floor/cases.json`).
     pub fn min_altitude_at(&self, azimuth_deg: f64) -> f64 {
         // By construction `samples` is non-empty; `flat` / `new` enforce it.
-        // Defence in depth: if a hand-edited payload somehow produced an
+        // Defense in depth: if a hand-edited payload somehow produced an
         // empty list, treat it as "no obstruction" (0°) rather than panic
         // inside the scheduling hot path.
         if self.samples.is_empty() {

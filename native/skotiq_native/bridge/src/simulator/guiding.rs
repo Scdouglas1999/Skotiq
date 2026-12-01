@@ -29,7 +29,7 @@ pub(crate) const SIM_DRIFT_PX_PER_SEC_Y: f64 = 0.02;
 ///
 /// Unbounded drift would eventually walk the whole field off the sensor and
 /// leave the simulator producing starless frames after a long idle — a confusing
-/// failure that looks like a detector bug. 60 px keeps the field recognisable
+/// failure that looks like a detector bug. 60 px keeps the field recognizable
 /// while still being a visible, correctable excursion.
 pub(crate) const SIM_MAX_OFFSET_PX: f64 = 60.0;
 
@@ -63,7 +63,7 @@ pub(crate) fn sim_drift_last_tick() -> &'static Arc<RwLock<Option<std::time::Ins
 /// East/west move the field along +x/-x and north/south along +y/-y. The axes are
 /// deliberately orthogonal and axis-aligned: the guider derives its own rotation
 /// matrix from the responses it measures, so a clean basis lets a calibration
-/// failure be read as a guider bug rather than an artefact of a contrived
+/// failure be read as a guider bug rather than an artifact of a contrived
 /// simulated camera angle.
 pub(crate) fn sim_pulse_delta(direction: &str, duration_ms: u32) -> (f64, f64) {
     let travel = SIM_GUIDE_PX_PER_SEC * (duration_ms as f64) / 1000.0;
@@ -77,7 +77,7 @@ pub(crate) fn sim_pulse_delta(direction: &str, duration_ms: u32) -> (f64, f64) {
 }
 
 /// Accumulate a displacement onto the current offset, clamped to the sensor
-/// excursion limit. Pure so the clamp behaviour is testable without the
+/// excursion limit. Pure so the clamp behavior is testable without the
 /// process-global offset.
 pub(crate) fn apply_offset_delta(current: (f64, f64), dx: f64, dy: f64) -> (f64, f64) {
     (
@@ -131,7 +131,7 @@ pub(crate) async fn sim_guide_offset_px() -> (f64, f64) {
     *guard
 }
 
-/// Re-centre the simulated star field.
+/// Re-center the simulated star field.
 ///
 /// A slew or park repoints the scope entirely, so carrying the previous target's
 /// accumulated drift across would be wrong — and would leave a long session's

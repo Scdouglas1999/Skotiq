@@ -17,7 +17,7 @@ use crate::device::{ConnectionState, DeviceKind};
 /// sees these values as flags, it reads them out of the FITS header.
 #[derive(Debug, Clone)]
 pub(crate) struct SolveHints {
-    /// Telescope focal length in millimetres (FITS `FOCALLEN`).
+    /// Telescope focal length in millimeters (FITS `FOCALLEN`).
     pub(crate) focal_length_mm: Option<f64>,
     /// UNBINNED sensor pixel pitch in microns, `(x, y)` (FITS `PIXSIZE1/2`).
     pub(crate) pixel_size_um: Option<(f64, f64)>,
@@ -41,7 +41,7 @@ impl Default for SolveHints {
 /// Plate scale in arcsec per UNBINNED pixel, per camera id, as measured by the
 /// most recent successful solve on that camera.
 ///
-/// Normalised to unbinned on the way in and scaled back up on the way out, so
+/// Normalized to unbinned on the way in and scaled back up on the way out, so
 /// one remembered number serves every binning the rig images at.
 ///
 /// Process-global for the same reason [`ACTIVE_SOLVER_PREF`] is: the solve call
@@ -165,7 +165,7 @@ impl SolveScale {
     /// Remember what a successful solve measured, so the next solve on this
     /// camera can be told the scale instead of sweeping for it.
     ///
-    /// Recorded per camera and normalised to unbinned. A solve whose scale was
+    /// Recorded per camera and normalized to unbinned. A solve whose scale was
     /// already computed from the optics is recorded too: it costs nothing and
     /// keeps the memory warm for a later run whose profile has been edited.
     pub(crate) fn record_measured_scale(&self, solved_arcsec_per_px: f64) {

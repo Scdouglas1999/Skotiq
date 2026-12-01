@@ -26,7 +26,7 @@ const OVERRUN_ALLOWANCE_MINUTES: f64 = 15.0;
 /// threshold with tracking back on: the caller then waits for the flip the
 /// trigger fires next, and ends `motion` once it has. The move is held for the
 /// whole hold and flip, so the guider stays stopped and the guiding triggers
-/// and the recovery leave the mount alone. `Err` is a cancelled run or a mount
+/// and the recovery leave the mount alone. `Err` is a canceled run or a mount
 /// that would not stop or restart tracking.
 ///
 /// `hour_angle` is the target's hour angle now, in hours; tests drive it from
@@ -230,7 +230,7 @@ pub(crate) async fn pick_up_guiding_after_hold(
     resume_guiding_after_motion(ctx).await
 }
 
-/// End the hold for a cancelled run. Tracking is left off: on a rig that holds
+/// End the hold for a canceled run. Tracking is left off: on a rig that holds
 /// before the meridian because it cannot track through it, switching tracking
 /// on for a run that is ending would drive the telescope towards the tripod
 /// with nobody watching.

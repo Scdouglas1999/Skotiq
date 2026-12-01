@@ -26,7 +26,7 @@ pub(crate) trait ChildBoundaries: Send {
         None
     }
 
-    /// After child `index` ran and neither failed nor was cancelled. `Some`
+    /// After child `index` ran and neither failed nor was canceled. `Some`
     /// ends the walk with that status.
     async fn after_child(
         &mut self,
@@ -77,9 +77,9 @@ pub(crate) async fn walk_children(
             tracing::debug!("Execution cancelled before child {}", i);
             return NodeStatus::Cancelled;
         }
-        // Honour an operator Pause / recovery freeze at the instruction
+        // Honor an operator Pause / recovery freeze at the instruction
         // boundary: block here until resumed, and unwind if the sequence is
-        // cancelled while paused. Without this the UI shows "Paused" while the
+        // canceled while paused. Without this the UI shows "Paused" while the
         // rig keeps slewing and exposing.
         if !context.wait_while_paused().await {
             tracing::debug!("Execution cancelled while paused before child {}", i);

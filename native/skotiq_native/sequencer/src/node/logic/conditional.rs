@@ -279,7 +279,7 @@ mod tests {
     // Multi-safety-monitor targeting dispatch.
 
     /// When `safety_monitor_id` is `None`, the dispatch must call
-    /// `safety_is_safe(None)` — that's the pre-C2 aggregated behaviour and
+    /// `safety_is_safe(None)` — that's the pre-C2 aggregated behavior and
     /// every existing single-monitor sequence depends on it.
     #[tokio::test]
     async fn dispatch_passes_none_when_safety_monitor_id_absent() {
@@ -406,10 +406,10 @@ mod tests {
     /// key must still deserialize into a `ConditionalConfig` whose
     /// `safety_monitor_id` defaults to `None`. `#[serde(default)]` makes
     /// the field optional on the wire; this test pins that contract so
-    /// future field reorganisations don't silently break saved sequences.
+    /// future field reorganizations don't silently break saved sequences.
     ///
     /// Uses the canonical `{"type": "..."}` shape that matches
-    /// the Dart serialiser (`#[serde(tag = "type", content = "value")]`
+    /// the Dart serializer (`#[serde(tag = "type", content = "value")]`
     /// on `ConditionalCheck`).
     /// The node's limit is typed in arcseconds; the guider reports pixels
     /// and its pixel scale.
@@ -447,7 +447,7 @@ mod tests {
     //
     // The Dart sequence executor emits each conditional condition as
     // `{"type": "<Variant>", "value": <data>}`. Under the externally-tagged
-    // serde default, non-`Always` variants silently fail to deserialise —
+    // serde default, non-`Always` variants silently fail to deserialize —
     // every HfrBelow / GuidingRmsBelow / AltitudeAbove /
     // MoonSeparationAbove / TimeAfter conditional broken at the FFI
     // boundary. `ConditionalCheck` therefore pins
@@ -515,7 +515,7 @@ mod tests {
     /// Pin the on-wire shape for a unit variant. Dart emits
     /// `{"type":"Always","value":null}`; serde with `tag/content`
     /// happily accepts that AND emits the shorter `{"type":"Always"}`
-    /// form. Both must deserialise identically.
+    /// form. Both must deserialize identically.
     #[test]
     fn conditional_check_unit_variant_wire_shape() {
         use crate::ConditionalCheck;
@@ -574,7 +574,7 @@ mod tests {
     }
 
     /// The externally-tagged shape that a default-serde representation produces
-    /// must NOT deserialise: a refactor that drops the `tag/content` attribute
+    /// must NOT deserialize: a refactor that drops the `tag/content` attribute
     /// has to fail loudly here.
     #[test]
     fn conditional_check_rejects_externally_tagged_shape() {

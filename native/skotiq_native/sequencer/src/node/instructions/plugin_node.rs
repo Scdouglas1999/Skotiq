@@ -396,7 +396,7 @@ mod tests {
         };
 
         // Spawn the instruction first so the executor's command-handler
-        // analogue (our test below) can observe the request and reply.
+        // analog (our test below) can observe the request and reply.
         let mut ctx_for_task = ctx.clone();
         let task = tokio::spawn(async move {
             crate::node::runtime::run_instruction("plugin_node_1", &node_type, &mut ctx_for_task)

@@ -58,7 +58,7 @@ state_part! {
             ///
             /// A pushed `Some(true)` (UNSAFE) verdict is FAIL-CLOSED: a silent Dart feed
             /// does NOT auto-clear it, because holding the sequence paused is the safe
-            /// behaviour. An INDEFINITE hold must not be SILENT, though, so the safety
+            /// behavior. An INDEFINITE hold must not be SILENT, though, so the safety
             /// poll loop uses this timestamp to detect a stale-AND-unsafe verdict and
             /// emit a loud warning: the operator learns the hold is sustained by a dead
             /// feed rather than fresh data. It is NEVER used to resume.

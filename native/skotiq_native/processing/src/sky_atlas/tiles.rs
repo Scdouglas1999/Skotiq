@@ -42,7 +42,7 @@ pub(crate) fn tile_png_impl(args: TilePngArgs) -> Result<TilePngResult, String> 
 
     // Time-scrub: the running sums are linear and the fold log records each fold's
     // (signed) contribution, but the per-pixel deltas are not stored per fold —
-    // only the per-fold scalar tallies are. So an `asOfIso` request is honoured
+    // only the per-fold scalar tallies are. So an `asOfIso` request is honored
     // honestly at the granularity the accumulator supports: if every fold is
     // at/before the anchor the full tile is rendered; if the anchor predates the
     // tile's first fold there is nothing to show. We never fabricate a partial

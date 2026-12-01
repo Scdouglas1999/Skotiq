@@ -190,7 +190,7 @@ impl PanelModel {
 pub(super) enum Cover {
     Closed,
     Open,
-    /// Travelling toward open (`true`) or closed, this many status reads
+    /// Traveling toward open (`true`) or closed, this many status reads
     /// from arriving.
     Moving(bool, u32),
 }

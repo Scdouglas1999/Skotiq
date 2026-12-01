@@ -249,7 +249,7 @@ pub struct RecoveryRuntimeConfig {
     pub stop_tracking_during_recovery: bool,
     /// When true, an imminent meridian crossing (within
     /// `recoveryAbortOnMeridianMinutes`) immediately aborts the recovery
-    /// loop instead of retrying through the flip. SGP behaviour: a recovery
+    /// loop instead of retrying through the flip. SGP behavior: a recovery
     /// loop that straddles a flip leaves the rig in an unpredictable state.
     pub abort_on_meridian: bool,
     /// When true, ring the platform alert sound on recovery entry. Reuses
@@ -270,7 +270,7 @@ pub struct RecoveryRuntimeConfig {
     /// night in exchange for never leaving the optics open behind a hold. Note
     /// that it is NOT the rig's only protection either way — the safety-class
     /// triggers (weather unsafe, dawn approaching, dome shutter) keep their own
-    /// configured `ParkAndAbort` behaviour, and keep evaluating while a run
+    /// configured `ParkAndAbort` behavior, and keep evaluating while a run
     /// is paused.
     pub park_and_close_when_recovery_gives_up: bool,
 }
@@ -391,7 +391,7 @@ impl RecoverySignals {
     }
 
     /// Read the current entry counter without modifying it. Used by tests
-    /// and by checkpoint serialisation.
+    /// and by checkpoint serialization.
     pub fn current_entry(&self) -> u64 {
         self.entry_counter.load(Ordering::Relaxed)
     }
@@ -406,7 +406,7 @@ pub enum AttemptOutcome {
     /// The action failed; the loop will sleep and try again (unless
     /// exhausted).
     Failed { message: String },
-    /// The user (or another shutdown path) cancelled mid-attempt — exit
+    /// The user (or another shutdown path) canceled mid-attempt — exit
     /// the loop with a Cancelled status.
     Cancelled,
     /// The cause is not auto-recoverable by waiting — escalate to a real
@@ -464,7 +464,7 @@ impl RecoveryHistoryEntry {
     }
 
     /// Total seconds the loop spent in Recovering. Exposed as f64 for
-    /// JSON serialisation parity with elsewhere in the API.
+    /// JSON serialization parity with elsewhere in the API.
     pub fn duration_secs(&self) -> f64 {
         let ms = self.duration().num_milliseconds().max(0);
         (ms as f64) / 1000.0

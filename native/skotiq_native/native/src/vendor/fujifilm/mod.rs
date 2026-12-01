@@ -22,7 +22,7 @@
 //! 3. **600 ms after close**: the reference requires it before the SDK is used again.
 //! 4. **Bulb**: `XSDK_SetShutterSpeed(BULB, lBulb = 1)`, then S1ON, a 500 ms pause,
 //!    BULBS2_ON, wait, N_BULBS1OFF.
-//! 5. **The buffer**: `XSDK_ReadImage` removes the frame it returns; a cancelled
+//! 5. **The buffer**: `XSDK_ReadImage` removes the frame it returns; a canceled
 //!    exposure still leaves a frame behind, which must be discarded.
 //! 6. **Detection may need retries** with backoff.
 //! 7. **One open per body**: a second `XSDK_OpenEx` of an open body fails until it

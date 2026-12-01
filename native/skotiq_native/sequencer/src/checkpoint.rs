@@ -117,7 +117,7 @@ pub struct SessionCheckpoint {
     /// `#[serde(default)]` keeps older checkpoints loading: missing
     /// field deserializes to an empty snapshot, which the registry
     /// treats as "no targets tracked yet" — exactly equivalent to a
-    /// fresh run, which is the documented backwards-compat behaviour.
+    /// fresh run, which is the documented backwards-compat behavior.
     #[serde(default)]
     pub budget_states: BudgetRegistrySnapshot,
     /// per-`SmartExposure` resume state keyed by the
@@ -125,7 +125,7 @@ pub struct SessionCheckpoint {
     /// `#[serde(default)]` keeps every older checkpoint loading: missing
     /// field deserializes to an empty map and the next run starts each
     /// SmartExposure from a fresh state (plan index 0, no per-filter
-    /// completed counts) — the documented backwards-compat behaviour.
+    /// completed counts) — the documented backwards-compat behavior.
     ///
     /// Why a dedicated map instead of stuffing into `wizard_states`:
     /// SmartExposure is not a wizard (it has no plan tree, no step
@@ -142,7 +142,7 @@ pub struct SessionCheckpoint {
     /// per-`Loop` node `current_iteration` at checkpoint time, keyed by
     /// the loop node's id. `#[serde(default)]` keeps older checkpoints loading
     /// (missing field → empty map → loops resume from iteration 1, the prior
-    /// behaviour). With it populated, a resumed Count loop continues from the
+    /// behavior). With it populated, a resumed Count loop continues from the
     /// iteration it reached instead of re-imaging every completed iteration.
     #[serde(default)]
     pub loop_iterations: HashMap<NodeId, u32>,

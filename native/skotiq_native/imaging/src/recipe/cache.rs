@@ -14,12 +14,12 @@
 //! kilobytes at most.
 //!
 //! The key also carries [`OpContext::identity`], so attaching a photometric
-//! catalogue or a different plate solve invalidates the boundaries that
-//! depended on it. A catalogue contributes its contents through
+//! catalog or a different plate solve invalidates the boundaries that
+//! depended on it. A catalog contributes its contents through
 //! [`PhotometryCatalog::identity`](super::model::PhotometryCatalog::identity),
 //! not merely its presence: a handle that gains stars keys differently, so a
-//! caller that reloads catalogue data needs no [`RenderCache::clear`] to keep
-//! one star list's colours out of another's render.
+//! caller that reloads catalog data needs no [`RenderCache::clear`] to keep
+//! one star list's colors out of another's render.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -192,7 +192,7 @@ impl RenderCache {
     }
 
     /// Drop every entry. Counters survive so a caller can report cache
-    /// behaviour across a session.
+    /// behavior across a session.
     pub fn clear(&mut self) {
         self.entries.clear();
         self.used_bytes = 0;

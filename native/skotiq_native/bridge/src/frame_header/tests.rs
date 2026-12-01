@@ -208,7 +208,7 @@ async fn fits_round_trip_preserves_all_frame_context_keywords() {
 
 /// A monochrome capture should NOT emit a BAYERPAT keyword (writing
 /// one would tell PixInsight to debayer the mono frame as if it were
-/// OSC, producing colour artefacts on what is just a luminance frame).
+/// OSC, producing color artifacts on what is just a luminance frame).
 #[tokio::test]
 async fn monochrome_capture_omits_bayer_pattern() {
     let width = 4u32;
@@ -582,7 +582,7 @@ async fn mountless_frame_still_records_altitude_and_airmass() {
         plane_parallel - airmass
     );
 
-    // ...and it describes the SAME pointing the file was labelled with.
+    // ...and it describes the SAME pointing the file was labeled with.
     // An altitude derived from one direction beside RA/DEC cards naming
     // another would be worse than no altitude at all.
     let ra_deg = parsed.get_float("RA").expect("RA card");

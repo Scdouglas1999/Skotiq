@@ -75,7 +75,7 @@ impl Controls {
     /// Writable controls connect puts back to their defaults: gain, offset and
     /// everything that shapes the image (gamma, contrast, white balance, flip,
     /// ...). The camera keeps their values from the last program that used it
-    /// (a flip left on would move the Bayer pattern every frame is labelled
+    /// (a flip left on would move the Bayer pattern every frame is labeled
     /// with), and the SV305M Pro workaround has just set gain and offset to 0.
     /// INDI calls SVBRestoreDefaultParam (svbony_base.cpp:539-545); NINA, after
     /// the same workaround, sets every control to its default
@@ -147,7 +147,7 @@ pub(crate) fn write_control(
 /// The SVB_EXPOSURE value for a requested exposure, in microseconds.
 ///
 /// Above the camera's longest exposure the request is refused: the SDK would
-/// store its maximum and report success, and the frame would be labelled with
+/// store its maximum and report success, and the frame would be labeled with
 /// a time the camera did not expose. Below the shortest, the camera exposes its
 /// shortest, which the caller reads back and records. On Windows the SDK's
 /// `long` is 32 bits, so nothing past 2147 s can be sent at all.

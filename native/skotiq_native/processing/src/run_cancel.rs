@@ -6,7 +6,7 @@
 //! keeps one flag per run id: a run claims its id for as long as it executes,
 //! a cancellation aimed at one id can never stop another, and a cancellation
 //! that arrives before its run reaches Rust is **pre-armed** and stops that
-//! run at its first check. A run started without an id is not cancellable.
+//! run at its first check. A run started without an id is not cancelable.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 /// Upper bound on tracked ids per registry.
 ///
 /// A run releases its id when it ends, so this bounds only the pre-arms left
-/// by cancelling runs that never start. The cap is kept by dropping stale
+/// by canceling runs that never start. The cap is kept by dropping stale
 /// pre-arms, never by refusing work: see [`make_room`].
 pub(crate) const MAX_TRACKED: usize = 32;
 
@@ -113,7 +113,7 @@ impl CancelRegistry {
 
     /// Claims `id` for a run and takes its flag. A blank id gives a token
     /// nothing can cancel. A pre-armed flag is adopted as it is. An id already
-    /// in flight is refused: two runs sharing one id could not be cancelled
+    /// in flight is refused: two runs sharing one id could not be canceled
     /// apart, and the first to end would release the other's flag.
     pub(crate) fn register(&'static self, id: &str) -> Result<CancelToken, String> {
         let id = id.trim();

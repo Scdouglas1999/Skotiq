@@ -776,7 +776,7 @@ impl Trigger {
                 // (predicted) arrival time. Using a separate "predicted
                 // coverage" field would be more accurate but the analyzer
                 // does not yet model that; treating the current value as
-                // the prediction is the documented behaviour until the
+                // the prediction is the documented behavior until the
                 // analyzer exposes a forecast curve.
                 let Some(arrival) = state.telemetry.predicted_cloud_arrival_minutes else {
                     return false;

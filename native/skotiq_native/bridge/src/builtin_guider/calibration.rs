@@ -113,7 +113,7 @@ pub(crate) fn build_calibration(
 /// then reverses to Dec- and measures the FIRST reverse-pulse response. The
 /// shortfall of that first reverse displacement versus the established
 /// per-pulse forward rate is the backlash dead-band: the gear took up slack
-/// before the scope moved, so it travelled less than a clean pulse would. The
+/// before the scope moved, so it traveled less than a clean pulse would. The
 /// backlash is reported in equivalent pulse-milliseconds (`shortfall_px /
 /// rate_px_per_ms`).
 pub(crate) async fn calibrate_dec_response(
@@ -176,7 +176,7 @@ pub(crate) async fn calibrate_dec_response(
     // Unlike the forward leg this is not fatal: the forward leg establishes the
     // guide RATE and calibration is worthless without it, whereas backlash is an
     // optional refinement. So degrade to "unmeasured" (0 = no compensation,
-    // which is the same behaviour as a mount that was never characterised)
+    // which is the same behavior as a mount that was never characterized)
     // rather than aborting an otherwise-good calibration — but say so loudly.
     let rev_offset = measure_offset(&refs_after_fwd, &rev_frame.stars, Vec2::default());
     let dec_backlash_ms = match rev_offset {
@@ -316,7 +316,7 @@ async fn pulse_until_moved(
             let frame = capture_guide_frame_with_retries().await?;
             // Look for each star where the leg has carried it so far: matched
             // against where it started, a star several pixels along is often
-            // nearer a neighbour's old place than its own.
+            // nearer a neighbor's old place than its own.
             Ok((measure_offset(refs, &frame.stars, travel), frame))
         },
     )

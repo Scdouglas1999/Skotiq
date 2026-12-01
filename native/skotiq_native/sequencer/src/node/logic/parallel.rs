@@ -45,7 +45,7 @@ pub async fn execute_parallel(
     // parallel node spawns its branch tasks regardless of the pause flag, so a
     // parallel subtree whose children are hardware instructions (slew, expose,
     // dome control) keeps driving the rig while the UI reports "Paused". Block
-    // here until resumed; unwind (Cancelled) if the sequence is cancelled while
+    // here until resumed; unwind (Cancelled) if the sequence is canceled while
     // paused. This is the sole pause-enforcement seam for parallel.
     if !context.wait_while_paused().await {
         tracing::debug!("Execution cancelled while paused before parallel branches");
@@ -266,7 +266,7 @@ mod pause_gate_tests {
     }
 
     /// with the pause flag already set on entry, `execute_parallel` must
-    /// block on `wait_while_paused`; cancelling while paused must unwind to
+    /// block on `wait_while_paused`; canceling while paused must unwind to
     /// Cancelled and NO branch may have executed (no exposure / slew). Without
     /// the gate, the branches spawn and run regardless of the pause flag.
     #[tokio::test]
@@ -283,7 +283,7 @@ mod pause_gate_tests {
         let is_cancelled = ctx.is_cancelled.clone();
         let resume_notify = ctx.resume_notify.clone();
 
-        // Operator never resumes — instead the sequence is cancelled while
+        // Operator never resumes — instead the sequence is canceled while
         // paused (e.g. they hit Stop). The gate must observe is_cancelled and
         // return Cancelled.
         tokio::spawn(async move {

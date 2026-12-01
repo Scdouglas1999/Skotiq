@@ -104,7 +104,7 @@ pub struct MeridianFlipConfig {
     #[serde(default = "default_guider_settle_pixels")]
     pub guider_settle_pixels: f64,
 
-    /// Guider settle stabilisation time (seconds) for the post-flip re-lock —
+    /// Guider settle stabilization time (seconds) for the post-flip re-lock —
     /// how long guiding must stay under the threshold.
     #[serde(default = "default_guider_settle_time")]
     pub guider_settle_time: f64,

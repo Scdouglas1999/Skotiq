@@ -42,7 +42,7 @@ impl PauseGate {
 
     /// Block while the run is paused. Returns `false` when `cancellation_token`
     /// fires while waiting, so the caller unwinds instead of resuming into a
-    /// cancelled run.
+    /// canceled run.
     pub async fn wait_while_paused(&self, cancellation_token: &AtomicBool) -> bool {
         let Some((paused, resume_notify)) = self.handles.as_ref() else {
             return true;
@@ -279,7 +279,7 @@ pub struct ExecutionContext {
     /// safe even under future parallel scheduling because each branch
     /// would `clone` the context, getting its own slot).
     ///
-    /// `parking_lot::RwLock` matches the lock-flavour used by other
+    /// `parking_lot::RwLock` matches the lock-flavor used by other
     /// scheduler-runtime fields on this struct (`skip_to_node`,
     /// `adaptive_swap_state`).
     pub scheduler_filter_cycle_override: Arc<parking_lot::RwLock<Option<crate::FilterCycleMode>>>,
@@ -294,7 +294,7 @@ pub struct ExecutionContext {
     /// background watcher.
     ///
     /// `None` outside a TargetHeader subtree, or when the active target has
-    /// no end condition. Same lock flavour and install/restore discipline as
+    /// no end condition. Same lock flavor and install/restore discipline as
     /// [`Self::scheduler_filter_cycle_override`].
     pub active_target_end_trigger:
         Arc<parking_lot::RwLock<Option<crate::scheduling::TargetTrigger>>>,
@@ -386,7 +386,7 @@ pub struct PendingPluginReply {
 /// payload threaded from the executor's command handler
 /// back to the `PluginNodeInstruction` that emitted the request. Kept
 /// outside the public bridge / FRB surface because the oneshot is purely
-/// an in-process synchronisation primitive.
+/// an in-process synchronization primitive.
 #[derive(Debug, Clone)]
 pub struct PluginNodeReply {
     pub success: bool,
@@ -509,7 +509,7 @@ impl ExecutionContext {
     /// Pause the run for `cause` and wait for it to be resumed. In a run this
     /// is the run's own pause (state, cause and banner, resumed like any
     /// pause); outside one it holds the node tree. Returns false if
-    /// cancelled while waiting.
+    /// canceled while waiting.
     pub async fn pause_and_wait_for_resume(&self, cause: crate::executor::PauseCause) -> bool {
         match &self.run_control {
             Some(control) => control.pause_for(cause),
@@ -544,11 +544,11 @@ impl ExecutionContext {
     }
 
     /// If execution is currently paused — by an operator Pause or a recovery
-    /// freeze — block until it resumes or is cancelled, WITHOUT itself
+    /// freeze — block until it resumes or is canceled, WITHOUT itself
     /// initiating a pause (unlike [`pause_and_wait_for_resume`], which is for
     /// a node/trigger that wants to *request* a pause).
     ///
-    /// Returns `false` if cancelled while waiting (the caller should unwind),
+    /// Returns `false` if canceled while waiting (the caller should unwind),
     /// `true` otherwise (not paused, or resumed). Called at container/burst
     /// boundaries so an operator Pause and recovery freeze actually halt the
     /// node tree between instructions instead of being silently ignored.
@@ -587,7 +587,7 @@ impl ExecutionContext {
     /// units of work internally (an exposure burst is N frames inside ONE
     /// node) never saw the flag at all, so an operator Pause showed a PAUSED
     /// badge while the camera kept opening the shutter for the rest of the
-    /// burst. This handle is what those loops take so they can honour the
+    /// burst. This handle is what those loops take so they can honor the
     /// same flag without the whole context.
     pub fn pause_gate(&self) -> PauseGate {
         PauseGate {
@@ -773,7 +773,7 @@ impl ExecutionContext {
         self.skip_to_node.read().clone()
     }
 
-    /// Clear the SkipToNode request, signalling that execution has reached (or
+    /// Clear the SkipToNode request, signaling that execution has reached (or
     /// recursed into) the target subtree and normal execution should resume.
     pub fn clear_skip_to_node_request(&self) {
         *self.skip_to_node.write() = None;

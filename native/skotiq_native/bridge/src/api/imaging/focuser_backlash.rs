@@ -5,7 +5,7 @@ use crate::state::get_state;
 use crate::util::one_shot::OneShotCancel;
 
 /// Separate from the autofocus cancel although the two never run at once:
-/// cancelling the calibration from its wizard must not read as cancelling an
+/// canceling the calibration from its wizard must not read as canceling an
 /// autofocus, in the UI or in the log.
 static BACKLASH_CALIBRATION_CANCEL: OneShotCancel = OneShotCancel::new();
 

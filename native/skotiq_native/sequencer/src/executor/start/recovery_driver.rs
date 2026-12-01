@@ -1,4 +1,4 @@
-//! The recovery driver: serialises recovery requests from the trigger monitor
+//! The recovery driver: serializes recovery requests from the trigger monitor
 //! and the node tree, runs each attempt ladder, and drives the give-up safing
 //! sweep when the budget is exhausted.
 
@@ -59,7 +59,7 @@ pub(super) async fn run_recovery_driver(
         // Reading once and capturing into the context locks
         // the cadence for this loop; a mid-loop
         // UpdateRecoveryConfig only affects the *next*
-        // recovery (predictable behaviour for the operator).
+        // recovery (predictable behavior for the operator).
         let (interval_secs, max_duration_secs, stop_tracking) = {
             let rc = runtime.read();
             (
@@ -192,9 +192,9 @@ pub(super) async fn run_recovery_driver(
         // loop exits into a real operator Pause (not resume,
         // not park-and-abort). Carries the operator message.
         let mut paused_for_operator: Option<String> = None;
-        // Set when the run was cancelled under the ladder (an operator Stop, a
+        // Set when the run was canceled under the ladder (an operator Stop, a
         // safety trigger's park-and-abort). That is not recovery running out,
-        // and whoever cancelled owns how the run ends.
+        // and whoever canceled owns how the run ends.
         let mut cancelled_under_recovery = false;
         let mut handed_to_flip = false;
         loop {
@@ -280,7 +280,7 @@ pub(super) async fn run_recovery_driver(
                     }
                     tokio::time::sleep(poll_step).await;
                 }
-                // A cancelled run or an Abort ends the ladder at the top of the
+                // A canceled run or an Abort ends the ladder at the top of the
                 // loop; no further attempt touches the rig.
                 if ended {
                     continue;
@@ -639,7 +639,7 @@ pub(super) async fn run_recovery_driver(
             // anything. If the operator wants the mount parked at dawn on a
             // remote rig, `ParkAndClose` is the setting that says so; the
             // safety-class triggers (weather unsafe, dawn approaching, dome
-            // shutter) keep their own configured ParkAndAbort behaviour either
+            // shutter) keep their own configured ParkAndAbort behavior either
             // way, so a rig in actual danger is still protected.
             let end_policy = UnattendedEndPolicy::from_recovery_config(&runtime.read().recovery);
             if !aborted_by_user {
@@ -735,7 +735,7 @@ pub(super) async fn run_recovery_driver(
 
             // Transition to Failed and emit the gave-up
             // event. Leave `is_paused` set — the node tree
-            // is going to be cancelled by the outer logic
+            // is going to be canceled by the outer logic
             // anyway, but the explicit Cancelled signal
             // ensures any active instruction returns
             // promptly.
@@ -1459,7 +1459,7 @@ mod tests {
         assert!(r.errors.is_empty(), "{:?}", r.errors);
     }
 
-    /// A run cancelled while the ladder waits to retry (a dawn park, a Stop)
+    /// A run canceled while the ladder waits to retry (a dawn park, a Stop)
     /// ends the ladder there: no further attempt starts the guider on a rig
     /// that is being put away.
     #[tokio::test]

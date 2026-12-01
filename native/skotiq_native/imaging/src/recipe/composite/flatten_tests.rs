@@ -90,7 +90,7 @@ fn a_throughput_falling_across_the_field_is_measured_from_the_stars() {
     );
 }
 
-/// The surface's change from the top to the bottom of the centre column.
+/// The surface's change from the top to the bottom of the center column.
 fn column_drop(surface: &Surface) -> f64 {
     let terms = crate::background_extraction::poly_terms(surface.degree);
     let at = |ny| crate::background_extraction::eval_poly(&surface.coefficients, &terms, 0.0, ny);
@@ -229,7 +229,7 @@ fn a_dust_shadow_in_one_filter_loses_its_color_and_a_shared_one_is_kept() {
 fn a_colored_object_keeps_its_color() {
     let (w, h) = (W as usize, H as usize);
     let [mut r, mut g, mut b] = sky([1000.0, 1000.0, 1000.0], 5.0);
-    // A red galaxy-sized blob at the centre.
+    // A red galaxy-sized blob at the center.
     for y in 0..h {
         for x in 0..w {
             let d2 = (x as f64 - 384.0).powi(2) + (y as f64 - 288.0).powi(2);

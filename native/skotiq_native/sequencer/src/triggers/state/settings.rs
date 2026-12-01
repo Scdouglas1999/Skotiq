@@ -48,8 +48,8 @@ state_part! {
             /// configurable retention window (seconds) for
             /// `guiding_rms_history`. Set by the trigger evaluator from the
             /// `GuidingFailed` trigger configuration so a user-tuned value is
-            /// honoured. Defaults to 300s (5 minutes), matching the previous
-            /// hardcoded behaviour.
+            /// honored. Defaults to 300s (5 minutes), matching the previous
+            /// hardcoded behavior.
             pub guiding_rms_retention_secs: u64 = 300,
         }
     }

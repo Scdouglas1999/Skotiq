@@ -147,7 +147,7 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
 
     // The native `DrizzleFrame`/`BayerDrizzleFrame` borrow their pixel buffer
     // and transform by reference (`&'a [f64]`, `&'a TransformModel`). We must
-    // therefore materialise the owned `Vec<f64>` buffers and owned
+    // therefore materialize the owned `Vec<f64>` buffers and owned
     // `TransformModel`s into vectors that outlive the borrowed frame slice — so
     // the `&[f64]` stays valid for the whole `*_integrate` call. We build the
     // owned storage first, then borrow from it in a second pass.
@@ -171,7 +171,7 @@ fn drizzle_integrate_impl(args: DrizzleIntegrateArgs) -> Result<DrizzleIntegrate
         if args.bayer {
             // Raw CFA mode: the mosaic must be a single-channel buffer, and the
             // Bayer pattern is read from the typed FITS header; guessing a
-            // pattern mis-colours the reconstruction.
+            // pattern mis-colors the reconstruction.
             if image.channels != 1 {
                 return Err(format!(
                     "Bayer drizzle requires a single-channel CFA mosaic, but '{}' has {} channels",
@@ -711,7 +711,7 @@ mod tests {
             { "fitsPath": light_path.to_string_lossy(), "transform": translate(0.0, 0.0), "weight": 1.0 }
         ]);
 
-        // Raw deposit (no calibration block) — the historical behaviour.
+        // Raw deposit (no calibration block) — the historical behavior.
         let raw_args = serde_json::json!({
             "frames": frames,
             "refW": size,
@@ -850,7 +850,7 @@ mod tests {
         let ref_w = size;
         let ref_h = size;
 
-        // A plain gradient mosaic — Bayer drizzle bins by CFA colour, so any
+        // A plain gradient mosaic — Bayer drizzle bins by CFA color, so any
         // non-degenerate single-channel buffer exercises the path.
         let mosaic = |shift: f32| -> ImageData {
             let mut px = vec![0f32; w * h];

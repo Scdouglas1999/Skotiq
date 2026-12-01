@@ -28,12 +28,12 @@
 //! # Why a polynomial and not an RBF
 //!
 //! The crate's surface machinery is a 2-D polynomial least-squares solve over
-//! normalised coordinates, capped at degree 6 because the normal equations lose
+//! normalized coordinates, capped at degree 6 because the normal equations lose
 //! conditioning beyond that. There is no radial-basis or thin-plate solver in
 //! the tree, and inventing a second surface family would leave two fits that
 //! disagree about the same sky. `modelOrder` therefore selects a polynomial
 //! degree: 1 is a tilted plane, 2 a bowl (vignetting residual), 4 a rich
-//! light-pollution ramp. Sharp localised glow is not representable by any of
+//! light-pollution ramp. Sharp localized glow is not representable by any of
 //! them and is out of this operation's scope.
 //!
 //! # Flux scale
@@ -129,7 +129,7 @@ const LUMINANCE_HIGH_QUANTILE: f64 = 0.999;
 const LUMINANCE_SAMPLE_BUDGET: usize = 262_144;
 
 /// Lattice points per axis used to read the fitted surface's median level. Odd,
-/// so the frame centre is one of them.
+/// so the frame center is one of them.
 const PEDESTAL_LATTICE: usize = 65;
 
 const SUMMARY: &str = "Fits a smooth background model from a star-rejected sample lattice and subtracts it, keeping the frame's pedestal.";
@@ -166,7 +166,7 @@ pub struct BackgroundExtractV1;
 
 /// One step's validated parameters.
 pub(crate) struct Settings {
-    /// Distance between sample-box centres, in full-resolution pixels.
+    /// Distance between sample-box centers, in full-resolution pixels.
     pub(crate) sample_spacing: f64,
     /// Quantile of the preliminary-fit residual distribution above which a box
     /// is dropped as object-contaminated.
@@ -177,9 +177,9 @@ pub(crate) struct Settings {
 
 /// A detected star's masked disk, in pixels at the render level.
 pub(crate) struct StarDisk {
-    /// Centre, x.
+    /// Center, x.
     pub(crate) x: f64,
-    /// Centre, y.
+    /// Center, y.
     pub(crate) y: f64,
     /// Masked radius.
     pub(crate) radius: f64,
@@ -446,7 +446,7 @@ pub(crate) fn star_disks(image: &OpImage, ctx: &OpContext) -> Result<Vec<StarDis
 
 /// A smooth surface fitted to one plane's sky.
 pub(crate) struct PlaneFit {
-    /// Polynomial coefficients over normalised coordinates, in
+    /// Polynomial coefficients over normalized coordinates, in
     /// [`poly_terms`] order.
     pub(crate) coefficients: Vec<f64>,
     /// The surface's median over the frame, which the subtraction keeps.
@@ -637,9 +637,9 @@ fn channel_plane(image: &OpImage, channel: usize) -> Vec<f64> {
 
 /// Lay the sample lattice and take every box's sigma-clipped median.
 ///
-/// Box centres sit at the `(i + 0.5) / grid` fractional positions of each axis,
+/// Box centers sit at the `(i + 0.5) / grid` fractional positions of each axis,
 /// so the lattice is symmetric about the frame and a `grid` of 1 would be one
-/// centred box.
+/// centered box.
 fn collect_samples(
     plane: &[f64],
     width: usize,

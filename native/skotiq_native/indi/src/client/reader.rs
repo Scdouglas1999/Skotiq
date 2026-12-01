@@ -452,7 +452,7 @@ impl IndiClient {
                     xml_stack.push(frame);
 
                     if is_empty {
-                        // Why: quick-xml does not synthesise an `End` event for self-closing
+                        // Why: quick-xml does not synthesize an `End` event for self-closing
                         // tags. Pop our just-pushed frame so the depth stack does not leak,
                         // then re-derive the mirror strings from whatever parent context
                         // remains on the stack.

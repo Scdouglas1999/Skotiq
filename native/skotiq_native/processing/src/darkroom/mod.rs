@@ -1,5 +1,5 @@
 //! The Darkroom service: validate, render, export, and the operation
-//! catalogue.
+//! catalog.
 //!
 //! The Darkroom is the interpretation half of the 7.0 pipeline. The data half
 //! ends at a linear master, and everything after it lives as a **recipe** — an
@@ -25,7 +25,7 @@
 //! * [`darkroom_render_preview`] — render at a pyramid level into RGBA.
 //! * [`darkroom_render_export`] — write a stage to FITS / PNG / JPEG / TIFF
 //!   with the recipe recorded in the file and in a `.skrecipe` sidecar.
-//! * [`darkroom_registry`] — the operation catalogue and a first-draft
+//! * [`darkroom_registry`] — the operation catalog and a first-draft
 //!   recipe for a master.
 //! * [`darkroom_cancel`] — raise, read or drop a render's cancel flag.
 //!

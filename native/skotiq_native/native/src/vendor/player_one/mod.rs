@@ -13,7 +13,7 @@
 //!
 //! POA SDK property reads (`get_control_int`, `get_control_bool`, etc.)
 //! return `Result<T, DriverError>` and may fail with `POA_ERROR_OPERATION_FAILED`
-//! when the camera is mid-exposure or the control hasn't been initialised
+//! when the camera is mid-exposure or the control hasn't been initialized
 //! yet. The cooler/gain/offset paths here default to the same "fall back to
 //! cached value or zero" semantics as the other vendor crates:
 //!

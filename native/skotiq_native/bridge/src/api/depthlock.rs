@@ -845,7 +845,7 @@ mod tests {
     }
 
     /// The sky rectangle built from a drawn pixel rectangle must tile, on
-    /// the reference image, exactly the drawn pixels: every aperture centre
+    /// the reference image, exactly the drawn pixels: every aperture center
     /// lands inside the rectangle and the count is what the sides imply —
     /// whatever the image's rotation and parity.
     #[test]
@@ -866,7 +866,7 @@ mod tests {
                 let wcs = wcs.wcs();
                 for (ra, dec) in grid {
                     let (x, y) = wcs.world_to_pixel(ra, dec).expect("on the tangent plane");
-                    // Centres of 10" cells sit at least half a cell (3.33 px)
+                    // Centers of 10" cells sit at least half a cell (3.33 px)
                     // inside the drawn edges.
                     assert!(
                         x > x0 + 3.0 && x < x1 - 3.0 && y > y0 + 3.0 && y < y1 - 3.0,

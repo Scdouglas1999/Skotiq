@@ -27,7 +27,7 @@ use dispatch::{Dispatcher, Flow};
 use policy::{select_dispatches, DispatchPolicy};
 use polling::DevicePoller;
 
-/// Run the monitor until a trigger ends the run or the run is cancelled.
+/// Run the monitor until a trigger ends the run or the run is canceled.
 /// Returns every firing that was acted on.
 pub(super) async fn run_trigger_monitor_poll_loop(
     run: Arc<Run>,

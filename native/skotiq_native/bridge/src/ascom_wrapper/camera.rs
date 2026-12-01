@@ -290,8 +290,8 @@ impl Worker {
             8
         };
 
-        // Colour and Bayer order are independent answers: a direct-colour
-        // sensor (SensorType 1) is colour with no BAYERPAT at all. An
+        // Color and Bayer order are independent answers: a direct-color
+        // sensor (SensorType 1) is color with no BAYERPAT at all. An
         // unreadable SensorType reads monochrome, because debayering a mono
         // frame is a no-op while a wrong debayer is not.
         let sensor_type = sensor_config.sensor_type.unwrap_or(0);
@@ -303,7 +303,7 @@ impl Worker {
         )
         .map(ColorFilterArray::from);
 
-        // A colour sensor with no nameable Bayer order is left undebayered.
+        // A color sensor with no nameable Bayer order is left undebayered.
         // This read happens once per connect, so it is named here once; the
         // capabilities carry the same fact (`is_color` beside no
         // `bayer_pattern`).

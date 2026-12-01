@@ -86,7 +86,7 @@ pub(crate) struct FrameHeader {
     /// FITS viewer and is not applied twice.
     pub defect_map_correction: Option<DefectMapCorrectionRecord>,
     pub photometry_object_catalog: Option<String>,
-    /// Comma-separated catalogue ids.
+    /// Comma-separated catalog ids.
     pub photometry_reference_stars: Option<String>,
     pub photometry_mjd_obs: Option<f64>,
     pub photometry_instrumental_mag: Option<f64>,

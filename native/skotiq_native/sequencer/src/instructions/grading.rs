@@ -24,7 +24,7 @@ pub(crate) enum DefectMapOutcome {
     },
     /// The map matched and was applied. The corrected pixel count may
     /// be smaller than the map's defective_count when some defects had
-    /// no healthy neighbours inside the expanded kernel.
+    /// no healthy neighbors inside the expanded kernel.
     Applied {
         camera_id: String,
         defect_count: u32,
@@ -72,7 +72,7 @@ impl DefectMapOutcome {
 /// * Dimension mismatch returns `SkippedMismatch` for the same
 ///   reason; the map's bitmap is sized to the sensor it was built
 ///   against and applying it to a different frame size would write
-///   neighbour medians at coordinates that don't correspond to real
+///   neighbor medians at coordinates that don't correspond to real
 ///   defects.
 ///
 /// Why a separate helper: keeping the borrow of

@@ -76,7 +76,7 @@ const HFR_CORE_MULTIPLE: f64 = 2.0;
 /// resolution.
 const FEATHER_PX: f64 = 3.0;
 /// Smallest mask core radius, in render-level pixels, so a tight star still has
-/// a neighbourhood the erosion can act on.
+/// a neighborhood the erosion can act on.
 const MIN_CORE_RADIUS_PX: f64 = 1.0;
 /// Largest mask core radius as a fraction of the frame's shorter side, so one
 /// mismeasured HFR cannot mask the frame.
@@ -122,9 +122,9 @@ struct Settings {
 
 /// One masked star, in render-level pixels.
 struct Disk {
-    /// Centre column.
+    /// Center column.
     x: f64,
-    /// Centre row.
+    /// Center row.
     y: f64,
     /// Radius the weight is flat `1` inside.
     core: f64,
@@ -334,7 +334,7 @@ fn disk_weight(r: f64, core: f64, outer: f64) -> f32 {
 }
 
 /// Grayscale morphological erosion: each sample becomes the minimum over a disk
-/// of `radius` pixels centred on it, clamped at the frame edges.
+/// of `radius` pixels centered on it, clamped at the frame edges.
 fn erode(
     plane: &[f64],
     width: usize,

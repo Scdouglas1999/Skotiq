@@ -235,7 +235,7 @@ pub(crate) fn guide_reference_weight(reference: &GuideReferenceStar) -> f64 {
 /// frame.
 ///
 /// Why this exists: `min_pulse_ms` (75 ms by default) is a property of the
-/// MOUNT — the shortest pulse it will honour — while `min_move_px` (0.15 px) is
+/// MOUNT — the shortest pulse it will honor — while `min_move_px` (0.15 px) is
 /// the guider's declared noise floor. Discarding every sub-minimum pulse turned
 /// the mount limit into the real dead band, and it is much larger: with a
 /// typical calibration of ~1.5 px per 250 ms pulse and 0.7 aggressiveness, a
@@ -248,7 +248,7 @@ pub(crate) fn guide_reference_weight(reference: &GuideReferenceStar) -> f64 {
 ///
 /// Carrying the demand instead of dropping it keeps every ISSUED pulse at or
 /// above the mount's minimum while letting sustained sub-minimum error
-/// accumulate until one honourable pulse cancels it. Symmetric noise cancels
+/// accumulate until one honorable pulse cancels it. Symmetric noise cancels
 /// itself because the debt is signed, and anything below `min_move_px` clears
 /// the debt outright, so noise still cannot accumulate into a pulse.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]

@@ -17,7 +17,7 @@ use crate::PierSide;
 ///  1. **An east target never flips.** A German equatorial approaching the
 ///     meridian from the east is already in the configuration it needs; a flip
 ///     there swings the tube through half a turn for nothing, and every
-///     post-flip step (re-centre, refocus, guider settle) runs against a
+///     post-flip step (re-center, refocus, guider settle) runs against a
 ///     target that will not transit for hours. This rule is unconditional and
 ///     is checked FIRST, so no pier-side reading can talk the decision into
 ///     firing east of transit. In particular it is never softened into an

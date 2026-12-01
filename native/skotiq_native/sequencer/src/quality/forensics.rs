@@ -87,7 +87,7 @@ impl LikelyCause {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct RecentFrameSample {
     /// Unix epoch seconds at capture completion. We use unix seconds (not
-    /// `Instant`) so the buffer survives suspend/resume and serialises
+    /// `Instant`) so the buffer survives suspend/resume and serializes
     /// cleanly into checkpoints.
     pub unix_secs: f64,
     /// True if the frame passed grading.
@@ -150,7 +150,7 @@ pub struct ForensicInputs<'a> {
 pub struct ForensicVerdict {
     /// `None` when the classifier could not muster a single best guess
     /// (mirrors `LikelyCause::Unknown` but surfaced as `None` so the UI
-    /// can fall back to a neutral colour / wording).
+    /// can fall back to a neutral color / wording).
     pub likely_cause: Option<LikelyCause>,
     /// Ordered list of evidence bullets. Empty when no environmental
     /// telemetry was available at all.
@@ -394,7 +394,7 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
     let nearby_bad = recent.iter().rev().take(3).filter(|s| !s.accepted).count();
     let has_good_neighbours = recent.iter().rev().take(3).any(|s| s.accepted);
     if nearby_bad == 0 && has_good_neighbours {
-        // Look at the rejected frame's own metrics to decide the flavour.
+        // Look at the rejected frame's own metrics to decide the flavor.
         let hfr_elevated = match (current.hfr, inputs.hfr_baseline) {
             (Some(hfr), Some(baseline)) if baseline > 0.0 => hfr >= baseline * 1.5,
             (Some(hfr), None) => hfr >= 4.0,
@@ -416,7 +416,7 @@ pub fn analyze_rejection(inputs: &ForensicInputs<'_>) -> ForensicVerdict {
         }
         // Star-count below floor with no HFR elevation is the classical
         // hot-pixel / cosmic signature (the detector got fooled by
-        // localised bright spots and missed the field stars).
+        // localized bright spots and missed the field stars).
         if inputs.reason.star_count_low() && !hfr_elevated && !ecc_elevated {
             evidence
                 .push("Isolated rejection — star count low without HFR/ecc elevation".to_string());

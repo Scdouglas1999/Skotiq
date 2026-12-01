@@ -1,4 +1,4 @@
-//! `color_calibrate@1`: recovery of an injected colour cast from a synthetic
+//! `color_calibrate@1`: recovery of an injected color cast from a synthetic
 //! scene, the explicit skips, the mono refusal, and determinism.
 
 use std::sync::Arc;
@@ -16,10 +16,10 @@ use crate::recipe::{
 };
 
 /// Per-channel intercepts of the planted `log₁₀ amplitude = a + b·(B−V)` lines.
-/// Red sits well above green and blue well below it: the colour cast the solve
+/// Red sits well above green and blue well below it: the color cast the solve
 /// has to find.
 const PLANTED_A: [f64; 3] = [3.30, 3.20, 3.05];
-/// Per-channel colour slopes of those lines.
+/// Per-channel color slopes of those lines.
 const PLANTED_B: [f64; 3] = [0.30, 0.0, -0.35];
 /// Sky pedestal of the synthetic scene, in ADU.
 const SCENE_BACKGROUND: f64 = 800.0;
@@ -31,9 +31,9 @@ const SCENE_PSF_SIGMA: f64 = 2.2;
 const SCENE_SPACING: usize = 32;
 /// Margin left clear of planted stars at every edge, in pixels.
 const SCENE_MARGIN: usize = 24;
-/// Bluest planted colour index.
+/// Bluest planted color index.
 const SCENE_BV_MIN: f64 = -0.2;
-/// Reddest planted colour index.
+/// Reddest planted color index.
 const SCENE_BV_MAX: f64 = 1.6;
 
 /// The registry this build ships, which carries the operation under test.
@@ -50,16 +50,16 @@ fn recipe_with(params: Value) -> Recipe {
     recipe
 }
 
-/// A synthetic scene and the catalogue that describes it.
+/// A synthetic scene and the catalog that describes it.
 struct Scene {
     /// The frame, three channels of linear ADU with a full WCS header.
     image: OpImage,
-    /// Every planted star, with the colour index it was planted at.
+    /// Every planted star, with the color index it was planted at.
     catalog: Arc<dyn PhotometryCatalog>,
     planted: usize,
 }
 
-/// The colour index star `index` of `count` is planted at.
+/// The color index star `index` of `count` is planted at.
 fn planted_bv(index: usize, count: usize) -> f64 {
     if count <= 1 {
         return SCENE_BV_MIN;
@@ -73,7 +73,7 @@ fn planted_bv(index: usize, count: usize) -> f64 {
 /// planted line and takes the reciprocal, so the answer is the ratio of the two
 /// lines evaluated there — independent of what fraction of a star's flux the
 /// aperture actually captured, because that fraction is common to all three
-/// channels of a star and cancels in the normalisation.
+/// channels of a star and cancels in the normalization.
 fn expected_scale(channel: usize, white_ref_bv: f64) -> f64 {
     let green = PLANTED_A[1] + PLANTED_B[1] * white_ref_bv;
     let this = PLANTED_A[channel] + PLANTED_B[channel] * white_ref_bv;
@@ -153,7 +153,7 @@ fn scene(width: u32, height: u32, seed: u64) -> Scene {
     }
 }
 
-/// A catalogue over a fixed star list, answering cone searches honestly.
+/// A catalog over a fixed star list, answering cone searches honestly.
 struct SceneCatalog {
     /// Every star the scene planted, in a stable order.
     stars: Vec<CatalogStar>,
@@ -190,7 +190,7 @@ impl PhotometryCatalog for SceneCatalog {
     }
 }
 
-/// A catalogue that is installed but carries no colour-indexed star, the
+/// A catalog that is installed but carries no color-indexed star, the
 /// fresh-install shape.
 struct EmptyCatalog;
 
@@ -211,7 +211,7 @@ impl PhotometryCatalog for EmptyCatalog {
     }
 }
 
-/// A catalogue that reports itself unavailable.
+/// A catalog that reports itself unavailable.
 struct MissingCatalog;
 
 impl PhotometryCatalog for MissingCatalog {
@@ -294,7 +294,7 @@ fn a_calibrated_scene_solves_to_a_neutral_balance() {
 
 #[test]
 fn the_green_channel_comes_through_byte_identical() {
-    // The normalisation pins green to exactly 1.0, and a unit scale copies the
+    // The normalization pins green to exactly 1.0, and a unit scale copies the
     // sample rather than multiplying it, so green is provably untouched.
     let scene = scene(200, 200, 0x9E11_0000);
     let ctx = OpContext::new().with_catalog(Arc::clone(&scene.catalog));
@@ -341,7 +341,7 @@ fn a_render_is_byte_identical_over_odd_and_even_geometries() {
 fn a_mono_master_is_refused_rather_than_returned_unchanged() {
     let mono = OpImage::new(32, 32, 1, vec![800.0_f32; 32 * 32], wcs_header(32, 32, 1))
         .expect("the mono frame geometry is consistent");
-    // The refusal comes before the catalogue is consulted: a mono master has no
+    // The refusal comes before the catalog is consulted: a mono master has no
     // channel balance whether or not photometry is installed.
     let ctx = OpContext::new().with_catalog(Arc::new(SceneCatalog { stars: Vec::new() }));
     assert_eq!(
@@ -584,7 +584,7 @@ fn two_solves_of_the_same_scene_agree_exactly() {
 
 #[test]
 fn a_wider_reference_colour_moves_the_scales_the_way_the_planted_lines_say() {
-    // The reference colour is what the fit is evaluated at, so moving it moves
+    // The reference color is what the fit is evaluated at, so moving it moves
     // the scales along the planted slopes rather than leaving them alone.
     let scene = scene(200, 200, 0x8888);
     let ctx = OpContext::new().with_catalog(Arc::clone(&scene.catalog));
@@ -813,7 +813,7 @@ fn pinning_the_reported_scales_replays_the_solved_render_bit_for_bit() {
         .expect("the solve reports its scales")["channelScale"]
         .clone();
 
-    // Pinned mode reads neither the catalogue nor the plate solve, so the
+    // Pinned mode reads neither the catalog nor the plate solve, so the
     // replay runs under a context that carries neither.
     let pinned = recipe_with(json!({ "channelScale": scales }));
     let replayed = assert_deterministic(
@@ -846,7 +846,7 @@ fn pinning_the_reported_scales_replays_the_solved_render_bit_for_bit() {
 #[test]
 fn a_step_with_no_channel_scale_still_measures_and_still_applies_its_own_fit() {
     // The read-back rides along; it does not change what an existing recipe
-    // renders. A step with no `channelScale` solves from the catalogue and
+    // renders. A step with no `channelScale` solves from the catalog and
     // applies exactly those scales, which is what `color_calibrate@1` has always
     // done — so every recipe already on disk replays unchanged at version 1.
     let scene = scene(200, 200, 0x0FF0_0FF0);

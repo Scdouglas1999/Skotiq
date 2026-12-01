@@ -50,7 +50,7 @@ fn camera_info_named(model: &str, camera_id: c_int) -> ASICameraInfo {
 /// enumeration index and it swapped from the ASI1600MM-Cool to the ASI178MM
 /// across a replug; the device-identity check and the FITS `INSTRUME`
 /// keyword both read `name()` expecting the model, so returning the id
-/// labelled frames — and the connected-device list — with a number that
+/// labeled frames — and the connected-device list — with a number that
 /// means a different camera tomorrow.
 #[test]
 fn name_reports_the_model_once_camera_info_is_loaded() {

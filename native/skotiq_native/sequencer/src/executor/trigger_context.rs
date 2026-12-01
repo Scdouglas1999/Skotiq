@@ -108,7 +108,7 @@ pub(super) async fn cancel_and_wait_for_execution(
 pub(super) const TRIGGER_ACTION_QUIESCE_MAX_SECS: u64 = 15 * 60;
 
 /// How long an in-flight trigger action is given to restore the rig after
-/// its end-of-run budget ran out and it was cancelled.
+/// its end-of-run budget ran out and it was canceled.
 pub(super) const TRIGGER_CLEANUP_BUDGET_SECS: u64 = 300;
 
 /// Cancel cooperatively so in-flight recovery can restore borrowed equipment.
@@ -130,7 +130,7 @@ pub(super) async fn cancel_trigger_monitor_with_cleanup<F: std::future::Future>(
 ///
 /// The trigger monitor is an inline `async` block inside the terminal
 /// `tokio::select!`, so when the node-tree future resolves first the monitor is
-/// DROPPED wherever it happens to be awaiting. That silently cancelled an
+/// DROPPED wherever it happens to be awaiting. That silently canceled an
 /// in-progress meridian flip: observed live as
 /// `"[MERIDIAN] Retry 1/4 scheduled in 30 seconds..."` at 20:47:12 followed by
 /// the run reporting `completed` at 20:47:30 and no further meridian log lines
@@ -280,7 +280,7 @@ pub(super) fn terminate_with(
 
 /// Replay Debug — emit a `SystemEvent` decision from the executor
 /// task's lifecycle hooks (sequence started / completed / failed /
-/// cancelled). Free-standing helper so the closures capturing the
+/// canceled). Free-standing helper so the closures capturing the
 /// channel handles can call it without going through `SequenceExecutor`.
 ///
 /// `phase` is the lifecycle phase tag (`"started"`, `"completed"`,
@@ -308,7 +308,7 @@ pub(super) fn emit_lifecycle_decision(
         serde_json::Value::Object(m) => serde_json::Value::Object(m),
         // Why: wrap non-object payloads under a `data` key so the
         // persisted JSON column always parses to a map — keeps the
-        // Dart deserialisation path uniform.
+        // Dart deserialization path uniform.
         other => serde_json::json!({ "data": other, "phase": phase }),
     };
     if let serde_json::Value::Object(ref mut m) = details {

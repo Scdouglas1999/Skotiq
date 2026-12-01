@@ -17,7 +17,7 @@
 //! [`base_pyramid`] takes and releases the base lock before its caller takes the
 //! render lock, so the two can never deadlock against each other.
 //!
-//! # Serialisation
+//! # Serialization
 //!
 //! One render holds the render-cache lock for its duration, so renders run one
 //! at a time. That is the shared-cache contract, not an accident: two renders
@@ -389,13 +389,13 @@ pub(crate) fn live_stack_pyramid(filter_key: &str) -> Result<LoadedMaster, Strin
 }
 
 // ---------------------------------------------------------------------------
-// Catalogue identity
+// Catalog identity
 // ---------------------------------------------------------------------------
 //
-// There is no catalogue bookkeeping here, and that is a guarantee rather than an
+// There is no catalog bookkeeping here, and that is a guarantee rather than an
 // omission: `OpContext::identity` folds `PhotometryCatalog::identity` into every
 // step-boundary key, so a render given a different star list computes its own
-// boundaries instead of being served the previous list's colours. Clearing the
+// boundaries instead of being served the previous list's colors. Clearing the
 // render cache when the photometry changes is therefore redundant — it throws
 // away boundaries that are still correct for the list that produced them.
 

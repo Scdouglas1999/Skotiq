@@ -120,7 +120,7 @@ pub struct PlateSolverDetection {
     /// catalog could be located (the user must point us at one).
     pub catalog_name: Option<String>,
     /// Approximate magnitude limit the detected catalog covers (e.g. 17.0
-    /// for V17). `None` when the catalog flavour isn't recognised.
+    /// for V17). `None` when the catalog flavor isn't recognized.
     pub catalog_magnitude_limit: Option<f32>,
     /// Directory containing the detected catalog.
     pub catalog_path: Option<String>,
@@ -139,7 +139,7 @@ pub struct PlateSolverInfo {
     pub version_line: String,
 }
 
-/// Detect installed plate solvers and catalogs. Honours the user-configured
+/// Detect installed plate solvers and catalogs. Honors the user-configured
 /// override paths from the persisted plate-solver preference, if any. Does
 /// not run the binaries — that's `api_platesolve_verify`.
 #[flutter_rust_bridge::frb(sync)]
@@ -183,7 +183,7 @@ pub fn api_platesolve_detect() -> Result<PlateSolverDetection, SkotiqError> {
 }
 
 /// Run the supplied solver binary with `--help` to confirm it is a plate
-/// solver that runs. Returns a `PlateSolverInfo` with the detected flavour and
+/// solver that runs. Returns a `PlateSolverInfo` with the detected flavor and
 /// version banner, or a `SkotiqError` if the binary is missing, fails to
 /// start, or its help names neither ASTAP nor Astrometry.net.
 pub fn api_platesolve_verify(executable_path: String) -> Result<PlateSolverInfo, SkotiqError> {

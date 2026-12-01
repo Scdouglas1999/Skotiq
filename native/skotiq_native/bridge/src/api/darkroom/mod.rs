@@ -1,5 +1,5 @@
 //! Darkroom FFI surface: validate, render and export a recipe, and the
-//! operation catalogue.
+//! operation catalog.
 //!
 //! The service is [`skotiq_processing::darkroom`]. Four entry points are
 //! `String -> Result<String, String>` JSON; the preview returns RGBA bytes in

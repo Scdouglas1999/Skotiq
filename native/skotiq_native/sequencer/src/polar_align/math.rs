@@ -29,7 +29,7 @@ pub struct RotationAxisFit {
     ///
     /// A circle through three points is exactly determined — there is no
     /// residual to inspect and no averaging — so this is the only honest
-    /// statement about the fit's worth. It is measured, not modelled: each
+    /// statement about the fit's worth. It is measured, not modeled: each
     /// point is nudged by an arcminute in each direction and the axis refitted.
     ///
     /// It is dominated by the arc, because the measurement IS the arc's
@@ -289,7 +289,7 @@ pub fn fit_mount_axis(
 /// them: nudge each one by an arcminute, in declination and along the parallel,
 /// and refit.
 ///
-/// Measured rather than modelled because the closed form (the sagitta of the
+/// Measured rather than modeled because the closed form (the sagitta of the
 /// arc) is only the leading term — the same nudge also shrinks the triangle
 /// the normal is built from, and at the arcs a 10° step produces that second
 /// effect is half the answer.
@@ -409,7 +409,7 @@ pub struct CameraAttitude {
 }
 
 impl CameraAttitude {
-    /// From a plate solve: the field centre, and the position angle of the
+    /// From a plate solve: the field center, and the position angle of the
     /// image's +Y axis measured east of north, in degrees. The angle only has
     /// to be measured the same way on every frame of a run; the rotation
     /// between two attitudes does not depend on the convention.
@@ -454,7 +454,7 @@ pub fn up_position_angle_deg(cd1_2: f64, cd2_2: f64, crota2_deg: f64) -> f64 {
 ///
 /// Turning the alt/az bolts moves the whole mount head rigidly: the optics and
 /// the rotation axis turn by one and the same rotation. Two plate solves fix
-/// the camera's full attitude, its centre and its roll, so the rotation
+/// the camera's full attitude, its center and its roll, so the rotation
 /// between them is known exactly, wherever the camera points, and applying it
 /// to the measured initial axis gives the live axis. Returns (RA, Dec) in
 /// degrees.
@@ -885,7 +885,7 @@ mod tests {
         }
 
         /// What a solver reports for a camera pointing along `c` with image
-        /// "up" along `up`: centre and position angle east of north.
+        /// "up" along `up`: center and position angle east of north.
         fn solve_of(c: V, up: V) -> (f64, f64, f64) {
             let (ra, dec) = ra_dec_of(c);
             let (r, d) = (ra.to_radians(), dec.to_radians());

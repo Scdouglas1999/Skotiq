@@ -172,13 +172,13 @@ pub const DEFAULT_SATURATION_THRESHOLD: u16 = 65024;
 const SATURATION_HEADROOM_SHIFT: u32 = 7;
 
 /// Smallest full scale we will believe from a driver. A camera reporting a
-/// sub-8-bit ceiling is broken or uninitialised, and honouring it would drag
-/// the saturation threshold down under the sky background — labelling every
+/// sub-8-bit ceiling is broken or uninitialized, and honoring it would drag
+/// the saturation threshold down under the sky background — labeling every
 /// ordinary frame of the night "completely saturated". Below this we keep the
 /// default. 255 itself is trusted: it is the SVBony RAW8 container.
 const MIN_TRUSTED_FULL_SCALE: u32 = 255;
 
-/// Container full scales recognisable from the pixel data alone, for drivers
+/// Container full scales recognizable from the pixel data alone, for drivers
 /// that right-justify sub-16-bit samples (INDI CCDs and several ASCOM drivers
 /// deliver a 12-bit sensor as values 0..4095 rather than left-shifting them).
 ///
@@ -244,7 +244,7 @@ fn signal_floor_for_full_scale(floor_at_full_16bit: u16, full_scale: u32) -> u16
 /// Demanding equality contradicts the fact that motivates
 /// [`SATURATION_HEADROOM_SHIFT`] in the first place: real sensors clip a few ADU
 /// BELOW their container ceiling, so a right-justified ASI1600 that pins at 4090
-/// is every bit as clipped as one that pins at 4095 and must be recognised as a
+/// is every bit as clipped as one that pins at 4095 and must be recognized as a
 /// 4095-container clip rather than ignored. The band is that same 1/128 of
 /// headroom, and the four bands (254..=255, 1016..=1023, 4064..=4095,
 /// 16256..=16383) do not overlap, so at most one candidate ever matches.
@@ -475,7 +475,7 @@ pub fn validate_image_comprehensive(
             // `(1 << CCD_BITSPERPIXEL) - 1`, i.e. 65535, for a sensor whose
             // right-justified samples clip at 4095 — and believing that puts the
             // threshold above anything the frame can ever reach, so every
-            // clipped flat passes in silence. A pile-up parked on a recognised
+            // clipped flat passes in silence. A pile-up parked on a recognized
             // container ceiling is positive evidence of where the ADC actually
             // clips, so it wins whenever it is the lower of the two.
             //
@@ -918,7 +918,7 @@ mod tests {
     #[test]
     fn test_declared_ceiling_below_the_data_is_distrusted() {
         // The shipped bit_depth/max_adu confusion: a driver advertises 4095 (its
-        // ADC bits) while its left-justified samples reach 65504. Honouring that
+        // ADC bits) while its left-justified samples reach 65504. Honoring that
         // ceiling would call a perfectly exposed frame completely saturated and
         // fail the exposure, so a ceiling the frame itself exceeds is discarded.
         //

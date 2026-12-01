@@ -21,7 +21,7 @@
 //!
 //! The legacy `start_after` / `end_before` / `min_altitude` / `max_altitude`
 //! fields are kept for serialization back-compat. At load time the runtime
-//! translates them into a normalised [`TargetTrigger`] expression via
+//! translates them into a normalized [`TargetTrigger`] expression via
 //! [`legacy_to_triggers`] when an explicit `start_when`
 //! / `end_when` is absent. This means existing sequences round-trip without
 //! editing.

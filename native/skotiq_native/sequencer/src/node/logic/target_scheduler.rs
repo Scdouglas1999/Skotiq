@@ -248,7 +248,7 @@ pub async fn execute_target_scheduler(
             None
         };
 
-        // Honour the adaptive decision (when it picked or kept a target).
+        // Honor the adaptive decision (when it picked or kept a target).
         // `None` means "fall back to the ordinary ranking". We compute the
         // resolved id outside the match so we don't accidentally borrow
         // from the picked variant — the decision struct owns its strings
@@ -434,7 +434,7 @@ pub async fn execute_target_scheduler(
         }
 
         // Bump the exposures baseline for the next iteration. `recompute_every_n_exposures`
-        // is also honoured mid-target by the exposure path setting a scheduler
+        // is also honored mid-target by the exposure path setting a scheduler
         // recompute request and asking containers to yield at their next safe
         // child boundary.
         if config.recompute_every_n_exposures > 0 {
@@ -446,7 +446,7 @@ pub async fn execute_target_scheduler(
                 config.recompute_every_n_exposures
             );
             exposures_baseline = now_count;
-            // finish_iteration_on_switch is honoured by virtue of letting the
+            // finish_iteration_on_switch is honored by virtue of letting the
             // active exposure burst complete before we re-decide.
             let _ = config.finish_iteration_on_switch;
         }
@@ -922,7 +922,7 @@ mod tests {
         //
         // Avoids the "M42 must be the brightest pick at midnight EST"
         // assumption used in earlier drafts — this test stays green at any
-        // time of day because it compares behaviour to the contract, not to
+        // time of day because it compares behavior to the contract, not to
         // a hand-picked answer.
         let mut node = RuntimeNode::from_definition(NodeDefinition {
             id: "sched".into(),
@@ -1337,7 +1337,7 @@ mod tests {
     // because the `execute_target_scheduler` loop integration tests
     // above already cover the surrounding decision flow. Driving the
     // SmartExposure `next_plan` loop manually here is faster and
-    // deterministic — it isolates the new behaviour from filter-wheel
+    // deterministic — it isolates the new behavior from filter-wheel
     // device mocking, which is out of scope.
     //
     // Coverage:
@@ -1374,7 +1374,7 @@ mod tests {
             // Use the same picker the SmartExposure body uses; that's
             // private to that module, so re-implement the equivalent
             // selection here. We're testing that the OVERRIDE produces
-            // the expected effective batch + rotation behaviour.
+            // the expected effective batch + rotation behavior.
             let n = cfg.plans.len();
             if n == 0 {
                 break;
@@ -1573,7 +1573,7 @@ mod tests {
     #[test]
     fn cycle_mode_config_round_trips_through_json() {
         // Backwards-compat: legacy JSON without the new field still
-        // deserialises (defaults to SingleFilter), and a sequence
+        // deserializes (defaults to SingleFilter), and a sequence
         // authored with RoundRobin survives a serialize → deserialize
         // round trip.
         let legacy = r#"{

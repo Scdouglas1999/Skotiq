@@ -218,7 +218,7 @@ pub async fn try_park_with_retry(
 ///
 /// Each field captures the result of one safe-state step so the caller can
 /// word its own event-stream message while the *sequence of device calls*
-/// itself is centralised. A `None` cover/dome error
+/// itself is centralized. A `None` cover/dome error
 /// means "that device was absent or closed cleanly"; `Some(err)` means the
 /// close was attempted and the driver returned an error.
 #[derive(Debug, Clone)]

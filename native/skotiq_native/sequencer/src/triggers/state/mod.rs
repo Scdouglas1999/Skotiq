@@ -293,7 +293,7 @@ impl TriggerState {
 
     /// set the retention window (seconds) for
     /// `guiding_rms_history`. Driven by the GuidingFailed trigger configuration
-    /// so a user-tuned `rms_retention_secs` is honoured at runtime instead of
+    /// so a user-tuned `rms_retention_secs` is honored at runtime instead of
     /// silently falling back to the previous 300-second hardcode.
     pub fn set_guiding_rms_retention_secs(&mut self, secs: u64) {
         self.trigger_config.guiding_rms_retention_secs = secs.max(1);
@@ -759,8 +759,8 @@ impl TriggerState {
         let row = idx / n;
         let col = idx % n;
 
-        // Grid is centred on the target by translating each index to a
-        // signed offset from the grid centre. step = pixels*2/(n-1) so the
+        // Grid is centered on the target by translating each index to a
+        // signed offset from the grid center. step = pixels*2/(n-1) so the
         // outermost positions land exactly at ±pixels (matching the user's
         // intended dither radius); n=1 degenerates to a single (0,0) position.
         let (ra_offset, dec_offset) = if n > 1 {

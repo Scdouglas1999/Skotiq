@@ -205,7 +205,7 @@ pub enum BudgetEvaluation {
     },
     /// Budget is open — keep imaging. `filters_complete` lists any
     /// filters that have already hit their per-filter cap (the UI
-    /// uses this to colour-flag rows green even before the whole
+    /// uses this to color-flag rows green even before the whole
     /// target is done).
     Open {
         filters_complete: Vec<String>,
@@ -338,10 +338,10 @@ impl BudgetRegistry {
     /// `SessionHandoffService.detectCarryOver` result, summed per
     /// filter); `total_secs` is the sum and is also persisted as the
     /// `completed_total_secs` field so the very first budget evaluation
-    /// honours the prior integration without waiting for the first
+    /// honors the prior integration without waiting for the first
     /// credit of the new run.
     ///
-    /// Behaviour:
+    /// Behavior:
     ///   * `Resume`  → supply the prior per-filter totals (this method).
     ///   * `Restart` → supply an empty map (zeroes the per-target state).
     ///   * `ContinueNew` → caller does NOT call this method; per-target
@@ -354,7 +354,7 @@ impl BudgetRegistry {
     pub async fn seed_carry_over(&self, target_id: &str, per_filter_secs: HashMap<String, f64>) {
         // Sanitize: drop non-finite or negative entries up front so the total
         // never accumulates NaN / -inf from a malformed Dart payload. The Dart
-        // side already validates; this is defence in depth at the bridge
+        // side already validates; this is defense in depth at the bridge
         // boundary, coercing to a clean state rather than aborting sequence start
         // over a single garbage entry.
         let mut cleaned: HashMap<String, f64> = HashMap::new();
@@ -398,7 +398,7 @@ impl BudgetRegistry {
 ///
 /// Backwards-compat: old checkpoints without `budget_states` deserialize
 /// with `default` (empty vec), which is "start fresh" — the
-/// documented behaviour for pre-budget checkpoints.
+/// documented behavior for pre-budget checkpoints.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct BudgetRegistrySnapshot {
     #[serde(default)]
@@ -674,7 +674,7 @@ mod tests {
 
     #[tokio::test]
     async fn seed_carry_over_filters_out_non_finite_and_negative() {
-        // Defence in depth: a malformed Dart payload (NaN / negative)
+        // Defense in depth: a malformed Dart payload (NaN / negative)
         // must not corrupt the running total. The Dart side already
         // validates, but the Rust boundary still coerces to clean state.
         let reg = BudgetRegistry::new();
@@ -834,7 +834,7 @@ mod tests {
     #[test]
     fn count_total_cap_still_fires_first_when_combined() {
         // A total cap combined with Count entries: the total wins when it is
-        // reached first (documented "strictest interpretation" behaviour).
+        // reached first (documented "strictest interpretation" behavior).
         let mut b = count_budget(&[("Ha", 100, 300.0)]);
         b.total_secs = 600.0; // 2 subs worth
         let mut s = BudgetState::new("t");

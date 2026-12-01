@@ -79,7 +79,7 @@ impl ExecutorHandle {
             });
     }
 
-    /// JSON-serialised snapshot of the current cloud-motion
+    /// JSON-serialized snapshot of the current cloud-motion
     /// reading for the run dashboard.
     ///
     /// Reads from the trigger manager state (the canonical home of
@@ -237,7 +237,7 @@ impl ExecutorHandle {
         self.announce_feed("conditions_score");
     }
 
-    /// JSON-serialised snapshot of the live conditions score
+    /// JSON-serialized snapshot of the live conditions score
     /// plus adaptive-swap accounting (last swap, current tier,
     /// hysteresis countdown) for the Run Dashboard "Adaptive
     /// Conditions" panel.

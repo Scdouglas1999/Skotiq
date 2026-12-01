@@ -87,7 +87,7 @@ impl MountOps for UnifiedDeviceOps {
         // BACK. If these two ever disagree, a correct slew reports as a miss by
         // the precession offset.
         Ok(match get_device_manager().mount_frame(mount_id).await {
-            // An unknown device id is not a licence to guess: report the target
+            // An unknown device id is not a license to guess: report the target
             // unchanged and let the caller's own error path say the mount is
             // missing, rather than inventing a precessed position for it.
             None => (ra_hours, dec_degrees),

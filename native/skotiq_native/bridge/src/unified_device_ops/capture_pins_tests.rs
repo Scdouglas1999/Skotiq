@@ -4,7 +4,7 @@
 //! sequencer's.
 //!
 //! The frames are a real rig crop (`test-fixtures/rig-2026-09-14`), once as a
-//! mono sensor and once read as a GRBG colour sensor, delivered by a camera
+//! mono sensor and once read as a GRBG color sensor, delivered by a camera
 //! driver that hands back exactly those samples.
 
 use super::*;

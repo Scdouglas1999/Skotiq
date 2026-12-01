@@ -60,7 +60,7 @@ async fn stop_guiding(rig: &Rig, run: &RunControl) -> bool {
 
 /// "Park before dawn" is off: end the run as the dawn rule does and leave the
 /// mount, cover and dome as they are, apart from what the plan's own shutdown
-/// steps do. The node tree is cancelled first so the exposure in flight is
+/// steps do. The node tree is canceled first so the exposure in flight is
 /// aborted rather than cut off.
 pub(in super::super) async fn end_without_parking(
     trigger_id: &str,

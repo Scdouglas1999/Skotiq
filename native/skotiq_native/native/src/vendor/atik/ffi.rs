@@ -114,12 +114,12 @@ pub(crate) const ID_ADC1_OFFSET_TE: u16 = 88;
 
 // ARTEMISCOLOURTYPE (AtikDefs.h:53-61). Note that 0 is NOT "monochrome":
 // the vendor header documents it as "either the device is not a camera or the
-// colour cannot be determined", and monochrome has its own value.
+// color cannot be determined", and monochrome has its own value.
 pub(crate) const ARTEMIS_COLOUR_UNKNOWN: c_int = 0;
 pub(crate) const ARTEMIS_COLOUR_NONE: c_int = 1;
 pub(crate) const ARTEMIS_COLOUR_RGGB: c_int = 2;
 
-/// What the sensor's colour filter array is, as far as the SDK will commit.
+/// What the sensor's color filter array is, as far as the SDK will commit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum AtikSensorColour {
     Mono,
@@ -135,7 +135,7 @@ impl AtikSensorColour {
 /// Classify an `ARTEMISCOLOURTYPE` value the SDK wrote into our out-parameter.
 ///
 /// `None` means the SDK declined to say — `ARTEMIS_COLOUR_UNKNOWN`, or a value
-/// this build does not recognise. It must NOT be collapsed into `Mono`: the
+/// this build does not recognize. It must NOT be collapsed into `Mono`: the
 /// answer feeds `SensorInfo.color` / `bayer_pattern`, which decide whether the
 /// session's frames carry a BAYERPAT card and are ever debayered, so guessing
 /// mono for an undetermined sensor publishes a claim about the hardware that
@@ -148,7 +148,7 @@ pub(crate) fn atik_sensor_colour(colour_type: c_int) -> Option<AtikSensorColour>
     }
 }
 
-/// What `connect` does with the SDK's answer about the sensor's colour filter
+/// What `connect` does with the SDK's answer about the sensor's color filter
 /// array.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum AtikColourDecision {
@@ -167,14 +167,14 @@ pub(crate) enum AtikColourDecision {
 ///
 /// Three different answers hide behind "not RGGB", and none may stand for
 /// another. A failed call's untouched `0` seed is not monochrome: read as mono,
-/// a one-shot-colour camera's frames lose their BAYERPAT card. Bodies that have
+/// a one-shot-color camera's frames lose their BAYERPAT card. Bodies that have
 /// no such property (older mono cameras and older AtikCameras builds answer
 /// `NotImplemented`) must still connect.
 ///
 /// So: a body that cannot answer connects as mono and says why (mono is not a
-/// guess there — a camera with no colour property is not a CFA sensor, and
+/// guess there — a camera with no color property is not a CFA sensor, and
 /// `bayer_pattern: None` is already the "do not debayer" state). A body that
-/// answers with a colour type this build cannot map is still refused: that is a
+/// answers with a color type this build cannot map is still refused: that is a
 /// real CFA the SDK named and we would be guessing at its layout.
 pub(crate) fn atik_colour_decision(
     outcome: ArtemisError,
@@ -194,7 +194,7 @@ pub(crate) fn atik_colour_decision(
             )),
         },
         // The call itself is missing on this driver or this body. There is no
-        // colour property to read, which is what a camera with no CFA looks
+        // color property to read, which is what a camera with no CFA looks
         // like; it is not a transport failure.
         ArtemisError::NotImplemented | ArtemisError::InvalidFunction => {
             AtikColourDecision::ConnectAsMono(format!(

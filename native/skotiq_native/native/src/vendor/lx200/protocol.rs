@@ -863,7 +863,7 @@ pub(crate) fn parse_meade_gw_tracking(response: &str) -> Option<bool> {
 
 /// How the mount answered `:MS#`.
 ///
-/// The goto acknowledgement is the one LX200 reply that does not follow the
+/// The goto acknowledgment is the one LX200 reply that does not follow the
 /// `<payload>#` shape every other read command uses: an ACCEPTED goto answers
 /// with a bare `0` and no terminator at all, while a REFUSED one answers with a
 /// status code, an optional human-readable reason, and `#`. A reader that waits

@@ -414,7 +414,7 @@ pub fn is_astrometry_keyword(key: &str) -> bool {
 ///
 /// Deliberately excluded: `BAYERPAT`/`XBAYROFF`/`YBAYROFF`. A CFA pattern
 /// describes a raw mosaic; carrying it onto a debayered or integrated frame
-/// makes a downstream reader debayer an already-colour image.
+/// makes a downstream reader debayer an already-color image.
 pub fn is_observation_keyword(key: &str) -> bool {
     is_instrument_keyword(key)
         || matches!(
@@ -569,7 +569,7 @@ pub fn carry_source_header(dst: &mut FitsHeader, src: &FitsHeader) {
 ///
 /// `NAXIS = 0` (header-only HDU) is an error here; `read_fits_from_reader`
 /// answers it with an empty image before asking, which is its own documented
-/// behaviour rather than a shared one.
+/// behavior rather than a shared one.
 pub(crate) fn geometry_from_header(
     header: &FitsHeader,
 ) -> Result<(u32, u32, u32, PixelType), FitsError> {
@@ -2641,7 +2641,7 @@ mod tests {
         ] {
             assert!(is_astrometry_keyword(key), "{key} must be astrometry");
         }
-        // Neighbours that merely start with the same letters are not.
+        // Neighbors that merely start with the same letters are not.
         for key in [
             "AIRMASS", "APTDIA", "BITPIX", "CCD-TEMP", "PALETTE", "OBJECT", "CALSTAT", "BSCALE",
             "A", "AP", "CD", "A_ORDERX",
@@ -2651,7 +2651,7 @@ mod tests {
     }
 
     /// A CFA pattern describes a raw mosaic. Carrying it onto a processed frame
-    /// makes a downstream reader debayer an already-colour image, so it is
+    /// makes a downstream reader debayer an already-color image, so it is
     /// deliberately outside the observation set.
     #[test]
     fn observation_keywords_exclude_the_cfa_pattern() {

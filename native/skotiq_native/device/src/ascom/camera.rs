@@ -296,7 +296,7 @@ pub fn frame_geometry(
 /// The sensor the ICameraV4 members describe. `MaxADU` is the pixel
 /// container's full scale, and a driver that reports 0 gave no usable range,
 /// which reads as the 16-bit ceiling. ICameraV4 has no bit depth: it is the
-/// container `MaxADU` fits in. Colour and Bayer order come from `SensorType`
+/// container `MaxADU` fits in. Color and Bayer order come from `SensorType`
 /// and the Bayer offsets (see [`crate::ascom::sensor_type`]); an unreadable
 /// `SensorType` reads monochrome.
 pub struct SensorMembers {

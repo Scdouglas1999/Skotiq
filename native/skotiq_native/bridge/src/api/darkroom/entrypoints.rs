@@ -13,7 +13,7 @@ pub struct DarkroomPreview {
     pub width: u32,
     /// Height of the rendered level in pixels.
     pub height: u32,
-    /// Whether the render carried colour channels.
+    /// Whether the render carried color channels.
     pub is_color: bool,
     /// Row-major RGBA8 samples, four bytes per pixel.
     pub rgba: Vec<u8>,
@@ -59,7 +59,7 @@ pub fn api_darkroom_validate(
 /// `context_json` is a [`DarkroomContextArgs`]: `masterPath` names the linear
 /// master; `level` or `maxDimension` chooses the scale; `stopAfter` renders only
 /// through that step, which is how a stage master is shown without storing one;
-/// `renderId` makes the render cancellable through [`api_darkroom_cancel`];
+/// `renderId` makes the render cancelable through [`api_darkroom_cancel`];
 /// `encoding` chooses the display transfer; `catalogStars` lends `color_calibrate`
 /// the photometry it needs.
 ///
@@ -67,7 +67,7 @@ pub fn api_darkroom_validate(
 /// it can replay also carries `pinnedParams`: its parameters with that
 /// measurement written in, which a draft stores so every later render replays it.
 ///
-/// A cancelled render returns `Err` carrying the JSON encoding of the cancelled
+/// A canceled render returns `Err` carrying the JSON encoding of the canceled
 /// outcome (`{"kind":"cancelled", …}`) and no pixels — a partial render is never
 /// returned as a picture.
 pub fn api_darkroom_render_preview(
@@ -95,7 +95,7 @@ pub fn api_darkroom_render_preview(
 /// payload of the canonical JSON — and a `.skrecipe` sidecar is written beside
 /// it unless the caller opts out.
 ///
-/// PNG, JPEG and TIFF are quantised from the recipe engine's own pixels. A stage
+/// PNG, JPEG and TIFF are quantized from the recipe engine's own pixels. A stage
 /// whose pixels are still linear has no display mapping, so those formats are
 /// refused for it unless `screenTransfer` is set, which renders them through the
 /// engine's own auto stretch and says so in the reply.
@@ -111,7 +111,7 @@ pub fn api_darkroom_render_export(
 /// master.
 ///
 /// `args_json` is a [`DarkroomRegistryArgs`]. With no `masterPath` the reply is
-/// the operation catalogue alone: every registered `(id, version)` with its
+/// the operation catalog alone: every registered `(id, version)` with its
 /// stage and the type, range and default of each parameter. With a `masterPath`
 /// the reply also carries a first-draft recipe and the measurements behind it —
 /// the auto crop rectangle, the auto stretch parameters, and the documented
@@ -130,7 +130,7 @@ pub fn api_darkroom_registry(args_json: String) -> Result<String, SkotiqError> {
 ///
 /// `op` selects the operation, defaulting to `cancel`:
 ///
-/// * `cancel` `{ renderId }` — request cancellation. Honoured at the next step
+/// * `cancel` `{ renderId }` — request cancellation. Honored at the next step
 ///   boundary or pixel-budget poll, and always before a file is written. A
 ///   request for a render that has not started yet is **pre-armed**.
 /// * `status` `{ op: "status", renderId }` — read whether the render is in
@@ -139,7 +139,7 @@ pub fn api_darkroom_registry(args_json: String) -> Result<String, SkotiqError> {
 ///   Refused for a render in flight, which would resurrect a stopped render.
 ///
 /// The render ids here are the Darkroom's own; a post-session run id is
-/// cancelled through `api_post_session_cancel`. Both report the same
+/// canceled through `api_post_session_cancel`. Both report the same
 /// `{"kind":"cancelled", …}` shape from the call they stop.
 pub fn api_darkroom_cancel(args_json: String) -> Result<String, SkotiqError> {
     skotiq_processing::darkroom::entrypoints::darkroom_cancel(args_json).map_err(SkotiqError::from)

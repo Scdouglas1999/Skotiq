@@ -186,7 +186,7 @@ impl Lx200Mount {
         Ok(())
     }
 
-    /// Issue `:MS#` and read the goto acknowledgement.
+    /// Issue `:MS#` and read the goto acknowledgment.
     ///
     /// Deliberately not `send_command`: that reader returns only on `#`, and an
     /// accepted goto answers with a bare `0` and never sends one. Every

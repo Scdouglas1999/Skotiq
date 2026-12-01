@@ -6,7 +6,7 @@
 //! property Skotiq 5.0 needs: a per-pixel weighted mean decomposes into the
 //! six running sums (`sum_w`, `sum_w2`, `sum_wx`, `sum_wx2`, `coverage`,
 //! `rejected`) that are **exactly additive across disjoint batches**, and the
-//! state serialises to a resumable sidecar. Folding night-2 into night-1 is
+//! state serializes to a resumable sidecar. Folding night-2 into night-1 is
 //! bit-for-bit identical to integrating both at once. That is precisely the
 //! algebra a federated co-add wants — if my sums and your sums live on the same
 //! grid, `merged = mine + yours` is the correct deeper stack, computed without
@@ -37,7 +37,7 @@
 //!
 //! # Where tiles live
 //!
-//! Each tile accumulator serialises to a sidecar under
+//! Each tile accumulator serializes to a sidecar under
 //! `<atlas_root>/tiles/<order>/<tileId>.skt` (magic [`TILE_MAGIC`], the same
 //! layout discipline as the master's `.skmaster`). The atlas is **out-of-core**:
 //! a fold loads only the touched tiles, mutates them, and rewrites them; a query
@@ -93,7 +93,7 @@ pub const TILE_PIXELS: u32 = 1024;
 
 /// Fractional margin added around a tile's angular extent when sizing its local
 /// TAN grid, so a frame whose footprint clips a tile edge still resamples
-/// cleanly into the neighbouring tile's interior (overlap is harmless — the sums
+/// cleanly into the neighboring tile's interior (overlap is harmless — the sums
 /// are additive and `finalize` re-divides).
 const TILE_SCALE_MARGIN: f64 = 1.08;
 
@@ -186,7 +186,7 @@ impl PreparedFrame {
 // A from-scratch Rust implementation of the standard HEALPix NESTED scheme
 // (Górski et al. 2005), the Rust twin of the Dart HiPS addressing reference. We
 // implement exactly the pieces the atlas needs: `ang2pix_nest` (sky -> tile),
-// `pix2ang_nest` (tile -> centre), and `neighbours_nest` (gap-free cone cover).
+// `pix2ang_nest` (tile -> center), and `neighbours_nest` (gap-free cone cover).
 
 /// `nside` for a HEALPix order (`2^order`).
 #[inline]
@@ -299,8 +299,8 @@ fn zphi_to_nest(z: f64, phi: f64, order: u32) -> TileId {
     xyf_to_nest(ix, iy, face, order)
 }
 
-/// NESTED pixel id -> `(z = cos θ, phi)` of the pixel **centre**. `phi` in
-/// radians `[0, 2π)`. Standard HEALPix `pix2ang_nest` centre reconstruction.
+/// NESTED pixel id -> `(z = cos θ, phi)` of the pixel **center**. `phi` in
+/// radians `[0, 2π)`. Standard HEALPix `pix2ang_nest` center reconstruction.
 fn nest_to_zphi(ipix: TileId, order: u32) -> (f64, f64) {
     let nside = nside_for(order) as i64;
     let (ix, iy, face) = nest_to_xyf(ipix, order);
@@ -348,11 +348,11 @@ fn wrap_jp(jp: i64, modulus: i64) -> i64 {
     v
 }
 
-/// The eight (or fewer) NESTED neighbours of a pixel that share an edge or
+/// The eight (or fewer) NESTED neighbors of a pixel that share an edge or
 /// corner. Used to make cone coverage gap-free: after sampling the cone we add
-/// every found pixel's neighbours, which guarantees no boundary tile a frame
-/// clips is missed. Neighbours that fall off a face boundary are recomputed via
-/// the centre direction, so the result is always valid (if conservative).
+/// every found pixel's neighbors, which guarantees no boundary tile a frame
+/// clips is missed. Neighbors that fall off a face boundary are recomputed via
+/// the center direction, so the result is always valid (if conservative).
 fn neighbours_nest(ipix: TileId, order: u32) -> Vec<TileId> {
     let nside = nside_for(order) as i64;
     let (ix, iy, _face) = nest_to_xyf(ipix, order);
@@ -370,7 +370,7 @@ fn neighbours_nest(ipix: TileId, order: u32) -> Vec<TileId> {
                 out.push(xyf_to_nest(nx as u32, ny as u32, face, order));
             } else {
                 // Crosses a face edge: resolve through the sky direction of the
-                // offset point. Sub-pixel step toward the neighbour centre.
+                // offset point. Sub-pixel step toward the neighbor center.
                 let (z, phi) = nest_to_zphi(ipix, order);
                 let dtheta = std::f64::consts::PI / (2.0 * nside as f64); // ~ pixel size
                 let theta = z.clamp(-1.0, 1.0).acos();
@@ -397,7 +397,7 @@ pub fn radec_to_tile(ra_deg: f64, dec_deg: f64, order: u32) -> TileId {
     zphi_to_nest(z, phi, order)
 }
 
-/// `(ra_deg in [0,360), dec_deg)` of a tile's centre.
+/// `(ra_deg in [0,360), dec_deg)` of a tile's center.
 pub fn tile_center(id: TileId, order: u32) -> (f64, f64) {
     let (z, phi) = nest_to_zphi(id, order);
     let dec = z.clamp(-1.0, 1.0).asin().to_degrees();
@@ -409,7 +409,7 @@ pub fn tile_center(id: TileId, order: u32) -> (f64, f64) {
 }
 
 /// Angular radius (deg) of the disc that circumscribes one tile, i.e. the
-/// centre-to-corner distance. A HEALPix pixel at `nside` subtends a solid angle
+/// center-to-corner distance. A HEALPix pixel at `nside` subtends a solid angle
 /// `4π / (12 nside²)`; its circumscribed radius is conservatively
 /// `~ 1.5 × sqrt(area/π)`, which guarantees the cone sampler never leaves a gap.
 fn tile_circum_radius_deg(order: u32) -> f64 {
@@ -423,7 +423,7 @@ fn tile_circum_radius_deg(order: u32) -> f64 {
 ///
 /// The cone is sampled on a polar lattice dense enough that consecutive samples
 /// are closer than a tile, the sampled pixels are collected, and every sampled
-/// pixel's neighbours are added so a tile the cone only grazes at its boundary
+/// pixel's neighbors are added so a tile the cone only grazes at its boundary
 /// is never dropped. The result is a deduplicated, ascending id list.
 pub fn tile_ids_for_cone(
     center_ra: f64,
@@ -433,7 +433,7 @@ pub fn tile_ids_for_cone(
 ) -> Vec<TileId> {
     let mut ids: Vec<TileId> = Vec::new();
     let tile_r = tile_circum_radius_deg(order).max(1e-6);
-    // Always include the centre tile.
+    // Always include the center tile.
     ids.push(radec_to_tile(center_ra, center_dec, order));
 
     if radius_deg > 0.0 {
@@ -454,7 +454,7 @@ pub fn tile_ids_for_cone(
             let (sin_rho, cos_rho) = (rho.sin(), rho.cos());
             for ai in 0..n_az {
                 let az = (ai as f64) * 2.0 * std::f64::consts::PI / (n_az as f64);
-                // Offset (rho, az) from the centre on the sphere.
+                // Offset (rho, az) from the center on the sphere.
                 let sin_dec = sin_d0 * cos_rho + cos_d0 * sin_rho * az.cos();
                 let dec = sin_dec.clamp(-1.0, 1.0).asin();
                 let dra =
@@ -465,7 +465,7 @@ pub fn tile_ids_for_cone(
         }
     }
 
-    // Close boundary gaps by unioning every found tile's neighbours.
+    // Close boundary gaps by unioning every found tile's neighbors.
     let seed: Vec<TileId> = {
         ids.sort_unstable();
         ids.dedup();
@@ -481,7 +481,7 @@ pub fn tile_ids_for_cone(
     ids
 }
 
-/// All tiles a frame footprint covers. The frame's four corners + centre +
+/// All tiles a frame footprint covers. The frame's four corners + center +
 /// edge midpoints are projected to the sky via its WCS, a bounding cone is fit,
 /// and [`tile_ids_for_cone`] enumerates the tiles. Returns an empty vec if the
 /// WCS is degenerate.
@@ -522,7 +522,7 @@ pub fn tile_ids_for_frame(wcs: &SipWcs, width: u32, height: u32, order: u32) -> 
     tile_ids_for_cone(c_ra, c_dec, radius_deg, order)
 }
 
-/// The canonical local TAN grid (no SIP) for a tile: centre = the tile centre,
+/// The canonical local TAN grid (no SIP) for a tile: center = the tile center,
 /// a fixed isotropic scale so the [`TILE_PIXELS`]-wide grid spans the tile plus a
 /// small margin, axis-aligned (no rotation). Every contributor reprojects *onto*
 /// this exact grid, which is what makes per-tile sums additive across observers.
@@ -531,7 +531,7 @@ pub fn tile_wcs(id: TileId, order: u32) -> SipWcs {
     // Span the tile's circumscribed diameter (+ margin) across TILE_PIXELS.
     let span_deg = 2.0 * tile_circum_radius_deg(order) * TILE_SCALE_MARGIN;
     let scale_deg = span_deg / (TILE_PIXELS as f64);
-    // Axis-aligned CD with the standard RA-flip; CRPIX at the grid centre
+    // Axis-aligned CD with the standard RA-flip; CRPIX at the grid center
     // (1-based FITS convention).
     let crpix = (TILE_PIXELS as f64) / 2.0 + 0.5;
     SipWcs::tan_only(
@@ -728,7 +728,7 @@ impl SkyTileAccumulator {
     ///
     /// A frame counts toward this tile (and changes it) only when it covers part
     /// of the tile's own HEALPix cell; the grid's margin beyond the cell is shared
-    /// with the neighbouring tiles and does not make the frame a contributor.
+    /// with the neighboring tiles and does not make the frame a contributor.
     /// Samples whose interpolation kernel would reach past the frame edge are
     /// skipped, so the frame border never folds in as a darkened rim.
     #[allow(clippy::too_many_arguments)]
@@ -1644,7 +1644,7 @@ impl SkyAtlas {
     /// resampled from every tile that covers it, blended by coverage. A tile
     /// sample is used only where the whole interpolation kernel sits on covered
     /// tile pixels, so the zero fill beyond a tile's covered area never bleeds
-    /// in as a dark seam; the overlapping neighbour supplies those pixels.
+    /// in as a dark seam; the overlapping neighbor supplies those pixels.
     pub fn query_cone(
         &self,
         center_ra: f64,
@@ -1657,7 +1657,7 @@ impl SkyAtlas {
         let out_w = out_pixels.max(1) as usize;
         let out_h = out_w;
         let ch = channels as usize;
-        // Output grid: TAN centred on the cone, spanning 2·radius (+ margin).
+        // Output grid: TAN centered on the cone, spanning 2·radius (+ margin).
         let span_deg = (2.0 * radius_deg * TILE_SCALE_MARGIN).max(1e-6);
         let scale_deg = span_deg / (out_w as f64);
         let crpix = (out_w as f64) / 2.0 + 0.5;
@@ -1749,7 +1749,7 @@ impl SkyAtlas {
     }
 }
 
-/// Per-pixel mask of tile pixels whose whole `(2·reach+1)²` neighbourhood has
+/// Per-pixel mask of tile pixels whose whole `(2·reach+1)²` neighborhood has
 /// coverage (channel 0), i.e. where an interpolation kernel of that reach reads
 /// only real samples.
 pub fn eroded_coverage(
@@ -1966,7 +1966,7 @@ mod tests {
 
     #[test]
     fn tile_round_trip_center_maps_back_to_same_tile() {
-        // pix -> centre -> pix must be the identity for a spread of tiles across
+        // pix -> center -> pix must be the identity for a spread of tiles across
         // all twelve base faces and both caps.
         let order = ATLAS_HEALPIX_ORDER;
         let npix = npix_for(order);
@@ -2405,7 +2405,7 @@ mod tests {
 
         // The online-clip denominator `Σw − Σw²/Σw` must be strictly positive at a
         // covered pixel — the property the quadratic scaling preserves. Probe the
-        // tile centre, which the on-tile frame footprint always covers (corners can
+        // tile center, which the on-tile frame footprint always covers (corners can
         // fall just outside the reprojected footprint).
         let probe = (TILE_PIXELS as usize / 2) * (TILE_PIXELS as usize) + TILE_PIXELS as usize / 2;
         let sw = dst.state.sum_w[probe];
@@ -2654,13 +2654,13 @@ mod tests {
 
         assert!(atlas.tile_path(tid).exists());
 
-        // Reload and confirm the centre value.
+        // Reload and confirm the center value.
         let reloaded = atlas.load_tile(tid).unwrap().expect("tile on disk");
         let out = reloaded.finalize().as_f32().unwrap();
         let mid = (TILE_PIXELS as usize / 2) * (TILE_PIXELS as usize) + TILE_PIXELS as usize / 2;
         assert!((out[mid] as f64 - 1234.0).abs() < 1.0);
 
-        // Query a small cone over the tile centre; the cutout centre must recover
+        // Query a small cone over the tile center; the cutout center must recover
         // the folded value and report coverage.
         let (tile_ra, tile_dec) = tile_center(tid, ATLAS_HEALPIX_ORDER);
         let (cut, cov) = atlas
@@ -2682,7 +2682,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A flat frame on a TAN grid at the tile scale, `size` px square, centred on
+    /// A flat frame on a TAN grid at the tile scale, `size` px square, centered on
     /// `(ra, dec)`.
     fn flat_frame_at(ra: f64, dec: f64, size: u32, value: f32) -> (ImageData, SipWcs) {
         let scale = 2.0 * tile_circum_radius_deg(ATLAS_HEALPIX_ORDER) * TILE_SCALE_MARGIN
@@ -2752,7 +2752,7 @@ mod tests {
         let dir = scratch_dir("seam");
         let order = ATLAS_HEALPIX_ORDER;
         let atlas = SkyAtlas::open(&dir, order, 256 * 1024 * 1024);
-        // Centre on a point between two neighbouring tiles so the cone crosses
+        // Center on a point between two neighboring tiles so the cone crosses
         // tile edges.
         let a = radec_to_tile(60.0, 15.0, order);
         let n = neighbours_nest(a, order)[0];

@@ -423,7 +423,7 @@ fn estimate_star_size(
 /// Crowded in-focus fields can merge neighboring sharp stars into one coarse
 /// footprint. That blend is skipped. A defocused donut is not a blend: the
 /// narrow pass shatters it into compact rim knots, and those knots lie on one
-/// ring around a dark centre, which is kept and measured whole.
+/// ring around a dark center, which is kept and measured whole.
 fn estimate_wide_star_size(
     frame: &Frame,
     first: &FilteredPass,
@@ -558,7 +558,7 @@ fn estimate_wide_star_size(
 }
 
 /// The compact pass-1 sources on `footprint` are rim knots of one donut when
-/// they stand on a common circle around a dark centre and encircle it.
+/// they stand on a common circle around a dark center and encircle it.
 ///
 /// Four separate stars cannot: on a circle the largest gap between four
 /// points is at least 90°. A square of in-focus stars is that case. A

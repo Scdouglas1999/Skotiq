@@ -10,7 +10,7 @@
 //! all zero — for the full 20 s the probe watched, and after a clean
 //! disconnect too. An app that believes the write announces a connected mount
 //! and serves `slewing: true` for ever, which hangs any wait-for-slew: slew &
-//! centre, meridian flip, and the sequencer's own move steps all block until
+//! center, meridian flip, and the sequencer's own move steps all block until
 //! morning.
 //!
 //! The policy therefore is: write, then poll the property back until the
@@ -80,7 +80,7 @@ where
     S: FnMut(Duration),
     E: FnMut() -> Duration,
 {
-    // Deliberately uninitialised: every path that reaches the read below
+    // Deliberately uninitialized: every path that reaches the read below
     // assigns it first, so there is no placeholder value to mistake for an
     // observation.
     let mut last_err: Option<String>;
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn phantom_driver_that_never_comes_online_is_rejected() {
-        // The measured ASI Mount behaviour: the write is accepted, then
+        // The measured ASI Mount behavior: the write is accepted, then
         // `Connected` reads false for ever. This must not be reported as a
         // connected device.
         let clock = FakeClock::new();

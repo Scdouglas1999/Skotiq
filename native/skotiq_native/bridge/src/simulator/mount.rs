@@ -310,7 +310,7 @@ pub(crate) async fn advance_sim_slew() {
 /// Drop any in-flight slew, leaving the mount wherever it had reached.
 ///
 /// Abort/stop/park all need this: without it the interpolation would carry the
-/// mount on to the target it was told to stop travelling to.
+/// mount on to the target it was told to stop traveling to.
 pub(crate) async fn cancel_sim_slew() {
     *sim_slew().write().await = None;
 }

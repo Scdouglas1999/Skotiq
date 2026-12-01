@@ -1,7 +1,7 @@
 //! The one place a simulated camera frame is produced.
 //!
 //! The sequencer download and the Imaging screen's manual capture both
-//! render the catalogue field here, so a frame the sequencer can plate-solve
+//! render the catalog field here, so a frame the sequencer can plate-solve
 //! is the same frame the Imaging screen gets.
 //! `sim_capture_has_no_rival_star_generator` fails if a second star painter
 //! appears anywhere in the workspace.
@@ -16,7 +16,7 @@ use skotiq_device::FrameType;
 /// the same field the default 1000 mm profile would.
 pub(crate) const SIM_DEFAULT_FOCAL_LENGTH_MM: f64 = 1000.0;
 
-/// Arcseconds subtended by one millimetre at one metre of focal length — the
+/// Arcseconds subtended by one millimeter at one meter of focal length — the
 /// 206265 in `scale = 206265 * pixel_um / focal_mm`.
 const ARCSEC_PER_RADIAN: f64 = 206_264.806_247_096_36;
 
@@ -35,7 +35,7 @@ pub(crate) fn sim_plate_scale_arcsec_per_px(pixel_size_um: f64, focal_length_mm:
 /// `None` whenever the simulator cannot honestly say what it is looking at or
 /// what it would be matched against:
 ///
-/// * no plate-solver catalogue configured, or the directory holds no `.1476`
+/// * no plate-solver catalog configured, or the directory holds no `.1476`
 ///   files — rendering a sky the solver has no database for produces a frame
 ///   that cannot be solved, which is worse than not pretending; and
 /// * no simulated mount connected — a camera-only rig has no pointing, and
@@ -56,8 +56,8 @@ pub(crate) async fn sim_sky_view(
             return None;
         }
         // The mount keeps coordinates of date (see `config::SimMountFrame`);
-        // the catalogue, like the sky a real camera sees, is J2000. A mount
-        // reading 22.8070h of date is looking at the stars catalogued at
+        // the catalog, like the sky a real camera sees, is J2000. A mount
+        // reading 22.8070h of date is looking at the stars cataloged at
         // 22.7892h, so the field is rendered there — which is also what makes
         // a plate solve of this frame disagree with the mount's read-back by
         // exactly the precession offset, as it does on the rig.
@@ -76,7 +76,7 @@ pub(crate) async fn sim_sky_view(
     }
 
     // Reads the SAME preference the solver reads, so the simulated sky and the
-    // catalogue ASTAP matches against are the same data by construction.
+    // catalog ASTAP matches against are the same data by construction.
     let index = crate::simulator::sky::configured_index()?;
 
     // The guide scope rides beside the imaging train, not on its rotator.
@@ -363,7 +363,7 @@ async fn sim_rig_is_guiding() -> bool {
 mod guard_tests {
     use std::path::{Path, PathBuf};
 
-    /// The renderer and its catalogue/index code are allowed randomness:
+    /// The renderer and its catalog/index code are allowed randomness:
     /// `sim_frame` draws seeded shot/read noise, `sim_sky` is the star source.
     const SANCTIONED: &[&str] = &[
         "bridge/src/simulator/frame/mod.rs",

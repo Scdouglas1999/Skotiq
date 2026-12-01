@@ -107,7 +107,7 @@ async fn an_unpolled_abort_stops_the_mount_between_start_and_target() {
 /// lands, so feeding it a stale sample made the tube jump back to the
 /// coordinates of the slew it had already partly completed and abandoned.
 /// A mount that reports a pointing it demonstrably left is the exact shape
-/// of bug that makes plate-solve-and-centre loops chase their own tail.
+/// of bug that makes plate-solve-and-center loops chase their own tail.
 ///
 /// The abort is not incidental: a real driver refuses a slew issued while
 /// the axes are still turning (see
@@ -175,7 +175,7 @@ async fn a_slew_sync_or_park_is_refused_while_the_mount_is_moving() {
         );
     }
 
-    // Still travelling: a refused command must not have cancelled it.
+    // Still traveling: a refused command must not have canceled it.
     assert!(
         mgr.mount_get_status(device_id).await.unwrap().slewing,
         "a refused command silently stopped the slew it refused"
@@ -278,7 +278,7 @@ async fn every_mutating_mount_op_goes_through_the_command_gate() {
 ///
 /// A stall's entire signature is "it never gets closer to the target". If
 /// the command path advanced the motion anyway, aborting a stalled slew
-/// would report the mount part-way down a track it never travelled, and the
+/// would report the mount part-way down a track it never traveled, and the
 /// slew timeout — the only thing that can detect a stall — would be
 /// contradicted by the position it reads back.
 #[tokio::test]

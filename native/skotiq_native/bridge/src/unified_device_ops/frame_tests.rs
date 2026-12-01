@@ -151,7 +151,7 @@ async fn the_j2000_pin_round_trips_catalog_numbers() {
 
 /// A light frame taken on target records the target's J2000 position in its
 /// FITS `RA`/`DEC` cards, whatever frame the mount itself speaks. Stackers,
-/// solvers and catalogue tools read those cards as J2000; before the read-back
+/// solvers and catalog tools read those cards as J2000; before the read-back
 /// was converted, every frame from a JNow mount carried coordinates ~20' off
 /// in the header and in `captured_images` (found by the simulator soak).
 #[tokio::test]

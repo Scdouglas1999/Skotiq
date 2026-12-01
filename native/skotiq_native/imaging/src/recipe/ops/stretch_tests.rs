@@ -57,7 +57,7 @@ fn sample_quantile(image: &OpImage, q: f64) -> f64 {
 
 #[test]
 fn the_hyperbolic_family_matches_its_closed_form() {
-    // b = 1, SP = 0 integrates to arm(t) = t / (1 + D·t), which normalises to
+    // b = 1, SP = 0 integrates to arm(t) = t / (1 + D·t), which normalizes to
     // Y(x) = x·(1 + D) / (1 + D·x).
     for d in [0.25_f64, 1.0, 4.0, 37.5] {
         let curve = Curve::new(d, 1.0, 0.0);
@@ -75,7 +75,7 @@ fn the_hyperbolic_family_matches_its_closed_form() {
 
 #[test]
 fn the_exponential_family_matches_its_closed_form() {
-    // b = 0, SP = 0 integrates to arm(t) = (1 − e^{−D·t}) / D, which normalises
+    // b = 0, SP = 0 integrates to arm(t) = (1 − e^{−D·t}) / D, which normalizes
     // to Y(x) = (1 − e^{−D·x}) / (1 − e^{−D}).
     for d in [0.5_f64, 2.0, 9.0] {
         let curve = Curve::new(d, 0.0, 0.0);

@@ -148,7 +148,7 @@ impl SequenceExecutor {
         // backstop).
         //
         // A `CenterTarget` node is not the only way a run reaches the solver.
-        // The meridian-flip trigger re-centres after a flip (`auto_center`, ON
+        // The meridian-flip trigger re-centers after a flip (`auto_center`, ON
         // by default) and that solve lives in trigger configuration, not in the
         // tree, so a walk for `CenterTarget` alone cannot see it.
         //

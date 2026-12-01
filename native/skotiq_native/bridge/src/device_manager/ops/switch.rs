@@ -205,7 +205,7 @@ mod simulator_tests {
 
     /// Sleep past the device's own status-poll latency so a commanded change is
     /// visible. Deliberately explicit at every call site: needing it IS the
-    /// behaviour under test.
+    /// behavior under test.
     async fn wait_for_settle() {
         tokio::time::sleep(Duration::from_millis(400)).await;
     }

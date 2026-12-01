@@ -459,7 +459,7 @@ impl QhyCamera {
     ///
     /// QHYCCD SDK API manual §22: "If the return value is 1, it indicates high
     /// alignment; if the return value is 0, it indicates low alignment." The
-    /// parameter is optional; when it is unavailable we use the behaviour
+    /// parameter is optional; when it is unavailable we use the behavior
     /// §14/§21 document for every camera: 16-bit output is produced by "low
     /// zero padding" of the raw data, i.e. high alignment.
     pub(crate) fn probe_output_data_high_aligned(&self, sdk: &QhySdk) -> bool {

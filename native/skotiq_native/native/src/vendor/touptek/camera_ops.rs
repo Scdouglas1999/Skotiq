@@ -105,7 +105,7 @@ fn configure_stream(
     if rc < 0 {
         return Err(touptek_failure("switch to software trigger", name, rc));
     }
-    // A cancelled exposure must not come out later as a frame (a camera can keep cancel
+    // A canceled exposure must not come out later as a frame (a camera can keep cancel
     // mode 1 from another program); an SDK that predates the option always drops it.
     let rc = put(OGMACAM_OPTION_TRIGGER_CANCEL_MODE, 0);
     if rc < 0 && rc != OGMACAM_E_NOTIMPL {
@@ -855,7 +855,7 @@ impl CameraDriver for TouptekCamera {
             // SAFETY: `handle` valid; `buffer` holds every output pixel at the negotiated
             // sample size (connect() set single-channel RAW). `&mut info` is a valid
             // `#[repr(C)]` out-pointer. bStill=0 pulls the live (software-triggered) image
-            // signalled by EVENT_IMAGE; in RAW mode `bits` is ignored, and row pitch -1 asks
+            // signaled by EVENT_IMAGE; in RAW mode `bits` is ignored, and row pitch -1 asks
             // for rows without padding.
             let result = unsafe {
                 (sdk.pull_image_v3)(

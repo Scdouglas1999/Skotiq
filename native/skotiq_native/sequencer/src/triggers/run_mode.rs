@@ -106,7 +106,7 @@ impl RunMode {
 ///
 /// The split is by consequence: the sky, the Sun or the enclosure turning
 /// against the rig matters whether or not a frame is being taken; focus, HFR,
-/// dither cadence, flips and recentring only mean something while frames are.
+/// dither cadence, flips and recentering only mean something while frames are.
 /// Named exhaustively so a new trigger type has to be classified on purpose.
 pub fn is_safety_class_trigger(trigger_type: &TriggerType) -> bool {
     match trigger_type {

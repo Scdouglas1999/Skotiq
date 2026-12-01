@@ -324,7 +324,7 @@ impl VCurveAutofocus {
         // (a <= 0) or a degenerate hyperbola means the model is wrong for
         // tonight's data, not that the sweep was useless. Falling back to
         // the minimum-HFR *sampled* position with quality 0.0 mirrors
-        // N.I.N.A.'s behaviour; downstream only warns on low R² and the
+        // N.I.N.A.'s behavior; downstream only warns on low R² and the
         // verification exposure remains the backstop.
         let fit_result = self.fit_with_method(&filtered_points);
         let (best_position, curve_quality) = match fit_result {
@@ -721,7 +721,7 @@ impl VCurveAutofocus {
 
         // Hyperbolic fit has no closed-form least-squares solution, so we
         // bootstrap from the parabolic fit (which is in the right
-        // neighbourhood for any plausible focus curve) and refine
+        // neighborhood for any plausible focus curve) and refine
         // iteratively. Iteration count is bounded (10) so a non-converging
         // case cannot stall the sequence.
         let (initial_x0, _) = self.fit_parabola(points)?;
@@ -754,7 +754,7 @@ impl VCurveAutofocus {
                         // least-squares slope must regress `term` on |dx|.
                         // Pairing a SIGNED dx with an unsigned term made the
                         // numerator an odd function of dx, so a roughly
-                        // symmetric sweep cancelled it to ~0 and `a` collapsed —
+                        // symmetric sweep canceled it to ~0 and `a` collapsed —
                         // see the R² site below for what that did downstream.
                         sum_num += dx.abs() * term;
                         sum_den += dx * dx;
@@ -1192,7 +1192,7 @@ mod tests {
         let engine = VCurveAutofocus::new(AutofocusConfig::default());
 
         // The shape a real sweep traces: steeper on one side of focus than the
-        // other, best focus off the sweep's centre but inside its span.
+        // other, best focus off the sweep's center but inside its span.
         const BEST: f64 = 25_075.0;
         let points: Vec<FocusDataPoint> = (24_800..=25_200)
             .step_by(50)

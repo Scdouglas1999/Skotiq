@@ -337,7 +337,7 @@ impl FujifilmCamera {
     }
 
     /// End the running exposure and throw away the frame it leaves behind: a
-    /// cancelled or stopped exposure still lands a frame in the buffer, and
+    /// canceled or stopped exposure still lands a frame in the buffer, and
     /// left there it would be downloaded as the next exposure's frame
     /// (measured on a GFX100S II, owner's NINA plugin 3.1.0.0).
     pub(crate) async fn end_exposure_and_discard_frame(&mut self) -> Result<(), DriverError> {

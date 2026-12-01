@@ -55,7 +55,7 @@ fn normfix_stack_real_frames() {
         let master = format!("{out_dir}/normfix_{filter}_master.fits");
         let rejmap = format!("{out_dir}/normfix_{filter}_rejmap.fits");
         // Every setting is left at its production default on purpose: this run
-        // must exercise the shipping configuration, not a favourable one.
+        // must exercise the shipping configuration, not a favorable one.
         let request = serde_json::json!({
             "runId": format!("normfix-{filter}"),
             "lightPaths": lights,

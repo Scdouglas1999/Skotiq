@@ -185,7 +185,7 @@ pub(crate) async fn settle_bar_warning(
     ))
 }
 
-/// Run a guider start, ending it when the run is cancelled.
+/// Run a guider start, ending it when the run is canceled.
 async fn cancelable<T>(
     ctx: &InstructionContext,
     start: impl std::future::Future<Output = T>,
@@ -344,7 +344,7 @@ pub(crate) async fn sample_post_settle_rms<S>(
 /// stopped. While any move is in progress the guiding triggers stand down.
 ///
 /// Call [`MountMotion::end`] when the move is over. A move dropped without it
-/// (a cancelled future) still ends, from a spawned task.
+/// (a canceled future) still ends, from a spawned task.
 pub(crate) struct MountMotion {
     trigger_state: Option<Arc<tokio::sync::RwLock<crate::triggers::TriggerState>>>,
 }

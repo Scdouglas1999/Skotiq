@@ -395,7 +395,7 @@ impl CameraDriver for PlayerOneCamera {
         }
         vendor_features.fan_power = fan_power;
 
-        // With POA_MONO_BIN on, a color camera bins neighbouring pixels and the
+        // With POA_MONO_BIN on, a color camera bins neighboring pixels and the
         // binned frame has no Bayer pattern (PlayerOneCamera.h).
         let cells_merged = self.core.sensor_info.bayer_pattern.is_some_and(|_| {
             self.core.bin_x != 1

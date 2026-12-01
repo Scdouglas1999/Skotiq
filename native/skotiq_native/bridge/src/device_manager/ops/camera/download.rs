@@ -105,7 +105,7 @@ mod alpaca_bayer_gate_tests {
         }
     }
 
-    /// SensorType 1 is a direct-colour sensor with no Bayer mask: its offsets
+    /// SensorType 1 is a direct-color sensor with no Bayer mask: its offsets
     /// name nothing, so they are not read and no BAYERPAT card is produced.
     #[tokio::test]
     async fn direct_colour_sensor_reads_no_offsets_and_has_no_pattern() {

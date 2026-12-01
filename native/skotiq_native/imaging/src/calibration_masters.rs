@@ -10,7 +10,7 @@
 //! - [`build_master_flat`] combines raw flats with [`MasterFrameKind::Flat`].
 //! - defect *correction* goes through
 //!   [`correct_u16_slice`](crate::defect_map::correct_u16_slice), the same
-//!   neighbourhood-median repair the live capture path uses.
+//!   neighborhood-median repair the live capture path uses.
 //!
 //! ## Master flat
 //!
@@ -18,7 +18,7 @@
 //! for non-negligible flat exposures, dark current). Before combining we
 //! subtract that pedestal — a master bias for snap flats, or a master
 //! *dark-flat* (a dark taken at the flat's exposure/temperature) for longer
-//! flats. The combine then normalises to mean 1.0 so dividing a light by it
+//! flats. The combine then normalizes to mean 1.0 so dividing a light by it
 //! ([`calibrate_frame_f32`](crate::calibration::calibrate_frame_f32)) is a
 //! pure illumination correction.
 //!
@@ -31,8 +31,8 @@
 //!   This is the "I only kept the master, not the individual darks" path.
 //! - [`cosmetic_correct_transient`] repairs a single light frame against a
 //!   *self-derived* local outlier test (no master dark needed) — it flags
-//!   pixels that deviate hugely from their local neighbourhood median (hot
-//!   *and* cold) and repairs them by the same neighbourhood median. This is
+//!   pixels that deviate hugely from their local neighborhood median (hot
+//!   *and* cold) and repairs them by the same neighborhood median. This is
 //!   the per-light cosmic-ray / residual-hot-pixel safety net for the cases
 //!   where no defect map is available.
 
@@ -44,12 +44,12 @@ use rayon::prelude::*;
 
 /// What kind of master frame we are building.
 ///
-/// The kind controls the post-combine behaviour:
+/// The kind controls the post-combine behavior:
 /// - `Light`, `Bias` and `Dark`: take the combined value as-is (no normalization).
-/// - `Flat`: normalise so the *mean* of the master equals 1.0 for `F32`
-///   output or `32768` for `U16` output. Normalising is required because
+/// - `Flat`: normalize so the *mean* of the master equals 1.0 for `F32`
+///   output or `32768` for `U16` output. Normalizing is required because
 ///   the light/flat division step assumes the flat has unit mean; an
-///   un-normalised flat would otherwise rescale the light frame.
+///   un-normalized flat would otherwise rescale the light frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MasterFrameKind {
     Light,
@@ -119,8 +119,8 @@ pub enum MasterOutputType {
     /// mean is rescaled to 32768 ADU (half-scale) so division still uses
     /// the existing u16 divide path.
     U16,
-    /// 32-bit float. Preferred for flats (no quantisation loss when
-    /// normalised to mean 1.0) and for sigma-clipped masters.
+    /// 32-bit float. Preferred for flats (no quantization loss when
+    /// normalized to mean 1.0) and for sigma-clipped masters.
     F32,
 }
 
@@ -137,10 +137,10 @@ pub struct MasterFrame {
     /// quick inspection without unpacking `image`.
     pub output_type: MasterOutputType,
     /// Mean pixel value of the combined master. For flats this is the
-    /// pre-normalisation mean; useful for diagnostics and FITS metadata.
+    /// pre-normalization mean; useful for diagnostics and FITS metadata.
     pub input_mean: f64,
-    /// Mean pixel value AFTER normalisation (only meaningful for flats;
-    /// equals `input_mean` for bias/dark since they are not normalised).
+    /// Mean pixel value AFTER normalization (only meaningful for flats;
+    /// equals `input_mean` for bias/dark since they are not normalized).
     pub output_mean: f64,
 }
 
@@ -163,11 +163,11 @@ const BAND_BUDGET_BYTES: usize = 32 * 1024 * 1024;
 ///
 /// Output pixel type:
 /// - `MasterOutputType::U16`: values are clamped to `[0, 65535]` and rounded.
-///   For flats this means the *normalised* master has a target mean of 32768
+///   For flats this means the *normalized* master has a target mean of 32768
 ///   (half-scale) so existing u16 calibration code paths still divide
 ///   correctly.
-/// - `MasterOutputType::F32`: values stored without quantisation. For flats
-///   the normalised master has a target mean of 1.0.
+/// - `MasterOutputType::F32`: values stored without quantization. For flats
+///   the normalized master has a target mean of 1.0.
 pub fn combine_master_frames(
     frames: &[ImageData],
     kind: MasterFrameKind,
@@ -187,7 +187,7 @@ pub fn combine_master_frames(
 }
 
 /// [`combine_master_frames`] with an explicit band height, so the banding can
-/// be exercised at every boundary without synthesising a multi-gigabyte stack.
+/// be exercised at every boundary without synthesizing a multi-gigabyte stack.
 fn combine_master_frames_banded(
     frames: &[ImageData],
     kind: MasterFrameKind,
@@ -293,7 +293,7 @@ fn combine_master_frames_banded(
         combine,
         reject,
         // `integrate_columns` hands back raw f64; the output type below is
-        // applied here, after the flat normalisation.
+        // applied here, after the flat normalization.
         output_type: PixelType::F32,
         generate_rejection_map: false,
         generate_weight_map: false,
@@ -332,11 +332,11 @@ fn combine_master_frames_banded(
         row += rows;
     }
 
-    // Compute mean BEFORE normalisation
+    // Compute mean BEFORE normalization
     let input_sum: f64 = combined.par_iter().sum();
     let input_mean = input_sum / combined.len() as f64;
 
-    // Normalise flats only
+    // Normalize flats only
     let (final_pixels, output_mean) = match kind {
         MasterFrameKind::Flat => {
             if !input_mean.is_finite() || input_mean <= 0.0 {
@@ -345,7 +345,7 @@ fn combine_master_frames_banded(
                     input_mean
                 ));
             }
-            // For F32 output we target a normalised mean of 1.0.
+            // For F32 output we target a normalized mean of 1.0.
             // For U16 output we target 32768 so the existing u16 divide-by-flat
             // path (which divides by `flat_pixel / flat_mean`) still operates
             // on values that fit in the [0, 65535] range without saturating.
@@ -451,7 +451,7 @@ pub struct MasterFlatConfig {
     /// fallback when the flat count is small.
     pub method: CombineMethod,
     /// Output pixel type for the master flat. `F32` (the default) keeps the
-    /// unit-mean normalisation lossless; `U16` targets a mean of 32768 so the
+    /// unit-mean normalization lossless; `U16` targets a mean of 32768 so the
     /// legacy u16 divide-by-flat path still works.
     pub output_type: MasterOutputType,
 }
@@ -482,11 +482,11 @@ impl Default for MasterFlatConfig {
 ///    pedestal-corrected). Because every frame is scaled to its own median,
 ///    flats of different exposure combine correctly.
 /// 2. Combine the normalized flats with [`combine_master_frames`] using
-///    [`MasterFrameKind::Flat`], which normalises the combined result to
+///    [`MasterFrameKind::Flat`], which normalizes the combined result to
 ///    **unit mean** (1.0 for `F32`, 32768 for `U16`).
 ///
 /// The returned [`MasterFrame`] reports the raw flats' mean median level
-/// (`input_mean`) and the post-normalisation mean (`output_mean`, ≈ the target
+/// (`input_mean`) and the post-normalization mean (`output_mean`, ≈ the target
 /// mean), which the integration layer surfaces as a flat-quality diagnostic.
 ///
 /// Errors fail closed: a zero-length stack, a geometry/type mismatch between a
@@ -721,7 +721,7 @@ pub fn build_defect_map_from_master_dark(
 
     // A pixel is flagged if it is an outlier in ANY channel. The defect map is
     // a single spatial bitmap (it has no channel dimension), so the most
-    // conservative behaviour is to repair a (x,y) location if any channel there
+    // conservative behavior is to repair a (x,y) location if any channel there
     // is broken.
     let w = width as usize;
     for y in 0..height {
@@ -750,7 +750,7 @@ pub struct CosmeticConfig {
     /// Multiplier on the local robust σ above which a pixel is treated as hot.
     /// PixInsight's CosmeticCorrection "hot sigma" knob; 3.0 is a sensible
     /// default that repairs cosmic rays / residual hot pixels without chewing
-    /// stars (stars span several pixels, so neighbours are also bright and the
+    /// stars (stars span several pixels, so neighbors are also bright and the
     /// local σ rises with them).
     pub hot_sigma: f64,
     /// Multiplier on the local robust σ below which a pixel is treated as cold.
@@ -790,18 +790,18 @@ impl CosmeticReport {
 /// Repair a single light frame against a **self-derived** local-outlier test —
 /// no master dark or pre-built defect map required.
 ///
-/// For every pixel we compute the median of its local neighbourhood (the
-/// configured kernel) and a robust σ from the neighbourhood MAD. A pixel that
+/// For every pixel we compute the median of its local neighborhood (the
+/// configured kernel) and a robust σ from the neighborhood MAD. A pixel that
 /// sits more than `hot_sigma · σ` above, or `cold_sigma · σ` below, the local
 /// median is flagged. The flag is *spatial* (channel-agnostic, like the defect
 /// map), and the set of flagged pixels is then repaired by the same
-/// neighbourhood-median engine used at capture time
-/// ([`correct_u16_slice`]) so the repair behaviour is identical and tested.
+/// neighborhood-median engine used at capture time
+/// ([`correct_u16_slice`]) so the repair behavior is identical and tested.
 ///
 /// This is the per-light cosmic-ray / residual-hot-pixel safety net for the
 /// integration pre-pass when no defect map exists. It is intentionally
 /// conservative: detection uses the *local* statistic so it does not flag real
-/// extended structure (stars, galaxy cores) where neighbours are bright too.
+/// extended structure (stars, galaxy cores) where neighbors are bright too.
 ///
 /// Only `U16` frames are supported. The frame is corrected in place and the
 /// report records how many hot / cold pixels were repaired.
@@ -861,7 +861,7 @@ pub fn cosmetic_correct_transient(
     }
 
     if frame.pixel_type == PixelType::U16 {
-        // Reuse the capture-path corrector so the fill behaviour (neighbour
+        // Reuse the capture-path corrector so the fill behavior (neighbor
         // median, 5x5 fallback for clusters, cluster skip) is identical and
         // already tested.
         let mut pixels = frame
@@ -899,7 +899,7 @@ pub fn cosmetic_correct_transient(
 }
 
 /// Per-location polarity: 0 = clean, 1 = hot, 2 = cold. A location is hot or
-/// cold when any channel deviates from the median of its kernel neighbours by
+/// cold when any channel deviates from the median of its kernel neighbors by
 /// more than the configured multiple of their MAD-derived sigma.
 fn classify_transients(
     pixels: &[f64],
@@ -935,7 +935,7 @@ fn classify_transients(
                         }
                     }
                     if nbr.len() < 3 {
-                        // Too few neighbours to make a robust call.
+                        // Too few neighbors to make a robust call.
                         continue;
                     }
                     let med = median_in_place(nbr);
@@ -957,8 +957,8 @@ fn classify_transients(
 }
 
 /// Replace each flagged location of a float frame by the median of its
-/// unflagged kernel neighbours, per channel. A location with no clean
-/// neighbour keeps its value.
+/// unflagged kernel neighbors, per channel. A location with no clean
+/// neighbor keeps its value.
 fn repair_float(
     pixels: &[f64],
     flags: &[u8],
@@ -1005,7 +1005,7 @@ mod tests {
     use super::*;
 
     /// Build a synthetic vignetted flat: brightness falls off radially from the
-    /// centre. Returns a U16 `ImageData`.
+    /// center. Returns a U16 `ImageData`.
     fn vignette_flat(width: u32, height: u32, centre_adu: f64, edge_falloff: f64) -> ImageData {
         let cx = (width as f64 - 1.0) / 2.0;
         let cy = (height as f64 - 1.0) / 2.0;
@@ -1049,8 +1049,8 @@ mod tests {
             mean
         );
 
-        // Vignette preserved: a centre pixel must be brighter than a corner
-        // pixel in the normalised master.
+        // Vignette preserved: a center pixel must be brighter than a corner
+        // pixel in the normalized master.
         let w = master.image.width as usize;
         let centre = data[(master.image.height as usize / 2) * w + w / 2] as f64;
         let corner = data[0] as f64;
@@ -1060,7 +1060,7 @@ mod tests {
             centre,
             corner
         );
-        // And the normalised values straddle 1.0 (centre above, corner below).
+        // And the normalized values straddle 1.0 (center above, corner below).
         assert!(centre > 1.0 && corner < 1.0);
     }
 
@@ -1094,7 +1094,7 @@ mod tests {
         let b = without_bias.image.as_f32().unwrap();
         assert_eq!(a.len(), b.len());
         // Pedestal subtraction restores the true illumination profile, so the
-        // two normalised masters must agree closely.
+        // two normalized masters must agree closely.
         for (pa, pb) in a.iter().zip(b.iter()) {
             assert!(
                 (*pa - *pb).abs() < 5.0e-3,
@@ -1114,7 +1114,7 @@ mod tests {
         };
         let master = build_master_flat(&flats, None, cfg).expect("u16 master flat");
         assert_eq!(master.image.pixel_type, PixelType::U16);
-        // Uniform flat → every normalised pixel equals the target mean 32768.
+        // Uniform flat → every normalized pixel equals the target mean 32768.
         let data = master.image.as_u16().unwrap();
         for v in &data {
             assert_eq!(*v, 32768);
@@ -1209,7 +1209,7 @@ mod tests {
     #[test]
     fn cosmetic_correction_preserves_a_real_star() {
         // A small Gaussian star (extended structure) must NOT be flagged: its
-        // neighbours are bright too, so the local sigma rises and the centre is
+        // neighbors are bright too, so the local sigma rises and the center is
         // not an outlier.
         let w = 15u32;
         let h = 15u32;
@@ -1271,7 +1271,7 @@ mod tests {
     }
 
     /// Calibrated float frames keep negative sky samples; a hot pixel among
-    /// them is repaired to its neighbours' level and nothing else changes.
+    /// them is repaired to its neighbors' level and nothing else changes.
     #[test]
     fn cosmetic_correction_repairs_float_frames() {
         let (w, h) = (16u32, 16u32);
@@ -1638,7 +1638,7 @@ mod master_parity_tests {
     }
 
     /// A column that sigma clipping rejects entirely falls back to the median
-    /// of the untouched column — the pre-merge behaviour, which only a
+    /// of the untouched column — the pre-merge behavior, which only a
     /// sub-1σ kappa can reach.
     #[test]
     fn total_rejection_falls_back_to_the_median() {
@@ -1794,10 +1794,10 @@ mod combine_tests {
 
     #[test]
     fn master_flat_is_normalised_to_unit_mean_f32() {
-        // 5 flat frames with mean ~10000 ADU. After normalisation to F32,
+        // 5 flat frames with mean ~10000 ADU. After normalization to F32,
         // the master mean must be 1.0 (within floating-point tolerance).
-        // Use a gradient so the normalised values are visibly non-uniform
-        // — this catches the bug where normalisation accidentally maps
+        // Use a gradient so the normalized values are visibly non-uniform
+        // — this catches the bug where normalization accidentally maps
         // everything to a single constant.
         let w: u32 = 8;
         let h: u32 = 8;
@@ -1843,7 +1843,7 @@ mod combine_tests {
             "normalised flat mean should be 1.0, got {}",
             out_mean
         );
-        // Confirm we preserved relative variation — the smallest normalised
+        // Confirm we preserved relative variation — the smallest normalized
         // pixel should be roughly 0.5 (since 5000/10000=0.5).
         let min_pixel = pixels.iter().cloned().fold(f32::INFINITY, f32::min);
         assert!(
@@ -1855,7 +1855,7 @@ mod combine_tests {
 
     #[test]
     fn master_flat_u16_normalised_to_half_scale_32768() {
-        // Same as the f32 case but request U16 output. The flat's normalised
+        // Same as the f32 case but request U16 output. The flat's normalized
         // mean should land on 32768 (half-scale) so the legacy u16
         // calibration code can still divide without saturation.
         let w: u32 = 4;

@@ -216,7 +216,7 @@ pub(crate) fn telescope(refuse: &'static [&'static str]) -> impl FnMut(&Call<'_>
     }
 }
 
-/// A cooled colour camera (64 x 48, RGGB, gain 0..600, offset 0..255, two
+/// A cooled color camera (64 x 48, RGGB, gain 0..600, offset 0..255, two
 /// read modes) that keeps the settings written to it and finishes an
 /// exposure at once. `refuse` names the calls it answers with a driver
 /// error (see [`refuses`]).

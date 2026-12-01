@@ -48,7 +48,7 @@ pub enum OsFamily {
 }
 
 impl OsFamily {
-    /// The host OS family at compile time. `unknown` Unix flavours collapse
+    /// The host OS family at compile time. `unknown` Unix flavors collapse
     /// to `Linux` because that's the closest path convention we have.
     pub fn host() -> Self {
         if cfg!(target_os = "windows") {
@@ -224,7 +224,7 @@ pub fn catalog_dir_candidates(inputs: &CatalogSearchInputs<'_>) -> Vec<PathBuf> 
 #[derive(Debug, Clone, PartialEq)]
 pub struct CatalogInfo {
     /// Short catalog name, e.g. `"V17"`, `"D80"`, `"V50"`, `"G18"`. Empty
-    /// string if we found `.290` / `.1476` files but no recognisable
+    /// string if we found `.290` / `.1476` files but no recognizable
     /// magnitude marker.
     pub name: String,
     /// Approximate magnitude limit the catalog covers. `None` when we
@@ -234,11 +234,11 @@ pub struct CatalogInfo {
     pub path: PathBuf,
 }
 
-/// Identify the catalog flavour from a list of filenames in a candidate
+/// Identify the catalog flavor from a list of filenames in a candidate
 /// directory. Pure function so the test suite can drive every ASTAP catalog
 /// variant without staging real catalog files.
 ///
-/// Returns `None` if the directory contains no recognisable ASTAP catalog
+/// Returns `None` if the directory contains no recognizable ASTAP catalog
 /// files. ASTAP catalogs are split across many `.290` / `.1476` index files
 /// (one per declination strip) plus a handful of marker files; we identify
 /// the variant by:
@@ -432,7 +432,7 @@ mod tests {
         assert_eq!(first_existing(&fs, &candidates), None);
     }
 
-    /// End-to-end against the path enumerator: synthesise a MockFs with only
+    /// End-to-end against the path enumerator: synthesize a MockFs with only
     /// the Program Files install present and assert the same candidate list
     /// the real probe would walk picks it up.
     #[test]
@@ -533,7 +533,7 @@ mod tests {
 
     #[test]
     fn identify_unknown_catalog_still_reports_files_present() {
-        // `.290` files present but no recognisable tag — surface a generic
+        // `.290` files present but no recognizable tag — surface a generic
         // entry rather than a hit-or-miss false negative.
         let dir = PathBuf::from(r"C:\astap");
         let info = identify_catalog(&dir, ["random_0101.290"].iter().cloned())

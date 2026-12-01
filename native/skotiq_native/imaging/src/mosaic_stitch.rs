@@ -19,12 +19,12 @@
 //! 1. **TAN projection** ([`SipWcs`]) — exact spherical gnomonic
 //!    (RA---TAN / DEC--TAN) forward (pixel→world) and inverse (world→pixel)
 //!    from each panel's CD matrix. This is the FITS-standard projection,
-//!    not the small-angle linearisation `wcs_overlay.dart` uses for screen grids;
+//!    not the small-angle linearization `wcs_overlay.dart` uses for screen grids;
 //!    a mosaic spans degrees and must not accumulate small-angle error across the
 //!    canvas. Round-trips to < 1e-6 px (see tests).
 //!
-//! 2. **Output canvas** ([`build_output_wcs`]) — the reference projection centre
-//!    is the median of the panel `CRVAL` centres; the output pixel scale is the
+//! 2. **Output canvas** ([`build_output_wcs`]) — the reference projection center
+//!    is the median of the panel `CRVAL` centers; the output pixel scale is the
 //!    median panel scale (or a caller override). Every panel's four corners are
 //!    projected onto the output tangent plane; the bounding box (+1 px margin)
 //!    fixes the canvas width/height and `CRPIX` so the union maps into
@@ -286,7 +286,7 @@ impl DecodedPanel {
 
 /// Build the output canvas WCS + integer dimensions from the panel projections.
 ///
-/// Reference centre = median panel `CRVAL` (RA centroid taken modulo the 0h
+/// Reference center = median panel `CRVAL` (RA centroid taken modulo the 0h
 /// wrap). Output scale = `cfg.output_pixel_scale_arcsec` or the median panel
 /// scale. Every panel's four corners are projected onto the output tangent
 /// plane; the integer bounding box (+1 px margin each side) fixes `width`,
@@ -295,7 +295,7 @@ fn build_output_wcs(
     panels: &[DecodedPanel],
     cfg: &MosaicStitchConfig,
 ) -> Result<(SipWcs, SipWcs, u32, u32), MosaicError> {
-    // Reference projection centre: median CRVAL.
+    // Reference projection center: median CRVAL.
     // RA is taken relative to the first panel to handle the 0h/24h wrap, then
     // re-wrapped; Dec is a plain median.
     let ra0 = panels[0].proj.crval1;
@@ -318,7 +318,7 @@ fn build_output_wcs(
     let scale_deg = scale_arcsec / 3600.0;
 
     // Output CD matrix: axis-aligned (no rotation), standard RA-flips-left sign.
-    // CRPIX is provisional (1,1); we finalise it after projecting the corners.
+    // CRPIX is provisional (1,1); we finalize it after projecting the corners.
     let mut out_wcs = SipWcs::tan_only(
         center_ra, center_dec, 1.0, 1.0, -scale_deg, 0.0, 0.0, scale_deg,
     );
@@ -371,7 +371,7 @@ fn build_output_wcs(
 }
 
 /// Points spaced along the edge of a `width` x `height` panel (0-based pixel
-/// centres), the four corners among them. Under a linear WCS the corners
+/// centers), the four corners among them. Under a linear WCS the corners
 /// alone bound the panel on the canvas; a panel's SIP distortion can bow an
 /// edge past them, so the edges are walked too.
 fn boundary_points(width: usize, height: usize) -> Vec<(f64, f64)> {
@@ -425,7 +425,7 @@ struct PanelPhotometry {
     offset: f64,
 }
 
-/// Solve a per-panel gain+offset that equalises overlapping panels.
+/// Solve a per-panel gain+offset that equalizes overlapping panels.
 ///
 /// For each pair of footprint-overlapping panels `(i, j)` we sample matched
 /// values across the shared canvas region (channel 0, the luminance proxy) and
@@ -433,7 +433,7 @@ struct PanelPhotometry {
 /// [`crate::normalization::estimate_normalization`] under
 /// [`crate::normalization::NormEstimator::CoLocatedPairFit`]. That
 /// gives a pairwise constraint `g_i·v_i + o_i ≈ g_j·v_j + o_j` after a
-/// log/linear reparametrisation. We then solve a single global least-squares
+/// log/linear reparametrization. We then solve a single global least-squares
 /// for all `(g_k, o_k)` anchored to panel 0 (`g_0 = 1`, `o_0 = 0`).
 ///
 /// Panels with no overlap keep `gain = 1`, `offset = 0`. Returns the corrections
@@ -483,7 +483,7 @@ fn solve_panel_photometry(
 
     // Global solve.
     // Model: corrected_i = g_i·v_i + o_i. For a pair giving s·v_j + o ≈ v_i,
-    // i.e. v_i ≈ s·v_j + o, equalisation wants corrected_i ≈ corrected_j:
+    // i.e. v_i ≈ s·v_j + o, equalization wants corrected_i ≈ corrected_j:
     //   g_i·v_i + o_i = g_j·v_j + o_j.
     // Substitute v_i ≈ s·v_j + o:
     //   g_i·(s·v_j + o) + o_i = g_j·v_j + o_j
@@ -526,7 +526,7 @@ fn solve_panel_photometry(
 #[allow(clippy::needless_range_loop)]
 fn solve_anchored_chain(n: usize, edges: impl Iterator<Item = (usize, usize, f64)>) -> Vec<f64> {
     // Build the (n×n) Laplacian-style normal matrix A and RHS b for
-    //   minimise Σ_(i,j) (x_j − x_i − d_ij)²
+    //   minimize Σ_(i,j) (x_j − x_i − d_ij)²
     // Each edge contributes to A[i][i]+=1, A[j][j]+=1, A[i][j]-=1, A[j][i]-=1,
     // b[i] -= d, b[j] += d. Anchor x_0 = 0 by pinning row/col 0.
     let mut a = vec![vec![0.0f64; n]; n];
@@ -546,7 +546,7 @@ fn solve_anchored_chain(n: usize, edges: impl Iterator<Item = (usize, usize, f64
     }
     a[0][0] = 1.0;
     b[0] = 0.0;
-    // Regularise isolated/under-determined nodes so the system is invertible
+    // Regularize isolated/under-determined nodes so the system is invertible
     // (Tikhonov toward 0 — an unconnected panel resolves to its default).
     for k in 1..n {
         a[k][k] += 1e-9;
@@ -749,7 +749,7 @@ fn render_canvas(
 ///
 /// - [`MosaicBlend::None`]: 1.0 inside the panel, 0.0 outside.
 /// - [`MosaicBlend::Feather`]: the distance from the nearest panel edge, clamped
-///   to `feather_px` and normalised to `[0, 1]`, so the weight ramps from 0 at
+///   to `feather_px` and normalized to `[0, 1]`, so the weight ramps from 0 at
 ///   the frame edge to 1 once `feather_px` inside. Cross-fades overlaps.
 ///
 /// Returns 0.0 when the sample falls outside the panel bounds (so an
@@ -895,7 +895,7 @@ mod tests {
     use crate::PixelType;
 
     /// Build a SipWcs for an axis-aligned tangent plane at `(ra, dec)` with the
-    /// given pixel scale (arcsec/px) and image size. CRPIX is the centre
+    /// given pixel scale (arcsec/px) and image size. CRPIX is the center
     /// (1-based). No rotation. RA flips left (standard sky convention).
     fn make_wcs(ra: f64, dec: f64, scale_arcsec: f64, w: u32, h: u32) -> SipWcs {
         let scale_deg = scale_arcsec / 3600.0;
@@ -985,7 +985,7 @@ mod tests {
 
     #[test]
     fn tan_known_offset_matches_small_angle() {
-        // One pixel east of centre at the equator: the standard coordinate is
+        // One pixel east of center at the equator: the standard coordinate is
         // ~ scale, so RA shifts by ~ scale/cos(dec). At dec=0, cos=1 and the CD
         // sign flips RA to the left, so +x ⇒ −RA.
         let scale = 3.0; // arcsec/px
@@ -1208,7 +1208,7 @@ mod tests {
         assert!(max_diff < 30.0, "overlap seam diff {max_diff} too large");
     }
 
-    // Photometric matching equalises a gained panel
+    // Photometric matching equalizes a gained panel
 
     #[test]
     fn normalization_equalizes_seam() {
@@ -1259,7 +1259,7 @@ mod tests {
             "without normalization the seam should be large, got {max_err_off}"
         );
 
-        // With normalization ON, the panels are equalised: B is brought back
+        // With normalization ON, the panels are equalized: B is brought back
         // onto A's scale, so the overlap matches the truth field closely.
         let cfg_on = MosaicStitchConfig {
             blend: MosaicBlend::None,
@@ -1288,7 +1288,7 @@ mod tests {
         }
         assert!(n_on > 50);
         assert!(out_proj_overlap_pairs(&on) >= 1);
-        // Equalised: the residual is a small fraction of the un-normalized seam.
+        // Equalized: the residual is a small fraction of the un-normalized seam.
         assert!(
             max_err_on < max_err_off * 0.2,
             "normalization should shrink the seam: on={max_err_on}, off={max_err_off}"
@@ -1327,7 +1327,7 @@ mod tests {
         let ow = out.stats.out_width as usize;
         let oh = out.stats.out_height as usize;
         let cov = out.coverage.as_f32().unwrap();
-        // There must be covered pixels near each panel centre.
+        // There must be covered pixels near each panel center.
         let out_proj = out.wcs.clone();
         for (ra, dec) in [(ra_a, dec0), (ra_b, dec0)] {
             let (ox, oy) = out_proj.world_to_pixel(ra, dec).unwrap();
@@ -1341,12 +1341,12 @@ mod tests {
         }
     }
 
-    // 3-panel chain: offset equalisation must account for per-panel gain
+    // 3-panel chain: offset equalization must account for per-panel gain
 
     /// A 3-panel RA chain A–B–C with *different* gains and offsets, perfect
-    /// noiseless synthetic sky. After equalisation every overlap must collapse
+    /// noiseless synthetic sky. After equalization every overlap must collapse
     /// onto the same truth field — including the B–C overlap at the far end of
-    /// the chain, which is where a linearised offset edge (`o` instead of
+    /// the chain, which is where a linearized offset edge (`o` instead of
     /// `g_i·o`, valid only for `g_i ≈ 1`) leaves a `(g_i−1)·o` residual that
     /// accumulates along the chain.
     #[test]
@@ -1364,7 +1364,7 @@ mod tests {
         let wcs_c = make_wcs(ra0 - 2.0 * step_deg, dec0, scale, w, h);
         // A is the reference (gain 1, offset 0); B and C carry large, distinct
         // gain+offset distortions — exactly the transparency/exposure spread the
-        // equaliser exists to remove.
+        // equalizer exists to remove.
         let a = synth_panel(&wcs_a, w, h, ra0, dec0, 1.0, 0.0);
         let b = synth_panel(&wcs_b, w, h, ra0, dec0, 1.5, 300.0);
         let c = synth_panel(&wcs_c, w, h, ra0, dec0, 3.0, 1000.0);
@@ -1435,7 +1435,7 @@ mod tests {
         let wcs_a = make_wcs(ra0, dec0, scale, w, h);
         let wcs_b = make_wcs(ra0 - half_w_deg, dec0, scale, w, h);
 
-        // Build panel A's buffer directly so we can poke a NaN into its centre —
+        // Build panel A's buffer directly so we can poke a NaN into its center —
         // a pixel that is firmly covered (and lands inside the A∩B overlap, so
         // the resampler's support window is exercised there too).
         let proj_a = wcs_a.clone();

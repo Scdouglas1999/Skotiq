@@ -239,7 +239,7 @@ pub enum ProgressDetail {
     /// live progress payload from a plugin-dispatched
     /// `NodeType::PluginNode`. `detail` is an opaque JSON value the
     /// plugin author chose — Rust forwards it verbatim. The bridge
-    /// re-serialises it as a string so the FRB wire format stays
+    /// re-serializes it as a string so the FRB wire format stays
     /// primitive (FRB does not bridge `serde_json::Value`).
     ///
     /// Emitted from `plugin_node.rs`: one synthetic "started" tick while the node

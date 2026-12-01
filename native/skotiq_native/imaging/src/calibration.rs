@@ -338,9 +338,9 @@ pub fn calibrate_frame_f32(
 }
 
 /// Per-channel mean of interleaved samples, where `values[i]` belongs to
-/// channel `i % channels`. Flat-field normalisation must be done per channel:
-/// a colour (interleaved RGB) flat with different per-channel levels would
-/// otherwise be normalised by one global mean, injecting a colour cast into
+/// channel `i % channels`. Flat-field normalization must be done per channel:
+/// a color (interleaved RGB) flat with different per-channel levels would
+/// otherwise be normalized by one global mean, injecting a color cast into
 /// otherwise-uniform light. For `channels == 1` this collapses to a single
 /// global mean.
 fn per_channel_means(values: &[f64], channels: usize) -> Vec<f64> {

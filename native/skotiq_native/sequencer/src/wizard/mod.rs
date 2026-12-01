@@ -148,7 +148,7 @@ pub enum WizardStepOutcome<K> {
     /// Step completed and the wizard is done — skip any remaining
     /// planned steps and finalize.
     Done,
-    /// Step was cancelled. Executor reports `Cancelled` to caller.
+    /// Step was canceled. Executor reports `Cancelled` to caller.
     Cancelled,
     /// Step failed with a user-visible error message. Executor reports
     /// `Failed(msg)` to caller.

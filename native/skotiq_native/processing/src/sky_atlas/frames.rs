@@ -113,7 +113,7 @@ pub(crate) fn query_cutout_impl(args: QueryCutoutArgs) -> Result<QueryCutoutResu
     };
 
     // Build the cutout's output WCS for the FITS header (same TAN grid the query
-    // co-adds onto: centred on the cone, spanning 2·radius + margin).
+    // co-adds onto: centered on the cone, spanning 2·radius + margin).
     let out_w = args.out_pixels.max(1) as f64;
     let span_deg = 2.0 * args.radius_deg * 1.08;
     let scale_deg = span_deg / out_w;

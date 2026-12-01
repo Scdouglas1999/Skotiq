@@ -414,7 +414,7 @@ impl IndiMount {
     /// * `Ok(true)` — the mount's primary equatorial coordinate property is `Busy`.
     /// * `Ok(false)` — the property is defined and not `Busy`.
     /// * `Err(IndiError::PropertyNotFound)` — the property has not been
-    ///   defined yet, so the mount may not be initialised. Per
+    ///   defined yet, so the mount may not be initialized. Per
     ///   this is distinct from "definitely not slewing".
     pub async fn try_is_slewing(&self) -> Result<bool, IndiError> {
         let coord = self.equatorial_coord_property().await;

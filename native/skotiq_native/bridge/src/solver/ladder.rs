@@ -166,7 +166,7 @@ pub(super) async fn solve_ladder(
 
 /// The solver gate as one ladder holds it, from before its first rung to
 /// after its last: each rung's worker keeps a share until it has reaped its
-/// child, so a cancelled ladder still keeps other solvers out until its last
+/// child, so a canceled ladder still keeps other solvers out until its last
 /// process is gone.
 type HeldGate = Arc<MutexGuard<'static, ()>>;
 

@@ -584,7 +584,7 @@ fn preview_records_a_skipped_step_with_the_reason_it_could_not_run() {
 
 #[test]
 fn preview_reports_the_channel_scales_a_colour_step_applied() {
-    // The read-back the draft pins from. A pinned step reads no catalogue and no
+    // The read-back the draft pins from. A pinned step reads no catalog and no
     // plate solve, so this exercises the whole path — entry point, engine, step
     // report — with nothing to fit and nothing to be flaky about.
     let dir = tempfile::tempdir().expect("temp dir");
@@ -1662,7 +1662,7 @@ fn every_parameter_publishes_a_human_display_name() {
                 !shown.is_empty(),
                 "{wire} publishes an empty displayName, which labels no control"
             );
-            // The point of the field: a control labelled with the wire key asks
+            // The point of the field: a control labeled with the wire key asks
             // the operator to know the engine's own vocabulary. A row that just
             // repeats the key has not been written.
             assert_ne!(
@@ -2066,7 +2066,7 @@ fn darkroom_registry_reply_fixture() {
     let reply = darkroom_registry(json!({"masterPath": master, "recipeId": "draft-1"}).to_string())
         .expect("registry");
     let mut value = stable_reply(&reply, dir.path());
-    // The operation list is the catalogue fixture's subject
+    // The operation list is the catalog fixture's subject
     // (darkroom_ops/catalog.json); the first three keep its shape here.
     let ops = value["ops"].as_array_mut().expect("ops");
     ops.truncate(3);

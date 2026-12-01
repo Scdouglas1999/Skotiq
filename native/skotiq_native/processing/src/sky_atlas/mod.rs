@@ -11,7 +11,7 @@
 //! * Three **named convenience wrappers** — [`sky_atlas_query_cutout`],
 //!   [`sky_atlas_region_info`], [`sky_atlas_growth`] — the higher-level
 //!   operations a UI wants directly: co-add a cone into a sharable cutout,
-//!   summarise a region, and report a deepening growth curve.
+//!   summarize a region, and report a deepening growth curve.
 //!
 //! Every call is **stateless per call** (the atlas state lives entirely in the
 //! on-disk tile sidecars under `<atlasRoot>/tiles/<order>/<tileId>.skt`); the

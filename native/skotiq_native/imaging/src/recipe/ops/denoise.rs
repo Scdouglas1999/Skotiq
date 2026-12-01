@@ -35,8 +35,8 @@
 //!
 //! Luminance is the mean across channels and carries the detail thresholding.
 //! Chroma — each channel's departure from that mean — is replaced by its own
-//! low-pass residual in proportion to `chromaStrength`, because colour noise
-//! lives at higher spatial frequencies than any real colour structure. A
+//! low-pass residual in proportion to `chromaStrength`, because color noise
+//! lives at higher spatial frequencies than any real color structure. A
 //! one-channel master has no chroma by construction (its departure from the mean
 //! is identically zero), so `chromaStrength` has nothing to act on there.
 //!

@@ -1,6 +1,6 @@
-//! The operation catalogue the app builds recipes against.
+//! The operation catalog the app builds recipes against.
 //!
-//! `test_fixtures/darkroom_ops/catalog.json` is the catalogue's contract part:
+//! `test_fixtures/darkroom_ops/catalog.json` is the catalog's contract part:
 //! each operation's id, version and stage, what a three-channel-only operation
 //! requires, each parameter's kind, bounds and default, and the recipe schema
 //! version. The app's recipe builders are held

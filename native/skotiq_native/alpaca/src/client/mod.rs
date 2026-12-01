@@ -657,7 +657,7 @@ impl AlpacaClient {
         // Why: heartbeat-elapsed `as_millis()` returns
         // u128. Heartbeats time out in the seconds-range; u128 → u64
         // saturating fallback covers any pathological never-completing case
-        // (which the timeout layer would have already cancelled).
+        // (which the timeout layer would have already canceled).
         Ok(u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX))
     }
 }

@@ -140,7 +140,7 @@ pub(crate) async fn execute(
             }
         };
 
-    // Q3: serialise the burst against the camera it uses. `execute_parallel`
+    // Q3: serialize the burst against the camera it uses. `execute_parallel`
     // clones this context per branch, so two branches exposing on the same
     // sensor would otherwise interleave — two rows, one file, one frame's
     // pixels gone. The lock is per-device, so separate cameras still run
@@ -153,7 +153,7 @@ pub(crate) async fn execute(
         .map(|id| context.device_locks.handle(id));
     // A burst is many frames inside one node, so the node-boundary pause
     // check the tree does never fires between them; the gate handle is
-    // what lets the frame loop honour a Pause. `status` gives an in-burst
+    // what lets the frame loop honor a Pause. `status` gives an in-burst
     // hold (the meridian gate) a way to say so, instead of the run
     // appearing stalled at 0/N with no explanation.
     let status_cb = context.progress_callback.clone();
@@ -1299,7 +1299,7 @@ mod tests {
     }
 
     /// Two `Parallel` branches exposing on the SAME camera must not overlap.
-    /// `execute_parallel` clones the context per branch, so the serialisation
+    /// `execute_parallel` clones the context per branch, so the serialization
     /// has to live on shared (Arc'd) state — this test drives exactly that clone
     /// and the two 0.4 s bursts must not finish in ~0.4 s together.
     #[tokio::test]

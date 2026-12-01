@@ -150,7 +150,7 @@ pub struct RenderOptions {
     /// Pyramid level; `0` is full resolution.
     pub level: u32,
     /// Render only through this step index. `None` renders the whole stack.
-    /// This is how a stage master ("after step N") is materialised without
+    /// This is how a stage master ("after step N") is materialized without
     /// storing one.
     pub stop_after: Option<usize>,
     /// How the caller identifies the master these base pixels came from.

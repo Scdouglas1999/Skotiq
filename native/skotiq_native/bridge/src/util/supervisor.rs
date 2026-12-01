@@ -22,7 +22,7 @@
 //!
 //! Both wrappers preserve `JoinHandle::abort()` semantics: when the
 //! outer handle is aborted, the currently running supervised future is
-//! cancelled at its next `.await` point just like a bare `tokio::spawn`.
+//! canceled at its next `.await` point just like a bare `tokio::spawn`.
 
 use std::future::Future;
 use std::time::Duration;
@@ -87,7 +87,7 @@ fn panic_message(payload: &Box<dyn std::any::Any + Send>) -> String {
 /// On panic the payload is logged at `error` level (target =
 /// `"supervisor"`) and `on_panic` — if provided — is invoked with the
 /// panic message. The returned `JoinHandle` resolves once the
-/// supervised future finishes, panics, or is cancelled.
+/// supervised future finishes, panics, or is canceled.
 pub fn spawn_supervised_oneshot<F, P>(
     name: &'static str,
     future: F,
@@ -192,7 +192,7 @@ where
 #[cfg(test)]
 #[allow(
     clippy::type_complexity,
-    clippy::await_holding_lock // tests serialise tracing-dependent assertions through a std::Mutex
+    clippy::await_holding_lock // tests serialize tracing-dependent assertions through a std::Mutex
 )]
 mod tests {
     use super::*;

@@ -177,7 +177,7 @@ fn a_master_flat_combines_auto_exposed_flats() {
     let px = image_to_f64(&master);
     let mean = px.iter().sum::<f64>() / px.len() as f64;
     assert!((mean - 1.0).abs() < 1e-3, "unit mean, got {mean}");
-    // The vignetting shape survives: the corner is dimmer than the centre.
+    // The vignetting shape survives: the corner is dimmer than the center.
     assert!(px[0] < px[(24 * w + 24) as usize] * 0.9);
     assert_eq!(header.get_bool("PEDSUB"), Some(true));
 

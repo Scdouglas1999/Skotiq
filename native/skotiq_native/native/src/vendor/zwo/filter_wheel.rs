@@ -382,7 +382,7 @@ impl DeviceDriver for ZwoFilterWheel {
         // Give the firmware time to read the encoder position after EFWOpen.
         // Some ZWO EFW firmware returns position 0 or -1 immediately after open
         // because the encoder hasn't been polled yet. A short settle delay lets
-        // the firmware synchronise with the physical slot position.
+        // the firmware synchronize with the physical slot position.
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
 
         // Read initial position to pre-warm the SDK and verify it works

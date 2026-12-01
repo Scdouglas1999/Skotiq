@@ -1,6 +1,6 @@
 use super::auto_stretch_color_image;
 
-/// The colour stretch emits opaque-alpha RGBA8 of exactly width*height*4.
+/// The color stretch emits opaque-alpha RGBA8 of exactly width*height*4.
 #[test]
 fn emits_rgba8_with_opaque_alpha() {
     // 2x2 interleaved RGB16 with structure in every channel.
@@ -45,7 +45,7 @@ fn stretches_each_channel_independently() {
 }
 
 /// A perfectly flat channel has MAD = 0; the STF must return the identity
-/// transform for it rather than inventing a stretch. A mid-grey constant
+/// transform for it rather than inventing a stretch. A mid-gray constant
 /// (0x8000 ≈ 0.5) therefore maps to ~127.
 #[test]
 fn constant_channel_is_identity() {

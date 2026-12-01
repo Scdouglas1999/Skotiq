@@ -7,7 +7,7 @@
 //! laptop with GPS is often better than a mount whose battery died. So this
 //! module only ever moves values in the direction the operator asks for, and
 //! [`DeviceManager::mount_site_capabilities`] says which directions the driver
-//! can honour so the UI never offers one that will be refused.
+//! can honor so the UI never offers one that will be refused.
 
 use crate::device::{MountSite, MountSiteCapabilities, MountTimeInfo};
 use crate::device_manager::error::DeviceOpError;

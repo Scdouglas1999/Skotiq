@@ -105,7 +105,7 @@ impl Default for PlateSolverConfig {
     fn default() -> Self {
         // Consult the process-global preference (set by `set_solver_preference`)
         // so every call site — blind_solve, solve_near, the sequencer, the
-        // imaging auto-solve — honours whatever the user configured in Settings
+        // imaging auto-solve — honors whatever the user configured in Settings
         // → Plate Solving without any caller needing to pass the config
         // explicitly.
         let (configured_catalog, solver_choice) = {
@@ -137,7 +137,7 @@ impl Default for PlateSolverConfig {
 /// thread a config parameter. A process-global is the established pattern for
 /// this kind of cross-cutting preference (see `DISCOVERED_SOLVERS` below, which
 /// caches what this preference resolves to). The `RwLock` permits concurrent
-/// reads (the common case) and serialises the rare write.
+/// reads (the common case) and serializes the rare write.
 #[derive(Default)]
 struct SolverPref {
     astap_path: Option<PathBuf>,
@@ -161,7 +161,7 @@ static ACTIVE_SOLVER_PREF: std::sync::RwLock<SolverPref> = std::sync::RwLock::ne
 /// Empty strings in the input are treated as "no override" (auto-detect).
 /// `catalog_path` is set directly — if the user left it blank the field is
 /// `None` and no `-d` flag is passed to ASTAP (ASTAP then looks next to its
-/// own binary, which is the correct behaviour when the catalog is co-located).
+/// own binary, which is the correct behavior when the catalog is co-located).
 pub fn set_solver_preference(
     astap_path: Option<&str>,
     astrometry_path: Option<&str>,
@@ -345,7 +345,7 @@ fn catalog_search_fallback(
 /// (.290/.h17 files) is required for ASTAP to actually solve; many users
 /// install it separately on a fast drive.
 ///
-/// Returns the *first* recognised catalog, walking:
+/// Returns the *first* recognized catalog, walking:
 ///   1. user-configured catalog directory (if any),
 ///   2. directory containing the ASTAP executable,
 ///   3. `~/.astap/`,
@@ -439,7 +439,7 @@ fn catalog_in_dir(dir: &Path) -> Option<CatalogInfo> {
 pub struct SolverInfo {
     /// Absolute path the verifier ran against.
     pub path: PathBuf,
-    /// Solver flavour (`"ASTAP"`, `"Astrometry.net"`, or `"Unknown"`).
+    /// Solver flavor (`"ASTAP"`, `"Astrometry.net"`, or `"Unknown"`).
     pub flavour: String,
     /// First non-empty line of the solver's `--help` / version output —
     /// useful for surfacing in the settings UI so the user can confirm the
@@ -2071,7 +2071,7 @@ mod tests {
     }
 
     /// NAXIS drives the field size, the WCS of the solved frame anchors CRPIX
-    /// on its centre (not the corner at 0.5), and a north-up CD matrix parses
+    /// on its center (not the corner at 0.5), and a north-up CD matrix parses
     /// back as rotation 0°, not 180°.
     #[test]
     fn parse_wcs_populates_field_size_and_centres_crpix() {
@@ -2109,7 +2109,7 @@ mod tests {
         // A north-up solve parses to rotation 0.
         assert!(r.rotation.abs() < 1e-6, "rotation {}", r.rotation);
 
-        // The reference pixel is the 1-based image centre, not (0.5,0.5).
+        // The reference pixel is the 1-based image center, not (0.5,0.5).
         let wcs = skotiq_imaging::SipWcs::from_plate_solve(&r, 1000, 800).expect("invertible WCS");
         assert!((wcs.crpix1 - 500.5).abs() < 1e-6, "crpix1 {}", wcs.crpix1);
         assert!((wcs.crpix2 - 400.5).abs() < 1e-6, "crpix2 {}", wcs.crpix2);
@@ -2302,7 +2302,7 @@ mod tests {
     }
 
     /// Catalog detection must walk an exe-relative dir and surface the catalog
-    /// flavour + magnitude limit from filename markers.
+    /// flavor + magnitude limit from filename markers.
     #[test]
     fn detect_astap_catalog_finds_v17_next_to_exe() {
         let temp = std::env::temp_dir().join(format!(
@@ -2827,7 +2827,7 @@ mod tests {
         names
     }
 
-    /// Serialises the tests that write an executable fixture and then run it.
+    /// Serializes the tests that write an executable fixture and then run it.
     /// A `fork` on another test's thread inherits the still-open write
     /// descriptor, and exec'ing the script inside that window fails with
     /// ETXTBSY ("Text file busy") — a race in the harness, not the solver.

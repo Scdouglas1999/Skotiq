@@ -1332,7 +1332,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
                 return result;
             }
 
-            // Honour an operator Pause between sample points. A V-curve sweep
+            // Honor an operator Pause between sample points. A V-curve sweep
             // is ~15 exposures plus focuser motion inside ONE instruction, so
             // the node-boundary check the tree does never sees a Pause pressed
             // during the sweep.
@@ -1929,7 +1929,7 @@ pub(crate) async fn execute_autofocus_sweep_around(
 }
 
 /// Restore the pre-attempt focuser position before returning any failed or
-/// cancelled autofocus result. This deliberately ignores the sequence cancel
+/// canceled autofocus result. This deliberately ignores the sequence cancel
 /// token: cleanup is still hardware work owned by the autofocus Future, and a
 /// caller must not be told the run is terminal while the motor is moving.
 ///

@@ -213,7 +213,7 @@ pub struct RunStopping {
 }
 
 impl RunStopping {
-    /// Wait until the run has ended, its hardware cancelled and its rig put
+    /// Wait until the run has ended, its hardware canceled and its rig put
     /// away as its stopping phase requires.
     pub async fn finished(self) -> Result<(), String> {
         let _commands = self.commands;
@@ -562,7 +562,7 @@ impl ExecutorHandle {
     }
 
     /// Jump execution to the node with the given id, marking preceding sibling
-    /// nodes as Skipped. Honoured on the next container's tree-walk step; the
+    /// nodes as Skipped. Honored on the next container's tree-walk step; the
     /// currently-running instruction (e.g. an exposure burst) continues to
     /// completion first.
     ///

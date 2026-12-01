@@ -190,7 +190,7 @@ impl DarkroomOp for ScaleOp {
 }
 
 /// A stretched-stage operation raising every sample to `gamma` after
-/// normalising by `pivot`. Stands in for `stretch@1` in ordering tests.
+/// normalizing by `pivot`. Stands in for `stretch@1` in ordering tests.
 pub(crate) struct StretchLikeOp;
 
 impl DarkroomOp for StretchLikeOp {
@@ -320,7 +320,7 @@ impl DarkroomOp for FailingOp {
     }
 }
 
-/// A linear-stage operation that needs a photometric catalogue and reports the
+/// A linear-stage operation that needs a photometric catalog and reports the
 /// step as unavailable when none is attached. Stands in for the fresh-install
 /// `color_calibrate@1` path.
 pub(crate) struct CatalogDependentOp;
@@ -473,7 +473,7 @@ impl DarkroomOp for CropOp {
     }
 }
 
-/// A photometric catalogue returning a fixed, ordered star list.
+/// A photometric catalog returning a fixed, ordered star list.
 pub(crate) struct FixedCatalog {
     /// Stars every query returns.
     pub(crate) stars: Vec<CatalogStar>,
@@ -526,7 +526,7 @@ pub(crate) fn fixed_stars() -> Vec<CatalogStar> {
     ]
 }
 
-/// A catalogue with three ordered stars.
+/// A catalog with three ordered stars.
 pub(crate) fn fixed_catalog() -> Arc<dyn PhotometryCatalog> {
     Arc::new(FixedCatalog {
         stars: fixed_stars(),

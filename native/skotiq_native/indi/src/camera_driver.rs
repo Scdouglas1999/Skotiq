@@ -25,7 +25,7 @@ fn failed(what: &str, error: IndiError) -> DriverError {
     DriverError::failed(error.kind(), format!("{what}: {error}"))
 }
 
-/// Whether the word a driver puts in `CCD_SENSOR_TYPE` names a colour sensor.
+/// Whether the word a driver puts in `CCD_SENSOR_TYPE` names a color sensor.
 fn names_a_colour_sensor(sensor_type: &str) -> bool {
     let word = sensor_type.to_ascii_lowercase();
     ["color", "colour", "bayer", "cfa", "rgb", "osc"]
@@ -35,7 +35,7 @@ fn names_a_colour_sensor(sensor_type: &str) -> bool {
 
 impl IndiCamera {
     /// The sensor from `CCD_INFO`, which every CCD driver defines, and its
-    /// colour from `CCD_CFA` and `CCD_SENSOR_TYPE`, which a mono one omits.
+    /// color from `CCD_CFA` and `CCD_SENSOR_TYPE`, which a mono one omits.
     async fn sensor(&self, client: &IndiClient) -> Result<SensorInfo, DriverError> {
         let device = self.device_name();
         let info = |element: &'static str, what: &'static str| async move {

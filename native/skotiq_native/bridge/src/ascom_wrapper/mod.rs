@@ -1,7 +1,7 @@
 //! ASCOM STA-thread wrappers grouped by device class.
 //!
 //! Each submodule wraps one ICamera/IMount/etc. interface with the
-//! single-threaded apartment marshalling required for Win32 COM. See
+//! single-threaded apartment marshaling required for Win32 COM. See
 //! the per-file module-level docs for the as-cast / unwrap_or policy
 //! that applies to that interface.
 

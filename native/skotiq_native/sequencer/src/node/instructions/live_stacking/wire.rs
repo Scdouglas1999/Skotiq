@@ -97,11 +97,11 @@ pub struct LiveStackingConfig {
     pub thumbnail_width: u32,
     #[serde(default = "default_thumbnail_height")]
     pub thumbnail_height: u32,
-    // NOTE (OSC scope): the manual OSC / colour-stacking path lives entirely in
+    // NOTE (OSC scope): the manual OSC / color-stacking path lives entirely in
     // the bridge stacker (`api::live_stacking`: sensor_mode / bayer_pattern /
     // demosaic_quality on `ApiLiveStackingConfig`) and its Dart surfaces
     // (Stack-and-Share + the live-stacking panel). The unattended sequencer
-    // broadcast path does NOT yet feed frames into a colour debayer — the
+    // broadcast path does NOT yet feed frames into a color debayer — the
     // executor's `FrameAccepted` handler does not call
     // `LiveStackingBroadcastService.publishFrame`, and the broadcast renders
     // mono JPEGs. Carrying inert OSC fields on this config (with comments

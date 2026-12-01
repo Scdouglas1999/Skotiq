@@ -13,7 +13,7 @@ use crate::{LoopCondition, LoopConfig, NodeStatus};
 /// Effective altitude floor for an altitude loop condition.
 ///
 /// With no horizon profile this is just the flat `condition_value` floor
-/// (the prior behaviour). With a profile, the obstruction altitude at the
+/// (the prior behavior). With a profile, the obstruction altitude at the
 /// target's current azimuth is folded in: the floor becomes the higher of
 /// the user's flat floor and the local horizon, so the loop only releases
 /// once the target has cleared BOTH the configured minimum AND the physical
@@ -346,7 +346,7 @@ mod tests {
     #[test]
     fn current_alt_az_matches_context_altitude() {
         // The new alt/az path must agree with the existing flat-floor altitude
-        // (ExecutionContext::calculate_altitude) so behaviour is unchanged when
+        // (ExecutionContext::calculate_altitude) so behavior is unchanged when
         // no horizon profile is configured. They use the same sin(alt) formula;
         // any LST-source drift must stay sub-degree.
         let ctx = ctx_with_target(5.59, -5.39, 40.7, -74.0);
@@ -361,7 +361,7 @@ mod tests {
     #[test]
     fn loop_config_deserializes_without_horizon_field_legacy() {
         // Legacy sequence JSON (no horizon_profile key) must still load, with
-        // the field defaulting to None — preserving flat-floor-only behaviour.
+        // the field defaulting to None — preserving flat-floor-only behavior.
         let json = r#"{"iterations":null,"condition":"AltitudeAbove","condition_value":20.0}"#;
         let cfg: LoopConfig = serde_json::from_str(json).expect("legacy config loads");
         assert!(cfg.horizon_profile.is_none());

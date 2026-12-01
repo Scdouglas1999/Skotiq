@@ -42,7 +42,7 @@ pub trait DeviceDriver: Send + Sync + Debug {
     /// reference rig answers `ASI_ERROR_GENERAL_ERROR` to `ASIGetSerialNumber`
     /// while the ASI178MM beside it returns one). Callers must therefore treat
     /// a serial as a bonus discriminator and fall back to the model/geometry
-    /// fingerprint. Never synthesise a stand-in value here: a fabricated serial
+    /// fingerprint. Never synthesize a stand-in value here: a fabricated serial
     /// is worse than an absent one, because identity checks trust it.
     fn serial_number(&self) -> Option<String> {
         None
@@ -840,7 +840,7 @@ pub struct WeatherReadings {
     pub humidity: Option<f64>,
     /// Hectopascals at the station.
     pub pressure: Option<f64>,
-    /// Millimetres per hour.
+    /// Millimeters per hour.
     pub rain_rate: Option<f64>,
     /// Magnitudes per square arc second.
     pub sky_quality: Option<f64>,
@@ -850,7 +850,7 @@ pub struct WeatherReadings {
     pub temperature: Option<f64>,
     /// Degrees, north through east, the wind comes from.
     pub wind_direction: Option<f64>,
-    /// Metres per second.
+    /// Meters per second.
     pub wind_speed: Option<f64>,
 }
 

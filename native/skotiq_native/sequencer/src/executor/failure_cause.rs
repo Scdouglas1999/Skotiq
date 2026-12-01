@@ -6,7 +6,7 @@
 //! of its own — after the fault that started it. Picking the most recent one
 //! therefore picks the cleanup, never the cause.
 //!
-//! The rule, then: **an operation cancelled because the run is already failing
+//! The rule, then: **an operation canceled because the run is already failing
 //! is never the failure reason.** See [`FailureChain::report`].
 
 use crate::executor::types::ExecutorEvent;
@@ -18,7 +18,7 @@ use tokio::sync::broadcast;
 /// Ordered by authority, weakest first, so `Ord` is the ranking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Authority {
-    /// The run was already ending and this operation was cancelled by the
+    /// The run was already ending and this operation was canceled by the
     /// teardown. Never a cause — an effect of one.
     CancellationArtefact,
     /// A subsystem reported a real fault of its own: an instruction that failed
@@ -34,7 +34,7 @@ struct FailureLink {
     authority: Authority,
 }
 
-/// Does this message say an operation was cancelled, rather than broken?
+/// Does this message say an operation was canceled, rather than broken?
 ///
 /// A step that failed because its device operation was stopped says so in its
 /// `InstructionFailed` (`cancelled`, from [`crate::instructions::Setback::Cancelled`]).

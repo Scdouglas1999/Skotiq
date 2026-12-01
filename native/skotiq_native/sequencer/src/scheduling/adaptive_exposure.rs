@@ -66,7 +66,7 @@
 //!   refusing to capture.
 //! * Min/max clamping — the adapted value is clamped to
 //!   `[min_exposure_secs, max_exposure_secs]`, or the per-filter overrides
-//!   when present. We always honour the user's configured ceilings.
+//!   when present. We always honor the user's configured ceilings.
 //! * Nominal already outside bounds — emitted as `OutOfNominalBounds`. The
 //!   exposure still runs at the clamped value; validation surfaces a
 //!   warning so the user can fix the config.
@@ -564,7 +564,7 @@ mod tests {
         cfg.per_filter_enabled.insert("L".into(), true);
         assert!(cfg.is_enabled_for_filter(Some("L")));
         assert!(!cfg.is_enabled_for_filter(Some("R")));
-        // Mono camera (filter=None) keeps the implicit-global behaviour
+        // Mono camera (filter=None) keeps the implicit-global behavior
         // even when the map is populated — the user has no filter wheel
         // to opt in/out per filter.
         assert!(cfg.is_enabled_for_filter(None));

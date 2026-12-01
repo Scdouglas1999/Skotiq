@@ -4,7 +4,7 @@
 //! "believed to work, needs hardware" into "proven in software". They drive the
 //! real, reachable executor recovery seams — `run_recovery_attempt`,
 //! `recover_guide_star`, and `device_ops::park_and_close_safe_state` — through a
-//! scriptable [`ScriptedDeviceOps`] whose behaviour can be changed MID-RUN
+//! scriptable [`ScriptedDeviceOps`] whose behavior can be changed MID-RUN
 //! (disconnect a device at a chosen point then reconnect; flip weather
 //! safe/unsafe; lose then re-lock the guide star; fail park/close). Each test is
 //! a named scenario that asserts BOTH the device-call sequence AND the final
@@ -1115,7 +1115,7 @@ async fn scenario2_park_failure_still_closes_cover_and_dome() {
     assert!(ops_concrete.index_of("dome_close:dome-1").is_some());
     assert!(outcome.cover_close_error.is_none());
     assert!(outcome.dome_close_error.is_none());
-    // park retry honoured (1 retry -> 2 park calls).
+    // park retry honored (1 retry -> 2 park calls).
     assert_eq!(ops_concrete.call_count("mount_park:"), 2);
 }
 
@@ -1753,7 +1753,7 @@ async fn scenario6c_exhaustion_with_stuck_mount_still_closes_roof_and_reports_un
 // SCENARIO 7 — recovery-escalation INTEGRATION: drive the FULL escalation
 // branch (`apply_recovery_escalation`, the seam factored out of the inline
 // recovery-driver closure) to a `PauseForOperator` escalation and assert the
-// SAFETY behaviour:
+// SAFETY behavior:
 //
 //   #2 (the DEFAULT `HoldForOperator` policy): tracking MUST be re-enabled
 //      (`mount_set_tracking:mount-1:true`) BEFORE the run flips to Paused —
@@ -1907,7 +1907,7 @@ async fn scenario7_attended_escalation_restores_tracking_before_pausing() {
     assert_eq!(ops_concrete.call_count("dome_close:"), 0);
 
     // (4) Final state is a resumable Paused (tracking already restored), NOT
-    // Failed, and the run was not cancelled/given-up.
+    // Failed, and the run was not canceled/given-up.
     assert_eq!(run_state.get(), super::ExecutorState::Paused);
     assert!(!is_cancelled.load(Ordering::Relaxed));
     assert!(!gave_up.load(Ordering::Relaxed));
@@ -1917,7 +1917,7 @@ async fn scenario7_attended_escalation_restores_tracking_before_pausing() {
 async fn scenario7b_park_and_close_policy_safe_abandons_no_resumable_paused() {
     // Drive the escalation with the operator's explicit `ParkAndClose` policy.
     // Only then may it run the safe-state sweep (park -> close cover -> close
-    // dome) and END the run as Failed with the node tree cancelled. Scenario 7c
+    // dome) and END the run as Failed with the node tree canceled. Scenario 7c
     // pins the default, where none of this is allowed to happen.
     let ops_concrete = Arc::new(ScriptedDeviceOps::new());
     let ops: SharedDeviceOps = ops_concrete.clone();

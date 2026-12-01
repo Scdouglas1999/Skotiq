@@ -19,7 +19,7 @@ pub(crate) struct AtikFacts {
     pub(crate) has_shutter: bool,
     pub(crate) has_cooling: bool,
     pub(crate) gain: GainControl,
-    /// The SDK's mosaic offset of a colour sensor, `None` for mono.
+    /// The SDK's mosaic offset of a color sensor, `None` for mono.
     pub(crate) cfa_offset: Option<(i64, i64)>,
 }
 
@@ -259,7 +259,7 @@ impl AtikCamera {
             max_adu,
             bit_depth,
             color: cfa_offset.is_some(),
-            // The SDK's "normal offset" of a colour camera moves the RGGB
+            // The SDK's "normal offset" of a color camera moves the RGGB
             // cell (INDI writes it as XBAYROFF/YBAYROFF over RGGB, NINA as
             // BayerOffsetX/Y); an odd subframe origin moves it the same way.
             bayer_pattern: cfa_offset.map(|(x, y)| BayerPattern::Rggb.shifted(x, y).into()),

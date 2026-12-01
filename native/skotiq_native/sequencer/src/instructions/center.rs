@@ -100,7 +100,7 @@ pub(crate) async fn wait_for_centering_correction_slew(
 }
 
 /// Wait for the mount to report it is no longer slewing, aborting the slew
-/// when centering is cancelled or the slew overruns its completion timeout.
+/// when centering is canceled or the slew overruns its completion timeout.
 pub(crate) async fn wait_until_mount_stops(
     mount_id: &str,
     ctx: &InstructionContext,
@@ -872,7 +872,7 @@ pub(crate) async fn apply_center_rotation(
     let Some(rotator_id) = ctx.run.rig.rotator_id.as_deref() else {
         // Target wants a specific angle but no rotator is configured. This is a
         // clean skip: the rig physically cannot rotate, so centering succeeds
-        // on position alone (matches the behaviour of a non-rotator rig).
+        // on position alone (matches the behavior of a non-rotator rig).
         tracing::info!(
             "Center: target requests rotation {:.1}° but no rotator is configured; \
              skipping rotation",

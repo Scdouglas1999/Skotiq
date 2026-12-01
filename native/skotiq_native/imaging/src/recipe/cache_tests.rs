@@ -180,10 +180,10 @@ fn attaching_a_catalog_is_a_different_key() {
 
 #[test]
 fn two_catalogs_holding_different_stars_are_different_keys() {
-    // The boundary after a colour calibration is the catalogue's answer made
+    // The boundary after a color calibration is the catalog's answer made
     // pixels. Keying on the star list is what stops the second render of a
     // field whose photometry was refreshed being served the first one's
-    // colours — the engine's own guarantee, so no caller has to clear the cache.
+    // colors — the engine's own guarantee, so no caller has to clear the cache.
     let base = synthetic_star_field(8, 8, 1, 1);
     let recipe = three_step_recipe();
     let first = OpContext::new().with_catalog(fixed_catalog());

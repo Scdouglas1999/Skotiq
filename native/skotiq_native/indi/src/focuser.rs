@@ -59,7 +59,7 @@ impl IndiFocuser {
     /// `is_moving` the moment the move returns and takes the first "not
     /// moving" as arrival, so a move that returns on send reads as a move that
     /// already ended where it started, and the next autofocus frame is
-    /// exposed while the focuser is still travelling.
+    /// exposed while the focuser is still traveling.
     ///
     /// Busy is the answer. Alert is the driver refusing the move and is
     /// returned as an error. An Ok update already at `target` (or any Ok update
@@ -550,7 +550,7 @@ mod tests {
     /// The sequencer waits out a focuser move by polling `is_moving` the
     /// moment the move call returns. A move that returns before the driver
     /// has said Busy reads the cached Ok from the last move as "arrived", so
-    /// an autofocus point was exposed while the focuser was still travelling
+    /// an autofocus point was exposed while the focuser was still traveling
     /// to it.
     #[tokio::test]
     async fn a_move_returns_only_once_the_driver_reports_it() {

@@ -229,9 +229,9 @@ pub(crate) fn camera_driving_trigger_action(action: &RecoveryAction) -> Option<&
 /// releases immediately: an operator Stop must not wait out an exposure.
 ///
 /// Returns the deadline (epoch ms) of the claim that was taken, or `None` when
-/// the wait ended without one because the sequence was cancelled.
+/// the wait ended without one because the sequence was canceled.
 ///
-/// The distinction matters: a cancelled wait never holds the token, so a caller
+/// The distinction matters: a canceled wait never holds the token, so a caller
 /// that assumed "I waited, therefore I hold it" would go on to release a claim
 /// belonging to whoever took it next — the capture loop — and reopen the
 /// frame-destroying race this protocol exists to close.

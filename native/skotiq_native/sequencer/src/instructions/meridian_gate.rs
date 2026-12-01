@@ -12,7 +12,7 @@ use crate::triggers::{FlipBlocked, FlipProgress};
 /// starting a frame the flip slew would ruin mid-exposure.
 ///
 /// Returns `None` to proceed with the exposure, `Some(cancelled)` when the
-/// sequence was cancelled while holding. Bounded: gives up with a loud
+/// sequence was canceled while holding. Bounded: gives up with a loud
 /// warning after [`MERIDIAN_GATE_MAX_WAIT`] so a failed or disabled flip can
 /// never deadlock the night; the post-crossing trigger remains the backstop.
 ///
