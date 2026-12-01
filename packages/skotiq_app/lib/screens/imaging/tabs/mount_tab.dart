@@ -7,7 +7,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/models.dart'
-    show MountCapabilities, MountState, DeviceConnectionState;
+    show MountCapabilities, MountState, DeviceConnectionState, RigActivity;
 import 'package:skotiq_core/providers.dart'
     show
         mountStateProvider,
@@ -15,6 +15,7 @@ import 'package:skotiq_core/providers.dart'
         ClockTimeOfDay,
         clockProvider,
         gateCapability,
+        manualCommandRefusalProvider,
         slewCoordinatesProvider;
 import 'package:skotiq_core/utils.dart' show CoordinateParser;
 import '../../../services/mount_command_service.dart';
@@ -204,6 +205,8 @@ class _MountTabState extends ConsumerState<MountTab> {
       (c) => c.canSlew || c.canSlewAsync,
       loadingDefault: false,
     );
+    final slewRefusal =
+        ref.watch(manualCommandRefusalProvider(RigActivity.slew))?.message;
     // Home is never pressed blind, so it is not offered until the driver has
     // said it has a home position.
     final canFindHome = gateCapability<MountCapabilities>(
@@ -404,7 +407,8 @@ class _MountTabState extends ConsumerState<MountTab> {
                               isEnabled: isConnected &&
                                   canSlew &&
                                   !mountState.isParked &&
-                                  !mountMoving,
+                                  !mountMoving &&
+                                  slewRefusal == null,
                             ),
                     ),
                     AdaptiveCell(
@@ -428,6 +432,10 @@ class _MountTabState extends ConsumerState<MountTab> {
                     ),
                   ],
                 ),
+                if (isConnected && slewRefusal != null) ...[
+                  const SizedBox(height: SkotiqTokens.spaceSm),
+                  Text(slewRefusal, style: SkotiqTypography.caption),
+                ],
               ],
             ),
           ),
@@ -719,7 +727,11 @@ class _MovePad extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final facts = watchNightMountFacts(ref, context);
-    final reason = facts.baseReason(context.l10n, allowWhileGuarded: true);
+    final reason = facts.baseReason(
+      context.l10n,
+      allowWhileGuarded: true,
+      handSlew: true,
+    );
     return MountMovePad(
       isEnabled: reason == null,
       disabledReason: reason,

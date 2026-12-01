@@ -102,7 +102,12 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
 
     final autofocusRunning = sessionState.isAutofocusing;
     final focuserMoving = focuserState.isMoving || _isMoving;
-    final canMove = _isConnected && !focuserMoving && !autofocusRunning;
+    final runRefusal =
+        ref.watch(manualCommandRefusalProvider(RigActivity.focuserMove));
+    final canMove = _isConnected &&
+        !focuserMoving &&
+        !autofocusRunning &&
+        runRefusal == null;
     final focuser = ref.watch(connectedFocuserCapabilitiesProvider);
     final maxIncrement = focuser?.maxIncrement;
     // A move the focuser refuses in one go is not offered; a focuser that
@@ -110,6 +115,7 @@ class _FocuserControlsState extends ConsumerState<FocuserControls> {
     bool fits(int steps) =>
         maxIncrement == null || maxIncrement <= 0 || steps <= maxIncrement;
     String moveLabel(String direction, int steps) {
+      if (runRefusal != null) return runRefusal.message;
       final microns = focuserStepsInMicrons(steps, focuser?.stepSize);
       final label = 'Move $direction $steps steps';
       if (!fits(steps)) {

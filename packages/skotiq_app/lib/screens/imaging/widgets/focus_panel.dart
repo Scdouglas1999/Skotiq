@@ -146,6 +146,9 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
     final temperature = focuserState.temperature;
     final isMoving = focuserState.isMoving;
     final autofocusRunning = sessionState.isAutofocusing || _isRunningAutofocus;
+    final moveRefusal = ref
+        .watch(manualCommandRefusalProvider(RigActivity.focuserMove))
+        ?.message;
     final cameraConnected =
         cameraState.connectionState == DeviceConnectionState.connected;
     // Null until the persisted autofocus settings have loaded. The Curve fit
@@ -294,10 +297,20 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
                     isEnabled: isConnected &&
                         focuserState.isAbsolute &&
                         !isMoving &&
-                        !autofocusRunning,
+                        !autofocusRunning &&
+                        moveRefusal == null,
                     onTap: _showGoToPositionDialog,
                   ),
                 ),
+                if (isConnected && moveRefusal != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: SkotiqTokens.spaceSm),
+                    child: Text(
+                      moveRefusal,
+                      style: SkotiqTypography.caption
+                          .copyWith(color: widget.colors.textMuted),
+                    ),
+                  ),
                 if (isConnected && !focuserState.isAbsolute)
                   Padding(
                     padding: const EdgeInsets.only(top: SkotiqTokens.spaceSm),
