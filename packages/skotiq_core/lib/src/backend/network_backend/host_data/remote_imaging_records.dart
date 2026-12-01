@@ -8,7 +8,7 @@ import '../../../database/database.dart' as db;
 import '../../network_backend.dart';
 import '../../roles/host_data/imaging_records.dart';
 import 'host_poll.dart';
-import 'wire_rows.dart';
+import '../../../database/rows/link_rows.dart';
 
 /// The sessions and captured-image rows of a linked host, read and written
 /// through its API.
@@ -27,19 +27,19 @@ final class RemoteImagingRecords implements ImagingRecords {
   @override
   Future<List<db.ImagingSession>> getAllSessions() async {
     final rows = await _host.getAllSessions();
-    return rows.map(imagingSessionFromWireJson).toList();
+    return rows.map(imagingSessionFromWire).toList();
   }
 
   @override
   Future<db.ImagingSession?> getSessionById(int id) async {
     final row = await _host.getSessionById(id);
-    return row == null ? null : imagingSessionFromWireJson(row);
+    return row == null ? null : imagingSessionFromWire(row);
   }
 
   @override
   Future<List<db.ImagingSession>> getSessionsForTarget(int targetId) async {
     final rows = await _host.getSessionsForTarget(targetId);
-    return rows.map(imagingSessionFromWireJson).toList();
+    return rows.map(imagingSessionFromWire).toList();
   }
 
   @override
@@ -233,7 +233,7 @@ final class RemoteImagingRecords implements ImagingRecords {
       producingRunId: producingRunId,
       limit: limit,
     );
-    return rows.map(_producingThumbnailFromApiJson).toList();
+    return rows.map(producingThumbnailFromWire).toList();
   }
 
   @override
@@ -348,28 +348,4 @@ bool _thumbnailListsEqual(
     }
   }
   return true;
-}
-
-ProducingNodeThumbnail _producingThumbnailFromApiJson(
-  Map<String, dynamic> json,
-) {
-  final image = db.DbCapturedImage.fromJson(json);
-  return ProducingNodeThumbnail(
-    id: image.id,
-    filePath: image.filePath,
-    fileName: image.fileName,
-    filter: image.filter,
-    frameType: image.frameType,
-    hfr: image.hfr,
-    eccentricity: (json['eccentricity'] as num?)?.toDouble(),
-    fwhm: (json['fwhm'] as num?)?.toDouble(),
-    starCount: image.starCount,
-    exposureDuration: image.exposureDuration,
-    capturedAt: image.capturedAt,
-    isAccepted: image.isAccepted,
-    rejectionReason: image.rejectionReason,
-    runtimeGrade: json['runtimeGrade'] as String?,
-    producingNodeId: json['producingNodeId'] as String? ?? '',
-    producingRunId: json['producingRunId'] as String?,
-  );
 }

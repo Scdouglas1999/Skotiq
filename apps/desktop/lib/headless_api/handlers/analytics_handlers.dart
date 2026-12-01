@@ -703,36 +703,14 @@ class AnalyticsHandlers implements RouteSource {
     SessionGrading grading,
   ) {
     return {
-      'id': session.id,
-      'name': session.name,
-      'startTime': session.startTime.toWireTime(),
-      'endTime': session.endTime?.toWireTime(),
-      'status': session.status,
-      'profileId': session.profileId,
-      'targetId': session.targetId,
-      'sequenceId': session.sequenceId,
-      'totalExposures': session.totalExposures,
-      'successfulExposures': session.successfulExposures,
-      'failedExposures': session.failedExposures,
-      // What the culling actually decided. `successfulExposures` above answers
-      // "did the camera return the frame"; these answer "is the frame worth
-      // stacking", and a client that shows only the first reports a clean
-      // night for a session whose every sub was thrown away.
+      ...imagingSessionToWire(session),
+      // What the culling decided. `successfulExposures` answers "did the
+      // camera return the frame"; these answer "is the frame worth stacking".
       'acceptedLights': grading.accepted,
       'rejectedLights': grading.rejected,
-      'totalIntegrationSecs': session.totalIntegrationSecs,
-      'avgHfr': session.avgHfr,
-      // The rule travels with the figure, on every surface that ships it, so a
-      // client rendering "Mean HFR --" for an all-rejected night can say WHY it
-      // is empty instead of leaving the operator to guess.
+      // The rule behind avgHfr travels with it, so a client can say why an
+      // all-rejected night shows no mean HFR.
       'avgHfrBasis': _kAvgHfrBasis,
-      'avgGuidingRms': session.avgGuidingRms,
-      'autofocusCount': session.autofocusCount,
-      'avgTemperature': session.avgTemperature,
-      'avgHumidity': session.avgHumidity,
-      'avgSeeing': session.avgSeeing,
-      'notes': session.notes,
-      'equipmentSnapshot': session.equipmentSnapshot,
     };
   }
 

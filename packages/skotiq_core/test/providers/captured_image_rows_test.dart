@@ -6,8 +6,8 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_remote_protocol/codec.dart';
 
+import '../harness/host_session_row.dart';
 import '../harness/in_memory_database.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
@@ -110,9 +110,7 @@ void main() {
       ],
     );
     when(() => backend.getAllSessions()).thenAnswer(
-      (_) async => [
-        {'id': 1, 'startTime': _night.toWireTime(), 'status': 'active'},
-      ],
+      (_) async => [hostSessionRow(id: 1, startTime: _night, status: 'active')],
     );
     final container = ProviderContainer(
       overrides: [

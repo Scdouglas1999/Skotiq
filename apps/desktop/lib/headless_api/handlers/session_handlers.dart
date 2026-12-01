@@ -249,7 +249,7 @@ class SessionHandlers implements RouteSource {
         producingRunId: producingRunId,
         limit: limit,
       );
-      return jsonOk({'images': thumbs.map(_producingThumbnailToJson).toList()});
+      return jsonOk({'images': thumbs.map(producingThumbnailToWire).toList()});
     }
 
     if (targetIdParam != null) {
@@ -676,56 +676,6 @@ class SessionHandlers implements RouteSource {
       contentType: contentType,
       contentLength: fileLength,
     );
-  }
-
-  Map<String, dynamic> _producingThumbnailToJson(ProducingNodeThumbnail thumb) {
-    return {
-      'id': thumb.id,
-      'filePath': thumb.filePath,
-      'fileName': thumb.fileName,
-      'fileFormat': 'fits',
-      'fileSize': null,
-      'sessionId': null,
-      'targetId': null,
-      'frameType': thumb.frameType,
-      'exposureDuration': thumb.exposureDuration,
-      'gain': null,
-      'offset': null,
-      'binX': 1,
-      'binY': 1,
-      'filter': thumb.filter,
-      'sensorTemp': null,
-      'coolerPower': null,
-      'hfr': thumb.hfr,
-      'starCount': thumb.starCount,
-      'background': null,
-      'noise': null,
-      'qualityScore': null,
-      'guidingRmsRa': null,
-      'guidingRmsDec': null,
-      'guidingRmsTotal': null,
-      'mountRa': null,
-      'mountDec': null,
-      'mountAltitude': null,
-      'mountAzimuth': null,
-      'pierSide': null,
-      'focuserPosition': null,
-      'focuserTemp': null,
-      'rotatorAngle': null,
-      'isPlateSolved': false,
-      'solvedRa': null,
-      'solvedDec': null,
-      'solvedRotation': null,
-      'solvedPixelScale': null,
-      'capturedAt': thumb.capturedAt.millisecondsSinceEpoch,
-      'createdAt': thumb.capturedAt.millisecondsSinceEpoch,
-      'isAccepted': thumb.isAccepted,
-      'rejectionReason': thumb.rejectionReason,
-      'producingNodeId': thumb.producingNodeId,
-      'producingRunId': thumb.producingRunId,
-      'runtimeGrade': thumb.runtimeGrade,
-      'eccentricity': thumb.eccentricity,
-    };
   }
 }
 
