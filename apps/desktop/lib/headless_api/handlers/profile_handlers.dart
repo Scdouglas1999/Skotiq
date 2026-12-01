@@ -6,7 +6,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart'
-    show carriedSettingKeys, retiredSettingKeys;
+    show SettingsDocumentError, carriedSettingKeys, retiredSettingKeys;
 import 'package:shelf/shelf.dart';
 
 import '../admin_only_settings.dart';
@@ -841,7 +841,16 @@ class ProfileHandlers implements RouteSource {
     final site = _siteRequestedBy(settingsJson, canonicalSite);
     _writeSiteInto(mergedJson, site.value);
 
-    final settings = AppSettingsNotifier.readDocument(mergedJson);
+    final Map<String, Object?> settings;
+    try {
+      settings = AppSettingsNotifier.readDocument(mergedJson);
+    } on SettingsDocumentError catch (error) {
+      throw BadRequestError(
+        field: 'settings.${error.field}',
+        expected: error.expected,
+        message: '${error.message}; nothing was changed.',
+      );
+    }
     await settingsNotifier.applyRemoteSettings(settings);
     publishHostMutationFromContainer(
       container,

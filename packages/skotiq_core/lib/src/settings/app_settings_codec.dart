@@ -4,7 +4,6 @@
 /// name, the site as `location`, and the fields no setting stands behind.
 library;
 
-import '../models/settings/app_settings_values.dart' show SafetyFailMode;
 import 'app_settings_state.g.dart';
 import 'app_settings_table.dart';
 import 'setting.dart';
@@ -195,10 +194,6 @@ abstract final class AppSettingsCodec {
     'mountSiteSyncMode': 'ask',
   };
 
-  /// Enums the document carries as one of their names; every other enum
-  /// field takes any text.
-  static const Set<Type> _namedEnums = {SafetyFailMode};
-
   static Object? _wireDefault(Setting<Object?> setting) {
     if (setting.isNullable) return null;
     if (setting is TextSetting && setting.emptyWireIsFallback) return '';
@@ -207,10 +202,8 @@ abstract final class AppSettingsCodec {
 
   static Object? _readField(Setting<Object?> setting, Object? value) {
     if (value == null) return _wireDefault(setting);
-    Never refuse(String expected) => throw SettingsDocumentError(
-      setting.wire,
-      'settings.${setting.wire} must be $expected',
-    );
+    Never refuse(String expected) =>
+        throw SettingsDocumentError(setting.wire, expected);
     switch (setting) {
       case BoolSetting() || OptionalBoolSetting():
         return value is bool ? value : refuse('true or false');
@@ -218,13 +211,12 @@ abstract final class AppSettingsCodec {
         return value is num ? value.toInt() : refuse('a number');
       case DoubleSetting() || OptionalDoubleSetting():
         return value is num ? value.toDouble() : refuse('a number');
-      case EnumSetting(:final values)
-          when _namedEnums.contains(setting.fallback.runtimeType):
+      case EnumSetting(:final values):
         if (value is String && values.any((v) => v.name == value)) {
           return value;
         }
         return refuse('one of ${values.map((v) => v.name).join(', ')}');
-      case TextSetting() || OptionalTextSetting() || EnumSetting():
+      case TextSetting() || OptionalTextSetting():
         return value is String ? value : refuse('text');
       case BoolMapSetting():
         if (value is! Map<String, Object?>) refuse('an object of switches');
@@ -245,19 +237,14 @@ abstract final class AppSettingsCodec {
 
   static Map<String, Object?>? _readLocation(Object? value) {
     if (value == null) return null;
-    const expected = 'an object with latitude, longitude and elevation';
-    if (value is! Map<String, Object?>) {
-      throw const SettingsDocumentError(
-        'location',
-        'settings.location must be $expected',
-      );
-    }
+    const refused = SettingsDocumentError(
+      'location',
+      'an object with latitude, longitude and elevation',
+    );
+    if (value is! Map<String, Object?>) throw refused;
     double coordinate(String key) => switch (value[key]) {
       final num n => n.toDouble(),
-      _ => throw const SettingsDocumentError(
-        'location',
-        'settings.location must be $expected',
-      ),
+      _ => throw refused,
     };
     return {
       'latitude': coordinate('latitude'),
@@ -278,7 +265,11 @@ abstract final class AppSettingsCodec {
       _ => value is String,
     };
     if (!ok) {
-      throw SettingsDocumentError(key, 'settings.$key has the wrong shape');
+      throw SettingsDocumentError(key, switch (fallback) {
+        bool() => 'true or false',
+        int() => 'a number',
+        _ => 'text',
+      });
     }
     return fallback is int ? (value as num).toInt() : value;
   }
@@ -301,8 +292,12 @@ abstract final class AppSettingsCodec {
 
 /// A settings document field of the wrong shape.
 final class SettingsDocumentError extends FormatException {
-  const SettingsDocumentError(this.field, String message) : super(message);
+  const SettingsDocumentError(this.field, this.expected)
+    : super('settings.$field must be $expected');
 
   /// The document field, by wire name.
   final String field;
+
+  /// What the field holds.
+  final String expected;
 }

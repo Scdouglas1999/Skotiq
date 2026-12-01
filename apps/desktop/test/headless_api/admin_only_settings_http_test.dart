@@ -412,6 +412,28 @@ void main() {
     );
   });
 
+  test('a setting of the wrong shape is refused by name and nothing is '
+      'changed', () async {
+    for (final (field, value) in const [
+      ('ditherEnabled', 'yes'),
+      ('phd2Port', '4411'),
+      ('preflightStrictness', 'extreme'),
+      ('conditionsScoreWeights', {'cloud': 'high'}),
+    ]) {
+      final (status, error) = await call(
+        'admin-token',
+        'POST',
+        '/api/settings',
+        {
+          'settings': {'phd2Port': 4411, field: value},
+        },
+      );
+      expect(status, HttpStatus.badRequest, reason: '$field: $error');
+      expect(error['field'], 'settings.$field');
+    }
+    expect((await container.read(appSettingsProvider.future)).phd2Port, 4400);
+  });
+
   test('the routes that hold every setting stay with admin links', () async {
     for (final (method, path) in const [
       ('GET', '/api/files/browse'),
