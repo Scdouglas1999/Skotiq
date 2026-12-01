@@ -9,8 +9,8 @@ extension MountDeviceHandlers on DeviceHandlers {
     final dec = requireDouble(payload, 'dec', min: -90, max: 90);
 
     final backend = container.read(deviceBackendProvider);
-    final guider = await mountMoveFields(
-      'GoTo',
+    final guider = await goToFields(
+      container.read,
       () => backend.mountSlewToCoordinates(
         deviceId,
         ra,
@@ -261,8 +261,8 @@ extension MountDeviceHandlers on DeviceHandlers {
     final azimuth = requireDouble(payload, 'azimuth', min: 0, max: 360);
 
     final backend = container.read(deviceBackendProvider);
-    final guider = await mountMoveFields(
-      'GoTo',
+    final guider = await goToFields(
+      container.read,
       () => backend.mountSlewAltAz(
         deviceId,
         altitude,

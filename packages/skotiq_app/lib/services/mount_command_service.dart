@@ -56,6 +56,10 @@ class MountCommandService {
 
   bool get isConnected => _connectedMountId != null;
 
+  /// Why the run refuses a GoTo now, or null when it admits one.
+  String? get slewRefusal =>
+      manualCommandRefusal(_ref.read, RigActivity.slew)?.message;
+
   Future<MountCapabilities> _getCapabilities(String deviceId) async {
     final capabilities = await _backend.getMountCapabilities(deviceId);
     if (capabilities == null) {
@@ -210,6 +214,8 @@ class MountCommandService {
     if (!isConnected) {
       return const CommandActionResult.failure('No mount connected');
     }
+    final held = slewRefusal;
+    if (held != null) return CommandActionResult.failure(held);
     final refused = await confirmGoToAltitude(
       ra,
       dec,
@@ -316,6 +322,8 @@ class MountCommandService {
         }
         return CommandActionResult.ok;
       } on MountSlewException catch (e) {
+        return CommandActionResult.failure(e.message);
+      } on RigHeld catch (e) {
         return CommandActionResult.failure(e.message);
       } catch (e) {
         return CommandActionResult.failure(

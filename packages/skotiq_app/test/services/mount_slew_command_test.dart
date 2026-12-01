@@ -192,6 +192,29 @@ void main() {
     );
   });
 
+  testWidgets(
+      'a running run refuses the GoTo with its reason, before asking about '
+      'the altitude', (tester) async {
+    final backend = mockBackend();
+    final handle = await _pump(tester, backend, _Script(_laggingSlew()));
+    final container = handle.container;
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.running);
+    // alwaysConfirms asks every GoTo, and the test's answer is no: a GoTo
+    // that reached the question would come back declined.
+    final result = await container
+        .read(mountCommandServiceProvider)
+        .slewTo(_target.ra, _target.dec, alwaysConfirms: true);
+
+    expect(result.isSuccess, isFalse);
+    expect(
+      result.message,
+      'A sequence is running. Pause it to slew the mount by hand.',
+    );
+    verifyNever(() => backend.mountSlewToCoordinates(_mountId, any(), any()));
+  });
+
   testWidgets('a mount that stops short is reported as a failure', (
     tester,
   ) async {

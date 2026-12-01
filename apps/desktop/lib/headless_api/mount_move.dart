@@ -1,5 +1,8 @@
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/providers.dart'
+    show RigHeld, RigRead, sendManualCommand;
 
+import 'handlers/rig_busy.dart';
 import 'validation.dart';
 
 /// Whether the caller of a GoTo route accepted moving with the guider not
@@ -34,4 +37,23 @@ Future<Map<String, Object>> mountMoveFields(
     GuiderForMove.responseKey: guider.wire,
     if (notice != null) 'notice': notice,
   };
+}
+
+/// A GoTo an API caller asked for, as [mountMoveFields] runs it, refused
+/// with a 409 `rig_busy` while the run drives the rig, as every manual slew
+/// is. The route answers once the driver accepts the slew, so it holds no
+/// paused run: the caller watches the slew end.
+Future<Map<String, Object>> goToFields(
+  RigRead read,
+  Future<GuiderForMove> Function() run,
+) async {
+  try {
+    return await sendManualCommand(
+      read,
+      RigActivity.slew,
+      () => mountMoveFields('GoTo', run),
+    );
+  } on RigHeld catch (held) {
+    throw commandRefused(held);
+  }
 }
