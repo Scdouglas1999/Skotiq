@@ -341,7 +341,7 @@ class ConnectionSettings extends ConsumerWidget {
         ),
       );
     } else {
-      ref.read(openRigConnectProvider)(context);
+      openRigConnect(context, ref);
     }
   }
 }

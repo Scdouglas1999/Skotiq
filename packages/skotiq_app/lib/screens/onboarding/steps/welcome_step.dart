@@ -5,7 +5,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../connection/link_rig_actions.dart';
-import '../../connection/link_rig_dialog.dart';
+import '../../connection/rig_connect_entry.dart';
 
 /// Below this card width the link button goes under the text.
 const double _linkCardRowMinWidth = 560;
@@ -142,7 +142,7 @@ class OnboardingWelcomeStep extends ConsumerWidget {
                     icon: LucideIcons.link,
                     variant: ButtonVariant.secondary,
                     size: ButtonSize.small,
-                    onPressed: () => showLinkRigDialog(context),
+                    onPressed: () => openRigConnect(context, ref),
                   );
                   if (constraints.maxWidth < _linkCardRowMinWidth) {
                     return Column(
