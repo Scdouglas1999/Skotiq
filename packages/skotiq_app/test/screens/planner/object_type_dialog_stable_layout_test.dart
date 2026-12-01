@@ -6,49 +6,21 @@
 // the chip's fill and outline, so the checkmark buys nothing and costs the
 // dialog its stable geometry.
 //
-// Driven through the sheet directly rather than through PlannerScreen: the
-// planner runs a 1 s periodic sky clock, so `pumpAndSettle` never returns
-// there and a screen-level test of this is slow and flaky rather than
-// trustworthy.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/planner/planner_screen.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+
+import 'planner_screen_harness.dart';
 
 void main() {
   Future<void> openDialog(WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: SkotiqTheme.dark,
-        home: Builder(
-          builder: (context) => Center(
-            child: ElevatedButton(
-              onPressed: () {
-                showObjectTypeDialogForTest(
-                  context: context,
-                  colors: SkotiqColors.of(context),
-                  selected: const <String>{},
-                ).ignore();
-              },
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
+    await pumpPlannerScreen(tester);
+    await tester.tap(find.text('Type: any'));
     await tester.pumpAndSettle();
   }
 
   testWidgets('selecting a type chip does not move the Apply button',
       (tester) async {
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(900, 700);
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
-
     await openDialog(tester);
 
     final applyFinder = find.widgetWithText(SkotiqButton, 'Apply');
@@ -69,17 +41,11 @@ void main() {
       applyBefore,
       reason: 'the action row moved out from under the pointer',
     );
+    await settleProviderTeardown(tester);
   });
 
   testWidgets('every chip keeps its geometry when the whole set is selected',
       (tester) async {
-    tester.view.devicePixelRatio = 1.0;
-    tester.view.physicalSize = const Size(900, 700);
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
-
     await openDialog(tester);
 
     final labels = <String>[
@@ -115,5 +81,6 @@ void main() {
       tester.getRect(find.widgetWithText(SkotiqButton, 'Apply')),
       applyBefore,
     );
+    await settleProviderTeardown(tester);
   });
 }

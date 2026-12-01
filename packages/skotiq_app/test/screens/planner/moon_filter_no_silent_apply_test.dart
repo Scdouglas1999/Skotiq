@@ -13,53 +13,32 @@
 // committed deliberately. The altitude chip shares this sheet, which is why the
 // rule lives in the sheet rather than in one call site.
 //
-// Driven through the sheet directly rather than through PlannerScreen: the planner
-// runs a 1 s periodic sky clock, so `pumpAndSettle` never returns there and a
-// screen-level test of this is slow and flaky rather than trustworthy.
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/planner/planner_screen.dart';
+import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import 'planner_screen_harness.dart';
+
 void main() {
-  /// Host with a Navigator and a theme and nothing else — no providers, no
-  /// timers, so every pump is deterministic.
-  ///
-  /// Returns the sheet's future so a case can assert on the committed value; the
-  /// cases that only inspect the rendered dialog call `.ignore()` on it.
-  Future<Future<double?>> openSheet(
+  /// Opens the moon chip's sheet on the Plan screen, after setting the filter
+  /// to [current] (null: no limit).
+  Future<ProviderContainer> openSheet(
     WidgetTester tester, {
-    required bool isSet,
-    double initial = 30.0,
+    double? current,
   }) async {
-    Future<double?>? result;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: SkotiqTheme.dark,
-        home: Builder(
-          builder: (context) => Center(
-            child: ElevatedButton(
-              onPressed: () {
-                result = showAngleSliderForTest(
-                  context: context,
-                  colors: SkotiqColors.of(context),
-                  title: 'Minimum moon separation',
-                  unit: '°',
-                  initial: initial,
-                  min: 0,
-                  max: 180,
-                  isSet: isSet,
-                );
-              },
-              child: const Text('open'),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
+    final container = await pumpPlannerScreen(tester);
+    if (current != null) {
+      final filters = container.read(suggestionFilterProvider.notifier);
+      filters.state = filters.state.copyWith(minMoonDistance: () => current);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text(
+      current == null ? 'Moon: any' : 'Moon ≥ ${current.toStringAsFixed(0)}°',
+    ));
     await tester.pumpAndSettle();
-    return result!;
+    return container;
   }
 
   SkotiqButton applyButton(WidgetTester tester) => tester.widget<SkotiqButton>(
@@ -71,7 +50,7 @@ void main() {
 
   testWidgets('an unset filter opens reporting "Any", with Apply disabled',
       (tester) async {
-    (await openSheet(tester, isSet: false)).ignore();
+    await openSheet(tester);
 
     expect(
       find.text('Any'),
@@ -93,11 +72,12 @@ void main() {
       isNull,
       reason: 'an enabled Apply here is exactly what silently committed 30°',
     );
+    await settleProviderTeardown(tester);
   });
 
   testWidgets('moving the slider enables Apply and reports the real value',
       (tester) async {
-    (await openSheet(tester, isSet: false)).ignore();
+    await openSheet(tester);
 
     await tester.drag(find.byType(Slider), const Offset(120, 0));
     await tester.pumpAndSettle();
@@ -116,32 +96,33 @@ void main() {
       isNotNull,
       reason: 'a deliberate choice must still be applicable',
     );
+    await settleProviderTeardown(tester);
   });
 
   testWidgets('an already-set filter is applicable immediately and unchanged',
       (tester) async {
     // Re-applying an existing limit unchanged is a harmless no-op, so an ACTIVE
     // filter must not be forced to touch the slider first.
-    (await openSheet(tester, isSet: true, initial: 45.0)).ignore();
+    await openSheet(tester, current: 45.0);
 
     expect(find.text('45°'), findsOneWidget);
     expect(find.text('Any'), findsNothing);
     expect(applyButton(tester).onPressed, isNotNull);
+    await settleProviderTeardown(tester);
   });
 
   testWidgets('Clear stays reachable from an unset sheet', (tester) async {
     // Clear must work even while Apply is disabled, or an unset sheet is a dead
     // end the user can only dismiss.
-    final future = await openSheet(tester, isSet: false);
+    final container = await openSheet(tester);
 
     await tester.tap(find.text('Clear'));
     await tester.pumpAndSettle();
 
-    final value = await future;
-    expect(
-      value?.isNaN,
-      isTrue,
-      reason: 'NaN is the sheet\'s documented "clear the filter" sentinel',
-    );
+    expect(find.text('Minimum moon separation'), findsNothing,
+        reason: 'Clear closes the sheet');
+    expect(container.read(suggestionFilterProvider).minMoonDistance, isNull);
+    expect(find.text('Moon: any'), findsOneWidget);
+    await settleProviderTeardown(tester);
   });
 }
