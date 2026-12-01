@@ -729,14 +729,7 @@ mixin _NetworkBackendImagingProfileOperations on NetworkBackendTransport {
         if (fields != null) 'fields': fields.toList()..sort(),
       },
     );
-    final rawId = response['id'];
-    final id = rawId == null ? null : int.tryParse('$rawId');
-    if (id == null || id <= 0) {
-      throw const FormatException(
-        'Profile save response did not contain a valid positive id',
-      );
-    }
-    return id;
+    return ProfileSaved.fromJson(response).id;
   }
 }
 

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_remote_protocol/wire_models.dart';
 
@@ -18,5 +20,28 @@ void main() {
       );
     }
     expect(() => StoredRow.fromJson({'id': 4}), throwsFormatException);
+  });
+
+  test('a saved profile reads back the id the host wrote', () {
+    final json = const ProfileSaved(42).toJson();
+    expect(jsonEncode(json), '{"status":"saved","id":"42"}');
+    expect(ProfileSaved.fromJson(json).id, 42);
+    expect(ProfileSaved.fromJson({'id': 7}).id, 7);
+  });
+
+  test('a saved profile without a positive id is refused', () {
+    for (final id in [null, '0', '-3', 'abc', '']) {
+      expect(
+        () => ProfileSaved.fromJson({'status': 'saved', 'id': id}),
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            'Profile save response did not contain a valid positive id',
+          ),
+        ),
+        reason: '$id',
+      );
+    }
   });
 }

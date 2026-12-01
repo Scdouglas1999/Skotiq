@@ -181,7 +181,7 @@ class ProfileHandlers implements RouteSource {
     }
     // Return the resulting id so the slave's saveProfile can resolve the row
     // deterministically instead of by (racy) name.
-    return jsonOk({"status": "saved", "id": resultId.toString()});
+    return jsonOk(ProfileSaved(resultId).toJson());
   }
 
   /// The optional `fields` list of a profile save, or null when absent.
