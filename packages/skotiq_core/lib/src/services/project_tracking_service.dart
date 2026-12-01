@@ -26,13 +26,17 @@ class FilterIntegration {
   final bool noFilter;
   final int frames;
   final double seconds;
+
+  /// The group these frames are counted in ([filterKey]).
+  String get key => noFilter ? '' : filterKey(filter);
 }
 
 /// Accepted light frames grouped by filter, sorted by filter name.
 ///
-/// Filters are matched case-insensitively, as the scheduler matches goals, and
-/// each group is named by its most common spelling (ties alphabetical), so
-/// 'L' and 'l' are one row. Frames filed blank are one "Unfiltered" row
+/// Frames are grouped by the filter-name rule goals are matched by
+/// ([filterKey]), and each group is named by its most common spelling (ties
+/// alphabetical), so 'L', 'l' and 'Lum' are one row, as are 'Ha' and
+/// 'Ha 7nm'. Frames filed blank are one "Unfiltered" row
 /// ([FilterIntegration.noFilter]), before a filter named "Unfiltered".
 List<FilterIntegration> acceptedLightsByFilter(
   Iterable<db.DbCapturedImage> frames,
@@ -42,7 +46,7 @@ List<FilterIntegration> acceptedLightsByFilter(
     final none = filed.filter.trim().isEmpty;
     final label = none ? _unfiltered : filed.filter;
     final bucket = buckets.putIfAbsent(
-      none ? '' : label.toLowerCase(),
+      none ? '' : filterKey(label),
       _FilterBucket.new,
     );
     bucket.frames += filed.frames;
@@ -147,10 +151,17 @@ List<FilterIntegration> acceptedPerGoal(
 String _goalKey(List<FilterIntegration> accepted, String goalFilter) {
   final groups = _goalGroups(accepted, goalFilter);
   return groups.isEmpty
-      ? 'none:${goalFilter.trim().toLowerCase()}'
-      : [
-          for (final f in groups) f.noFilter ? '' : f.filter.toLowerCase(),
-        ].join('|');
+      ? 'none:${filterKey(goalFilter)}'
+      : [for (final f in groups) f.key].join('|');
+}
+
+/// The group a filter name is counted in: its [filterIdentity], so every
+/// spelling of one filter is one group; blank for no filter. A name the rule
+/// reads no band from is its own group.
+String filterKey(String filter) {
+  if (filter.trim().isEmpty) return '';
+  final identity = filterIdentity(filter);
+  return identity.isEmpty ? 'name:${filter.trim().toLowerCase()}' : identity;
 }
 
 /// The sessions that imaged a target: every session holding one of its light

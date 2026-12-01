@@ -116,8 +116,8 @@ void main() {
     );
   });
 
-  test('the project page groups filters by case, and counts a goal as the '
-      'scheduler does', () {
+  test('the project page groups filters by the filter-name rule goals use, '
+      'and counts a goal as the scheduler does', () {
     final accepted = acceptedLightsByFilter(rows);
     expect(
       [
@@ -125,8 +125,8 @@ void main() {
           '${f.filter}:${f.frames}:${f.seconds}${f.noFilter ? ' (none)' : ''}',
       ],
       [
-        'Ha:1:300.0',
-        'Ha 7nm:2:600.0',
+        // One row for both spellings, named by the one most frames carry.
+        'Ha 7nm:3:900.0',
         'L:3:180.0',
         'R:1:60.0',
         // Frames filed blank (null, '' and ' ') are no filter; a frame filed

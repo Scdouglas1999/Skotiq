@@ -266,4 +266,17 @@ void main() {
     ]);
     expect(perGoal.map((g) => g.frames), [2, 2]);
   });
+
+  test('frames filed under two spellings of one filter are one row, named '
+      'by the spelling most frames carry', () {
+    final frames = [
+      for (var i = 1; i <= 3; i++) _frame(i, filter: 'Ha', exposure: 300),
+      for (var i = 4; i <= 5; i++) _frame(i, filter: 'Ha 7nm', exposure: 300),
+      _frame(6, filter: 'OIII', exposure: 300),
+    ];
+    final accepted = acceptedLightsByFilter(frames);
+    expect(accepted.map((f) => (f.filter, f.frames)), [('Ha', 5), ('OIII', 1)]);
+    final perGoal = acceptedPerGoal(accepted, [_goal('Ha', 300, 10)]);
+    expect(perGoal.single.seconds, 1500);
+  });
 }
