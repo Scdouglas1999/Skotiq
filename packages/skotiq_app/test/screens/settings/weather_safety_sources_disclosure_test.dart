@@ -122,4 +122,18 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+      'with weather safety off the inactive note follows the '
+      'sentence cleanly', (tester) async {
+    final handle = await _pump(tester, masterEnabled: false);
+    addTearDown(handle.container.dispose);
+
+    expect(
+      find.textContaining('reads safe: inactive until "Enable weather safety" '
+          'is on'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('.:'), findsNothing);
+  });
 }

@@ -41,13 +41,6 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
         );
   }
 
-  /// Append the master-switch prerequisite to a row description when weather
-  /// safety is off, so a row showing "on" cannot read as active protection.
-  static String _withPrerequisite(String description, bool masterEnabled) {
-    if (masterEnabled) return description;
-    return '$description: inactive until "Enable weather safety" is on';
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -291,12 +284,6 @@ class WeatherSafetyPolicyRows extends ConsumerWidget {
         '${describe('Safety monitor', sources.monitor)}';
   }
 
-  /// Append the master-switch prerequisite when weather safety is off.
-  static String _withPrerequisite(String description, bool masterEnabled) {
-    if (masterEnabled) return description;
-    return '$description: inactive until "Enable weather safety" is on';
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final failMode =
@@ -329,4 +316,14 @@ class WeatherSafetyPolicyRows extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// [description] with the master-switch prerequisite appended when weather
+/// safety is off, so a row showing "on" cannot read as active protection.
+String _withPrerequisite(String description, bool masterEnabled) {
+  if (masterEnabled) return description;
+  final clause = description.endsWith('.')
+      ? description.substring(0, description.length - 1)
+      : description;
+  return '$clause: inactive until "Enable weather safety" is on';
 }
