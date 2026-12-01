@@ -579,7 +579,6 @@ Closed statuses: `done`, `accepted_modeled_approximation`, `explicit_unsupported
 | V0843 | accepted_modeled_approximation | darkroom | An absent minimum-field setting parses as no value and the documented default (80%) applies; an unparseable one does the same. |
 | V0844 | accepted_modeled_approximation | darkroom | A held build without a pre-pass has no limiting frames to count; the row then says nothing about them. |
 | V0847 | accepted_modeled_approximation | darkroom | Tag editor: a master without notes opens the notes field empty. |
-| V0848 | accepted_modeled_approximation | darkroom | Download file name: a record without a path falls back to the dark-<id>.fits name on the next line. |
 | V0849 | accepted_modeled_approximation | darkroom | Row label: a flat without a filter reads as plain Flat. |
 | V0850 | accepted_modeled_approximation | darkroom | Row detail line: a master without notes shows no notes text. |
 | V0851 | accepted_modeled_approximation | darkroom | Settings line: a master without a camera id lists no camera. |
