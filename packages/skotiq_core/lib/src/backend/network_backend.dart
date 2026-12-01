@@ -16,6 +16,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         ApiScoringWeights,
         ApiTargetScoreNow;
 import '../database/database.dart';
+import '../database/rows/science_bundle.dart';
 import '../models/autofocus_progress.dart';
 import '../models/backend/host_runtime_update.dart';
 import '../models/defect_map.dart';

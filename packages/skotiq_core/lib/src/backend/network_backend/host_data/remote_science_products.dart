@@ -16,6 +16,7 @@ import '../../../database/database.dart'
 import '../../../models/science/frame_science_rows.dart';
 import '../../../models/science/science_models.dart' show ScienceSessionConfig;
 import '../../network_backend.dart';
+import '../../../database/rows/science_bundle.dart';
 import '../../../database/stores/science_products.dart';
 import 'host_poll.dart';
 

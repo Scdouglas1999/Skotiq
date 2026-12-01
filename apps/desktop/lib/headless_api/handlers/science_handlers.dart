@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_app/services/observation_report_service.dart';
 import 'package:skotiq_core/backend.dart' show FrameReviewWire;
+import 'package:skotiq_core/database.dart' show RemoteScienceBundle;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -81,7 +82,7 @@ class ScienceHandlers implements RouteSource {
     final snapshot = await scienceDao.transaction(() async {
       final versions = <String, Map<String, String>>{};
       final changed = <String, Set<int?>?>{};
-      for (final product in ['psfTiles', 'tileMetrics', 'residuals']) {
+      for (final product in RemoteScienceBundle.spatialProducts) {
         final current = await scienceDao.spatialMapVersions(sid, product);
         versions[product] = current;
         final previous = known[product];
@@ -116,15 +117,17 @@ class ScienceHandlers implements RouteSource {
 
       return {
         'spatialVersions': versions,
-        'photometry': photometry.map((row) => row.toJson()).toList(),
-        'calibrations': calibrations.map((row) => row.toJson()).toList(),
-        'transparency': transparency.map((row) => row.toJson()).toList(),
-        'psfTiles': psfTiles.map((row) => row.toJson()).toList(),
-        'frameQuality': frameQuality.map((row) => row.toJson()).toList(),
-        'tileMetrics': tileMetrics.map((row) => row.toJson()).toList(),
-        'residuals': residuals.map((row) => row.toJson()).toList(),
-        'movingObjects': movingObjects.map((row) => row.toJson()).toList(),
-        'lineRatios': lineRatios.map((row) => row.toJson()).toList(),
+        ...RemoteScienceBundle(
+          photometry: photometry,
+          calibrations: calibrations,
+          transparency: transparency,
+          psfTiles: psfTiles,
+          frameQuality: frameQuality,
+          tileMetrics: tileMetrics,
+          residuals: residuals,
+          movingObjects: movingObjects,
+          lineRatios: lineRatios,
+        ).toWireJson(),
       };
     });
     return jsonOk(snapshot);
@@ -372,17 +375,19 @@ class ScienceHandlers implements RouteSource {
         .watchSessionlessLineRatiosRecent()
         .first;
 
-    return jsonOk({
-      'photometry': photometry.map((row) => row.toJson()).toList(),
-      'calibrations': calibrations.map((row) => row.toJson()).toList(),
-      'transparency': transparency.map((row) => row.toJson()).toList(),
-      'psfTiles': psfTiles.map((row) => row.toJson()).toList(),
-      'frameQuality': frameQuality.map((row) => row.toJson()).toList(),
-      'tileMetrics': tileMetrics.map((row) => row.toJson()).toList(),
-      'residuals': residuals.map((row) => row.toJson()).toList(),
-      'movingObjects': movingObjects.map((row) => row.toJson()).toList(),
-      'lineRatios': lineRatios.map((row) => row.toJson()).toList(),
-    });
+    return jsonOk(
+      RemoteScienceBundle(
+        photometry: photometry,
+        calibrations: calibrations,
+        transparency: transparency,
+        psfTiles: psfTiles,
+        frameQuality: frameQuality,
+        tileMetrics: tileMetrics,
+        residuals: residuals,
+        movingObjects: movingObjects,
+        lineRatios: lineRatios,
+      ).toWireJson(),
+    );
   }
 
   Future<Response> handleGetPhotometricTransforms(Request request) async {

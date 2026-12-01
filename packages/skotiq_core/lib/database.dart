@@ -69,6 +69,7 @@ export 'src/database/rows/frame_gain.dart';
 export 'src/database/rows/frame_row.dart';
 export 'src/database/rows/frame_type_record.dart';
 export 'src/database/rows/link_rows.dart';
+export 'src/database/rows/science_bundle.dart';
 export 'src/database/rows/accepted_lights.dart';
 export 'src/database/rows/integration_by_filter.dart';
 export 'src/database/rows/session_summary.dart';
