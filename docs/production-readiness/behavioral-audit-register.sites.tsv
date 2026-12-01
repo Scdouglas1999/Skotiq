@@ -1398,7 +1398,6 @@ packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_
 packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	mountState.deviceName ?? mountState.deviceId ?? '';
 packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	rotatorState.deviceName ?? rotatorState.deviceId ?? '';
 packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	switchState.deviceName ?? switchState.deviceId ?? '';
-packages/skotiq_app/lib/screens/equipment/equipment_screen/layout_rail.dart	_openMenu	literal_null_coalesce	1	U2-22	enabled: model?.hasAssignedDevices ?? false,
 packages/skotiq_app/lib/screens/equipment/equipment_screen/layout_rail.dart	build	literal_null_coalesce	1	V0729	if (model?.isDefault ?? false) 'Default profile',
 packages/skotiq_app/lib/screens/equipment/focuser_backlash/focuser_backlash_calibration_dialog.dart	_optionalCameraField	literal_null_coalesce	1	V0800	authoritativeValue: value?.toString() ?? '',
 packages/skotiq_app/lib/screens/equipment/focuser_backlash/focuser_backlash_calibration_dialog.dart	build	literal_null_coalesce	1	V0800	final parsed = int.tryParse(value ?? '');
