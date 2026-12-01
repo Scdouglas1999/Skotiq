@@ -124,7 +124,11 @@ void main() {
       autoConnectWebSocket: false,
     );
     addTearDown(backend.dispose);
-    fake.setResponse('/api/images', method: 'POST', body: '{"id": 7}');
+    fake.setResponse(
+      '/api/images',
+      method: 'POST',
+      body: '{"status": "created", "id": 7}',
+    );
 
     final row = _fullRow();
     expect(

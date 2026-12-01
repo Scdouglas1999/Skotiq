@@ -31,13 +31,15 @@ class HostImagingRecords extends _HostDomain {
 
   /// Create a captured-image metadata row on the host.
   Future<int> createCapturedImage(Map<String, dynamic> image) async {
-    final response = await _post(SessionApi.createImage, body: image);
-    return _sessionScienceNumber(response, 'id', 'POST /api/images').toInt();
+    return StoredRow.fromJson(
+      await _post(SessionApi.createImage, body: image),
+    ).id;
   }
 
   Future<int> createSession(Map<String, dynamic> session) async {
-    final response = await _post(AnalyticsApi.createSession, body: session);
-    return _sessionScienceNumber(response, 'id', 'POST /api/sessions').toInt();
+    return StoredRow.fromJson(
+      await _post(AnalyticsApi.createSession, body: session),
+    ).id;
   }
 
   Future<void> endSession(

@@ -25,7 +25,7 @@ void main() {
       if (request.method == 'POST' && request.url.path == '/api/sessions') {
         createCalls++;
         await createGate.future;
-        return http.Response('{"id":1}', 200);
+        return http.Response('{"status":"created","id":1}', 200);
       }
       fail('Unexpected request: ${request.method} ${request.url.path}');
     });
@@ -62,7 +62,7 @@ void main() {
         if (request.method == 'POST' && request.url.path == '/api/sessions') {
           createCalls++;
           await createGate.future;
-          return http.Response('{"id":1}', 200);
+          return http.Response('{"status":"created","id":1}', 200);
         }
         if (request.method == 'PUT' && request.url.path == '/api/sessions/1') {
           return http.Response('{"status":"updated"}', 200);
@@ -106,7 +106,7 @@ void main() {
     var endCalls = 0;
     final client = MockClient((request) async {
       if (request.method == 'POST' && request.url.path == '/api/sessions') {
-        return http.Response('{"id":1}', 200);
+        return http.Response('{"status":"created","id":1}', 200);
       }
       if (request.method == 'PUT' && request.url.path == '/api/sessions/1') {
         return http.Response('{"status":"updated"}', 200);
@@ -152,7 +152,7 @@ void main() {
       var maxInFlight = 0;
       final client = MockClient((request) async {
         if (request.method == 'POST' && request.url.path == '/api/sessions') {
-          return http.Response('{"id":1}', 200);
+          return http.Response('{"status":"created","id":1}', 200);
         }
         if (request.method == 'PUT' && request.url.path == '/api/sessions/1') {
           putCalls++;
@@ -205,7 +205,7 @@ void main() {
     var endCalls = 0;
     final client = MockClient((request) async {
       if (request.method == 'POST' && request.url.path == '/api/sessions') {
-        return http.Response('{"id":1}', 200);
+        return http.Response('{"status":"created","id":1}', 200);
       }
       if (request.method == 'PUT' && request.url.path == '/api/sessions/1') {
         putCalls++;
@@ -261,7 +261,7 @@ void main() {
     var putCalls = 0;
     final client = MockClient((request) async {
       if (request.method == 'POST' && request.url.path == '/api/sessions') {
-        return http.Response('{"id":1}', 200);
+        return http.Response('{"status":"created","id":1}', 200);
       }
       if (request.method == 'PUT' && request.url.path == '/api/sessions/1') {
         putCalls++;

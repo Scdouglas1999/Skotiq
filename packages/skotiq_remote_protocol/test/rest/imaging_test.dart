@@ -11,6 +11,19 @@ void main() {
       ).toJson(),
       {'jobId': 'j1', 'status': 'queued', 'operation': 'plate_solve'},
     );
+    final read = PlateSolveStarted.fromJson({
+      'jobId': 'j1',
+      'status': 'queued',
+      'operation': 'plate_solve',
+    });
+    expect(
+      (read.jobId, read.status, read.operation),
+      ('j1', 'queued', 'plate_solve'),
+    );
+    expect(
+      () => PlateSolveStarted.fromJson({'success': true, 'ra': 1.0}),
+      throwsFormatException,
+    );
   });
 
   test('fits dimensions read back what the host wrote', () {
@@ -46,22 +59,6 @@ void main() {
     expect(
       () => FitsSaved.fromJson({'status': 'saved', 'path': ''}),
       throwsFormatException,
-    );
-  });
-
-  test('a cleared image and a calibrated file', () {
-    expect(const DeviceImageCleared().toJson(), {'status': 'cleared'});
-    expect(
-      const CalibratedFile(outputPath: '/o.fits', darkUsed: '/d.fits').toJson(),
-      {
-        'outputPath': '/o.fits',
-        'darkApplied': true,
-        'flatApplied': false,
-        'biasApplied': false,
-        'darkUsed': '/d.fits',
-        'flatUsed': null,
-        'biasUsed': null,
-      },
     );
   });
 }

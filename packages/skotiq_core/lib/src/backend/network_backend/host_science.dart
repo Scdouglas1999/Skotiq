@@ -79,33 +79,21 @@ class HostScience extends _HostDomain implements FrameReview {
       path: {'sessionId': sessionId},
       body: {if (period != null) 'period': period.toJson()},
     );
-    final markdown = response['markdown'];
-    if (markdown is! String) {
-      throw FormatException(
-        'POST /api/science/session/$sessionId/report has no markdown',
-      );
-    }
-    return markdown;
+    return ScienceReportText.fromJson(response).markdown;
   }
 
-  Future<int?> scienceDefaultSession() async {
-    final response = await _get(ScienceApi.defaultSession);
-    final sessionId = response['sessionId'];
-    if (sessionId != null && sessionId is! int) {
-      throw const FormatException(
-        'GET /api/science/default-session: sessionId is not a number',
-      );
-    }
-    return sessionId as int?;
-  }
+  Future<int?> scienceDefaultSession() async => ScienceDefaultSession.fromJson(
+    await _get(ScienceApi.defaultSession),
+  ).sessionId;
 
-  Future<Map<String, dynamic>> generateSessionLineRatios(int sessionId) async {
-    return _post(
-      ScienceApi.generateLineRatios,
-      path: {'sessionId': sessionId},
-      body: {},
-    );
-  }
+  Future<LineRatiosGenerated> generateSessionLineRatios(int sessionId) async =>
+      LineRatiosGenerated.fromJson(
+        await _post(
+          ScienceApi.generateLineRatios,
+          path: {'sessionId': sessionId},
+          body: {},
+        ),
+      );
 
   /// True pixel dimensions of a host FITS file. Used by the photometric
   /// calibration wizard to size images exactly on a remote client instead of
@@ -146,47 +134,8 @@ class HostScience extends _HostDomain implements FrameReview {
     return tiles;
   }
 
-  Future<RemoteScienceBundle> getSessionlessScienceBundle() async {
-    final response = await _get(ScienceApi.getSessionlessBundle);
-    return RemoteScienceBundle(
-      photometry: _rowsFromJson<PhotometryMeasurementRow>(
-        response['photometry'],
-        PhotometryMeasurementRow.fromJson,
-      ),
-      calibrations: _rowsFromJson<FramePhotometricCalibrationRow>(
-        response['calibrations'],
-        FramePhotometricCalibrationRow.fromJson,
-      ),
-      transparency: _rowsFromJson<TransparencySampleRow>(
-        response['transparency'],
-        TransparencySampleRow.fromJson,
-      ),
-      psfTiles: _rowsFromJson<PsfFieldTileRow>(
-        response['psfTiles'],
-        PsfFieldTileRow.fromJson,
-      ),
-      frameQuality: _rowsFromJson<ScienceFrameQualityMetricsRow>(
-        response['frameQuality'],
-        ScienceFrameQualityMetricsRow.fromJson,
-      ),
-      tileMetrics: _rowsFromJson<ScienceTileMetricRow>(
-        response['tileMetrics'],
-        ScienceTileMetricRow.fromJson,
-      ),
-      residuals: _rowsFromJson<AstrometryResidualVectorRow>(
-        response['residuals'],
-        AstrometryResidualVectorRow.fromJson,
-      ),
-      movingObjects: _rowsFromJson<MovingObjectCandidateRow>(
-        response['movingObjects'],
-        MovingObjectCandidateRow.fromJson,
-      ),
-      lineRatios: _rowsFromJson<LineRatioProductRow>(
-        response['lineRatios'],
-        LineRatioProductRow.fromJson,
-      ),
-    );
-  }
+  Future<RemoteScienceBundle> getSessionlessScienceBundle() async =>
+      RemoteScienceBundle.fromWire(await _get(ScienceApi.getSessionlessBundle));
 
   Future<int> savePhotometricTransform(
     PhotometricTransformCoefficients coefficients,
@@ -201,30 +150,4 @@ class HostScience extends _HostDomain implements FrameReview {
       'POST /api/science/calibration/save-transform',
     ).toInt();
   }
-}
-
-/// Every science table the host holds for one session (or for none), read
-/// in one request.
-class RemoteScienceBundle {
-  final List<PhotometryMeasurementRow> photometry;
-  final List<FramePhotometricCalibrationRow> calibrations;
-  final List<TransparencySampleRow> transparency;
-  final List<PsfFieldTileRow> psfTiles;
-  final List<ScienceFrameQualityMetricsRow> frameQuality;
-  final List<ScienceTileMetricRow> tileMetrics;
-  final List<AstrometryResidualVectorRow> residuals;
-  final List<MovingObjectCandidateRow> movingObjects;
-  final List<LineRatioProductRow> lineRatios;
-
-  const RemoteScienceBundle({
-    required this.photometry,
-    required this.calibrations,
-    required this.transparency,
-    required this.psfTiles,
-    required this.frameQuality,
-    required this.tileMetrics,
-    required this.residuals,
-    required this.movingObjects,
-    required this.lineRatios,
-  });
 }

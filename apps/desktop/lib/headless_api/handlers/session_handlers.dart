@@ -359,7 +359,7 @@ class SessionHandlers implements RouteSource {
       action: HostMutationAction.created,
       entityId: id.toString(),
     );
-    return jsonOk({'status': 'created', 'id': id});
+    return jsonOk(StoredRow('created', id).toJson());
   }
 
   Future<Response> handleUpdateImage(Request request, String imageId) async {

@@ -169,4 +169,28 @@ void main() {
       throwsA(isA<IoException>()),
     );
   });
+
+  test('a plate-solve start that names no job is refused', () async {
+    final requests = <String>[];
+    final client = MockClient((request) async {
+      requests.add(request.url.path);
+      return http.Response(
+        jsonEncode({...unsolved, 'success': true, 'ra': 10.5}),
+        200,
+        headers: const {'content-type': 'application/json'},
+      );
+    });
+    final backend = NetworkBackend(
+      serverHost: 'example.invalid',
+      httpClient: client,
+      autoConnectWebSocket: false,
+    );
+    addTearDown(backend.dispose);
+
+    await expectLater(
+      backend.plateSolve(imagePath: '/data/frame.fits'),
+      throwsFormatException,
+    );
+    expect(requests, ['/api/plate-solve']);
+  });
 }

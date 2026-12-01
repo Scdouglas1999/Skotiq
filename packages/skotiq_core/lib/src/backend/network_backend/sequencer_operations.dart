@@ -28,33 +28,28 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     double? searchRadiusDegrees,
     int? timeoutSeconds,
   }) async {
-    final start = await _post(
-      ImagingApi.plateSolve,
-      body: {
-        'imagePath': imagePath,
-        if (ra != null) 'ra': ra,
-        if (dec != null) 'dec': dec,
-        if (searchRadiusDegrees != null) 'fov': searchRadiusDegrees,
-        if (timeoutSeconds != null) 'timeoutSeconds': timeoutSeconds,
-      },
+    final start = PlateSolveStarted.fromJson(
+      await _post(
+        ImagingApi.plateSolve,
+        body: {
+          'imagePath': imagePath,
+          if (ra != null) 'ra': ra,
+          if (dec != null) 'dec': dec,
+          if (searchRadiusDegrees != null) 'fov': searchRadiusDegrees,
+          if (timeoutSeconds != null) 'timeoutSeconds': timeoutSeconds,
+        },
+      ),
     );
-    final jobId = start['jobId'] as String?;
-    final Map<String, dynamic> response;
-    if (jobId == null || jobId.isEmpty) {
-      // A host that solved before answering sent the result itself.
-      response = start;
-    } else {
-      final job = await awaitJobCompletion(
-        jobId,
-        timeout: Duration(seconds: (timeoutSeconds ?? 300) + 30),
-      );
-      // A solve that found nothing ends its job `failed`, with the result
-      // the solver gave (and its reason) as the failure's details. That is
-      // an answer for the caller, not a broken request.
-      response =
-          _unsolvedPlateSolve(job) ??
-          finishedJobResult(job, operation: 'plate solve');
-    }
+    final job = await awaitJobCompletion(
+      start.jobId,
+      timeout: Duration(seconds: (timeoutSeconds ?? 300) + 30),
+    );
+    // A solve that found nothing ends its job `failed`, with the result the
+    // solver gave (and its reason) as the failure's details. That is an
+    // answer for the caller, not a broken request.
+    final response =
+        _unsolvedPlateSolve(job) ??
+        finishedJobResult(job, operation: 'plate solve');
 
     return plateSolveResultFromJson(response);
   }
@@ -477,14 +472,8 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   Future<bool> sequencerDeviceBack(String deviceType) async => false;
 
   @override
-  Future<LocationSettings> getLocationFromInternet() async {
-    final response = await _get(ProfileApi.getLocationFromInternet);
-    return LocationSettings(
-      latitude: (response['latitude'] as num?)?.toDouble() ?? 0.0,
-      longitude: (response['longitude'] as num?)?.toDouble() ?? 0.0,
-      elevation: (response['elevation'] as num?)?.toDouble() ?? 0.0,
-    );
-  }
+  Future<LocationSettings> getLocationFromInternet() async =>
+      LocationSettings.fromJson(await _get(ProfileApi.getLocationFromInternet));
 
   @override
   Future<CameraStatus> getCameraStatus(String deviceId) async {

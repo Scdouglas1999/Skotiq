@@ -183,19 +183,10 @@ final class _HostWeatherRules implements WeatherRules {
   @override
   Future<WeatherDecisionPolicy> decisionPolicy() async {
     final wire = await _host.getWeatherSettings();
-    const defaults = WeatherDecisionPolicy.defaults;
-    final safeSecs = wire['requiredSafeDurationSeconds'];
     return WeatherDecisionPolicy(
-      forecastHoldsRun: wire['forecastHoldsRun'] is bool
-          ? wire['forecastHoldsRun'] as bool
-          : defaults.forecastHoldsRun,
-      starEvidenceOverridesForecast:
-          wire['starEvidenceOverridesForecast'] is bool
-          ? wire['starEvidenceOverridesForecast'] as bool
-          : defaults.starEvidenceOverridesForecast,
-      requiredSafeDurationSeconds: safeSecs is int
-          ? safeSecs
-          : defaults.requiredSafeDurationSeconds,
+      forecastHoldsRun: wire.forecastHoldsRun,
+      starEvidenceOverridesForecast: wire.starEvidenceOverridesForecast,
+      requiredSafeDurationSeconds: wire.requiredSafeDurationSeconds,
     );
   }
 
@@ -260,63 +251,19 @@ WeatherSettings _weatherSettingsFromRow(db.WeatherSettingRow row) {
   );
 }
 
-WeatherSettings _weatherSettingsFromWire(Map<String, dynamic> json) {
-  final defaults = WeatherSettings.defaultSettings;
-  double finiteDouble(String key, double fallback) {
-    final value = json[key];
-    return value is num && value.isFinite ? value.toDouble() : fallback;
-  }
-
-  int integer(String key, int fallback) {
-    final value = json[key];
-    return value is int ? value : fallback;
-  }
-
-  bool boolean(String key, bool fallback) {
-    final value = json[key];
-    return value is bool ? value : fallback;
-  }
-
+WeatherSettings _weatherSettingsFromWire(WeatherSettingsDocument wire) {
   return WeatherSettings(
-    triggerDistanceKm: finiteDouble(
-      'triggerDistanceKm',
-      defaults.triggerDistanceKm,
-    ).clamp(1, 500).toDouble(),
-    cloudDensityThreshold: finiteDouble(
-      'cloudDensityThreshold',
-      defaults.cloudDensityThreshold,
-    ).clamp(0, 100).toDouble(),
-    leadTimeMinutes: integer(
-      'leadTimeMinutes',
-      defaults.leadTimeMinutes,
-    ).clamp(1, 180).toInt(),
-    weatherSafetyEnabled: boolean(
-      'weatherSafetyEnabled',
-      defaults.weatherSafetyEnabled,
-    ),
-    maxHumidityPercent: finiteDouble(
-      'maxHumidityPercent',
-      defaults.maxHumidityPercent,
-    ).clamp(0, 100).toDouble(),
-    maxWindSpeedKph: finiteDouble(
-      'maxWindSpeedKph',
-      defaults.maxWindSpeedKph,
-    ).clamp(0, 150).toDouble(),
-    maxCloudCoverPercent: finiteDouble(
-      'maxCloudCoverPercent',
-      defaults.maxCloudCoverPercent,
-    ).clamp(0, 100).toDouble(),
-    autoParkEnabled: boolean('autoParkEnabled', defaults.autoParkEnabled),
-    autoResumeEnabled: boolean('autoResumeEnabled', defaults.autoResumeEnabled),
-    preferredProvider: _parseProviderType(
-      json['preferredProvider'] is String
-          ? json['preferredProvider'] as String
-          : defaults.preferredProvider.name,
-    ),
-    refreshIntervalSeconds: integer(
-      'refreshIntervalSeconds',
-      defaults.refreshIntervalSeconds,
-    ).clamp(30, 3600).toInt(),
+    triggerDistanceKm: wire.triggerDistanceKm.clamp(1, 500).toDouble(),
+    cloudDensityThreshold: wire.cloudDensityThreshold.clamp(0, 100).toDouble(),
+    leadTimeMinutes: wire.leadTimeMinutes.clamp(1, 180).toInt(),
+    weatherSafetyEnabled: wire.weatherSafetyEnabled,
+    maxHumidityPercent: wire.maxHumidityPercent.clamp(0, 100).toDouble(),
+    maxWindSpeedKph: wire.maxWindSpeedKph.clamp(0, 150).toDouble(),
+    maxCloudCoverPercent: wire.maxCloudCoverPercent.clamp(0, 100).toDouble(),
+    autoParkEnabled: wire.autoParkEnabled,
+    autoResumeEnabled: wire.autoResumeEnabled,
+    preferredProvider: _parseProviderType(wire.preferredProvider),
+    refreshIntervalSeconds: wire.refreshIntervalSeconds.clamp(30, 3600).toInt(),
   );
 }
 

@@ -145,15 +145,15 @@ mixin _NetworkBackendSessionScienceOperations on NetworkBackendTransport {
           );
     final versions = (response['spatialVersions'] as Map?)
         ?.cast<String, dynamic>();
+    final fresh = RemoteScienceBundle.fromWire(response);
     List<T> spatialRows<T>(
       String product,
+      List<T> rows,
       List<T> previous,
-      T Function(Map<String, dynamic>) decode,
       int? Function(T) imageId,
       DateTime Function(T) timestamp, {
       bool descending = true,
     }) {
-      final rows = _rowsFromJson<T>(response[product], decode);
       if (versions == null || cached == null) return rows;
       final current = (versions[product] as Map).cast<String, dynamic>();
       final old = (cached.versions[product] as Map).cast<String, dynamic>();
@@ -178,54 +178,36 @@ mixin _NetworkBackendSessionScienceOperations on NetworkBackendTransport {
     }
 
     final bundle = RemoteScienceBundle(
-      photometry: _rowsFromJson<PhotometryMeasurementRow>(
-        response['photometry'],
-        PhotometryMeasurementRow.fromJson,
-      ),
-      calibrations: _rowsFromJson<FramePhotometricCalibrationRow>(
-        response['calibrations'],
-        FramePhotometricCalibrationRow.fromJson,
-      ),
-      transparency: _rowsFromJson<TransparencySampleRow>(
-        response['transparency'],
-        TransparencySampleRow.fromJson,
-      ),
+      photometry: fresh.photometry,
+      calibrations: fresh.calibrations,
+      transparency: fresh.transparency,
       psfTiles: spatialRows<PsfFieldTileRow>(
         'psfTiles',
+        fresh.psfTiles,
         cached?.bundle.psfTiles ?? const [],
-        PsfFieldTileRow.fromJson,
         (row) => row.capturedImageId,
         (row) => row.timestamp,
         descending: true,
       ),
-      frameQuality: _rowsFromJson<ScienceFrameQualityMetricsRow>(
-        response['frameQuality'],
-        ScienceFrameQualityMetricsRow.fromJson,
-      ),
+      frameQuality: fresh.frameQuality,
       tileMetrics: spatialRows<ScienceTileMetricRow>(
         'tileMetrics',
+        fresh.tileMetrics,
         cached?.bundle.tileMetrics ?? const [],
-        ScienceTileMetricRow.fromJson,
         (row) => row.capturedImageId,
         (row) => row.timestamp,
         descending: true,
       ),
       residuals: spatialRows<AstrometryResidualVectorRow>(
         'residuals',
+        fresh.residuals,
         cached?.bundle.residuals ?? const [],
-        AstrometryResidualVectorRow.fromJson,
         (row) => row.capturedImageId,
         (row) => row.timestamp,
         descending: false,
       ),
-      movingObjects: _rowsFromJson<MovingObjectCandidateRow>(
-        response['movingObjects'],
-        MovingObjectCandidateRow.fromJson,
-      ),
-      lineRatios: _rowsFromJson<LineRatioProductRow>(
-        response['lineRatios'],
-        LineRatioProductRow.fromJson,
-      ),
+      movingObjects: fresh.movingObjects,
+      lineRatios: fresh.lineRatios,
     );
     if (versions != null) {
       _scienceSessionCache.remove(sessionId);

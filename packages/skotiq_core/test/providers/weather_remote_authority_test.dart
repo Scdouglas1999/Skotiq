@@ -74,19 +74,23 @@ void main() {
   test('remote weather settings read and write the imaging host', () async {
     final backend = _liveCredentialsBackend();
     when(() => backend.host.weather.getWeatherSettings()).thenAnswer(
-      (_) async => {
-        'triggerDistanceKm': 42.0,
-        'cloudDensityThreshold': 55.0,
-        'leadTimeMinutes': 22,
-        'weatherSafetyEnabled': true,
-        'maxHumidityPercent': 77.0,
-        'maxWindSpeedKph': 24.0,
-        'maxCloudCoverPercent': 66.0,
-        'autoParkEnabled': true,
-        'autoResumeEnabled': false,
-        'preferredProvider': 'metno',
-        'refreshIntervalSeconds': 180,
-      },
+      (_) async => const WeatherSettingsDocument(
+        forecastHoldsRun: true,
+        starEvidenceOverridesForecast: true,
+        requiredSafeDurationSeconds: 600,
+        id: 1,
+        triggerDistanceKm: 42.0,
+        cloudDensityThreshold: 55.0,
+        leadTimeMinutes: 22,
+        weatherSafetyEnabled: true,
+        maxHumidityPercent: 77.0,
+        maxWindSpeedKph: 24.0,
+        maxCloudCoverPercent: 66.0,
+        autoParkEnabled: true,
+        autoResumeEnabled: false,
+        preferredProvider: 'metno',
+        refreshIntervalSeconds: 180,
+      ),
     );
     when(
       () => backend.host.weather.updateWeatherSettings(any()),

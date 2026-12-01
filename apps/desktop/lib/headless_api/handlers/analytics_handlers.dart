@@ -277,7 +277,7 @@ class AnalyticsHandlers implements RouteSource {
       action: HostMutationAction.created,
       entityId: id.toString(),
     );
-    return jsonOk({"status": "created", "id": id});
+    return jsonOk(StoredRow('created', id).toJson());
   }
 
   Future<Response> handleUpdateSession(Request request, String id) async {
@@ -490,7 +490,9 @@ class AnalyticsHandlers implements RouteSource {
     final database = container.read(databaseProvider);
     final psfTiles = await database.scienceDao.getPsfTilesForSession(sessionId);
 
-    return jsonOk({'psfTiles': psfTiles.map(_psfTileToJson).toList()});
+    return jsonOk({
+      'psfTiles': [for (final tile in psfTiles) tile.toJson()],
+    });
   }
 
   Future<Response> handleGetSessionResiduals(Request request, String id) async {
@@ -500,7 +502,9 @@ class AnalyticsHandlers implements RouteSource {
       sessionId,
     );
 
-    return jsonOk({'residuals': residuals.map(_residualVectorToJson).toList()});
+    return jsonOk({
+      'residuals': [for (final residual in residuals) residual.toJson()],
+    });
   }
 
   Future<Response> handleGetAnalyticsSummary(Request request) async {
@@ -681,39 +685,6 @@ class AnalyticsHandlers implements RouteSource {
       // The rule behind avgHfr travels with it, so a client can say why an
       // all-rejected night shows no mean HFR.
       'avgHfrBasis': _kAvgHfrBasis,
-    };
-  }
-
-  Map<String, dynamic> _psfTileToJson(PsfFieldTileRow tile) {
-    return {
-      'id': tile.id,
-      'capturedImageId': tile.capturedImageId,
-      'sessionId': tile.sessionId,
-      'tileRow': tile.tileRow,
-      'tileCol': tile.tileCol,
-      'starCount': tile.starCount,
-      'medianFwhm': tile.medianFwhm,
-      'medianHfr': tile.medianHfr,
-      'medianEccentricity': tile.medianEccentricity,
-      'roundness': tile.roundness,
-      'timestamp': tile.timestamp.millisecondsSinceEpoch,
-    };
-  }
-
-  Map<String, dynamic> _residualVectorToJson(
-    AstrometryResidualVectorRow residual,
-  ) {
-    return {
-      'id': residual.id,
-      'capturedImageId': residual.capturedImageId,
-      'sessionId': residual.sessionId,
-      'x': residual.x,
-      'y': residual.y,
-      'dxArcsec': residual.dxArcsec,
-      'dyArcsec': residual.dyArcsec,
-      'magnitudeArcsec': residual.magnitudeArcsec,
-      'recommendationCode': residual.recommendationCode,
-      'timestamp': residual.timestamp.millisecondsSinceEpoch,
     };
   }
 }

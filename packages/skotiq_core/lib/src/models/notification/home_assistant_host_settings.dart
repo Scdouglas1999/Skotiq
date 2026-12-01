@@ -1,3 +1,5 @@
+import 'package:skotiq_remote_protocol/codec.dart';
+
 import 'transport_configs.dart';
 import 'home_assistant_discovery_config.dart';
 
@@ -15,6 +17,14 @@ class HomeAssistantHostSettings {
     required this.brokerPasswordConfigured,
   });
 
+  /// The body of `GET` and `POST /api/settings/home-assistant`. [broker]
+  /// carries no password.
+  Map<String, Object?> toJson() => {
+    'config': config.toJson(),
+    'broker': broker.toJson(),
+    'brokerPasswordConfigured': brokerPasswordConfigured,
+  };
+
   factory HomeAssistantHostSettings.fromJson(Map<String, dynamic> json) {
     final configJson = json['config'];
     final brokerJson = json['broker'];
@@ -29,8 +39,11 @@ class HomeAssistantHostSettings {
       broker: MqttTransportConfig.fromJson(
         brokerJson,
       ).copyWith(clearPassword: true),
-      brokerPasswordConfigured:
-          json['brokerPasswordConfigured'] as bool? ?? false,
+      brokerPasswordConfigured: requiredBool(
+        json,
+        'brokerPasswordConfigured',
+        'Home Assistant host settings',
+      ),
     );
   }
 }
