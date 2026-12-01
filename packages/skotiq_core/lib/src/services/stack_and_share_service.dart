@@ -174,15 +174,21 @@ class StackAndShareService {
     );
   }
 
+  static bool _neverCancelled() => false;
+
   /// Run the full Stack-and-Share pipeline for [sessionId] under [config].
   ///
   /// [onProgress] is invoked synchronously at every phase / per-frame
   /// transition so the UI can render a live progress bar. It is optional;
   /// callers that only want the final result may omit it.
+  ///
+  /// When [cancelled] turns true the run ends after the frame in flight with
+  /// [StackAndShareCanceledException] and saves nothing.
   Future<StackAndShareResult> run({
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress)? onProgress,
+    bool Function() cancelled = _neverCancelled,
   }) async {
     _ensureSameHost();
     if (_processRunOwner != null) {
@@ -318,6 +324,7 @@ class StackAndShareService {
       final integratedImageIds = <int>{reference.imageId};
 
       for (final frame in followers) {
+        if (cancelled()) throw const StackAndShareCanceledException();
         if (calibration != null) {
           emit(
             progress.copyWith(
@@ -394,6 +401,8 @@ class StackAndShareService {
           dominantReason: _dominantReason(rejectionReasons),
         );
       }
+
+      if (cancelled()) throw const StackAndShareCanceledException();
 
       // (5) Final integrated result + statistics.
       final stacked = await liveStacking.getCurrentResult();
@@ -559,11 +568,19 @@ class StackAndShareService {
           progress.copyWith(phase: StackAndSharePhase.error).clearCurrentFile(),
         );
       }
-      _logger.error(
-        'Stack-and-Share failed for session $sessionId: $e',
-        source: 'StackAndShareService',
-        fields: {'stackTrace': st.toString()},
-      );
+      if (e is StackAndShareCanceledException) {
+        _logger.info(
+          'Stack-and-Share for session $sessionId was canceled; nothing was '
+          'saved',
+          source: 'StackAndShareService',
+        );
+      } else {
+        _logger.error(
+          'Stack-and-Share failed for session $sessionId: $e',
+          source: 'StackAndShareService',
+          fields: {'stackTrace': st.toString()},
+        );
+      }
       rethrow;
     } finally {
       // (8) Always release the engine singleton, even on failure, so a later
@@ -594,4 +611,13 @@ class StackAndShareService {
       }
     }
   }
+}
+
+/// A Stack & Share run that stopped because it was asked to; it saved
+/// nothing.
+class StackAndShareCanceledException implements Exception {
+  const StackAndShareCanceledException();
+
+  @override
+  String toString() => 'Stack & Share was canceled; nothing was saved.';
 }

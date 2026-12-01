@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,17 +73,22 @@ class StackAndShareHandlers implements RouteSource {
     final job = jobManager.start(
       operation: JobOperation.stackAndShare,
       work: (sink, cancellation) async {
+        final cancel = StackAndShareCancel();
+        unawaited(cancellation.whenCancelled.then((_) => cancel.request()));
         final StackAndShareRun run;
         try {
           run = await runner.run(
             sessionId: sessionId,
             config: config,
+            cancel: cancel,
             onProgress: (progress) => sink.update(
               progress.fraction,
               progress.phase.name,
               detail: _withFileName(progress).toWireJson(),
             ),
           );
+        } on StackAndShareCanceledException {
+          throw const JobCancelledException('canceled_by_operator');
         } catch (error) {
           throw JobFailedException(
             code:

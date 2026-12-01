@@ -42,6 +42,7 @@ final stackAndShareRunnerProvider = hostRoleProvider<StackAndShareRunner>(
   linked: (ref, host) => LinkedStackAndShareRunner(
     host: host.stackAndShare,
     results: host.liveStack,
+    logger: ref.read(loggingServiceProvider),
   ),
   name: 'stackAndShareRunnerProvider',
 );

@@ -60,6 +60,7 @@ class _FakeStackAndShareService implements StackAndShareService {
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress)? onProgress,
+    bool Function() cancelled = _neverCancelled,
   }) async {
     runCount++;
     // Reference the call args so a misconfigured override surfaces loudly
@@ -73,6 +74,7 @@ class _FakeStackAndShareService implements StackAndShareService {
       // Yield so the awaiting notifier observes each transition as a distinct
       // microtask, mirroring the real async service.
       await Future<void>.delayed(Duration.zero);
+      if (cancelled()) throw const StackAndShareCanceledException();
       onProgress?.call(p);
     }
 
@@ -106,6 +108,7 @@ class _HostRunner implements StackAndShareRunner {
     required int sessionId,
     required StackAndShareConfig config,
     void Function(StackAndShareProgress progress)? onProgress,
+    StackAndShareCancel? cancel,
   }) async {
     onProgress?.call(
       const StackAndShareProgress(
@@ -139,6 +142,8 @@ StackAndShareResult _result({int id = 42}) => StackAndShareResult(
   filter: 'L',
   createdAt: DateTime.utc(2026, 5, 28, 3),
 );
+
+bool _neverCancelled() => false;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -292,6 +297,41 @@ void main() {
         expect(afterReset.isColorResult, isFalse);
       },
     );
+
+    test('a canceled run saves nothing and says it was canceled', () async {
+      final fake = _FakeStackAndShareService(
+        progressScript: const [
+          StackAndShareProgress(phase: StackAndSharePhase.selectingLights),
+          StackAndShareProgress(
+            phase: StackAndSharePhase.stacking,
+            framesTotal: 3,
+            framesProcessed: 1,
+          ),
+          StackAndShareProgress(phase: StackAndSharePhase.complete),
+        ],
+        result: _result(),
+      );
+      final container = ProviderContainer(
+        overrides: [stackAndShareServiceProvider.overrideWithValue(fake)],
+      );
+      addTearDown(container.dispose);
+      final notifier = container.read(stackAndShareProvider.notifier);
+      final sub = container.listen(stackAndShareProvider, (_, next) {
+        if (next.progress.phase == StackAndSharePhase.selectingLights &&
+            !next.cancelRequested) {
+          notifier.cancel();
+        }
+      });
+      addTearDown(sub.close);
+
+      await notifier.runForSession(7);
+
+      final state = container.read(stackAndShareProvider);
+      expect(state.canceled, isTrue);
+      expect(state.isRunning, isFalse);
+      expect(state.result, isNull);
+      expect(state.errorMessage, isNull);
+    });
 
     test('error path sets errorMessage and terminal error phase', () async {
       final fake = _FakeStackAndShareService(

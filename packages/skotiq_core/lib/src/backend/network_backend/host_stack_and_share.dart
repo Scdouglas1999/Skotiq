@@ -11,6 +11,8 @@ mixin HostStackAndShare on NetworkBackendTransport {
     void Function(RemoteJob snapshot)? onUpdate,
   });
 
+  Future<void> cancelJob(String jobId);
+
   /// A run calibrates and stacks every light of a night.
   static const Duration _runTimeout = Duration(hours: 6);
 
