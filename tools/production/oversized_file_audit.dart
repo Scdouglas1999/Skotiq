@@ -43,7 +43,7 @@ const _prioritySplitReasons = {
 
 const _modularizedSourceFamilyReasons = {
   'apps/desktop/lib/headless_api_server.dart':
-      'Facade delegates route setup, lifecycle, event forwarding, middleware, and websocket behavior to focused modules.',
+      'One class written across part files (auth, HTTP and rate-limit middleware, socket sessions, handler wiring, lifecycle, event forwarding) that share its private state; not yet split into separate objects.',
   'packages/skotiq_core/lib/src/backend/network_backend.dart':
       'Facade delegates transport, event tracking, endpoint domains, and wire models to focused modules.',
   'packages/skotiq_core/lib/src/backend/ffi_backend.dart':
