@@ -8,11 +8,11 @@ import '../runtime_mirror_channel.dart';
 /// safety banner and the run's weather hold read.
 ///
 /// Host to client only, and display only: a client never parks or pauses on
-/// it; the host acts on its own verdict. The client's ten-second poll of
-/// `GET /api/safety/status` stays beside it: it reads the host when the
-/// client's safety state is first shown, and marks the verdict unavailable
-/// when the host cannot be read. A client that shows no safety state yet
-/// takes nothing from the channel.
+/// it; the host acts on its own verdict. This is the client's one feed of the
+/// verdict: the client reads `GET /api/safety/status` once when its safety
+/// state is first shown, and marks the verdict unavailable while its link to
+/// the host is down. A client that shows no safety state yet takes nothing
+/// from the channel.
 class WeatherSafetyChannel extends RuntimeMirrorChannel<WeatherSafetyState> {
   const WeatherSafetyChannel();
 
@@ -25,12 +25,12 @@ class WeatherSafetyChannel extends RuntimeMirrorChannel<WeatherSafetyState> {
   @override
   Duration get minInterval => const Duration(seconds: 1);
 
-  /// A failed poll can mark the verdict unavailable while the host's value
-  /// has not changed; the re-read after a reconnect then shows it again.
+  /// A dropped link marks the verdict unavailable while the host's value has
+  /// not changed; the re-read after a reconnect then shows it again.
   @override
   bool get reappliesOnReread => true;
 
-  /// Reading the verdict must not start the safety poll of a client that
+  /// Reading the verdict must not create the safety state of a client that
   /// shows none.
   @override
   WeatherSafetyState readSource(ProviderContainer container) =>

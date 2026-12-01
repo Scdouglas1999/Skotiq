@@ -68,6 +68,9 @@ MirrorClient mirrorClient(
     () => backend.connectionState,
   ).thenReturn(BackendConnectionState.connected);
   when(
+    () => backend.connectionStateStream,
+  ).thenAnswer((_) => const Stream<BackendConnectionState>.empty());
+  when(
     () => backend.eventStream,
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
   when(() => backend.getHostRuntimeState()).thenAnswer(

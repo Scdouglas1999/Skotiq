@@ -11,17 +11,18 @@ import 'package:skotiq_core/providers.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
-/// Every test here drives a backend whose credentials are live.
-///
-/// The remote poller reads `isAuthTokenRejected` before each fetch — terminal
-/// credentials can only 403, so it stops polling rather than writing a
-/// fail-mode warning into state every 10 s. It is a non-nullable `bool`, and
-/// mocktail answers an unstubbed getter with null, so leaving it unstubbed
-/// makes the notifier throw in its constructor before any test reaches its
-/// own assertions.
+/// Every test here drives a connected backend whose credentials are live.
+/// The client's safety state reads the link's state and token when it is
+/// created; mocktail answers an unstubbed non-nullable getter with null.
 _MockNetworkBackend _liveCredentialsBackend() {
   final backend = _MockNetworkBackend();
   when(() => backend.isAuthTokenRejected).thenReturn(false);
+  when(
+    () => backend.connectionState,
+  ).thenReturn(BackendConnectionState.connected);
+  when(
+    () => backend.connectionStateStream,
+  ).thenAnswer((_) => const Stream<BackendConnectionState>.empty());
   return backend;
 }
 
