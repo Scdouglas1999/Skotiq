@@ -139,6 +139,44 @@ String filterIdentity(String name) =>
 /// names are the same (no filter); a blank and a named filter are not.
 bool sameFilter(String a, String b) => filterIdentity(a) == filterIdentity(b);
 
+final RegExp _number = RegExp(r'^\d+(\.\d+)?$');
+
+/// The bandwidth in nanometers [name] states ("Ha 3nm", "OIII 6.5nm",
+/// "Ha 3 nm", "Ha7nm", "O37nm" is OIII at 7), or null when it states none.
+double? filterBandwidthNm(String name) {
+  final words = name.trim().split(_separators);
+  for (var i = 0; i < words.length; i++) {
+    final word = words[i];
+    if (_number.hasMatch(word) &&
+        i + 1 < words.length &&
+        words[i + 1].toUpperCase() == 'NM') {
+      return double.parse(word);
+    }
+    if (word.length < 3 || !word.toUpperCase().endsWith('NM')) continue;
+    final body = word.substring(0, word.length - 2);
+    if (_number.hasMatch(body)) return double.parse(body);
+    for (var end = body.length - 1; end > 0; end--) {
+      final width = body.substring(end);
+      if (!_number.hasMatch(width)) break;
+      if (_knownBands.containsKey(_letters(body.substring(0, end)))) {
+        return double.parse(width);
+      }
+    }
+  }
+  return null;
+}
+
+/// Whether [a] and [b] are one physical filter: [sameFilter], and the same
+/// bandwidth when both state one ("Ha 3nm" and "Ha 7nm" are two filters;
+/// "Ha" is either). For records made through a filter that must be matched
+/// to the filter itself, such as flats.
+bool sameFilterAndBandwidth(String a, String b) {
+  if (!sameFilter(a, b)) return false;
+  final widthA = filterBandwidthNm(a);
+  final widthB = filterBandwidthNm(b);
+  return widthA == null || widthB == null || widthA == widthB;
+}
+
 /// The slots of [available] that [requested] could mean, closest first: the
 /// slots with the same name ignoring case and surrounding space, else the
 /// slots that are [sameFilter]. Empty for a blank request or no match.
