@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/shell/command_palette/command_entry.dart';
 import 'package:skotiq_app/screens/shell/command_palette/command_sources.dart';
@@ -30,8 +31,13 @@ class _MountNotifier extends MountStateNotifier {
 }
 
 class _RecordingActions implements NightActionApi {
+  final List<ManualActionId> runs = <ManualActionId>[];
+
   @override
   ManualActionState get state => ManualActionState.idle;
+
+  @override
+  Future<void> run(ManualActionId id) async => runs.add(id);
 
   @override
   dynamic noSuchMethod(Invocation invocation) =>
@@ -56,15 +62,22 @@ void main() {
     when(
       () => backend.mountPark(_mountId, forSafety: any(named: 'forSafety')),
     ).thenAnswer((_) async => GuiderForMove.idle);
+    final router = GoRouter(
+      routes: [GoRoute(path: '/', builder: (_, __) => const SizedBox())],
+    );
+    addTearDown(router.dispose);
     await pumpAppScreen(
       tester,
-      Consumer(
-        builder: (context, ref, _) {
-          entries = buildActionEntries(context, ref);
-          palRef = ref;
-          palContext = context;
-          return const SizedBox.expand();
-        },
+      InheritedGoRouter(
+        goRouter: router,
+        child: Consumer(
+          builder: (context, ref, _) {
+            entries = buildActionEntries(context, ref);
+            palRef = ref;
+            palContext = context;
+            return const SizedBox.expand();
+          },
+        ),
       ),
       size: const Size(1920, 1080),
       backend: backend,
@@ -87,7 +100,12 @@ void main() {
   testWidgets('Snapshot is Tonight\'s manual action', (tester) async {
     await pump(tester);
     expect(entries.where((e) => e.id == 'action:snapshot'), isEmpty);
-    expect(entry('action:night:snapshot').label, 'Snapshot');
+    final snapshot = entry('action:night:snapshot');
+    expect(snapshot.label, 'Snapshot');
+
+    snapshot.invoke(palContext, palRef);
+    await tester.pumpAndSettle();
+    expect(actions.runs, [ManualActionId.snapshot]);
   });
 
   testWidgets('Park during a run asks first, then parks', (tester) async {
