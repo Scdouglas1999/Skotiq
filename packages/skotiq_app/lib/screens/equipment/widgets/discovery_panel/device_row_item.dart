@@ -107,7 +107,6 @@ class _DeviceRowItemState extends ConsumerState<_DeviceRowItem> {
         _type: device.activeDeviceId,
       });
       if (!mounted || assignment.isStale) return;
-      ref.read(profileMutationEpochProvider.notifier).state++;
       ref.read(selectedEquipmentProfileIdProvider.notifier).state = profileId;
       context.showSuccessSnackBar(
         'Created profile "$name" with ${device.displayName}',

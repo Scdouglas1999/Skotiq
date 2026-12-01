@@ -24,6 +24,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
+
 const _generatedPath =
     'packages/skotiq_app/lib/screens/settings/settings_search_index.g.dart';
 const _catalogPath =
@@ -36,7 +38,7 @@ const _toursPath = 'packages/skotiq_app/lib/tours/tour.dart';
 
 Future<void> main(List<String> args) async {
   final checkOnly = args.contains('--check');
-  final repoRoot = _findRepoRoot();
+  final repoRoot = findRepoRoot();
   if (repoRoot == null) {
     stderr.writeln('error: could not locate repo root (no melos.yaml found)');
     exit(2);
@@ -88,17 +90,6 @@ Future<String> _formatted(String repoRoot, String source) async {
     exit(2);
   }
   return out;
-}
-
-String? _findRepoRoot() {
-  var dir = Directory.current;
-  for (var i = 0; i < 8; i++) {
-    if (File('${dir.path}/melos.yaml').existsSync()) return dir.path;
-    final parent = dir.parent;
-    if (parent.path == dir.path) break;
-    dir = parent;
-  }
-  return null;
 }
 
 /// `key` -> widget class that renders that section's detail pane.

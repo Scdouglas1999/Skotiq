@@ -1,7 +1,7 @@
-// The flat wizard's settings panel stays editable while a run is in flight.
-// A run must therefore capture against the settings it STARTED with: a mid-run
-// edit that changed the per-filter frame target, or the histogram target the
-// flat library learns from, would silently produce a run nobody asked for.
+// The flat wizard's tuning settings stay editable while a run is in flight.
+// An edit applies from the next filter (owner rule: mid-run edits take
+// effect); a filter keeps the values it started with for all of its frames
+// and the flat history row it writes.
 
 import 'dart:async';
 import 'dart:io';
@@ -233,64 +233,63 @@ void main() {
     return notifier;
   }
 
-  test(
-    'a mid-run frame-count edit does not shrink the remaining filters',
-    () async {
-      late final FlatWizardNotifier notifier;
-      final backend = _AutoBackend(
-        onSave: (attempt) {
-          if (attempt == 1) notifier.setFrameCount(1);
-        },
-      );
-      addTearDown(backend.dispose);
-      final container = makeContainer(backend);
-      notifier = await primeWizard(container, frameCount: 3);
-      notifier.setMode(FlatWizardMode.batch);
+  test('a mid-run frame-count edit applies from the next filter', () async {
+    late final FlatWizardNotifier notifier;
+    final backend = _AutoBackend(
+      onSave: (attempt) {
+        if (attempt == 1) notifier.setFrameCount(1);
+      },
+    );
+    addTearDown(backend.dispose);
+    final container = makeContainer(backend);
+    notifier = await primeWizard(container, frameCount: 3);
+    notifier.setMode(FlatWizardMode.batch);
 
-      await notifier.runCapture();
+    await notifier.runCapture();
 
-      expect(
-        backend.saveCount,
-        6,
-        reason: 'both filters must capture the 3 frames the run started with',
-      );
-      final filters = container.read(flatWizardProvider).filterSettings;
-      expect(filters[0].status, FilterCalibrationStatus.complete);
-      expect(filters[1].status, FilterCalibrationStatus.complete);
-      expect(filters[1].capturedCount, 3);
-    },
-  );
+    final filters = container.read(flatWizardProvider).filterSettings;
+    expect(
+      filters[0].capturedCount,
+      3,
+      reason: 'the filter in progress keeps the count it started with',
+    );
+    expect(
+      filters[1].capturedCount,
+      1,
+      reason: 'the next filter captures the edited count',
+    );
+    expect(backend.saveCount, 4);
+    expect(filters[0].status, FilterCalibrationStatus.complete);
+    expect(filters[1].status, FilterCalibrationStatus.complete);
+  });
 
-  test(
-    'a mid-run histogram-target edit is not written to flat history',
-    () async {
-      late final FlatWizardNotifier notifier;
-      final backend = _AutoBackend(
-        onSave: (attempt) {
-          if (attempt == 1) notifier.setHistogramTarget(20);
-        },
-      );
-      addTearDown(backend.dispose);
-      final container = makeContainer(backend, filterNames: const ['L']);
-      notifier = await primeWizard(container, frameCount: 2);
-      notifier.setMode(FlatWizardMode.quick);
-      notifier.setCurrentFilterIndex(0);
-      notifier.setHistogramTarget(50);
+  test('flat history records the target the filter was shot at, not a later '
+      'edit', () async {
+    late final FlatWizardNotifier notifier;
+    final backend = _AutoBackend(
+      onSave: (attempt) {
+        if (attempt == 1) notifier.setHistogramTarget(20);
+      },
+    );
+    addTearDown(backend.dispose);
+    final container = makeContainer(backend, filterNames: const ['L']);
+    notifier = await primeWizard(container, frameCount: 2);
+    notifier.setMode(FlatWizardMode.quick);
+    notifier.setCurrentFilterIndex(0);
+    notifier.setHistogramTarget(50);
 
-      await notifier.runCapture();
+    await notifier.runCapture();
 
-      final history = await db.flatHistoryDao.getRecentCalibrations(
-        filterName: 'L',
-      );
-      expect(history, hasLength(1));
-      expect(
-        history.single.histogramTarget,
-        50,
-        reason:
-            'history must record the target the frames were actually shot at',
-      );
-    },
-  );
+    final history = await db.flatHistoryDao.getRecentCalibrations(
+      filterName: 'L',
+    );
+    expect(history, hasLength(1));
+    expect(
+      history.single.histogramTarget,
+      50,
+      reason: 'history must record the target the frames were actually shot at',
+    );
+  });
   test(
     'each filter tunes, captures and saves its own gain and offset',
     () async {

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'src/audit_scope.dart';
+import 'src/cli.dart';
 
 const _defaultPolicyPath = 'docs/production-readiness/analyzer-policy.yaml';
 const _defaultCriticalCodesPath =
@@ -89,14 +90,14 @@ class _Counts {
 }
 
 void main(List<String> args) async {
-  final policyPath = _argValue(args, '--policy') ?? _defaultPolicyPath;
+  final policyPath = argValue(args, '--policy') ?? _defaultPolicyPath;
   final criticalCodesPath =
-      _argValue(args, '--critical-codes') ?? _defaultCriticalCodesPath;
-  final reportPath = _argValue(args, '--report') ?? _defaultReportPath;
+      argValue(args, '--critical-codes') ?? _defaultCriticalCodesPath;
+  final reportPath = argValue(args, '--report') ?? _defaultReportPath;
 
   final policy = _loadPolicy(
     policyPath,
-    _argValue(args, '--scope') ?? defaultScopePath,
+    argValue(args, '--scope') ?? defaultScopePath,
   );
   final criticalCodes = _loadCriticalCodes(criticalCodesPath);
 
@@ -191,11 +192,7 @@ void main(List<String> args) async {
     'stderr': stderrLines,
   };
 
-  final reportFile = File(reportPath);
-  reportFile.parent.createSync(recursive: true);
-  reportFile.writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert(report),
-  );
+  writeJsonReport(reportPath, report);
 
   stdout.writeln('Analyzer rollup complete.');
   stdout.writeln(
@@ -286,19 +283,6 @@ String _toWorkspaceRelative(String filePath, String workspaceRoot) {
     }
   }
   return normalized;
-}
-
-String? _argValue(List<String> args, String key) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == key && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$key=')) {
-      return arg.substring(key.length + 1);
-    }
-  }
-  return null;
 }
 
 Set<String> _loadCriticalCodes(String path) {

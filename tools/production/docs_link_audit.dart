@@ -1,5 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/audit_scope.dart';
+import 'src/cli.dart';
 
 const _docsRoot = 'docs';
 const _jsonOutputPath = 'docs/production-readiness/docs-link-audit.json';
@@ -15,13 +17,15 @@ void main(List<String> args) {
     exit(2);
   }
 
-  final markdownFiles =
-      docsDir
-          .listSync(recursive: true, followLinks: false)
-          .whereType<File>()
-          .where((file) => file.path.toLowerCase().endsWith('.md'))
-          .toList()
-        ..sort((a, b) => _normalize(a.path).compareTo(_normalize(b.path)));
+  final markdownFiles = [
+    for (final path in AuditScope.load(defaultScopePath).files(
+      [_docsRoot],
+      extensions: const {'.md'},
+      excludeDirs: const {},
+      generated: true,
+    ))
+      File(path),
+  ];
 
   final checkedLinks = <_CheckedLink>[];
   for (final file in markdownFiles) {
@@ -44,12 +48,9 @@ void main(List<String> args) {
     'brokenLocalLinks': brokenLocalLinks.map((link) => link.toJson()).toList(),
   };
 
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).parent.createSync(recursive: true);
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     _renderMarkdown(
       markdownFileCount: markdownFiles.length,
       localLinks: localLinks,

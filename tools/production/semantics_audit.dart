@@ -21,7 +21,13 @@
 // USAGE
 //   dart run tools/production/semantics_audit.dart
 //   dart run tools/production/semantics_audit.dart --check   # exit 1 on violation
+//
+// The gate runs it without --check (check `semantics`): it reports the
+// undescribed components until they are fixed, then --check keeps them fixed.
 import 'dart:io';
+
+import 'src/audit_scope.dart';
+import 'src/cli.dart';
 
 const _componentsDir = 'packages/skotiq_ui/lib/src/components';
 
@@ -56,25 +62,32 @@ const _allowed = <String, String>{
 final _interactive = RegExp(r'GestureDetector|InkWell|onTap:|onPressed:');
 
 void main(List<String> args) {
-  final root = _findRepoRoot();
+  final root = findRepoRoot();
   if (root == null) {
     stderr.writeln('error: could not locate repo root (no melos.yaml found)');
     exit(2);
   }
 
-  final dir = Directory('$root/$_componentsDir');
-  if (!dir.existsSync()) {
+  final scope = AuditScope.ofTree(root);
+  if (!Directory(scope.resolve(_componentsDir)).existsSync()) {
     stderr.writeln('error: $_componentsDir not found');
     exit(2);
   }
 
   final violations = <String>[];
   var checked = 0;
-  for (final file in dir.listSync().whereType<File>().where(
-    (f) => f.path.endsWith('.dart'),
-  )) {
-    final name = file.uri.pathSegments.last;
-    final src = file.readAsStringSync();
+  final components = scope
+      .files(
+        [_componentsDir],
+        extensions: const {'.dart'},
+        excludeDirs: const {},
+        generated: true,
+      )
+      // The components themselves, not the parts in their subfolders.
+      .where((p) => !p.substring(_componentsDir.length + 1).contains('/'));
+  for (final path in components) {
+    final name = path.split('/').last;
+    final src = File(scope.resolve(path)).readAsStringSync();
     if (!_interactive.hasMatch(src)) continue;
     checked++;
     if (_allowed.containsKey(name)) continue;
@@ -106,14 +119,4 @@ void main(List<String> args) {
     'or nav_item for the established pattern.',
   );
   exit(args.contains('--check') ? 1 : 0);
-}
-
-String? _findRepoRoot() {
-  var dir = Directory.current;
-  while (true) {
-    if (File('${dir.path}/melos.yaml').existsSync()) return dir.path;
-    final parent = dir.parent;
-    if (parent.path == dir.path) return null;
-    dir = parent;
-  }
 }

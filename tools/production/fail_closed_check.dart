@@ -1,7 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'src/audit_scope.dart';
+import 'src/cli.dart';
 
 const _jsonOutputPath = 'docs/production-readiness/fail-closed-audit.json';
 const _markdownOutputPath = 'docs/production-readiness/fail-closed-audit.md';
@@ -124,14 +124,8 @@ void main(List<String> args) {
     'passed': violations.isEmpty,
     'violations': violations,
   };
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).parent.createSync(recursive: true);
-  File(
-    _markdownOutputPath,
-  ).writeAsStringSync(_renderMarkdown(rules, violations));
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(_markdownOutputPath, _renderMarkdown(rules, violations));
 
   stdout.writeln('Fail-closed audit complete.');
   stdout.writeln('Rules: ${rules.length}');

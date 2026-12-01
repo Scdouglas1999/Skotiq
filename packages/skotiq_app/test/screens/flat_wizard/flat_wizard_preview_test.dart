@@ -62,12 +62,9 @@ void main() {
       reason:
           'a frame is on disk; the panel is the only thing saying otherwise',
     );
-    // The panel needs dimensions, so the published value must be the frame
-    // itself. `lastImageData` is `Object?` on the state; the setter's type is
-    // what keeps the unrenderable shape out.
     expect(
-      handle.container.read(flatWizardProvider).lastImageData,
-      isA<CapturedImageResult>(),
+      handle.container.read(flatWizardProvider).lastImageData?.width,
+      _frame().width,
     );
   });
 }

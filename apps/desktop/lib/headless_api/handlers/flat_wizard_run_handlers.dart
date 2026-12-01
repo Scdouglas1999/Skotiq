@@ -82,9 +82,7 @@ extension FlatWizardRunHandlers on FlatWizardHandlers {
   Future<Response> handleGetPreview(Request request) async {
     final image = container.read(flatWizardProvider).lastImageData;
     final key = request.url.queryParameters['key'];
-    if (image is! CapturedImageResult ||
-        key == null ||
-        image.timestamp != key) {
+    if (image == null || key == null || image.timestamp != key) {
       return jsonNotFound({
         'error': 'Flat preview has changed or is unavailable',
       });

@@ -30,35 +30,12 @@
 import 'dart:convert';
 import 'dart:io';
 
-const _scanRoots = <String>['apps', 'packages'];
+import 'src/audit_scope.dart';
+import 'src/cli.dart';
+
 const _rustRoot = 'native/skotiq_native';
 const _defaultHitsPath = '.narrative_hits.txt';
 const _defaultBaselinePath = 'tools/production/narrative_comment_baseline.txt';
-
-const _excludedSubstrings = <String>[
-  '/frb_generated.',
-  '.g.dart',
-  '.freezed.dart',
-];
-
-const _excludedDirectoryNames = <String>{
-  '.dart_tool',
-  '.git',
-  '.worktrees',
-  'build',
-  'target',
-  'coverage',
-  'generated',
-  'test',
-  'tests',
-  'example',
-  'samples',
-};
-
-final _libPathPatterns = <RegExp>[
-  RegExp(r'^apps/[^/]+/lib/'),
-  RegExp(r'^packages/[^/]+/lib/'),
-];
 
 // A comment line is any line whose first non-space content is `//`, `///` or
 // (Rust) `//!`. Group 1 = the slashes, group 2 = the comment body.
@@ -133,7 +110,7 @@ class _Finding {
 
 void main(List<String> args) {
   if (args.contains('--self-test')) {
-    final dir = _argValue(args, '--self-test');
+    final dir = argValue(args, '--self-test');
     if (dir == null) {
       stderr.writeln('--self-test requires a directory argument');
       exit(2);
@@ -142,54 +119,37 @@ void main(List<String> args) {
     return;
   }
 
-  final hitsPath = _argValue(args, '--out-hits') ?? _defaultHitsPath;
-  final allowlistPath = _argValue(args, '--allowlist');
+  final hitsPath = argValue(args, '--out-hits') ?? _defaultHitsPath;
+  final allowlistPath = argValue(args, '--allowlist');
   final baseline = _readBaseline();
-  final maxArg = _argValue(args, '--max') ?? baseline?.dart;
-  final maxRustArg = _argValue(args, '--max-rust') ?? baseline?.rust;
+  final maxArg = argValue(args, '--max') ?? baseline?.dart;
+  final maxRustArg = argValue(args, '--max-rust') ?? baseline?.rust;
 
   final allowlist = allowlistPath == null
       ? const <_AllowlistEntry>[]
       : _loadAllowlist(allowlistPath);
-  final workspaceRoot = _normalize(Directory.current.absolute.path);
+  final scope = AuditScope.fromArgs(args);
   final findings = <_Finding>[];
-  var filesScanned = 0;
-
-  for (final root in _scanRoots) {
-    final rootDir = Directory(root);
-    if (!rootDir.existsSync()) {
-      continue;
-    }
-    for (final entity in rootDir.listSync(
-      recursive: true,
-      followLinks: false,
-    )) {
-      if (entity is! File || !entity.path.endsWith('.dart')) {
-        continue;
-      }
-      final rel = _toWorkspaceRelative(entity.path, workspaceRoot);
-      if (!_isLibPath(rel) || _shouldSkip(rel) || rel.endsWith('_test.dart')) {
-        continue;
-      }
-      filesScanned++;
-      _scanFile(entity, rel, findings);
-    }
+  final dartFiles = scope.files(
+    ['apps/*/lib', 'packages/*/lib'],
+    extensions: const {'.dart'},
+    excludeDirs: scope.runtimeExcludeDirs,
+    tests: TestFiles.exclude,
+  );
+  for (final path in dartFiles) {
+    _scanFile(File(path), path, findings);
   }
+  final filesScanned = dartFiles.length;
   final rustFindings = <_Finding>[];
-  var rustFilesScanned = 0;
-  final rustDir = Directory(_rustRoot);
-  if (rustDir.existsSync()) {
-    for (final entity in rustDir.listSync(
-      recursive: true,
-      followLinks: false,
-    )) {
-      if (entity is! File || !entity.path.endsWith('.rs')) continue;
-      final rel = _toWorkspaceRelative(entity.path, workspaceRoot);
-      if (_isSkippedRust(rel)) continue;
-      rustFilesScanned++;
-      _scanFile(entity, rel, rustFindings, rust: true);
-    }
+  final rustFiles = scope.files(
+    [_rustRoot],
+    extensions: const {'.rs'},
+    excludeDirs: const {'target'},
+  );
+  for (final path in rustFiles) {
+    _scanFile(File(path), path, rustFindings, rust: true);
   }
+  final rustFilesScanned = rustFiles.length;
 
   final kept =
       findings.where((f) => !_isAllowlisted(f.entry, allowlist)).toList()
@@ -259,10 +219,6 @@ bool _over(String language, int count, String? maxArg, String flag) {
     rust: lines.length > 1 ? lines[1] : null,
   );
 }
-
-/// Rust files the audit leaves out: build output and the generated bridge.
-bool _isSkippedRust(String path) =>
-    path.split('/').contains('target') || path.contains('frb_generated');
 
 void _scanFile(File file, String rel, List<_Finding> out, {bool rust = false}) {
   final lines = _readLinesSafe(file);
@@ -632,29 +588,6 @@ bool _isAllowlisted(String entry, List<_AllowlistEntry> allowlist) {
 // --------------------------------------------------------------------------
 // Path / IO helpers (mirrors placeholder_audit.dart conventions).
 // --------------------------------------------------------------------------
-String? _argValue(List<String> args, String key) {
-  for (var i = 0; i < args.length; i++) {
-    if (args[i] == key && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (args[i].startsWith('$key=')) {
-      return args[i].substring(key.length + 1);
-    }
-  }
-  return null;
-}
-
-bool _isLibPath(String path) => _libPathPatterns.any((p) => p.hasMatch(path));
-
-bool _shouldSkip(String path) {
-  final segments = path.split('/');
-  for (final s in segments) {
-    if (_excludedDirectoryNames.contains(s)) {
-      return true;
-    }
-  }
-  return _excludedSubstrings.any(path.contains);
-}
 
 List<String> _readLinesSafe(File file) {
   try {
@@ -678,16 +611,3 @@ void _writeTextFile(String path, String content) {
 
 String _normalize(String path) =>
     path.replaceAll('\\', '/').replaceAll(RegExp(r'/+'), '/');
-
-String _toWorkspaceRelative(String path, String workspaceRoot) {
-  final absolute = _normalize(File(path).absolute.path);
-  if (absolute.toLowerCase().startsWith(workspaceRoot.toLowerCase())) {
-    final start = workspaceRoot.endsWith('/')
-        ? workspaceRoot.length
-        : workspaceRoot.length + 1;
-    if (absolute.length >= start) {
-      return absolute.substring(start);
-    }
-  }
-  return _normalize(path);
-}

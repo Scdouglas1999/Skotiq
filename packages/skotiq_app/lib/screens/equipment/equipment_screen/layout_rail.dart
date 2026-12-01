@@ -451,7 +451,6 @@ class _SaveSessionDevicesButtonState
         slots: slots,
       );
       if (!mounted) return;
-      ref.read(profileMutationEpochProvider.notifier).state++;
       context.showSuccessSnackBar(
         saved.isEmpty
             ? 'Nothing to save.'

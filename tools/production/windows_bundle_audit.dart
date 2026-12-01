@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/cli.dart';
 
 const _defaultBundlePath = 'apps/desktop/build/windows/x64/runner/Release';
 const _jsonOutputPath = 'docs/production-readiness/windows-bundle-audit.json';
@@ -70,11 +71,9 @@ void main(List<String> args) {
       'missingRequiredFiles': missing,
       'disallowedFiles': const <String>[],
     };
-    Directory('docs/production-readiness').createSync(recursive: true);
-    File(
-      _jsonOutputPath,
-    ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-    File(_markdownOutputPath).writeAsStringSync(
+    writeJsonReport(_jsonOutputPath, report);
+    writeTextReport(
+      _markdownOutputPath,
       _renderMarkdown(
         bundlePath: bundleDir.path,
         fileCount: 0,
@@ -135,11 +134,9 @@ void main(List<String> args) {
     'missingRequiredFiles': missing,
     'disallowedFiles': disallowed,
   };
-  Directory('docs/production-readiness').createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     _renderMarkdown(
       bundlePath: bundleDir.path,
       fileCount: relativeFiles.length,

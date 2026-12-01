@@ -4,6 +4,9 @@ repository: https://github.com/Scdouglas1999/Skotiq
 packages:
   - apps/*
   - packages/*
+  # The audits, the gate and the release smokes (tools/production) and their
+  # tests.
+  - tools
   # Shipped in the desktop and mobile apps (remote access through a relay).
   - tools/skotiq_relay
   # The self-hosted OTA server: its /api/version body is what installed
@@ -83,7 +86,7 @@ scripts:
 
   audit:design-tokens:
     run: dart run tools/production/gate.dart --only design-tokens
-    description: Track design-system token adoption in app screens (hardcoded radii, inline TextStyle fontSize, raw Colors.*). Informational; for a budget run `dart run tools/production/design_tokens_audit.dart --max-*=N` or `--strict`.
+    description: Track design-system token adoption in app screens (hardcoded radii, inline TextStyle fontSize, raw Colors.*). Informational; for a budget run `dart run tools/production/ui_consistency_audit.dart --adoption --max-*=N` or `--strict`.
 
   audit:narrative-comments:
     run: dart run tools/production/gate.dart --only narrative-comments

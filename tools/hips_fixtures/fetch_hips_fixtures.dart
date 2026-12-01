@@ -222,9 +222,7 @@ Directory _defaultOutDir() {
   final scriptFile = File.fromUri(Platform.script);
   final toolDir = scriptFile.parent; // tools/hips_fixtures
   final repoRoot = toolDir.parent.parent; // <repo>
-  return Directory(
-    '${repoRoot.path}/packages/skotiq_app/test/fixtures/hips',
-  );
+  return Directory('${repoRoot.path}/packages/skotiq_app/test/fixtures/hips');
 }
 
 /// Thrown for any non-recoverable fetch problem (surfaced, never swallowed).

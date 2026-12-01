@@ -49,6 +49,7 @@ part 'flat_wizard/flat_output_paths.dart';
 part 'flat_wizard/flat_camera_config.dart';
 part 'flat_wizard/flat_wizard_settings_ops.dart';
 part 'flat_wizard/flat_wizard_run.dart';
+part 'flat_wizard/flat_exposure_run.dart';
 part 'flat_wizard/flat_wizard_remote.dart';
 
 final flatWizardProvider =
@@ -126,11 +127,10 @@ FlatLightSource resolveFlatLightSource(
 final flatWizardSnapshotProvider = Provider<FlatRunSnapshot>((ref) {
   final state = ref.watch(flatWizardProvider);
   final output = ref.watch(flatRunOutputProvider);
-  final image = state.lastImageData;
   return FlatRunSnapshot(
     state: state,
     busy: ref.read(flatWizardProvider.notifier).isBusy,
-    previewKey: image is CapturedImageResult ? image.timestamp : null,
+    previewKey: state.lastImageData?.timestamp,
     output: output.filters,
   );
 });

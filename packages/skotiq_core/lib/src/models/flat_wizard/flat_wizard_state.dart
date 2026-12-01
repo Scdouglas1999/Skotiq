@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import '../backend/image_result.dart' show CapturedImageResult;
 import '../equipment/equipment_models.dart' show CalibratorStatus, CoverStatus;
 import 'flat_wizard_settings.dart';
 
@@ -9,14 +10,16 @@ enum FlatWizardMode { quick, batch, skyFlats }
 
 enum TwilightMode { dawn, dusk }
 
-class RuntimeOnlyValueConverter implements JsonConverter<Object?, Object?> {
-  const RuntimeOnlyValueConverter();
+/// The preview frame stays in this process: its pixels travel separately.
+class RuntimeOnlyImageConverter
+    implements JsonConverter<CapturedImageResult?, Object?> {
+  const RuntimeOnlyImageConverter();
 
   @override
-  Object? fromJson(Object? json) => null;
+  CapturedImageResult? fromJson(Object? json) => null;
 
   @override
-  Object? toJson(Object? object) => null;
+  Object? toJson(CapturedImageResult? object) => null;
 }
 
 /// ADU measurement for tracking convergence
@@ -108,8 +111,8 @@ abstract class FlatWizardState with _$FlatWizardState {
 
     String? lastImagePath,
 
-    /// Most recent captured image data (for preview, runtime only)
-    @RuntimeOnlyValueConverter() Object? lastImageData,
+    /// The last saved frame, for the preview.
+    @RuntimeOnlyImageConverter() CapturedImageResult? lastImageData,
 
     String? errorMessage,
 

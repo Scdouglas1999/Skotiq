@@ -1,9 +1,9 @@
 # What the production audit gates scan.
 #
 # This is the only place the shape of the source tree is written down.
-# behavioral_audit, placeholder_audit, fail_closed_check and analyzer_rollup
-# (tools/production/) all read it, so a new package location or a renamed
-# crate is one edit here.
+# Every audit under tools/production walks the tree through it
+# (src/audit_scope.dart), so a new package location, a renamed crate or a new
+# generated-file suffix is one edit here.
 #
 # Globs: `*` matches within one path segment, `**` matches across segments.
 # Paths are relative to the repository root with forward slashes.
@@ -51,6 +51,15 @@ policy:
     - generated
     - frb_dump
   exclude_globs:
+    - '**/frb_generated.*'
+
+# Files a code generator writes. Audits that judge hand-written code leave
+# them out; the behavioral, placeholder and fail-closed gates read them.
+generated:
+  globs:
+    - '**/*.g.dart'
+    - '**/*.freezed.dart'
+    - '**/*.mocks.dart'
     - '**/frb_generated.*'
 
 # Scope floor. Every Dart package (pubspec.yaml next to lib/) and Rust crate

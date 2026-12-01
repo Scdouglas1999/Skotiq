@@ -589,12 +589,6 @@ extension FlatWizardSettingsOps on FlatWizardNotifier {
   }
 
   /// Publish the frame the preview panel should show.
-  ///
-  /// Typed on purpose. The panel needs the frame's dimensions to render it, so
-  /// bare display bytes are unrenderable and get dropped silently: the largest
-  /// element on the wizard then reads "No flat captured yet" for an entire run
-  /// while frames land on disk. `lastImageData` is `Object?` on the state (it
-  /// is runtime-only and never serialised), so the type is enforced here.
   void setLastImage(String? path, CapturedImageResult? imageData) {
     state = state.copyWith(lastImagePath: path, lastImageData: imageData);
   }
