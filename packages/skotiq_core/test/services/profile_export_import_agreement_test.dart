@@ -14,7 +14,12 @@ import 'package:skotiq_core/src/services/profile_service.dart';
 
 import '../harness/in_memory_database.dart';
 
-final _service = Provider<ProfileService>((ref) => profileServiceFor(ref));
+final _service = Provider<ProfileService>(
+  (ref) => profileServiceFor(
+    ref,
+    LocalProfileStore(ref.watch(equipmentProfilesDaoProvider)),
+  ),
+);
 
 ProviderContainer _container() {
   final container = ProviderContainer(overrides: [inMemoryDatabaseOverride()]);

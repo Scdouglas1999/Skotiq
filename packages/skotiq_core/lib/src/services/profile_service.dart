@@ -19,34 +19,26 @@ part 'profile_service/profile_service_types.dart';
 part 'profile_service/profile_backends.dart';
 
 class ProfileService {
-  /// [hostProfiles] is the linked host's profiles, or null where the profiles
-  /// are in this process's database. [beginAuthority] scopes one operation to
-  /// the backend that is current when it starts; it must not read through the
-  /// provider that built this service, since a continuation can outlive a
-  /// backend swap. The other collaborators are asked for at each call.
-  /// [onHostProfilesChanged] runs after an import saves a profile on the
-  /// linked host, so the profile list re-reads.
+  /// [store] reads the profiles of the imaging host. [beginAuthority] scopes
+  /// one operation to the backend that is current when it starts; it must not
+  /// read through the provider that built this service, since a continuation
+  /// can outlive a backend swap. The other collaborators are asked for at
+  /// each call.
   ProfileService({
-    HostProfiles? hostProfiles,
+    required ProfileStore store,
     required AsyncScope<SkotiqBackend> Function() beginAuthority,
     required ProfileWriter Function() profiles,
-    required void Function() onHostProfilesChanged,
-    required EquipmentProfilesDao Function() profilesDao,
     required Future<bool> Function() autoConnectOnStartup,
     required DeviceService Function() deviceService,
-  }) : _hostProfiles = hostProfiles,
+  }) : _store = store,
        _beginAuthority = beginAuthority,
        _profiles = profiles,
-       _onHostProfilesChanged = onHostProfilesChanged,
-       _profilesDao = profilesDao,
        _autoConnectOnStartup = autoConnectOnStartup,
        _deviceService = deviceService;
 
-  final HostProfiles? _hostProfiles;
+  final ProfileStore _store;
   final _BackendAuthority Function() _beginAuthority;
   final ProfileWriter Function() _profiles;
-  final void Function() _onHostProfilesChanged;
-  final EquipmentProfilesDao Function() _profilesDao;
   final Future<bool> Function() _autoConnectOnStartup;
   final DeviceService Function() _deviceService;
 
@@ -157,24 +149,9 @@ class ProfileService {
 
   Future<String> exportAllProfilesToJson() async {
     final authority = _authority;
-    final host = _hostProfiles;
-    final List<ProfileExportData> exportData;
-    if (host != null) {
-      final profiles = await host.getProfiles();
-      _requireAuthority(authority);
-      exportData = profiles
-          .map(
-            (p) => ProfileExportData.fromModel(equipmentProfileFromRemote(p)),
-          )
-          .toList();
-    } else {
-      final dao = _profilesDao();
-      final profiles = await dao.getAllProfiles();
-      _requireAuthority(authority);
-      exportData = profiles
-          .map((p) => ProfileExportData.fromModel(p.toModel()))
-          .toList();
-    }
+    final profiles = await _store.allProfiles();
+    _requireAuthority(authority);
+    final exportData = profiles.map(ProfileExportData.fromModel).toList();
 
     return jsonEncode(
       profileExportEnvelope(exportData.map((p) => p.toJson()).toList()),
