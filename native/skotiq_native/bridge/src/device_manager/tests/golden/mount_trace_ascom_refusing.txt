@@ -274,7 +274,7 @@
 < ok "tracking=false slewing=false parked=true at_home=Some(false) pier=None ra=6.3 dec=35.0 alt=None az=None lst=Some(5.0) rate=None can_park=false can_slew=true can_sync=true can_pulse=true can_rate=false"
 > disconnect
   connection.disconnect
-< ok ()
   connection.disconnect
+< ok ()
 > status
 < err ASCOM mount not connected

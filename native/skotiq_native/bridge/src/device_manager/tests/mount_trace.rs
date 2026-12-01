@@ -55,7 +55,7 @@ fn status_line(status: MountStatus) -> String {
 /// Every mount operation once, in an order a night uses them. The mount starts
 /// parked, of date, at RA 5.5 h / Dec 22 degrees.
 /// `pump` is held by the device's ASCOM STA pump and dropped when that pump
-/// ends; with it, the script waits after disconnecting until the pump's own
+/// ends; with it, the disconnect is answered only once the pump's own
 /// shutdown disconnect is in the trace.
 async fn drive(
     manager: &DeviceManager,
@@ -141,7 +141,8 @@ async fn drive(
     op!("set_park", manager.mount_set_park(id));
     op!("park", manager.mount_park(id));
     status!();
-    op!("disconnect", manager.disconnect_device(id));
+    push(trace, "> disconnect");
+    let result = manager.disconnect_device(id).await;
     if let Some(pump) = pump {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
         while pump.strong_count() > 0 {
@@ -152,6 +153,7 @@ async fn drive(
             tokio::time::sleep(std::time::Duration::from_millis(5)).await;
         }
     }
+    push(trace, answer(result));
     status!();
 }
 
