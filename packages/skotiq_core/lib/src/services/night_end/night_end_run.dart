@@ -16,6 +16,11 @@ enum NightEndStepState {
       this == done || this == skipped || this == failed || this == waiting;
 }
 
+/// What a step a restored run had not reached says: a restore brings the
+/// run back as a record and never carries it on.
+const String restoredNightEndStepNote =
+    'Restored from a backup; not carried on.';
+
 /// One step's state and what it did, in a sentence.
 class NightEndStep {
   const NightEndStep(this.state, [this.detail]);

@@ -64,6 +64,56 @@ class DarkroomJobStore {
           ),
       ]);
 
+  /// End every saved night-end run that had not finished, as a restore leaves
+  /// them: the run is finished at [at], and each step it had not reached (or
+  /// was on) is skipped with [restoredNightEndStepNote]. A step held for the
+  /// operator stays held. Called on a database that holds only what a backup
+  /// brought, before it is merged or swapped in.
+  Future<void> endRestoredNightEndRuns(DateTime at) async {
+    final documents = await _jobs.documentsOf(DarkroomJobKind.nightEnd);
+    if (documents.every((d) => d.payload['finishedAt'] != null)) return;
+    final finishedAt = at.toUtc();
+    Object? ended(Object? step) => NightEndStep.fromJson(step).state.finished
+        ? step
+        : const NightEndStep(
+            NightEndStepState.skipped,
+            restoredNightEndStepNote,
+          ).toJson();
+    await _jobs.replaceDocuments(DarkroomJobKind.nightEnd, [
+      for (final document in documents)
+        if (document.payload['finishedAt'] != null)
+          document
+        else
+          DarkroomJobDocument(
+            state: DarkroomJobState.done,
+            createdAt: document.createdAt,
+            startedAt: document.startedAt,
+            finishedAt: finishedAt,
+            note: document.note,
+            errorText: document.errorText,
+            payload: {
+              ...document.payload,
+              'finishedAt': finishedAt.toIso8601String(),
+              'calibrate': ended(document.payload['calibrate']),
+              'targets': [
+                for (final target
+                    in document.payload['targets'] is List
+                        ? document.payload['targets'] as List
+                        : const [])
+                  target is Map
+                      ? {
+                          ...target,
+                          'build': ended(target['build']),
+                          'deliver': ended(target['deliver']),
+                        }
+                      : target,
+              ],
+              'message': ended(document.payload['message']),
+            },
+          ),
+    ]);
+  }
+
   static DarkroomJobDocument _build(
     DarkroomBuildPlace place,
     DarkroomBuildJob job,

@@ -1,7 +1,8 @@
 // The Darkroom job store in backups: only the master builds and night-end
 // runs ride a backup; a backup written before schema 78 still brings its
-// builds and runs back from its `darkroom_state` documents; and a merge keeps
-// this database's builds and runs where it has some.
+// builds and runs back from its `darkroom_state` documents; a merge keeps
+// this database's builds and runs where it has some; and a restored run that
+// had not finished is ended, never carried on.
 import 'dart:convert';
 import 'dart:io';
 
@@ -45,6 +46,28 @@ NightEndRun _run(String id, int day) => NightEndRun(
   reason: 'dawn ended imaging',
   calibrate: const NightEndStep(NightEndStepState.done),
   targets: const [],
+);
+
+/// A run the backup caught half-way: built, not yet delivered or announced,
+/// with a second target held for the operator at the framing check.
+NightEndRun _unfinished(String id) => NightEndRun(
+  id: id,
+  sessionId: 7,
+  startedAt: DateTime.utc(2026, 10, 24, 10),
+  reason: 'dawn ended imaging',
+  calibrate: const NightEndStep(NightEndStepState.done, 'Took 20 darks.'),
+  targets: const [
+    NightEndTarget(
+      target: 'NGC891',
+      build: NightEndStep(NightEndStepState.done, 'Masters ready.'),
+      deliver: NightEndStep.pending,
+    ),
+    NightEndTarget(
+      target: 'M31',
+      build: NightEndStep(NightEndStepState.waiting, 'Check framing.'),
+      deliver: NightEndStep(NightEndStepState.running),
+    ),
+  ],
 );
 
 void main() {
@@ -160,6 +183,96 @@ void main() {
     }
   });
 
+  test(
+    'a run the backup caught unfinished comes back ended, on a merge, a '
+    'replace and from a backup older than schema 78; a build caught '
+    'building comes back stopped; this database\'s own run is left alone',
+    () async {
+      final source = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(source.close);
+      final backedUp = DarkroomJobStore(source.darkroomJobsDao);
+      await backedUp.saveNightEndRuns([
+        _unfinished('night-cut'),
+        _run('n1', 22),
+      ]);
+      await backedUp.saveBuilds(
+        current: _job('NGC891', DarkroomJobStage.building, 24),
+        held: const [],
+        recent: const [],
+      );
+      final file = '${dir.path}/cut.skbackup';
+      expect(
+        (await service(source).createBackup(customPath: file)).success,
+        isTrue,
+      );
+
+      final merged = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(merged.close);
+      expect(
+        (await service(merged).restoreBackup(filePath: file)).success,
+        isTrue,
+      );
+      await _endsTheRestoredRun(merged, 'merge');
+      final replaced = await replacedDatabase(dir, file, logger);
+      addTearDown(replaced.close);
+      await _endsTheRestoredRun(replaced, 'replace');
+
+      final container = ProviderContainer(
+        overrides: [databaseProvider.overrideWithValue(merged)],
+      );
+      addTearDown(container.dispose);
+      await container.read(darkroomBuildJobsProvider.notifier).restore();
+      expect(
+        container.read(darkroomBuildJobsProvider)!.stage,
+        DarkroomJobStage.stopped,
+      );
+
+      final archive =
+          jsonDecode(
+                File(
+                  'test/fixtures/backups/backup_3_0.skbackup',
+                ).readAsStringSync(),
+              )
+              as Map<String, dynamic>;
+      (archive['tables'] as Map)['darkroom_state'] = [
+        {
+          'key': 'night_end_runs.v1',
+          'value': jsonEncode({
+            'runs': [_unfinished('night-cut').toJson()],
+          }),
+          'updated_at': '2026-10-24T11:00:00.000Z',
+        },
+      ];
+      final old = File('${dir.path}/old.skbackup')
+        ..writeAsStringSync(jsonEncode(archive));
+      final fromOld = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(fromOld.close);
+      expect(
+        (await service(fromOld).restoreBackup(filePath: old.path)).success,
+        isTrue,
+      );
+      await _endsTheRestoredRun(fromOld, 'a backup older than schema 78');
+
+      final live = SkotiqDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(live.close);
+      final mine = DarkroomJobStore(live.darkroomJobsDao);
+      await mine.saveNightEndRuns([_unfinished('night-live')]);
+      expect(
+        (await service(live).restoreBackup(filePath: file)).success,
+        isTrue,
+      );
+      final own = [
+        for (final r in await mine.readNightEndRuns()) NightEndRun.fromJson(r),
+      ];
+      expect(own.single.id, 'night-live');
+      expect(
+        own.single.finished,
+        isFalse,
+        reason: 'this database\'s own run still carries on',
+      );
+    },
+  );
+
   test('a merge keeps the builds this database has and adds the runs it does '
       'not', () async {
     final source = SkotiqDatabase.forTesting(NativeDatabase.memory());
@@ -192,6 +305,38 @@ void main() {
     expect(builds.single.job['target'], 'NGC891');
     expect((await mine.readNightEndRuns()).single['id'], 'night-1');
   });
+}
+
+Future<void> _endsTheRestoredRun(SkotiqDatabase db, String reason) async {
+  final runs = [
+    for (final r in await DarkroomJobStore(
+      db.darkroomJobsDao,
+    ).readNightEndRuns())
+      NightEndRun.fromJson(r),
+  ];
+  final run = runs.singleWhere((r) => r.id == 'night-cut');
+  expect(run.finished, isTrue, reason: reason);
+  expect(run.calibrate.detail, 'Took 20 darks.');
+  final ngc = run.targets.firstWhere((t) => t.target == 'NGC891');
+  expect(ngc.build.state, NightEndStepState.done);
+  expect(ngc.deliver.state, NightEndStepState.skipped, reason: reason);
+  expect(ngc.deliver.detail, restoredNightEndStepNote);
+  final m31 = run.targets.firstWhere((t) => t.target == 'M31');
+  expect(
+    m31.build.state,
+    NightEndStepState.waiting,
+    reason: 'a hold waits for the operator, who may still resume it',
+  );
+  expect(m31.deliver.state, NightEndStepState.skipped);
+  expect(run.message.state, NightEndStepState.skipped);
+  final row = await db
+      .customSelect(
+        "SELECT state, finished_at FROM darkroom_jobs WHERE kind = 'night_end' "
+        "AND json_extract(payload_json, '\$.id') = 'night-cut'",
+      )
+      .getSingle();
+  expect(row.read<String>('state'), 'done', reason: reason);
+  expect(row.read<int?>('finished_at'), isNotNull, reason: reason);
 }
 
 /// The `tableCounts` the backup at [path] states in its head.

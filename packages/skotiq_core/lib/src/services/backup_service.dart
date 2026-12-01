@@ -12,6 +12,7 @@ import '../models/sequence/sequence_models.dart';
 import '../utils/logging_service.dart';
 import 'sequence_file_service.dart';
 import 'local_sequence_repository.dart';
+import 'darkroom_job_store.dart';
 import 'backup_service/backup_archive.dart';
 import 'backup_service/backup_file_names.dart';
 import '../utils/atomic_file.dart';
@@ -409,6 +410,9 @@ class BackupService {
       if (backupPredatesQualityNotices(contents.sections)) {
         await db.moveQualityStopsOfRestored();
       }
+      await DarkroomJobStore(
+        db.darkroomJobsDao,
+      ).endRestoredNightEndRuns(DateTime.now());
     } finally {
       await db.close();
     }
