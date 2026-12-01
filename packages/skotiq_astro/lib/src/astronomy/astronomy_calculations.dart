@@ -633,6 +633,24 @@ class AstronomyCalculations {
     longitudeDeg: longitudeDeg,
   );
 
+  /// The meridian transit nearest [instant] of a target at [raOfDateHours]
+  /// (equinox of date): the instant its hour angle is 0, within half a
+  /// sidereal day of [instant].
+  static DateTime transitNear({
+    required DateTime instant,
+    required double raOfDateHours,
+    required double longitudeDeg,
+  }) => _transitNear(
+    instant: instant,
+    raOfDateHours: raOfDateHours,
+    longitudeDeg: longitudeDeg,
+  );
+
+  /// The clock time the sky takes to turn through [hourAngleHours] of hour
+  /// angle (sidereal hours in solar time), to the nearest second.
+  static Duration durationOfHourAngle(double hourAngleHours) =>
+      _durationOfHourAngle(hourAngleHours);
+
   /// Hour angle of a target (degrees) for the given instant and location.
   ///
   /// HA = LST - RA, normalised to (-180, 180]. Negative means the target is

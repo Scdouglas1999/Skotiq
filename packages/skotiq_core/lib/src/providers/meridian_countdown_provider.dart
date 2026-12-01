@@ -165,7 +165,6 @@ MeridianCountdownState computeMeridianCountdown({
     );
   }
 
-  // Arming preconditions (mirror MeridianFlipStandaloneMonitor)
   if (!enabled) {
     return notArmed('Auto meridian flip is turned off');
   }
@@ -181,18 +180,12 @@ MeridianCountdownState computeMeridianCountdown({
   if (mount.ra == null) {
     return notArmed('Mount has not reported its position yet');
   }
-  // Why: HA computation needs a real longitude. Refuse to compute from a 0,0
-  // default — that would be a spurious countdown.
   final lon = longitude;
   final lat = latitude;
   if (lon == null || lat == null || !siteLocationIsSet(lat, lon)) {
     return notArmed('Set your location in Settings');
   }
 
-  // Tracking-limit methods are Rust-owned — explicitly skip the Dart math
-  // The minutes-before-limit and on-tracking-limit-hit decisions depend on
-  // mount-advertised tracking-limit state that only the Rust trigger evaluator
-  // (triggers.rs) carries. Compute HA for display but emit no numeric countdown.
   final lst = AstronomyCalculations.localSiderealTime(
     (nowUtc ?? DateTime.now().toUtc()),
     lon,
@@ -216,8 +209,10 @@ MeridianCountdownState computeMeridianCountdown({
     );
   }
 
-  if (method == MeridianTriggerMethod.minutesBeforeLimit ||
-      method == MeridianTriggerMethod.onTrackingLimitHit) {
+  // The tracking-limit methods flip on the mount's own limit, which only the
+  // runtime's trigger reads: the hour angle is shown, with no countdown.
+  final thresholdHours = settings.flipHourAngle;
+  if (thresholdHours == null) {
     return MeridianCountdownState(
       isArmed: true,
       timeToFlip: null,
@@ -228,28 +223,6 @@ MeridianCountdownState computeMeridianCountdown({
       hourAngleHours: ha,
       sideOfPier: sideOfPier,
     );
-  }
-
-  // Hour-angle-based methods — a real numeric countdown
-  // Threshold expressed in hours of HA at which the flip should occur:
-  //   minutesPastMeridian:  threshold = minutesPastMeridian / 60
-  //   hourAngleThreshold:   threshold = hourAngleThreshold (already in hours)
-  // Minutes until the threshold is reached = (thresholdHours - HA) * 60.
-  final double thresholdHours;
-  switch (method) {
-    case MeridianTriggerMethod.minutesPastMeridian:
-      thresholdHours = settings.minutesPastMeridian / 60.0;
-      break;
-    case MeridianTriggerMethod.hourAngleThreshold:
-      thresholdHours = settings.hourAngleThreshold;
-      break;
-    case MeridianTriggerMethod.minutesBeforeLimit:
-    case MeridianTriggerMethod.onTrackingLimitHit:
-      // Unreachable: handled above. Listed so the switch stays exhaustive and a
-      // future enum addition forces a compile error rather than a silent gap.
-      throw StateError(
-        'tracking-limit method reached HA-countdown branch: $method',
-      );
   }
 
   final minutesToFlip = (thresholdHours - ha) * 60.0;

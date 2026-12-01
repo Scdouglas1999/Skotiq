@@ -76,3 +76,18 @@ DateTime _transitOnUtcDate({
     ),
   );
 }
+
+DateTime _transitNear({
+  required DateTime instant,
+  required double raOfDateHours,
+  required double longitudeDeg,
+}) {
+  final hourAngle = AstronomyCalculations.hourAngleHours(
+    raOfDateHours,
+    _localSiderealTime(instant.toUtc(), longitudeDeg),
+  );
+  return instant.subtract(_durationOfHourAngle(hourAngle));
+}
+
+Duration _durationOfHourAngle(double hourAngleHours) =>
+    Duration(seconds: (hourAngleHours * 3600 * _solarPerSidereal).round());

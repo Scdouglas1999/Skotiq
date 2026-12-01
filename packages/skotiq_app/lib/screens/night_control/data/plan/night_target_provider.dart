@@ -20,9 +20,6 @@ import '../../../../services/night_session/night_now.dart';
 /// hours, the density the old night band drew its arc from.
 const int _curveSamples = 49;
 
-/// Solar seconds per sidereal second.
-const double _siderealToSolar = 0.9972695663;
-
 class _SkyCurves {
   const _SkyCurves({required this.target, required this.moon});
   final List<SeriesPoint> target;
@@ -66,28 +63,6 @@ final _nightSkyCurvesProvider = Provider<_SkyCurves?>((ref) {
   }
   return _SkyCurves(target: targetCurve, moon: moonCurve);
 });
-
-/// The meridian transit of [raHours] (equinox of date) nearest [instant].
-DateTime _transitNear(DateTime instant, double raHours, double longitude) {
-  final lst =
-      AstronomyCalculations.localSiderealTime(instant.toUtc(), longitude);
-  final hourAngle = AstronomyCalculations.hourAngleHours(raHours, lst);
-  return instant.subtract(
-    Duration(seconds: (hourAngle * 3600 * _siderealToSolar).round()),
-  );
-}
-
-/// Hours past the meridian at which the configured flip fires, or null for
-/// the tracking-limit methods, whose moment only the mount knows.
-double? _flipHourAngle(MeridianFlipSettings settings) =>
-    switch (settings.triggerMethod) {
-      MeridianTriggerMethod.minutesPastMeridian =>
-        settings.minutesPastMeridian / 60.0,
-      MeridianTriggerMethod.hourAngleThreshold => settings.hourAngleThreshold,
-      MeridianTriggerMethod.minutesBeforeLimit ||
-      MeridianTriggerMethod.onTrackingLimitHit =>
-        null,
-    };
 
 final nightTargetProvider = Provider<NightTargetVm?>((ref) {
   final target = ref.watch(runDashboardActiveTargetProvider);
@@ -154,7 +129,11 @@ final nightTargetProvider = Provider<NightTargetVm?>((ref) {
   final midNight = sunset == null || sunrise == null
       ? now
       : sunset.add(sunrise.difference(sunset) ~/ 2);
-  final transit = _transitNear(midNight, raOfDateHours, site.longitude);
+  final transit = AstronomyCalculations.transitNear(
+    instant: midNight,
+    raOfDateHours: raOfDateHours,
+    longitudeDeg: site.longitude,
+  );
   final transitTonight = tonight(transit) ? transit : null;
   final transitAltitude = transitTonight == null
       ? null
@@ -215,7 +194,7 @@ final nightTargetProvider = Provider<NightTargetVm?>((ref) {
     holdAt: holdMinutes == null
         ? null
         : flipAt!.subtract(
-            Duration(seconds: (holdMinutes * 60 * _siderealToSolar).round()),
+            AstronomyCalculations.durationOfHourAngle(holdMinutes / 60),
           ),
   );
 });
@@ -266,11 +245,10 @@ DateTime? _flipAt(
     }
   }
 
-  final flipHourAngle = _flipHourAngle(settings);
+  final flipHourAngle = settings.flipHourAngle;
   if (flipHourAngle == null) return null;
-  final flip = transit.add(
-    Duration(seconds: (flipHourAngle * 3600 * _siderealToSolar).round()),
-  );
+  final flip =
+      transit.add(AstronomyCalculations.durationOfHourAngle(flipHourAngle));
   if (flip.isBefore(now) || !tonight(flip)) return null;
   return clock.wallClockOf(flip);
 }
