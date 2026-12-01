@@ -1,86 +1,103 @@
 // History offers to continue the run its checkpoint belongs to, and only that
 // run: a stopped run is continued from here instead of being raised at launch.
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/continue_run_button.dart';
 import 'package:skotiq_core/database.dart' show SequenceRun;
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
-SequenceRun _run(
-  int id,
-  String name,
-  DateTime startedAt,
-  SequenceRunStatus status, {
-  DateTime? endedAt,
-}) =>
-    SequenceRun(
+DateTime _at(int h, int m) => DateTime.utc(2026, 11, 27, h, m);
+
+SequenceRun _run(int id, String name, DateTime startedAt) => SequenceRun(
       id: id,
       sequenceName: name,
       startedAt: startedAt,
-      endedAt: endedAt,
-      status: status.token,
+      endedAt: startedAt.add(const Duration(minutes: 10)),
+      status: SequenceRunStatus.stoppedResumable.token,
       statsJson: '{}',
     );
 
-CheckpointInfo _checkpoint(String name, DateTime savedAt) => CheckpointInfo(
-      sequenceName: name,
-      timestamp: savedAt,
-      completedExposures: 5,
-      completedIntegrationSecs: 50,
-      canResume: true,
-      ageSeconds: 60,
-      ended: 'stopped',
+ContinuableRun _checkpoint({int? runId}) => ContinuableRun(
+      CheckpointInfo(
+        sequenceName: 'M74 Plan',
+        timestamp: _at(16, 31),
+        completedExposures: 5,
+        completedIntegrationSecs: 50,
+        canResume: true,
+        ageSeconds: 60,
+        ended: 'stopped',
+        sequenceRunId: runId,
+      ),
+    );
+
+Future<void> _pumpRows(
+  WidgetTester tester, {
+  required ContinuableRun run,
+  required List<SequenceRun> runs,
+}) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        continuableRunProvider.overrideWith((ref) async => run),
+      ],
+      child: MaterialApp(
+        theme: SkotiqTheme.dark,
+        home: Scaffold(
+          body: Column(
+            children: [
+              for (final r in runs)
+                Row(
+                  children: [
+                    Text('row ${r.id}'),
+                    ContinueRunButton(key: ValueKey(r.id), runId: r.id),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  await tester.pump();
+}
+
+Finder _buttonOn(int runId) => find.descendant(
+      of: find.byKey(ValueKey(runId)),
+      matching: find.text('Continue run'),
     );
 
 void main() {
-  DateTime at(int h, int m, [int s = 0]) => DateTime.utc(2026, 11, 27, h, m, s);
-
-  test('the run it was saved from owns it', () {
+  testWidgets('only the run the checkpoint names offers to continue it',
+      (tester) async {
+    // Two runs of the same plan; the checkpoint is the earlier one's.
     final runs = [
-      _run(1, 'QA M45 pair', at(16, 20), SequenceRunStatus.stoppedResumable,
-          endedAt: at(16, 31)),
+      _run(1, 'M74 Plan', _at(15, 40)),
+      _run(2, 'M74 Plan', _at(16, 20)),
     ];
-    expect(checkpointOwner(_checkpoint('QA M45 pair', at(16, 31)), runs), 1);
+    await _pumpRows(tester, run: _checkpoint(runId: 1), runs: runs);
+
+    expect(_buttonOn(1), findsOneWidget);
+    expect(_buttonOn(2), findsNothing);
   });
 
-  test('an earlier run of the same plan, or another plan, does not', () {
-    final runs = [
-      _run(1, 'QA M45 pair', at(12, 0), SequenceRunStatus.stoppedResumable,
-          endedAt: at(12, 30)),
-      _run(2, 'QA M45 long', at(16, 20), SequenceRunStatus.stoppedResumable,
-          endedAt: at(16, 31)),
-    ];
-    expect(
-        checkpointOwner(_checkpoint('QA M45 pair', at(16, 31)), runs), isNull);
+  testWidgets('a run the checkpoint names offers it whatever the clocks say',
+      (tester) async {
+    // The run row's start reads later than the checkpoint's save time.
+    final runs = [_run(4, 'M74 Plan', _at(16, 40))];
+    await _pumpRows(tester, run: _checkpoint(runId: 4), runs: runs);
+
+    expect(_buttonOn(4), findsOneWidget);
   });
 
-  // The phone check's night: a run cut by a host crash, the restored run that
-  // completed, and a rerun stopped half a minute in. Its checkpoint is the
-  // stopped rerun's; the interrupted run (no end recorded) and the completed
-  // one ending a minute before it was saved both offered to continue it.
-  final night = [
-    _run(1, 'M74 Plan', at(15, 25, 42), SequenceRunStatus.interrupted),
-    _run(2, 'M74 Plan', at(15, 50, 22), SequenceRunStatus.completed,
-        endedAt: at(15, 58, 49)),
-    _run(3, 'M74 Plan', at(15, 59, 28), SequenceRunStatus.stoppedResumable,
-        endedAt: at(15, 59, 57)),
-  ];
+  testWidgets('a checkpoint that names no run offers it on no row',
+      (tester) async {
+    final runs = [_run(1, 'M74 Plan', _at(16, 20))];
+    await _pumpRows(tester, run: _checkpoint(), runs: runs);
 
-  test('only the newest run started before the save owns it', () {
-    expect(checkpointOwner(_checkpoint('M74 Plan', at(15, 59, 57)), night), 3);
-  });
-
-  test('the interrupted run owns the checkpoint written before the restart',
-      () {
-    expect(
-      checkpointOwner(_checkpoint('M74 Plan', at(15, 47, 6)), night.take(1)),
-      1,
-    );
-  });
-
-  test('a completed run never owns one', () {
-    expect(
-      checkpointOwner(_checkpoint('M74 Plan', at(15, 58, 49)), night.take(2)),
-      isNull,
-    );
+    expect(find.text('Continue run'), findsNothing);
   });
 }

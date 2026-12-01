@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:skotiq_core/database.dart'
-    show SequenceRun, SequenceRunStatusOfRow;
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -10,32 +8,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
-
-/// The id of the run [info] was saved from, or null when that run is not one
-/// that can be continued.
-///
-/// The host keeps one checkpoint and every run overwrites it, so it belongs
-/// to the newest run started before it was saved, whatever that run's plan;
-/// a run that ended earlier than another started never owns it. A completed
-/// run has nothing left to continue.
-@visibleForTesting
-int? checkpointOwner(CheckpointInfo info, Iterable<SequenceRun> runs) {
-  final saved = info.timestamp.toUtc();
-  SequenceRun? owner;
-  for (final run in runs) {
-    final started = run.startedAt.toUtc();
-    if (started.isAfter(saved)) continue;
-    if (owner == null || started.isAfter(owner.startedAt.toUtc())) {
-      owner = run;
-    }
-  }
-  if (owner == null ||
-      owner.sequenceName != info.sequenceName ||
-      owner.runStatus == SequenceRunStatus.completed) {
-    return null;
-  }
-  return owner.id;
-}
 
 /// "Continue" on a History row whose run can be picked up from its
 /// checkpoint. Restoring loads the plan and its progress; nothing moves until
@@ -48,14 +20,13 @@ class ContinueRunButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final info = ref.watch(continuableRunProvider).valueOrNull?.checkpoint;
-    final runs = ref.watch(sequenceRunsProvider).valueOrNull;
-    if (info == null ||
-        runs == null ||
-        !ref.watch(sequenceExecutionStateProvider).canStart ||
-        checkpointOwner(info, runs) != runId) {
+    final run = ref.watch(continuableRunProvider).valueOrNull;
+    if (run == null ||
+        run.runId != runId ||
+        !ref.watch(sequenceExecutionStateProvider).canStart) {
       return const SizedBox.shrink();
     }
+    final info = run.checkpoint;
     final frames = info.completedExposures;
     return Tooltip(
       message: 'Loads this run again at frame $frames. Nothing moves until '
