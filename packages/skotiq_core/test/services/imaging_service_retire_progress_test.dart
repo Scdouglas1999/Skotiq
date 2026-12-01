@@ -18,6 +18,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/imaging/imaging_models.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
+import 'package:skotiq_core/src/providers/rig_activity.dart'
+    show manualCaptureHoldsProvider;
 import 'package:skotiq_core/src/providers/equipment_provider.dart';
 import 'package:skotiq_core/src/services/imaging_service.dart';
 
@@ -120,6 +122,7 @@ void main() {
       isTrue,
       reason: 'precondition: the exposure is running',
     );
+    expect(container.read(manualCaptureHoldsProvider), isTrue);
 
     // The host goes away.
     backends.swapTo(MockBackend());
@@ -135,6 +138,12 @@ void main() {
       container.read(cameraStateProvider).isExposing,
       isFalse,
       reason: 'the camera panel must not keep claiming an exposure is running',
+    );
+    expect(
+      container.read(manualCaptureHoldsProvider),
+      isFalse,
+      reason:
+          "a capture on a host that went away holds no camera of the new one",
     );
   });
 }

@@ -71,6 +71,10 @@ class ImagingService {
   final LoggingService _logger;
 
   bool _isCapturing = false;
+
+  /// The flag the in-flight capture raised, held so [retire] can lower it
+  /// without its own `Ref`.
+  StateController<bool>? _captureFlag;
   bool _cancelRequested = false;
   int _frameNumber = 0;
 
@@ -328,6 +332,7 @@ class ImagingService {
     }
 
     unawaited(_abortActiveExposure().catchError((_) {}));
+    _lowerCaptureFlag();
 
     // Promptly, not when the abandoned exposure's own unwinding gets around to
     // it: a 300 s sub would otherwise leave the UI narrating a dead frame for

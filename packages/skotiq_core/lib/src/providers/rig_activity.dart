@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/rig_activity.dart';
 import '../models/sequence/sequence_models.dart';
 import 'flat_wizard_provider.dart';
-import 'imaging_service_providers.dart';
+import 'imaging_provider.dart' show imagingCaptureInFlightProvider;
+import 'imaging_service_providers.dart' show rawCameraExposureInFlightProvider;
 import 'meridian_flip_provider.dart' show isFlipInProgressProvider;
 import 'sequence/sequence_progress.dart'
     show sequenceExecutionStateProvider, sequenceLaunchInFlightProvider;
@@ -29,15 +30,21 @@ RigActivity? rigHeldBy(RigRead read, {RigActivity? starting}) {
       RigActivity.flats => read(flatWizardProvider.notifier).isBusy,
       RigActivity.flip => read(isFlipInProgressProvider),
       RigActivity.sequence => _runHolds(read, starting),
-      RigActivity.manualCapture =>
-        read(imagingServiceProvider).isCapturing ||
-            read(sessionStateProvider).isCapturing ||
-            read(rawCameraExposureInFlightProvider),
+      RigActivity.manualCapture => read(manualCaptureHoldsProvider),
     };
     if (holds) return activity;
   }
   return null;
 }
+
+/// A manual capture holds the camera: a capture of the imaging service, a Loop
+/// between its frames, or a headless camera exposure.
+final manualCaptureHoldsProvider = Provider<bool>(
+  (ref) =>
+      ref.watch(imagingCaptureInFlightProvider) ||
+      ref.watch(sessionStateProvider.select((s) => s.isCapturing)) ||
+      ref.watch(rawCameraExposureInFlightProvider),
+);
 
 bool _runHolds(RigRead read, RigActivity? starting) {
   if (read(sequenceLaunchInFlightProvider)) return true;
