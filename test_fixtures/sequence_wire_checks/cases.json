@@ -1,0 +1,561 @@
+[
+  {
+    "json": "42",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Is Not an Object",
+        "description": "The sequence payload decoded to int, not a JSON object with `nodes` and `root_node_id`.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "[1,2]",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Is Not an Object",
+        "description": "The sequence payload decoded to List<dynamic>, not a JSON object with `nodes` and `root_node_id`.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "\"text\"",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Is Not an Object",
+        "description": "The sequence payload decoded to String, not a JSON object with `nodes` and `root_node_id`.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "null",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Is Not an Object",
+        "description": "The sequence payload decoded to Null, not a JSON object with `nodes` and `root_node_id`.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "true",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Is Not an Object",
+        "description": "The sequence payload decoded to bool, not a JSON object with `nodes` and `root_node_id`.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "3.5",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Is Not an Object",
+        "description": "The sequence payload decoded to double, not a JSON object with `nodes` and `root_node_id`.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\"}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Has No Nodes",
+        "description": "The sequence payload carries no `nodes` array, so there is nothing to execute.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "{\"nodes\":\"x\"}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Has No Nodes",
+        "description": "The sequence payload carries no `nodes` array, so there is nothing to execute.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M31\",\"priority\":0,\"ra_hours\":0.712,\"dec_degrees\":41.27},\"children\":[\"e\"]},{\"id\":\"e\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1},\"children\":[]}]}",
+    "issues": []
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M31\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M31\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[\"e\"]},{\"id\":\"e\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"M31\" is still at the RA 0h / Dec +0° placeholder. Running this sequence would point the mount at that spot in Pisces and record every frame under it as \"M31\".",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"M31\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M31\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[\"e\"]},{\"id\":\"e\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1},\"enabled\":false,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "warning",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"M31\" is still at the RA 0h / Dec +0° placeholder. Nothing enabled under it points there yet, so the run is not affected — but the target does not know where it is.",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"M31\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"enabled\":false,\"children\":[\"e\"]},{\"id\":\"e\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "warning",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"t\" is still at the RA 0h / Dec +0° placeholder. Nothing enabled under it points there yet, so the run is not affected — but the target does not know where it is.",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"t\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0,\"ra_hours\":25.0,\"dec_degrees\":41.0},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid RA",
+        "description": "Target \"T\" has invalid RA: 25.0h",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0,\"ra_hours\":-1,\"dec_degrees\":41.0},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid RA",
+        "description": "Target \"T\" has invalid RA: -1.0h",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0,\"ra_hours\":3.0,\"dec_degrees\":91},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Dec",
+        "description": "Target \"T\" has invalid Dec: 91.0°",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "Declination must be between -90 and +90 degrees."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0,\"ra_hours\":3.0},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Dec",
+        "description": "Target \"T\" has invalid Dec: missing°",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "Declination must be between -90 and +90 degrees."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid RA",
+        "description": "Target \"T\" has invalid RA: missingh",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      },
+      {
+        "severity": "error",
+        "title": "Invalid Dec",
+        "description": "Target \"T\" has invalid Dec: missing°",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "Declination must be between -90 and +90 degrees."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0,\"ra_hours\":1e+22,\"dec_degrees\":1e-7},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid RA",
+        "description": "Target \"T\" has invalid RA: 1e+22h",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"priority\":0,\"ra_hours\":\"12\",\"dec_degrees\":true},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid RA",
+        "description": "Target \"T\" has invalid RA: missingh",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      },
+      {
+        "severity": "error",
+        "title": "Invalid Dec",
+        "description": "Target \"T\" has invalid Dec: missing°",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "t",
+        "resolutionHint": "Declination must be between -90 and +90 degrees."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"ghost\"]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Dangling Child Reference",
+        "description": "Node \"root\" lists a child \"ghost\" that is not in the sequence.",
+        "code": "sequence_wire_dangling_child",
+        "affectedNodeId": "root"
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"nowhere\",\"nodes\":[]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Has No Root",
+        "description": "The sequence names \"nowhere\" as its root, but no node has that id.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "{\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Sequence Has No Root",
+        "description": "The sequence carries no `root_node_id`.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"a\",\"a\"]},{\"id\":\"a\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1},\"children\":[]},{\"id\":\"a\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1},\"children\":[]},{\"name\":\"no id\"},\"str\",{\"id\":\"\"}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Duplicate Node Id",
+        "description": "More than one node uses the id \"a\". Frame attribution, checkpoint resume and skip-to-node all address nodes by id.",
+        "code": "sequence_wire_duplicate_node_id",
+        "affectedNodeId": "a"
+      },
+      {
+        "severity": "error",
+        "title": "Node Without an Id",
+        "description": "A node carries no `id`. Node ids are the sequence's identity: without one the executor cannot attribute its frames or resume it from a checkpoint.",
+        "code": "sequence_wire_malformed"
+      },
+      {
+        "severity": "error",
+        "title": "Malformed Node",
+        "description": "A `nodes` entry is not a JSON object.",
+        "code": "sequence_wire_malformed"
+      },
+      {
+        "severity": "error",
+        "title": "Node Without an Id",
+        "description": "A node carries no `id`. Node ids are the sequence's identity: without one the executor cannot attribute its frames or resume it from a checkpoint.",
+        "code": "sequence_wire_malformed"
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\",\"s\"]},{\"id\":\"t\",\"name\":\"X\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"X\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[]},{\"id\":\"s\",\"name\":\"Slew\",\"node_type\":{\"type\":\"SlewToTarget\",\"use_target_coords\":true},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"X\" is still at the RA 0h / Dec +0° placeholder. Running this sequence would point the mount at that spot in Pisces and record every frame under it as \"X\".",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"X\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\",\"s\"]},{\"id\":\"t\",\"name\":\"X\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"X\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[]},{\"id\":\"s\",\"name\":\"Center\",\"node_type\":{\"type\":\"CenterTarget\",\"use_target_coords\":true},\"enabled\":false,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "warning",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"X\" is still at the RA 0h / Dec +0° placeholder. Nothing enabled under it points there yet, so the run is not affected — but the target does not know where it is.",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"X\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"X\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[\"l\"]},{\"id\":\"l\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"e\"]},{\"id\":\"e\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1},\"enabled\":false,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "warning",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"X\" is still at the RA 0h / Dec +0° placeholder. Nothing enabled under it points there yet, so the run is not affected — but the target does not know where it is.",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"X\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"X\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[\"g\"]},{\"id\":\"g\",\"node_type\":{\"type\":\"TargetGroup\"},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"X\" is still at the RA 0h / Dec +0° placeholder. Running this sequence would point the mount at that spot in Pisces and record every frame under it as \"X\".",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"X\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t1\",\"t2\",\"s\"]},{\"id\":\"t1\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"One\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[]},{\"id\":\"t2\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"Two\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[]},{\"id\":\"s\",\"node_type\":{\"type\":\"SlewToTarget\",\"use_target_coords\":true},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"One\" is still at the RA 0h / Dec +0° placeholder. Running this sequence would point the mount at that spot in Pisces and record every frame under it as \"One\".",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t1",
+        "resolutionHint": "Set \"One\"'s RA/Dec before sending the sequence to the rig."
+      },
+      {
+        "severity": "warning",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"Two\" is still at the RA 0h / Dec +0° placeholder. Nothing enabled under it points there yet, so the run is not affected — but the target does not know where it is.",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t2",
+        "resolutionHint": "Set \"Two\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"X\",\"priority\":0,\"ra_hours\":0.0,\"dec_degrees\":0.0},\"children\":[\"l\"]},{\"id\":\"l\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]}]}",
+    "issues": [
+      {
+        "severity": "warning",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"X\" is still at the RA 0h / Dec +0° placeholder. Nothing enabled under it points there yet, so the run is not affected — but the target does not know where it is.",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "t",
+        "resolutionHint": "Set \"X\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"a\",\"b\",\"c\"]},{\"id\":\"a\",\"name\":\"Far\",\"node_type\":{\"type\":\"SlewToTarget\",\"custom_ra\":24,\"custom_dec\":-91.5},\"children\":[]},{\"id\":\"b\",\"name\":\"Fine\",\"node_type\":{\"type\":\"CenterTarget\",\"custom_ra\":3.5,\"custom_dec\":10},\"children\":[]},{\"id\":\"c\",\"name\":\"Inherits\",\"node_type\":{\"type\":\"SlewToTarget\",\"use_target_coords\":true,\"custom_ra\":99},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Slew RA",
+        "description": "Slew \"Far\" has invalid RA: 24.0h",
+        "code": "slew_coordinates_invalid",
+        "affectedNodeId": "a",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      },
+      {
+        "severity": "error",
+        "title": "Invalid Slew Dec",
+        "description": "Slew \"Far\" has invalid Dec: -91.5°",
+        "code": "slew_coordinates_invalid",
+        "affectedNodeId": "a",
+        "resolutionHint": "Declination must be between -90 and +90 degrees."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"m42-ha\",\"revision\":3}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": []
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\"},\"not a plan\"]},\"children\":[]}]}",
+    "issues": []
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":null},\"not a plan\"]},\"children\":[]}]}",
+    "issues": []
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"revision\":3}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Depth Goal Without an Id",
+        "description": "Smart Exposure \"Smart\" binds Ha to a depth goal with no `goal_id`, so the executor cannot find the goal the plan is supposed to stop on.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`goal_id` must be a non-empty string."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"\",\"revision\":-1}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Depth Goal Without an Id",
+        "description": "Smart Exposure \"Smart\" binds Ha to a depth goal with no `goal_id`, so the executor cannot find the goal the plan is supposed to stop on.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`goal_id` must be a non-empty string."
+      },
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds Ha to depth goal revision -1. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"g\",\"revision\":3.0}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds Ha to depth goal revision 3.0. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"g\",\"revision\":\"3\"}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds Ha to depth goal revision 3. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"g\",\"revision\":[1,2]}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds Ha to depth goal revision [1, 2]. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"g\",\"revision\":{\"a\":1}}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds Ha to depth goal revision {a: 1}. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"g\",\"revision\":2.5}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds Ha to depth goal revision 2.5. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":{\"goal_id\":\"g\"}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds Ha to depth goal revision missing. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"depth_goal\":\"m42-ha\"},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Binding",
+        "description": "Smart Exposure \"Smart\" binds Ha to a `depth_goal` that is not an object.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "A depth goal binding is {\"goal_id\": \"<id>\", \"revision\": <n>}."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"children\":[\"t\"]},{\"id\":\"t\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"priority\":0,\"ra_hours\":5.588,\"dec_degrees\":-5.39},\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"depth_goal\":{\"goal_id\":\"g\",\"revision\":true}},\"not a plan\"]},\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart\" binds plan 1 to depth goal revision true. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  }
+]

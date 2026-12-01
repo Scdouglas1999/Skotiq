@@ -26,6 +26,7 @@ import 'api/finishing_analyze.dart';
 import 'api/finishing_combine.dart';
 import 'api/finishing_enhance.dart';
 import 'api/frame_file.dart';
+import 'api/frame_review.dart';
 import 'api/guiding.dart';
 import 'api/heartbeat.dart';
 import 'api/hotplug.dart';
@@ -134,7 +135,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -2077273658;
+  int get rustContentHash => 305826378;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -907,6 +908,11 @@ abstract class RustLibApi extends BaseApi {
     required int subCount,
   });
 
+  List<String?> crateApiFrameReviewApiReviewFrames({
+    required ApiReviewLimits limits,
+    required List<ApiReviewedFrame> frames,
+  });
+
   Future<void> crateApiDevicesRotatorApiRotatorHalt({required String deviceId});
 
   Future<void> crateApiDevicesRotatorApiRotatorMoveRelative({
@@ -992,6 +998,9 @@ abstract class RustLibApi extends BaseApi {
   Future<void> crateApiSequencerRuntimeConfigApiSequencerApplyRunConfig({
     required String configJson,
   });
+
+  List<ApiSequenceWireIssue>
+  crateApiSequencerLifecycleApiSequencerCheckWireJson({required String json});
 
   Future<void> crateApiSequencerLifecycleApiSequencerClearCheckpoint();
 
@@ -7126,6 +7135,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  List<String?> crateApiFrameReviewApiReviewFrames({
+    required ApiReviewLimits limits,
+    required List<ApiReviewedFrame> frames,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          var arg0 = cst_encode_box_autoadd_api_review_limits(limits);
+          var arg1 = cst_encode_list_api_reviewed_frame(frames);
+          return wire.wire__crate__api__frame_review__api_review_frames(
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_opt_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiFrameReviewApiReviewFramesConstMeta,
+        argValues: [limits, frames],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiFrameReviewApiReviewFramesConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_review_frames",
+        argNames: ["limits", "frames"],
+      );
+
+  @override
   Future<void> crateApiDevicesRotatorApiRotatorHalt({
     required String deviceId,
   }) {
@@ -7708,6 +7749,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "api_sequencer_apply_run_config",
         argNames: ["configJson"],
+      );
+
+  @override
+  List<ApiSequenceWireIssue>
+  crateApiSequencerLifecycleApiSequencerCheckWireJson({required String json}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          var arg0 = cst_encode_String(json);
+          return wire
+              .wire__crate__api__sequencer__lifecycle__api_sequencer_check_wire_json(
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_api_sequence_wire_issue,
+          decodeErrorData: null,
+        ),
+        constMeta:
+            kCrateApiSequencerLifecycleApiSequencerCheckWireJsonConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiSequencerLifecycleApiSequencerCheckWireJsonConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_sequencer_check_wire_json",
+        argNames: ["json"],
       );
 
   @override
@@ -11263,6 +11335,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ApiReviewLimits dco_decode_api_review_limits(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ApiReviewLimits(
+      maxHfr: dco_decode_opt_box_autoadd_f_64(arr[0]),
+      maxFwhm: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      maxEccentricity: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      minStars: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      maxGuidingRmsTotal: dco_decode_opt_box_autoadd_f_64(arr[4]),
+    );
+  }
+
+  @protected
+  ApiReviewedFrame dco_decode_api_reviewed_frame(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ApiReviewedFrame(
+      hfr: dco_decode_opt_box_autoadd_f_64(arr[0]),
+      fwhm: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      eccentricity: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      starCount: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      guidingRmsTotal: dco_decode_opt_box_autoadd_f_64(arr[4]),
+    );
+  }
+
+  @protected
   ApiSchedulerTarget dco_decode_api_scheduler_target(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -11301,6 +11403,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       darkness: dco_decode_f_64(arr[3]),
       airmass: dco_decode_f_64(arr[4]),
       minMoonSeparationDeg: dco_decode_opt_box_autoadd_f_64(arr[5]),
+    );
+  }
+
+  @protected
+  ApiSequenceWireIssue dco_decode_api_sequence_wire_issue(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ApiSequenceWireIssue(
+      isError: dco_decode_bool(arr[0]),
+      title: dco_decode_String(arr[1]),
+      description: dco_decode_String(arr[2]),
+      code: dco_decode_String(arr[3]),
+      affectedNodeId: dco_decode_opt_String(arr[4]),
+      resolutionHint: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -11513,6 +11631,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_api_reference_geometry(raw);
+  }
+
+  @protected
+  ApiReviewLimits dco_decode_box_autoadd_api_review_limits(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_api_review_limits(raw);
   }
 
   @protected
@@ -13261,9 +13385,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ApiReviewedFrame> dco_decode_list_api_reviewed_frame(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_api_reviewed_frame).toList();
+  }
+
+  @protected
   List<ApiSchedulerTarget> dco_decode_list_api_scheduler_target(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_api_scheduler_target).toList();
+  }
+
+  @protected
+  List<ApiSequenceWireIssue> dco_decode_list_api_sequence_wire_issue(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_api_sequence_wire_issue)
+        .toList();
   }
 
   @protected
@@ -13318,6 +13458,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<MoveRate> dco_decode_list_move_rate(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_move_rate).toList();
+  }
+
+  @protected
+  List<String?> dco_decode_list_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_opt_String).toList();
   }
 
   @protected
@@ -15822,6 +15968,40 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ApiReviewLimits sse_decode_api_review_limits(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_maxHfr = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_maxFwhm = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_maxEccentricity = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_minStars = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_maxGuidingRmsTotal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return ApiReviewLimits(
+      maxHfr: var_maxHfr,
+      maxFwhm: var_maxFwhm,
+      maxEccentricity: var_maxEccentricity,
+      minStars: var_minStars,
+      maxGuidingRmsTotal: var_maxGuidingRmsTotal,
+    );
+  }
+
+  @protected
+  ApiReviewedFrame sse_decode_api_reviewed_frame(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_hfr = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fwhm = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_eccentricity = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_starCount = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_guidingRmsTotal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return ApiReviewedFrame(
+      hfr: var_hfr,
+      fwhm: var_fwhm,
+      eccentricity: var_eccentricity,
+      starCount: var_starCount,
+      guidingRmsTotal: var_guidingRmsTotal,
+    );
+  }
+
+  @protected
   ApiSchedulerTarget sse_decode_api_scheduler_target(
     SseDeserializer deserializer,
   ) {
@@ -15879,6 +16059,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       darkness: var_darkness,
       airmass: var_airmass,
       minMoonSeparationDeg: var_minMoonSeparationDeg,
+    );
+  }
+
+  @protected
+  ApiSequenceWireIssue sse_decode_api_sequence_wire_issue(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_isError = sse_decode_bool(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    var var_code = sse_decode_String(deserializer);
+    var var_affectedNodeId = sse_decode_opt_String(deserializer);
+    var var_resolutionHint = sse_decode_opt_String(deserializer);
+    return ApiSequenceWireIssue(
+      isError: var_isError,
+      title: var_title,
+      description: var_description,
+      code: var_code,
+      affectedNodeId: var_affectedNodeId,
+      resolutionHint: var_resolutionHint,
     );
   }
 
@@ -16151,6 +16352,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_api_reference_geometry(deserializer));
+  }
+
+  @protected
+  ApiReviewLimits sse_decode_box_autoadd_api_review_limits(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_api_review_limits(deserializer));
   }
 
   @protected
@@ -18449,6 +18658,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ApiReviewedFrame> sse_decode_list_api_reviewed_frame(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ApiReviewedFrame>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_api_reviewed_frame(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<ApiSchedulerTarget> sse_decode_list_api_scheduler_target(
     SseDeserializer deserializer,
   ) {
@@ -18458,6 +18681,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ApiSchedulerTarget>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_api_scheduler_target(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ApiSequenceWireIssue> sse_decode_list_api_sequence_wire_issue(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ApiSequenceWireIssue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_api_sequence_wire_issue(deserializer));
     }
     return ans_;
   }
@@ -18576,6 +18813,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <MoveRate>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_move_rate(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<String?> sse_decode_list_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String?>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_opt_String(deserializer));
     }
     return ans_;
   }
@@ -21824,6 +22073,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_api_review_limits(
+    ApiReviewLimits self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_f_64(self.maxHfr, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.maxFwhm, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.maxEccentricity, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.minStars, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.maxGuidingRmsTotal, serializer);
+  }
+
+  @protected
+  void sse_encode_api_reviewed_frame(
+    ApiReviewedFrame self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_f_64(self.hfr, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.fwhm, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.eccentricity, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.starCount, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.guidingRmsTotal, serializer);
+  }
+
+  @protected
   void sse_encode_api_scheduler_target(
     ApiSchedulerTarget self,
     SseSerializer serializer,
@@ -21859,6 +22134,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.darkness, serializer);
     sse_encode_f_64(self.airmass, serializer);
     sse_encode_opt_box_autoadd_f_64(self.minMoonSeparationDeg, serializer);
+  }
+
+  @protected
+  void sse_encode_api_sequence_wire_issue(
+    ApiSequenceWireIssue self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.isError, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.description, serializer);
+    sse_encode_String(self.code, serializer);
+    sse_encode_opt_String(self.affectedNodeId, serializer);
+    sse_encode_opt_String(self.resolutionHint, serializer);
   }
 
   @protected
@@ -22080,6 +22369,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_api_reference_geometry(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_api_review_limits(
+    ApiReviewLimits self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_api_review_limits(self, serializer);
   }
 
   @protected
@@ -24051,6 +24349,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_api_reviewed_frame(
+    List<ApiReviewedFrame> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_api_reviewed_frame(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_api_scheduler_target(
     List<ApiSchedulerTarget> self,
     SseSerializer serializer,
@@ -24059,6 +24369,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_api_scheduler_target(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_api_sequence_wire_issue(
+    List<ApiSequenceWireIssue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_api_sequence_wire_issue(item, serializer);
     }
   }
 
@@ -24167,6 +24489,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_move_rate(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_opt_String(
+    List<String?> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_opt_String(item, serializer);
     }
   }
 

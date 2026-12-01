@@ -43,6 +43,7 @@ pub mod solar;
 pub mod temperature_compensation;
 mod tracking_check;
 mod triggers;
+pub mod wire_check;
 pub mod wizard;
 
 pub use admission::{Admission, AdmissionClass, AdmissionRecord};

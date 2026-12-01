@@ -4,6 +4,7 @@
 
 pub mod filter_baseline;
 pub mod forensics;
+pub mod frame_review;
 pub mod image_grading;
 
 pub use filter_baseline::{airmass, filter_baseline_key, FilterBaseline, FilterBaselines};

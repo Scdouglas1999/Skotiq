@@ -18,6 +18,7 @@ pub mod finishing_analyze;
 pub mod finishing_combine;
 pub mod finishing_enhance;
 pub mod frame_file;
+pub mod frame_review;
 pub mod guiding;
 pub mod heartbeat;
 pub mod hotplug;
