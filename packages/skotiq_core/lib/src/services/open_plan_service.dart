@@ -1,16 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import '../database/daos/settings_dao.dart';
 import '../models/sequence/active_plan_owner.dart';
 import '../models/sequence/sequence_models.dart';
-import '../providers/backend_provider.dart';
-import '../providers/database_provider.dart';
-import '../providers/sequence_provider.dart';
 import 'sequence_file_service.dart';
-import '../providers/sequence_file_service_provider.dart';
-import '../providers/sequence_repository_provider.dart';
 
 /// Settings key holding the plan open in the editor: its document, the saved
 /// plan it belongs to, and whether it has unsaved changes.
@@ -28,12 +22,6 @@ const Duration kOpenPlanInterval = Duration(seconds: 10);
 /// How long after an edit the open plan is written.
 const Duration kOpenPlanDebounce = Duration(seconds: 1);
 
-/// True once this process has decided what to do with the plan a previous
-/// run left open ([restoreOpenPlan]). Nothing is written before that: an
-/// editor that is still empty at launch would otherwise erase the plan it is
-/// about to get back.
-final openPlanRestoreDecidedProvider = StateProvider<bool>((ref) => false);
-
 /// The document of an open plan: what `/api/sequencer/editor-sequence`, the
 /// open-plan channel and the kept plan all carry. [owner] is left out of the
 /// kept plan, which is always the operator's.
@@ -49,55 +37,18 @@ Map<String, dynamic> openPlanDocument(
   if (owner != null) 'activePlanOwner': owner.wireValue,
 };
 
-/// The plan open in the editor as the document to keep, or null when no plan
-/// is open.
-String? openPlanJson(T Function<T>(ProviderListenable<T>) read) {
-  final sequence = read(currentSequenceProvider);
-  if (sequence == null) return null;
-  return jsonEncode(
-    openPlanDocument(
-      read(sequenceFileServiceProvider),
-      sequence,
-      unsaved: read(currentSequenceProvider.notifier).isDirty,
-    ),
-  );
-}
-
-/// A plan [restoreOpenPlan] put back in the editor.
+/// A plan put back in the editor.
 typedef RestoredOpenPlan = ({Sequence sequence, bool unsaved});
 
-/// Puts back the plan that was open when Skotiq last stopped, when the editor
-/// is empty. Returns it, or null when there was nothing to restore.
-///
-/// A plan that had unsaved changes comes back unsaved. A saved plan comes
-/// back as the library holds it now; if it has since been deleted there, the
-/// kept copy comes back as an unsaved plan, so it is not lost.
-///
-/// Call it once per launch on a host, after anything that may load a plan of
-/// its own (the checkpoint prompt). The open plan starts being kept only
-/// after this has run.
-Future<RestoredOpenPlan?> restoreOpenPlan(
-  T Function<T>(ProviderListenable<T>) read,
-) async {
-  if (read(isRemoteModeProvider)) return null;
-  try {
-    if (read(currentSequenceProvider) != null) return null;
-    final kept = await _keptPlan(read);
-    if (kept == null || read(currentSequenceProvider) != null) return null;
-    read(
-      currentSequenceProvider.notifier,
-    ).applyPeerEdit(kept.sequence, dirty: kept.unsaved);
-    return kept;
-  } finally {
-    read(openPlanRestoreDecidedProvider.notifier).state = true;
-  }
-}
-
-Future<RestoredOpenPlan?> _keptPlan(
-  T Function<T>(ProviderListenable<T>) read,
-) async {
-  final dao = read(settingsDaoProvider);
-  final files = read(sequenceFileServiceProvider);
+/// The plan kept in [settings] as the editor's open plan, ready to put back,
+/// or null when none is kept. A plan kept by builds before the open plan is
+/// read once and cleared. A saved plan is [loadSaved] from the library.
+Future<RestoredOpenPlan?> readKeptOpenPlan({
+  required SettingsDao settings,
+  required SequenceFileService files,
+  required Future<Sequence?> Function(int id) loadSaved,
+}) async {
+  final dao = settings;
 
   final raw = await dao.getSetting(kOpenPlanKey);
   if (raw == null || raw.isEmpty) {
@@ -135,7 +86,7 @@ Future<RestoredOpenPlan?> _keptPlan(
 
   final Sequence? saved;
   try {
-    saved = await read(sequenceRepositoryProvider).loadSequence(databaseId);
+    saved = await loadSaved(databaseId);
   } catch (_) {
     return (sequence: kept, unsaved: false);
   }
