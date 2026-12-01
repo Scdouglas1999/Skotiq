@@ -5,6 +5,8 @@ import 'package:skotiq_app/services/night_actions/night_action_api.dart'
     show ManualActionId;
 import 'package:skotiq_app/services/night_actions/night_action_controller.dart'
     show nightActionStateProvider;
+import 'package:skotiq_app/services/night_session/night_session_frames.dart'
+    show nightRunLightRowsProvider;
 import 'package:skotiq_app/services/run_control/run_control.dart'
     show runHeldForKey;
 import 'package:skotiq_core/models.dart';
@@ -265,3 +267,14 @@ String? ongoingHoldText({
 }) => held ? _english.text(runHeldForKey(action)) : null;
 
 final _english = SkotiqLocalizations(const Locale('en'));
+
+/// The HFR of the run's latest measured light frame, as its grader recorded
+/// it; null before the run has one. Read by the Live Activity only: on a
+/// linked phone it keeps the host's frame rows in view.
+final phoneRunHfrProvider = Provider<double?>((ref) {
+  final lights = ref.watch(nightRunLightRowsProvider);
+  for (final row in lights.reversed) {
+    if (row.hfr case final hfr?) return hfr;
+  }
+  return null;
+});

@@ -24,11 +24,16 @@ import 'phone_run_snapshot.dart';
 /// platform guard would throw, but we skip the calls earlier so we don't
 /// fight with the desktop / Android flow).
 class LiveActivityLifecycleController {
-  LiveActivityLifecycleController(this._ref, {LiveActivityService? service})
-    : _service = service ?? LiveActivityService();
+  LiveActivityLifecycleController(
+    this._ref, {
+    LiveActivityService? service,
+    bool? platformIsIos,
+  }) : _service = service ?? LiveActivityService(),
+       _platformIsIos = platformIsIos ?? Platform.isIOS;
 
   final Ref _ref;
   final LiveActivityService _service;
+  final bool _platformIsIos;
 
   String? _activityId;
   DateTime? _lastUpdateAt;
@@ -60,7 +65,7 @@ class LiveActivityLifecycleController {
   /// is a programming error and will assert in debug. The matching
   /// dispose hook runs on provider tear-down.
   void start() {
-    if (!Platform.isIOS) {
+    if (!_platformIsIos) {
       // Non-iOS platforms get a controller that observes nothing and
       // owns no resources. The provider always exists for symmetry but
       // does no work.
@@ -74,6 +79,11 @@ class LiveActivityLifecycleController {
         _handleProgressChange();
       }
     }, fireImmediately: false);
+    _ref.listen<double?>(
+      phoneRunHfrProvider,
+      (_, _) => _handleProgressChange(),
+      fireImmediately: false,
+    );
   }
 
   void _handleStateChange(
@@ -137,7 +147,7 @@ class LiveActivityLifecycleController {
   }
 
   Future<void> _startActivity() async {
-    if (!Platform.isIOS) return;
+    if (!_platformIsIos) return;
     final run = _ref.read(phoneRunSnapshotProvider);
     final sequenceId = run.planId;
     if (sequenceId == null) {
@@ -152,7 +162,7 @@ class LiveActivityLifecycleController {
       final id = await _service.start(
         sequenceId: sequenceId,
         targetName: run.target,
-        state: liveActivityState(run),
+        state: liveActivityState(run, hfr: _ref.read(phoneRunHfrProvider)),
       );
       _activityId = id;
       _activeSequenceId = sequenceId;
@@ -175,13 +185,16 @@ class LiveActivityLifecycleController {
   }
 
   Future<void> _flushUpdate() async {
-    if (!Platform.isIOS) return;
+    if (!_platformIsIos) return;
     final id = _activityId;
     if (id == null) return;
     final run = _ref.read(phoneRunSnapshotProvider);
 
     try {
-      await _service.update(id, liveActivityState(run));
+      await _service.update(
+        id,
+        liveActivityState(run, hfr: _ref.read(phoneRunHfrProvider)),
+      );
       _lastUpdateAt = DateTime.now();
     } catch (e) {
       _logger.warning(
@@ -192,7 +205,7 @@ class LiveActivityLifecycleController {
   }
 
   Future<void> _endActivity() async {
-    if (!Platform.isIOS) return;
+    if (!_platformIsIos) return;
     _pendingUpdateTimer?.cancel();
     _pendingUpdateTimer = null;
     final id = _activityId;
@@ -205,7 +218,7 @@ class LiveActivityLifecycleController {
       await _service.end(
         id,
         dismissDate: DateTime.now(),
-        state: liveActivityState(run),
+        state: liveActivityState(run, hfr: _ref.read(phoneRunHfrProvider)),
       );
       _logger.info(
         'LiveActivity ended (id=$id, terminalState=${run.exec})',
@@ -247,7 +260,7 @@ class LiveActivityLifecycleController {
     // lock-screen banner doesn't outlive the app.
     final id = _activityId;
     _activityId = null;
-    if (id != null && Platform.isIOS) {
+    if (id != null && _platformIsIos) {
       try {
         await _service.end(id, dismissDate: DateTime.now());
       } catch (e, st) {
@@ -262,16 +275,18 @@ class LiveActivityLifecycleController {
   }
 }
 
-/// The Live Activity's content for [run].
-LiveActivityState liveActivityState(PhoneRunSnapshot run) => LiveActivityState(
-  framesCompleted: run.framesCompleted,
-  framesTotal: run.framesTotal,
-  elapsedSeconds: run.elapsedSeconds,
-  estimatedRemainingSeconds: run.remainingSeconds,
-  currentFilter: run.filter,
-  currentNodeName: run.nodeName,
-  jobState: run.jobState,
-);
+/// The Live Activity's content for [run], with the run's latest frame [hfr].
+LiveActivityState liveActivityState(PhoneRunSnapshot run, {double? hfr}) =>
+    LiveActivityState(
+      framesCompleted: run.framesCompleted,
+      framesTotal: run.framesTotal,
+      elapsedSeconds: run.elapsedSeconds,
+      estimatedRemainingSeconds: run.remainingSeconds,
+      currentFilter: run.filter,
+      currentHfr: hfr,
+      currentNodeName: run.nodeName,
+      jobState: run.jobState,
+    );
 
 /// Provider for the Live Activity lifecycle controller.
 ///
