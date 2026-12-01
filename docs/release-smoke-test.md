@@ -17,8 +17,8 @@ does (or download them from the tag's release-workflow run):
 
 | Artifact | Build |
 | --- | --- |
-| Windows x64 zip | `melos run build:desktop:windows` then stage with `scripts/stage_windows_release.ps1 -Profile Release` |
-| Linux x64 tarball | `melos run build:desktop:linux` (bundle native bridge + libraw + hermetic sqlite native asset) |
+| Windows x64 zip | `dart scripts/build.dart release windows` (the app, its staged DLLs and `updater.exe`) |
+| Linux x64 tarball | `dart scripts/build.dart release linux` on a Debian or Ubuntu host (native bridge, libraw, hermetic sqlite native asset, updater, glibc-floor check) |
 | Android universal APK | `melos run build:mobile:android` (`flutter build apk --release`) |
 
 The artifact you smoke-test must be the **packaged** one (zip/tarball/apk), not

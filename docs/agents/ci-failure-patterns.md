@@ -102,4 +102,4 @@ Release failures have been rarer (5 of the last 60 runs):
 - `docs/release/vX.Y.Z.md` was missing when the tag was pushed (7.0.0).
 - The Linux and Windows package builds failed in 6.0.0 and 6.2.0.
 
-The tag has to be on a commit of `main` whose required checks are all green. Run `scripts/release_gate.py` locally, and keep `version.yaml`, both pubspecs, `installer.iss` and `link_version.dart` in step: `version_consistency_audit.dart` checks them.
+The tag has to be on a commit of `main` whose required checks are all green. Run `scripts/release_gate.py` locally, and set the release with `python3 scripts/version_file.py set <x.y.z> <build>`, which writes `version.yaml`, both pubspecs, `installer.iss`, `link_version.dart` and the Docker bundle name together; `version_consistency_audit.dart` checks them.

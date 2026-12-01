@@ -19,19 +19,21 @@ The checks are one table, `tools/production/gate.dart`. Each CI job of
 every stage (`-- --list` prints the table, `-- --stage <s>`, `--only <check>`
 and `--skip <stage or check>` narrow it, `--out <dir>` keeps one log per
 check). Every selected check runs even after one fails; the step fails when
-any did, and the summary names each failure. The `melos run audit:*` scripts
-run single checks of the same table. The Rust jobs set up no Dart, so they
+any did, and the summary names each failure. One check runs with
+`melos run gate -- --only <check>`; `audit:behavioral`, `audit:placeholders`,
+`audit:fail-closed`, `audit:bridge-boundary` and `audit:architecture` are
+melos shortcuts for five of them. The Rust jobs set up no Dart, so they
 call `scripts/rust_checks.sh`, which the gate's `rust` stage runs too.
 
 | CI job (check name) | Gate stage |
 |---|---|
-| Analyze | `analyze`: UI token audit and its tests, nebula light tests, the `scripts/test_*.py` release-script tests, the live-rig API driver against the route table, dependency hygiene, version consistency and its self-test, analyzer rollup, `dart analyze packages apps tools` |
+| Analyze | `analyze`: UI token audit and its tests, nebula light tests, the `scripts/test_*.py` release-script tests, the live-rig API driver against the route table, the generated Dart (`scripts/build.dart generate --check`), dependency hygiene, version consistency and its self-test, analyzer rollup, `dart analyze packages apps tools` |
 | Launch Gate | `audits`: the audit gates below, every audit self-test, and four reports that print counts and do not fail (design tokens, UI consistency, oversized files, narrative comments) |
 | Dart Tests | `dart-tests`, in parts: `Dart Tests (skotiq_app 1/4)` … `(skotiq_core 4/4)` run `flutter-tests:skotiq_app` and `flutter-tests:skotiq_core` with `--shard i/4`, and `Dart Tests (other packages)` runs the rest of the stage. `Dart Tests` itself is green only when every part is. |
 | Constellation Hub | `hub` |
 | Format Check | `format` |
 | Rust Tests (linux), Rust Tests (windows), Cargo Duplicate Versions | `rust` (via `scripts/rust_checks.sh`) |
-| (none: the runners have no codegen) | `codegen`: `scripts/check_bridge_codegen.sh` regenerates the bridge and fails when that changed the generated files or the event wire codec is stale; skipped where `flutter_rust_bridge_codegen` is not installed |
+| (none: the runners have no codegen) | `codegen`: `scripts/check_bridge_codegen.sh` regenerates the bridge and fails when that changed the generated files or the Dart generated from them is stale; skipped where `flutter_rust_bridge_codegen` is not installed |
 | Rust License Audit | `rust` → `rust-licenses` (CI uses cargo-deny-action; the gate skips it, saying so, where cargo-deny is not installed) |
 
 Build Test (Desktop) is CI only. `audit:windows-bundle` is not in the gate:
@@ -42,10 +44,10 @@ it needs a built Windows bundle.
 | Placeholder/stub — no new vs baseline | `Launch Gate` → `placeholders` | Zero **new** high-risk placeholder/stub markers vs the triaged baseline (`docs/production-readiness/highrisk-baseline.txt`). A marker is matched by its enclosing declaration and line text, so moved files and shifted lines stay covered. High-risk = `UnimplementedError`, `not implemented` and the other stub markers. The silent-fallback shapes (empty `catch (_)`, `.unwrap_or_default()`, `.ok();`) are judged by the behavioral gate in Dart and Rust, so each finding has one register; in other scanned languages they stay high-risk here. | `melos run audit:placeholders` |
 | Fail-closed policy | `Launch Gate` → `fail-closed` | Each rule in `docs/production-readiness/fail_closed_rules.yaml` must be clean. A rule names a declaration (`declares:`) or a path glob, and covers every `part` file of the Dart library it matches. | `melos run audit:fail-closed` |
 | Behavioral audit | `Launch Gate` → `behavioral` | Every behavioral marker (literal null-coalesce, empty catch, etc.) must have a closed verdict in `docs/production-readiness/behavioral-audit-register.md`. Unregistered or open markers fail. | `melos run audit:behavioral` |
-| Audit gate self-tests | `Launch Gate` → `behavioral:self-test`, `placeholders:self-test`, `fail-closed:self-test` | The behavioral, placeholder and fail-closed tools still keep a verdict attached to moved and re-numbered code, fail on new and open findings, and report rows for deleted code as prunable. | `melos run audit:gates:self-test` |
+| Audit gate self-tests | `Launch Gate` → `behavioral:self-test`, `placeholders:self-test`, `fail-closed:self-test` | The behavioral, placeholder and fail-closed tools still keep a verdict attached to moved and re-numbered code, fail on new and open findings, and report rows for deleted code as prunable. | `melos run gate -- --only behavioral:self-test --only placeholders:self-test --only fail-closed:self-test` |
 | Bridge boundary | `Launch Gate` → `bridge-boundary` | `skotiq_core` is the only package that imports `package:skotiq_bridge`. A reviewed exception is a `// bridge-boundary: <id>` comment above the import, with `<id>` justified in `tools/production/bridge_boundary_whitelist.json`. | `melos run audit:bridge-boundary` |
-| Dependency hygiene | `Analyze` → `dependency-hygiene` | Every workspace package must declare a direct dependency for each library it imports under `lib/`. | `melos run audit:dependency-hygiene` |
-| Analyzer rollup (production) | `Analyze` → `analyze-production` | Zero analyzer errors in production code (`docs/production-readiness/audit-scope.yaml` minus the excludes in `analyzer-policy.yaml`), zero criticals from `critical-warning-codes.txt`. | `melos run analyze:production` |
+| Dependency hygiene | `Analyze` → `dependency-hygiene` | Every workspace package must declare a direct dependency for each library it imports under `lib/`. | `melos run gate -- --only dependency-hygiene` |
+| Analyzer rollup (production) | `Analyze` → `analyze-production` | Zero analyzer errors in production code (`docs/production-readiness/audit-scope.yaml` minus the excludes in `analyzer-policy.yaml`), zero criticals from `critical-warning-codes.txt`. | `melos run gate -- --only analyze-production` |
 | Dart tests | `Dart Tests` → `flutter-tests:skotiq_app`, `flutter-tests:skotiq_core`, `flutter-tests`, `pure-dart-tests`, `manual-migration` | All `flutter test` packages green (skotiq_app and skotiq_core in four parts each, every fourth test file in path order: `--shard i/4`), then the pure-Dart packages and the migration of a 4.3.0 database to the current schema. The last two run even when the first step fails, so one red package does not hide them. `melos run test` passes `--exclude-tags golden`, so the host-specific pixel-diff/perceptual golden suites do NOT run on the Linux runner (their committed baselines are Windows-rendered). See `docs/testing/golden-tests.md`; run the goldens with `melos run test:golden` on the canonical host. | `melos run gate -- --stage dart-tests`; one part: `melos run gate -- --only flutter-tests:skotiq_app --shard 2/4` |
 | Rust tests (Linux) | `Rust Tests (linux)` → `scripts/rust_checks.sh test` | `cargo nextest run --all-features --workspace` green, then the doc tests (`cargo test --doc`). Runs on every PR. nextest runs each test in its own process, 12 at once across every test binary, and never stops at a failure (`native/skotiq_native/.config/nextest.toml`). Without cargo-nextest installed, the script runs `cargo test --no-fail-fast` instead. | `bash scripts/rust_checks.sh test` |
 | Rust clippy (workspace, deny warnings) | `Rust Tests (linux)` → `scripts/rust_checks.sh clippy` | `cargo clippy --all-features --workspace --all-targets -- -D warnings -D clippy::result_unit_err -D clippy::await_holding_lock -D clippy::undocumented_unsafe_blocks` clean. Promotes `result_unit_err`, `await_holding_lock`, and `undocumented_unsafe_blocks` to errors. | `bash scripts/rust_checks.sh clippy` |
@@ -187,9 +189,9 @@ already passed them. Before the builds and again right before publishing,
 - the run builds the commit the release tag names (a dispatch has to be run
   from the tag);
 - that commit is on `origin/main`;
-- every check in its `REQUIRED_CHECKS` (the branch-protection list in
-  `docs/branch-protection.md` plus `Rust Tests (windows)`) concluded `success`
-  on that commit; and
+- every check of a job marked `# release-gate: required` in `ci.yml` (the
+  branch-protection list in `docs/branch-protection.md` plus
+  `Rust Tests (windows)`) concluded `success` on that commit; and
 - no published release has that tag. A published release's assets are never
   replaced; a fix ships as a new version.
 
@@ -233,12 +235,13 @@ as `-D` in the workspace clippy gate (see the "Required gates" table above).
    The CI job of that stage runs it from then on; no workflow edit is needed.
 2. Confirm the command exits non-zero on failure (no `|| true`).
 3. Add a row to the **Required gates** table above with the local repro
-   command, and a melos `audit:*` script (`dart run tools/production/gate.dart
-   --only <check>`) if people will run it by name.
+   command (`melos run gate -- --only <check>`).
 4. A new CI job (a new check name) also needs branch protection on `main`
-   updated in the GitHub UI, and `REQUIRED_CHECKS` in
-   `scripts/release_gate.py`; `scripts/test_release_gate.py` fails when a
-   required name is not a CI job.
+   updated in the GitHub UI, and, when a release must wait for it, a
+   `# release-gate: required` line under its job key in `ci.yml` (with
+   `(<os>)` for one runner of a matrix job). `scripts/test_release_gate.py`
+   pins the required list, so renaming or marking a job fails it until the
+   test and branch protection are updated too.
 
 ---
 

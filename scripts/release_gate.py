@@ -17,39 +17,27 @@ import sys
 from pathlib import Path
 
 
-# The checks branch protection requires on `main` (docs/branch-protection.md),
-# plus the Windows Rust tests, which run on every push to `main`.
-REQUIRED_CHECKS = (
-    "Analyze",
-    "Launch Gate",
-    "Dart Tests",
-    "Rust Tests (linux)",
-    "Rust Tests (windows)",
-    "Format Check",
-    "Build Test (Desktop) (ubuntu-latest)",
-)
-
 CI_WORKFLOW = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml"
 
+# A CI job a release requires carries this comment under its key; a matrix job
+# names the runner whose check is required, `# release-gate: required (<os>)`.
+REQUIRED_MARK = re.compile(r"^    # release-gate: required(?: \((?P<os>[^)]+)\))?\s*$")
 
-def ci_check_names(workflow_text):
-    """The check-run names the jobs of a workflow produce.
 
-    A job is named by its `name:`; a job with an `os` matrix produces one
-    check per runner, named `<name> (<os>)`.
+def ci_jobs(workflow_text):
+    """(name, matrix oses or None, required runner or "" or None) per job.
+
+    The third field is None for a job that is not required, "" for a required
+    job without a matrix and the runner's name for a required matrix job.
+    Reads the text line by line: release machines need no PyYAML.
     """
-    names = set()
+    jobs = []
     in_jobs = False
-    name = None
-    oses = None
+    job = None
 
     def close():
-        if name is None:
-            return
-        if oses:
-            names.update(f"{name} ({os_name})" for os_name in oses)
-        else:
-            names.add(name)
+        if job is not None and job["name"] is not None:
+            jobs.append((job["name"], job["oses"], job["required"]))
 
     for line in workflow_text.splitlines():
         if re.match(r"^\S", line):
@@ -59,23 +47,56 @@ def ci_check_names(workflow_text):
             continue
         if re.match(r"^  [\w-]+:\s*$", line):
             close()
-            name, oses = None, None
+            job = {"name": None, "oses": None, "required": None}
+            continue
+        if job is None:
+            continue
+        mark = REQUIRED_MARK.match(line)
+        if mark:
+            job["required"] = mark.group("os") or ""
             continue
         job_name = re.match(r"^    name:\s*(.+?)\s*$", line)
         if job_name:
-            name = job_name.group(1).strip("'\"")
+            job["name"] = job_name.group(1).strip("'\"")
             continue
         matrix_os = re.match(r"^\s+os:\s*\[(.*)\]\s*$", line)
         if matrix_os:
-            oses = [part.strip().strip("'\"") for part in matrix_os.group(1).split(",")]
+            job["oses"] = [part.strip().strip("'\"") for part in matrix_os.group(1).split(",")]
     close()
+    return jobs
+
+
+def ci_check_names(workflow_text):
+    """The check-run names the jobs of a workflow produce: a job's `name:`, or
+    `<name> (<os>)` once per runner of an `os` matrix."""
+    names = set()
+    for name, oses, _ in ci_jobs(workflow_text):
+        if oses:
+            names.update(f"{name} ({os_name})" for os_name in oses)
+        else:
+            names.add(name)
     return names
 
 
+def required_checks(workflow_text):
+    """The check names of the jobs marked `# release-gate: required`, in order.
+
+    These are the checks branch protection requires on `main`
+    (docs/branch-protection.md), plus the Windows Rust tests, which run on
+    every push to `main`.
+    """
+    return tuple(name if not runner else f"{name} ({runner})"
+                 for name, _, runner in ci_jobs(workflow_text) if runner is not None)
+
+
+REQUIRED_CHECKS = required_checks(CI_WORKFLOW.read_text())
+
+
 def missing_required_checks(workflow_text):
-    """Required checks that no job of the CI workflow produces."""
+    """Marked required checks that no job of the workflow produces: a marked
+    matrix job whose runner is not in its matrix."""
     produced = ci_check_names(workflow_text)
-    return [name for name in REQUIRED_CHECKS if name not in produced]
+    return [name for name in required_checks(workflow_text) if name not in produced]
 
 
 def run(command):

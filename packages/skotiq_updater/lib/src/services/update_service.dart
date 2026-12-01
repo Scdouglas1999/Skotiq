@@ -1073,8 +1073,10 @@ class UpdateService {
           'Not in install directory: $updaterPath\n'
           'Not in staged update: $stagedUpdaterPath\n\n'
           'Solutions:\n'
-          '1. Create a new update package using build_update_package.ps1 (includes updater)\n'
-          '2. Or install a full release build with package_windows.ps1',
+          '1. Install the full release archive from the Skotiq release '
+          'page; it includes the updater.\n'
+          '2. For a local build, run `dart scripts/build.dart release '
+          '<linux|windows>`, which puts the updater next to the app.',
         );
       }
     }

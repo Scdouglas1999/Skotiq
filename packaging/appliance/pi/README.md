@@ -54,7 +54,7 @@ Linux desktop targets, so two real options remain:
   ```
 
   On arm64 the Flutter bundle lands in `build/linux/arm64/release/bundle`
-  and the tarball lands in `dist-linux/skotiq-linux-arm64-4.0.0.tar.gz`
+  and the tarball lands in `dist-linux/skotiq-linux-arm64-<version>.tar.gz`
   unless `SKOTIQ_VERSION` or `SKOTIQ_ARTIFACT_NAME` overrides it.
   If you have redistributable arm64 vendor SDK `.so` files, place them in a
   staging directory and set `SKOTIQ_VENDOR_LIB_DIR=/path/to/vendor-libs`
@@ -75,7 +75,7 @@ pass `--allow-arch-mismatch` (only useful to dry-run the image plumbing).
 ```sh
 sudo ./build_pi_image.sh \
   --base-image     ~/Downloads/2025-05-13-raspios-bookworm-arm64-lite.img.xz \
-  --bundle-tarball ./skotiq-linux-arm64-4.0.0.tar.gz \
+  --bundle-tarball ./skotiq-linux-arm64-<version>.tar.gz \
   --out            ./skotiq-pi-arm64.img \
   --hostname       skotiq \
   --wifi-country   US \
@@ -129,10 +129,9 @@ sudo dd if=skotiq-pi-arm64.img of=/dev/sdX bs=4M conv=fsync status=progress
    network (on a wrong password the hotspot returns within a minute with
    an error banner — just retry).
 4. Open the Skotiq mobile app: the appliance is advertised as
-   `_skotiq._tcp` over mDNS (via avahi-daemon, from the static service
-   file at `/etc/avahi/services/skotiq.service` — the in-app `nsd` mDNS
-   path has no Linux implementation, so the image ships this instead) and over
-   UDP beacons on 45679, so it appears in discovery. Pair; the pairing code
+   `_skotiq._tcp` over mDNS (the daemon publishes it through avahi-daemon
+   with `avahi-publish-service`, from the avahi-utils package the image
+   installs) and over UDP beacons on 45679, so it appears in discovery. Pair; the pairing code
    prints to the Pi's journal
    (`journalctl -u skotiq-headless`) and on accessory-less setups the
    in-app pairing flow handles it.

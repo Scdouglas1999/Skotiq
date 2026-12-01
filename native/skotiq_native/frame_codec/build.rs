@@ -79,8 +79,7 @@ fn main() {
 
         // Auto-deploy libraw.dll next to the test/binary outputs so that
         // `cargo test --package skotiq_bridge` (and other workspace
-        // crates that link libraw transitively) finds the DLL without
-        // requiring a manual `scripts\copy_libraw.ps1` run.
+        // crates that link libraw transitively) finds the DLL.
         //
         // Windows resolves DLLs from the directory of the loading binary.
         // Cargo places binaries here:
@@ -95,8 +94,8 @@ fn main() {
         if !libraw_dll.exists() {
             panic!(
                 "build.rs: libraw.dll not found at {}. \
-                 Run scripts\\copy_libraw.ps1 or set LIBRAW_DIR to point at \
-                 the directory containing libraw.dll/libraw.lib.",
+                 Place the 64-bit release libraw.dll in lib\\libraw or set \
+                 LIBRAW_DIR to the directory containing libraw.dll/libraw.lib.",
                 libraw_dll.display()
             );
         }

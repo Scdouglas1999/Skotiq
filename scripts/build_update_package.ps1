@@ -59,9 +59,11 @@ try {
     # Read version info
     Write-Host "`nReading version.yaml..." -ForegroundColor Yellow
     $versionYaml = Get-Content "version.yaml" -Raw
-    $version = [regex]::Match($versionYaml, 'version:\s*"?([^"\s]+)"?').Groups[1].Value
-    $buildNumber = [int][regex]::Match($versionYaml, 'build_number:\s*(\d+)').Groups[1].Value
-    $channel = [regex]::Match($versionYaml, 'channel:\s*"?([^"\s]+)"?').Groups[1].Value
+    # Each field is the line that starts with its key (as in
+    # scripts/version_file.py), never a mention in a comment.
+    $version = [regex]::Match($versionYaml, '(?m)^version:[ \t]*"?([^"\s#]+)"?').Groups[1].Value
+    $buildNumber = [int][regex]::Match($versionYaml, '(?m)^build_number:[ \t]*(\d+)').Groups[1].Value
+    $channel = [regex]::Match($versionYaml, '(?m)^channel:[ \t]*"?([^"\s#]+)"?').Groups[1].Value
 
     Write-Host "  Version: $version" -ForegroundColor Gray
     Write-Host "  Build: $buildNumber" -ForegroundColor Gray

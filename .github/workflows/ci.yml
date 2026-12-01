@@ -13,8 +13,6 @@ on:
 # Every check below is a stage of tools/production/gate.dart (`melos run gate`
 # runs them all); the Rust jobs call scripts/rust_checks.sh, which the gate
 # also runs. docs/ci-gates.md lists what each check enforces.
-env:
-  FLUTTER_VERSION: '3.44.1'
 
 jobs:
   rust-license-audit:
@@ -40,17 +38,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter (provides pinned Dart SDK)
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
 
       - name: Resolve, analyze and test the hub
         run: dart run tools/production/gate.dart --stage hub
 
   analyze:
+    # release-gate: required
     name: Analyze
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -58,12 +55,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
 
       - name: Install Melos
         run: dart pub global activate melos
@@ -72,12 +67,13 @@ jobs:
         run: melos bootstrap
 
       - name: Analyze gate
-        # Token audit, release-script and catalog tests, dependency hygiene,
-        # version consistency, the production analyzer gate and a whole-tree
-        # dart analyze.
+        # Token audit, release-script and catalog tests, the generated Dart,
+        # dependency hygiene, version consistency, the production analyzer
+        # gate and a whole-tree dart analyze.
         run: melos run gate -- --stage analyze
 
   launch-gate:
+    # release-gate: required
     name: Launch Gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -85,12 +81,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
 
       - name: Install Melos
         run: dart pub global activate melos
@@ -137,12 +131,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
 
       - name: Install Melos
         run: dart pub global activate melos
@@ -175,6 +167,7 @@ jobs:
           retention-days: 14
 
   test-dart:
+    # release-gate: required
     # The check branch protection and the release gate require: green only
     # when every part is.
     name: Dart Tests
@@ -199,12 +192,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
 
       - name: Install Melos
         run: dart pub global activate melos
@@ -254,6 +245,7 @@ jobs:
         continue-on-error: true
 
   test-rust:
+    # release-gate: required
     # Linux Rust runs on every PR + push for fast feedback.
     name: Rust Tests (linux)
     runs-on: ubuntu-latest
@@ -264,10 +256,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          components: clippy
+          rust: 'true'
 
       - name: Install Linux build dependencies
         # libudev-dev: serialport's libudev-sys build script needs the udev
@@ -277,11 +269,6 @@ jobs:
           # libraw-dev: the imaging crate links the system libraw (-lraw),
           # same as the release workflows already install.
           sudo apt-get install -y pkg-config libudev-dev libusb-1.0-0-dev libraw-dev
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native/skotiq_native
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@v2
@@ -295,6 +282,7 @@ jobs:
         run: bash scripts/rust_checks.sh test
 
   test-rust-windows:
+    # release-gate: required
     # Windows runs on:
     #   - push to main/master/develop
     #   - nightly schedule
@@ -317,15 +305,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          components: clippy
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native/skotiq_native
+          rust: 'true'
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@v2
@@ -353,18 +336,16 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          workspaces: native/skotiq_native
+          rust: 'true'
 
       - name: Detect duplicate crate versions
         run: bash scripts/rust_checks.sh duplicates
 
   format-check:
+    # release-gate: required
     name: Format Check
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -372,17 +353,12 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
+          flutter: 'true'
+          rust: 'true'
+          rust-cache: 'false'
 
       - name: Install Melos
         run: dart pub global activate melos
@@ -394,6 +370,7 @@ jobs:
         run: melos run gate -- --stage format
 
   build-test:
+    # release-gate: required (ubuntu-latest)
     name: Build Test (Desktop)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -415,12 +392,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+      - name: Toolchain
+        uses: ./.github/actions/toolchain
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: 'stable'
-          cache: true
+          flutter: 'true'
+          rust: 'true'
 
       - name: Install Linux dependencies
         if: matrix.os == 'ubuntu-latest'
@@ -442,14 +418,6 @@ jobs:
           echo "LIBRARY_PATH=$libraw_prefix/lib${LIBRARY_PATH:+:$LIBRARY_PATH}" >> "$GITHUB_ENV"
           echo "CPATH=$libraw_prefix/include:$libusb_prefix/include${CPATH:+:$CPATH}" >> "$GITHUB_ENV"
           echo "PKG_CONFIG_PATH=$libraw_prefix/lib/pkgconfig:$libusb_prefix/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}" >> "$GITHUB_ENV"
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: native/skotiq_native
 
       - name: Install Melos
         run: dart pub global activate melos

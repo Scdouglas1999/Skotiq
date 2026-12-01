@@ -13,7 +13,7 @@
 
 ## Checklist
 
-- [ ] `melos run analyze` passes locally (or `melos run analyze:production` for release-touching work)
+- [ ] `melos run analyze` passes locally (or `melos run gate -- --only analyze-production` for release-touching work)
 - [ ] `melos run test` passes for affected packages
 - [ ] Rust changes: `cargo test --all-features` and `cargo clippy --all-features -- -D warnings` in `native/skotiq_native`
 - [ ] Rust/API changes: ran `melos run dev` or `melos run generate` so FFI bindings stay in sync

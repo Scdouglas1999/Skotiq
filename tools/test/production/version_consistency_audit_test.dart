@@ -261,7 +261,7 @@ environment:
   final otaBody = otaReadsVersionYaml
       ? r'''
     $versionYaml = Get-Content "version.yaml" -Raw
-    $version = [regex]::Match($versionYaml, 'version:\s*"?([^"\s]+)"?').Groups[1].Value
+    $version = [regex]::Match($versionYaml, '(?m)^version:[ \t]*"?([^"\s#]+)"?').Groups[1].Value
 '''
       : r'''
     $version = "9.9.9"

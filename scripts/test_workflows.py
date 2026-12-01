@@ -15,27 +15,21 @@ def gate_sharded_packages():
     return re.findall(r"'(\w+)':", block.group(1))
 
 
-def flutter_versions(text):
-    """The workflow-level FLUTTER_VERSION and every literal flutter-version."""
-    declared = re.findall(r"^  FLUTTER_VERSION:\s*'([^']+)'", text, re.M)
-    literal = [v for v in re.findall(r"flutter-version:\s*(\S+)", text)
-               if v != "${{" and not v.startswith("${{")]
-    return declared, literal
+class ToolchainPinTest(unittest.TestCase):
+    """Flutter and Rust are pinned once: .flutter-version and
+    rust-toolchain.toml, which .github/actions/toolchain reads for every job."""
 
-
-class FlutterVersionTest(unittest.TestCase):
-    def test_every_workflow_builds_with_one_flutter_version(self):
-        versions = {}
+    def test_no_workflow_sets_up_a_toolchain_itself(self):
         for path in sorted(WORKFLOWS.glob("*.yml")):
             text = path.read_text()
-            if "flutter-version:" not in text:
-                continue
-            declared, literal = flutter_versions(text)
-            self.assertEqual(literal, [], f"{path.name} names a Flutter version outside FLUTTER_VERSION")
-            self.assertEqual(len(declared), 1, f"{path.name} declares FLUTTER_VERSION {len(declared)} times")
-            versions[path.name] = declared[0]
-        self.assertGreater(len(versions), 1)
-        self.assertEqual(len(set(versions.values())), 1, f"workflows disagree: {versions}")
+            for setup in ("subosito/flutter-action", "flutter-version:", "FLUTTER_VERSION",
+                          "dtolnay/rust-toolchain", "Swatinem/rust-cache"):
+                self.assertFalse(setup in text, f"{path.name} names {setup}")
+
+    def test_the_pins_name_exact_versions(self):
+        self.assertRegex((ROOT / ".flutter-version").read_text(), r"^\d+\.\d+\.\d+\n$")
+        self.assertRegex((ROOT / "rust-toolchain.toml").read_text(),
+                         r'(?m)^channel = "\d+\.\d+\.\d+"$')
 
 
 def steps_by_name(text, job):
@@ -68,37 +62,20 @@ def steps_by_name(text, job):
     return steps
 
 
-def package_commands(text):
-    return sorted(re.findall(r"bash scripts/package_linux\.sh [^\n]*", text))
-
-
 class BuildOnlyArtifactTest(unittest.TestCase):
-    """The build-only workflows package what the release ships."""
+    """The build-only workflows build the release's bundle (scripts/build.dart
+    release), with the same update key compiled in."""
 
-    def test_linux_build_only_packages_like_the_release(self):
+    def test_build_only_workflows_build_like_the_release(self):
         release = (WORKFLOWS / "release.yml").read_text()
-        build_only = (WORKFLOWS / "linux-release-build.yml").read_text()
-        self.assertEqual(
-            package_commands(build_only),
-            [c.replace('"$BUNDLE"', "apps/desktop/build/linux/x64/release/bundle")
-             for c in package_commands(release)])
-
-    def test_linux_build_only_compiles_in_the_update_key(self):
-        release = steps_by_name((WORKFLOWS / "release.yml").read_text(), "linux")
-        build_only = steps_by_name(
-            (WORKFLOWS / "linux-release-build.yml").read_text(), "linux-release-build")
-        self.assertEqual(build_only["Build Linux release bundle"],
-                         release["Build Linux release bundle"])
-
-    def test_windows_build_only_builds_like_the_release(self):
-        release = steps_by_name((WORKFLOWS / "release.yml").read_text(), "windows")
-        build_only = steps_by_name(
-            (WORKFLOWS / "windows-release-build.yml").read_text(), "windows-release-build")
-        for step in ("Build Rust native bridge (release)", "Build Flutter Windows app (release)",
-                     "Stage native DLLs (bridge, libraw, MSVC runtime) into Release",
-                     "Build + stage updater.exe"):
-            self.assertEqual(build_only.get(step), release[step], step)
-
+        for os_name, job, workflow, build_only_job in (
+                ("Linux", "linux", "linux-release-build.yml", "linux-release-build"),
+                ("Windows", "windows", "windows-release-build.yml", "windows-release-build")):
+            step = f"Build the {os_name} release bundle"
+            release_step = steps_by_name(release, job)[step]
+            self.assertIn(f"dart scripts/build.dart release {job}", release_step)
+            build_only = steps_by_name((WORKFLOWS / workflow).read_text(), build_only_job)
+            self.assertEqual(build_only.get(step), release_step, workflow)
 
 
 class DartTestPartsTest(unittest.TestCase):

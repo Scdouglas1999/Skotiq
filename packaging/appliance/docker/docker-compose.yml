@@ -6,7 +6,7 @@
 #   docker compose -f packaging/appliance/docker/docker-compose.yml up -d
 #
 # NETWORKING — host mode is deliberate, not lazy:
-#   * mDNS advertisement (`_skotiq._tcp`, P1-6 in main_headless.dart)
+#   * mDNS advertisement (`_skotiq._tcp`, via avahi-publish-service)
 #     and the UDP discovery beacons on 45679 are link-local protocols.
 #     Behind the default bridge network the phone app can still connect
 #     by manual IP:port, but zero-config discovery and the LAN UDP push
@@ -29,7 +29,8 @@ services:
       context: ../../..
       dockerfile: packaging/appliance/docker/Dockerfile
       args:
-        BUNDLE_TARBALL: ${SKOTIQ_BUNDLE_TARBALL:-dist-linux/skotiq-linux-x64-4.0.0.tar.gz}
+        # scripts/version_file.py set keeps this default on the current release.
+        BUNDLE_TARBALL: ${SKOTIQ_BUNDLE_TARBALL:-dist-linux/skotiq-linux-x64-9.5.0.tar.gz}
     container_name: skotiq-headless
     restart: unless-stopped
 
@@ -42,7 +43,7 @@ services:
 
     environment:
       # REQUIRED for LAN exposure: without any token the server binds to
-      # loopback only (see _parseAuthConfig in main_headless.dart).
+      # loopback only (HostServerConfig.fromCommandLine).
       # Put real values in an .env file next to this compose file:
       #   SKOTIQ_AUTH_TOKEN=$(openssl rand -hex 32)
       SKOTIQ_AUTH_TOKEN: ${SKOTIQ_AUTH_TOKEN:?set SKOTIQ_AUTH_TOKEN in .env}
@@ -53,7 +54,8 @@ services:
       # Recommended: self-signed TLS; the SPKI fingerprint the phone pins
       # is printed at startup and exposed via /api/info.
       # SKOTIQ_TLS: "true"
-      # OTA updates (off when unset; /api/system/update/* returns 404):
+      # OTA updates come from the project's GitHub releases; point them at a
+      # private update host instead with:
       # SKOTIQ_UPDATE_SERVER: https://updates.example.org
       # SKOTIQ_UPDATE_CHANNEL: stable
       # Cellular push config (see docs/release/cellular-push-setup.md).
