@@ -27,6 +27,7 @@ import '../../utils/plan_tonight_sequencer_helper.dart';
 import '../../widgets/auto_build_options_dialog.dart';
 import '../../widgets/filter_set_picker.dart';
 import '../../widgets/catalogs/sky_catalog_download_panel.dart';
+import '../../widgets/could_not_read_note.dart';
 import '../imaging/widgets/camera_panel.dart';
 import '../night_control/center/chart_axes.dart';
 import 'image_tonight_controller.dart';

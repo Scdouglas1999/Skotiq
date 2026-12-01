@@ -32,10 +32,13 @@ class _CandidateObservingListDialogState
   bool _saving = false;
   String? _error;
 
-  /// Lists that already contain this target. Empty also means "not known yet /
-  /// could not be determined", which is why membership only ever *annotates* a
-  /// row — the add path still handles a duplicate gracefully on its own.
+  /// Lists that already contain this target; empty until known. Membership
+  /// only annotates a row: the add path handles a duplicate on its own.
   Set<int> _listsContaining = const <int>{};
+
+  /// Why the lists holding this target could not be read; the rows then say
+  /// nothing about membership.
+  Object? _membershipError;
 
   @override
   void initState() {
@@ -51,8 +54,8 @@ class _CandidateObservingListDialogState
   }
 
   /// Mark the lists this target is already in, so the user is not invited to
-  /// perform an add that can only be a no-op. Best-effort: a failure leaves
-  /// the annotations off rather than blocking the dialog.
+  /// perform an add that can only be a no-op. A failure is stated and leaves
+  /// the lists open to add to.
   Future<void> _loadExistingMembership() async {
     final catalogId = widget.suggestion.catalogId;
     if (catalogId == null) return;
@@ -64,8 +67,9 @@ class _CandidateObservingListDialogState
       setState(() {
         _listsContaining = lists.map((list) => list.id).toSet();
       });
-    } catch (_) {
-      // Membership is an affordance, not a gate — stay silent.
+    } catch (error) {
+      if (!mounted || host.isStale) return;
+      setState(() => _membershipError = error);
     }
   }
 
@@ -233,6 +237,14 @@ class _CandidateObservingListDialogState
                       ),
                     ),
             ),
+            if (_membershipError case final error?) ...[
+              const SizedBox(height: SkotiqTokens.spaceSm),
+              CouldNotReadNote(
+                what: 'which lists hold ${widget.suggestion.targetName}',
+                error: error,
+                consequence: 'Adding it to a list that has it changes nothing.',
+              ),
+            ],
             const SizedBox(height: SkotiqTokens.spaceSm),
             if (_creating) ...[
               TextField(
