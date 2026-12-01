@@ -15,6 +15,7 @@ import '../models/calibration/calibration_library_models.dart';
 import '../models/imaging/imaging_models.dart' show FrameType;
 import '../models/calibration/dark_library_match_tolerances.dart';
 import 'calibration/calibration_frame_groups.dart';
+import 'calibration/calibration_selection.dart';
 import 'calibration_master_builder.dart';
 import 'dark_library_service.dart';
 import 'flat_library_service.dart';
@@ -24,23 +25,28 @@ import '../database/rows/frame_gain.dart';
 
 /// The kinds of raw calibration frame the backlog builds masters from.
 enum CalibrationFrameKind {
-  dark,
-  bias,
-  flat;
+  dark(FrameType.dark),
+  bias(FrameType.bias),
+  flat(FrameType.flat);
 
-  CalibrationMasterType get masterType => switch (this) {
-    CalibrationFrameKind.dark => CalibrationMasterType.dark,
-    CalibrationFrameKind.bias => CalibrationMasterType.bias,
-    CalibrationFrameKind.flat => CalibrationMasterType.flat,
-  };
+  const CalibrationFrameKind(this.frameType);
 
-  static CalibrationFrameKind? parse(String frameType) =>
-      switch (frameType.trim().toLowerCase()) {
-        'dark' => CalibrationFrameKind.dark,
-        'bias' => CalibrationFrameKind.bias,
-        'flat' => CalibrationFrameKind.flat,
-        _ => null,
-      };
+  final FrameType frameType;
+
+  CalibrationMasterType get masterType => calibrationMasterTypeOf(frameType)!;
+
+  /// The kind of a frame of [type]; null for every other type. The backlog
+  /// builds no dark-flat masters.
+  static CalibrationFrameKind? of(FrameType? type) {
+    for (final kind in values) {
+      if (kind.frameType == type) return kind;
+    }
+    return null;
+  }
+
+  /// The kind a `frame_type` record names ([FrameType.record]), in any case.
+  static CalibrationFrameKind? ofRecord(String frameType) =>
+      of(FrameType.fromRecord(frameType.trim().toLowerCase()));
 }
 
 /// Raw calibration frames of one kind and one capture setting, taken the same
@@ -398,7 +404,10 @@ class CalibrationBacklogService {
   Future<List<CalibrationBacklogGroup>> pending() async {
     final rows =
         await (_db.select(_db.capturedImages)..where(
-              (t) => t.frameType.lower().isIn(const ['dark', 'bias', 'flat']),
+              (t) => t.frameType.lower().isIn([
+                for (final kind in CalibrationFrameKind.values)
+                  kind.frameType.record,
+              ]),
             ))
             .get();
     if (rows.isEmpty) return const [];
@@ -428,18 +437,18 @@ class CalibrationBacklogService {
         <String, List<(DbCapturedImage, CalibrationFrameFacts)>>{};
     final present = <String, bool>{};
     for (final f in frames) {
-      if (CalibrationFrameKind.parse(f.frameType) == null) continue;
+      if (CalibrationFrameKind.ofRecord(f.frameType) == null) continue;
       present[f.filePath] = await _fileExists(f.filePath);
     }
     await _loadFacts([
       for (final f in frames)
         if (present[f.filePath] == true &&
-            CalibrationFrameKind.parse(f.frameType) !=
+            CalibrationFrameKind.ofRecord(f.frameType) !=
                 CalibrationFrameKind.flat)
           f.filePath,
     ]);
     for (final f in frames) {
-      final kind = CalibrationFrameKind.parse(f.frameType);
+      final kind = CalibrationFrameKind.ofRecord(f.frameType);
       if (kind == null) continue;
       final night = observingNight(f.capturedAt);
       if (kind == CalibrationFrameKind.flat) {
@@ -467,9 +476,7 @@ class CalibrationBacklogService {
         final all = [...group.frames, ...group.offSetPoint];
         result.add(
           CalibrationBacklogGroup(
-            kind: s.type == FrameType.bias
-                ? CalibrationFrameKind.bias
-                : CalibrationFrameKind.dark,
+            kind: CalibrationFrameKind.of(s.type)!,
             night: night,
             frames: group.frames,
             exposureSeconds: s.exposureSecs,
@@ -542,53 +549,40 @@ class CalibrationBacklogService {
     }
   }
 
-  /// Whether a library master already stands for [group]: same kind and
-  /// capture setting, created after the group's last frame, not built off
-  /// its set-point ([CalibrationMasterRecord.offSetPoint]), and for darks and
-  /// bias at the group's set-point when both state one, otherwise within
-  /// [toleranceC] of the group's temperature, the tolerance the matcher picks
-  /// masters by.
+  /// Whether a library master already stands for [group]: a master created
+  /// after the group's last frame that [covers] it, darks within 0.01 s of
+  /// its exposure, darks and bias at the group's set-point when both state
+  /// one, otherwise within [toleranceC] of the group's temperature (the
+  /// tolerance the matcher picks masters by), flats of the same filter label.
   static bool isCovered(
     CalibrationBacklogGroup group,
     List<CalibrationMasterRecord> masters,
     double toleranceC,
   ) {
+    final need = CalibrationKey(
+      type: group.kind.masterType,
+      exposureSecs: group.exposureSeconds,
+      gain: group.gain,
+      offset: group.offset,
+      binX: group.binX,
+      binY: group.binY,
+      readMode: group.readMode,
+      setPointC: group.setPointC,
+      temperatureC: group.temperature,
+    );
+    final rule = CoverRule(
+      exposureSecs: 0.01,
+      temperatureC: group.kind == CalibrationFrameKind.flat ? null : toleranceC,
+      setPointC: 0.05,
+    );
     for (final m in masters) {
-      if (m.type != group.kind.masterType || !m.isMaster) continue;
-      if (m.offSetPoint != null) continue;
-      if (m.createdAt.isBefore(group.lastCapturedAt)) continue;
-      if (group.gain != null && m.gain != group.gain) continue;
-      if (group.offset != null && m.offset != group.offset) continue;
-      if (m.binX != group.binX || m.binY != group.binY) continue;
-      if (group.readMode != null &&
-          m.readoutMode != null &&
-          m.readoutMode != group.readMode) {
-        continue;
-      }
-      switch (group.kind) {
-        case CalibrationFrameKind.dark:
-          final exposure = m.exposureSeconds;
-          if (exposure == null ||
-              (exposure - group.exposureSeconds).abs() > 0.01) {
-            continue;
-          }
-        case CalibrationFrameKind.bias:
-          break;
-        case CalibrationFrameKind.flat:
-          if (m.filter?.trim().toLowerCase() !=
+      if (!m.isMaster || m.createdAt.isBefore(group.lastCapturedAt)) continue;
+      if (group.kind == CalibrationFrameKind.flat &&
+          m.filter?.trim().toLowerCase() !=
               group.filter?.trim().toLowerCase()) {
-            continue;
-          }
-      }
-      if (group.setPointC != null && m.setPointC != null) {
-        if ((group.setPointC! - m.setPointC!).abs() > 0.05) continue;
-      } else if (group.kind != CalibrationFrameKind.flat &&
-          group.temperature != null &&
-          m.temperature != null &&
-          (m.temperature! - group.temperature!).abs() > toleranceC) {
         continue;
       }
-      return true;
+      if (covers(m, need, rule)) return true;
     }
     return false;
   }
