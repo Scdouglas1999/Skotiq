@@ -1,71 +1,20 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:test/test.dart';
+
+import '../support/tool_harness.dart';
+
 /// Self-test for tools/production/architecture_rules_audit.dart.
 ///
 /// Builds a small workspace in a temp dir (layered pubspecs, a node table,
 /// Rust crates, a baseline) that passes, then breaks one rule per case and
 /// asserts the audit fails with the rule's id and its "where it goes instead"
 /// text, and that the allowed places and the baseline still pass.
-Future<void> main() async {
-  final script = File(
-    '${Directory.current.path}/tools/production/architecture_rules_audit.dart',
-  );
-  final scope = File(
-    '${Directory.current.path}/docs/production-readiness/audit-scope.yaml',
-  );
-  if (!script.existsSync() || !scope.existsSync()) {
-    throw StateError('Run from the repository root.');
-  }
+void main() {
+  _case('clean workspace passes', (_) async {}, exitCode: 0);
 
-  var failures = 0;
-  Future<void> check(
-    String name,
-    Future<void> Function(Directory root) mutate, {
-    required int exitCode,
-    List<String> stderrHas = const [],
-    List<String> args = const [],
-    Future<void> Function(Directory root)? after,
-  }) async {
-    final root = await Directory.systemTemp.createTemp('skotiq_arch_rules_');
-    try {
-      await _cleanWorkspace(root, scope);
-      await mutate(root);
-      final result = await Process.run('dart', [
-        'run',
-        script.path,
-        ...args,
-      ], workingDirectory: root.path);
-      final err = '${result.stderr}';
-      final problems = [
-        if (result.exitCode != exitCode)
-          'exit ${result.exitCode}, expected $exitCode',
-        for (final text in stderrHas)
-          if (!err.contains(text)) 'stderr lacks "$text"',
-      ];
-      if (problems.isEmpty && after != null) {
-        try {
-          await after(root);
-        } on StateError catch (e) {
-          problems.add(e.message);
-        }
-      }
-      if (problems.isEmpty) {
-        stdout.writeln('ok    $name');
-      } else {
-        failures++;
-        stdout.writeln('FAIL  $name: ${problems.join('; ')}');
-        stdout.writeln(result.stdout);
-        stdout.writeln(err);
-      }
-    } finally {
-      await root.delete(recursive: true);
-    }
-  }
-
-  await check('clean workspace passes', (_) async {}, exitCode: 0);
-
-  await check(
+  _case(
     'skotiq_ui importing skotiq_core fails',
     (root) => _write(
       root,
@@ -80,7 +29,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'skotiq_core declaring skotiq_app in its pubspec fails',
     (root) => _write(
       root,
@@ -94,7 +43,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'skotiq_astro importing Flutter fails',
     (root) => _write(
       root,
@@ -105,7 +54,7 @@ Future<void> main() async {
     stderrHas: ['skotiq_astro is pure Dart and may not import Flutter'],
   );
 
-  await check(
+  _case(
     'a package with no layering row fails',
     (root) => _write(
       root,
@@ -116,7 +65,7 @@ Future<void> main() async {
     stderrHas: ['package skotiq_extra has no row in the layering table'],
   );
 
-  await check(
+  _case(
     'a driver crate depending on the sequencer fails',
     (root) => _write(
       root,
@@ -130,7 +79,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'any crate may take the fixtures crate as a dev-dependency',
     (root) => _write(
       root,
@@ -140,7 +89,7 @@ Future<void> main() async {
     exitCode: 0,
   );
 
-  await check(
+  _case(
     'the fixtures crate as a shipped dependency fails',
     (root) => _write(
       root,
@@ -151,7 +100,7 @@ Future<void> main() async {
     stderrHas: ['skotiq_device depends on skotiq_wire_fixtures'],
   );
 
-  await check(
+  _case(
     'a backend class test in app code fails',
     (root) => _write(
       root,
@@ -166,7 +115,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a remoteHost read outside the host-role owner fails',
     (root) => _write(
       root,
@@ -181,7 +130,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a linked half handed to a class in core fails, directly or through a '
     'local',
     (root) => _write(
@@ -204,7 +153,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'an isRemoteModeProvider read in core beyond the baseline fails',
     (root) => _write(
       root,
@@ -220,28 +169,22 @@ Future<void> main() async {
     ],
   );
 
-  await check(
-    'the isRemoteModeProvider declaration, a comment and the app are not '
-    'counted',
-    (root) async {
-      await _write(
-        root,
-        'packages/skotiq_core/lib/src/providers/backend_provider.dart',
-        '// isRemoteModeProvider: is the host elsewhere\n'
-            'final isRemoteModeProvider = Provider<bool>((ref) => false);\n',
-      );
-      await _write(
-        root,
-        'packages/skotiq_app/lib/screens/darkroom.dart',
-        'final l = Provider((ref) => ref.watch(isRemoteModeProvider));\n',
-      );
-    },
-    exitCode: 0,
-  );
+  _case('the isRemoteModeProvider declaration, a comment and the app are not '
+      'counted', (root) async {
+    await _write(
+      root,
+      'packages/skotiq_core/lib/src/providers/backend_provider.dart',
+      '// isRemoteModeProvider: is the host elsewhere\n'
+          'final isRemoteModeProvider = Provider<bool>((ref) => false);\n',
+    );
+    await _write(
+      root,
+      'packages/skotiq_app/lib/screens/darkroom.dart',
+      'final l = Provider((ref) => ref.watch(isRemoteModeProvider));\n',
+    );
+  }, exitCode: 0);
 
-  await check('the host-role owner and the mirror may read remoteHost', (
-    root,
-  ) async {
+  _case('the host-role owner and the mirror may read remoteHost', (root) async {
     await _write(
       root,
       'packages/skotiq_core/lib/src/providers/host_role.dart',
@@ -254,7 +197,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'a backend class cast fails',
     (root) => _write(
       root,
@@ -265,7 +208,7 @@ Future<void> main() async {
     stderrHas: ['`as FfiBackend`'],
   );
 
-  await check(
+  _case(
     'a backend class matched as a pattern or by runtimeType fails',
     (root) => _write(
       root,
@@ -282,7 +225,7 @@ Future<void> main() async {
     ],
   );
 
-  await check('backend class names in comments, strings, tests and the '
+  _case('backend class names in comments, strings, tests and the '
       'backend files pass', (root) async {
     await _write(
       root,
@@ -302,7 +245,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'importing another package\'s src/ fails',
     (root) => _write(
       root,
@@ -317,7 +260,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a baselined src/ import passes, a second one of the same file fails',
     (root) async {
       await _baseline(
@@ -341,7 +284,7 @@ Future<void> main() async {
     stderrHas: ['baseline allows 1 under', 'found 2'],
   );
 
-  await check('a baselined src/ import passes', (root) async {
+  _case('a baselined src/ import passes', (root) async {
     await _baseline(
       root,
       srcImport: {
@@ -355,7 +298,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'a new switch over node types fails',
     (root) => _write(
       root,
@@ -370,7 +313,7 @@ Future<void> main() async {
     ],
   );
 
-  await check('a switch over fewer node types, and the node table, pass', (
+  _case('a switch over fewer node types, and the node table, pass', (
     root,
   ) async {
     await _write(
@@ -385,7 +328,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'a new `is` chain over node types fails',
     (root) => _write(
       root,
@@ -403,7 +346,7 @@ Future<void> main() async {
     stderrHas: ['overhead.dart:3: `is` chain over 8 node types'],
   );
 
-  await check(
+  _case(
     'a baselined dispatch passes under its declaration name after a move',
     (root) async {
       await _baseline(root, nodeDispatch: {'row_color.dart::rowColor': 1});
@@ -416,7 +359,7 @@ Future<void> main() async {
     exitCode: 0,
   );
 
-  await check(
+  _case(
     'a new Rust match over NodeType fails',
     (root) => _write(
       root,
@@ -436,7 +379,7 @@ Future<void> main() async {
     stderrHas: ['budget.rs:3: match over 8 NodeType variants'],
   );
 
-  await check(
+  _case(
     'a model importing a provider file fails',
     (root) => _write(
       root,
@@ -451,7 +394,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a backend file importing the providers barrel or a provider by package '
     'URI fails',
     (root) async {
@@ -475,7 +418,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a lower core layer importing a higher one fails, by file, package URI '
     'or barrel',
     (root) async {
@@ -515,28 +458,26 @@ Future<void> main() async {
     ],
   );
 
-  await check(
-    'a core file importing its own layer or the layers below passes',
-    (root) async {
-      await _write(
-        root,
-        'packages/skotiq_core/lib/src/backend/roles/target_library.dart',
-        "import '../../database/database.dart';\n"
-            "import '../../models/target.dart';\n"
-            "import '../../errors/error_text.dart';\n"
-            "import '../../utils/logging_service.dart';\n"
-            "import 'device_backend.dart';\n",
-      );
-      await _write(
-        root,
-        'packages/skotiq_core/lib/src/settings/store_settings.dart',
-        "import '../models/sync/sync_models.dart';\n",
-      );
-    },
-    exitCode: 0,
-  );
+  _case('a core file importing its own layer or the layers below passes', (
+    root,
+  ) async {
+    await _write(
+      root,
+      'packages/skotiq_core/lib/src/backend/roles/target_library.dart',
+      "import '../../database/database.dart';\n"
+          "import '../../models/target.dart';\n"
+          "import '../../errors/error_text.dart';\n"
+          "import '../../utils/logging_service.dart';\n"
+          "import 'device_backend.dart';\n",
+    );
+    await _write(
+      root,
+      'packages/skotiq_core/lib/src/settings/store_settings.dart',
+      "import '../models/sync/sync_models.dart';\n",
+    );
+  }, exitCode: 0);
 
-  await check(
+  _case(
     'a service importing providers fails without a baseline entry',
     (root) => _write(
       root,
@@ -550,7 +491,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a service importing Riverpod fails without a baseline entry',
     (root) => _write(
       root,
@@ -564,7 +505,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a listed Riverpod service passes; providers and other packages pass',
     (root) async {
       await _baseline(
@@ -586,7 +527,7 @@ Future<void> main() async {
     exitCode: 0,
   );
 
-  await check(
+  _case(
     'a listed service passes up to its count and fails above it',
     (root) async {
       await _baseline(root, coreLayers: {'services/night_service.dart': 1});
@@ -601,7 +542,7 @@ Future<void> main() async {
     stderrHas: ['baseline allows 1 under "services/night_service.dart"'],
   );
 
-  await check('a listed service, providers importing providers, and a '
+  _case('a listed service, providers importing providers, and a '
       'services folder named providers pass', (root) async {
     await _baseline(root, coreLayers: {'services/night_service.dart': 1});
     await _write(
@@ -627,7 +568,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'a shared widget importing a screen fails, by relative or package URI',
     (root) async {
       await _write(
@@ -652,7 +593,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'the host importing a screen fails, in lib and in test',
     (root) async {
       await _write(
@@ -676,7 +617,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'the route table, a tour and a shared library with a part in a screen '
     'folder fail when they reach up',
     (root) async {
@@ -713,7 +654,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a snackbar shown outside the feedback helper fails, in the app and in '
     'an app entry package',
     (root) async {
@@ -752,7 +693,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a failure shown as an info snackbar fails',
     (root) async {
       await _write(
@@ -773,9 +714,7 @@ Future<void> main() async {
     ],
   );
 
-  await check('a failure in red and a notice about an error pass', (
-    root,
-  ) async {
+  _case('a failure in red and a notice about an error pass', (root) async {
     await _write(
       root,
       'packages/skotiq_app/lib/screens/settings/lists.dart',
@@ -786,7 +725,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check('the feedback helper, its callers, tests and comments pass', (
+  _case('the feedback helper, its callers, tests and comments pass', (
     root,
   ) async {
     await _write(
@@ -809,7 +748,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check('screens, the router and start-up importing screens, and shared '
+  _case('screens, the router and start-up importing screens, and shared '
       'folders importing each other pass', (root) async {
     await _write(
       root,
@@ -843,7 +782,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'importing the union barrel fails, and so does bringing it back',
     (root) async {
       await _write(
@@ -869,7 +808,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a barrel exporting another layer, or exporting with hide, fails',
     (root) => _write(
       root,
@@ -887,7 +826,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'a src file re-exporting another layer fails',
     (root) => _write(
       root,
@@ -901,7 +840,7 @@ Future<void> main() async {
     ],
   );
 
-  await check(
+  _case(
     'hiding a name of a core barrel fails, on one line or wrapped',
     (root) async {
       await _write(
@@ -923,7 +862,7 @@ Future<void> main() async {
     ],
   );
 
-  await check('layer barrels, the typed events barrel, show lists, prefixes '
+  _case('layer barrels, the typed events barrel, show lists, prefixes '
       'and same-layer re-exports pass', (root) async {
     await _write(
       root,
@@ -951,7 +890,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     '--sync-baseline lowers and drops entries and never adds one',
     (root) async {
       await _baseline(
@@ -987,7 +926,7 @@ Future<void> main() async {
     },
   );
 
-  await check(
+  _case(
     'a logger named outside skotiq. fails',
     (root) async {
       await _write(
@@ -1018,9 +957,7 @@ Future<void> main() async {
     ],
   );
 
-  await check('skotiq. loggers, tests and other Logger names pass', (
-    root,
-  ) async {
+  _case('skotiq. loggers, tests and other Logger names pass', (root) async {
     await _write(
       root,
       'packages/skotiq_astro/lib/src/catalog.dart',
@@ -1041,7 +978,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'an app main that does not start with Log.listen() fails',
     (root) async {
       await _write(
@@ -1069,7 +1006,7 @@ Future<void> main() async {
     ],
   );
 
-  await check('an app main that starts with Log.listen() passes', (root) async {
+  _case('an app main that starts with Log.listen() passes', (root) async {
     await _write(
       root,
       'apps/mobile/lib/main.dart',
@@ -1086,7 +1023,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'a second copy of a helper kept once fails',
     (root) async {
       await _write(
@@ -1115,7 +1052,7 @@ Future<void> main() async {
     ],
   );
 
-  await check('a helper used through its one copy passes', (root) async {
+  _case('a helper used through its one copy passes', (root) async {
     await _write(
       root,
       'packages/skotiq_astro/lib/src/util/aligned_ticker.dart',
@@ -1145,7 +1082,7 @@ Future<void> main() async {
     );
   }, exitCode: 0);
 
-  await check(
+  _case(
     'an exposure formatted by hand fails',
     (root) async {
       await _write(
@@ -1182,7 +1119,7 @@ final g = 'nominal duration ${nominal.toStringAsFixed(1)}s but';
     ],
   );
 
-  await check('an exposure shown through QuantityFormat.exposure passes', (
+  _case('an exposure shown through QuantityFormat.exposure passes', (
     root,
   ) async {
     await _write(root, 'packages/skotiq_app/lib/screens/review/tile.dart', r'''
@@ -1204,12 +1141,37 @@ final n = 'MasterDark_${calibrationMasterNameNumber(exposureSeconds)}s';
 final a = '${sub.exposureDuration.toInt()}s';
 ''');
   }, exitCode: 0);
+}
 
-  if (failures > 0) {
-    stderr.writeln('$failures architecture rules self-test case(s) failed.');
-    exit(1);
-  }
-  stdout.writeln('Architecture rules audit self-test passed.');
+final _scope = File('$repoRoot/$auditScopePath');
+
+/// One case: a clean workspace with [mutate] applied, then the audit run
+/// with [args] must exit [exitCode] and print each of [stderrHas].
+void _case(
+  String name,
+  Future<void> Function(Directory root) mutate, {
+  required int exitCode,
+  List<String> stderrHas = const [],
+  List<String> args = const [],
+  Future<void> Function(Directory root)? after,
+}) {
+  test(name, () async {
+    final root = scratchDir('arch_rules');
+    await _cleanWorkspace(root, _scope);
+    await mutate(root);
+    final result = await runTool(
+      'architecture_rules_audit',
+      args,
+      workingDirectory: root.path,
+      allowFailure: true,
+    );
+    final output = 'stdout:\n${result.stdout}\nstderr:\n${result.stderr}';
+    expect(result.exitCode, exitCode, reason: output);
+    for (final text in stderrHas) {
+      expect('${result.stderr}', contains(text), reason: output);
+    }
+    if (after != null) await after(root);
+  });
 }
 
 const _layers = {
