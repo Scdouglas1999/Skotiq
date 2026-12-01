@@ -17,6 +17,7 @@ extension MountDeviceHandlers on DeviceHandlers {
         dec,
         guiderSilentOk: guiderSilentOk(payload),
       ),
+      untilStopped: () => mountStopped(backend, deviceId),
     );
 
     return jsonOk({'status': 'slewing', ...guider});
@@ -269,6 +270,7 @@ extension MountDeviceHandlers on DeviceHandlers {
         azimuth,
         guiderSilentOk: guiderSilentOk(payload),
       ),
+      untilStopped: () => mountStopped(backend, deviceId),
     );
 
     return jsonOk({'status': 'slewing', ...guider});

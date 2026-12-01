@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -136,6 +137,57 @@ void main() {
     expect(backend.parks, 1);
   });
 
+  test(
+    'a paused run stays held through a GoTo until the mount stops',
+    () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.paused);
+      for (final MapEntry(key: name, value: route) in goToRoutes().entries) {
+        backend.log.clear();
+        backend.slewingReads = 3;
+        final (status, _) = await post(route, mountTarget);
+        backend.log.add('answered');
+        expect(status, 200, reason: name);
+        await backend.released.future.timeout(const Duration(seconds: 10));
+        backend.released = Completer<void>();
+        expect(backend.log, [
+          'hold manual slew',
+          'slew',
+          'answered',
+          'status slewing',
+          'status slewing',
+          'status slewing',
+          'status still',
+          'status still',
+          'release manual slew',
+        ], reason: name);
+      }
+    },
+  );
+
+  test('the GoTo hold ends when the mount stops answering', () async {
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.paused);
+    backend.statusFails = true;
+    final route = goToRoutes()['mount slew']!;
+    final (status, _) = await post(route, mountTarget);
+    expect(status, 200);
+    await backend.released.future.timeout(const Duration(seconds: 10));
+    expect(backend.log.last, 'release manual slew');
+  });
+
+  test('a GoTo the guider refuses releases the paused run at once', () async {
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.paused);
+    backend.guider = GuiderForMove.unanswered;
+    final (status, _) = await post(goToRoutes()['mount slew']!, mountTarget);
+    expect(status, 409);
+    expect(backend.log, ['hold manual slew', 'release manual slew']);
+  });
+
   test('a park and a home go ahead with the guider not answering', () async {
     backend.guider = GuiderForMove.unanswered;
     final device = DeviceHandlers(
@@ -166,6 +218,22 @@ void main() {
 class _MoveBackend extends DisconnectedBackend {
   GuiderForMove guider = GuiderForMove.idle;
   final List<bool> slews = [];
+  final List<String> log = [];
+  int slewingReads = 0;
+  bool statusFails = false;
+  Completer<void> released = Completer<void>();
+
+  @override
+  Future<void> sequencerHoldForAction({String holder = ''}) async =>
+      log.add('hold $holder');
+
+  @override
+  Future<bool> sequencerReleaseActionHold({String holder = ''}) async {
+    log.add('release $holder');
+    if (!released.isCompleted) released.complete();
+    return false;
+  }
+
   int parks = 0;
   int homes = 0;
 
@@ -186,23 +254,28 @@ class _MoveBackend extends DisconnectedBackend {
       const MountCapabilities(canFindHome: true, canPark: true);
 
   @override
-  Future<MountStatus> getMountStatus(String deviceId) async =>
-      const MountStatus(
-        connected: true,
-        tracking: true,
-        slewing: false,
-        parked: false,
-        atHome: false,
-        sideOfPier: PierSide.west,
-        rightAscension: 5.5,
-        declination: 22.0,
-        trackingRate: TrackingRate.sidereal,
-        canPark: true,
-        canSlew: true,
-        canSync: true,
-        canPulseGuide: true,
-        canSetTrackingRate: true,
-      );
+  Future<MountStatus> getMountStatus(String deviceId) async {
+    if (statusFails) throw StateError('no answer');
+    final slewing = slewingReads > 0;
+    if (slewing) slewingReads--;
+    log.add(slewing ? 'status slewing' : 'status still');
+    return MountStatus(
+      connected: true,
+      tracking: true,
+      slewing: slewing,
+      parked: false,
+      atHome: false,
+      sideOfPier: PierSide.west,
+      rightAscension: 5.5,
+      declination: 22.0,
+      trackingRate: TrackingRate.sidereal,
+      canPark: true,
+      canSlew: true,
+      canSync: true,
+      canPulseGuide: true,
+      canSetTrackingRate: true,
+    );
+  }
 
   @override
   Future<GuiderForMove> mountSlewToCoordinates(
@@ -215,6 +288,7 @@ class _MoveBackend extends DisconnectedBackend {
       throw const GuiderNotAnsweringException('PHD2 timed out');
     }
     slews.add(guiderSilentOk);
+    log.add('slew');
     return guider;
   }
 

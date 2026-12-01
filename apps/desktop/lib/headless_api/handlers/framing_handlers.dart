@@ -66,6 +66,7 @@ class FramingHandlers implements RouteSource {
         dec,
         guiderSilentOk: guiderSilentOk(payload),
       ),
+      untilStopped: () => mountStopped(backend, mountId),
     );
 
     return jsonOk({
