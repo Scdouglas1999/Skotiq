@@ -189,7 +189,7 @@ void main() {
                     (t0.add(const Duration(minutes: 10)), 72),
                   ],
                   tone: SeriesChartTone.secondary,
-                  axis: SeriesChartAxis.right,
+                  axis: ChartValueAxis.right,
                 ),
               ],
               semanticLabel: 'HFR',
@@ -313,10 +313,17 @@ void main() {
         (tester) async {
       await _pumpRow(tester, ready: true, bodyHeight: 700, textScale: scale);
       _expectEverythingInside(tester, 'ready, 96 px row, ${scale}x');
-      final text = _texts(tester);
-      expect(text, contains('3.4'));
-      expect(text, contains(nightGrouped(45200)));
-      expect(text, contains(nightGrouped(45600)));
+      final chart = tester.widget<SkotiqChart>(find.byType(SkotiqChart));
+      final y = chart.y;
+      // HFR 2.0 to 3.4, padded by 15 % of the span each way.
+      expect(
+        <String>[for (final v in y.ticks!) y.format!(v)],
+        <String>['1.8', '3.6'],
+      );
+      expect(
+        <String>[for (final v in chart.x.ticks!) chart.x.format!(v)],
+        <String>[nightGrouped(45200), nightGrouped(45600)],
+      );
     });
   }
 }

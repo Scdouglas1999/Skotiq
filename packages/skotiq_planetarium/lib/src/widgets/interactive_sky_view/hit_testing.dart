@@ -42,9 +42,7 @@ extension _SkyViewHitTesting on _InteractiveSkyViewState {
     // Minimum hit radius in screen pixels - ensures all objects are tappable
     const double minHitRadiusPixels = 8.0;
 
-    // Calculate scale factor for converting degrees to screen pixels
-    final scale =
-        math.min(size.width, size.height) / 2 / (viewState.fieldOfView / 2);
+    final scale = SkyProjector.scaleFor(size, viewState.fieldOfView);
 
     // Convert min hit radius from pixels to degrees for angular comparison
     final minHitRadiusDegrees = minHitRadiusPixels / scale;
@@ -203,7 +201,7 @@ extension _SkyViewHitTesting on _InteractiveSkyViewState {
     // coordinate in the other two, increasingly so away from the view centre.
     final site = ref.read(observerLocationProvider).site;
     if (site == null) return null;
-    final projector = SkyFovProjector.forSize(
+    final projector = SkyProjector.forSize(
       viewState,
       size,
       latitude: site.latitude,

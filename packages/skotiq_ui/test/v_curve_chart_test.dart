@@ -11,7 +11,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 class _RecordingCanvas implements Canvas {
   final List<Offset> circles = <Offset>[];
   final List<double> circleRadii = <double>[];
-  final List<(Offset, Offset)> lines = <(Offset, Offset)>[];
+  final List<(Offset, Offset, Color)> lines = <(Offset, Offset, Color)>[];
   int paths = 0;
 
   @override
@@ -21,7 +21,8 @@ class _RecordingCanvas implements Canvas {
   }
 
   @override
-  void drawLine(Offset p1, Offset p2, Paint paint) => lines.add((p1, p2));
+  void drawLine(Offset p1, Offset p2, Paint paint) =>
+      lines.add((p1, p2, paint.color));
 
   @override
   void drawPath(Path path, Paint paint) => paths++;
@@ -47,47 +48,71 @@ const _abovePoints = <VCurveSample>[
   VCurveSample(position: 6500, hfr: 3.9),
 ];
 
-VCurvePainter _twoCurves({bool guides = true}) => VCurvePainter(
-  series: [
-    VCurveSeries(
-      points: _belowPoints,
-      color: SkotiqChartColors.seriesBlue,
-      label: 'From below',
-      vertexPosition: 6620,
-      showVertexGuide: guides,
+VCurveChart _twoCurves({bool guides = true, List<VCurveSample>? below}) =>
+    VCurveChart(
+      series: [
+        VCurveSeries(
+          points: below ?? _belowPoints,
+          color: SkotiqChartColors.seriesBlue,
+          label: 'From below',
+          vertexPosition: 6620,
+          showVertexGuide: guides,
+        ),
+        VCurveSeries(
+          points: _abovePoints,
+          color: SkotiqChartColors.seriesAmber,
+          label: 'From above',
+          vertexPosition: 6515,
+          showVertexGuide: guides,
+        ),
+      ],
+    );
+
+const _size = Size(600, 240);
+
+Future<CustomPainter?> _painterOf(
+  WidgetTester tester,
+  VCurveChart chart,
+) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: SkotiqTheme.dark,
+      home: Scaffold(
+        body: SizedBox(width: _size.width, height: _size.height, child: chart),
+      ),
     ),
-    VCurveSeries(
-      points: _abovePoints,
-      color: SkotiqChartColors.seriesAmber,
-      label: 'From above',
-      vertexPosition: 6515,
-      showVertexGuide: guides,
-    ),
-  ],
-  gridColor: SkotiqColors.dark.border,
-  textColor: SkotiqColors.dark.textMuted,
-  density: VCurveChartDensity.expanded,
-);
+  );
+  final paints = find.descendant(
+    of: find.byType(VCurveChart),
+    matching: find.byType(CustomPaint),
+  );
+  if (paints.evaluate().isEmpty) return null;
+  return tester.widget<CustomPaint>(paints.first).painter;
+}
+
+Future<_RecordingCanvas> _paint(WidgetTester tester, VCurveChart chart) async {
+  final canvas = _RecordingCanvas();
+  (await _painterOf(tester, chart))!.paint(canvas, _size);
+  return canvas;
+}
+
+/// The vertex guide of the from-above series: its color at 45 %.
+bool _isAboveGuide((Offset, Offset, Color) line) =>
+    line.$1.dx == line.$2.dx &&
+    line.$3.toARGB32() ==
+        SkotiqChartColors.seriesAmber.withValues(alpha: 0.45).toARGB32();
 
 void main() {
-  const size = Size(600, 240);
-
-  group('VCurvePainter', () {
-    test('draws a line per series', () {
-      final canvas = _RecordingCanvas();
+  group('VCurveChart drawing', () {
+    testWidgets('draws a line per series', (tester) async {
       // Two polylines plus the diamond marking the 6515 vertex, which falls
       // between samples.
-      _twoCurves().paint(canvas, size);
-      expect(canvas.paths, 3);
-
-      final plain = _RecordingCanvas();
-      _twoCurves(guides: false).paint(plain, size);
-      expect(plain.paths, 2);
+      expect((await _paint(tester, _twoCurves())).paths, 3);
+      expect((await _paint(tester, _twoCurves(guides: false))).paths, 2);
     });
 
-    test('draws every sample of both series', () {
-      final canvas = _RecordingCanvas();
-      _twoCurves().paint(canvas, size);
+    testWidgets('draws every sample of both series', (tester) async {
+      final canvas = await _paint(tester, _twoCurves());
       // Five samples each; the 6620 sample of the from-below scan is its
       // vertex, so it is drawn as a filled dot plus a ring.
       expect(
@@ -96,76 +121,62 @@ void main() {
       );
     });
 
-    test('marks a vertex that lands on a sample with a ring', () {
-      final canvas = _RecordingCanvas();
-      _twoCurves().paint(canvas, size);
+    testWidgets('marks a vertex that lands on a sample with a ring', (
+      tester,
+    ) async {
+      final canvas = await _paint(tester, _twoCurves());
       expect(canvas.circleRadii, contains(8.0));
     });
 
-    test('marks an off-sample vertex with a full-height guide', () {
-      final canvas = _RecordingCanvas();
-      _twoCurves().paint(canvas, size);
+    testWidgets('marks an off-sample vertex with a full-height guide', (
+      tester,
+    ) async {
+      final canvas = await _paint(tester, _twoCurves());
       // 6515 is between samples, so it gets a vertical guide rather than a
       // ringed data point: nothing was ever exposed at 6515.
-      final verticals = canvas.lines.where((l) => l.$1.dx == l.$2.dx).toList();
-      expect(verticals, hasLength(1));
-      // Four horizontal grid lines and no more.
-      expect(canvas.lines.where((l) => l.$1.dy == l.$2.dy), hasLength(4));
+      expect(canvas.lines.where(_isAboveGuide), hasLength(1));
     });
 
-    test('leaves an off-sample vertex unmarked when guides are off '
-        '(the autofocus overlay rendering)', () {
-      final canvas = _RecordingCanvas();
-      _twoCurves(guides: false).paint(canvas, size);
-      expect(canvas.lines.where((l) => l.$1.dx == l.$2.dx), isEmpty);
+    testWidgets('leaves an off-sample vertex unmarked when guides are off '
+        '(the autofocus overlay rendering)', (tester) async {
+      final canvas = await _paint(tester, _twoCurves(guides: false));
+      expect(canvas.lines.where(_isAboveGuide), isEmpty);
     });
 
-    test('places the two vertices apart, in scan order', () {
-      final canvas = _RecordingCanvas();
-      _twoCurves().paint(canvas, size);
-      final guide = canvas.lines.firstWhere((l) => l.$1.dx == l.$2.dx);
+    testWidgets('places the two vertices apart, in scan order', (tester) async {
+      final canvas = await _paint(tester, _twoCurves());
+      final guide = canvas.lines.firstWhere(_isAboveGuide);
       // The ringed 6620 sample sits right of the 6515 guide: the backlash is
       // the gap, and a chart that collapsed it would hide the measurement.
       final ringIndex = canvas.circleRadii.indexOf(8.0);
       expect(canvas.circles[ringIndex].dx, greaterThan(guide.$1.dx));
     });
 
-    test('paints nothing when no series has a point', () {
-      final canvas = _RecordingCanvas();
-      VCurvePainter(
-        series: const [VCurveSeries(points: [], color: Colors.white)],
-        gridColor: SkotiqColors.dark.border,
-        textColor: SkotiqColors.dark.textMuted,
-      ).paint(canvas, size);
-      expect(canvas.paths, 0);
-      expect(canvas.circles, isEmpty);
-      expect(canvas.lines, isEmpty);
+    testWidgets('paints nothing when no series has a point', (tester) async {
+      final painter = await _painterOf(
+        tester,
+        const VCurveChart(
+          series: [VCurveSeries(points: [], color: Colors.white)],
+        ),
+      );
+      expect(painter, isNull);
     });
 
-    test('repaints when a scan gains a point or a vertex arrives', () {
-      final one = _twoCurves();
-      expect(one.shouldRepaint(_twoCurves()), isFalse);
-
-      final grown = VCurvePainter(
-        series: const [
-          VCurveSeries(
-            points: [..._belowPoints, VCurveSample(position: 6800, hfr: 7)],
-            color: SkotiqChartColors.seriesBlue,
-            vertexPosition: 6620,
-            showVertexGuide: true,
-          ),
-          VCurveSeries(
-            points: _abovePoints,
-            color: SkotiqChartColors.seriesAmber,
-            vertexPosition: 6515,
-            showVertexGuide: true,
-          ),
-        ],
-        gridColor: SkotiqColors.dark.border,
-        textColor: SkotiqColors.dark.textMuted,
-        density: VCurveChartDensity.expanded,
+    testWidgets('repaints when a scan gains a point or a vertex arrives', (
+      tester,
+    ) async {
+      final one = (await _painterOf(tester, _twoCurves()))!;
+      expect(
+        (await _painterOf(tester, _twoCurves()))!.shouldRepaint(one),
+        isFalse,
       );
-      expect(grown.shouldRepaint(one), isTrue);
+      final grown = await _painterOf(
+        tester,
+        _twoCurves(
+          below: const [..._belowPoints, VCurveSample(position: 6800, hfr: 7)],
+        ),
+      );
+      expect(grown!.shouldRepaint(one), isTrue);
     });
   });
 
@@ -176,14 +187,12 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           theme: SkotiqTheme.dark,
-          home: Scaffold(
+          home: const Scaffold(
             body: SizedBox(
               width: 600,
               height: 240,
               child: VCurveChart(
-                gridColor: SkotiqColors.dark.border,
-                textColor: SkotiqColors.dark.textMuted,
-                series: const [
+                series: [
                   VCurveSeries(
                     points: _belowPoints,
                     color: SkotiqChartColors.seriesBlue,

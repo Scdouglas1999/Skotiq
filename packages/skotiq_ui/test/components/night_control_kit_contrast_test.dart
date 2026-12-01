@@ -64,7 +64,7 @@ void main() {
       test('every tone clears 3:1 as a line on every ground', () {
         for (final tone in SeriesChartTone.values) {
           expectFloor(
-            SeriesChart.colorFor(tone, colors),
+            SkotiqChart.toneColor(tone, colors),
             grounds,
             3,
             'the ${tone.name} line',
@@ -220,7 +220,7 @@ void main() {
 
     test('every chart tone, window and badge', () {
       for (final tone in SeriesChartTone.values) {
-        expectRedAxis(SeriesChart.colorFor(tone, colors), 'the ${tone.name}');
+        expectRedAxis(SkotiqChart.toneColor(tone, colors), 'the ${tone.name}');
       }
       final p = NightTimelinePalette.of(colors);
       for (final state in NightTimelineSpanState.values) {
@@ -242,8 +242,8 @@ void main() {
       ];
       for (final (a, b) in pairs) {
         final ratio = contrast(
-          SeriesChart.colorFor(a, colors),
-          SeriesChart.colorFor(b, colors),
+          SkotiqChart.toneColor(a, colors),
+          SkotiqChart.toneColor(b, colors),
         );
         expect(
           ratio,

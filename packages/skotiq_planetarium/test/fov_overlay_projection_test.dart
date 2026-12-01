@@ -6,13 +6,12 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_planetarium/src/rendering/fov_overlays.dart';
 import 'package:skotiq_planetarium/src/rendering/render_quality.dart';
 import 'package:skotiq_planetarium/src/rendering/sky_renderer.dart';
-import 'package:skotiq_planetarium/src/widgets/interactive_sky_view.dart';
 
 /// Pins the equipment FOV overlays to the star field.
 ///
 /// An FOV box is how an imager sees where their sensor lands on the sky, so it
 /// has exactly one job: agree with the stars. These tests assert that
-/// [SkyFovProjector] — the projector every FOV overlay places its footprint
+/// [SkyProjector] — the projector every FOV overlay places its footprint
 /// with — lands on the *same pixel* [SkyCanvasPainter] draws a catalog object
 /// at, across every projection, view rotation, view frame and RA seam. If the
 /// two ever drift apart again, this file fails.
@@ -106,15 +105,10 @@ void main() {
     return markers.single.center;
   }
 
-  SkyFovProjector projectorFor(SkyViewState viewState) =>
-      SkyFovProjector.forSize(
-        viewState,
-        size,
-        latitude: latitude,
-        lstHours: lst,
-      );
+  SkyProjector projectorFor(SkyViewState viewState) =>
+      SkyProjector.forSize(viewState, size, latitude: latitude, lstHours: lst);
 
-  group('SkyFovProjector agrees with the sky painter', () {
+  group('SkyProjector agrees with the sky painter', () {
     // A pose grid covering every branch the projector has: all three
     // projections, rotated and unrotated views, a high-declination center
     // where cos(dec) matters most, the 0h/24h seam, and the alt/az frame.
@@ -258,7 +252,7 @@ void main() {
         ra: 5 + (2.0 / math.cos(20 * math.pi / 180)) / 15,
         dec: 20,
       );
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       final placed = projector.project(target)!;
 
       expect(placed.dx, lessThan(projector.screenCenter.dx));
@@ -273,14 +267,14 @@ void main() {
         ra: 5 - (2.0 / math.cos(20 * math.pi / 180)) / 15,
         dec: 20,
       );
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       final placed = projector.project(target)!;
       expect(placed.dx, greaterThan(projector.screenCenter.dx));
     });
 
     test('a target north of center draws above it', () {
       const target = CelestialCoordinate(ra: 5, dec: 22);
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       final placed = projector.project(target)!;
       expect(placed.dy, lessThan(projector.screenCenter.dy));
     });
@@ -296,7 +290,7 @@ void main() {
 
     test('a target at RA 0.2h with the view at RA 23.9h stays on canvas', () {
       const target = CelestialCoordinate(ra: 0.2, dec: 20);
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       final placed = projector.project(target)!;
 
       // 0.3h = 4.5 deg of RA, foreshortened by cos(20 deg) => ~4.23 deg east,
@@ -310,7 +304,7 @@ void main() {
     });
 
     test('the seam is symmetric — 23.6h and 0.2h straddle the center', () {
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       final east = projector.project(
         const CelestialCoordinate(ra: 0.2, dec: 20),
       )!;
@@ -323,19 +317,19 @@ void main() {
 
     test('normalizeRaDeltaHours wraps into (-12, +12]', () {
       expect(
-        SkyFovProjector.normalizeRaDeltaHours(0.2 - 23.9),
+        SkyProjector.normalizeRaDeltaHours(0.2 - 23.9),
         closeTo(0.3, 1e-9),
       );
       expect(
-        SkyFovProjector.normalizeRaDeltaHours(23.9 - 0.2),
+        SkyProjector.normalizeRaDeltaHours(23.9 - 0.2),
         closeTo(-0.3, 1e-9),
       );
-      expect(SkyFovProjector.normalizeRaDeltaHours(0), 0);
-      expect(SkyFovProjector.normalizeRaDeltaHours(11.5), closeTo(11.5, 1e-9));
-      expect(SkyFovProjector.normalizeRaDeltaHours(-13), closeTo(11, 1e-9));
+      expect(SkyProjector.normalizeRaDeltaHours(0), 0);
+      expect(SkyProjector.normalizeRaDeltaHours(11.5), closeTo(11.5, 1e-9));
+      expect(SkyProjector.normalizeRaDeltaHours(-13), closeTo(11, 1e-9));
       // The interval is half-open at +12, so an exact half turn stays +12.
-      expect(SkyFovProjector.normalizeRaDeltaHours(36), closeTo(12, 1e-9));
-      expect(SkyFovProjector.normalizeRaDeltaHours(-36), closeTo(12, 1e-9));
+      expect(SkyProjector.normalizeRaDeltaHours(36), closeTo(12, 1e-9));
+      expect(SkyProjector.normalizeRaDeltaHours(-36), closeTo(12, 1e-9));
     });
   });
 
@@ -343,7 +337,7 @@ void main() {
     const viewState = SkyViewState(centerRA: 5, centerDec: 20, fieldOfView: 20);
 
     test('a target behind the viewer projects to null', () {
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       // Antipodal to the view center.
       expect(
         projector.project(const CelestialCoordinate(ra: 17, dec: -20)),
@@ -352,7 +346,7 @@ void main() {
     });
 
     test('NaN coordinates project to null rather than garbage', () {
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       expect(
         projector.project(const CelestialCoordinate(ra: double.nan, dec: 20)),
         isNull,
@@ -372,11 +366,11 @@ void main() {
         centerAz: 140,
         centerAltitude: 45,
       );
-      final blind = SkyFovProjector.forSize(horizontal, size);
+      final blind = SkyProjector.forSize(horizontal, size);
       expect(blind.canProjectSkyCoordinates, isFalse);
       expect(blind.project(const CelestialCoordinate(ra: 5, dec: 20)), isNull);
 
-      final informed = SkyFovProjector.forSize(
+      final informed = SkyProjector.forSize(
         horizontal,
         size,
         latitude: latitude,
@@ -386,7 +380,7 @@ void main() {
     });
 
     test('a degenerate canvas projects to null', () {
-      final degenerate = SkyFovProjector.forSize(viewState, Size.zero);
+      final degenerate = SkyProjector.forSize(viewState, Size.zero);
       expect(
         degenerate.project(const CelestialCoordinate(ra: 5, dec: 20)),
         isNull,
@@ -463,7 +457,7 @@ void main() {
         centerDec: 20,
         fieldOfView: 20,
       );
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       // Well to the left of center => increasing RA => past 24h.
       final coord = projector.unproject(
         projector.screenCenter - const Offset(120, 0),
@@ -481,7 +475,7 @@ void main() {
         fieldOfView: 20,
         rotation: 31,
       );
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       final angle = projector.northAngleAt(
         const CelestialCoordinate(ra: 5, dec: 20),
       );
@@ -497,7 +491,7 @@ void main() {
         centerDec: 80,
         fieldOfView: 40,
       );
-      final projector = SkyFovProjector.forSize(viewState, size);
+      final projector = SkyProjector.forSize(viewState, size);
       final angle = projector.northAngleAt(
         const CelestialCoordinate(ra: 8, dec: 78),
       );
@@ -540,10 +534,7 @@ void main() {
         indicatorCenter: target,
       );
 
-      final expected = SkyFovProjector.forSize(
-        viewState,
-        size,
-      ).project(target)!;
+      final expected = SkyProjector.forSize(viewState, size).project(target)!;
       final actual = telradCenter(painter);
       expect(actual.dx, closeTo(expected.dx, 1e-9));
       expect(actual.dy, closeTo(expected.dy, 1e-9));

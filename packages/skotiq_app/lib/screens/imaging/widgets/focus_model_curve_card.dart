@@ -1,40 +1,9 @@
-// FocusModelCurveCard — phone-friendly visualization of the temperature
-// compensation focus model. Shows a scatter plot of focuser position vs HFR
-// coloured by sample temperature, with the fitted temperature-vs-position
-// regression line drawn over the points, the current focuser position marked
-// on the X axis, and a per-filter offset chip strip below.
-//
-// Why a custom painter rather than fl_chart for the body: fl_chart already
-// ships in the package and we use it elsewhere, but the focus-model display
-// has three custom requirements that work better in a single CustomPainter:
-//
-//   1. Points coloured by a per-point continuous temperature value (cool blue
-//      to warm orange). fl_chart's ScatterChart can colour per-point but the
-//      symbol/legend story for continuous colour ramps is awkward.
-//   2. A fitted line that is *not* a linear best fit through the X axis points
-//      (the underlying FocusModel relates position to temperature, not HFR);
-//      we project the regression onto the focus-position axis instead.
-//   3. A vertical "current focuser position" marker plus a "best focus"
-//      vertical line. fl_chart supports lines but adding two overlay layers
-//      plus the legend chip plumbing ends up roughly the same code size as a
-//      single painter.
-//
-// The painter is contained: only the points / curve / axes / markers; the
-// surrounding chrome (status row, filter chips, action buttons) is plain
-// Material/Riverpod widgets so the card composes nicely on phones.
-//
-// IMPORTANT: the underlying FocusModelService stores temperature-vs-position
-// data points. The audit asks for an HFR-vs-position scatter plot — this is
-// what the in-progress autofocus run produces (an HFR V-curve / parabola at a
-// single temperature). For each persisted FocusHistoryPoint we therefore plot
-// `(focusPosition, hfr)` and colour the marker by its `temperatureCelsius`.
-// The fitted line is the temperature-model projection — at each focus position
-// it asks "what temperature should produce this position?" via the inverse of
-// position = intercept + slope * T, and the line is drawn across the full
-// temperature span so the user can see drift visually. The minimum of the
-// in-progress autofocus parabola lives on `autofocusOverlayProvider.vcurvePoints`;
-// if an active run is happening we overlay that parabola as the "live curve"
-// in addition to the model trend line.
+// FocusModelCurveCard: the temperature-compensation focus model. A scatter of
+// focuser position against HFR, each sample colored by its temperature (cool
+// blue to warm orange), with the model's best position at the median sample
+// temperature and the current focuser position marked, and a per-filter offset
+// strip below. The scatter is a SkotiqChart; the surrounding chrome is plain
+// widgets.
 
 import 'dart:async';
 import 'dart:convert';

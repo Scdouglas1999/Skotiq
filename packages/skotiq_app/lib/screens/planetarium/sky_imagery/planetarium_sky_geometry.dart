@@ -13,7 +13,7 @@
 // screen meshes by constructing a `FramingSkyProjection` *internally*, from the
 // framing screen's plate scale. It exposes no seam for an arbitrary projection
 // function. The planetarium does not use that projection — it uses
-// `SkyCanvasPainter`'s (mirrored publicly by [SkyFovProjector]), which is a
+// `SkyCanvasPainter`'s, through [SkyProjector], which is a
 // different family of projections entirely: stereographic / orthographic /
 // azimuthal-equidistant, optionally in the alt-az frame, with a view rotation.
 // Feeding framing-projected meshes into the planetarium would put the imagery
@@ -21,7 +21,7 @@
 // worse than no overlay.
 //
 // So this file re-derives ONE thing — the per-tile screen mesh — through
-// [SkyFovProjector], and reuses everything else. It deliberately mirrors
+// [SkyProjector], and reuses everything else. It deliberately mirrors
 // `HipsTileSelection._buildMesh` vertex-for-vertex (same fractional intra-face
 // lattice, same `(u, v)` parameterisation, same [HealpixNested.xyfToAng] call)
 // so that the painter's verified tile-image transpose (`tx = v, ty = u`) stays
@@ -59,7 +59,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 /// drew it" describing the same view.
 class PlanetariumSkyProjection {
   /// The projector, term-for-term identical to the sky painter's own geometry.
-  final SkyFovProjector projector;
+  final SkyProjector projector;
 
   /// Logical canvas size the projector was built for.
   final Size canvasSize;
@@ -112,7 +112,7 @@ class PlanetariumSkyProjection {
       return null;
     }
 
-    final projector = SkyFovProjector.forSize(
+    final projector = SkyProjector.forSize(
       viewState,
       canvasSize,
       latitude: latitude ?? 0,
@@ -217,7 +217,7 @@ class PlanetariumSkyTiles {
   static HipsTileMesh? buildMesh({
     required HealpixNested healpix,
     required int npix,
-    required SkyFovProjector projector,
+    required SkyProjector projector,
     int subdivisions = defaultSubdivisions,
   }) {
     final xyf = healpix.nestToXyf(npix);
@@ -281,7 +281,7 @@ class PlanetariumSkyTiles {
   /// Returns [HipsResidentSnapshot.empty] when there is nothing to draw.
   static HipsResidentSnapshot reproject({
     required HipsResidentSnapshot source,
-    required SkyFovProjector projector,
+    required SkyProjector projector,
     required HipsProperties props,
     required String surveyId,
     required int version,

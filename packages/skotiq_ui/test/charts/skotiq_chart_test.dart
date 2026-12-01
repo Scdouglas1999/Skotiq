@@ -102,6 +102,101 @@ void main() {
       expect(layout.hasData, isFalse);
       expect(layout.valueRange(ChartValueAxis.left), isNull);
     });
+    test('a data-fitted axis keeps the data ends; a flat one is padded', () {
+      ChartRange fit(List<Offset> points) => ChartLayout(
+        series: <ChartSeries>[ChartSeries(points: points)],
+        x: const ChartAxis(),
+        y: const ChartAxis(fit: ChartFit.data),
+        y2: null,
+        rules: const <ChartRule>[],
+      ).valueRange(ChartValueAxis.left)!;
+      final ramp = fit(const <Offset>[Offset(0, 1.71), Offset(1, 3.25)]);
+      expect((ramp.min, ramp.max), (1.71, 3.25));
+      final flat = fit(const <Offset>[Offset(0, -10), Offset(1, -10)]);
+      expect((flat.min, flat.max), (-11.0, -9.0));
+      final zero = fit(const <Offset>[Offset(0, 0), Offset(1, 0)]);
+      expect((zero.min, zero.max), (-1.0, 1.0));
+    });
+
+    test('a band counts both edges toward the fitted range', () {
+      final layout = ChartLayout(
+        series: <ChartSeries>[
+          ChartSeries(points: const <Offset>[Offset(0, 5), Offset(1, 6)]),
+        ],
+        x: const ChartAxis(),
+        y: const ChartAxis(fit: ChartFit.data),
+        y2: null,
+        rules: const <ChartRule>[ChartRule.yBand(2, 9)],
+      );
+      final range = layout.valueRange(ChartValueAxis.left)!;
+      expect((range.min, range.max), (2.0, 9.0));
+    });
+
+    test('marks count toward the fitted ranges', () {
+      final layout = ChartLayout(
+        series: <ChartSeries>[
+          ChartSeries(points: const <Offset>[Offset(0, 1), Offset(1, 2)]),
+        ],
+        x: const ChartAxis(),
+        y: const ChartAxis(fit: ChartFit.data),
+        y2: null,
+        rules: const <ChartRule>[],
+        marks: const <ChartMark>[ChartMark(Offset(3, 5))],
+      );
+      expect(layout.valueRange(ChartValueAxis.left)!.max, 5);
+      expect(layout.xMax, 3);
+    });
+
+    test('a bare plot fills the width and keeps the inset clear', () {
+      final layout = ChartLayout(
+        series: <ChartSeries>[
+          ChartSeries(points: const <Offset>[Offset(0, 1), Offset(1, 2)]),
+        ],
+        x: const ChartAxis(),
+        y: const ChartAxis(),
+        y2: null,
+        rules: const <ChartRule>[],
+        bare: true,
+      );
+      expect(
+        layout.plotRect(
+          const Size(240, 70),
+          leftLabelWidth: 30,
+          rightLabelWidth: 30,
+          labelHeight: 10,
+        ),
+        const Rect.fromLTRB(
+          0,
+          ChartLayout.bareInset,
+          240,
+          70 - ChartLayout.bareInset,
+        ),
+      );
+    });
+
+    test('an ink is drawn as it is, a data hue is re-expressed', () {
+      const ink = Color(0xFF123456);
+      expect(
+        SkotiqChart.resolveColor(
+          SkotiqColors.redNight,
+          SeriesChartTone.primary,
+          SkotiqChartColors.seriesBlue,
+          ink: ink,
+        ),
+        ink,
+      );
+      expect(
+        SkotiqChart.resolveColor(
+          SkotiqColors.redNight,
+          SeriesChartTone.primary,
+          SkotiqChartColors.seriesBlue,
+        ),
+        SkotiqChartColors.forTheme(
+          SkotiqChartColors.seriesBlue,
+          SkotiqColors.redNight,
+        ),
+      );
+    });
   });
 
   group('SkotiqChart', () {

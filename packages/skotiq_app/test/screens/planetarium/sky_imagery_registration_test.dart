@@ -8,7 +8,7 @@
 // which is a different family entirely (stereographic / orthographic /
 // azimuthal-equidistant, an optional alt-az frame, a view rotation).
 //
-// So the layer rebuilds every mesh through [SkyFovProjector]. This file asserts
+// So the layer rebuilds every mesh through [SkyProjector]. This file asserts
 // the result: a known sky coordinate — specifically a HEALPix cell corner, i.e.
 // an actual vertex of a tile's mesh — lands on the SAME screen pixel in the
 // tile mesh and in the real sky painter, across every projection, both view
@@ -408,7 +408,7 @@ void main() {
         Size(1280, 800),
       ]) {
         for (final fov in const [0.5, 1.5, 4.0, 8.0]) {
-          final ppd = SkyFovProjector.scaleFor(canvas, fov);
+          final ppd = SkyProjector.scaleFor(canvas, fov);
           final scale = PlanetariumSkyTiles.plateScaleFor(canvas, ppd);
           expect(
             scale.pixelsPerDegree(canvas, 1.0),
@@ -423,7 +423,7 @@ void main() {
         () {
       const canvas = Size(1920, 1080);
       for (final fov in const [0.5, 1.5, 4.0, 8.0]) {
-        final ppd = SkyFovProjector.scaleFor(canvas, fov);
+        final ppd = SkyProjector.scaleFor(canvas, fov);
         final scale = PlanetariumSkyTiles.plateScaleFor(canvas, ppd);
         expect(
           HipsTileSelection.selectNorder(

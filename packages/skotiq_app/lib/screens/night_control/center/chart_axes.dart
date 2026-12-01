@@ -2,7 +2,7 @@
 // right when a line uses the second axis), a clock scale underneath and faint
 // gridlines, all fitted to the size the row gives the chart.
 //
-// The labels sit where SeriesChartPainter puts those values, so a tick reads
+// The labels sit where SeriesChartScale puts those values, so a tick reads
 // true against the line. The only range change: an axis narrower than its
 // labels can tell apart is widened around its middle.
 import 'dart:math' as math;
@@ -74,10 +74,8 @@ class NightChartAxes extends StatelessWidget {
 
     final lines = _withReadableSpan(
       this.lines,
-      SeriesChartPainter(
-        colors: colors,
+      SeriesChartScale(
         lines: this.lines,
-        markers: markers,
         highlights: highlights,
         from: from,
         to: to,
@@ -103,10 +101,8 @@ class NightChartAxes extends StatelessWidget {
         return chart(constraints.maxHeight);
       }
 
-      final painter = SeriesChartPainter(
-        colors: colors,
+      final scale = SeriesChartScale(
         lines: lines,
-        markers: markers,
         highlights: highlights,
         from: from,
         to: to,
@@ -115,12 +111,12 @@ class NightChartAxes extends StatelessWidget {
       final maxTicks = chartHeight >= labelHeight * 5 ? 3 : 2;
 
       List<(double, String)> labels(
-        SeriesChartAxis axis,
+        ChartValueAxis axis,
         String Function(double value, int decimals) format,
       ) {
-        final range = painter.valueRange(axis);
+        final range = scale.valueRange(axis);
         if (range == null) return const <(double, String)>[];
-        final fixed = axis == SeriesChartAxis.left ? leftTicks : null;
+        final fixed = axis == ChartValueAxis.left ? leftTicks : null;
         final ticks = fixed ??
             ChartScale.ticksWithin(range.$1, range.$2, maxTicks).values;
         // A round step shows exactly; the two-end fallback shows to 0.01.
@@ -132,13 +128,13 @@ class NightChartAxes extends StatelessWidget {
         ];
       }
 
-      final left = labels(SeriesChartAxis.left, (v, d) => nightFixed(v, d));
+      final left = labels(ChartValueAxis.left, (v, d) => nightFixed(v, d));
       if (left.isNotEmpty) {
         final top = left.last;
         left[left.length - 1] = (top.$1, '${top.$2}$leftUnit');
       }
       final right = labels(
-        SeriesChartAxis.right,
+        ChartValueAxis.right,
         (v, d) => rightGrouped ? nightGrouped(v.round()) : nightFixed(v, d),
       );
 
@@ -162,7 +158,7 @@ class NightChartAxes extends StatelessWidget {
       final plotWidth = constraints.maxWidth - leftWidth - rightWidth;
       final clockWidth = widest(const <(double, String)>[(0, '00:00')]) + 6;
       final timeTicks = nightClockTicks(
-        painter: painter,
+        scale: scale,
         width: plotWidth,
         labelWidth: clockWidth,
         clock: clock,
@@ -172,12 +168,12 @@ class NightChartAxes extends StatelessWidget {
       // Each label with the y it sits at, in chart order.
       List<(double, String)> spaced(
         List<(double, String)> items,
-        SeriesChartAxis axis,
+        ChartValueAxis axis,
       ) {
         final kept = <(double, String)>[];
         double? lastY;
         for (final (value, text) in items) {
-          final y = painter.yOf(value, axis, chartHeight);
+          final y = scale.yOf(value, axis, chartHeight);
           if (y == null) continue;
           if (lastY != null && (lastY - y).abs() < labelHeight + 1) continue;
           kept.add((y, text));
@@ -232,14 +228,14 @@ class NightChartAxes extends StatelessWidget {
               children: <Widget>[
                 if (leftWidth > 0)
                   gutter(
-                    spaced(left, SeriesChartAxis.left),
+                    spaced(left, ChartValueAxis.left),
                     leftWidth,
                     TextAlign.right,
                   ),
                 Expanded(
                   child: CustomPaint(
                     painter: _GridPainter(
-                      painter: painter,
+                      scale: scale,
                       yTicks: <double>[for (final (v, _) in left) v],
                       timeTicks: timeTicks,
                       line: colors.border,
@@ -249,7 +245,7 @@ class NightChartAxes extends StatelessWidget {
                 ),
                 if (rightWidth > 0)
                   gutter(
-                    spaced(right, SeriesChartAxis.right),
+                    spaced(right, ChartValueAxis.right),
                     rightWidth,
                     TextAlign.left,
                   ),
@@ -262,7 +258,7 @@ class NightChartAxes extends StatelessWidget {
               padding: EdgeInsets.only(left: leftWidth, right: rightWidth),
               child: ExcludeSemantics(
                 child: _TimeScale(
-                  painter: painter,
+                  scale: scale,
                   ticks: timeTicks,
                   width: math.max(0, plotWidth),
                   labelWidth: clockWidth,
@@ -284,23 +280,23 @@ class NightChartAxes extends StatelessWidget {
 /// as one value.
 List<SeriesChartLine> _withReadableSpan(
   List<SeriesChartLine> lines,
-  SeriesChartPainter painter, {
+  SeriesChartScale scale, {
   bool leftGrouped = false,
   required bool rightGrouped,
 }) {
-  (double, double)? widened(SeriesChartAxis axis, double least) {
-    final range = painter.valueRange(axis);
+  (double, double)? widened(ChartValueAxis axis, double least) {
+    final range = scale.valueRange(axis);
     if (range == null || range.$2 - range.$1 >= least) return null;
     final mid = (range.$1 + range.$2) / 2;
     return (mid - least / 2, mid + least / 2);
   }
 
-  final left = widened(SeriesChartAxis.left, leftGrouped ? 10 : 0.1);
-  final right = widened(SeriesChartAxis.right, rightGrouped ? 10 : 0.1);
+  final left = widened(ChartValueAxis.left, leftGrouped ? 10 : 0.1);
+  final right = widened(ChartValueAxis.right, rightGrouped ? 10 : 0.1);
   if (left == null && right == null) return lines;
   return <SeriesChartLine>[
     for (final line in lines)
-      switch (line.axis == SeriesChartAxis.left ? left : right) {
+      switch (line.axis == ChartValueAxis.left ? left : right) {
         null => line,
         (final lo, final hi) => SeriesChartLine(
             points: line.points,
@@ -323,12 +319,12 @@ List<SeriesChartLine> _withReadableSpan(
 /// inside the scale, cover the second, and the scale read 02:00, 06:00, 08:00.
 @visibleForTesting
 List<DateTime> nightClockTicks({
-  required SeriesChartPainter painter,
+  required SeriesChartScale scale,
   required double width,
   required double labelWidth,
   Clock? clock,
 }) {
-  final range = painter.timeRange;
+  final range = scale.timeRange;
   if (range == null || width <= 0) return const <DateTime>[];
   final from = DateTime.fromMillisecondsSinceEpoch(range.$1);
   final to = DateTime.fromMillisecondsSinceEpoch(range.$2);
@@ -343,7 +339,7 @@ List<DateTime> nightClockTicks({
             ))
               clock.toInstant(t),
           ];
-    if (_labelLefts(painter, ticks, width, labelWidth).length == ticks.length) {
+    if (_labelLefts(scale, ticks, width, labelWidth).length == ticks.length) {
       return ticks;
     }
   }
@@ -353,7 +349,7 @@ List<DateTime> nightClockTicks({
 /// Where each label of [ticks] starts, leaving out a label that would cover
 /// the one before it.
 List<(DateTime, double)> _labelLefts(
-  SeriesChartPainter painter,
+  SeriesChartScale scale,
   List<DateTime> ticks,
   double width,
   double labelWidth,
@@ -361,7 +357,7 @@ List<(DateTime, double)> _labelLefts(
   final out = <(DateTime, double)>[];
   var lastRight = double.negativeInfinity;
   for (final t in ticks) {
-    final x = painter.xOf(t, width);
+    final x = scale.xOf(t, width);
     if (x == null) continue;
     final left = (x - labelWidth / 2).clamp(0.0, width - labelWidth);
     if (left < lastRight) continue;
@@ -373,7 +369,7 @@ List<(DateTime, double)> _labelLefts(
 
 class _TimeScale extends StatelessWidget {
   const _TimeScale({
-    required this.painter,
+    required this.scale,
     required this.ticks,
     required this.width,
     required this.labelWidth,
@@ -381,7 +377,7 @@ class _TimeScale extends StatelessWidget {
     this.clock,
   });
 
-  final SeriesChartPainter painter;
+  final SeriesChartScale scale;
   final List<DateTime> ticks;
   final double width;
   final double labelWidth;
@@ -391,7 +387,7 @@ class _TimeScale extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final labels = <Widget>[];
-    for (final (t, left) in _labelLefts(painter, ticks, width, labelWidth)) {
+    for (final (t, left) in _labelLefts(scale, ticks, width, labelWidth)) {
       labels.add(
         Positioned(
           left: left,
@@ -413,13 +409,13 @@ class _TimeScale extends StatelessWidget {
 
 class _GridPainter extends CustomPainter {
   _GridPainter({
-    required this.painter,
+    required this.scale,
     required this.yTicks,
     required this.timeTicks,
     required this.line,
   });
 
-  final SeriesChartPainter painter;
+  final SeriesChartScale scale;
   final List<double> yTicks;
   final List<DateTime> timeTicks;
   final Color line;
@@ -430,12 +426,12 @@ class _GridPainter extends CustomPainter {
       ..color = line.withValues(alpha: 0.5)
       ..strokeWidth = 1;
     for (final v in yTicks) {
-      final y = painter.yOf(v, SeriesChartAxis.left, size.height);
+      final y = scale.yOf(v, ChartValueAxis.left, size.height);
       if (y == null) continue;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
     for (final t in timeTicks) {
-      final x = painter.xOf(t, size.width);
+      final x = scale.xOf(t, size.width);
       if (x == null) continue;
       canvas.drawLine(
         Offset(x, size.height - 3),
@@ -450,7 +446,7 @@ class _GridPainter extends CustomPainter {
       old.line != line ||
       !listEquals(old.yTicks, yTicks) ||
       !listEquals(old.timeTicks, timeTicks) ||
-      old.painter.timeRange != painter.timeRange;
+      old.scale.timeRange != scale.timeRange;
 }
 
 /// One band of a [NightChartStrips]: its lines on their own value scale,
@@ -523,11 +519,8 @@ class NightChartStrips extends StatelessWidget {
       final count = strips.length;
       final bandHeight =
           (constraints.maxHeight - timeHeight - gap * (count - 1)) / count;
-      SeriesChartPainter painterOf(List<SeriesChartLine> lines) =>
-          SeriesChartPainter(
-            colors: colors,
+      SeriesChartScale scaleOf(List<SeriesChartLine> lines) => SeriesChartScale(
             lines: lines,
-            markers: markers,
             highlights: const <SeriesChartHighlight>[],
             from: from,
             to: to,
@@ -537,13 +530,13 @@ class NightChartStrips extends StatelessWidget {
         for (final strip in strips)
           _withReadableSpan(
             strip.lines,
-            painterOf(strip.lines),
+            scaleOf(strip.lines),
             leftGrouped: strip.grouped,
             rightGrouped: false,
           ),
       ];
-      final painters = <SeriesChartPainter>[
-        for (final lines in bandLines) painterOf(lines),
+      final bandScales = <SeriesChartScale>[
+        for (final lines in bandLines) scaleOf(lines),
       ];
       // A band about a label tall (its label may run into the gap below)
       // still gets its unit and its top value; two values need a label and
@@ -554,7 +547,7 @@ class NightChartStrips extends StatelessWidget {
       // kept when they would touch.
       final labels = <List<(double, String)>>[];
       for (var i = 0; i < count; i++) {
-        final range = painters[i].valueRange(SeriesChartAxis.left);
+        final range = bandScales[i].valueRange(ChartValueAxis.left);
         if (!scales || range == null) {
           labels.add(const <(double, String)>[]);
           continue;
@@ -571,7 +564,7 @@ class NightChartStrips extends StatelessWidget {
         final kept = <(double, String)>[];
         double? lastY;
         for (final t in ticks.reversed) {
-          final y = painters[i].yOf(t, SeriesChartAxis.left, bandHeight);
+          final y = bandScales[i].yOf(t, ChartValueAxis.left, bandHeight);
           if (y == null) continue;
           if (lastY != null && (y - lastY).abs() < labelHeight + 1) continue;
           kept.add((
@@ -600,7 +593,7 @@ class NightChartStrips extends StatelessWidget {
       final plotWidth = constraints.maxWidth - leftWidth - rightWidth;
       final clockWidth = textWidth('00:00', style).ceilToDouble() + 9;
       final timeTicks = nightClockTicks(
-        painter: painters.last,
+        scale: bandScales.last,
         width: plotWidth,
         labelWidth: clockWidth,
       );
@@ -631,9 +624,9 @@ class NightChartStrips extends StatelessWidget {
                           Positioned(
                             left: 0,
                             right: 3,
-                            top: ((painters[i].yOf(
+                            top: ((bandScales[i].yOf(
                                           value,
-                                          SeriesChartAxis.left,
+                                          ChartValueAxis.left,
                                           bandHeight,
                                         ) ??
                                         0) -
@@ -657,7 +650,7 @@ class NightChartStrips extends StatelessWidget {
               Expanded(
                 child: CustomPaint(
                   painter: _GridPainter(
-                    painter: painters[i],
+                    scale: bandScales[i],
                     yTicks: <double>[for (final (v, _) in labels[i]) v],
                     timeTicks: i == count - 1 ? timeTicks : const <DateTime>[],
                     line: colors.border,
@@ -677,7 +670,8 @@ class NightChartStrips extends StatelessWidget {
                         child: Text(
                           strip.unit,
                           style: style.copyWith(
-                            color: SeriesChart.colorFor(strip.unitTone, colors),
+                            color:
+                                SkotiqChart.toneColor(strip.unitTone, colors),
                           ),
                           maxLines: 1,
                           softWrap: false,
@@ -706,7 +700,7 @@ class NightChartStrips extends StatelessWidget {
                 padding: EdgeInsets.only(left: leftWidth, right: rightWidth),
                 child: ExcludeSemantics(
                   child: _TimeScale(
-                    painter: painters.last,
+                    scale: bandScales.last,
                     ticks: timeTicks,
                     width: math.max(0, plotWidth),
                     labelWidth: clockWidth,

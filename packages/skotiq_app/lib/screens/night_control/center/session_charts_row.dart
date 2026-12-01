@@ -325,7 +325,7 @@ SeriesChartLine _line(SeriesLineVm line, {double? minY, double? maxY}) =>
         for (final point in line.points) (point.t, point.y),
       ],
       tone: line.tone,
-      axis: line.secondaryAxis ? SeriesChartAxis.right : SeriesChartAxis.left,
+      axis: line.secondaryAxis ? ChartValueAxis.right : ChartValueAxis.left,
       dashed: line.dashed,
       stepped: line.stepped,
       minY: minY,
@@ -395,13 +395,13 @@ Widget _legend(
                 ? _SwatchKind.dashed
                 : _SwatchKind.line,
         swatchColor:
-            line == null ? null : SeriesChart.colorFor(line.tone, colors),
+            line == null ? null : SkotiqChart.toneColor(line.tone, colors),
         rank: line == null && !keep.contains(item.label.key) ? 2 : 0,
       ),
     );
   }
   for (final mark in marks) {
-    final color = SeriesChart.colorFor(mark.tone, colors);
+    final color = SkotiqChart.toneColor(mark.tone, colors);
     entries.add(
       _LegendEntry(
         text: mark.label,
@@ -1089,7 +1089,7 @@ class _TemperatureChart extends ConsumerWidget {
           text: l10n.text('nightSessionFocuserPosition'),
           value: nightGrouped(positionValues.last.round()),
           swatch: _SwatchKind.line,
-          swatchColor: SeriesChart.colorFor(SeriesChartTone.primary, colors),
+          swatchColor: SkotiqChart.toneColor(SeriesChartTone.primary, colors),
           rank: 0,
         ),
       if (tempValues.isNotEmpty)
@@ -1101,7 +1101,7 @@ class _TemperatureChart extends ConsumerWidget {
           ),
           value: nightCelsius(tempValues.last),
           swatch: _SwatchKind.line,
-          swatchColor: SeriesChart.colorFor(SeriesChartTone.tertiary, colors),
+          swatchColor: SkotiqChart.toneColor(SeriesChartTone.tertiary, colors),
           rank: 0,
         ),
       if (shift?.tempSince case final delta?)
@@ -1118,7 +1118,7 @@ class _TemperatureChart extends ConsumerWidget {
         _LegendEntry(
           text: l10n.text('nightCtrMarkAf'),
           swatch: _SwatchKind.marker,
-          swatchColor: SeriesChart.colorFor(SeriesChartTone.muted, colors),
+          swatchColor: SkotiqChart.toneColor(SeriesChartTone.muted, colors),
           rank: 1,
         ),
     ];

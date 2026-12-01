@@ -157,7 +157,7 @@ void main() {
         centerDec: 0,
         fieldOfView: 10,
       );
-      final expected = SkyFovProjector.forSize(
+      final expected = SkyProjector.forSize(
         viewState,
         const Size(400, 400),
       ).unproject(const Offset(180, 190))!;

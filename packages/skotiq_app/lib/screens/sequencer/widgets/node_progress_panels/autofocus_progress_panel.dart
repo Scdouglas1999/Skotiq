@@ -79,14 +79,25 @@ class _AutofocusProgressPanelState
                             BorderRadius.circular(SkotiqTokens.radiusXs),
                         border: Border.all(color: widget.colors.border),
                       ),
-                      child: CustomPaint(
-                        painter: _VCurvePainter(
-                          colors: widget.colors,
-                          points: sweep.vcurvePoints,
-                          focusRange: focusRange,
-                        ),
-                        size: const Size(double.infinity, 120),
-                      ),
+                      child: sweep.vcurvePoints.isEmpty
+                          ? Center(
+                              child: Text(
+                                'Collecting data...',
+                                style: TextStyle(
+                                  color: widget.colors.textMuted,
+                                  fontSize: SkotiqTypography.fontSize11,
+                                ),
+                              ),
+                            )
+                          : Padding(
+                              padding: const EdgeInsets.all(
+                                SkotiqTokens.spaceXs,
+                              ),
+                              child: _sweepChart(
+                                sweep.vcurvePoints,
+                                focusRange,
+                              ),
+                            ),
                     ),
                   ),
                   if (starCrops.isNotEmpty)
@@ -186,6 +197,26 @@ class _AutofocusProgressPanelState
         });
       }
     }
+  }
+
+  /// The sweep so far, its lowest-HFR sample ringed. That sample is the best
+  /// reading yet, not a fitted optimum, and the chart's description says so.
+  Widget _sweepChart(List<VCurvePoint> points, FocusRange focusRange) {
+    final lowest = points.reduce((a, b) => a.hfr < b.hfr ? a : b);
+    return VCurveChart(
+      density: VCurveChartDensity.compact,
+      semanticsLabel: 'Focus curve, ${points.length} points, lowest HFR '
+          '${lowest.hfr.toStringAsFixed(2)} at ${lowest.position}',
+      series: <VCurveSeries>[
+        VCurveSeries(
+          points: points.toChartSamples(),
+          color: widget.colors.primary,
+          vertexPosition: lowest.position,
+          vertexColor: widget.colors.success,
+        ),
+      ],
+      focusRange: focusRange.toChartRange(),
+    );
   }
 
   Widget _buildHeader(int? currentPoint, int? totalPoints) {

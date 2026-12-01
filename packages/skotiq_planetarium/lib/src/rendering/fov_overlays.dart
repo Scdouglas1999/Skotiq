@@ -2,12 +2,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_design/skotiq_design.dart';
-// [SkyFovProjector] is declared in a part of the interactive sky view library
-// because Dart part files cannot declare their own imports, so that is the only
-// place all three FOV overlays can share one projection from. Reaching for it
-// here is deliberate: a second, parallel projection drifts from the one the
-// sky view draws with.
-import '../widgets/interactive_sky_view.dart';
 import 'sky_renderer.dart';
 
 enum FOVType {
@@ -206,7 +200,7 @@ class FOVOverlayPainter extends CustomPainter {
     // `(ra - centerRA) * 15 * scale` offset mirrors the sky in RA, drops the
     // cos(dec) foreshortening, and flings the glyphs off-canvas at the 0h/24h
     // seam.
-    final projector = SkyFovProjector.forSize(_viewState, size);
+    final projector = SkyProjector.forSize(_viewState, size);
     final scale = projector.pixelsPerDegree;
 
     final target = indicatorCenter;

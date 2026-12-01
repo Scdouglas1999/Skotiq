@@ -26,6 +26,7 @@ part 'sky_renderer/stellar_objects.dart';
 part 'sky_renderer/render_models.dart';
 part 'sky_renderer/render_cache.dart';
 part 'sky_renderer/paint_lifecycle.dart';
+part 'sky_renderer/sky_projector.dart';
 
 class SkyCanvasPainter extends CustomPainter {
   final SkyViewState viewState;

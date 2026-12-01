@@ -1,16 +1,9 @@
-import 'dart:ui' show PathMetric;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
 
-/// A [SeriesChart] line, marker or highlight color, as a role. The chart
-/// resolves it against the active palette, so a caller never passes a color.
-enum SeriesChartTone { primary, secondary, tertiary, muted, warning, error }
-
-/// Which vertical scale a line or highlight is drawn against.
-enum SeriesChartAxis { left, right }
+import '../charts/skotiq_chart.dart';
 
 /// One line on a [SeriesChart].
 @immutable
@@ -18,7 +11,7 @@ class SeriesChartLine {
   const SeriesChartLine({
     required this.points,
     required this.tone,
-    this.axis = SeriesChartAxis.left,
+    this.axis = ChartValueAxis.left,
     this.dashed = false,
     this.stepped = false,
     this.minY,
@@ -30,7 +23,7 @@ class SeriesChartLine {
   final List<(DateTime, double?)> points;
 
   final SeriesChartTone tone;
-  final SeriesChartAxis axis;
+  final ChartValueAxis axis;
 
   /// Drawn as dashes, for a reference series such as a setpoint.
   final bool dashed;
@@ -90,13 +83,13 @@ class SeriesChartHighlight {
   const SeriesChartHighlight(
     this.at,
     this.y, {
-    this.axis = SeriesChartAxis.left,
+    this.axis = ChartValueAxis.left,
     this.tone = SeriesChartTone.error,
   });
 
   final DateTime at;
   final double y;
-  final SeriesChartAxis axis;
+  final ChartValueAxis axis;
   final SeriesChartTone tone;
 
   @override
@@ -112,12 +105,13 @@ class SeriesChartHighlight {
 }
 
 /// Up to three line series against time, for the small charts under the
-/// Tonight frame (HFR and stars, guide error, temperature and focus).
+/// Tonight frame (HFR and stars, guide error, temperature and focus): a bare
+/// [SkotiqChart] fitted to the data's own ends.
 ///
 /// It has no axis chrome: no ticks, no grid, no numbers. The caption beside
 /// the chart carries the values, so the plot only has to carry the shape. A
 /// null y is a gap, [markers] are dashed verticals, [highlights] are dots,
-/// and a line on [SeriesChartAxis.right] gets its own vertical scale.
+/// and a line on [ChartValueAxis.right] gets its own vertical scale.
 ///
 /// The chart fills the width it is given and is [height] tall.
 class SeriesChart extends StatelessWidget {
@@ -156,98 +150,81 @@ class SeriesChart extends StatelessWidget {
 
   static const double strokeWidth = 1.5;
 
-  static const double markerWidth = 1;
-
-  /// Dash and gap for markers and dashed lines.
-  static const double dashLength = 3;
-  static const double dashGap = 3;
-
   /// A highlight's radius. A point standing alone between two gaps is drawn
   /// as a dot of [strokeWidth] instead, so it does not vanish.
   static const double highlightRadius = 2.5;
 
-  /// Space kept free above and below the data, so a stroke or a dot at the
-  /// extreme is not cut in half by the edge.
-  static const double verticalInset = highlightRadius + 0.5;
-
-  /// The resolved color of [tone] on [colors]. Public so the contrast test
-  /// measures what the painter draws.
-  ///
-  /// Red night has one hue, so lines there differ by lightness alone. Its
-  /// `info` and `error` are too close to tell the guide chart's RA and Dec
-  /// apart, so the tertiary line takes the dimmest text red instead.
-  static Color colorFor(SeriesChartTone tone, SkotiqColors colors) =>
-      switch (tone) {
-        SeriesChartTone.tertiary when colors.isRedNight => colors.textMuted,
-        SeriesChartTone.primary => colors.primary,
-        SeriesChartTone.secondary => colors.brandWarm,
-        SeriesChartTone.tertiary => colors.info,
-        SeriesChartTone.muted => colors.textMuted,
-        SeriesChartTone.warning => colors.warning,
-        SeriesChartTone.error => colors.error,
-      };
-
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
-    return Semantics(
-      container: true,
-      label: semanticLabel,
-      child: RepaintBoundary(
-        child: SizedBox(
-          width: double.infinity,
-          height: height,
-          child: CustomPaint(
-            painter: SeriesChartPainter(
-              colors: colors,
-              lines: lines,
-              markers: markers,
-              highlights: highlights,
-              from: from,
-              to: to,
-              zeroLineY: zeroLineY,
+    final scale = SeriesChartScale(
+      lines: lines,
+      highlights: highlights,
+      from: from,
+      to: to,
+      zeroLineY: zeroLineY,
+    );
+    final range = scale.timeRange;
+    return SkotiqChart(
+      bare: true,
+      readout: false,
+      emptyText: null,
+      height: height,
+      semanticLabel: semanticLabel,
+      x: scale.layout.x,
+      y: scale.layout.y,
+      y2: scale.layout.y2,
+      series: scale.layout.series,
+      rules: <ChartRule>[
+        if (zeroLineY != null)
+          ChartRule.y(zeroLineY!, ink: colors.borderHighlight, dashed: false),
+        if (range != null)
+          for (final marker in markers)
+            ChartRule.x(
+              marker.at.millisecondsSinceEpoch.toDouble(),
+              tone: marker.tone,
             ),
-          ),
-        ),
-      ),
+      ],
+      marks: <ChartMark>[
+        if (range != null)
+          for (final h in highlights)
+            ChartMark(
+              Offset(h.at.millisecondsSinceEpoch.toDouble(), h.y),
+              axis: h.axis,
+              tone: h.tone,
+              radius: highlightRadius,
+            ),
+      ],
     );
   }
 }
 
-/// The painter behind [SeriesChart]. Public for its scale helpers, which the
-/// tests use to check where a point lands.
-class SeriesChartPainter extends CustomPainter {
-  SeriesChartPainter({
-    required this.colors,
+/// Where a [SeriesChart] puts things: its time range, each axis's value
+/// range and the pixel of a value. Public so the scales drawn beside a chart
+/// sit level with the values they name.
+class SeriesChartScale {
+  SeriesChartScale({
     required this.lines,
-    required this.markers,
-    required this.highlights,
-    required this.from,
-    required this.to,
-    required this.zeroLineY,
+    this.highlights = const <SeriesChartHighlight>[],
+    this.from,
+    this.to,
+    this.zeroLineY,
   });
 
-  final SkotiqColors colors;
   final List<SeriesChartLine> lines;
-  final List<SeriesChartMarker> markers;
   final List<SeriesChartHighlight> highlights;
   final DateTime? from;
   final DateTime? to;
   final double? zeroLineY;
 
   /// The time range drawn, in milliseconds since the epoch, or null when
-  /// there is nothing to place on it.
+  /// there is nothing to place on it. Every sample of every line counts,
+  /// gaps included.
   late final (int, int)? timeRange = _timeRange();
 
-  late final (double, double)? _leftRange = _valueRange(SeriesChartAxis.left);
-  late final (double, double)? _rightRange = _valueRange(SeriesChartAxis.right);
-
-  /// The value range of [axis], or null when no line, highlight or center
-  /// line uses it.
-  (double, double)? valueRange(SeriesChartAxis axis) => switch (axis) {
-    SeriesChartAxis.left => _leftRange,
-    SeriesChartAxis.right => _rightRange,
-  };
+  /// The chart layout these lines draw with. Highlights count toward the
+  /// value ranges, as the zero line does toward the left one.
+  late final ChartLayout layout = _layout();
 
   (int, int)? _timeRange() {
     var lo = from?.millisecondsSinceEpoch;
@@ -269,186 +246,77 @@ class SeriesChartPainter extends CustomPainter {
     return (lo, hi);
   }
 
-  (double, double)? _valueRange(SeriesChartAxis axis) {
-    double? fixedLo;
-    double? fixedHi;
-    double? dataLo;
-    double? dataHi;
-    void take(double y) {
-      if (!y.isFinite) return;
-      if (dataLo == null || y < dataLo!) dataLo = y;
-      if (dataHi == null || y > dataHi!) dataHi = y;
+  ChartLayout _layout() {
+    final range = timeRange;
+    ChartAxis valueAxis(ChartValueAxis axis) {
+      double? lo;
+      double? hi;
+      for (final line in lines) {
+        if (line.axis != axis) continue;
+        final lineLo = line.minY;
+        final lineHi = line.maxY;
+        if (lineLo != null && (lo == null || lineLo < lo)) lo = lineLo;
+        if (lineHi != null && (hi == null || lineHi > hi)) hi = lineHi;
+      }
+      return ChartAxis(min: lo, max: hi, fit: ChartFit.data);
     }
 
-    for (final line in lines) {
-      if (line.axis != axis) continue;
-      final lineLo = line.minY;
-      final lineHi = line.maxY;
-      if (lineLo != null && (fixedLo == null || lineLo < fixedLo)) {
-        fixedLo = lineLo;
-      }
-      if (lineHi != null && (fixedHi == null || lineHi > fixedHi)) {
-        fixedHi = lineHi;
-      }
-      for (final point in line.points) {
-        final y = point.$2;
-        if (y != null) take(y);
-      }
-    }
-    for (final highlight in highlights) {
-      if (highlight.axis == axis) take(highlight.y);
-    }
-    if (axis == SeriesChartAxis.left && zeroLineY != null) take(zeroLineY!);
+    final zero = zeroLineY;
+    return ChartLayout(
+      bare: true,
+      x: ChartAxis(min: range?.$1.toDouble(), max: range?.$2.toDouble()),
+      y: valueAxis(ChartValueAxis.left),
+      y2: valueAxis(ChartValueAxis.right),
+      series: <ChartSeries>[
+        for (final line in lines)
+          ChartSeries(
+            points: <Offset>[
+              for (final (t, y) in line.points)
+                Offset(t.millisecondsSinceEpoch.toDouble(), y ?? double.nan),
+            ],
+            tone: line.tone,
+            axis: line.axis,
+            kind: line.stepped ? ChartSeriesKind.step : ChartSeriesKind.line,
+            dashed: line.dashed,
+            strokeWidth: SeriesChart.strokeWidth,
+          ),
+      ],
+      rules: <ChartRule>[if (zero != null) ChartRule.y(zero, dashed: false)],
+      marks: <ChartMark>[
+        for (final h in highlights)
+          ChartMark(
+            Offset(h.at.millisecondsSinceEpoch.toDouble(), h.y),
+            axis: h.axis,
+          ),
+      ],
+    );
+  }
 
-    final lo = fixedLo ?? dataLo;
-    final hi = fixedHi ?? dataHi;
-    if (lo == null || hi == null) return null;
-    if (hi > lo) return (lo, hi);
-    // A flat series sits in the middle rather than on an edge.
-    final pad = lo == 0 ? 1.0 : lo.abs() * 0.1;
-    return (lo - pad, hi + pad);
+  /// The value range of [axis] as (low, high), or null when no line,
+  /// highlight or zero line uses it.
+  (double, double)? valueRange(ChartValueAxis axis) {
+    final range = layout.valueRange(axis);
+    return range == null ? null : (range.min, range.max);
   }
 
   /// The x of [t] in a chart [width] wide, or null with no time range.
   double? xOf(DateTime t, double width) {
-    final range = timeRange;
-    if (range == null) return null;
-    final span = range.$2 - range.$1;
-    if (span <= 0) return width / 2;
-    return (t.millisecondsSinceEpoch - range.$1) / span * width;
+    if (timeRange == null) return null;
+    return layout.xOf(
+      t.millisecondsSinceEpoch.toDouble(),
+      Rect.fromLTWH(0, 0, width, 0),
+    );
   }
 
   /// The y of [value] on [axis] in a chart [height] tall, or null when the
   /// axis has no range.
-  double? yOf(double value, SeriesChartAxis axis, double height) {
-    final range = valueRange(axis);
-    if (range == null) return null;
-    final usable = height - 2 * SeriesChart.verticalInset;
-    final f = (value - range.$1) / (range.$2 - range.$1);
-    return SeriesChart.verticalInset + (1 - f) * usable;
-  }
+  double? yOf(double value, ChartValueAxis axis, double height) =>
+      layout.yOf(value, axis, _plot(height));
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-
-    final zero = zeroLineY;
-    if (zero != null) {
-      final y = yOf(zero, SeriesChartAxis.left, size.height);
-      if (y != null) {
-        canvas.drawLine(
-          Offset(0, y),
-          Offset(size.width, y),
-          Paint()
-            ..color = colors.borderHighlight
-            ..strokeWidth = 1,
-        );
-      }
-    }
-
-    for (final marker in markers) {
-      final x = xOf(marker.at, size.width);
-      if (x == null || x < 0 || x > size.width) continue;
-      _drawDashed(
-        canvas,
-        Path()
-          ..moveTo(x, 0)
-          ..lineTo(x, size.height),
-        Paint()
-          ..color = SeriesChart.colorFor(marker.tone, colors)
-          ..strokeWidth = SeriesChart.markerWidth
-          ..style = PaintingStyle.stroke,
-      );
-    }
-
-    for (final line in lines) {
-      _paintLine(canvas, size, line);
-    }
-
-    for (final highlight in highlights) {
-      final x = xOf(highlight.at, size.width);
-      final y = yOf(highlight.y, highlight.axis, size.height);
-      if (x == null || y == null) continue;
-      canvas.drawCircle(
-        Offset(x, y),
-        SeriesChart.highlightRadius,
-        Paint()..color = SeriesChart.colorFor(highlight.tone, colors),
-      );
-    }
-
-    canvas.restore();
-  }
-
-  void _paintLine(Canvas canvas, Size size, SeriesChartLine line) {
-    final color = SeriesChart.colorFor(line.tone, colors);
-    final stroke = Paint()
-      ..color = color
-      ..strokeWidth = SeriesChart.strokeWidth
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    final dot = Paint()..color = color;
-
-    // Each run of non-null points becomes one subpath; a null ends the run.
-    final path = Path();
-    var runLength = 0;
-    Offset? previous;
-    void endRun() {
-      if (runLength == 1 && previous != null) {
-        canvas.drawCircle(previous!, SeriesChart.strokeWidth, dot);
-      }
-      runLength = 0;
-      previous = null;
-    }
-
-    for (final point in line.points) {
-      final value = point.$2;
-      if (value == null || !value.isFinite) {
-        endRun();
-        continue;
-      }
-      final x = xOf(point.$1, size.width);
-      final y = yOf(value, line.axis, size.height);
-      if (x == null || y == null) continue;
-      final here = Offset(x, y);
-      final last = previous;
-      if (last == null) {
-        path.moveTo(x, y);
-      } else {
-        if (line.stepped) path.lineTo(x, last.dy);
-        path.lineTo(x, y);
-      }
-      previous = here;
-      runLength++;
-    }
-    endRun();
-
-    if (line.dashed) {
-      _drawDashed(canvas, path, stroke);
-    } else {
-      canvas.drawPath(path, stroke);
-    }
-  }
-
-  static void _drawDashed(Canvas canvas, Path path, Paint paint) {
-    for (final PathMetric metric in path.computeMetrics()) {
-      var distance = 0.0;
-      while (distance < metric.length) {
-        final end = distance + SeriesChart.dashLength;
-        canvas.drawPath(metric.extractPath(distance, end), paint);
-        distance = end + SeriesChart.dashGap;
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(SeriesChartPainter oldDelegate) =>
-      oldDelegate.colors != colors ||
-      oldDelegate.from != from ||
-      oldDelegate.to != to ||
-      oldDelegate.zeroLineY != zeroLineY ||
-      !listEquals(oldDelegate.lines, lines) ||
-      !listEquals(oldDelegate.markers, markers) ||
-      !listEquals(oldDelegate.highlights, highlights);
+  Rect _plot(double height) => layout.plotRect(
+    Size(0, height),
+    leftLabelWidth: 0,
+    rightLabelWidth: 0,
+    labelHeight: 0,
+  );
 }

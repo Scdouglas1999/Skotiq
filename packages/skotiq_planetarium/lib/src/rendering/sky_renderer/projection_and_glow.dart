@@ -41,18 +41,11 @@ extension _SkyCanvasPainterProjectionAndGlow on SkyCanvasPainter {
       return _horizontalToScreen(alt, az, center, scale);
     }
 
-    final raDeg = coord.ra * 15;
-    final decDeg = coord.dec;
-
-    // Calculate angular distance from view center
-    final centerRaDeg = viewState.centerRA * 15;
-    final centerDecDeg = viewState.centerDec;
-
     return _projectAroundCenter(
-      lonDeg: raDeg,
-      latDeg: decDeg,
-      centerLonDeg: centerRaDeg,
-      centerLatDeg: centerDecDeg,
+      lonDeg: coord.ra * 15,
+      latDeg: coord.dec,
+      centerLonDeg: viewState.centerRA * 15,
+      centerLatDeg: viewState.centerDec,
       center: center,
       scale: scale,
     );
@@ -82,14 +75,6 @@ extension _SkyCanvasPainterProjectionAndGlow on SkyCanvasPainter {
     );
   }
 
-  /// Shared spherical-to-screen projector used by both view modes.
-  ///
-  /// Maps a sphere point ([lonDeg], [latDeg]) relative to the projection center
-  /// ([centerLonDeg], [centerLatDeg]) through the configured [SkyProjection],
-  /// then applies the view rotation, scale and screen centering. Both the
-  /// equatorial (RA/Dec) and horizontal (Az/Alt) paths feed this with their own
-  /// longitude/latitude pair so the projection geometry lives in exactly one
-  /// place.
   Offset? _projectAroundCenter({
     required double lonDeg,
     required double latDeg,
@@ -97,64 +82,16 @@ extension _SkyCanvasPainterProjectionAndGlow on SkyCanvasPainter {
     required double centerLatDeg,
     required Offset center,
     required double scale,
-  }) {
-    final ra1 = centerLonDeg * SkyCanvasPainter._deg2rad;
-    final dec1 = centerLatDeg * SkyCanvasPainter._deg2rad;
-    final ra2 = lonDeg * SkyCanvasPainter._deg2rad;
-    final dec2 = latDeg * SkyCanvasPainter._deg2rad;
-
-    final cosc =
-        math.sin(dec1) * math.sin(dec2) +
-        math.cos(dec1) * math.cos(dec2) * math.cos(ra2 - ra1);
-
-    // Object is behind the projection plane
-    if (cosc < 0.01) return null;
-
-    double x, y;
-
-    switch (viewState.projection) {
-      case SkyProjection.stereographic:
-        final k = 2 / (1 + cosc);
-        x = k * math.cos(dec2) * math.sin(ra2 - ra1);
-        y =
-            k *
-            (math.cos(dec1) * math.sin(dec2) -
-                math.sin(dec1) * math.cos(dec2) * math.cos(ra2 - ra1));
-        break;
-
-      case SkyProjection.orthographic:
-        x = math.cos(dec2) * math.sin(ra2 - ra1);
-        y =
-            math.cos(dec1) * math.sin(dec2) -
-            math.sin(dec1) * math.cos(dec2) * math.cos(ra2 - ra1);
-        break;
-
-      case SkyProjection.azimuthalEquidistant:
-        final c = math.acos(cosc.clamp(-1.0, 1.0));
-        if (c < 0.0001) {
-          x = 0;
-          y = 0;
-        } else {
-          final k = c / math.sin(c);
-          x = k * math.cos(dec2) * math.sin(ra2 - ra1);
-          y =
-              k *
-              (math.cos(dec1) * math.sin(dec2) -
-                  math.sin(dec1) * math.cos(dec2) * math.cos(ra2 - ra1));
-        }
-        break;
-    }
-
-    final rotRad = viewState.rotation * SkyCanvasPainter._deg2rad;
-    final xRot = x * math.cos(rotRad) - y * math.sin(rotRad);
-    final yRot = x * math.sin(rotRad) + y * math.cos(rotRad);
-
-    // Scale and center
-    return Offset(
-      center.dx - xRot * scale * SkyCanvasPainter._rad2deg,
-      center.dy - yRot * scale * SkyCanvasPainter._rad2deg,
-    );
-  }
+  }) => SkyProjector.projectAround(
+    projection: viewState.projection,
+    rotationDeg: viewState.rotation,
+    screenCenter: center,
+    pixelsPerDegree: scale,
+    lonDeg: lonDeg,
+    latDeg: latDeg,
+    centerLonDeg: centerLonDeg,
+    centerLatDeg: centerLatDeg,
+  );
 
   bool _isInView(Offset offset, Size size) {
     return offset.dx >= -50 &&

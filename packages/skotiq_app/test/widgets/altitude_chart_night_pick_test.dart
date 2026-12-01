@@ -1,5 +1,5 @@
-// Which night an altitude chart plots, every 20 minutes over two days at four
-// sites, pinned in fixtures/altitude_chart_night_pick.json. The rows were
+// Which night an altitude chart plots (the planners' night), every 20 minutes
+// over two days at four sites, pinned in fixtures/altitude_chart_night_pick.json. The rows were
 // recorded with each site's computer in the site's own zone; the chart must
 // pick the same night on a computer in any zone. Record a site's rows with
 // SKOTIQ_RECORD_NIGHT_PICK=1 and TZ set to that site's zone.
@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/widgets/altitude_chart.dart';
+import 'package:skotiq_core/services.dart' show planningNight;
 
 typedef _Site = ({String name, String zone, double latitude, double longitude});
 
@@ -47,11 +47,11 @@ final _days = [DateTime.utc(2026, 11, 21), DateTime.utc(2026, 6, 20)];
 Map<String, String?> _rowsOf(_Site site) => {
       for (final day in _days)
         for (final instant in _sweep(day))
-          instant.toIso8601String(): altitudeChartNight(
-            instant.toLocal(),
+          instant.toIso8601String(): planningNight(
+            now: instant.toLocal(),
             latitudeDeg: site.latitude,
             longitudeDeg: site.longitude,
-          ).sunset?.toUtc().toIso8601String(),
+          )?.twilight.sunset?.toUtc().toIso8601String(),
     };
 
 void main() {

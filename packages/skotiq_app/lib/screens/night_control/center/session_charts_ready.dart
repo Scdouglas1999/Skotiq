@@ -220,17 +220,10 @@ class _FocusCard extends ConsumerWidget {
           },
         ),
         excludeSemantics: true,
-        child: _VCurveAxes(
+        child: _FocusCurve(
           points: curve.points,
-          chart: CustomPaint(
-            size: Size.infinite,
-            painter: _VCurvePainter(
-              points: curve.points,
-              best: best,
-              line: colors.primary.withValues(alpha: 0.6),
-              dot: colors.primary,
-            ),
-          ),
+          best: best,
+          color: colors.primary,
         ),
       ),
       legend: Text(caption),
@@ -287,17 +280,10 @@ class _FocusCard extends ConsumerWidget {
           },
         ),
         excludeSemantics: true,
-        child: _VCurveAxes(
+        child: _FocusCurve(
           points: live.points,
-          chart: CustomPaint(
-            size: Size.infinite,
-            painter: _VCurvePainter(
-              points: live.points,
-              best: null,
-              line: colors.warning.withValues(alpha: 0.6),
-              dot: colors.warning,
-            ),
-          ),
+          best: null,
+          color: colors.warning,
         ),
       ),
       legend: Text(caption),
@@ -305,159 +291,44 @@ class _FocusCard extends ConsumerWidget {
   }
 }
 
-/// The V-curve's scales: the HFR range down the left, the focuser range
-/// along the bottom, at the painter's own [_VCurvePainter.inset] so the
-/// numbers sit level with the extremes they name.
-class _VCurveAxes extends StatelessWidget {
-  const _VCurveAxes({required this.points, required this.chart});
+/// A focus curve in a Tonight cell: the samples in focuser order with the
+/// one nearest the fitted best (or the lowest, with no fit) ringed.
+class _FocusCurve extends StatelessWidget {
+  const _FocusCurve({
+    required this.points,
+    required this.best,
+    required this.color,
+  });
 
+  /// (focuser position, HFR) in acquisition order.
   final List<(int, double)> points;
-  final Widget chart;
+  final int? best;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final style = nightAxisStyle(context);
-    final labelHeight = MediaQuery.textScalerOf(context).scale(9);
-    var minHfr = points.first.$2;
-    var maxHfr = minHfr;
-    var minPos = points.first.$1;
-    var maxPos = minPos;
-    for (final (position, hfr) in points) {
-      minHfr = math.min(minHfr, hfr);
-      maxHfr = math.max(maxHfr, hfr);
-      minPos = math.min(minPos, position);
-      maxPos = math.max(maxPos, position);
-    }
-    Text label(String text, {TextAlign align = TextAlign.right}) => Text(
-          text,
-          style: style,
-          maxLines: 1,
-          softWrap: false,
-          textAlign: align,
-        );
-
-    return LayoutBuilder(builder: (context, constraints) {
-      final chartHeight = constraints.maxHeight - labelHeight - 3;
-      if (chartHeight < NightChartAxes.minChartHeight) return chart;
-      const inset = _VCurvePainter.inset;
-      final top = (inset - labelHeight / 2).clamp(0.0, chartHeight).toDouble();
-      final bottom = (chartHeight - inset - labelHeight / 2)
-          .clamp(0.0, math.max(0.0, chartHeight - labelHeight))
-          .toDouble();
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          SizedBox(
-            height: chartHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                SizedBox(
-                  width: 28,
-                  child: Stack(
-                    children: <Widget>[
-                      Positioned(
-                        top: top,
-                        left: 0,
-                        right: 3,
-                        child: label(maxHfr.toStringAsFixed(1)),
-                      ),
-                      if (bottom - top >= labelHeight)
-                        Positioned(
-                          top: bottom,
-                          left: 0,
-                          right: 3,
-                          child: label(minHfr.toStringAsFixed(1)),
-                        ),
-                    ],
-                  ),
-                ),
-                Expanded(child: chart),
-              ],
-            ),
-          ),
-          Container(
-            height: labelHeight + 3,
-            padding: const EdgeInsets.only(left: 28, top: 3),
-            clipBehavior: Clip.hardEdge,
-            decoration: const BoxDecoration(),
-            child: Row(
-              children: <Widget>[
-                label(nightGrouped(minPos), align: TextAlign.left),
-                const Spacer(),
-                label(nightGrouped(maxPos)),
-              ],
-            ),
-          ),
-        ],
-      );
-    });
-  }
-}
-
-/// A bare V-curve: the samples joined in focuser order, the best one dotted.
-class _VCurvePainter extends CustomPainter {
-  _VCurvePainter({
-    required this.points,
-    required this.best,
-    required this.line,
-    required this.dot,
-  });
-
-  final List<(int, double)> points;
-  final int? best;
-  final Color line;
-  final Color dot;
-
-  /// Space kept free around the curve; the axes label at it.
-  static const double inset = 4.0;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.length < 2 || size.isEmpty) return;
-    final sorted = [...points]..sort((a, b) => a.$1.compareTo(b.$1));
-    final minX = sorted.first.$1.toDouble();
-    final maxX = sorted.last.$1.toDouble();
-    var minY = sorted.first.$2;
-    var maxY = minY;
-    for (final (_, hfr) in sorted) {
-      minY = math.min(minY, hfr);
-      maxY = math.max(maxY, hfr);
-    }
-    double x(num v) => maxX == minX
-        ? size.width / 2
-        : inset + (v - minX) / (maxX - minX) * (size.width - 2 * inset);
-    double y(double v) => maxY == minY
-        ? size.height / 2
-        : inset + (maxY - v) / (maxY - minY) * (size.height - 2 * inset);
-    final path = Path()..moveTo(x(sorted.first.$1), y(sorted.first.$2));
-    for (final (position, hfr) in sorted.skip(1)) {
-      path.lineTo(x(position), y(hfr));
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = line
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4,
-    );
-    // Dot the sample nearest the fitted best, or the lowest one.
-    var mark = sorted.first;
-    for (final sample in sorted) {
+    var mark = points.first;
+    for (final sample in points) {
       final better = best == null
           ? sample.$2 < mark.$2
           : (sample.$1 - best!).abs() < (mark.$1 - best!).abs();
       if (better) mark = sample;
     }
-    canvas.drawCircle(Offset(x(mark.$1), y(mark.$2)), 3, Paint()..color = dot);
+    return VCurveChart(
+      density: VCurveChartDensity.compact,
+      axisTitles: false,
+      series: <VCurveSeries>[
+        VCurveSeries(
+          points: <VCurveSample>[
+            for (final (position, hfr) in points)
+              VCurveSample(position: position, hfr: hfr),
+          ],
+          color: color,
+          vertexPosition: mark.$1,
+        ),
+      ],
+    );
   }
-
-  @override
-  bool shouldRepaint(_VCurvePainter old) =>
-      !listEquals(old.points, points) ||
-      old.best != best ||
-      old.line != line ||
-      old.dot != dot;
 }
 
 class _GuiderIdleCard extends ConsumerWidget {

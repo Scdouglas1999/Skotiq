@@ -83,7 +83,7 @@ extension SkyCanvasPainterSceneGeometry on SkyCanvasPainter {
   /// every layer, recomputed for the layers that only receive the canvas size.
   (Offset, double) _projectionFrame(Size size) => (
     Offset(size.width / 2, size.height / 2),
-    math.min(size.width, size.height) / 2 / (viewState.fieldOfView / 2),
+    SkyProjector.scaleFor(size, viewState.fieldOfView),
   );
 
   /// Screen positions of the compass points on the true horizon (altitude 0)

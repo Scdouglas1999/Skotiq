@@ -188,58 +188,8 @@ class SkyViewNotifier extends StateNotifier<SkyViewState> {
     );
   }
 
-  CelestialCoordinate? _screenToCelestial(Offset position, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final scale =
-        math.min(size.width, size.height) / 2 / (state.fieldOfView / 2);
-
-    // Offset from center in screen pixels
-    final dx = -(position.dx - center.dx) / scale;
-    final dy = -(position.dy - center.dy) / scale;
-
-    // Reverse rotation
-    final rotRad = -state.rotation * math.pi / 180;
-    final x = dx * math.cos(rotRad) - dy * math.sin(rotRad);
-    final y = dx * math.sin(rotRad) + dy * math.cos(rotRad);
-
-    // Convert to RA/Dec (inverse of stereographic projection)
-    final centerRaDeg = state.centerRA * 15;
-    final centerDecDeg = state.centerDec;
-
-    final xRad = x * math.pi / 180;
-    final yRad = y * math.pi / 180;
-    final centerRaRad = centerRaDeg * math.pi / 180;
-    final centerDecRad = centerDecDeg * math.pi / 180;
-
-    final rho = math.sqrt(xRad * xRad + yRad * yRad);
-    if (rho < 0.0001) {
-      return CelestialCoordinate(ra: state.centerRA, dec: state.centerDec);
-    }
-
-    final c = 2 * math.atan(rho / 2);
-    final sinc = math.sin(c);
-    final cosc = math.cos(c);
-
-    final dec = math.asin(
-      cosc * math.sin(centerDecRad) +
-          yRad * sinc * math.cos(centerDecRad) / rho,
-    );
-    final ra =
-        centerRaRad +
-        math.atan2(
-          xRad * sinc,
-          rho * math.cos(centerDecRad) * cosc -
-              yRad * math.sin(centerDecRad) * sinc,
-        );
-
-    var raHours = (ra * 180 / math.pi / 15).toDouble();
-    if (raHours < 0) raHours += 24;
-    if (raHours >= 24) raHours -= 24;
-
-    final decDeg = (dec * 180 / math.pi).toDouble();
-
-    return CelestialCoordinate(ra: raHours, dec: decDeg.clamp(-90, 90));
-  }
+  CelestialCoordinate? _screenToCelestial(Offset position, Size size) =>
+      SkyProjector.forSize(state, size).unproject(position);
 
   /// Pan the view center. In the equatorial frame [dLon] is an RA delta in
   /// hours and [dLat] a Dec delta in degrees. In the horizontal frame [dLon] is

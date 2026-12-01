@@ -10,6 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
+import '../../../utils/v_curve_chart_data.dart';
 import 'package:skotiq_core/bridge_events.dart'
     show
         InstructionProgressDetail,

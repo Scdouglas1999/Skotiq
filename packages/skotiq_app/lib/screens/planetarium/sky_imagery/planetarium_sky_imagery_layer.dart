@@ -27,7 +27,7 @@
 // Tiles have to land where the stars say they should; imagery that disagrees
 // with the chart is worse than no imagery. The loader's own meshes are built
 // through the *framing* screen's projection, which the planetarium does not
-// use, so they are discarded and rebuilt through [SkyFovProjector] — the public
+// use, so they are discarded and rebuilt through [SkyProjector] — the public
 // mirror of `SkyCanvasPainter`'s geometry, pinned against the painter's real
 // output by test. See `planetarium_sky_geometry.dart`.
 //

@@ -7,10 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import '../rendering/sky_renderer.dart';
 import 'fov_presets.dart';
-// For [SkyFovProjector] — the one projection shared with the sky painter and
-// the single-FOV overlay. It is declared in a part of this library because Dart
-// part files cannot declare imports of their own; see the class doc.
-import 'interactive_sky_view.dart';
 
 /// Interactive, multi-rig FOV framing overlay for the planetarium sky view.
 ///
@@ -22,7 +18,7 @@ import 'interactive_sky_view.dart';
 ///  * dragging the small handle above it rotates its position angle;
 ///  * a host-level "snap to target" sets the active preset's center directly.
 ///
-/// Preset rectangles are placed with [SkyFovProjector] — the *same* projection
+/// Preset rectangles are placed with [SkyProjector] — the *same* projection
 /// the sky painter draws the stars with — so a pinned rig lands exactly on its
 /// target in every projection, at any view rotation, in either view frame, and
 /// across the 0h/24h RA seam. Dragging uses that projector's analytic inverse,
@@ -99,7 +95,7 @@ class _MultiFovOverlayState extends ConsumerState<MultiFovOverlay> {
 
   bool _rotating = false;
 
-  SkyFovProjector _projector(Size size) => SkyFovProjector.forSize(
+  SkyProjector _projector(Size size) => SkyProjector.forSize(
     widget.viewState,
     size,
     latitude: widget.latitude,
@@ -107,7 +103,7 @@ class _MultiFovOverlayState extends ConsumerState<MultiFovOverlay> {
   );
 
   double _scale(Size size) =>
-      SkyFovProjector.scaleFor(size, widget.fieldOfViewDeg);
+      SkyProjector.scaleFor(size, widget.fieldOfViewDeg);
 
   /// Screen position of a preset's center. Pinned presets project from their
   /// fixed RA/Dec; unpinned presets sit at the view center. Null when a pinned
@@ -324,7 +320,7 @@ class _MultiFovPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (viewState.fieldOfView <= 0 || size.shortestSide <= 0) return;
-    final projector = SkyFovProjector.forSize(
+    final projector = SkyProjector.forSize(
       viewState,
       size,
       latitude: latitude,
