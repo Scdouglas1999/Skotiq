@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart' show skyNowProvider;
 
-import '../screens/onboarding/steps/capture_dir_step.dart';
+import '../services/default_capture_directory.dart';
 import 'location_sync_service.dart' show planetariumInputOverrides;
 import 'go_to_altitude_ask_wiring.dart';
 import 'plugin_enablement_wiring.dart';

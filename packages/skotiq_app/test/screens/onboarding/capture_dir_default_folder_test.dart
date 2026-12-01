@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_app/services/host_folders.dart';
 import 'package:skotiq_app/screens/onboarding/steps/capture_dir_step.dart';
+import 'package:skotiq_app/services/default_capture_directory.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 
