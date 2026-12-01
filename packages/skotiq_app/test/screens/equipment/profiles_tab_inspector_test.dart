@@ -11,7 +11,7 @@
 // nothing to populate. Selection was never broken; there was no pane.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/equipment/dialogs/profile_editor_dialog.dart';
+import 'package:skotiq_app/widgets/profile_editor_dialog.dart';
 import 'package:skotiq_app/screens/equipment/equipment_screen.dart';
 import 'package:skotiq_app/screens/equipment/widgets/profile_sidebar.dart';
 import 'package:skotiq_core/database.dart';

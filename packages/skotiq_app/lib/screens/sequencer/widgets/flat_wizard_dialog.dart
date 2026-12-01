@@ -8,7 +8,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../equipment/dialogs/profile_editor_dialog.dart';
+import '../../../widgets/profile_editor_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 
 const _kDefaultManualFilter = 'Unfiltered';

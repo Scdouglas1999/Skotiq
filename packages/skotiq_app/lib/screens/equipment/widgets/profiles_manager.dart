@@ -6,7 +6,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../tours/tour_target.dart';
-import '../dialogs/profile_editor_dialog.dart';
+import '../../../widgets/profile_editor_dialog.dart';
 import '../profile_actions.dart';
 import 'profile_sidebar.dart';
 

@@ -7,7 +7,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/settings.dart' show EquipmentProfilesRows;
 
 import '../../../tours/tour_target.dart';
-import 'profile_glyph.dart';
+import '../../../widgets/profile_glyph.dart';
 import 'profile_scan_notice.dart';
 
 /// Footer action that switches the app to the selected profile for this

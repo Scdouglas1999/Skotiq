@@ -19,7 +19,7 @@ import 'altitude_floor_rule.dart';
 import '../../../widgets/camera_sensor_specs_dialog.dart';
 import '../../../widgets/filter_set_picker.dart';
 import '../../../utils/snackbar_helper.dart';
-import '../../equipment/dialogs/profile_editor_dialog.dart';
+import '../../../widgets/profile_editor_dialog.dart';
 import '../../../router/app_routes.dart';
 import '../../../services/sequence_action_service.dart' show PlanStartCanceled;
 import 'preflight_validation_dialog.dart' show confirmPreflight;
