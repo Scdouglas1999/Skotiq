@@ -6,6 +6,8 @@ import 'package:skotiq_core/errors.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
+class _MockHostWeather extends Mock implements HostWeather {}
+
 void main() {
   test('local backends have no remote host', () {
     final disconnected = DisconnectedBackend();
@@ -30,6 +32,30 @@ void main() {
       hostB.remoteHost!.observingLists,
       isNot(same(remoteA.observingLists)),
     );
+  });
+
+  test('each domain is one object per host, the same on every read', () {
+    final link = _MockNetworkBackend();
+    final host = link.remoteHost!;
+
+    expect(host.weather, same(host.weather));
+    expect(host.liveStack, same(host.liveStack));
+    expect(
+      _MockNetworkBackend().remoteHost!.weather,
+      isNot(same(host.weather)),
+    );
+  });
+
+  test('an attached host hands out the domains it was given and builds the '
+      'rest over the link', () {
+    final link = _MockNetworkBackend();
+    final weather = _MockHostWeather();
+    RemoteHost.attach(link, domains: [weather]);
+    final host = link.remoteHost!;
+
+    expect(host.weather, same(weather));
+    expect(host.logs, isNot(isA<_MockHostWeather>()));
+    expect(host.logs, same(host.logs));
   });
 
   group('remote observing lists', () {

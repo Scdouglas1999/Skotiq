@@ -51,6 +51,7 @@ void main() {
 
       await container.read(allSessionsProvider.future);
       clearInteractions(backend);
+      backend.host.all.forEach(clearInteractions);
 
       when(() => backend.host.imagingRecords.getAllSessions()).thenAnswer(
         (_) async => [
@@ -124,6 +125,7 @@ void main() {
 
         await container.read(allDbImagesProvider.future);
         clearInteractions(backend);
+        backend.host.all.forEach(clearInteractions);
 
         when(() => backend.host.imagingRecords.getAllImageRows()).thenAnswer(
           (_) async => [

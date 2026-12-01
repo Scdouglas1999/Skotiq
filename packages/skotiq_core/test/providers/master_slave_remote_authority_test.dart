@@ -177,6 +177,7 @@ void main() {
 
       await container.read(allDbTargetsProvider.future);
       clearInteractions(backend);
+      backend.host.all.forEach(clearInteractions);
 
       when(() => backend.host.imagingRecords.getAllTargets()).thenAnswer(
         (_) async => [

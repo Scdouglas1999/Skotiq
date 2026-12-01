@@ -186,6 +186,7 @@ void main() {
         .setRestoredCheckpoint(_checkpoint);
     await tester.pump();
     clearInteractions(host);
+    host.host.all.forEach(clearInteractions);
 
     when(() => host.connectionState)
         .thenReturn(BackendConnectionState.reconnecting);

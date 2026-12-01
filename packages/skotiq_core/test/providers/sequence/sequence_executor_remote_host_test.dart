@@ -287,6 +287,8 @@ void main() {
     expect(executor.hasRestoredCheckpoint, isFalse);
 
     clearInteractions(host);
+
+    host.host.all.forEach(clearInteractions);
     when(
       () => host.sequencerGetStatus(),
     ).thenAnswer((_) async => _status('running'));

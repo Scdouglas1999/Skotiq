@@ -28,46 +28,8 @@ import '../models/backend/backend_types.dart';
 
 export 'host_place.dart';
 export 'roles/host_data/host_link.dart';
-// The host-only roles a RemoteHost hands out.
-export 'network_backend.dart'
-    show
-        HostBackups,
-        HostCalibrationFrames,
-        HostCalibrationTools,
-        HostCatalogs,
-        HostCloudSync,
-        HostControlSession,
-        HostDeviceControl,
-        HostFiles,
-        HostFlatWizard,
-        HostFocusModels,
-        HostForensics,
-        HostHistory,
-        HostImagingRecords,
-        HostLiveStack,
-        HostLogs,
-        HostMosaics,
-        HostNightControl,
-        HostNotes,
-        HostNotifications,
-        HostPlanningData,
-        HostPointing,
-        HostPostSession,
-        HostProfiles,
-        HostReplayDebug,
-        HostRigSettings,
-        HostRunState,
-        HostRuntimeMirror,
-        HostScience,
-        HostSecondaryRig,
-        HostSequenceLibrary,
-        HostSettingsRows,
-        HostSkyAtlas,
-        HostStackAndShare,
-        HostTransients,
-        HostUpdates,
-        HostWeather,
-        RemoteScienceBundle;
+// The domains a RemoteHost hands out, and their row types.
+export 'network_backend.dart' hide NetworkBackend, NetworkBackendTransport;
 
 /// The host's side of everything a linked client reaches over the link.
 ///
