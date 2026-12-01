@@ -119,6 +119,32 @@ class SettingsRowHighlight extends InheritedWidget {
       oldWidget.rowTitle != rowTitle;
 }
 
+/// Scrolls [child] into view and tints it while the row titled [title], or
+/// described by [subtitle], is the search target. For a page that lays out its
+/// own rows instead of using [SettingRow].
+class SettingsSearchTarget extends StatelessWidget {
+  const SettingsSearchTarget({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.child,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => _HighlightedRow(
+        active: SettingsRowHighlight.targets(
+          context,
+          title: title,
+          subtitle: subtitle,
+        ),
+        child: child,
+      );
+}
+
 /// Scrolls its row into view and tints it while it is the search target.
 class _HighlightedRow extends StatefulWidget {
   const _HighlightedRow({required this.active, required this.child});
