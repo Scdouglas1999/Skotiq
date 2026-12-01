@@ -216,11 +216,11 @@ class AppSettingsState {
   /// Whether a quality problem the sequencer judges — guiding RMS over the
   /// limit, a Center that cannot solve, a dither that does not settle, a
   /// failed post-flip check — stops the run. Off: the operator is notified
-  /// and the run keeps imaging (owner decision 2026-10-06).
+  /// and the run keeps imaging (owner rule).
   final bool stopRunOnQualityProblems;
   /// A run held by a mount fault solves, syncs and resumes on its own. On
-  /// by default: the app recovers without anyone watching (owner decision
-  /// 2026-11-17).
+  /// by default: the app recovers without anyone watching
+  /// (owner rule).
   final bool mountGuardAutoSyncResume;
   /// Minutes before the meridian.
   final int meridianFlipMinutes;
@@ -350,7 +350,7 @@ class AppSettingsState {
   final bool recoveryStopTrackingDuringRecovery;
   /// When true, an imminent meridian crossing inside the recovery window
   /// aborts the loop instead of trying to retry across the flip. SGP
-  /// behaviour: a recovery loop that straddles a flip leaves the rig in
+  /// behavior: a recovery loop that straddles a flip leaves the rig in
   /// an unpredictable state.
   final bool recoveryAbortOnMeridian;
   /// When true, ring the platform alert sound on recovery entry. Reuses
