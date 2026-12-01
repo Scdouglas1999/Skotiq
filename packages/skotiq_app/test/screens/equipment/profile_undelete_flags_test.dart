@@ -106,8 +106,8 @@ void main() {
     });
 
     testWidgets(
-        'on $where a default profile that was not active stays '
-        'inactive', (tester) async {
+        'on $where a default profile that was not active is set default '
+        'without asking to activate it', (tester) async {
       final writer = await undo(
         tester,
         rig.copyWith(isActive: false),
