@@ -5,9 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:skotiq_astro/format.dart';
 
-import '../components/series_chart.dart' show SeriesChart, SeriesChartTone;
 import 'package:skotiq_design/skotiq_design.dart';
 import 'chart_scale.dart';
+
+/// A series, rule or mark color as a role. The chart resolves it against the
+/// active palette, so a caller never passes a color.
+enum SeriesChartTone { primary, secondary, tertiary, muted, warning, error }
 
 /// How a [ChartSeries] is drawn.
 enum ChartSeriesKind {
@@ -26,6 +29,31 @@ enum ChartSeriesKind {
 
 /// Which value scale a series or a rule is read against.
 enum ChartValueAxis { left, right }
+
+/// How a value axis without fixed ends fits its data.
+enum ChartFit {
+  /// Out to the next round tick.
+  round,
+
+  /// Exactly the data's ends; a flat series is padded 10 % each way (1 at
+  /// zero) so it sits mid-plot.
+  data,
+}
+
+/// The shape of a [ChartMark].
+enum ChartMarkShape {
+  /// A filled circle.
+  dot,
+
+  /// A circle outline.
+  ring,
+
+  /// A diamond outline.
+  diamond,
+
+  /// A filled triangle pointing up, its tip at the point.
+  triangle,
+}
 
 /// What an axis measures, which decides where its ticks fall and how they
 /// print.
@@ -50,6 +78,7 @@ class ChartSeries {
     this.label,
     this.tone = SeriesChartTone.primary,
     this.color,
+    this.ink,
     this.kind = ChartSeriesKind.line,
     this.axis = ChartValueAxis.left,
     this.dashed = false,
@@ -73,6 +102,9 @@ class ChartSeries {
   /// A fixed data hue (one of [SkotiqChartColors]) instead of [tone]. It is
   /// re-expressed on the red channel in red-night mode.
   final Color? color;
+
+  /// A color already taken from the active palette, drawn as it is.
+  final Color? ink;
 
   final ChartSeriesKind kind;
   final ChartValueAxis axis;
@@ -99,6 +131,7 @@ class ChartSeries {
       other.label == label &&
       other.tone == tone &&
       other.color == color &&
+      other.ink == ink &&
       other.kind == kind &&
       other.axis == axis &&
       other.dashed == dashed &&
@@ -113,6 +146,7 @@ class ChartSeries {
     label,
     tone,
     color,
+    ink,
     kind,
     axis,
     dashed,
@@ -137,6 +171,7 @@ class ChartAxis {
     this.includeZero = false,
     this.inverted = false,
     this.maxTicks = 5,
+    this.fit = ChartFit.round,
   });
 
   final ChartAxisKind kind;
@@ -179,6 +214,9 @@ class ChartAxis {
   /// The most ticks this axis labels.
   final int maxTicks;
 
+  /// How a value axis fits the data between ends that are not fixed.
+  final ChartFit fit;
+
   @override
   bool operator ==(Object other) =>
       other is ChartAxis &&
@@ -192,11 +230,21 @@ class ChartAxis {
       other.readout == readout &&
       other.includeZero == includeZero &&
       other.inverted == inverted &&
-      other.maxTicks == maxTicks;
+      other.maxTicks == maxTicks &&
+      other.fit == fit;
 
   @override
-  int get hashCode =>
-      Object.hash(kind, min, max, unit, title, format, includeZero, maxTicks);
+  int get hashCode => Object.hash(
+    kind,
+    min,
+    max,
+    unit,
+    title,
+    format,
+    includeZero,
+    maxTicks,
+    fit,
+  );
 }
 
 /// A straight reference line across the plot: a threshold, a median, the
@@ -208,7 +256,9 @@ class ChartRule {
     this.value, {
     this.tone = SeriesChartTone.muted,
     this.color,
+    this.ink,
     this.dashed = true,
+    this.strokeWidth = 1,
     this.label,
   }) : vertical = true,
        axis = ChartValueAxis.left;
@@ -219,7 +269,9 @@ class ChartRule {
     this.axis = ChartValueAxis.left,
     this.tone = SeriesChartTone.muted,
     this.color,
+    this.ink,
     this.dashed = true,
+    this.strokeWidth = 1,
     this.label,
   }) : vertical = false;
 
@@ -228,7 +280,11 @@ class ChartRule {
   final ChartValueAxis axis;
   final SeriesChartTone tone;
   final Color? color;
+
+  /// A color already taken from the active palette, drawn as it is.
+  final Color? ink;
   final bool dashed;
+  final double strokeWidth;
 
   /// A short caption drawn at the line's end.
   final String? label;
@@ -241,20 +297,83 @@ class ChartRule {
       other.axis == axis &&
       other.tone == tone &&
       other.color == color &&
+      other.ink == ink &&
       other.dashed == dashed &&
+      other.strokeWidth == strokeWidth &&
       other.label == label;
 
   @override
+  int get hashCode => Object.hash(
+    value,
+    vertical,
+    axis,
+    tone,
+    color,
+    ink,
+    dashed,
+    strokeWidth,
+    label,
+  );
+}
+
+/// One marked point drawn over the series: a rejected sample, a best focus,
+/// the latest reading. Marks count toward the fitted ranges but are not read
+/// out under the pointer.
+@immutable
+class ChartMark {
+  const ChartMark(
+    this.at, {
+    this.shape = ChartMarkShape.dot,
+    this.tone = SeriesChartTone.error,
+    this.color,
+    this.ink,
+    this.axis = ChartValueAxis.left,
+    this.radius = 2.5,
+    this.strokeWidth = 1.5,
+  });
+
+  /// Where the mark sits, as (x, y).
+  final Offset at;
+  final ChartMarkShape shape;
+  final SeriesChartTone tone;
+  final Color? color;
+
+  /// A color already taken from the active palette, drawn as it is.
+  final Color? ink;
+  final ChartValueAxis axis;
+  final double radius;
+
+  /// The outline width of a [ChartMarkShape.ring] or
+  /// [ChartMarkShape.diamond].
+  final double strokeWidth;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChartMark &&
+      other.at == at &&
+      other.shape == shape &&
+      other.tone == tone &&
+      other.color == color &&
+      other.ink == ink &&
+      other.axis == axis &&
+      other.radius == radius &&
+      other.strokeWidth == strokeWidth;
+
+  @override
   int get hashCode =>
-      Object.hash(value, vertical, axis, tone, color, dashed, label);
+      Object.hash(at, shape, tone, color, ink, axis, radius, strokeWidth);
 }
 
 /// The one chart: line, step, scatter and bar series against labeled axes,
-/// with a grid, reference rules, a hover readout and empty and loading
+/// with a grid, reference rules, marks, a hover readout and empty and loading
 /// states. Colors, type and the red-night palette come from the theme.
 ///
 /// The chart fills the width it is given. It is [height] tall, or as tall as
 /// its parent allows when [height] is null.
+///
+/// A [bare] chart has no scales, grid or axis lines, for a plot whose values
+/// are labeled beside it: the data fills the width and keeps
+/// [ChartLayout.bareInset] clear above and below.
 class SkotiqChart extends StatefulWidget {
   const SkotiqChart({
     super.key,
@@ -264,12 +383,14 @@ class SkotiqChart extends StatefulWidget {
     this.y = const ChartAxis(),
     this.y2,
     this.rules = const <ChartRule>[],
+    this.marks = const <ChartMark>[],
     this.height,
     this.loading = false,
     this.emptyText = 'No data yet',
     this.readout = true,
     this.legend = false,
     this.dense = false,
+    this.bare = false,
   });
 
   final List<ChartSeries> series;
@@ -285,14 +406,17 @@ class SkotiqChart extends StatefulWidget {
   final ChartAxis? y2;
 
   final List<ChartRule> rules;
+
+  /// Points drawn over the series, in order.
+  final List<ChartMark> marks;
   final double? height;
 
   /// Data is on its way: the plot shows a progress mark instead of
   /// [emptyText].
   final bool loading;
 
-  /// Shown in the plot when no series has a finite point.
-  final String emptyText;
+  /// Shown in the plot when no series has a finite point. Null shows nothing.
+  final String? emptyText;
 
   /// Show the values under the pointer (or a touch) in a readout.
   final bool readout;
@@ -303,15 +427,37 @@ class SkotiqChart extends StatefulWidget {
   /// Tighter gutters and 9 px labels, for a chart under about 120 px tall.
   final bool dense;
 
-  /// The resolved color of a series or rule: a fixed hue re-expressed for red
-  /// night, else the tone's role color.
+  /// No scales, grid or axis lines.
+  final bool bare;
+
+  /// The resolved color of a series, rule or mark: an [ink] as it is, a
+  /// fixed hue re-expressed for red night, else the tone's role color.
   static Color resolveColor(
     SkotiqColors colors,
     SeriesChartTone tone,
-    Color? color,
-  ) => color != null
-      ? SkotiqChartColors.forTheme(color, colors)
-      : SeriesChart.colorFor(tone, colors);
+    Color? color, {
+    Color? ink,
+  }) =>
+      ink ??
+      (color != null
+          ? SkotiqChartColors.forTheme(color, colors)
+          : toneColor(tone, colors));
+
+  /// The color of [tone] on [colors].
+  ///
+  /// Red night has one hue, so lines there differ by lightness alone. Its
+  /// `info` and `error` are too close to tell the guide chart's RA and Dec
+  /// apart, so the tertiary line takes the dimmest text red instead.
+  static Color toneColor(SeriesChartTone tone, SkotiqColors colors) =>
+      switch (tone) {
+        SeriesChartTone.tertiary when colors.isRedNight => colors.textMuted,
+        SeriesChartTone.primary => colors.primary,
+        SeriesChartTone.secondary => colors.brandWarm,
+        SeriesChartTone.tertiary => colors.info,
+        SeriesChartTone.muted => colors.textMuted,
+        SeriesChartTone.warning => colors.warning,
+        SeriesChartTone.error => colors.error,
+      };
 
   @override
   State<SkotiqChart> createState() => _SkotiqChartState();
@@ -347,8 +493,11 @@ class _SkotiqChartState extends State<SkotiqChart> {
       y: widget.y,
       y2: widget.y2,
       rules: widget.rules,
+      marks: widget.marks,
       dense: widget.dense,
+      bare: widget.bare,
     );
+    final emptyText = widget.emptyText;
 
     Widget plot = LayoutBuilder(
       builder: (context, constraints) {
@@ -366,7 +515,7 @@ class _SkotiqChartState extends State<SkotiqChart> {
                 ),
               ),
             ),
-            if (!hasData)
+            if (!hasData && (widget.loading || emptyText != null))
               // Above the middle: an empty chart with a fixed scale still
               // draws its zero line there.
               Align(
@@ -384,7 +533,7 @@ class _SkotiqChartState extends State<SkotiqChart> {
                           horizontal: SkotiqTokens.spaceSm,
                         ),
                         child: Text(
-                          widget.emptyText,
+                          emptyText!,
                           textAlign: TextAlign.center,
                           style: SkotiqTypography.bodySm.copyWith(
                             color: colors.textMuted,
@@ -453,6 +602,7 @@ class _SkotiqChartState extends State<SkotiqChart> {
                                   colors,
                                   s.tone,
                                   s.color,
+                                  ink: s.ink,
                                 ),
                                 borderRadius: SkotiqTokens.borderRadiusXs,
                               ),
@@ -487,7 +637,9 @@ class ChartLayout {
     required this.y,
     required this.y2,
     required this.rules,
+    this.marks = const <ChartMark>[],
     this.dense = false,
+    this.bare = false,
   }) {
     _fit();
   }
@@ -497,7 +649,13 @@ class ChartLayout {
   final ChartAxis y;
   final ChartAxis? y2;
   final List<ChartRule> rules;
+  final List<ChartMark> marks;
   final bool dense;
+  final bool bare;
+
+  /// The space a bare chart keeps clear above and below its data, so a
+  /// stroke or a mark at the extreme is not cut in half by the edge.
+  static const double bareInset = 3;
 
   late final bool hasData;
   late final double xMin;
@@ -514,16 +672,23 @@ class ChartLayout {
     double? dataXMax;
     final lo = <ChartValueAxis, double>{};
     final hi = <ChartValueAxis, double>{};
+    void take(Offset p, ChartValueAxis axis) {
+      if (!p.dx.isFinite || !p.dy.isFinite) return;
+      if (dataXMin == null || p.dx < dataXMin!) dataXMin = p.dx;
+      if (dataXMax == null || p.dx > dataXMax!) dataXMax = p.dx;
+      final a = lo[axis];
+      final b = hi[axis];
+      if (a == null || p.dy < a) lo[axis] = p.dy;
+      if (b == null || p.dy > b) hi[axis] = p.dy;
+    }
+
     for (final s in series) {
       for (final p in s.points) {
-        if (!p.dx.isFinite || !p.dy.isFinite) continue;
-        if (dataXMin == null || p.dx < dataXMin) dataXMin = p.dx;
-        if (dataXMax == null || p.dx > dataXMax) dataXMax = p.dx;
-        final a = lo[s.axis];
-        final b = hi[s.axis];
-        if (a == null || p.dy < a) lo[s.axis] = p.dy;
-        if (b == null || p.dy > b) hi[s.axis] = p.dy;
+        take(p, s.axis);
       }
+    }
+    for (final m in marks) {
+      take(m.at, m.axis);
     }
     hasData = dataXMin != null;
     for (final rule in rules) {
@@ -559,6 +724,22 @@ class ChartLayout {
     final fixedMax = axis.max;
     if (fixedMin == null && fixedMax == null && lo == null) return null;
     final fixed = axis.ticks;
+    if (axis.fit == ChartFit.data) {
+      var min = fixedMin ?? lo ?? fixedMax!;
+      var max = fixedMax ?? hi ?? fixedMin!;
+      if (!(max > min)) {
+        final pad = min == 0 ? 1.0 : min.abs() * 0.1;
+        min -= pad;
+        max += pad;
+      }
+      return ChartRange(
+        min,
+        max,
+        fixed != null
+            ? ChartTicks(fixed, _decimalsOf(fixed))
+            : ChartScale.ticksWithin(min, max, axis.maxTicks),
+      );
+    }
     if (fixedMin != null && fixedMax != null) {
       return ChartRange(
         fixedMin,
@@ -656,6 +837,14 @@ class ChartLayout {
     required double rightLabelWidth,
     required double labelHeight,
   }) {
+    if (bare) {
+      return Rect.fromLTRB(
+        0,
+        bareInset,
+        size.width,
+        math.max(bareInset, size.height - bareInset),
+      );
+    }
     final gap = dense ? 3.0 : 6.0;
     final left = leftLabelWidth == 0 ? 0.0 : leftLabelWidth + gap;
     final right = rightLabelWidth == 0
@@ -692,14 +881,25 @@ class ChartLayout {
   bool operator ==(Object other) =>
       other is ChartLayout &&
       other.dense == dense &&
+      other.bare == bare &&
       other.x == x &&
       other.y == y &&
       other.y2 == y2 &&
       listEquals(other.series, series) &&
-      listEquals(other.rules, rules);
+      listEquals(other.rules, rules) &&
+      listEquals(other.marks, marks);
 
   @override
-  int get hashCode => Object.hash(x, y, y2, series.length, rules.length, dense);
+  int get hashCode => Object.hash(
+    x,
+    y,
+    y2,
+    series.length,
+    rules.length,
+    marks.length,
+    dense,
+    bare,
+  );
 }
 
 /// Laid-out tick labels, kept between paints. A live chart repaints every
@@ -747,8 +947,10 @@ class _LabelCache {
 class _Frame {
   _Frame(this.layout, this.labels, Size size) {
     final lineHeight = labels.lineHeight;
-    left = _valueLabels(ChartValueAxis.left, layout.y);
-    right = layout.y2 == null
+    left = layout.bare
+        ? const <(double, String)>[]
+        : _valueLabels(ChartValueAxis.left, layout.y);
+    right = layout.y2 == null || layout.bare
         ? const <(double, String)>[]
         : _valueLabels(ChartValueAxis.right, layout.y2!);
     plot = layout.plotRect(
@@ -757,10 +959,12 @@ class _Frame {
       rightLabelWidth: _widest(right),
       labelHeight: lineHeight,
     );
-    final sample = layout.xLabel(layout.xMax);
-    xTicks = plot.width <= 0
+    xTicks = plot.width <= 0 || layout.bare
         ? const <double>[]
-        : layout.xTicks(plot.width, labels.of(sample).width);
+        : layout.xTicks(
+            plot.width,
+            labels.of(layout.xLabel(layout.xMax)).width,
+          );
     xDecimals = layout.x.kind == ChartAxisKind.number && xTicks.length > 1
         ? ChartScale.decimalsFor((xTicks[1] - xTicks[0]).abs())
         : null;
@@ -818,6 +1022,13 @@ class _ChartPainter extends CustomPainter {
     final frame = _Frame(layout, labels, size);
     final plot = frame.plot;
     if (plot.width <= 0 || plot.height <= 0) return;
+    if (layout.bare) {
+      canvas.save();
+      canvas.clipRect(Offset.zero & size);
+      _paintData(canvas, plot, size);
+      canvas.restore();
+      return;
+    }
     final lineHeight = labels.lineHeight;
 
     final grid = Paint()
@@ -920,27 +1131,84 @@ class _ChartPainter extends CustomPainter {
 
     canvas.save();
     canvas.clipRect(plot.inflate(1));
+    _paintData(canvas, plot, size);
+    canvas.restore();
+  }
+
+  void _paintData(Canvas canvas, Rect plot, Size size) {
     for (final rule in layout.rules) {
-      _paintRule(canvas, plot, rule);
+      _paintRule(canvas, plot, rule, size);
     }
     for (final s in layout.series) {
       _paintSeries(canvas, plot, s);
     }
-    canvas.restore();
+    for (final m in layout.marks) {
+      _paintMark(canvas, plot, m);
+    }
   }
 
-  void _paintRule(Canvas canvas, Rect plot, ChartRule rule) {
+  void _paintMark(Canvas canvas, Rect plot, ChartMark m) {
+    if (!m.at.dx.isFinite || !m.at.dy.isFinite) return;
+    final y = layout.yOf(m.at.dy, m.axis, plot);
+    if (y == null) return;
+    final at = Offset(layout.xOf(m.at.dx, plot), y);
+    final color = SkotiqChart.resolveColor(colors, m.tone, m.color, ink: m.ink);
+    final r = m.radius;
+    switch (m.shape) {
+      case ChartMarkShape.dot:
+        canvas.drawCircle(at, r, Paint()..color = color);
+      case ChartMarkShape.ring:
+        canvas.drawCircle(
+          at,
+          r,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = m.strokeWidth,
+        );
+      case ChartMarkShape.diamond:
+        canvas.drawPath(
+          Path()
+            ..moveTo(at.dx, at.dy - r)
+            ..lineTo(at.dx + r, at.dy)
+            ..lineTo(at.dx, at.dy + r)
+            ..lineTo(at.dx - r, at.dy)
+            ..close(),
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = m.strokeWidth,
+        );
+      case ChartMarkShape.triangle:
+        canvas.drawPath(
+          Path()
+            ..moveTo(at.dx, at.dy)
+            ..lineTo(at.dx - r, at.dy + r * 2)
+            ..lineTo(at.dx + r, at.dy + r * 2)
+            ..close(),
+          Paint()..color = color,
+        );
+    }
+  }
+
+  void _paintRule(Canvas canvas, Rect plot, ChartRule rule, Size size) {
     final paint = Paint()
-      ..color = SkotiqChart.resolveColor(colors, rule.tone, rule.color)
-      ..strokeWidth = 1
+      ..color = SkotiqChart.resolveColor(
+        colors,
+        rule.tone,
+        rule.color,
+        ink: rule.ink,
+      )
+      ..strokeWidth = rule.strokeWidth
       ..style = PaintingStyle.stroke;
     final Offset a;
     final Offset b;
     if (rule.vertical) {
       final x = layout.xOf(rule.value, plot);
       if (x < plot.left || x > plot.right) return;
-      a = Offset(x, plot.top);
-      b = Offset(x, plot.bottom);
+      // A bare chart has no frame, so a moment spans its full height.
+      a = Offset(x, layout.bare ? 0 : plot.top);
+      b = Offset(x, layout.bare ? size.height : plot.bottom);
     } else {
       final y = layout.yOf(rule.value, rule.axis, plot);
       if (y == null || y < plot.top || y > plot.bottom) return;
@@ -977,7 +1245,7 @@ class _ChartPainter extends CustomPainter {
   }
 
   void _paintSeries(Canvas canvas, Rect plot, ChartSeries s) {
-    final color = SkotiqChart.resolveColor(colors, s.tone, s.color);
+    final color = SkotiqChart.resolveColor(colors, s.tone, s.color, ink: s.ink);
     final range = layout.valueRange(s.axis);
     if (range == null || range.span <= 0) return;
     final kx = plot.width / (layout.xMax - layout.xMin);
@@ -1232,7 +1500,12 @@ class _ReadoutPainter extends CustomPainter {
         }
       }
       if (hit == null) continue;
-      final color = SkotiqChart.resolveColor(colors, s.tone, s.color);
+      final color = SkotiqChart.resolveColor(
+        colors,
+        s.tone,
+        s.color,
+        ink: s.ink,
+      );
       final y = layout.yOf(hit.dy, s.axis, plot);
       if (y != null && y >= plot.top - 1 && y <= plot.bottom + 1) {
         canvas.drawCircle(Offset(x, y), 3.5, Paint()..color = colors.surface);

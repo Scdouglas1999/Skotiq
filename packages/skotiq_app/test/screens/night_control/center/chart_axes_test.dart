@@ -189,7 +189,7 @@ void main() {
                     (t0.add(const Duration(minutes: 10)), 72),
                   ],
                   tone: SeriesChartTone.secondary,
-                  axis: SeriesChartAxis.right,
+                  axis: ChartValueAxis.right,
                 ),
               ],
               semanticLabel: 'HFR',

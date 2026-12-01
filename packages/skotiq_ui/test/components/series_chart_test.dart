@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +23,13 @@ class _RecordingCanvas implements Canvas {
       lines.add((p1, p2, paint));
 
   @override
+  void drawPoints(PointMode pointMode, List<Offset> points, Paint paint) {
+    for (var i = 0; i + 1 < points.length; i += 2) {
+      lines.add((points[i], points[i + 1], paint));
+    }
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }
 
@@ -35,31 +43,76 @@ List<(DateTime, double?)> _points(List<double?> ys) => <(DateTime, double?)>[
   for (var i = 0; i < ys.length; i++) (_min(i), ys[i]),
 ];
 
-SeriesChartPainter _painter(
+SeriesChart _chart(
   List<SeriesChartLine> lines, {
   List<SeriesChartMarker> markers = const <SeriesChartMarker>[],
   List<SeriesChartHighlight> highlights = const <SeriesChartHighlight>[],
   DateTime? from,
   DateTime? to,
   double? zeroLineY,
-  SkotiqColors colors = _colors,
-}) => SeriesChartPainter(
-  colors: colors,
+}) => SeriesChart(
   lines: lines,
   markers: markers,
   highlights: highlights,
   from: from,
   to: to,
   zeroLineY: zeroLineY,
+  semanticLabel: 'chart',
 );
 
-_RecordingCanvas _paint(SeriesChartPainter painter) {
+SeriesChartScale _scale(
+  List<SeriesChartLine> lines, {
+  List<SeriesChartHighlight> highlights = const <SeriesChartHighlight>[],
+  DateTime? from,
+  DateTime? to,
+  double? zeroLineY,
+}) => SeriesChartScale(
+  lines: lines,
+  highlights: highlights,
+  from: from,
+  to: to,
+  zeroLineY: zeroLineY,
+);
+
+Widget _host(Widget child, {ThemeData? theme}) => MaterialApp(
+  theme: theme ?? SkotiqTheme.dark,
+  home: Scaffold(
+    body: Center(child: SizedBox(width: 240, child: child)),
+  ),
+);
+
+Future<CustomPainter> _painterOf(
+  WidgetTester tester,
+  SeriesChart chart, {
+  ThemeData? theme,
+}) async {
+  await tester.pumpWidget(_host(chart, theme: theme));
+  await tester.pumpAndSettle();
+  return tester
+      .widget<CustomPaint>(
+        find
+            .descendant(
+              of: find.byType(SeriesChart),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+      )
+      .painter!;
+}
+
+Future<_RecordingCanvas> _paint(
+  WidgetTester tester,
+  SeriesChart chart, {
+  ThemeData? theme,
+}) async {
+  final painter = await _painterOf(tester, chart, theme: theme);
   final canvas = _RecordingCanvas();
   painter.paint(canvas, _size);
   return canvas;
 }
 
-Color _tone(SeriesChartTone tone) => SeriesChart.colorFor(tone, _colors);
+Color _tone(SeriesChartTone tone, [SkotiqColors colors = _colors]) =>
+    SkotiqChart.toneColor(tone, colors);
 
 /// Paint stores its color as float32, so compare packed ARGB, not Color.==.
 bool _same(Color a, Color b) => a.toARGB32() == b.toARGB32();
@@ -67,14 +120,20 @@ bool _same(Color a, Color b) => a.toARGB32() == b.toARGB32();
 Iterable<(Path, Paint)> _pathsIn(_RecordingCanvas c, SeriesChartTone tone) =>
     c.paths.where((p) => _same(p.$2.color, _tone(tone)));
 
-const _top = SeriesChart.verticalInset;
-const _bottom = 70 - SeriesChart.verticalInset;
+Iterable<(Offset, Offset, Paint)> _linesIn(
+  _RecordingCanvas c,
+  SeriesChartTone tone,
+) => c.lines.where((p) => _same(p.$3.color, _tone(tone)));
+
+const _top = ChartLayout.bareInset;
+const _bottom = 70 - ChartLayout.bareInset;
 
 void main() {
   group('SeriesChart gaps', () {
-    test('a null y breaks the line into two runs', () {
-      final canvas = _paint(
-        _painter(<SeriesChartLine>[
+    testWidgets('a null y breaks the line into two runs', (tester) async {
+      final canvas = await _paint(
+        tester,
+        _chart(<SeriesChartLine>[
           SeriesChartLine(
             points: _points(<double?>[1, 2, null, 3, 4]),
             tone: SeriesChartTone.primary,
@@ -89,9 +148,10 @@ void main() {
       expect(secondStart.dx, closeTo(240 * 3 / 4, 0.01));
     });
 
-    test('a point alone between gaps is drawn as a dot', () {
-      final canvas = _paint(
-        _painter(<SeriesChartLine>[
+    testWidgets('a point alone between gaps is drawn as a dot', (tester) async {
+      final canvas = await _paint(
+        tester,
+        _chart(<SeriesChartLine>[
           SeriesChartLine(
             points: _points(<double?>[1, null, 2, null, 3]),
             tone: SeriesChartTone.tertiary,
@@ -111,36 +171,42 @@ void main() {
       expect(dots.first.$2, SeriesChart.strokeWidth);
     });
 
-    test('a line of nothing but gaps draws nothing and does not throw', () {
-      final painter = _painter(<SeriesChartLine>[
+    testWidgets('a line of nothing but gaps draws nothing and does not throw', (
+      tester,
+    ) async {
+      final lines = <SeriesChartLine>[
         SeriesChartLine(
           points: _points(<double?>[null, null, null]),
           tone: SeriesChartTone.primary,
         ),
-      ]);
-      expect(painter.valueRange(SeriesChartAxis.left), isNull);
-      final canvas = _paint(painter);
+      ];
+      expect(_scale(lines).valueRange(ChartValueAxis.left), isNull);
+      final canvas = await _paint(tester, _chart(lines));
+      expect(tester.takeException(), isNull);
       expect(canvas.circles, isEmpty);
       expect(
         _pathsIn(
           canvas,
           SeriesChartTone.primary,
-        ).single.$1.computeMetrics().where((m) => m.length > 0),
+        ).expand((p) => p.$1.computeMetrics()).where((m) => m.length > 0),
         isEmpty,
       );
     });
 
-    test('no lines at all paints nothing', () {
-      final canvas = _paint(_painter(const <SeriesChartLine>[]));
+    testWidgets('no lines at all paints nothing', (tester) async {
+      final canvas = await _paint(tester, _chart(const <SeriesChartLine>[]));
       expect(canvas.paths, isEmpty);
       expect(canvas.circles, isEmpty);
+      expect(canvas.lines, isEmpty);
+      expect(find.text('No data yet'), findsNothing);
     });
   });
 
   group('SeriesChart markers and highlights', () {
-    test('a marker is a dashed vertical at its time', () {
-      final canvas = _paint(
-        _painter(
+    testWidgets('a marker is a dashed vertical at its time', (tester) async {
+      final canvas = await _paint(
+        tester,
+        _chart(
           <SeriesChartLine>[
             SeriesChartLine(
               points: _points(<double?>[1, 2, 3, 4, 5]),
@@ -150,30 +216,25 @@ void main() {
           markers: <SeriesChartMarker>[SeriesChartMarker(_min(2))],
         ),
       );
-      final dashes = _pathsIn(canvas, SeriesChartTone.muted).toList();
+      final dashes = _linesIn(canvas, SeriesChartTone.muted).toList();
       expect(dashes.length, greaterThan(1), reason: 'drawn solid, not dashed');
-      for (final dash in dashes) {
-        final bounds = dash.$1.getBounds();
-        expect(bounds.left, closeTo(120, 0.01));
-        expect(bounds.right, closeTo(120, 0.01));
-        expect(
-          bounds.height,
-          lessThanOrEqualTo(SeriesChart.dashLength + 0.001),
-        );
+      for (final (a, b, _) in dashes) {
+        expect(a.dx, closeTo(120, 0.01));
+        expect(b.dx, closeTo(120, 0.01));
+        expect((b.dy - a.dy).abs(), lessThanOrEqualTo(3.001));
       }
       // Together the dashes span the chart's height.
-      final top = dashes.map((d) => d.$1.getBounds().top).reduce(math.min);
-      final bottom = dashes
-          .map((d) => d.$1.getBounds().bottom)
-          .reduce(math.max);
+      final top = dashes.map((d) => d.$1.dy).reduce(math.min);
+      final bottom = dashes.map((d) => d.$2.dy).reduce(math.max);
       expect(top, 0);
-      expect(bottom, greaterThan(70 - SeriesChart.dashLength - 1));
-      expect(dashes.first.$2.strokeWidth, SeriesChart.markerWidth);
+      expect(bottom, greaterThan(70 - 3 - 1));
+      expect(dashes.first.$3.strokeWidth, 1);
     });
 
-    test('a marker in its own tone', () {
-      final canvas = _paint(
-        _painter(
+    testWidgets('a marker in its own tone', (tester) async {
+      final canvas = await _paint(
+        tester,
+        _chart(
           <SeriesChartLine>[
             SeriesChartLine(
               points: _points(<double?>[1, 2]),
@@ -185,12 +246,13 @@ void main() {
           ],
         ),
       );
-      expect(_pathsIn(canvas, SeriesChartTone.secondary), isNotEmpty);
+      expect(_linesIn(canvas, SeriesChartTone.secondary), isNotEmpty);
     });
 
-    test('a marker outside the time range is not drawn', () {
-      final canvas = _paint(
-        _painter(
+    testWidgets('a marker outside the time range is not drawn', (tester) async {
+      final canvas = await _paint(
+        tester,
+        _chart(
           <SeriesChartLine>[
             SeriesChartLine(
               points: _points(<double?>[1, 2]),
@@ -200,12 +262,15 @@ void main() {
           markers: <SeriesChartMarker>[SeriesChartMarker(_min(30))],
         ),
       );
-      expect(_pathsIn(canvas, SeriesChartTone.muted), isEmpty);
+      expect(_linesIn(canvas, SeriesChartTone.muted), isEmpty);
     });
 
-    test('a highlight is a dot on its point, in its tone', () {
-      final canvas = _paint(
-        _painter(
+    testWidgets('a highlight is a dot on its point, in its tone', (
+      tester,
+    ) async {
+      final canvas = await _paint(
+        tester,
+        _chart(
           <SeriesChartLine>[
             SeriesChartLine(
               points: _points(<double?>[1, 2, 3]),
@@ -225,7 +290,7 @@ void main() {
 
   group('SeriesChart scales', () {
     test('a right-axis line gets its own scale', () {
-      final painter = _painter(<SeriesChartLine>[
+      final scale = _scale(<SeriesChartLine>[
         SeriesChartLine(
           points: _points(<double?>[2, 3]),
           tone: SeriesChartTone.primary,
@@ -233,23 +298,23 @@ void main() {
         SeriesChartLine(
           points: _points(<double?>[1000, 1200]),
           tone: SeriesChartTone.secondary,
-          axis: SeriesChartAxis.right,
+          axis: ChartValueAxis.right,
         ),
       ]);
-      expect(painter.valueRange(SeriesChartAxis.left), (2.0, 3.0));
-      expect(painter.valueRange(SeriesChartAxis.right), (1000.0, 1200.0));
+      expect(scale.valueRange(ChartValueAxis.left), (2.0, 3.0));
+      expect(scale.valueRange(ChartValueAxis.right), (1000.0, 1200.0));
       // Both lines run bottom-left to top-right, each on its own scale.
-      for (final (axis, lo, hi) in <(SeriesChartAxis, double, double)>[
-        (SeriesChartAxis.left, 2, 3),
-        (SeriesChartAxis.right, 1000, 1200),
+      for (final (axis, lo, hi) in <(ChartValueAxis, double, double)>[
+        (ChartValueAxis.left, 2, 3),
+        (ChartValueAxis.right, 1000, 1200),
       ]) {
-        expect(painter.yOf(lo, axis, 70), closeTo(_bottom, 0.01));
-        expect(painter.yOf(hi, axis, 70), closeTo(_top, 0.01));
+        expect(scale.yOf(lo, axis, 70), closeTo(_bottom, 0.01));
+        expect(scale.yOf(hi, axis, 70), closeTo(_top, 0.01));
       }
     });
 
     test('a fixed range wins over the data', () {
-      final painter = _painter(<SeriesChartLine>[
+      final scale = _scale(<SeriesChartLine>[
         SeriesChartLine(
           points: _points(<double?>[0, 0.5]),
           tone: SeriesChartTone.tertiary,
@@ -257,22 +322,22 @@ void main() {
           maxY: 1,
         ),
       ]);
-      expect(painter.valueRange(SeriesChartAxis.left), (-1.0, 1.0));
-      expect(painter.yOf(0, SeriesChartAxis.left, 70), closeTo(35, 0.01));
+      expect(scale.valueRange(ChartValueAxis.left), (-1.0, 1.0));
+      expect(scale.yOf(0, ChartValueAxis.left, 70), closeTo(35, 0.01));
     });
 
     test('a flat series sits in the middle', () {
-      final painter = _painter(<SeriesChartLine>[
+      final scale = _scale(<SeriesChartLine>[
         SeriesChartLine(
           points: _points(<double?>[-10, -10, -10]),
           tone: SeriesChartTone.warning,
         ),
       ]);
-      expect(painter.yOf(-10, SeriesChartAxis.left, 70), closeTo(35, 0.01));
+      expect(scale.yOf(-10, ChartValueAxis.left, 70), closeTo(35, 0.01));
     });
 
     test('from and to set the time range, and data outside is clipped', () {
-      final painter = _painter(
+      final scale = _scale(
         <SeriesChartLine>[
           SeriesChartLine(
             points: _points(<double?>[1, 2, 3, 4, 5]),
@@ -282,14 +347,30 @@ void main() {
         from: _min(2),
         to: _min(4),
       );
-      expect(painter.xOf(_min(2), 240), 0);
-      expect(painter.xOf(_min(4), 240), 240);
-      expect(painter.xOf(_min(3), 240), 120);
+      expect(scale.xOf(_min(2), 240), 0);
+      expect(scale.xOf(_min(4), 240), 240);
+      expect(scale.xOf(_min(3), 240), 120);
     });
 
-    test('the zero line is drawn at zero on the left axis', () {
-      final canvas = _paint(
-        _painter(<SeriesChartLine>[
+    test('gaps count toward the time range, highlights do not', () {
+      final scale = _scale(
+        <SeriesChartLine>[
+          SeriesChartLine(
+            points: _points(<double?>[1, 2, null]),
+            tone: SeriesChartTone.primary,
+          ),
+        ],
+        highlights: <SeriesChartHighlight>[SeriesChartHighlight(_min(9), 1)],
+      );
+      expect(scale.xOf(_min(2), 240), 240);
+    });
+
+    testWidgets('the zero line is drawn at zero on the left axis', (
+      tester,
+    ) async {
+      final canvas = await _paint(
+        tester,
+        _chart(<SeriesChartLine>[
           SeriesChartLine(
             points: _points(<double?>[-0.5, 1.5]),
             tone: SeriesChartTone.tertiary,
@@ -301,11 +382,13 @@ void main() {
       expect(line.$1.dy, closeTo(expected, 0.01));
       expect(line.$1.dx, 0);
       expect(line.$2.dx, 240);
+      expect(_same(line.$3.color, _colors.borderHighlight), isTrue);
     });
 
-    test('a stepped line holds, then jumps', () {
-      final canvas = _paint(
-        _painter(<SeriesChartLine>[
+    testWidgets('a stepped line holds, then jumps', (tester) async {
+      final canvas = await _paint(
+        tester,
+        _chart(<SeriesChartLine>[
           SeriesChartLine(
             points: _points(<double?>[1, 2]),
             tone: SeriesChartTone.primary,
@@ -323,9 +406,10 @@ void main() {
       expect(corner.dy, closeTo(_bottom, 0.01));
     });
 
-    test('a dashed line is drawn in pieces', () {
-      final canvas = _paint(
-        _painter(<SeriesChartLine>[
+    testWidgets('a dashed line is drawn in pieces', (tester) async {
+      final canvas = await _paint(
+        tester,
+        _chart(<SeriesChartLine>[
           SeriesChartLine(
             points: _points(<double?>[1, 1, 1]),
             tone: SeriesChartTone.warning,
@@ -345,33 +429,32 @@ void main() {
       ),
     ];
 
-    test('equal data does not repaint; changed data or palette does', () {
-      final a = _painter(lines(3));
-      expect(_painter(lines(3)).shouldRepaint(a), isFalse);
-      expect(_painter(lines(4)).shouldRepaint(a), isTrue);
+    testWidgets('equal data does not repaint; changed data or palette does', (
+      tester,
+    ) async {
+      final a = await _painterOf(tester, _chart(lines(3)));
+      Future<bool> repaints(SeriesChart chart, {ThemeData? theme}) async =>
+          (await _painterOf(tester, chart, theme: theme)).shouldRepaint(a);
+      expect(await repaints(_chart(lines(3))), isFalse);
+      expect(await repaints(_chart(lines(4))), isTrue);
       expect(
-        _painter(lines(3), colors: SkotiqColors.light).shouldRepaint(a),
+        await repaints(_chart(lines(3)), theme: SkotiqTheme.light),
         isTrue,
       );
       expect(
-        _painter(
-          lines(3),
-          markers: <SeriesChartMarker>[SeriesChartMarker(_min(1))],
-        ).shouldRepaint(a),
+        await repaints(
+          _chart(
+            lines(3),
+            markers: <SeriesChartMarker>[SeriesChartMarker(_min(1))],
+          ),
+        ),
         isTrue,
       );
-      expect(_painter(lines(3), zeroLineY: 0).shouldRepaint(a), isTrue);
+      expect(await repaints(_chart(lines(3), zeroLineY: 0)), isTrue);
     });
   });
 
   group('SeriesChart widget', () {
-    Widget host(Widget child, {ThemeData? theme}) => MaterialApp(
-      theme: theme ?? SkotiqTheme.dark,
-      home: Scaffold(
-        body: Center(child: SizedBox(width: 240, child: child)),
-      ),
-    );
-
     final chart = SeriesChart(
       lines: <SeriesChartLine>[
         SeriesChartLine(
@@ -387,7 +470,7 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(host(chart));
+      await tester.pumpWidget(_host(chart));
 
       expect(tester.takeException(), isNull);
       expect(tester.getSize(find.byType(SeriesChart)), _size);
@@ -401,7 +484,7 @@ void main() {
     testWidgets('the painter sits inside its own RepaintBoundary', (
       tester,
     ) async {
-      await tester.pumpWidget(host(chart));
+      await tester.pumpWidget(_host(chart));
       final paint = find.descendant(
         of: find.byType(SeriesChart),
         matching: find.byType(CustomPaint),
@@ -415,19 +498,16 @@ void main() {
     });
 
     testWidgets('paints in the active theme', (tester) async {
-      await tester.pumpWidget(host(chart, theme: SkotiqTheme.redNight));
-      await tester.pumpAndSettle();
-      final painter =
-          tester
-                  .widget<CustomPaint>(
-                    find.descendant(
-                      of: find.byType(SeriesChart),
-                      matching: find.byType(CustomPaint),
-                    ),
-                  )
-                  .painter!
-              as SeriesChartPainter;
-      expect(painter.colors, SkotiqColors.redNight);
+      final canvas = await _paint(tester, chart, theme: SkotiqTheme.redNight);
+      expect(
+        canvas.paths.any(
+          (p) => _same(
+            p.$2.color,
+            _tone(SeriesChartTone.primary, SkotiqColors.redNight),
+          ),
+        ),
+        isTrue,
+      );
     });
 
     test('more than three lines is refused', () {

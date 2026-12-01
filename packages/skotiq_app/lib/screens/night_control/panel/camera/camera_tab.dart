@@ -334,8 +334,8 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
                 ],
                 tone: line.tone,
                 axis: line.secondaryAxis
-                    ? SeriesChartAxis.right
-                    : SeriesChartAxis.left,
+                    ? ChartValueAxis.right
+                    : ChartValueAxis.left,
                 dashed: line.dashed,
                 stepped: line.stepped,
               ),
