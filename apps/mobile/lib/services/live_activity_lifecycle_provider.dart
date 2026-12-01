@@ -9,20 +9,11 @@ import 'live_activity_service.dart';
 import 'package:skotiq_core/utils.dart';
 import 'phone_run_snapshot.dart';
 
-/// Bridges the run ([phoneRunSnapshotProvider]) to an iOS Live Activity:
-///
-///   * calls [LiveActivityService.start] when execution enters `running`
-///     from any non-active state (idle/null/completed/failed)
-///   * calls [LiveActivityService.update] on progress changes, throttled
-///     to at most one push every [_minUpdateInterval] (Apple's "frequent
-///     updates" budget is generous but conservative is safer here)
-///   * calls [LiveActivityService.end] when execution leaves the active
-///     set (`running` / `paused` / `recovering` / `stopping`) — i.e. when
-///     transitioning to `completed`, `failed`, or `idle`.
-///
-/// Non-iOS platforms instantiate the controller as a no-op (the service's
-/// platform guard would throw, but we skip the calls earlier so we don't
-/// fight with the desktop / Android flow).
+/// Bridges the run ([phoneRunSnapshotProvider]) to an iOS Live Activity: one
+/// is shown from the moment the phone sees a run that has not settled (and
+/// holds its plan) until the run settles, updated at most every
+/// [_minUpdateInterval]. A phone that links or relaunches mid-run shows it
+/// too. Elsewhere than iOS the controller does nothing.
 class LiveActivityLifecycleController {
   LiveActivityLifecycleController(
     this._ref, {
@@ -49,76 +40,46 @@ class LiveActivityLifecycleController {
   /// lock-screen behaviour while staying far below the daily budget.
   static const Duration _minUpdateInterval = Duration(seconds: 2);
 
-  /// Coarse states where the user benefits from a visible Live Activity.
-  /// `stopping` is included because a sequence in `stopping` may take many
-  /// seconds to actually transition to `idle` (final exposure to flush,
-  /// mount park, dome close); the operator needs the rig-state banner
-  /// the entire time.
-  static const Set<SequenceExecutionState> _activeStates = {
-    SequenceExecutionState.running,
-    SequenceExecutionState.paused,
-    SequenceExecutionState.recovering,
-    SequenceExecutionState.stopping,
-  };
+  bool _starting = false;
 
-  /// Install the Riverpod listeners. Idempotent — calling start() twice
-  /// is a programming error and will assert in debug. The matching
-  /// dispose hook runs on provider tear-down.
+  /// The plan whose run ActivityKit refused an activity; not asked again
+  /// until that run settles.
+  String? _refusedFor;
+
   void start() {
-    if (!_platformIsIos) {
-      // Non-iOS platforms get a controller that observes nothing and
-      // owns no resources. The provider always exists for symmetry but
-      // does no work.
-      return;
-    }
-
-    _ref.listen<PhoneRunSnapshot>(phoneRunSnapshotProvider, (previous, next) {
-      if (previous?.exec != next.exec) {
-        _handleStateChange(previous?.exec, next.exec);
-      } else {
-        _handleProgressChange();
-      }
-    }, fireImmediately: false);
+    if (!_platformIsIos) return;
+    _ref.listen<PhoneRunSnapshot>(
+      phoneRunSnapshotProvider,
+      (_, _) => _sync(),
+      fireImmediately: true,
+    );
     _ref.listen<double?>(
       phoneRunHfrProvider,
-      (_, _) => _handleProgressChange(),
+      (_, _) => _sync(),
       fireImmediately: false,
     );
   }
 
-  void _handleStateChange(
-    SequenceExecutionState? previous,
-    SequenceExecutionState next,
-  ) {
-    if (_disposed) return;
-    final wasActive = previous != null && _activeStates.contains(previous);
-    final nowActive = _activeStates.contains(next);
-
-    if (!wasActive && nowActive && _activityId == null) {
-      // Edge: starting fresh. Read the current sequence + progress and
-      // request a new activity.
-      unawaited(_startActivity());
+  /// Brings the Live Activity in line with the run as it is now: shown while
+  /// the run has not settled (a stop, its finalization or a failed cleanup
+  /// included), ended with the outcome once it has.
+  void _sync() {
+    if (_disposed || _starting) return;
+    final run = _ref.read(phoneRunSnapshotProvider);
+    final shown = !run.exec.canStart;
+    if (!shown) _refusedFor = null;
+    if (_activityId == null) {
+      final planId = run.planId;
+      if (shown && planId != null && planId != _refusedFor) {
+        unawaited(_startActivity());
+      }
       return;
     }
-
-    if (wasActive && !nowActive) {
-      // Leaving the active set — end the activity with a final terminal
-      // state so the lock-screen banner shows the outcome.
-      unawaited(_endActivity());
-      return;
-    }
-
-    if (nowActive && _activityId != null) {
-      // Still active, but the coarse state shifted (e.g. running → paused).
-      // Trigger an update so the widget icon/colour reflects the new state.
+    if (shown) {
       _scheduleUpdate();
+    } else {
+      unawaited(_endActivity());
     }
-  }
-
-  void _handleProgressChange() {
-    if (_disposed) return;
-    if (_activityId == null) return;
-    _scheduleUpdate();
   }
 
   /// Schedule an update, respecting [_minUpdateInterval]. An update inside
@@ -150,14 +111,8 @@ class LiveActivityLifecycleController {
     if (!_platformIsIos) return;
     final run = _ref.read(phoneRunSnapshotProvider);
     final sequenceId = run.planId;
-    if (sequenceId == null) {
-      _logger.warning(
-        'LiveActivity: sequence transitioned to running but currentSequenceProvider is null; deferring activity start.',
-        source: 'LiveActivityLifecycle',
-      );
-      return;
-    }
-
+    if (sequenceId == null) return;
+    _starting = true;
     try {
       final id = await _service.start(
         sequenceId: sequenceId,
@@ -181,7 +136,13 @@ class LiveActivityLifecycleController {
           'error': e.toString(),
         },
       );
+      _refusedFor = sequenceId;
+      return;
+    } finally {
+      _starting = false;
     }
+    // The run may have moved on while ActivityKit answered.
+    _sync();
   }
 
   Future<void> _flushUpdate() async {

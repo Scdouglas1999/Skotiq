@@ -53,33 +53,93 @@ void main() {
     expect(container.read(phoneRunHfrProvider), 1.9);
   });
 
-  test('a Live Activity starts and updates with the HFR', () async {
-    final service = _RecordingLiveActivities();
-    final container = ProviderContainer(
-      overrides: [
-        loggingServiceProvider.overrideWithValue(_QuietLogger()),
-        phoneRunHfrProvider.overrideWithValue(2.6),
-      ],
-    );
-    addTearDown(container.dispose);
-    container.read(
-      Provider(
-        (ref) => LiveActivityLifecycleController(
-          ref,
-          service: service,
-          platformIsIos: true,
-        )..start(),
-      ),
-    );
-    container
+  group('a Live Activity', () {
+    late _RecordingLiveActivities service;
+    late ProviderContainer container;
+
+    void begin() {
+      service = _RecordingLiveActivities();
+      container = ProviderContainer(
+        overrides: [
+          loggingServiceProvider.overrideWithValue(_QuietLogger()),
+          phoneRunHfrProvider.overrideWithValue(2.6),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(
+        Provider(
+          (ref) => LiveActivityLifecycleController(
+            ref,
+            service: service,
+            platformIsIos: true,
+          )..start(),
+        ),
+      );
+    }
+
+    void plan() => container
         .read(currentSequenceProvider.notifier)
         .loadSequence(Sequence.create(id: 'plan', name: 'M74 Plan'));
-    container
-        .read(runRecordProvider.notifier)
-        .setLifecycle(SequenceExecutionState.running);
-    await Future<void>.delayed(Duration.zero);
 
-    expect(service.states.single.currentHfr, 2.6);
+    Future<void> runIs(SequenceExecutionState exec) async {
+      container.read(runRecordProvider.notifier).setLifecycle(exec);
+      await Future<void>.delayed(Duration.zero);
+    }
+
+    test('starts with the HFR', () async {
+      begin();
+      plan();
+      await runIs(SequenceExecutionState.running);
+      expect(service.calls, ['start']);
+      expect(service.states.single.currentHfr, 2.6);
+    });
+
+    test('stays up until the run settles', () async {
+      begin();
+      plan();
+      await runIs(SequenceExecutionState.running);
+      await runIs(SequenceExecutionState.stopping);
+      await runIs(SequenceExecutionState.finalizing);
+      expect(service.calls, isNot(contains('end')));
+      await runIs(SequenceExecutionState.completed);
+      expect(service.calls.last, 'end');
+    });
+
+    test('starts once the plan of a running run arrives', () async {
+      begin();
+      await runIs(SequenceExecutionState.running);
+      expect(service.calls, isEmpty);
+      container
+          .read(currentSequenceProvider.notifier)
+          .showHostRunningSequence(Sequence.create(id: 'plan', name: 'M74'));
+      await Future<void>.delayed(Duration.zero);
+      expect(service.calls, ['start']);
+    });
+
+    test('starts for a run already under way when the phone links', () async {
+      service = _RecordingLiveActivities();
+      container = ProviderContainer(
+        overrides: [
+          loggingServiceProvider.overrideWithValue(_QuietLogger()),
+          phoneRunHfrProvider.overrideWithValue(null),
+        ],
+      );
+      addTearDown(container.dispose);
+      plan();
+      await runIs(SequenceExecutionState.paused);
+      container.read(
+        Provider(
+          (ref) => LiveActivityLifecycleController(
+            ref,
+            service: service,
+            platformIsIos: true,
+          )..start(),
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(service.calls, ['start']);
+      expect(service.states.single.jobState, 'paused');
+    });
   });
 }
 
@@ -101,6 +161,7 @@ DbCapturedImage _light(int id, {double? hfr}) => DbCapturedImage(
 );
 
 class _RecordingLiveActivities extends LiveActivityService {
+  final calls = <String>[];
   final states = <LiveActivityState>[];
 
   @override
@@ -109,20 +170,23 @@ class _RecordingLiveActivities extends LiveActivityService {
     required String targetName,
     required LiveActivityState state,
   }) async {
+    calls.add('start');
     states.add(state);
     return 'activity';
   }
 
   @override
-  Future<void> update(String activityId, LiveActivityState state) async =>
-      states.add(state);
+  Future<void> update(String activityId, LiveActivityState state) async {
+    calls.add('update');
+    states.add(state);
+  }
 
   @override
   Future<void> end(
     String activityId, {
     DateTime? dismissDate,
     LiveActivityState? state,
-  }) async {}
+  }) async => calls.add('end');
 }
 
 class _QuietLogger extends LoggingService {
