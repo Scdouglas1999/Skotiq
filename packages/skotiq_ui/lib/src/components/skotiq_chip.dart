@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
 import 'package:skotiq_design/skotiq_design.dart';
 import '../theme/skotiq_decorations.dart';
@@ -48,9 +49,11 @@ enum ChipTone {
 /// and the [dot] all in the tone at full strength. A chip has no border — the
 /// fill is its boundary.
 ///
-/// When [onTap] is non-null the chip is a toggle and reflects [selected]. For a
-/// pill in the instrument bar use `InstrumentPill`; for a control that opens a
-/// menu use [SkotiqFilterChip].
+/// When [onTap] is non-null the chip is a toggle and reflects [selected]. When
+/// [onDeleted] is non-null the chip is an entry the operator can remove: a
+/// trailing x removes it (on a touch platform the whole chip does, at the
+/// touch minimum). For a pill in the instrument bar use `InstrumentPill`; for
+/// a control that opens a menu use [SkotiqFilterChip].
 class SkotiqChip extends StatelessWidget {
   const SkotiqChip({
     super.key,
@@ -61,7 +64,12 @@ class SkotiqChip extends StatelessWidget {
     this.selected = false,
     this.onTap,
     this.enabled = true,
-  });
+    this.onDeleted,
+    this.deleteTooltip,
+  }) : assert(
+         onDeleted == null || onTap == null,
+         'a removable chip is not also a toggle',
+       );
 
   final String label;
 
@@ -90,6 +98,12 @@ class SkotiqChip extends StatelessWidget {
   /// Expressing it with a null [onTap] instead renders a chip pixel-identical
   /// to an unselected one and tells a screen reader nothing.
   final bool enabled;
+
+  /// Non-null makes the chip removable: called when its x is pressed.
+  final VoidCallback? onDeleted;
+
+  /// The remove control's name, "Remove <label>" by default.
+  final String? deleteTooltip;
 
   /// The chip's fixed height in logical pixels.
   static const double height = SkotiqTokens.chipHeight;
@@ -150,9 +164,62 @@ class SkotiqChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          if (onDeleted != null) ...<Widget>[
+            const SizedBox(width: SkotiqTokens.spaceXs),
+            Icon(LucideIcons.x, size: _chipIconSize, color: foreground),
+          ],
         ],
       ),
     );
+
+    final delete = onDeleted;
+    if (delete != null) {
+      final name = deleteTooltip ?? 'Remove $label';
+      final action = enabled ? delete : null;
+      if (SkotiqTouchTarget.isTouch(context)) {
+        return Semantics(
+          button: true,
+          enabled: enabled,
+          label: name,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: action,
+            child: SkotiqTouchTarget.hitBox(
+              context,
+              ExcludeSemantics(child: chip),
+            ),
+          ),
+        );
+      }
+      return Stack(
+        children: <Widget>[
+          chip,
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: horizontalPadding + _chipIconSize + SkotiqTokens.spaceXs,
+            child: Semantics(
+              button: true,
+              enabled: enabled,
+              label: name,
+              child: Tooltip(
+                message: name,
+                child: MouseRegion(
+                  cursor: enabled
+                      ? SystemMouseCursors.click
+                      : SystemMouseCursors.forbidden,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: action,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     if (onTap == null && enabled) {
       // A non-interactive chip is a status label; expose its text, but not a

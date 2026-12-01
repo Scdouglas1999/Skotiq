@@ -5,7 +5,7 @@ import 'package:skotiq_design/skotiq_design.dart';
 import '../utils/text_measure.dart';
 import '../utils/touch_target.dart';
 import 'skotiq_chip.dart';
-import 'skotiq_menu_chip.dart';
+import 'skotiq_menu.dart';
 import 'skotiq_tooltip.dart';
 import '../theme/skotiq_icons.dart';
 

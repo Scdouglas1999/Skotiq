@@ -1,0 +1,100 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
+
+Future<BuildContext> _pump(WidgetTester tester) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(800, 600);
+  addTearDown(tester.view.reset);
+  late BuildContext captured;
+  await tester.pumpWidget(
+    MaterialApp(
+      // SkotiqTheme.dark is built once, on the platform of the first test that
+      // reads it; each test here asks for its own variant.
+      theme: SkotiqTheme.dark.copyWith(platform: defaultTargetPlatform),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) {
+            captured = context;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    ),
+  );
+  return captured;
+}
+
+const _entries = <SkotiqMenuEntry<String>>[
+  SkotiqMenuChoice('up', 'Move up', icon: LucideIcons.arrowUp),
+  SkotiqMenuChoice(
+    'down',
+    'Move down',
+    enabled: false,
+    tooltip: 'Already the last node in its container.',
+  ),
+  SkotiqMenuDivider(),
+  SkotiqMenuChoice('delete', 'Delete', destructive: true),
+];
+
+void main() {
+  testWidgets('a pointer menu opens at the point and reports the pick', (
+    tester,
+  ) async {
+    final context = await _pump(tester);
+    final result = showSkotiqMenuAt<String>(
+      context,
+      const Offset(300, 200),
+      _entries,
+    );
+    await tester.pumpAndSettle();
+
+    final first = tester.getRect(find.text('Move up'));
+    expect(first.top, greaterThanOrEqualTo(200));
+    expect(first.left, greaterThanOrEqualTo(300));
+
+    await tester.tap(find.text('Move up'));
+    await tester.pumpAndSettle();
+    expect(await result, ('up',));
+  });
+
+  testWidgets('a disabled row takes no pick and says why on hover', (
+    tester,
+  ) async {
+    final context = await _pump(tester);
+    final result = showSkotiqMenuAt<String>(
+      context,
+      const Offset(100, 100),
+      _entries,
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byTooltip('Already the last node in its container.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Move down'));
+    await tester.pumpAndSettle();
+    expect(find.text('Move up'), findsOneWidget, reason: 'menu still open');
+
+    await tester.tapAt(const Offset(790, 590));
+    await tester.pumpAndSettle();
+    expect(await result, isNull);
+  });
+
+  testWidgets('a destructive row is painted in the error color', (
+    tester,
+  ) async {
+    final context = await _pump(tester);
+    unawaited(
+      showSkotiqMenuAt<String>(context, const Offset(100, 100), _entries),
+    );
+    await tester.pumpAndSettle();
+    final text = tester.widget<Text>(find.text('Delete'));
+    expect(text.style?.color, SkotiqColors.dark.error);
+  });
+}
