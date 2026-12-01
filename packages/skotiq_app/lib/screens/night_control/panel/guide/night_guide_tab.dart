@@ -25,6 +25,7 @@ import '../../night_control_contracts.dart';
 import '../panel_widgets.dart';
 import 'guide_metrics.dart';
 import 'guide_sections.dart';
+import '../../night_format.dart';
 
 class NightGuideTab extends ConsumerWidget {
   const NightGuideTab({super.key});
@@ -245,15 +246,15 @@ class _GuiderSectionState extends ConsumerState<_GuiderSection> {
     final metrics = [
       MetricGridItem(
         label: l10n.text('nightScopeGuideRaRms'),
-        value: formatGuide(rms.ra, scale),
+        value: nightGuideDistance(rms.ra, scale),
       ),
       MetricGridItem(
         label: l10n.text('nightScopeGuideDecRms'),
-        value: formatGuide(rms.dec, scale),
+        value: nightGuideDistance(rms.dec, scale),
       ),
       MetricGridItem(
         label: l10n.text('nightScopeGuideTotalRms'),
-        value: formatGuide(rms.total, scale),
+        value: nightGuideDistance(rms.total, scale),
       ),
       MetricGridItem(
         label: l10n.text('nightScopeGuideSnr'),
@@ -261,11 +262,11 @@ class _GuiderSectionState extends ConsumerState<_GuiderSection> {
       ),
       MetricGridItem(
         label: l10n.text('nightScopeGuideMass'),
-        value: mass == null ? null : formatMass(mass),
+        value: mass == null ? null : nightStarMass(mass),
       ),
       MetricGridItem(
         label: l10n.text('nightScopeGuidePeak'),
-        value: formatGuide(rms.peak, scale),
+        value: nightGuideDistance(rms.peak, scale),
       ),
     ];
 

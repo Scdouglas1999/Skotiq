@@ -13,7 +13,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../night_control_contracts.dart';
-import 'session_format.dart';
+import '../../night_format.dart';
+import 'session_readings.dart';
 
 /// What the weather-safety evaluator says, reduced to what Tonight shows.
 @immutable

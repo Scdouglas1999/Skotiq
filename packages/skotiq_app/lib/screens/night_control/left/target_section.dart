@@ -7,10 +7,10 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
 import '../data/plan/night_target_provider.dart';
-import '../data/session/session_format.dart' show nightFixed;
 import '../night_control_contracts.dart';
 import 'left_section_frame.dart';
-import 'night_time_format.dart';
+import '../night_format.dart';
+import '../../../services/night_session/night_now.dart';
 
 class NightTargetSection extends ConsumerWidget {
   const NightTargetSection({super.key});

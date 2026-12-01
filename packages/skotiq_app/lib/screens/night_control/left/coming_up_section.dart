@@ -13,8 +13,9 @@ import '../../../services/run_control/run_control.dart';
 import '../data/plan/upcoming_provider.dart';
 import '../night_control_contracts.dart';
 import 'left_section_frame.dart';
-import 'night_time_format.dart';
 import '../night_tone_color.dart';
+import '../night_format.dart';
+import '../../../services/night_session/night_now.dart';
 
 class NightComingUpSection extends ConsumerWidget {
   const NightComingUpSection({super.key});
@@ -133,7 +134,7 @@ String nightUpcomingName(SkotiqLocalizations l10n, UpcomingItemVm item) {
           ? l10n.text('nightCtlUpTargetLowPlain')
           : l10n.text('nightCtlUpTargetLow', params: {
               'target': subject,
-              'deg': _trim(limit),
+              'deg': nightWholeOrOneDecimal(limit),
             });
     case UpcomingKind.planEnd:
       return l10n.text('nightCtlUpPlanEnd');
@@ -176,7 +177,8 @@ String? nightUpcomingValue(
         if (item.everyFrames case final n?)
           l10n.text('nightCtlUpFrames', params: {'n': '$n'}),
         if (item.tempDeltaC case final delta?)
-          l10n.text('nightCtlUpTempDelta', params: {'deg': _trim(delta)}),
+          l10n.text('nightCtlUpTempDelta',
+              params: {'deg': nightWholeOrOneDecimal(delta)}),
         if (item.every case final every?)
           l10n.text('nightCtlUpEvery', params: {
             'duration': nightSpan(l10n, every),
@@ -225,7 +227,3 @@ String? nightUpcomingValue(
   }
   return parts.isEmpty ? null : parts.join(' · ');
 }
-
-String _trim(double value) => value == value.roundToDouble()
-    ? value.toStringAsFixed(0)
-    : value.toStringAsFixed(1);

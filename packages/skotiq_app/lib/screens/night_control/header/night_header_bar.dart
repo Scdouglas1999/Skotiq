@@ -26,12 +26,13 @@ import '../../../services/night_actions/manual_action_gating.dart'
 import '../../../services/night_actions/night_action_controller.dart';
 import '../data/plan/night_header_provider.dart';
 import '../data/plan/night_timeline_provider.dart';
-import '../left/night_time_format.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import '../../../router/app_routes.dart';
 import '../../../services/run_control/run_control.dart'
     show NightRunPhaseFacts, runHeldForKey;
+import '../night_format.dart';
+import '../../../services/night_session/night_now.dart';
 
 /// The header slot of [NightControlLayout].
 ///

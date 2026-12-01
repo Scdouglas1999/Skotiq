@@ -24,12 +24,12 @@ import '../../../utils/guide_distance.dart';
 import '../../../utils/guider_state_label.dart';
 import '../../../localization/skotiq_localizations.dart';
 import '../../../services/run_control/run_control.dart';
-import '../data/session/session_format.dart';
 import '../data/session/session_series_provider.dart';
 import '../data/session/guide_series_provider.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import 'chart_axes.dart';
+import '../night_format.dart';
 
 part 'session_charts_ready.dart';
 

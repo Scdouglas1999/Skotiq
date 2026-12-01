@@ -13,7 +13,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
-import '../../data/session/session_format.dart';
 import '../../data/session/session_series_provider.dart';
 import '../../night_control_contracts.dart';
 import '../../../../widgets/device_lists.dart';
@@ -21,6 +20,7 @@ import '../panel_widgets.dart';
 import 'camera_capture_section.dart';
 import 'camera_panel_vm.dart';
 import '../stale_readings_note.dart';
+import '../../night_format.dart';
 
 class NightCameraTab extends ConsumerWidget {
   const NightCameraTab({super.key});

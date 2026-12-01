@@ -26,6 +26,7 @@ import 'guide_metrics.dart';
 import 'guide_scatter.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
+import '../../night_format.dart';
 
 /// Where "Edit dither settings…" goes.
 final String kNightGuideSettingsRoute =
@@ -98,7 +99,7 @@ class NightGuideStarSection extends ConsumerWidget {
             'nightScopeGuideScatterLabel',
             params: {
               'count': '${samples.length}',
-              'rms': formatGuide(rms.total, scale) ?? kReadoutUnknown,
+              'rms': nightGuideDistance(rms.total, scale) ?? kReadoutUnknown,
               'scale': NightGuideScatter.spanLabel(
                 NightGuideScatter.scaleFor(samples),
                 scale,
@@ -361,7 +362,7 @@ class NightGuideDitherSection extends ConsumerWidget {
             ),
             MetricGridItem(
               label: l10n.text('nightScopeGuideAmount'),
-              value: formatPx(settle?.ditherPixels, decimals: 0),
+              value: nightPx(settle?.ditherPixels, decimals: 0),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeGuideRaOnly'),
@@ -373,7 +374,7 @@ class NightGuideDitherSection extends ConsumerWidget {
             ),
             MetricGridItem(
               label: l10n.text('nightScopeGuideSettle'),
-              value: formatPx(settle?.pixels, decimals: 1),
+              value: nightPx(settle?.pixels, decimals: 1),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeGuideSettleFor'),

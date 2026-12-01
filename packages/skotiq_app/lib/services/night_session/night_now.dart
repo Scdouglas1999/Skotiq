@@ -18,3 +18,7 @@ final nightNowProvider = Provider<DateTime>((ref) {
 final nightSessionNowProvider = Provider<DateTime>(
   (ref) => ref.watch(nightNowProvider).toLocal(),
 );
+
+/// Now on the operator's clock, on Tonight's shared 30 s tick.
+DateTime nightNowOnClock(WidgetRef ref) =>
+    ref.watch(clockProvider).wallClockOf(ref.watch(nightNowProvider));

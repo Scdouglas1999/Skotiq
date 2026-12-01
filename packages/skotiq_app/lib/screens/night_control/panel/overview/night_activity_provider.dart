@@ -9,7 +9,6 @@ import '../../../../services/night_actions/night_action_controller.dart';
 import '../../data/plan/night_header_provider.dart' show nightRunEndingProvider;
 import '../../../../services/run_control/run_control.dart';
 import '../../data/plan/plan_steps_provider.dart';
-import '../../data/session/session_format.dart';
 import '../guide/guide_metrics.dart';
 import '../../night_control_contracts.dart';
 import 'package:skotiq_core/bridge_events.dart'
@@ -20,6 +19,7 @@ import 'package:skotiq_core/bridge_events.dart'
         InstructionProgressDetail_Exposure,
         InstructionProgressDetail_MeridianFlip,
         InstructionProgressDetail_SmartExposure;
+import '../../night_format.dart';
 
 enum NightActivityKind {
   ready,
@@ -316,9 +316,9 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
     final rms = ref.watch(nightGuideRmsProvider);
     final scale = ref.watch(guideScaleProvider);
     metrics.addAll([
-      metric('nightActivityRaRms', formatGuide(rms.ra, scale)),
-      metric('nightActivityDecRms', formatGuide(rms.dec, scale)),
-      metric('nightActivityTotalRms', formatGuide(rms.total, scale)),
+      metric('nightActivityRaRms', nightGuideDistance(rms.ra, scale)),
+      metric('nightActivityDecRms', nightGuideDistance(rms.dec, scale)),
+      metric('nightActivityTotalRms', nightGuideDistance(rms.total, scale)),
     ]);
   } else if (kind == NightActivityKind.recovery) {
     final recovery = ref.watch(currentRecoveryProvider);

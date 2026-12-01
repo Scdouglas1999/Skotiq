@@ -16,7 +16,8 @@ import 'package:skotiq_core/providers.dart';
 import '../../night_control_contracts.dart';
 import '../../../../utils/guider_state_label.dart';
 import '../../../../services/run_control/run_control.dart';
-import 'session_format.dart';
+import '../../night_format.dart';
+import 'session_readings.dart';
 
 /// PHD2 states in which the guider is doing useful work.
 const Set<Phd2State> _guiderWorking = <Phd2State>{

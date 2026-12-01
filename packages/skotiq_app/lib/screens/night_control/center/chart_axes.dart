@@ -12,8 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/providers.dart' show Clock, ClockTimeOfDay;
 import 'package:skotiq_ui/skotiq_ui.dart';
-
-import '../data/session/session_format.dart';
+import '../night_format.dart';
 
 /// The axis label style: 9 px mono, line height 1.
 TextStyle nightAxisStyle(BuildContext context) =>

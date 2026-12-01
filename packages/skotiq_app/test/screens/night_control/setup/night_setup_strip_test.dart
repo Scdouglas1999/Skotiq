@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
-import 'package:skotiq_app/screens/night_control/data/session/session_format.dart';
+import 'package:skotiq_app/screens/night_control/night_format.dart';
 import 'package:skotiq_app/screens/night_control/data/session/setup_steps_provider.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/screens/night_control/setup/night_setup_strip.dart';

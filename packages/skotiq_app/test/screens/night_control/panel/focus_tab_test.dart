@@ -4,7 +4,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart' show FocuserCapabilities, VCurvePoint;
-import 'package:skotiq_app/screens/night_control/data/session/session_format.dart';
+import 'package:skotiq_app/screens/night_control/night_format.dart';
 import 'package:skotiq_app/screens/night_control/panel/focus/focus_panel_vm.dart';
 import 'package:skotiq_app/screens/night_control/panel/focus/focus_tab.dart';
 import 'package:skotiq_app/screens/night_control/panel/panel_widgets.dart';

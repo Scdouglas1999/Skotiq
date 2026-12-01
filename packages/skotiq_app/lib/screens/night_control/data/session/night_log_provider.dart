@@ -43,8 +43,8 @@ import '../../../../services/run_dashboard_providers.dart'
         runDashboardFeedRows;
 import '../../night_control_contracts.dart';
 import '../../../../services/night_session/night_session_events.dart';
-import 'session_format.dart';
 import '../../../../services/night_session/night_session_frames.dart';
+import '../../night_format.dart';
 
 /// How many feed events the log keeps, oldest dropped first.
 const int kNightLogFeedLimit = 400;

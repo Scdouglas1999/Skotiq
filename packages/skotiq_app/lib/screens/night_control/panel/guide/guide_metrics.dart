@@ -12,7 +12,6 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart' show ditherCadenceFor;
 
-import '../../../../utils/guide_distance.dart';
 import '../../data/plan/night_plan_inputs.dart';
 import '../../data/plan/plan_steps_provider.dart';
 import '../../data/session/guide_series_provider.dart';
@@ -90,19 +89,3 @@ final nightDitherEveryProvider = Provider<int?>((ref) {
   }
   return null;
 });
-
-/// A guide distance in arcseconds when [arcsecPerPixel] is known, else in
-/// pixels; null stays null.
-String? formatGuide(double? px, double? arcsecPerPixel) =>
-    px == null || !px.isFinite ? null : guideDistanceText(px, arcsecPerPixel);
-
-/// `0.31 px`; null stays null.
-String? formatPx(double? px, {int decimals = 2}) =>
-    px == null || !px.isFinite ? null : '${px.toStringAsFixed(decimals)} px';
-
-/// `8.2k`, `950`: a star mass.
-String formatMass(double mass) => mass >= 10000
-    ? '${(mass / 1000).toStringAsFixed(0)}k'
-    : mass >= 1000
-        ? '${(mass / 1000).toStringAsFixed(1)}k'
-        : mass.toStringAsFixed(0);

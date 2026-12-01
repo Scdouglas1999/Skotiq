@@ -22,8 +22,8 @@ import '../data/plan/plan_steps_provider.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import 'left_section_frame.dart';
-import 'night_time_format.dart';
 import '../../../router/app_routes.dart';
+import '../night_format.dart';
 
 class NightStepsSection extends ConsumerStatefulWidget {
   const NightStepsSection({super.key});

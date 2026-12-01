@@ -7,7 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/night_control/center/chart_axes.dart';
 import 'package:skotiq_app/screens/night_control/center/session_charts_row.dart';
-import 'package:skotiq_app/screens/night_control/data/session/session_format.dart';
+import 'package:skotiq_app/screens/night_control/night_format.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../golden/surface_golden_harness.dart';

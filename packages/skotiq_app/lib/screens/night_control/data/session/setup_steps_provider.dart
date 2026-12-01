@@ -23,7 +23,8 @@ import '../../../../services/run_control/run_control.dart';
 import '../../../polar_alignment/polar_alignment_error_format.dart';
 import '../../../polar_alignment/polar_last_alignment.dart';
 import '../../night_control_contracts.dart';
-import 'session_format.dart';
+import '../../night_format.dart';
+import 'session_readings.dart';
 
 enum NightSetupStepId { connect, cool, polar, focus, center, guider, flats }
 

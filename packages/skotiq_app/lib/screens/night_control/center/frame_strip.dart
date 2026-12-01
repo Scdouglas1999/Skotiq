@@ -17,12 +17,15 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../localization/skotiq_localizations.dart';
 import '../../../widgets/frame_exclusion_badge.dart';
 import '../../../widgets/frame_thumbnail_loader.dart';
-import '../data/session/session_format.dart';
 import '../data/session/session_frames_provider.dart';
 import '../../../services/night_session/night_session_id.dart';
 import '../night_control_contracts.dart';
-import 'center_format.dart';
 import 'frame_stage.dart';
+import '../night_format.dart';
+
+/// The thumbnail path of a frame whose file is not on this machine (a remote
+/// viewer): no path, so the tile shows its placeholder.
+const String _noLocalFile = '';
 
 /// The last finished session, for the strip's line before tonight's run.
 @immutable
@@ -338,8 +341,7 @@ class _StripTileState extends ConsumerState<_StripTile> {
                           child: FrameThumbnail(
                             iconSize: 12,
                             bytesFuture: _bytes,
-                            fallbackFilePath:
-                                frame.filePath ?? nightNoLocalFile,
+                            fallbackFilePath: frame.filePath ?? _noLocalFile,
                             colors: colors,
                           ),
                         ),
