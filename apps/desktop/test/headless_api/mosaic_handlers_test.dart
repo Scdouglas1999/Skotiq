@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_desktop/headless_api/job_manager.dart';
 import 'package:skotiq_desktop/headless_api/handlers/mosaic_handlers.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -17,7 +18,10 @@ void main() {
 
     setUp(() {
       container = ProviderContainer();
-      handlers = MosaicHandlers(container);
+      handlers = MosaicHandlers(
+        container,
+        jobManager: JobManager(emitEvent: (_) {}),
+      );
     });
 
     tearDown(() {
@@ -123,7 +127,10 @@ void main() {
       );
       addTearDown(scoped.dispose);
 
-      final scopedHandlers = MosaicHandlers(scoped);
+      final scopedHandlers = MosaicHandlers(
+        scoped,
+        jobManager: JobManager(emitEvent: (_) {}),
+      );
       final response = await translateHandlerErrors(
         scopedHandlers.handleRecommendExposure(
           Request(

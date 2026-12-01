@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import 'constellation_provider.dart';
 import 'database_provider.dart';
+import 'host_role.dart';
+import '../services/mosaic/collaborative_mosaic_service.dart';
 import '../services/mosaic_project_service.dart';
 import '../services/mosaic_project_workflow.dart';
 import '../utils/skotiq_data_directory.dart';
@@ -37,13 +40,30 @@ final mosaicArtifactsBaseDirProvider = FutureProvider<String>((ref) async {
 });
 
 /// Durable mosaic project work: create, list, review, capture, integrate and
-/// stitch.
-final mosaicProjectWorkflowProvider = Provider<MosaicProjectWorkflow>((ref) {
-  return LocalMosaicProjectWorkflow(
+/// stitch, on the imaging host.
+final mosaicProjectWorkflowProvider = hostRoleProvider<MosaicProjectWorkflow>(
+  here: (ref) => LocalMosaicProjectWorkflow(
     service: ref.watch(mosaicProjectServiceProvider),
     projectsDao: ref.watch(mosaicProjectsDaoProvider),
     panelsDao: ref.watch(mosaicPanelsDaoProvider),
     mastersDao: ref.watch(integratedMastersDaoProvider),
     artifactsBaseDir: () => ref.read(mosaicArtifactsBaseDirProvider.future),
-  );
-});
+  ),
+  linked: (ref, host) => LinkedMosaicProjectWorkflow(
+    host: host.mosaics,
+    previewCacheDir: () async => p.join(
+      await ref.read(mosaicArtifactsBaseDirProvider.future),
+      'host_previews',
+    ),
+  ),
+  name: 'mosaicProjectWorkflowProvider',
+);
+
+/// The hub actions of a project kept in this process's database (publish,
+/// claim, upload, assemble). Null on a client: its projects are the host's,
+/// and the hub service writes this process's own rows.
+final projectHubActionsProvider = hostRoleProvider<CollaborativeMosaicService?>(
+  here: (ref) => ref.watch(collaborativeMosaicServiceProvider),
+  linked: (ref, host) => null,
+  name: 'projectHubActionsProvider',
+);

@@ -48,7 +48,9 @@ enum JobOperation {
   postSessionColorCalibrate('post-session.color-calibrate'),
   postSessionDetectStars('post-session.detect-stars'),
   postSessionExtractBackground('post-session.extract-background'),
-  postSessionMasterAccumulate('post-session.master-accumulate');
+  postSessionMasterAccumulate('post-session.master-accumulate'),
+  mosaicIntegrate('mosaic.integrate'),
+  mosaicStitch('mosaic.stitch');
 
   const JobOperation(this.wire);
 

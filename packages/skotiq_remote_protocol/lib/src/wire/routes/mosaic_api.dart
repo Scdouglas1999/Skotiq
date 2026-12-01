@@ -42,6 +42,55 @@ enum MosaicApi implements ApiEndpoint {
       resource: ApiResource.mosaic,
     ),
   ),
+  listProjects(
+    ApiRoute.get('/api/mosaic/projects', resource: ApiResource.mosaic),
+  ),
+  createProject(
+    ApiRoute.post(
+      '/api/mosaic/projects',
+      resource: ApiResource.mosaic,
+      rate: ApiRateTier.control,
+    ),
+  ),
+  getProject(
+    ApiRoute.get(
+      '/api/mosaic/projects/<projectId>',
+      resource: ApiResource.mosaic,
+    ),
+  ),
+  captureRequest(
+    ApiRoute.get(
+      '/api/mosaic/projects/<projectId>/capture',
+      resource: ApiResource.mosaic,
+    ),
+  ),
+  markCapturing(
+    ApiRoute.post(
+      '/api/mosaic/projects/<projectId>/capture',
+      resource: ApiResource.mosaic,
+      rate: ApiRateTier.control,
+    ),
+  ),
+  integrateProject(
+    ApiRoute.post(
+      '/api/mosaic/projects/<projectId>/integrate',
+      resource: ApiResource.mosaic,
+      rate: ApiRateTier.control,
+    ),
+  ),
+  stitchProject(
+    ApiRoute.post(
+      '/api/mosaic/projects/<projectId>/stitch',
+      resource: ApiResource.mosaic,
+      rate: ApiRateTier.control,
+    ),
+  ),
+  masterPreview(
+    ApiRoute.get(
+      '/api/mosaic/projects/<projectId>/masters/<masterId>/preview',
+      resource: ApiResource.mosaic,
+    ),
+  ),
   listCollaborative(
     ApiRoute.get('/api/mosaic/collaborative', resource: ApiResource.mosaic),
   ),

@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:path/path.dart' as p;
 import 'package:skotiq_astro/skotiq_astro.dart' show MosaicStartCorner;
 
+import '../backend/network_backend.dart' show HostMosaics;
 import '../database/daos/integrated_masters_dao.dart';
 import '../database/daos/mosaic_panels_dao.dart';
 import '../database/daos/mosaic_projects_dao.dart';
@@ -8,6 +11,7 @@ import '../models/imaging/integrated_master.dart';
 import '../models/imaging/integration_settings.dart';
 import '../models/imaging/mosaic_project.dart';
 import 'mosaic_project_service.dart';
+import 'mosaic_project_wire.dart';
 
 /// A durable mosaic project's work, done where the project lives: in this
 /// process's database and data folder on the imaging host, or by the linked
@@ -241,4 +245,104 @@ class LocalMosaicProjectWorkflow implements MosaicProjectWorkflow {
       ),
     );
   }
+}
+
+/// The workflow on a linked client: the host keeps the project, runs the
+/// integration and stitching, and serves its masters' previews, which are
+/// copied into [previewCacheDir] so the review screen draws them from disk.
+class LinkedMosaicProjectWorkflow implements MosaicProjectWorkflow {
+  LinkedMosaicProjectWorkflow({
+    required HostMosaics host,
+    required Future<String> Function() previewCacheDir,
+  }) : _host = host,
+       _previewCacheDir = previewCacheDir;
+
+  final HostMosaics _host;
+  final Future<String> Function() _previewCacheDir;
+
+  @override
+  Future<List<MosaicProject>> listProjects() async => [
+    for (final json in await _host.mosaicListProjects())
+      MosaicProjectWire.projectFrom(json),
+  ];
+
+  @override
+  Future<MosaicProjectSnapshot> load(int projectId) async {
+    final json = await _host.mosaicGetProject(projectId);
+    final cacheDir = await _previewCacheDir();
+    Future<Object?> local(Object? master) async {
+      if (master is! Map) return master;
+      final copy = Map<String, dynamic>.from(master);
+      copy['previewPngPath'] = await _cachedPreview(cacheDir, projectId, copy);
+      // The overlays are host files the client has no copy of.
+      copy['rejectionMapPreviewPath'] = null;
+      copy['coverageMapPreviewPath'] = null;
+      return copy;
+    }
+
+    final panelMasters = json['panelMasters'];
+    return MosaicProjectWire.snapshotFrom({
+      ...json,
+      'panelMasters': panelMasters is List
+          ? [for (final m in panelMasters) await local(m)]
+          : panelMasters,
+      'stitchedMaster': await local(json['stitchedMaster']),
+    });
+  }
+
+  /// The local copy of a master's host preview, or null when the host has
+  /// none. A copy is named by the master's id and last update, so a master
+  /// that changes is fetched again.
+  Future<String?> _cachedPreview(
+    String cacheDir,
+    int projectId,
+    Map<String, dynamic> master,
+  ) async {
+    if (master['previewPngPath'] == null) return null;
+    final masterId = master['id'];
+    final updated = master['updatedAt'];
+    if (masterId is! int || updated is! String) return null;
+    final stamp = updated.replaceAll(RegExp(r'[^0-9]'), '');
+    final file = File(p.join(cacheDir, 'master_${masterId}_$stamp.png'));
+    if (await file.exists()) return file.path;
+    final bytes = await _host.mosaicMasterPreview(projectId, masterId);
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(bytes, flush: true);
+    return file.path;
+  }
+
+  @override
+  Future<int> createProject(MosaicProjectDesign design) =>
+      _host.mosaicCreateProject(MosaicProjectWire.design(design));
+
+  @override
+  Future<void> startCapture(
+    int projectId, {
+    required MosaicCaptureLauncher launcher,
+  }) async {
+    final request = MosaicProjectWire.captureRequestFrom(
+      await _host.mosaicCaptureRequest(projectId),
+    );
+    await launcher(request);
+    await _host.mosaicMarkCapturing(projectId);
+  }
+
+  @override
+  Future<List<MosaicPanelIntegrationOutcome>> integratePanels(
+    int projectId, {
+    required IntegrationSettings settings,
+  }) async {
+    final result = await _host.mosaicIntegrate(projectId, settings.toJson());
+    final outcomes = result['outcomes'];
+    if (outcomes is! List) {
+      throw const FormatException('mosaic integrate result has no outcomes');
+    }
+    return [
+      for (final o in outcomes)
+        MosaicProjectWire.outcomeFrom(Map<String, dynamic>.from(o as Map)),
+    ];
+  }
+
+  @override
+  Future<void> stitchProject(int projectId) => _host.mosaicStitch(projectId);
 }

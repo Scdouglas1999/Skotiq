@@ -43,9 +43,10 @@ mixin HostPostSession on NetworkBackendTransport {
   Future<Map<String, dynamic>> _runPostSessionJob(
     ApiEndpoint endpoint,
     Map<String, dynamic> args, {
+    Map<String, Object> path = const {},
     required Duration timeout,
   }) async {
-    final start = await _post(endpoint, body: args);
+    final start = await _post(endpoint, path: path, body: args);
     final jobId = start['jobId'] as String?;
     if (jobId == null || jobId.isEmpty) {
       throw ValidationException(

@@ -152,6 +152,7 @@ part 'network_backend/host_flat_wizard.dart';
 part 'network_backend/host_device_control.dart';
 part 'network_backend/host_imaging_records.dart';
 part 'network_backend/host_calibration_tools.dart';
+part 'network_backend/host_mosaics.dart';
 
 /// The link to an imaging host on another machine: its address, the HTTP and
 /// WebSocket connection, authentication and the event stream. The host roles
@@ -641,7 +642,8 @@ class NetworkBackend extends NetworkBackendTransport
         HostSkyAtlas,
         HostTransients,
         HostUpdates,
-        HostWeather
+        HostWeather,
+        HostMosaics
     implements
         SkotiqBackend,
         HostLink,

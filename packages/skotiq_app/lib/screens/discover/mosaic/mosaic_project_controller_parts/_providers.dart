@@ -40,7 +40,7 @@ final mosaicProjectControllerProvider = StateNotifierProvider.family<
     return MosaicProjectController(
       projectId: args.projectId,
       workflow: ref.watch(mosaicProjectWorkflowProvider),
-      collaborativeService: ref.watch(collaborativeMosaicServiceProvider),
+      collaborativeService: ref.watch(projectHubActionsProvider),
       // The hub-aware service is always wired, so gate the collaborative
       // affordances on whether a hub is actually configured/signed-in. Reuses
       // the same signal the Constellation screens use; unknown-while-loading

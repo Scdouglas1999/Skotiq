@@ -43,6 +43,7 @@ export 'network_backend.dart'
         HostImagingRecords,
         HostLiveStack,
         HostLogs,
+        HostMosaics,
         HostNightControl,
         HostNotes,
         HostNotifications,
@@ -168,6 +169,8 @@ final class RemoteHost {
   HostNightControl get night => _backend;
 
   HostLiveStack get liveStack => _backend;
+
+  HostMosaics get mosaics => _backend;
 
   HostPlanningData get planning => _backend;
 
