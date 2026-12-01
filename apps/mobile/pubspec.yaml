@@ -29,35 +29,15 @@ dependencies:
   # State management
   flutter_riverpod: ^2.5.1
 
-  # Navigation
-  go_router: ^14.0.0
-
-  # Database (for local state) — sqlite3 ^3 (via skotiq_core) bundles
-  # SQLite through Dart build hooks; sqlite3_flutter_libs is obsolete for v3.
-  drift: ^2.30.0
-
   # Utilities
-  flutter_hooks: ^0.20.5
-  freezed_annotation: ^3.0.0
-  json_annotation: ^4.9.0
-  path_provider: ^2.1.2
   path: ^1.8.3
-  intl: ^0.20.2
-  share_plus: ^7.2.2
 
   # Icons
-  cupertino_icons: ^1.0.8
   lucide_icons: ^0.257.0
-
-  # URL launcher
-  url_launcher: ^6.2.4
 
   # Real product version at runtime (About screen + OTA update comparison).
   # Must stay a direct dependency: main.dart reads it during bootstrap.
   package_info_plus: ^8.0.0
-
-  # mDNS/Bonjour discovery
-  nsd: ^3.0.0
 
   # Secure storage for auth tokens (Keychain / EncryptedSharedPreferences).
   # tokens must not live in plaintext SharedPreferences.
