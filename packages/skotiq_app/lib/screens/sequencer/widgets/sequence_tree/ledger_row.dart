@@ -803,9 +803,10 @@ class _LedgerRowState extends ConsumerState<_LedgerRow> {
     final fill = nodeRunMarkColor(status, colors);
     if (fill == null) return null;
     final isRunning = status == NodeStatus.running;
-    final fraction = isRunning
-        ? ((widget.progressPercent ?? 0) / 100.0).clamp(0.0, 1.0)
-        : 1.0;
+    var fraction = 1.0;
+    if (isRunning) {
+      fraction = ((widget.progressPercent ?? 0) / 100.0).clamp(0.0, 1.0);
+    }
 
     return _LedgerProgressBar(
       colors: colors,
