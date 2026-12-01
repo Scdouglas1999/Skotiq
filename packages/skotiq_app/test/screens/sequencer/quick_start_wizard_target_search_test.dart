@@ -19,7 +19,7 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart'
     show loadedDsosProvider;
 import 'package:skotiq_astro/skotiq_astro.dart'
-    show CelestialCoordinate, DeepSkyObject, DsoType;
+    show CatalogSearchResult, CelestialCoordinate, DeepSkyObject, DsoType;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -119,6 +119,19 @@ void main() {
           smartNightExposureContextProvider.overrideWith((ref) async => null),
           loadedDsosProvider.overrideWith((ref) async => [_trap, _ngc1976]),
           sesameNameResolverProvider.overrideWithValue(sesame),
+          installedCatalogSearchProvider.overrideWith(
+            (ref, query) async => [
+              if ('vega'.contains(query.trim().toLowerCase()))
+                const CatalogSearchResult(
+                  name: 'Vega',
+                  catalogId: 'HIP 91262',
+                  ra: 279.2347,
+                  dec: 38.7837,
+                  type: 'Star',
+                  magnitude: 0.03,
+                ),
+            ],
+          ),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
@@ -179,6 +192,20 @@ void main() {
         .toList();
     expect(titles.take(2), ['M42', 'Orion mosaic']);
     expect(find.textContaining('Saved · M42'), findsOneWidget);
+  });
+
+  testWidgets('a star name is found by the installed catalogs\' search',
+      (tester) async {
+    await openWizard(tester);
+    await typeName(tester, 'Vega');
+    await pressEnter(tester);
+
+    expect(find.textContaining('Selected: Vega'), findsOneWidget);
+    expect(sesame.asked, isEmpty, reason: 'the installed catalogs named it');
+    final ra = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'Right ascension'),
+    );
+    expect(ra.controller!.text, startsWith('18h 36m'));
   });
 
   testWidgets('Enter selects the one object the name designates',

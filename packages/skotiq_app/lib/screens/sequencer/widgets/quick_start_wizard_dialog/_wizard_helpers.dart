@@ -214,12 +214,24 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     final resolver = ref.read(targetResolverProvider);
     final catalog = await resolver.ranked(query, limit: 20);
     final library = await resolver.library(query);
+    final search = await resolver.catalogSearch(query);
     if (!current()) return null;
-    final failure = catalog.error ?? library.error;
+    final failure = catalog.error ?? library.error ?? search.error;
 
+    // The text search reaches faint objects and named stars the ranked
+    // catalog does not carry; an object both know is listed once.
+    String key(TargetMatch m) => normalizeTargetName(m.catalogId ?? m.name);
+    final ranked = {for (final m in catalog.matches) key(m)};
+    final extra = [
+      for (final m in search.matches)
+        if (!ranked.contains(key(m))) m,
+    ];
     // Objects the query names outright come first, then saved targets, then
     // catalog objects that only contain the text.
-    final catalogCandidates = catalog.matches.map(_TargetCandidate.fromMatch);
+    final catalogCandidates = [
+      ...catalog.matches,
+      ...extra,
+    ].map(_TargetCandidate.fromMatch);
     final results = <_TargetCandidate>[
       ...catalogCandidates.where((c) => c.exact),
       ...library.matches.map(_TargetCandidate.fromMatch),
