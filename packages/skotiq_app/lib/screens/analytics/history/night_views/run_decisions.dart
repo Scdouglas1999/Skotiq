@@ -10,7 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../utils/snackbar_helper.dart';
-import '../../../sequencer/widgets/run_dashboard/frame_detail_dialog.dart';
+import '../../widgets/frame_detail_dialog.dart';
 
 /// The first and last instant the decisions of a run span, widened to the
 /// run's own start and end when they are known.

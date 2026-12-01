@@ -603,7 +603,6 @@ class _PlanRow extends ConsumerWidget {
       // SmartExposureFilterWheelMissingRule reports them until there are
       // filters.
       return NodeTextInput(
-        colors: colors,
         value: plan.filterName,
         hint: noFiltersToPickHint,
         onChanged: (v) => onChanged(plan.copyWith(filterName: v)),

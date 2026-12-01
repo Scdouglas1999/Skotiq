@@ -27,6 +27,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'widgets/node_palette.dart';
+import 'widgets/node_status_color.dart';
 import 'widgets/node_properties_panel.dart';
 import '../../utils/snackbar_helper.dart';
 
@@ -487,7 +488,6 @@ class _MobileNodeRow extends StatelessWidget {
               ),
               if (!row.node.isEnabled)
                 Icon(LucideIcons.eyeOff, size: 14, color: colors.textMuted),
-              // Status badge — short text chip mirroring desktop sequencer.
               if (status != null) ...[
                 const SizedBox(width: 6),
                 _StatusBadge(status: status!, colors: colors),
@@ -499,25 +499,23 @@ class _MobileNodeRow extends StatelessWidget {
     );
   }
 
-  /// Mirrors the desktop `_statusVisual` in `sequencer_tab.dart` so the
-  /// icon/colour pairing stays in lockstep between phone and desktop.
   (IconData, Color) _statusVisual(
     NodeStatus? s,
     bool isCurrent,
     SkotiqColors c,
   ) {
-    if (isCurrent) {
-      return (LucideIcons.loader, c.primary);
-    }
-    return switch (s) {
-      NodeStatus.success => (LucideIcons.checkCircle2, c.success),
-      NodeStatus.failure => (LucideIcons.xCircle, c.error),
-      NodeStatus.running => (LucideIcons.loader, c.primary),
-      NodeStatus.skipped => (LucideIcons.skipForward, c.textMuted),
-      NodeStatus.cancelled => (LucideIcons.ban, c.warning),
-      NodeStatus.pending => (LucideIcons.circle, c.textMuted),
-      null => (LucideIcons.circle, c.textMuted),
+    final presentation = isCurrent
+        ? NodeStatusPresentation.running
+        : NodeStatusPresentation.of(s);
+    final icon = switch (presentation) {
+      NodeStatusPresentation.running => LucideIcons.loader,
+      NodeStatusPresentation.completed => LucideIcons.checkCircle2,
+      NodeStatusPresentation.failed => LucideIcons.xCircle,
+      NodeStatusPresentation.skipped => LucideIcons.skipForward,
+      NodeStatusPresentation.stopped => LucideIcons.ban,
+      null => LucideIcons.circle,
     };
+    return (icon, presentation?.color(c) ?? c.textMuted);
   }
 }
 
@@ -528,14 +526,9 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      NodeStatus.success => ('Done', colors.success),
-      NodeStatus.failure => ('Failed', colors.error),
-      NodeStatus.running => ('Running', colors.primary),
-      NodeStatus.skipped => ('Skipped', colors.textMuted),
-      NodeStatus.cancelled => ('Stopped', colors.warning),
-      NodeStatus.pending => ('Pending', colors.textMuted),
-    };
+    final presentation = NodeStatusPresentation.of(status);
+    final label = presentation?.word ?? 'Pending';
+    final color = presentation?.color(colors) ?? colors.textMuted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: SkotiqDecorations.tintedBadge(

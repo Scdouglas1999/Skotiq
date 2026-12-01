@@ -96,7 +96,6 @@ class _FilterChangeProperties extends ConsumerWidget {
           label: 'Filter',
           child: filterOptions.isEmpty
               ? NodeTextInput(
-                  colors: colors,
                   value: node.filterName,
                   hint: noFiltersToPickHint,
                   onChanged: (value) {
@@ -308,7 +307,6 @@ class _NotificationProperties extends ConsumerWidget {
           colors: colors,
           label: 'Title (template)',
           child: NodeTextInput(
-            colors: colors,
             value: node.title,
             hint: r'e.g. Frame ${frame} of ${target.name} done',
             // The hint advertises ${...} tokens; without a picker the operator
@@ -326,7 +324,6 @@ class _NotificationProperties extends ConsumerWidget {
           colors: colors,
           label: 'Message (template, multi-line)',
           child: NodeTextInput(
-            colors: colors,
             value: node.message,
             hint: r'e.g. Captured ${frame} frames at ${time.local}',
             maxLines: 4,

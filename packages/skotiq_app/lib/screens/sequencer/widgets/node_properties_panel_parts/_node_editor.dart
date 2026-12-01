@@ -65,7 +65,6 @@ class _NodeEditor extends ConsumerWidget {
                   colors: colors,
                   label: 'Name',
                   child: NodeTextInput(
-                    colors: colors,
                     value: node.name,
                     onChanged: (value) {
                       ref.read(currentSequenceProvider.notifier).updateNode(

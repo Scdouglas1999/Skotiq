@@ -49,6 +49,7 @@ Widget _strip(
 }) =>
     ProviderScope(
       overrides: [
+        inMemoryDatabaseOverride(),
         if (decoder != null)
           frameFileDecoderProvider.overrideWithValue(decoder),
       ],

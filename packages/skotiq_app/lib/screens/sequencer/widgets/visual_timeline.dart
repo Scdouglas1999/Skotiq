@@ -10,6 +10,8 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' as planetarium;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import 'node_status_color.dart';
+
 final timelineVisibleProvider = StateProvider<bool>((ref) => false);
 
 /// Timer-free twilight lookup for sequencer pre-session simulation.
@@ -390,12 +392,11 @@ class _TimelinePainter extends CustomPainter {
         }
 
         final nodeStatus = progress.nodeStatuses[segment.nodeId];
-        if (nodeStatus == NodeStatus.running) {
-          barColor = colors.info;
-        } else if (nodeStatus == NodeStatus.success) {
-          barColor = colors.success;
-        } else if (nodeStatus == NodeStatus.failure) {
-          barColor = colors.error;
+        if (nodeStatus
+            case NodeStatus.running ||
+                NodeStatus.success ||
+                NodeStatus.failure) {
+          barColor = nodeStatusColor(nodeStatus, colors);
         }
 
         final rect = Rect.fromLTWH(x, y + barGap, w, rowHeight - barGap * 2);
