@@ -4,9 +4,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../../../../harness/mock_database.dart';
+import '../../harness/mock_database.dart';
 import 'package:skotiq_app/services/night_session/night_session_frames.dart';
-import '../../../../../../skotiq_core/test/harness/linked_host.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 class _MockNetworkBackend extends MockLinkedBackend {}
 

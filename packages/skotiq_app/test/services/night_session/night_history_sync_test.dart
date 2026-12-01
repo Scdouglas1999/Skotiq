@@ -15,8 +15,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/bridge_events.dart' as sk_events;
 
-import '../../../../harness/harness.dart';
-import '../../../../../../skotiq_core/test/harness/linked_host.dart';
+import '../../harness/harness.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 class _MockNetworkBackend extends MockLinkedBackend {}
 

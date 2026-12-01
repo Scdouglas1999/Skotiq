@@ -9,8 +9,8 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../../../../harness/mock_backend.dart';
-import '../../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../harness/mock_backend.dart';
+import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 class _TestBackendNotifier extends BackendNotifier {
   _TestBackendNotifier(super.ref, SkotiqBackend backend) {

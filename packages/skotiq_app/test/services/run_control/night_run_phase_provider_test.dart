@@ -8,7 +8,7 @@ import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import 'plan_test_support.dart';
+import '../../screens/night_control/data/plan/plan_test_support.dart';
 
 void main() {
   final evening = bostonTime(2026, 10, 19, 18, 36);

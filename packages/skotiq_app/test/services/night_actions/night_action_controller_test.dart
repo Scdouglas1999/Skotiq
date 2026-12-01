@@ -17,9 +17,9 @@ import 'package:skotiq_core/services.dart';
 
 import 'night_action_test_support.dart';
 import 'package:skotiq_app/services/night_actions/run_pause_guard.dart';
-import '../../../harness/mock_backend.dart';
-import '../../../harness/pump_app_screen.dart' show TestBackendNotifier;
-import '../../../../../skotiq_core/test/harness/linked_host.dart';
+import '../../harness/mock_backend.dart';
+import '../../harness/pump_app_screen.dart' show TestBackendNotifier;
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 void main() {
   const running = SequenceExecutionState.running;

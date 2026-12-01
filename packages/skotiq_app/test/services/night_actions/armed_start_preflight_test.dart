@@ -10,7 +10,8 @@ import 'package:skotiq_app/services/night_actions/night_action_controller.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../data/plan/plan_test_support.dart' show TwoTargetPlan;
+import '../../screens/night_control/data/plan/plan_test_support.dart'
+    show TwoTargetPlan;
 import 'night_action_test_support.dart';
 
 /// A plan that images the sky: two targets of light frames.

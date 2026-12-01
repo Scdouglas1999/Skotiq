@@ -12,9 +12,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 
-import '../../../harness/mock_backend.dart';
-import '../../../harness/mock_database.dart';
-import '../../../harness/pump_app_screen.dart' show TestBackendNotifier;
+import '../../harness/mock_backend.dart';
+import '../../harness/mock_database.dart';
+import '../../harness/pump_app_screen.dart' show TestBackendNotifier;
 import 'night_action_test_support.dart';
 
 PlateSolveResult _solve(

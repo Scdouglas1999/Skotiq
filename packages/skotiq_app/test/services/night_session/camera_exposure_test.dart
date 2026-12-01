@@ -9,7 +9,7 @@ import 'package:skotiq_app/services/night_session/night_camera_exposure.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import 'session_test_support.dart';
+import '../../screens/night_control/data/session/session_test_support.dart';
 
 class _TestClock implements Clock {
   _TestClock(this.instant);
