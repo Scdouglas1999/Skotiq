@@ -18,10 +18,8 @@ enum AppScreen {
   framing,
   analytics,
   darkroom,
-  science,
   flatWizard,
   weather,
-  transients,
   diagnostics,
   settings,
 
