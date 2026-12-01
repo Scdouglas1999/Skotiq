@@ -5,7 +5,7 @@ import 'dart:convert';
 /// A [NarrowbandComposite] is the `narrowband_composites` row written when a
 /// SHO/HOO/etc. palette is applied in the narrowband mixer — the combine of two
 /// or more per-filter [IntegratedMaster] channels (e.g. the Ha/OIII/SII masters)
-/// into one false-colour FITS. It records which component masters fed the
+/// into one false-color FITS. It records which component masters fed the
 /// combine, the palette used, the output FITS path, and the composite
 /// dimensions, so the composite survives the session and can be surfaced in the
 /// review / master library rather than being an orphan file on disk.

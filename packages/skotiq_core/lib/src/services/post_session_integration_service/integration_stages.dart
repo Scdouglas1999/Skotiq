@@ -78,9 +78,9 @@ extension _PostSessionIntegrationStages on PostSessionIntegrationService {
   /// Fail-soft and idempotent-friendly: returns null when no solver is
   /// injected, when the solve fails / no solver is installed (the closure
   /// returns null), or when the master has no FITS on disk. On success the row's
-  /// WCS columns fill in, lighting up the catalog annotation overlay AND colour
+  /// WCS columns fill in, lighting up the catalog annotation overlay AND color
   /// calibration (both read these columns), and the
-  /// solved [MasterWcsSolution] is returned so the colour-calibration finishing
+  /// solved [MasterWcsSolution] is returned so the color-calibration finishing
   /// pass can reuse it without a database round-trip.
   Future<MasterWcsSolution?> _solveAndStoreWcs({
     required int masterId,
@@ -120,7 +120,7 @@ extension _PostSessionIntegrationStages on PostSessionIntegrationService {
   }
 
   /// Run the gated optional finishing passes on the master in place, each
-  /// fail-soft (log + continue): background extraction, colour calibration
+  /// fail-soft (log + continue): background extraction, color calibration
   /// (delegated to the injected [MasterColorCalibrator] when present and the
   /// master carries a solved [wcs]; skipped gracefully otherwise), and the
   /// star-reduction / deconvolution previews. Each pass that writes an artifact
@@ -129,7 +129,7 @@ extension _PostSessionIntegrationStages on PostSessionIntegrationService {
   /// `color_calibrated_path` columns) so the workbench can surface the result.
   ///
   /// [wcs] is the master's just-solved WCS (from [_solveAndStoreWcs]) or null
-  /// when the master is un-solved — colour calibration needs it to place
+  /// when the master is un-solved — color calibration needs it to place
   /// detections on the sky, so its gate is skipped when it is null.
   Future<void> _runOptionalFinishing({
     required int masterId,
@@ -163,7 +163,7 @@ extension _PostSessionIntegrationStages on PostSessionIntegrationService {
     }
 
     if (settings.colorCalibrate) {
-      // Colour calibration needs Dart-side star↔catalogue matching (B–V), which
+      // Color calibration needs Dart-side star↔catalog matching (B–V), which
       // is the job of the injected [MasterColorCalibrator] (wrapping
       // [ColorCalibrationService] at the provider boundary). It also needs the
       // master's solved WCS to project detections onto the sky. Both must be

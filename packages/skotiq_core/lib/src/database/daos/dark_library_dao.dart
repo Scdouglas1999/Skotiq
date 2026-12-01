@@ -192,7 +192,7 @@ class DarkLibraryDao extends DatabaseAccessor<SkotiqDatabase>
   ///
   /// Arguments are independent filters; nulls mean "do not filter on this
   /// dimension". Exposure tolerance is fractional (±10% of [exposureSeconds]
-  /// by default — matches the operator-facing UI behaviour for "find me
+  /// by default — matches the operator-facing UI behavior for "find me
   /// darks roughly like this"). Temperature tolerance is ±[temperatureWindow]
   /// degrees C.
   ///

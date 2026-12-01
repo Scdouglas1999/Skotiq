@@ -196,7 +196,7 @@ extension AnnotationPipeline on AnnotationService {
       }
 
       // A success flag is not a solution. Every downstream step maps catalog
-      // coordinates onto pixels through the centre and the scale, so a result
+      // coordinates onto pixels through the center and the scale, so a result
       // carrying neither searches a field of zero size and comes back with
       // nothing — which the chip then reported as the benign "Found 0 objects",
       // a statement about the sky rather than about a solve that did not
@@ -225,11 +225,11 @@ extension AnnotationPipeline on AnnotationService {
       // STEP 2: Create PlateSolveData
       //
       // The catalog search radius is derived from the field size, so a solver
-      // that reports a centre and a scale but leaves the field at zero (the
+      // that reports a center and a scale but leaves the field at zero (the
       // local ASTAP/astrometry fallback parsers do exactly that — they recover
       // position and scale only) searched a cone of radius ZERO and came back
       // empty. That is how a solved frame reported "Found 0 objects": not a
-      // statement about the sky, an artefact of a missing number we can
+      // statement about the sky, an artifact of a missing number we can
       // compute ourselves from the scale and the frame's own dimensions.
       final fieldSize = _fieldSizeDegrees(result, image);
       if (fieldSize == null) {

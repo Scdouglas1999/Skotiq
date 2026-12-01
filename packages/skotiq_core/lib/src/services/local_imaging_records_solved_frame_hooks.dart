@@ -40,7 +40,7 @@ Future<AtlasFoldSummary?> applyAtlasFoldDedup({
 
 /// Drive the live co-imaging auto-contribute for a freshly-folded light frame.
 /// For every active co-imaging membership whose
-/// session target this frame's solved centre covers, fold the same sub into the
+/// session target this frame's solved center covers, fold the same sub into the
 /// shared-target tile and advance the COMBINED accounting via
 /// [CoImagingSessionService.recordCompletedSub] (which itself fuses, then
 /// reports the TRUE pushed delta, under the operator's persisted consent and
@@ -145,7 +145,7 @@ const double _kTransientPushConfidence = 0.7;
 /// notification router so it pushes to the operator's phone (the
 /// `transientDiscovered` category is critical / systemPush-by-default). Only a
 /// `newSource` with no catalog match qualifies as a possible-discovery worth a
-/// page; a brightening of a known star, a mover, or a dipole artefact stays
+/// page; a brightening of a known star, a mover, or a dipole artifact stays
 /// in-app. Best-effort — a router failure must never disturb the solve path.
 void _pushTransientDiscoveries(
   Ref ref,

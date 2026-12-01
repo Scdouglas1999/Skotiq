@@ -37,7 +37,7 @@ class SmartExposureNode extends SequenceNode {
   ///
   /// In this mode [batchSize] is effectively 1 and [rotateFilters] true
   /// regardless of their stored values (the Rust executor coerces them).
-  /// Default false, which keeps the count-draining behaviour.
+  /// Default false, which keeps the count-draining behavior.
   ///
   /// Entering this mode with no integration budget AND no bounding target
   /// window is a misconfiguration: the Rust executor fails closed rather than

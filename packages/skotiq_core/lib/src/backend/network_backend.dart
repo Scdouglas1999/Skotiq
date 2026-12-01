@@ -177,8 +177,8 @@ abstract class NetworkBackendTransport {
   /// default) or `'https'` (TLS, used when the server is exposed over a
   /// tailnet / the wider Internet and presents a certificate). The WebSocket
   /// scheme is derived from this: `https` ⇒ `wss`, `http` ⇒ `ws` (see
-  /// [_wsScheme]). Normalised to lower-case in the constructor and validated
-  /// to be exactly one of the two accepted values — an unrecognised scheme
+  /// [_wsScheme]). Normalized to lower-case in the constructor and validated
+  /// to be exactly one of the two accepted values — an unrecognized scheme
   /// throws rather than silently defaulting.
   final String scheme;
 

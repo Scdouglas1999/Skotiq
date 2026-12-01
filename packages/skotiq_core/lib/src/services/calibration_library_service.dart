@@ -179,7 +179,7 @@ class CalibrationLibraryService implements CalibrationLibrary {
   }) async {
     // Enrich exactly as [listMasters] does. A master flat whose filter lives
     // only in its FITS header has a null `filter` column, so without this it is
-    // visible and correctly labelled in the Calibration Library while this
+    // visible and correctly labeled in the Calibration Library while this
     // matcher reports "No matching master flat for filter X" about the very
     // record on screen — and silently drops flat-field correction.
     var all = await _enrichAll(await _loadAll());

@@ -19,7 +19,7 @@ class CoImagingFusionRequest {
 
   /// The operator-consented sharing license the additive sums are uploaded
   /// under. Resolved from the persisted contribution consent before the fuse —
-  /// never a silent default — so an unattended fold honours the user's choice.
+  /// never a silent default — so an unattended fold honors the user's choice.
   final ContributionLicense license;
 
   /// Whether the operator consented to public, name-credited attribution (vs

@@ -336,7 +336,7 @@ class SkyAtlasService {
     }
     // The fold log uses labels as frame identities. Preserve the call label
     // while distinguishing files that share it within a batch. A clock reading
-    // is no identity: folds that nobody labelled can read the same clock tick,
+    // is no identity: folds that nobody labeled can read the same clock tick,
     // so their frames are told apart by file as well.
     String frameLabel(SolvedFrameRef frame) {
       final label = frame.label ?? foldLabel;
@@ -563,7 +563,7 @@ class SkyAtlasService {
   }
 
   /// Render a finalized tile to a PNG under the atlas cache and return its path.
-  /// [asOf] requests a time-scrubbed render (only honoured by the native side
+  /// [asOf] requests a time-scrubbed render (only honored by the native side
   /// when every fold is at/before the anchor; otherwise it raises).
   Future<String> finalizeTilePng(int tileId, {DateTime? asOf}) async {
     await _requireEnabled();
@@ -659,7 +659,7 @@ class SkyAtlasService {
         .toList(growable: false);
   }
 
-  /// Local atlas tiles whose centre falls within [radiusDeg] of the cone centre
+  /// Local atlas tiles whose center falls within [radiusDeg] of the cone center
   /// — the spatial selector behind Constellation Contribute / Pull and Your-Sky
   /// cone reads.
   ///
@@ -981,7 +981,7 @@ class SkyAtlasService {
       // Refresh ONLY the overlay columns on the base index row; own-light
       // totals + the base sidecar pointer are preserved. If the user has never
       // imaged this tile there is no base row yet, so we seed one from the
-      // overlay's geometry (centre/channels via tileInfo on the overlay), but
+      // overlay's geometry (center/channels via tileInfo on the overlay), but
       // still with zero own-light totals.
       try {
         final existing = await _dao.getTile(tileId, healpixOrder: _order);
@@ -1040,7 +1040,7 @@ class SkyAtlasService {
   static const _defaultCacheMaxAge = Duration(days: 14);
 
   /// Reclaim the cutout/delta cache (`<atlasRoot>/cache`). Unlike the durable
-  /// tile accumulators, everything here is a derived artefact the engine can
+  /// tile accumulators, everything here is a derived artifact the engine can
   /// rebuild on demand: `tile_<id>.png` renders, `cutout_*.fits`/`.png`
   /// co-adds, and spent `delta_<id>.skt` federation payloads. Left unmanaged it
   /// grows without bound (a 2048² PNG+FITS pair per distinct region browse),

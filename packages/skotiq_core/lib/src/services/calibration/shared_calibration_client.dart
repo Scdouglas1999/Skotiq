@@ -207,7 +207,7 @@ class SharedCalibrationClient {
   /// master's matching tuple from the `x-master-meta` header.
   ///
   /// The metadata is what makes the download trustworthy: the caller's copy of
-  /// the record travelled through an untrusted round trip (a REST client posts
+  /// the record traveled through an untrusted round trip (a REST client posts
   /// the match result back to `/api/calibration-library/accept`), so the tuple
   /// the bytes are FILED under must come from the hub, not from the caller.
   /// [SharedCalibrationDownload.master] is null only when the hub sent no

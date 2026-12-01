@@ -191,7 +191,7 @@ class FlatWizardNotifier extends StateNotifier<FlatWizardState> {
   /// invokes this with the caught error IN ADDITION to the app log, so a
   /// test can prove a transport fault was distinguished from an empty host
   /// history (it fires on the fault path and stays silent on empty history).
-  /// Null in production — behaviour is unchanged.
+  /// Null in production — behavior is unchanged.
   @visibleForTesting
   void Function(Object error)? debugRemoteFaultSink;
 

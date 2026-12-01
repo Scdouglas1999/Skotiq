@@ -106,7 +106,7 @@ class CameraHardwareSpec {
     if (sensorHeightPx != null) 'sensorHeightPx': sensorHeightPx,
   };
 
-  /// Every name this spec answers to, normalised.
+  /// Every name this spec answers to, normalized.
   Set<String> get matchKeys => {
     for (final name in [model, ...aliases])
       if (CameraSensorDatabase.normalize(name).isNotEmpty)
@@ -152,7 +152,7 @@ class CameraHardwareSpec {
 /// dialog. This service does two things with them: parse them, and decide
 /// which one (if any) describes the camera in hand.
 ///
-/// That decision is an EXACT normalised name match, never an approximate one.
+/// That decision is an EXACT normalized name match, never an approximate one.
 /// The previous implementation matched on Levenshtein distance ≤ 3 plus a
 /// six-character substring rule against a small built-in catalog, which
 /// answered "ASI2400MC Pro" with the ASI2600MC's 3.76 µm pitch (the ASI2400 is

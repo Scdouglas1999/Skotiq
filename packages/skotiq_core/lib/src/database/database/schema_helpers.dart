@@ -216,7 +216,7 @@ extension _SkotiqDatabaseSchemaHelpers on SkotiqDatabase {
         'ALTER TABLE integrated_masters ADD COLUMN wcs_crval2 REAL',
       );
     }
-    // Reference pixel (CRPIX1/2 — usually the image centre).
+    // Reference pixel (CRPIX1/2 — usually the image center).
     if (!await _columnExists('integrated_masters', 'wcs_crpix1')) {
       await customStatement(
         'ALTER TABLE integrated_masters ADD COLUMN wcs_crpix1 REAL',

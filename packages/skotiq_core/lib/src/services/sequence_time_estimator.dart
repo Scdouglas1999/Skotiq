@@ -70,7 +70,7 @@ class SequenceTimeEstimator {
   /// dither/settle, 30 s slew + center, 120 s meridian-flip base) that the
   /// time-estimator tests and timeline goldens are pinned to. App call sites
   /// override this with a config built from `SequencerDefaults` so the live
-  /// estimate honours the operator's real cadence.
+  /// estimate honors the operator's real cadence.
   static const SequenceOverheadConfig defaultEstimatorOverhead =
       SequenceOverheadConfig(
         downloadOverheadPerExposureSecs: 2.0,

@@ -135,7 +135,7 @@ abstract class _FfiBackendBase implements SkotiqBackend, HostLocalBackend {
   /// Cached broadcast stream for events - allows multiple subscribers
   Stream<SkotiqEvent>? _cachedEventStream;
 
-  /// Subscription to polar alignment events - must be cancelled on dispose
+  /// Subscription to polar alignment events - must be canceled on dispose
   StreamSubscription<SkotiqEvent>? _polarAlignSubscription;
 
   @override

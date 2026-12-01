@@ -149,7 +149,7 @@ class ConstellationClient {
 
   /// `POST /v1/targets` — create (or look up by name) a shared target so the
   /// swarm has a field to deepen. Idempotent on the hub side: an existing target
-  /// with the same name/centre is returned rather than duplicated. The hub echoes
+  /// with the same name/center is returned rather than duplicated. The hub echoes
   /// the new target back in the client-facing browse shape (`targetId`/`raDeg`/…)
   /// under a `target` key, which decodes straight into a [SharedTarget].
   ///
@@ -892,7 +892,7 @@ class ConstellationClient {
   /// `GET /v1/coimaging/sessions/{id}/events` — subscribe to the live combined
   /// preview channel (Server-Sent Events). Yields one [CoImagingPreview] per SSE
   /// `data:` frame (an immediate snapshot, then one per contribution / join)
-  /// until the returned subscription is cancelled. The hub delivers this as a
+  /// until the returned subscription is canceled. The hub delivers this as a
   /// long-lived `text/event-stream`, so callers MUST cancel the subscription to
   /// release the connection.
   Stream<CoImagingPreview> streamCoImagingEvents(String sessionId) async* {

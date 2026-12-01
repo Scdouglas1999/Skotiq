@@ -168,7 +168,7 @@ mixin _NetworkBackendRemoteLogOperations on NetworkBackendTransport {
           data.write(value);
           break;
         case 'retry':
-          // We honour the server's reconnect retry hint by NOT overriding
+          // We honor the server's reconnect retry hint by NOT overriding
           // our exponential backoff with it — the server's 5 s suggestion
           // is fine as a floor but our backoff already starts at 1 s and
           // climbs from there, which is safer under sustained failure.

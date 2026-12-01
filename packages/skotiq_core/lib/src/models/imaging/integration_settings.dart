@@ -7,7 +7,7 @@ part 'integration_settings/integration_enums.dart';
 /// exposes, with smart defaults.
 ///
 /// The model is the single source of truth the [PostSessionIntegrationService]
-/// serialises into the native JSON `settings` block. It is intentionally a flat
+/// serializes into the native JSON `settings` block. It is intentionally a flat
 /// value type (not freezed-generated, to avoid a codegen dependency in
 /// `skotiq_core`) with value equality, `copyWith`, JSON round-trip, and
 /// named presets.
@@ -96,7 +96,7 @@ class IntegrationSettings {
   /// 0.10 (worst 10%).
   final double cullPercentile;
 
-  /// The preset this configuration was materialised from, or null if it was
+  /// The preset this configuration was materialized from, or null if it was
   /// hand-edited away from any preset. Persisted for UI round-trip only.
   final IntegrationPreset? sourcePreset;
 
@@ -157,20 +157,20 @@ class IntegrationSettings {
   /// pedestal). Default true.
   final bool backgroundPreserveMean;
 
-  // Colour calibration (photometric white balance; off by default)
-  /// Whether to solve + apply a catalogue-referenced per-channel white balance.
+  // Color calibration (photometric white balance; off by default)
+  /// Whether to solve + apply a catalog-referenced per-channel white balance.
   /// Default false.
   ///
   /// Unlike the other finishing knobs this does **not** ride inside the
   /// `api_integrate_session` settings block (the native integrate path ignores
   /// it). It is consumed Dart-side by `ColorCalibrationService`, which detects +
-  /// photometers stars on the finished master, cross-matches catalogue B–V using
+  /// photometers stars on the finished master, cross-matches catalog B–V using
   /// the master's solved WCS, then calls native `api_color_calibrate` to solve
   /// and apply the per-channel balance. It is therefore a no-op until the master
   /// has a plate-solved WCS.
   final bool colorCalibrate;
 
-  /// White-reference B–V colour index the SPCC fit balances to. Default 0.65
+  /// White-reference B–V color index the SPCC fit balances to. Default 0.65
   /// (a G2V / sun-like reference).
   final double whiteRefBv;
 
@@ -238,7 +238,7 @@ class IntegrationSettings {
     sourcePreset: IntegrationPreset.balanced,
   );
 
-  /// Materialise a named [preset].
+  /// Materialize a named [preset].
   factory IntegrationSettings.preset(IntegrationPreset preset) {
     switch (preset) {
       case IntegrationPreset.fast:
@@ -295,7 +295,7 @@ class IntegrationSettings {
   /// - **Resampler** drops to bilinear only when [preferSpeed] is set (e.g. a
   ///   very large sub count where the user opted for the Fast preset).
   ///
-  /// Destructive post-stacking steps (background extraction, colour
+  /// Destructive post-stacking steps (background extraction, color
   /// calibration, deconvolution, star reduction, drizzle, narrowband combine)
   /// stay OFF here, so the output is an unmodified linear master FITS plus a
   /// stretched preview. They are explicit opt-ins and write *sibling* files,
@@ -319,7 +319,7 @@ class IntegrationSettings {
       rejectHigh: wantsPercentile ? 0.1 : base.rejectHigh,
       normalization: longNight ? NormalizationMode.local : base.normalization,
       // Pristine-master-by-default: NO destructive post-stacking processing is
-      // enabled here (background extraction, colour calibration, deconvolution,
+      // enabled here (background extraction, color calibration, deconvolution,
       // star reduction, drizzle, narrowband all stay OFF). They are opt-in and
       // write sibling files, so the persisted master is always the unmodified
       // linear integration the user imports to start from scratch.
@@ -511,7 +511,7 @@ class IntegrationSettings {
           'polyDegree': backgroundPolyDegree,
           'preserveMean': backgroundPreserveMean,
         },
-        // Colour calibration (the catalogue match is Dart-side; whiteRefBv is
+        // Color calibration (the catalog match is Dart-side; whiteRefBv is
         // the photometric white reference the native solve balances to).
         'colorCalibration': {
           'enabled': colorCalibrate,

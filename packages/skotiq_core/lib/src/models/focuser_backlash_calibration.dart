@@ -16,7 +16,7 @@ enum FocuserBacklashApproach {
 
   const FocuserBacklashApproach(this.wireValue, this.label);
 
-  /// The value native serialises.
+  /// The value native serializes.
   final String wireValue;
 
   /// Wording for an operator-facing sentence.
@@ -493,7 +493,7 @@ class FocuserBacklashCalibrationSettings {
   /// about half the spacing, and that resolution floors the measurement.
   final int stepSize;
 
-  /// Points sampled either side of the centre per scan, so a scan has
+  /// Points sampled either side of the center per scan, so a scan has
   /// `2 * stepsOut + 1` points. Native requires 3–50.
   final int stepsOut;
 
@@ -573,7 +573,7 @@ class FocuserBacklashCalibrationSettings {
     final stepSize = autofocus.stepSize;
     return FocuserBacklashCalibrationSettings(
       stepSize: stepSize,
-      // The autofocus sweep's "steps out from centre" is the same quantity
+      // The autofocus sweep's "steps out from center" is the same quantity
       // this field sets. Native needs 3–50; a tuned autofocus value can only
       // fall outside that through a corrupted store, so clamp rather than
       // seed a config native would refuse.

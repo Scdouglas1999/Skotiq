@@ -250,7 +250,7 @@ class DawnDraftBuilder {
 
   /// Build the draft for [master].
   ///
-  /// [renderId] makes every render this issues cancellable under the job's own
+  /// [renderId] makes every render this issues cancelable under the job's own
   /// id. [photometry] is what `color_calibrate@1` regresses against; a field
   /// with no color-indexed star leaves the color step out with that reason
   /// rather than carrying a step that can only skip.

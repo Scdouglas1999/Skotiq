@@ -2,7 +2,7 @@
 ///
 /// When enabled, secondary-status surfaces (the dashboard's smaller telemetry
 /// readouts, warning rows, integration tallies, etc.) bump their type up so the
-/// operator can read the run state from a few metres away — phone propped on the
+/// operator can read the run state from a few meters away — phone propped on the
 /// nightstand, tablet across the observatory. It is deliberately a single
 /// boolean: the actual size bump lives in
 /// [SkotiqTypography.glance] / [SkotiqTypography.glanceStyle] (UI

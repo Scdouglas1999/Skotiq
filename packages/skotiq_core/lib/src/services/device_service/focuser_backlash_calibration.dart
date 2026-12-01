@@ -66,8 +66,8 @@ extension _DeviceServiceFocuserBacklashCalibration on DeviceService {
   /// What a run would cost from [centerPosition], or from where the focuser is
   /// standing when that is null.
   ///
-  /// Refuses rather than guessing a centre: the plan states the exact travel
-  /// the focuser will be commanded through, and a plan centred somewhere the
+  /// Refuses rather than guessing a center: the plan states the exact travel
+  /// the focuser will be commanded through, and a plan centered somewhere the
   /// focuser is not would state the wrong range.
   Future<FocuserBacklashCalibrationPlan> _planFocuserBacklashCalibration({
     int? centerPosition,

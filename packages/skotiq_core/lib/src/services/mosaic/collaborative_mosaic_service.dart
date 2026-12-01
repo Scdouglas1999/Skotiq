@@ -130,9 +130,9 @@ class CollaborativeMosaicService {
     if (panels.isEmpty) {
       throw StateError('mosaic project $projectId has no panels to publish');
     }
-    // Panel centres are stored in RA HOURS / Dec degrees; the hub works in
-    // degrees, so convert RA at the boundary. The mosaic centre is the mean of
-    // the panel centres (the same point the grid was generated about) — a
+    // Panel centers are stored in RA HOURS / Dec degrees; the hub works in
+    // degrees, so convert RA at the boundary. The mosaic center is the mean of
+    // the panel centers (the same point the grid was generated about) — a
     // CIRCULAR mean in RA, because a grid straddling the 0h seam has panels at
     // both 358.6 and 1.4 degrees, whose arithmetic mean is 180 degrees away
     // from the mosaic (a 5-panel row at 358.595/359.298/0/0.702/1.405 averages
@@ -215,7 +215,7 @@ class CollaborativeMosaicService {
     if (existing?.id != null) return existing!.id!;
 
     // The cheap list payload omits panels; pull the detail so the local mirror
-    // carries the real per-panel centres (the claim/upload join key).
+    // carries the real per-panel centers (the claim/upload join key).
     final detail = mosaic.panels.isNotEmpty
         ? mosaic
         : await getMosaic(mosaic.mosaicId);
@@ -246,7 +246,7 @@ class CollaborativeMosaicService {
       await _panelsDao.upsert(
         projectId: projectId,
         panelIndex: panel.panelIndex,
-        // Hub centres are in RA DEGREES; local panel rows store RA HOURS.
+        // Hub centers are in RA DEGREES; local panel rows store RA HOURS.
         centerRa: panel.centerRaDeg / 15.0,
         centerDec: panel.centerDecDeg,
       );
@@ -792,7 +792,7 @@ class CollaborativeMosaicService {
   }
 }
 
-/// Mean of a set of angles on a circle, in degrees, normalised to [0, 360).
+/// Mean of a set of angles on a circle, in degrees, normalized to [0, 360).
 ///
 /// Averaging the raw numbers is wrong for RA: values either side of the 0h seam
 /// (359.3 and 0.7) average to the antipode. Summing unit vectors and taking the

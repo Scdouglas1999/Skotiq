@@ -26,9 +26,9 @@ class OpticalTrainDiagnostics {
   /// Callers must check this before treating a zero penalty as a flat field.
   final bool tiltMeasured;
 
-  /// Whether the astrometric residuals supported an edge-versus-centre
+  /// Whether the astrometric residuals supported an edge-versus-center
   /// comparison. Needs samples on both sides of the split — with none, the
-  /// centre denominator is a clamp floor rather than a measurement.
+  /// center denominator is a clamp floor rather than a measurement.
   final bool collimationMeasured;
 
   /// Mean star size in the corner tiles divided by the mean in the inner
@@ -58,7 +58,7 @@ class OpticalTrainDiagnostics {
 }
 
 /// Letter grade buckets shared by the diagnostics screen and any analytics
-/// surface that needs to summarise optical-train quality. Defined here so two
+/// surface that needs to summarize optical-train quality. Defined here so two
 /// views never disagree about whether an 80/100 score is a "B" or a "C".
 enum OpticalHealthGrade { a, b, c, d, f }
 
@@ -94,7 +94,7 @@ extension OpticalHealthGradeLabel on OpticalHealthGrade {
   }
 }
 
-/// Shared optical-train health summary. Centralises the score → grade mapping
+/// Shared optical-train health summary. Centralizes the score → grade mapping
 /// AND the per-axis severity thresholds so the diagnostics letter grade and
 /// the per-card severity chips never drift apart. `tiltScore` and
 /// `collimationScore` are penalties (lower is better, 0..100).
@@ -335,7 +335,7 @@ class OpticalTrainDiagnosticsService {
         .where(inCenter)
         .map((v) => v.magnitude)
         .toList(growable: false);
-    // The score is a RATIO of edge to centre; with either side missing the
+    // The score is a RATIO of edge to center; with either side missing the
     // clamp below supplies the missing half and the answer is arithmetic, not
     // measurement.
     final collimationMeasured =

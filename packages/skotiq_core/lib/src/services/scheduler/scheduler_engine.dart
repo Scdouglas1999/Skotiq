@@ -429,7 +429,7 @@ class SchedulerEngine {
   ///
   /// Called by [stop] before it touches the executor so a dispatch that is
   /// still starting a run completes first. The tick timer is already
-  /// cancelled and the engine state is already `idle`, so queued evaluations
+  /// canceled and the engine state is already `idle`, so queued evaluations
   /// short-circuit without dispatching.
   Future<void> _awaitEvaluationQuiescence() async {
     while (_evaluationQueue != null) {
@@ -537,7 +537,7 @@ class SchedulerEngine {
     DateTime now,
   ) async => _scoreCandidate(c, (await _skyAt([c], now))[c.targetId]!, now);
 
-  /// Normalise a filter name for an emitted node: the unfiltered sentinel (an
+  /// Normalize a filter name for an emitted node: the unfiltered sentinel (an
   /// empty or whitespace name) must reach the executor as null.
   static String? _nodeFilter(String? name) =>
       (name == null || name.trim().isEmpty) ? null : name;

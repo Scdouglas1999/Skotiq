@@ -72,7 +72,7 @@ class HipsTileCache {
       LinkedHashMap<HipsTileId, _CacheEntry>();
 
   /// Running sum of `_entries.values.map((e) => e.estimatedBytes)`. Maintained
-  /// incrementally so [put]/eviction stay O(1) amortised instead of re-summing
+  /// incrementally so [put]/eviction stay O(1) amortized instead of re-summing
   /// the whole map on every mutation.
   int _currentBytes = 0;
 

@@ -141,7 +141,7 @@ class SnippetFileService {
   /// Write [snippet] to the platform's export destination.
   ///
   /// Returns the destination path on success, or `null` if the user
-  /// cancelled the dialog. The file content is identical to what
+  /// canceled the dialog. The file content is identical to what
   /// [encodeSnippet] returns.
   ///
   /// The destination comes from [chooseExportTarget], not a bare save dialog:
@@ -185,7 +185,7 @@ class SnippetFileService {
   /// Open the platform file picker, parse the chosen file, and return
   /// the snippet ready to add to the user's library.
   ///
-  /// Returns `null` if the user cancelled the dialog. Throws
+  /// Returns `null` if the user canceled the dialog. Throws
   /// [SnippetVersionMismatchException] when the file's schemaVersion
   /// is newer than this build supports, or [SnippetImportException]
   /// with the full issue list when the file fails schema validation
@@ -193,7 +193,7 @@ class SnippetFileService {
   ///
   /// Always assigns a fresh [TemplateSnippet.id] so importing the same
   /// file twice produces two distinct library entries — matches the
-  /// behaviour of [SequenceFileService.importSequence] which generates
+  /// behavior of [SequenceFileService.importSequence] which generates
   /// a new sequence UUID on import.
   Future<TemplateSnippet?> importSnippet() async {
     final picked = await file_selector.openFile(

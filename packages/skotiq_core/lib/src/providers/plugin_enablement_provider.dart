@@ -151,7 +151,7 @@ class PluginEnablementNotifier extends AsyncNotifier<Set<String>> {
   ///      and registers/unregisters its sequence nodes, so a disabled plugin
   ///      actually stops firing THIS session (not just next launch). This runs
   ///      FIRST so that if the lifecycle transition throws, we have NOT
-  ///      persisted a choice the live host failed to honour — the persisted
+  ///      persisted a choice the live host failed to honor — the persisted
   ///      state and the running host never diverge. A no-op transition (the
   ///      host is already in the target state) is fine. A genuine lifecycle
   ///      failure surfaces rather than being swallowed.

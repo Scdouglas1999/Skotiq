@@ -161,7 +161,7 @@ class NightAnalysisService {
     }
     findings.sort(_bySeverityDesc);
 
-    // A night with nothing to analyse cannot be graded. The score subtracts
+    // A night with nothing to analyze cannot be graded. The score subtracts
     // penalties from 100, so without analysable frames it would land on a
     // perfect 100 / "A clean night" — the exact opposite of the truth for a
     // failed or dark-only run. Say "not graded" and why.

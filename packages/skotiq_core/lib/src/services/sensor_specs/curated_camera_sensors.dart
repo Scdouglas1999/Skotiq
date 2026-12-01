@@ -8,7 +8,7 @@ import 'published_figure.dart';
 ///
 /// The ZWO manuals were retrieved 2026-09-14 and each states its own revision
 /// and date, which is why the revision is part of the citation: ZWO revises
-/// figures between revisions (the ASI294 gained separate mono/colour rows
+/// figures between revisions (the ASI294 gained separate mono/color rows
 /// between Rev 1.x and Rev 2.2).
 const _zwoAsi1600Manual =
     'ZWO "ASI1600 Manual" Rev 1.5, Aug 2021, sections 2 and 4. '
@@ -18,7 +18,7 @@ const _zwoAsi1600GainChart =
     '12-bit ADC) on the ASI1600MM Pro product page. '
     'https://www.zwoastro.com/product/asi1600mm-pro/';
 
-/// The ASI1600 chart points, shared by the mono and colour rows (one sensor
+/// The ASI1600 chart points, shared by the mono and color rows (one sensor
 /// family, one readout chain). Gain 300 is the manual's "30 dB" figure.
 const _zwoAsi1600GainCurve = SensorGainCurve(
   adcBitDepth: 12,
@@ -407,14 +407,14 @@ const List<CameraSensorEntry> kCuratedCameraSensors = [
 
   // ------------------------------------------------------------------ DSLRs
   //
-  // Canon and Nikon publish the imaging area in millimetres and the pixel
+  // Canon and Nikon publish the imaging area in millimeters and the pixel
   // count, but never read noise, full well or QE. Those three fields are
   // therefore absent from every DSLR row: the planner is told the pitch and
   // the geometry, and told plainly that the rest is not published.
   //
   // Pixel pitch is derived from the two published numbers rather than stored,
   // so what sits in this file stays exactly what the manufacturer printed.
-  // Canon rounds the imaging area to 0.1 mm (and to whole millimetres on some
+  // Canon rounds the imaging area to 0.1 mm (and to whole millimeters on some
   // bodies), which puts the derived pitch within about 0.6% of the figure
   // reviewers measure — an image-scale error well under a tenth of a pixel
   // across a full frame, and the provenance line says the pitch is derived.

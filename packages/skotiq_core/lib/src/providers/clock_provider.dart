@@ -45,7 +45,7 @@ abstract class Clock {
   /// The current instant, as UTC — always the true moment, whatever zone the
   /// operator picked.
   ///
-  /// Everything that stores, compares, subtracts or serialises a time wants
+  /// Everything that stores, compares, subtracts or serializes a time wants
   /// this: capture timestamps, filenames, scheduler evaluation, staleness
   /// checks. Only code putting digits on a screen wants [now].
   DateTime nowUtc();
@@ -319,7 +319,7 @@ final tickerProvider = StreamProvider.family<DateTime, TickerCadence>((
 ///   * `UTC` → zero offset
 ///   * `UTC+05:30`, `UTC-08:00`, `UTC+5`, `UTC-8` → signed offset
 ///
-/// Returns null for unrecognised input.
+/// Returns null for unrecognized input.
 Duration? _parseTimezoneOffset(String label) {
   final normalized = label.trim().toUpperCase();
   if (normalized == 'UTC') return Duration.zero;

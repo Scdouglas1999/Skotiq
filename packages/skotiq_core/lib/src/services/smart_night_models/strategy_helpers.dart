@@ -21,7 +21,7 @@ const String smartNightUnfilteredName = '';
 /// The filter list Smart Night plans against for a rig.
 ///
 /// A rig that reports no named filters plans one unfiltered row rather than
-/// refusing to plan — OSC / one-shot-colour imagers have no wheel at all.
+/// refusing to plan — OSC / one-shot-color imagers have no wheel at all.
 List<String> smartNightPlanningFilters(List<String> availableFilters) {
   final named = availableFilters
       .map((f) => f.trim())

@@ -9,7 +9,7 @@ import 'device_service/device_ports.dart';
 /// Maximum absolute deviation, in degrees Celsius, between the live sensor
 /// temperature and the cooling target at which the cooler is considered to
 /// have reached its setpoint. A small band absorbs normal sensor jitter so the
-/// "at target" indicator does not flicker once the camera has stabilised.
+/// "at target" indicator does not flicker once the camera has stabilized.
 const double _atTargetToleranceC = 1.0;
 
 /// Polls a connected camera's sensor temperature and cooler power on a

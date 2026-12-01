@@ -418,7 +418,7 @@ class HealpixNested {
   /// Row `r` selects the rule for crossing a face edge: rows 0-3 handle the
   /// north/east/south/west edges, row 4 stays on-face, rows 5-8 the four
   /// diagonal corners. Column is the source face (0..11). `-1` marks the
-  /// non-existent neighbour at a base-face corner.
+  /// non-existent neighbor at a base-face corner.
   static const List<List<int>> _faceArray = [
     [8, 9, 10, 11, -1, -1, -1, -1, 10, 11, 8, 9], // S
     [5, 6, 7, 4, 8, 9, 10, 11, 9, 10, 11, 8], // SE
@@ -452,7 +452,7 @@ class HealpixNested {
   /// ordered by [neighbourDirections] (`[W, NW, N, NE, E, SE, S, SW]`).
   ///
   /// At the eight base-face "diagonal" corners a pixel has only seven
-  /// neighbours; the missing slot is reported as `-1`. Callers enumerating
+  /// neighbors; the missing slot is reported as `-1`. Callers enumerating
   /// a visible set should skip `-1` entries. This is a direct port of the
   /// HEALPix C++ `Healpix_Base::neighbors` NESTED algorithm, including the
   /// face-transition `_faceArray`/`_swapArray` tables, so it is exact across
@@ -468,7 +468,7 @@ class HealpixNested {
     final result = List<int>.filled(8, -1);
     final base = faceNum * nside * nside;
 
-    // Fast interior path: not on any face edge -> all eight neighbours are
+    // Fast interior path: not on any face edge -> all eight neighbors are
     // in the same face, no transition table needed.
     if (ix > 0 && ix < nsm1 && iy > 0 && iy < nsm1) {
       for (var m = 0; m < 8; m++) {
@@ -569,7 +569,7 @@ class HealpixNested {
       // Cheap reject: if the pixel center is well outside the grown cap, it
       // cannot intersect, and neither can it bridge to an accepted pixel
       // through this node — so do not expand it. (Connectivity is preserved
-      // because the grown radius covers the worst-case neighbour gap.)
+      // because the grown radius covers the worst-case neighbor gap.)
       final ctr = pix2vec(pix);
       final centerInside = ctr.dot(center) >= cosGrown;
       if (!centerInside) {

@@ -129,7 +129,7 @@ final coImagingSessionServiceProvider = Provider<CoImagingSessionService>((
     // This resolver gates ONLY the unattended egress paths — the capture-loop
     // auto-contribute (`recordCompletedSub`) and the headless
     // sub-complete / contribute hooks — which never pass an explicit license.
-    // Those are inherently unattended, so they must honour `autoUpload` exactly
+    // Those are inherently unattended, so they must honor `autoUpload` exactly
     // as [CollaborativeMosaicPoller._autoUpload] does: an operator who granted
     // sharing but kept `autoUpload == false` ("share only when I initiate")
     // must NOT have their subs auto-shared. Fail closed on `!autoUpload` so the
@@ -146,7 +146,7 @@ final coImagingSessionServiceProvider = Provider<CoImagingSessionService>((
     },
     // Capture-loop auto-contribute: a completed sub on the session target folds
     // into the SAME shared-target tile through the existing additive-sum
-    // upload. The shared target is joined locally first (so the cone centre
+    // upload. The shared target is joined locally first (so the cone center
     // resolves from the session's own coordinates without re-browsing), then
     // the unchanged `contributeTarget` `.skt` path runs under the
     // operator's consented license and return the TRUE delta the hub accepted so
@@ -229,12 +229,12 @@ final coImagingBatonSchedulerProvider = Provider<CoImagingBatonScheduler>((
 ///     meridian-flip pause it did not issue (it resumes solely the pause it
 ///     marked as its own, for the SAME target that set);
 ///   * never pauses an unrelated, non-co-imaging plan (it pauses only when the
-///     autopilot's current target matches a now-set session centre);
+///     autopilot's current target matches a now-set session center);
 ///   * makes one deterministic call per tick from the aggregated
 ///     [CoImagingBatonReconciliation], so two memberships can never thrash the
 ///     shared engine within a tick.
 ///
-/// A co-imaging session is identified by its sky centre; the autopilot images a
+/// A co-imaging session is identified by its sky center; the autopilot images a
 /// local catalog target by id. They are linked by angular proximity (the same
 /// [CoImagingSessionService.membershipMatchToleranceDeg] the frame/slew matcher
 /// uses), resolving the engine's `currentTargetId` to coordinates via the local
@@ -281,7 +281,7 @@ class _CoImagingAutopilotBatonPolicy {
   }
 
   /// Whether the local catalog target [targetId] sits within the membership
-  /// match tolerance of any of [rows]' session centres.
+  /// match tolerance of any of [rows]' session centers.
   Future<bool> _anyMatches(int targetId, List<CoImagingSessionRow> rows) async {
     if (rows.isEmpty) return false;
     final coords = await _coordsFor(targetId);
@@ -303,7 +303,7 @@ class _CoImagingAutopilotBatonPolicy {
     return false;
   }
 
-  /// The sky centre (degrees) of the local catalog target [targetId], or null
+  /// The sky center (degrees) of the local catalog target [targetId], or null
   /// when it is no longer in the table. RA is stored in hours -> degrees here.
   Future<({double raDeg, double decDeg})?> _coordsFor(int targetId) async {
     final targets = await _ref.read(allDbTargetsProvider.future);

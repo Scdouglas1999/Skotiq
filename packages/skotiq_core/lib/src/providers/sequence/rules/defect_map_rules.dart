@@ -85,7 +85,7 @@ class DefectMapAppliedButCalibrationOffRule
     }
 
     final capsAsync = ctx.ref.read(cameraCapabilitiesProvider(cameraId));
-    // .value normalises the AsyncValue's nullable payload back to the
+    // .value normalizes the AsyncValue's nullable payload back to the
     // inner Option, matching the AsyncValue.value semantics used by the
     // calibration UI elsewhere in the codebase.
     final caps = capsAsync.value;
@@ -110,7 +110,7 @@ class DefectMapAppliedButCalibrationOffRule
     );
     // Why .value rather than .valueOrNull: the FutureProvider's data
     // wrapper double-Options the payload (Option<Option<DefectMapStatus>>);
-    // the AsyncValue helpers normalise the outer Option, so .value here
+    // the AsyncValue helpers normalize the outer Option, so .value here
     // returns the inner DefectMapStatus? directly.
     final status = statusAsync.value;
     if (status == null) {

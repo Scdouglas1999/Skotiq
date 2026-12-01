@@ -187,7 +187,7 @@ class ConversationalBuilderContext {
 /// in the dialog widget) so the service can be tested without Flutter.
 class ConversationalBuilderOptions {
   /// Force the LLM to draw from [ConversationalBuilderContext.candidates]
-  /// instead of inventing arbitrary catalogue objects.
+  /// instead of inventing arbitrary catalog objects.
   final bool restrictToCandidates;
 
   /// Hard cap on total session length, in hours. Translates to a
@@ -455,7 +455,7 @@ class ConversationalBuilderService {
     ].join('\n');
   }
 
-  /// Helper used by the refinement path to serialise the prior
+  /// Helper used by the refinement path to serialize the prior
   /// Sequence back into the same JSON shape the LLM will produce.
   Map<String, dynamic> _sequenceToMap(Sequence sequence) {
     // The file service's _sequenceToJson is private; we reproduce the
@@ -532,7 +532,7 @@ String extractJsonObject(String raw) {
 /// same shape inline so we don't have to expose private internals.
 Map<String, dynamic> _serialiseSequence(Sequence sequence) {
   // Shape mirrors the export used by SequenceFileService. We only need
-  // the fields necessary for the LLM to recognise the prior sequence —
+  // the fields necessary for the LLM to recognize the prior sequence —
   // not a 1:1 round-trip with the on-disk schema. We include enough
   // metadata that the model can mutate without losing semantics.
   return <String, dynamic>{
@@ -594,7 +594,7 @@ Map<String, dynamic> _nodeOutline(SequenceNode node) {
 }
 
 /// Tiny utility used by the system prompt builder to compress filter
-/// lists for the prompt header (5 filters max before we summarise).
+/// lists for the prompt header (5 filters max before we summarize).
 String compressFilters(List<String> filters) {
   if (filters.length <= 5) return filters.join(', ');
   final head = filters.take(5).join(', ');

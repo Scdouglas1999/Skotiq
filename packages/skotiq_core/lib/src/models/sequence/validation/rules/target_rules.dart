@@ -198,7 +198,7 @@ class IntegrationBudgetEmptyRule implements SequenceValidator {
 }
 
 /// Error when every per-filter ratio is zero AND no
-/// absolute cap exists. The runtime cannot normalise zero-sum ratios,
+/// absolute cap exists. The runtime cannot normalize zero-sum ratios,
 /// so the budget would never fire — better to fail loudly at validation
 /// time.
 class IntegrationBudgetRatioZeroSumRule implements SequenceValidator {
@@ -241,7 +241,7 @@ class IntegrationBudgetRatioZeroSumRule implements SequenceValidator {
 }
 
 /// Error when a budget has ratio entries but no
-/// total_secs to normalise against. Ratios without a total are
+/// total_secs to normalize against. Ratios without a total are
 /// meaningless ("4 parts of nothing" = 0) and the runtime fails
 /// closed; surface the misconfiguration at edit time.
 class IntegrationBudgetRatioWithoutTotalRule implements SequenceValidator {

@@ -59,6 +59,6 @@ class HostPointing extends _HostDomain {
     pollInterval: pollInterval,
   );
 
-  /// Asks the host to stop job [jobId]; it then ends cancelled.
+  /// Asks the host to stop job [jobId]; it then ends canceled.
   Future<void> cancelJob(String jobId) => _link.cancelJob(jobId);
 }

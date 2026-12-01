@@ -34,7 +34,7 @@ class NarratorEngine {
 
   /// Run all detectors against [ctx] and return the drafts that survive dedupe
   /// + cooldown, in the order detectors emitted them. Side-effect: records the
-  /// accepted keys/timestamps so subsequent calls honour them.
+  /// accepted keys/timestamps so subsequent calls honor them.
   List<NarratorEventDraft> evaluate(NarratorContext ctx) {
     final accepted = <NarratorEventDraft>[];
     for (final detector in detectors) {

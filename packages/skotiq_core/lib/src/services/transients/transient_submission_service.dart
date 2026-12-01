@@ -48,7 +48,7 @@ class TnsSubmissionResult {
 
 /// Network/upload seam for First Light discovery reports.
 ///
-/// Honest division of labour per catalog:
+/// Honest division of labor per catalog:
 ///   * AAVSO — export only. There is no per-observer authenticated REST upload;
 ///     the real path is a manual WebObs file upload. [exportAavso] writes the
 ///     ingestible .txt and returns its path.

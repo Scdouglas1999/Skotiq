@@ -4,7 +4,7 @@ part of '../../sequence_models.dart';
 
 /// Dart mirror of the Rust `FilterBudgetEntry`.
 /// `Absolute(secs)` caps that filter at a fixed time; `Ratio(value)` is
-/// normalised against the other ratios in the same target and the
+/// normalized against the other ratios in the same target and the
 /// target's `totalSecs`. JSON shape matches the Rust enum:
 /// `{"kind":"Absolute","value":3600.0}` / `{"kind":"Ratio","value":4.0}`.
 class FilterBudgetEntry {

@@ -29,8 +29,8 @@ final focusModelServiceProvider = Provider<FocusModelService>((ref) {
 });
 
 /// Provider for the focus-model thresholds. Defaults reproduce the prior
-/// hardcoded behaviour exactly. Override this provider from the autofocus
-/// settings panel (or in tests) to change behaviour.
+/// hardcoded behavior exactly. Override this provider from the autofocus
+/// settings panel (or in tests) to change behavior.
 ///
 final focusModelConfigProvider = StateProvider<FocusModelConfig>(
   (_) => const FocusModelConfig(),

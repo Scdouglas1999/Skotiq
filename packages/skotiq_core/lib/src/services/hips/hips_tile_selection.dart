@@ -107,7 +107,7 @@ class HipsMeshVertex {
 /// `row`/`col` in `[0, n]`). Subdividing the curved HEALPix diamond into a fine
 /// grid and projecting each vertex individually means the tile follows the
 /// sky's curvature (and the field rotation) instead of being a single flat
-/// quad, which is what keeps neighbouring tiles seam-free: adjacent tiles share
+/// quad, which is what keeps neighboring tiles seam-free: adjacent tiles share
 /// the exact same boundary sky points (from [HealpixNested.boundaries]), so
 /// their projected edges coincide to the pixel.
 class HipsVisibleTile {
@@ -325,7 +325,7 @@ class HipsTileSelection {
   /// publishes this constant is `~412` arcsec, the same value Aladin and the
   /// hips2fits service use to map a requested pixel scale to a HiPS order. It is
   /// scaled by tile width in [selectNorder] so non-`512` surveys are handled
-  /// correctly rather than silently mis-levelled.
+  /// correctly rather than silently mis-leveled.
   static const double tilepixReferenceArcsec = 412.0;
 
   /// The tile width the [tilepixReferenceArcsec] constant is calibrated for.
@@ -408,7 +408,7 @@ class HipsTileSelection {
   /// [discRadiusPadFraction]), which keeps all four corners inside the disc
   /// under field rotation. Each tile's mesh is interpolated on the fractional
   /// intra-face lattice via [HealpixNested.xyfToAng], so mesh edges coincide
-  /// with [HealpixNested.boundaries] and neighbouring tiles share them
+  /// with [HealpixNested.boundaries] and neighboring tiles share them
   /// seam-free.
   ///
   /// [norder] must lie within the survey's published range
@@ -557,7 +557,7 @@ class HipsTileSelection {
   /// [HealpixNested.xyfToAng] (the exact same routine [HealpixNested.boundaries]
   /// uses for the four corners), so:
   ///   * the four mesh corners are byte-identical to [HealpixNested.boundaries],
-  ///     hence identical to the neighbour's shared corners — seam-free;
+  ///     hence identical to the neighbor's shared corners — seam-free;
   ///   * interior vertices follow the cell's curvature on the sphere.
   /// Each lattice sky point is then forward-projected to the canvas via C2.
   static HipsTileMesh _buildMesh(
@@ -575,7 +575,7 @@ class HipsTileSelection {
 
     final vertices = <HipsMeshVertex>[];
     // Row-major: row steps the intra-face iy axis (v), col steps ix (u); both
-    // 0..1 across the cell. This (u, v) lattice is a stable parameterisation of
+    // 0..1 across the cell. This (u, v) lattice is a stable parameterization of
     // the diamond keyed to its HEALPix corners ((u,v)=(0,0)->south, (1,0)->east,
     // (0,1)->west, (1,1)->north). It deliberately carries NO assumption about how
     // the tile *image* pixels are laid out relative to (u, v): the painter owns

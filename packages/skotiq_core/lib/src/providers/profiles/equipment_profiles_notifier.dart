@@ -319,7 +319,7 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
     final remote = _remote;
     if (remote != null) {
       // Host owns activation and its own native write-through; a failed host
-      // load already throws, which is exactly the strict behaviour startup
+      // load already throws, which is exactly the strict behavior startup
       // needs on a remote companion. No slave-local SQLite/native write.
       await remote.host.loadProfile(profileId.toString());
       _requireSameHost(remote);

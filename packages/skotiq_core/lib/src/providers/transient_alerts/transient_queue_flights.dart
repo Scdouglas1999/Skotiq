@@ -91,7 +91,7 @@ Future<CelestialTarget?> _performQueueTransientForTonight(
 
     // The durable target is the primary action. Mark the feed item queued only
     // after target creation succeeds so a failed create never leaves an alert
-    // falsely labelled as queued. A status-write failure must not turn a real,
+    // falsely labeled as queued. A status-write failure must not turn a real,
     // successfully-created target into a reported total failure.
     var statusSaved = true;
     try {

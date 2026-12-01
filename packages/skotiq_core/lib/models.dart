@@ -36,7 +36,7 @@ export 'src/models/imaging/mosaic_project.dart';
 export 'src/models/imaging/night_report.dart';
 // Smart Morning Report (v42): marginal-SNR integration curve + subset
 // recommendation (api_analyze_night), and the catalog-powered finishing value
-// types — star photometry (api_detect_stars_photometry), colour calibration
+// types — star photometry (api_detect_stars_photometry), color calibration
 // (api_color_calibrate), and the annotation layer.
 export 'src/models/imaging/integration_curve.dart';
 export 'src/models/imaging/project_growth.dart';

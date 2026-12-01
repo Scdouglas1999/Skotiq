@@ -47,7 +47,7 @@ double computeFrameQualityScore({
   //
   // The sequencer's frame event does not carry mean/stdDev, so this component
   // is simply absent there rather than counted as zero — hence the
-  // renormalisation below. Scoring a missing measurement as 0 would punish
+  // renormalization below. Scoring a missing measurement as 0 would punish
   // every sequencer frame for a number nobody measured, which is the same
   // mistake in a different place.
   if (mean != null && stdDev != null && mean > 0.0) {

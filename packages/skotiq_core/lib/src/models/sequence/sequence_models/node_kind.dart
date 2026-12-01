@@ -304,7 +304,7 @@ final class FieldValues<N extends SequenceNode> {
 
 /// How one field's value is written and read back.
 ///
-/// Decoding returns null for an absent or unrecognised value; the field then
+/// Decoding returns null for an absent or unrecognized value; the field then
 /// falls back to its absent value.
 abstract class FieldCodec<T> {
   const FieldCodec();

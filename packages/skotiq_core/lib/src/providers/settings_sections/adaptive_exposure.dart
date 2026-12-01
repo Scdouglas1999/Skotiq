@@ -83,7 +83,7 @@ extension AdaptiveExposureSettingsSection on AppSettingsNotifier {
     );
   }
 
-  /// Per-filter enable map. JSON-serialised for storage.
+  /// Per-filter enable map. JSON-serialized for storage.
   Future<void> setAdaptiveExposurePerFilterEnabled(
     Map<String, bool> map,
   ) async {

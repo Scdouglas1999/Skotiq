@@ -39,7 +39,7 @@ import '../../../settings/preflight_strictness.dart';
 //   * normal  — default. Most issues are `warning`.
 //   * strict  — non-trivial issues become `error` (blocks start).
 //
-// The mapping is centralised in [_severityFor] below so the rules stay
+// The mapping is centralized in [_severityFor] below so the rules stay
 // short.
 
 /// Maps a base severity (the "normal" mode value) to the actual severity
@@ -281,7 +281,7 @@ class DarkLibraryCoverageRule implements AsyncSequenceValidator {
 }
 
 /// True when the connected camera cannot regulate its sensor temperature, so
-/// its cooling setpoint is a number nothing will ever honour.
+/// its cooling setpoint is a number nothing will ever honor.
 ///
 /// Unknown capabilities (no camera, no id, driver does not report) keep the
 /// setpoint — the only honest answer when we cannot tell whether a cooler
@@ -876,7 +876,7 @@ class TimeSyncRule implements AsyncSequenceValidator {
 /// pre-cooling). A ZWO ASI2600 typically achieves -30..-40 °C below
 /// ambient; if the requested setpoint exceeds the camera's cooling
 /// headroom, the cooler will run at 100% and never reach setpoint, which
-/// usually destabilises mid-run.
+/// usually destabilizes mid-run.
 class CoolerDeltaRule implements RefAwareSequenceValidator {
   @override
   String get name => 'CoolerDelta';

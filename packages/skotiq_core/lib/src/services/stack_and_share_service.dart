@@ -32,7 +32,7 @@ part 'stack_and_share_service/stack_run_helpers.dart';
 ///     clobber a live EAA / sequencer session.
 ///  2. **Select** ([StackAndSharePhase.selectingLights]) — delegate to
 /// [StackLightSelector] to choose the lights and the alignment
-///     reference, honouring the [StackAndShareConfig] quality / accepted gates.
+///     reference, honoring the [StackAndShareConfig] quality / accepted gates.
 ///  3. **Calibrate + stack** — when [StackAndShareConfig.applyCalibration] is
 ///     set, each light's raw u16 pixels are loaded and calibrated in memory
 ///     ([StackAndSharePhase.calibrating]) using a dark matched through the
@@ -46,17 +46,17 @@ part 'stack_and_share_service/stack_run_helpers.dart';
 ///     OSC stack the engine debayered), and the final [LiveStackingStats].
 ///  5. **Stretch** ([StackAndSharePhase.stretching]) — when
 ///     [StackAndShareConfig.autoStretch] is set, the integrated image is run
-///     through the STF path with the result's channel count, so a colour stack
+///     through the STF path with the result's channel count, so a color stack
 ///     takes the per-channel (unlinked) stretch and a mono stack the grayscale
 ///     stretch; otherwise the raw result is kept as-is.
 ///  6. **Persist** — a [StackAndShareResult] is built (integration seconds from
-///     the selection, alignment residual from the engine stats, colour flag +
-///     channel count from the integrated result, filter `'OSC'` for a colour
+///     the selection, alignment residual from the engine stats, color flag +
+///     channel count from the integrated result, filter `'OSC'` for a color
 ///     stack / the single filter when the selection is mono) and written via
 /// [StackedResultsDao.insertResult]; the returned row id is stamped
 ///     onto the result.
 ///
-/// **OSC / colour resolution.** Before stacking, the run resolves the sensor
+/// **OSC / color resolution.** Before stacking, the run resolves the sensor
 /// mode ([StackAndShareConfig.sensorMode]) into a concrete engine config: for
 /// `osc`/`auto` with no explicit Bayer override it discovers the pattern from
 /// the connected camera's [CameraCapabilities] (live) or the reference frame's
@@ -272,11 +272,11 @@ class StackAndShareService {
           ? _buildCalibrationContext()
           : null;
 
-      // Resolve the OSC / colour intent ONCE for the whole run, off the
+      // Resolve the OSC / color intent ONCE for the whole run, off the
       // reference frame, before any engine work. The live stacker fixes the
       // sensor mode + Bayer pattern at `start`; every follower inherits it, so
       // resolving once here keeps the whole integration on a single consistent
-      // colour path (a mid-stack mode flip would mix mono and RGB buffers).
+      // color path (a mid-stack mode flip would mix mono and RGB buffers).
       final stackingConfig = await _resolveStackingConfig(
         config: config,
         reference: reference,
@@ -442,7 +442,7 @@ class StackAndShareService {
       );
 
       // (6) Optional auto-stretch to an RGBA display buffer. The channel count
-      // is forwarded so a colour stack takes the per-channel (unlinked) STF
+      // is forwarded so a color stack takes the per-channel (unlinked) STF
       // route rather than being treated as a single luminance plane.
       if (config.autoStretch) {
         progress = progress

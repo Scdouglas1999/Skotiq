@@ -1,4 +1,4 @@
-/// The one place that recognises a target dropped by its own `end_when`, and
+/// The one place that recognizes a target dropped by its own `end_when`, and
 /// the one place that words it.
 ///
 /// The native executor checks a TargetHeader's `end_when` before it images
@@ -20,7 +20,7 @@
 ///
 /// Rust supplies the typed facts (which trigger, guarding which target,
 /// testing what, and what the executor did); this file composes the operator's
-/// sentence — the same division of labour the meridian-flip outcome uses.
+/// sentence — the same division of labor the meridian-flip outcome uses.
 library;
 
 /// Trigger id the native `end_when`-at-entry skip publishes under

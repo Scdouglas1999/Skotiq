@@ -482,7 +482,7 @@ class NarratorService {
 
     _pushStats(
       NarratorImageStats(
-        // The frame has just been analysed, so "now" is its capture time to
+        // The frame has just been analyzed, so "now" is its capture time to
         // within the analysis latency. There is no captured_images row to read
         // a truer one from — that is what makes this the sessionless path.
         timestamp: DateTime.now(),

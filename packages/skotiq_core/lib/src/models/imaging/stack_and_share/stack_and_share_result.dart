@@ -11,7 +11,7 @@ class StackAndShareResult {
 
   final int? targetId;
 
-  /// Target name, denormalised for display.
+  /// Target name, denormalized for display.
   final String? targetName;
 
   /// Width of the integrated image in pixels.
@@ -38,7 +38,7 @@ class StackAndShareResult {
   /// Filter of the stack, if mono / single-filter.
   final String? filter;
 
-  /// Whether the integrated result is a colour (OSC/RGB) stack rather than a
+  /// Whether the integrated result is a color (OSC/RGB) stack rather than a
   /// single-channel monochrome stack. Defaults to `false` (mono) so existing
   /// persisted results round-trip unchanged.
   final bool isColor;

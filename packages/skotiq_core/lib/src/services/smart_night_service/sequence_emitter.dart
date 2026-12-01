@@ -927,7 +927,7 @@ extension _SmartNightSequenceEmitter on SmartNightService {
   }
 
   /// Map a numeric binning factor (1..4) onto its [BinningMode] enum value.
-  /// Used when materialising dark-library [DarkFrameRequirement]s into
+  /// Used when materializing dark-library [DarkFrameRequirement]s into
   /// [ExposureNode]s — the requirement stores binX/binY as ints, the
   /// node stores a [BinningMode]. Anything outside 1..4 falls back to 1x1
   /// because the executor cannot drive non-square / >4× binning paths.

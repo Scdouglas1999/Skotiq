@@ -540,7 +540,7 @@ class CurrentSequenceNotifier extends StateNotifier<Sequence?>
   /// Nodes are immutable, so rebuilding the map is copy enough — nothing the
   /// editor does afterwards can write through to [source].
   ///
-  /// Centralises the copy-on-open dance that the Sequence Library tab performs
+  /// Centralizes the copy-on-open dance that the Sequence Library tab performs
   /// inline so other entry points (e.g. Framing's "Add target to an existing
   /// sequence") open library sequences identically. Throws
   /// [UnsavedChangesException] when the editor holds unsaved work unless

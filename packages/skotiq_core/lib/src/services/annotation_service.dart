@@ -352,7 +352,7 @@ class AnnotationService {
 
   /// Why a solve that reported success cannot be used, or null when it can.
   ///
-  /// Annotation projects catalog coordinates through the solved centre and
+  /// Annotation projects catalog coordinates through the solved center and
   /// scale. Without both there is no field to search, so the catalog comes back
   /// empty for a reason that has nothing to do with what is up there.
   String? _unusableSolveGeometry(PlateSolveResult result) {

@@ -45,7 +45,7 @@ class HostLogs extends _HostDomain {
     }
     // The server doesn't yet expose a categoryFilter; we forward it as a
     // `source` substring filter when supplied so the existing handler
-    // honours it. Documented here so a future server-side categoryFilter
+    // honors it. Documented here so a future server-side categoryFilter
     // can replace the source mapping without changing the call site.
     if (categoryFilter != null && categoryFilter.isNotEmpty) {
       query['source'] = categoryFilter;

@@ -66,7 +66,7 @@ class _BackendSession implements RigConnectionSession {
         server.host,
         server.webPort,
         authToken: server.authToken,
-        // A TLS-fronted tailnet host is dialled over wss.
+        // A TLS-fronted tailnet host is dialed over wss.
         scheme: server.scheme,
         // The handshake verifies the host identity /api/info advertised
         // before the socket opens.

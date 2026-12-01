@@ -160,7 +160,7 @@ class IpGeolocation {
         lon = double.tryParse(parts[1].trim());
       }
     }
-    // Read as `num`: a whole-degree latitude serialises as `40`, not `40.0`,
+    // Read as `num`: a whole-degree latitude serializes as `40`, not `40.0`,
     // and a `double` cast would throw on it.
     lat ??= (data['latitude'] as num?)?.toDouble();
     lon ??= (data['longitude'] as num?)?.toDouble();

@@ -52,7 +52,7 @@ class SkyTiles extends Table {
   /// tiles folded by this build).
   IntColumn get healpixOrder => integer()();
 
-  /// Channel count of the accumulator (1 = mono, 3 = colour).
+  /// Channel count of the accumulator (1 = mono, 3 = color).
   IntColumn get channels => integer()();
 
   /// Tile-center sky coordinates, degrees, for spatial lookup without reopening

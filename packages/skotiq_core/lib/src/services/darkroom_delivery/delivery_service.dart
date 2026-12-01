@@ -46,7 +46,7 @@ bool _stopRequested(DeliveryCancellation? isCancelled) =>
 /// What happened to one destination on one pass.
 class DeliveryDestinationReport {
   /// The destination row's id, or null for a destination that has no database
-  /// row — nothing about which can be journalled, and which therefore has no
+  /// row — nothing about which can be journaled, and which therefore has no
   /// id to state.
   final int? targetId;
 
@@ -291,7 +291,7 @@ class DeliveryService {
       read = await _targets.readEnabled();
     } catch (error, stack) {
       // The destination list is unreadable, so nothing can be delivered and
-      // nothing can be journalled. The pipeline still finishes: this is
+      // nothing can be journaled. The pipeline still finishes: this is
       // reported, not raised — and it is reported as the read failing, which
       // is not the same fact as no destination being configured.
       _logger?.error(
@@ -392,7 +392,7 @@ class DeliveryService {
   /// Counting either would answer "due" on every single check and turn the
   /// short cadence into a permanent sweep loop for every OTHER destination too.
   /// Both are read by the heartbeat pass, which is what keeps the suspended and
-  /// awaiting-pull counts arriving on the cadence an operator can recognise.
+  /// awaiting-pull counts arriving on the cadence an operator can recognize.
   /// The same goes for a row this build cannot decode: the sweep logs it and
   /// moves on, so waking for it changes nothing.
   Future<DateTime?> earliestRetryDueAt() async {
@@ -659,7 +659,7 @@ class DeliveryService {
     return tally.build();
   }
 
-  /// Whether an earlier delivery of the same artifacts journalled [file] for
+  /// Whether an earlier delivery of the same artifacts journaled [file] for
   /// this destination, so this pass leaves it to that delivery: counted as
   /// already delivered when these bytes arrived, and as owed (awaiting the
   /// pull on a peer) when the retry sweep still re-attempts it under the
@@ -1172,7 +1172,7 @@ class DeliveryService {
       // The journal refuses to move a row the desktop already acknowledged, and
       // hands back the row as it stands. That is not a failed write: the file
       // arrived while this attempt was in flight, which is exactly what the
-      // acknowledgement means. Count it for what happened, and say nothing
+      // acknowledgment means. Count it for what happened, and say nothing
       // about a problem that resolved itself.
       final DeliveryJournalEntry recorded;
       if (terminal) {

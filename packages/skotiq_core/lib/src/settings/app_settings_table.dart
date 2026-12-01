@@ -626,7 +626,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
 
   /// When true, an imminent meridian crossing inside the recovery window
   /// aborts the loop instead of trying to retry across the flip. SGP
-  /// behaviour: a recovery loop that straddles a flip leaves the rig in
+  /// behavior: a recovery loop that straddles a flip leaves the rig in
   /// an unpredictable state.
   BoolSetting(
     'recoveryAbortOnMeridian',

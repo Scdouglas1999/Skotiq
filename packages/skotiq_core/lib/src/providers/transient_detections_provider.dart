@@ -323,7 +323,7 @@ final firstLightHistoryProvider = FutureProvider.autoDispose
     });
 
 /// Triage a First Light candidate (mark reviewed/confirmed, or dismiss as an
-/// artefact). Routes to the host over REST in companion mode, else writes the
+/// artifact). Routes to the host over REST in companion mode, else writes the
 /// local DB directly. Exposed as a callback the discovery surface invokes from
 /// a card action so both desktop and mobile share one triage path.
 final firstLightTriageProvider = Provider<FirstLightTriage>((ref) {
@@ -361,6 +361,6 @@ class FirstLightTriage {
   /// Mark the candidate reviewed (confirmed).
   final Future<void> Function(int id) review;
 
-  /// Dismiss the candidate as a triaged artefact.
+  /// Dismiss the candidate as a triaged artifact.
   final Future<void> Function(int id) dismiss;
 }

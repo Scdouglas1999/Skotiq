@@ -278,7 +278,7 @@ export 'src/services/flat_library_service.dart';
 export 'src/services/smart_project_service.dart';
 // Smart Morning Report (v42): Night Doctor diagnostics + report computation.
 export 'src/services/night_analysis_service.dart' show NightAnalysisService;
-// Smart Morning Report (v42): catalog-powered finishing — SPCC colour
+// Smart Morning Report (v42): catalog-powered finishing — SPCC color
 // calibration + the master annotation layer.
 export 'src/services/color_calibration_service.dart';
 export 'src/services/master_annotation_service.dart';

@@ -229,7 +229,7 @@ class ImagingService {
     int frameNum = 0;
     int consecutiveErrors = 0;
 
-    // A new run is not the cancelled one.
+    // A new run is not the canceled one.
     //
     // `cancelExposure()` latches `_cancelRequested`, and the only place that
     // clears it is `_capture` — which this loop reaches only AFTER testing the

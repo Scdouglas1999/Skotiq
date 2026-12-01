@@ -11,16 +11,16 @@ library;
 /// [`skotiq_imaging::defect_map::CorrectionMethod`] enum and is
 /// what gets persisted in settings + pushed to the bridge.
 enum DefectMapMethod {
-  /// Median of healthy neighbours (default — robust to outliers,
+  /// Median of healthy neighbors (default — robust to outliers,
   /// preserves frame statistics, handles hot/cold pixels symmetrically).
   median('median'),
 
-  /// Plain mean of healthy neighbours (faster but a single hot neighbour
+  /// Plain mean of healthy neighbors (faster but a single hot neighbor
   /// skews the result — recommended only when the user wants smoother
   /// fills than median produces).
   mean('mean'),
 
-  /// Gaussian-weighted mean of healthy neighbours (smoothest fills
+  /// Gaussian-weighted mean of healthy neighbors (smoothest fills
   /// near sharp features like stars, but slightly more expensive).
   gaussian('gaussian');
 
@@ -144,7 +144,7 @@ class DefectMapStatus {
   /// capture time. Independent of whether the map exists on disk.
   final bool applyDuringCapture;
 
-  /// Whether a serialised `.ndm` file is present on disk.
+  /// Whether a serialized `.ndm` file is present on disk.
   final bool storedOnDisk;
 
   const DefectMapStatus({

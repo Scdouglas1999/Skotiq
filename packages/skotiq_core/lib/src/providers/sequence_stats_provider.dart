@@ -49,7 +49,7 @@ class SequenceRunStats {
   ///
   /// Distinct from [errorMessages], which is the whole cascade in the order it
   /// happened. This is the link the cause-selection rule picked out of it: the
-  /// first real fault, never a teardown step that was cancelled *because* the
+  /// first real fault, never a teardown step that was canceled *because* the
   /// run was already failing. See `executor::failure_cause` on the native side,
   /// which chooses it, and [recordTerminalError], which stores it.
   String? terminalCause;
@@ -249,7 +249,7 @@ class SequenceRunStats {
   /// Comparing against the whole list, not just the last entry, is what the
   /// cause-selection rule requires. The chosen cause is the FIRST fault, so by
   /// the time the run dies there are usually later entries behind it — the
-  /// cancelled teardown steps among them — and a last-entry-only comparison
+  /// canceled teardown steps among them — and a last-entry-only comparison
   /// would append the cause a second time. Faults recorded through
   /// [recordError] are untouched by this, so a node that really fails twice
   /// still records two errors.
@@ -383,7 +383,7 @@ class ParsedRunStats {
   final String? rejectFolder;
 
   /// Why this run ended badly, or null for one that did not — the first real
-  /// fault, never a cancelled teardown step. See
+  /// fault, never a canceled teardown step. See
   /// [SequenceRunStats.terminalCause].
   final String? terminalCause;
 

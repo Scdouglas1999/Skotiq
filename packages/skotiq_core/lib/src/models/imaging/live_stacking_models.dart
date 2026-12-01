@@ -188,7 +188,7 @@ class LiveStackingConfig {
 
   /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`).
   /// When `null`, OSC/auto sessions fall back to the pattern the reference
-  /// frame declares via its FITS `BAYERPAT` geometry. An unrecognised string
+  /// frame declares via its FITS `BAYERPAT` geometry. An unrecognized string
   /// is a hard error native-side.
   final String? bayerPattern;
 
@@ -699,7 +699,7 @@ class LiveStackingResult {
   final int height;
 
   /// Channel count of the stacked result: `1` for a monochrome session, `3`
-  /// for an OSC/colour session. Callers use this to interpret [data] as a
+  /// for an OSC/color session. Callers use this to interpret [data] as a
   /// single luminance plane vs interleaved RGB16.
   final int channels;
   final List<int> data;
@@ -766,7 +766,7 @@ enum LiveStackingMasterFormat {
   /// no header at all.
   linearMono16,
 
-  /// 8-bit RGBA PNG of the auto-stretched colour integration. The 16-bit PNG
+  /// 8-bit RGBA PNG of the auto-stretched color integration. The 16-bit PNG
   /// writers in the imaging pipeline are single-plane, so an OSC render is
   /// written as the display image rather than as a scrambled mono plane.
   stretchedColor8,

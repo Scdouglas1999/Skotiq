@@ -254,7 +254,7 @@ class FlatWizardService {
   ///     [deviceId] (see [_classifyExposureEvent]) — never a fixed delay, so a
   ///     slow readout is waited out and a stray/unrelated-device event is
   ///     ignored.
-  ///   * Cooperative cancel: if [cancelToken] is (or becomes) cancelled while
+  ///   * Cooperative cancel: if [cancelToken] is (or becomes) canceled while
   ///     the exposure is in flight, [cameraAbortExposure] is called EXACTLY
   ///     once, then we wait a bounded time for the hardware to settle before
   ///     returning [FlatFrameOutcome.cancelled] — the caller then starts no
@@ -359,7 +359,7 @@ class FlatWizardService {
         // Race the authoritative terminal event against a cancel request and a
         // generous overall timeout (exposure + readout/download headroom).
         // `whenCancelled` completes immediately if the token was already
-        // cancelled just before we got here, so a late cancel is never missed.
+        // canceled just before we got here, so a late cancel is never missed.
         final overall =
             overallTimeout ??
             Duration(milliseconds: (exposureTime * 1000).toInt() + 30000);
@@ -469,7 +469,7 @@ class FlatWizardService {
   /// delay. `outcome` carries what the bare ADU cannot — a timeout (halt the
   /// run) is distinguishable from a plain capture failure — and it is returned
   /// rather than stashed on the service because two callers share one instance
-  /// (the GUI wizard and the headless API) with nothing serialising them; a
+  /// (the GUI wizard and the headless API) with nothing serializing them; a
   /// field here would let one solver read the other's frame.
   ///
   /// This is the single overridable capture seam the calibration solvers route

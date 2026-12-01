@@ -31,7 +31,7 @@ enum DecisionCategory {
   final String wireKey;
 
   /// Parse a wire key into the enum. Returns [DecisionCategory.unknown]
-  /// for unrecognised inputs rather than throwing, so an unknown row renders
+  /// for unrecognized inputs rather than throwing, so an unknown row renders
   /// with a placeholder instead of crashing the replay feed.
   static DecisionCategory fromWireKey(String s) {
     for (final c in DecisionCategory.values) {

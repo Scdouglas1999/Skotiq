@@ -3,7 +3,7 @@
 // Exposes:
 //   * [llmSettingsServiceProvider] — singleton wrapper around the
 //     SettingsDao + SecretsStore for AI provider config.
-//   * [llmProviderFactoryProvider]   — factory that materialises a
+//   * [llmProviderFactoryProvider]   — factory that materializes a
 //     concrete LlmProvider given a kind + config.
 //   * [llmAssistantSettingsProvider] — async snapshot of the user's
 //     configuration; watched by the Settings screen and the dialog.

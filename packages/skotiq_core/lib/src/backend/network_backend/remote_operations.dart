@@ -33,7 +33,7 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
   }
 
   /// Await the terminal state of [jobId]. Returns the final snapshot
-  /// (succeeded / failed / cancelled). Polls the snapshot endpoint when
+  /// (succeeded / failed / canceled). Polls the snapshot endpoint when
   /// the WS stream is unavailable so we don't deadlock if the operator
   /// is on a flaky link.
   ///
@@ -125,7 +125,7 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
   }
 
   /// Read the result of either a blocking request or the host's queued job.
-  /// Hosts support both modes; a queued acknowledgement is not the result.
+  /// Hosts support both modes; a queued acknowledgment is not the result.
   Future<Map<String, dynamic>> awaitOperationResult(
     Map<String, dynamic> response, {
     required String operation,

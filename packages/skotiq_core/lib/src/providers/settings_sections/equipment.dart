@@ -1,6 +1,6 @@
 // Per-device-type equipment defaults surfaced in Settings → Equipment
 // (and the equipment-profile editor). Owns the connect-time defaults for
-// camera, mount, focuser, and guider hardware behaviours.
+// camera, mount, focuser, and guider hardware behaviors.
 //
 // Owns:
 //   * Camera: defaultGain, defaultOffset

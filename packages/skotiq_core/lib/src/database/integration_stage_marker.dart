@@ -73,7 +73,7 @@ enum PostSessionPassStage {
 
   /// Parse a stored stage.
   ///
-  /// Anything this build does not recognise — including the absent field of a
+  /// Anything this build does not recognize — including the absent field of a
   /// marker written before the stage existed — reads as [integrating]. A marker
   /// that does not say how far the pass got has not earned the claim that the
   /// masters are finished, and stating one anyway is how an operator is told

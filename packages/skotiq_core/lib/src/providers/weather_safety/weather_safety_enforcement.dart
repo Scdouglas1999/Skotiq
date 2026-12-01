@@ -221,7 +221,7 @@ extension _WeatherSafetyEnforcement on WeatherSafetyNotifier {
   void _cancelPendingAutoResume() {
     // Invalidating the generation also retires a recovery that has already
     // passed the hold-off timer and is awaiting an unpark/resume command.
-    // Cancelling only the Timer allowed that stale continuation to resume the
+    // Canceling only the Timer allowed that stale continuation to resume the
     // sequence after conditions had turned unsafe again.
     _autoResumeGeneration++;
     _resumeDelayTimer?.cancel();

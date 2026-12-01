@@ -14,7 +14,7 @@
 //
 // No silent fallbacks here: a missing axis is reported as
 // `null` rather than as a fabricated mid-value. The composer then
-// renormalises the weights over the *available* axes so the score
+// renormalizes the weights over the *available* axes so the score
 // remains 0..=100 instead of artificially deflating when wind data is
 // unavailable.
 
@@ -23,7 +23,7 @@ import '../backend/roles/sequencer_backend.dart' show AdaptiveSwapBackend;
 import '../models/sequence/sequence_models.dart';
 
 /// Inputs the composer consumes. Each axis is optional: when `null` the
-/// composer omits it from the weighted sum and renormalises the
+/// composer omits it from the weighted sum and renormalizes the
 /// remaining axes.
 class AdaptiveSwapInputs {
   /// Live sky transparency as a fraction of clear-sky reference
@@ -38,7 +38,7 @@ class AdaptiveSwapInputs {
   final double? hfrMedian;
 
   /// Baseline HFR for the active filter (typically the median of the
-  /// first N accepted frames). The composer normalises `hfrMedian /
+  /// first N accepted frames). The composer normalizes `hfrMedian /
   /// hfrBaseline` to produce a 0..=100 seeing score. `null` => seeing
   /// axis is treated as missing.
   final double? hfrBaseline;
@@ -148,9 +148,9 @@ class AdaptiveSwapService {
         : _cloudAxisScore(inputs.cloudCoverPercent!);
     final w = inputs.windKph == null ? null : _windAxisScore(inputs.windKph!);
 
-    // Build the weighted sum over only the available axes, renormalising
+    // Build the weighted sum over only the available axes, renormalizing
     // the weights so the composite stays 0..=100. The Rust side mirrors
-    // the same renormalisation for parity.
+    // the same renormalization for parity.
     double weightedSum = 0;
     double weightTotal = 0;
     if (t != null) {

@@ -139,7 +139,7 @@ enum NotificationCategory {
   String get storageKey => name;
 
   /// Default severity for the category. Used as the lower bound for
-  /// "min severity" filters when the user hasn't customised the rule.
+  /// "min severity" filters when the user hasn't customized the rule.
   EventSeverity get defaultSeverity {
     switch (this) {
       case NotificationCategory.sequenceStarted:

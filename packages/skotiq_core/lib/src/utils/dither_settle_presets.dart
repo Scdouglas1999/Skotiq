@@ -15,7 +15,7 @@ enum DitherSettlePreset {
   windy,
 
   /// Short focal length / low f-ratio: forgiving per-pixel error and a short
-  /// dwell to keep cadence high and maximise frame count.
+  /// dwell to keep cadence high and maximize frame count.
   fastOptics,
 }
 

@@ -179,7 +179,7 @@ class SafeRigException implements Exception {
 /// and optionally close the dome shutter and cover. Before this service the
 /// weather path *computed* the actions but never executed them, and the
 /// low-disk watchdog only paused (leaving the mount tracking with the night
-/// dead and unattended). Centralising the action means there is one
+/// dead and unattended). Centralizing the action means there is one
 /// fail-closed, loudly-erroring implementation instead of three divergent
 /// half-implementations.
 ///

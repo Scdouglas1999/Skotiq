@@ -539,7 +539,7 @@ class SequenceSerializer {
           'level': _notificationLevelToString(n.level),
           // Pass the per-node transport override through
           // to the Rust executor as a Custom-event `data` field so the
-          // Dart-side notification router can honour it.
+          // Dart-side notification router can honor it.
           if (n.explicitTransports != null)
             'explicit_transports': n.explicitTransports!
                 .map((t) => t.storageKey)
@@ -666,7 +666,7 @@ class SequenceSerializer {
         // field. Only emit it for the SafetyMonitorSafe variant so the
         // wire format stays unchanged for unrelated conditions (the Rust
         // dispatch ignores the field for other variants anyway, but
-        // serialising it would be misleading). `#[serde(default)]` on
+        // serializing it would be misleading). `#[serde(default)]` on
         // the Rust side keeps legacy sequences without the key parseable.
         final Map<String, dynamic> conditionalConfig = {
           'type': 'Conditional',
@@ -832,7 +832,7 @@ class SequenceSerializer {
           'timeout_secs': n.timeoutSecs,
         };
       // LiveStacking — broadcast / EAA node. The Rust
-      // side serialises field names in snake_case so we mirror that
+      // side serializes field names in snake_case so we mirror that
       // here. `auth_token` and `watermark_text` are emitted as `null`
       // (vs. omitted) for round-trip fidelity with the Rust
       // `#[serde(default)] Option<String>` fields.
@@ -874,7 +874,7 @@ class SequenceSerializer {
   /// 1. `node.useGlobalDefaults == true` — the effective
   ///    `globalMeridianFlipSettingsProvider` snapshot is the source of truth,
   ///    so the settings in Sequencer Settings -> Meridian Flip drive node
-  ///    behaviour at execution time.
+  ///    behavior at execution time.
   /// 2. `node.useGlobalDefaults == false` — the per-node fields take priority.
   ///    The global retry-delays / tracking wait minutes still flow through
   ///    because the node model doesn't carry them and the Rust struct requires
@@ -887,7 +887,7 @@ class SequenceSerializer {
     final useGlobal = node.useGlobalDefaults;
     // The post-flip guide re-lock settles using the user's global guiding
     // settle settings (the same knobs a Start Guiding node uses), so a tuned
-    // settle is honoured after a flip. Null (settings not loaded) leaves these
+    // settle is honored after a flip. Null (settings not loaded) leaves these
     // keys off the JSON so the Rust MeridianFlipConfig serde defaults apply.
     final appSettings = _ref.read(appSettingsProvider).valueOrNull;
 
@@ -1070,10 +1070,10 @@ class SequenceSerializer {
     }
   }
 
-  /// Serialise a [RecoveryActionType] into the shape Rust's serde
+  /// Serialize a [RecoveryActionType] into the shape Rust's serde
   /// `RecoveryAction` enum expects.
   ///
-  /// Most variants are Rust UNIT variants and serialise to a bare string
+  /// Most variants are Rust UNIT variants and serialize to a bare string
   /// (externally-tagged serde default). `Retry` is the exception: it is a Rust
   /// STRUCT variant `Retry { max_attempts: u32 }`, so serde requires the
   /// externally-tagged object form `{"Retry": {"max_attempts": N}}`. Emitting
@@ -1101,10 +1101,10 @@ class SequenceSerializer {
       case RecoveryActionType.nextTarget:
         return 'NextTarget';
       case RecoveryActionType.retry:
-        // Should not be reached for the live serialiser path
+        // Should not be reached for the live serializer path
         // (_recoveryActionToRust special-cases retry into the struct-variant
         // object form). Kept for exhaustiveness; the bare string only
-        // deserialises a UNIT variant and is wrong for Rust's
+        // deserializes a UNIT variant and is wrong for Rust's
         // `Retry { max_attempts }`.
         return 'Retry';
       case RecoveryActionType.parkAndAbort:
@@ -1112,7 +1112,7 @@ class SequenceSerializer {
       case RecoveryActionType.customBranch:
         return 'CustomBranch';
       // Cloud-motion-aware recovery actions. Names match
-      // the Rust enum variants so the deserialiser in skotiq_sequencer
+      // the Rust enum variants so the deserializer in skotiq_sequencer
       // accepts the bare-string form.
       case RecoveryActionType.pauseAndWaitForClear:
         return 'PauseAndWaitForClear';

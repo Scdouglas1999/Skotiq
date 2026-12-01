@@ -2,7 +2,7 @@
 //
 // Why an abstract class rather than a typedef function: each transport
 // needs a stable identity (`kind`), a "is the config valid enough to
-// send?" check (drives the UI grey-out and test-send button), and a
+// send?" check (drives the UI gray-out and test-send button), and a
 // shared async send entry point. Subclasses live in sibling files in
 // `transports/`.
 

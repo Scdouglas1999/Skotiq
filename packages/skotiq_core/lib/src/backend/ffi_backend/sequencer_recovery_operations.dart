@@ -231,7 +231,7 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
 
   @override
   Future<String?> sequencerGetCloudMotionJson() async {
-    // JSON-serialised cloud-motion snapshot for the run
+    // JSON-serialized cloud-motion snapshot for the run
     // dashboard. Returns null until the first push has been received.
     return await bridge.apiSequencerGetCloudMotionJson();
   }

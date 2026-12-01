@@ -340,7 +340,7 @@ class SmartNightExposureCalculator {
     // that filter actually passes — NOT the raw bandwidth ratio, which treats
     // every color channel as identical and over-counts green/red where
     // light-pollution + airglow energy concentrates. Narrowband filters set
-    // relativeSkyFlux == bandwidth/reference, so their behaviour is unchanged.
+    // relativeSkyFlux == bandwidth/reference, so their behavior is unchanged.
     final skyFluxFraction = input.filter.relativeSkyFlux;
 
     return (photonFlux *

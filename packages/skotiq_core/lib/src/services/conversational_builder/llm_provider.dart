@@ -379,7 +379,7 @@ class OpenAiCompatibleProvider implements LlmProvider {
       'max_tokens': config.maxTokens,
       // Many OpenAI-compatible servers (including OpenAI itself) support
       // a JSON-output hint. Including it is harmless on backends that
-      // don't recognise the key.
+      // don't recognize the key.
       'response_format': {'type': 'json_object'},
     });
 

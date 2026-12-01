@@ -34,7 +34,7 @@
 //     shared-[Future] map: two viewports that both need the same tile share one
 //     network request. Each recompute opens a new *generation* with its own C5
 //     [HipsFetchToken]; when a newer viewport supersedes it, the old
-//     generation's token is cancelled so its in-flight requests abort promptly
+//     generation's token is canceled so its in-flight requests abort promptly
 //     instead of thrashing the socket pool and landing stale tiles in the cache.
 //
 //  4. **Level-of-detail with a never-blank fallback.** Each recompute selects
@@ -145,7 +145,7 @@ class HipsTileLoader extends ChangeNotifier {
   HipsViewport? _lastComputedViewport;
 
   /// The current generation token. Each recompute supersedes the previous by
-  /// cancelling [_currentToken] and minting a fresh one; in-flight fetches from
+  /// canceling [_currentToken] and minting a fresh one; in-flight fetches from
   /// the old generation abort, and their late completions are ignored because
   /// they check [_generation] against the value captured when they started.
   HipsFetchToken _currentToken = HipsFetchToken();

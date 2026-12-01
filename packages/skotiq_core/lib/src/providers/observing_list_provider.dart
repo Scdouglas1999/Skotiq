@@ -418,7 +418,7 @@ class ObservingListNotifier extends StateNotifier<ObservingListUiState> {
     });
   }
 
-  /// Recognise "this object is already in the list" for both authorities:
+  /// Recognize "this object is already in the list" for both authorities:
   /// the local DAO throws [ObservingListDuplicateItemException]; the host
   /// answers POST /api/observing-lists/items with HTTP 409 carrying the same
   /// sentence. Returns the user-facing sentence, or null if [error] is a

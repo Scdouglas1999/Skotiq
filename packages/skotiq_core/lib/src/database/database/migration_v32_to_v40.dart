@@ -146,7 +146,7 @@ extension _SkotiqDatabaseMigrationV32ToV40 on SkotiqDatabase {
       await _createStackedResultsTable(m);
     }
 
-    // Version 39 (OSC / Color Stacking, C11): record colour provenance on
+    // Version 39 (OSC / Color Stacking, C11): record color provenance on
     // every stacked master. Before this the share loop was mono-only, so
     // `stacked_results` could not distinguish a single-channel monochrome
     // integration from an interleaved-RGB OSC stack. Two columns are added:

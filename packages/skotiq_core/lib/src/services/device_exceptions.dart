@@ -64,10 +64,10 @@ class InvalidDeviceIdException implements Exception {
       'phd2, builtin_guider).';
 }
 
-/// Normal terminal outcome for a user-cancelled autofocus sweep.
+/// Normal terminal outcome for a user-canceled autofocus sweep.
 ///
 /// Kept distinct from hardware/fit failures so UI surfaces can say
-/// "cancelled" without alarming the operator or firing failure recovery.
+/// "canceled" without alarming the operator or firing failure recovery.
 class AutofocusCancelledException implements Exception {
   const AutofocusCancelledException();
 

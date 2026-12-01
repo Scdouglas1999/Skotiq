@@ -21,11 +21,11 @@ import 'dart:typed_data';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import '../../errors/bridge_error_message.dart';
 
-/// The `kind` discriminator every cancelled Darkroom or post-session call
+/// The `kind` discriminator every canceled Darkroom or post-session call
 /// carries in its error payload.
 ///
-/// Both surfaces encode the same discriminator, so one decoder recognises a
-/// cancelled render and a cancelled integration run.
+/// Both surfaces encode the same discriminator, so one decoder recognizes a
+/// canceled render and a canceled integration run.
 const String kDarkroomCancelledKind = 'cancelled';
 
 /// The JSON payload of [kind] a native call failed with, or null when
@@ -83,13 +83,13 @@ class DarkroomRenderedPreview {
 /// A Darkroom or post-session call that stopped because cancellation was
 /// requested.
 ///
-/// The native side returns the JSON encoding of its cancelled outcome as the
+/// The native side returns the JSON encoding of its canceled outcome as the
 /// error payload precisely so a caller reads a discriminator instead of matching
 /// on prose; [tryDecode] is that reader. A message that carries no decodable
 /// `{"kind":"cancelled"}` object is NOT a cancellation, and the caller must
 /// treat it as the failure it is.
 ///
-/// It is an [Exception] because the seam throws it: a cancelled call returns no
+/// It is an [Exception] because the seam throws it: a canceled call returns no
 /// pixels and no paths, so there is no value for it to be.
 class DarkroomCancelledOutcome implements Exception {
   /// The render id or run id that was stopped, as the native side echoed it.
@@ -109,7 +109,7 @@ class DarkroomCancelledOutcome implements Exception {
     required this.payload,
   });
 
-  /// Decode [error] as a cancelled outcome, or return null when it is not one.
+  /// Decode [error] as a canceled outcome, or return null when it is not one.
   /// Only a payload whose `kind` is [kDarkroomCancelledKind] counts: every
   /// other JSON error payload is a genuine failure wearing the same envelope.
   static DarkroomCancelledOutcome? tryDecode(Object error) {
@@ -237,7 +237,7 @@ abstract class DarkroomSeam {
     required Map<String, dynamic> args,
   });
 
-  /// The operation catalogue, and — with a `masterPath` — the first-draft
+  /// The operation catalog, and — with a `masterPath` — the first-draft
   /// parameters measured from that master.
   Future<Map<String, dynamic>> registry(Map<String, dynamic> args);
 

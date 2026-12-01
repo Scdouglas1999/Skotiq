@@ -828,7 +828,7 @@ extension _NetworkBackendConnectionLifecycle on NetworkBackendTransport {
       // server overrides `viewerId` from the auth context when present
       // but still logs an impersonation warning if the value we send
       // disagrees. Sending the same value the auth path will derive is
-      // therefore the correct behaviour even though the server's
+      // therefore the correct behavior even though the server's
       // override makes it functionally redundant.
       channel.sink.add(
         jsonEncode(

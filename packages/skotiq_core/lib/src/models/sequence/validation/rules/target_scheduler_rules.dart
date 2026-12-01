@@ -9,7 +9,7 @@ import '../validation_issue.dart';
 ///     TargetHeaders is an error (the Rust executor refuses to schedule them
 ///     by design — surfacing the same fact in pre-flight).
 ///   * [TargetSchedulerWeightsRule] — weights that do not sum to ~1.0 is a
-///     warning, not an error. The scheduler normalises internally and still
+///     warning, not an error. The scheduler normalizes internally and still
 ///     produces sensible output; the warning helps users notice an unbalanced
 ///     ranking.
 
@@ -89,7 +89,7 @@ class TargetSchedulerNonTargetChildRule implements SequenceValidator {
 
 /// Warns when the five weights do not sum to approximately 1.0.
 ///
-/// The scheduler still works (it normalises internally by dividing by the
+/// The scheduler still works (it normalizes internally by dividing by the
 /// weight sum), but unbalanced weights mean the user's ranking is not what
 /// they probably intended — surfacing this lets them notice before they
 /// press Start.

@@ -222,7 +222,7 @@ class IntegratedMastersDao extends DatabaseAccessor<SkotiqDatabase>
   ///
   /// The CRVAL/CRPIX/CD scalars are stored verbatim, so the projection reads
   /// the solver's own matrix. Once written,
-  /// `IntegratedMaster.hasWcs` flips true and the annotation overlay + colour
+  /// `IntegratedMaster.hasWcs` flips true and the annotation overlay + color
   /// calibration unblock.
   Future<int> updateWcs(
     int id, {
@@ -351,7 +351,7 @@ class IntegratedMastersDao extends DatabaseAccessor<SkotiqDatabase>
   /// `integrated_master_frames` join can — it records exactly which subs went
   /// into which master. Session Review uses this so a night that produced no
   /// master shows its empty state instead of the newest master in the library
-  /// (which would then be what "Calibrate colour" / "Extract gradient" operate
+  /// (which would then be what "Calibrate color" / "Extract gradient" operate
   /// on).
   ///
   /// [imageIds] is chunked to stay well inside SQLite's bound-variable limit, so

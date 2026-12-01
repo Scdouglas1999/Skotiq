@@ -10,7 +10,7 @@ class FlatResult {
   final String? errorMessage;
 
   /// True when calibration stopped because a cancel was requested (as opposed
-  /// to a hardware/convergence failure). A cancelled result is never
+  /// to a hardware/convergence failure). A canceled result is never
   /// `success`, but the caller must distinguish it from a genuine failure so
   /// the run reports "Cancelled" rather than "failed" and does not mark the
   /// filter as failed.
@@ -145,7 +145,7 @@ class FlatFrameCapture {
 
   /// Whether the camera is CONFIRMED idle/quiescent after this frame. A
   /// completed or failed frame reached a terminal event, so the camera is
-  /// provably idle. For a timed-out or cancelled frame this reflects whether
+  /// provably idle. For a timed-out or canceled frame this reflects whether
   /// abort + a bounded settle wait was confirmed: when false the camera's state
   /// is UNKNOWN and the run must stop rather than risk overlapping the next
   /// exposure with a still-active one.

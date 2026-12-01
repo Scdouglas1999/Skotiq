@@ -28,7 +28,7 @@ enum BrightnessTier {
     }
   }
 
-  /// Parse from the wire string. Returns `null` for unrecognised values
+  /// Parse from the wire string. Returns `null` for unrecognized values
   /// so callers can fall back to "auto" rather than silently accepting
   /// junk input — schema drift between Rust and Dart should be loud.
   static BrightnessTier? fromWire(String? s) {
@@ -106,7 +106,7 @@ abstract class ConditionsScoreWeights with _$ConditionsScoreWeights {
 abstract class ConditionsScore with _$ConditionsScore {
   const ConditionsScore._();
 
-  // `explicitToJson: true` so the nested `weights` field is materialised
+  // `explicitToJson: true` so the nested `weights` field is materialized
   // as a `Map<String, dynamic>` (via `ConditionsScoreWeights.toJson`)
   // rather than left as a raw `ConditionsScoreWeights` instance in the
   // emitted Map. Phase 1's `to_json_uses_snake_case_and_unix_secs...`
@@ -187,7 +187,7 @@ abstract class AdaptiveSwapRuntimeState with _$AdaptiveSwapRuntimeState {
 @Freezed(fromJson: true, toJson: true)
 abstract class AdaptiveSwapSnapshot with _$AdaptiveSwapSnapshot {
   // `explicitToJson: true` so the nested `score` and `state` fields are
-  // serialised as `Map<String, dynamic>` rather than as raw freezed
+  // serialized as `Map<String, dynamic>` rather than as raw freezed
   // instances. Phase 1's `to_json_nests_score_and_state` contract test
   // asserts both nested fields decode as Maps.
   @JsonSerializable(explicitToJson: true)

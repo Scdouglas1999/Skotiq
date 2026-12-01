@@ -154,7 +154,7 @@ extension ImageGradingSettingsSection on AppSettingsNotifier {
 
   /// Override for the reject folder. `null` or empty => use the default
   /// `<save_path>/Reject/`. Relative paths resolve against the run
-  /// save_path; absolute paths are honoured verbatim.
+  /// save_path; absolute paths are honored verbatim.
   Future<void> setImageGradingRejectFolderPath(String? value) async {
     final normalised = (value == null || value.trim().isEmpty) ? null : value;
     await _set(AppSettingDefs.imageGradingRejectFolderPath, normalised);

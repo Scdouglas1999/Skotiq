@@ -544,7 +544,7 @@ class CanonicalNodeMapper {
           orderIndex: orderIndex,
           minutesPastMeridian: _readDouble(a['minutesPastMeridian']) ?? 5.0,
           // Imported sequences (e.g. NINA) ship explicit per-node values, so
-          // they are honoured rather than overlaid with Sequencer Settings.
+          // they are honored rather than overlaid with Sequencer Settings.
           // Users can opt into globals later via the node panel.
           useGlobalDefaults: false,
         );

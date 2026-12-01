@@ -5,7 +5,7 @@ import 'package:sqlite3/sqlite3.dart' show Database, SqliteException;
 /// How long SQLite waits for a lock before it gives up and reports
 /// `SQLITE_BUSY`, set on every connection this app opens.
 ///
-/// The database runs in SQLite's default `delete` journalling mode, where a
+/// The database runs in SQLite's default `delete` journaling mode, where a
 /// single reader's `SHARED` lock blocks every writer for as long as its
 /// transaction is open. Anything that reads the file from outside the app —
 /// a backup script, `sqlite3 skotiq.db`, a support engineer counting

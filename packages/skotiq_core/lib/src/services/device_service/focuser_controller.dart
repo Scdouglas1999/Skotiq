@@ -181,7 +181,7 @@ class FocuserController {
       return status.moving;
     } catch (e) {
       // The focuser move already failed; this is the follow-up status read that
-      // decides whether the hardware is still travelling. If that read also
+      // decides whether the hardware is still traveling. If that read also
       // fails we cannot know, so we report "not moving" and clear the spinner —
       // but the operator must see that the state is assumed, not measured.
       _ports.log(

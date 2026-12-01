@@ -22,7 +22,7 @@ import 'post_session_seam_provider.dart';
 /// source of truth (`WcsInfo::from_plate_solve`, `imaging/src/fits.rs`):
 /// `cd1_1 = -scale·cosθ`, `cd1_2 = cd2_1 = scale·sinθ`, `cd2_2 = scale·cosθ`,
 /// with `scale` in deg/px and `θ` the field rotation. The reference pixel is the
-/// image centre. Fail-soft: a non-success solve (no solver installed, solve
+/// image center. Fail-soft: a non-success solve (no solver installed, solve
 /// failure) yields null, so WCS persistence is skipped without aborting the
 /// master persist.
 final postSessionIntegrationServiceProvider = Provider<PostSessionIntegrationService>((
@@ -36,10 +36,10 @@ final postSessionIntegrationServiceProvider = Provider<PostSessionIntegrationSer
     // the transparent scored matcher so its warnings reach the outcome /
     // morning report.
     calibrationLibrary: ref.watch(calibrationLibraryProvider),
-    // Catalog colour calibration of the finished master, wired at the provider
+    // Catalog color calibration of the finished master, wired at the provider
     // boundary (where the `ColorCalibrationService` + its on-disk HYG catalog
     // live). The closure delegates to `ColorCalibrationService.calibrate`, which
-    // detects + photometers stars, cross-matches catalogue B–V via the supplied
+    // detects + photometers stars, cross-matches catalog B–V via the supplied
     // WCS, solves the per-channel white balance, and writes the rebalanced
     // master. Returns null on the fail-soft *skipped* result (too few matches /
     // no catalog) so the gate persists nothing rather than a phantom path.

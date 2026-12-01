@@ -63,10 +63,10 @@ bool isPhotometricFilterBand(String name) =>
 /// tracking. Frames failing the configured quality gates are routed
 /// to the Image Grading reject path.
 class SciencePhotometryNode extends SequenceNode {
-  /// Target object identifier (catalogue ID, e.g. "V0376 Per").
+  /// Target object identifier (catalog ID, e.g. "V0376 Per").
   final String targetDesignation;
 
-  /// Catalogue IDs of reference stars used for differential photometry.
+  /// Catalog IDs of reference stars used for differential photometry.
   /// Empty when [applyDifferential] is false.
   final List<String> referenceStars;
 
@@ -185,7 +185,7 @@ class SciencePhotometryNode extends SequenceNode {
     );
   }
 
-  /// Serialise to the JSON shape expected by the Rust
+  /// Serialize to the JSON shape expected by the Rust
   /// `SciencePhotometryConfig` (snake_case keys, externally tagged).
   Map<String, dynamic> toRustConfigJson() => {
     'target_designation': targetDesignation,
@@ -301,11 +301,11 @@ abstract class TransparencyBackupPlan with _$TransparencyBackupPlan {
 /// these fields verbatim — every interpretation of `configJson` happens on
 /// the Dart side.
 ///
-/// The node is a *leaf*: container behaviour is owned by the plugin itself
+/// The node is a *leaf*: container behavior is owned by the plugin itself
 /// (which can fan out internally via the plugin event bus / nested executor
 /// hooks), so the editor refuses child drops.
 ///
-/// Serialisation contract (Rust `NodeType::PluginNode`):
+/// Serialization contract (Rust `NodeType::PluginNode`):
 ///
 /// ```json
 /// {

@@ -43,7 +43,7 @@ class FramingImageCacheEntry {
 ///
 /// The filename is fully derived from the target coordinates and survey
 /// source, so re-caching the same target/survey overwrites the previous
-/// snapshot. Coordinates are quantised to ~arcsec resolution (RA: 5 frac
+/// snapshot. Coordinates are quantized to ~arcsec resolution (RA: 5 frac
 /// digits of hours, Dec: 4 frac digits of degrees) so floating-point drift
 /// across sessions does not produce phantom cache misses.
 class FramingImageCacheService {
@@ -88,7 +88,7 @@ class FramingImageCacheService {
     required SurveySource source,
     String extension = 'jpg',
   }) {
-    // Normalise RA to [0, 24) so wrap-around values produce a stable name.
+    // Normalize RA to [0, 24) so wrap-around values produce a stable name.
     var ra = raHours % 24.0;
     if (ra < 0) ra += 24.0;
     final raToken = ra.toStringAsFixed(5).replaceAll('.', 'p');

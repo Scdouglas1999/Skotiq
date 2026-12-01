@@ -324,7 +324,7 @@ extension _SequenceTimeEstimatorNodeDurations on SequenceTimeEstimator {
       // per plan + dither-cost for each dither point. When an integration
       // budget is set and is lower than the natural duration, we clamp to
       // the budget so the Run Dashboard's "estimated total" shrinks to
-      // match expected behaviour.
+      // match expected behavior.
       SmartExposureNode() => _smartExposureDuration(node),
       AutofocusNode() => AutofocusRun.ofNode(
         autofocus,

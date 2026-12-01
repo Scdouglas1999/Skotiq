@@ -65,7 +65,7 @@ class MeridianFlipNode extends SequenceNode {
   /// "edit clears useGlobalDefaults" sticky override) live in
   /// `applyMeridianFlipEdit(...)` in `skotiq_app`'s editor layer; this
   /// method must stay vanilla so the freezed migration (Phase 6) can replace
-  /// it without behavioural drift.
+  /// it without behavioral drift.
   @override
   MeridianFlipNode copyWith({
     String? id,

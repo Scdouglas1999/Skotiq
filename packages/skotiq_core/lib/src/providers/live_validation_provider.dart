@@ -25,7 +25,7 @@ import 'settings_provider.dart';
 // etc.) are part of the public live-validation API the sequence tree depends
 // on.
 
-/// Aggregated live validation state for tree-border colouring and the
+/// Aggregated live validation state for tree-border coloring and the
 /// header counts.
 class LiveValidationState {
   final ValidationResult result;

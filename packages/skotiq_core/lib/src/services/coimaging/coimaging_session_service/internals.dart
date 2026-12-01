@@ -37,7 +37,7 @@ extension _CoImagingSessionInternals on CoImagingSessionService {
     return resolver();
   }
 
-  /// The session target's sky centre (degrees): from the durable membership when
+  /// The session target's sky center (degrees): from the durable membership when
   /// it carries coordinates, else from a single live [getSession] (self-healing
   /// the membership row so later offline calls are cheap).
   Future<({double raDeg, double decDeg})> _sessionCenter(

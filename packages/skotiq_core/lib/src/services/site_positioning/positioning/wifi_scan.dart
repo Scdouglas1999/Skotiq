@@ -549,7 +549,7 @@ class WifiScanner {
 
   /// The `_nomap` opt-out: a network whose SSID ends in `_nomap` has asked not
   /// to be used for geolocation. It is the convention every positioning
-  /// service honours, and honouring it here means the request never carries
+  /// service honors, and honoring it here means the request never carries
   /// the network in the first place.
   static bool _optedOut(String ssid) => ssid.toLowerCase().endsWith('_nomap');
 

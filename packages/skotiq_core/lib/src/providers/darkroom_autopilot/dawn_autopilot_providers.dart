@@ -31,7 +31,7 @@ final darkroomSeamProvider = Provider<DarkroomSeam>(
   (ref) => const BridgeDarkroomSeam(),
 );
 
-/// The catalogue cone search the Darkroom's photometry comes from.
+/// The catalog cone search the Darkroom's photometry comes from.
 ///
 /// Uses the same APASS cache and online preference as science photometry.
 final dawnCatalogConeSearchProvider = Provider<StarConeSearch>((ref) {
@@ -59,7 +59,7 @@ final dawnCatalogConeSearchProvider = Provider<StarConeSearch>((ref) {
   };
 });
 
-/// Resolves the catalogue stars covering a master's field.
+/// Resolves the catalog stars covering a master's field.
 final dawnPhotometryResolverProvider = Provider<DawnPhotometryResolver>((ref) {
   return DawnPhotometryResolver(
     coneSearch: ref.watch(dawnCatalogConeSearchProvider),

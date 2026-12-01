@@ -102,7 +102,7 @@ class SkyAtlasDao extends DatabaseAccessor<SkotiqDatabase>
         )..where((r) => r.id.equals(existing.id))).write(
           SkyAtlasRegionsCompanion(
             // Refresh the human name too (a target-keyed region follows a
-            // target rename); geometry centre tracks the latest known centre.
+            // target rename); geometry center tracks the latest known center.
             name: Value(name),
             kind: Value(kind),
             centerRaDeg: Value(centerRaDeg),

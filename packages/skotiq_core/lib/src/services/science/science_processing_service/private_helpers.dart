@@ -426,7 +426,7 @@ extension _ScienceProcessingPrivateHelpers on ScienceProcessingService {
 
   /// The stored plate solve of [image] as a [WcsSolution], without reading
   /// the frame; null when the row was never solved. The field size is left
-  /// nominal because only the projection (centre, CD, SIP) is used.
+  /// nominal because only the projection (center, CD, SIP) is used.
   Future<WcsSolution?> _storedWcsFor(db.DbCapturedImage image) async {
     if (!image.isPlateSolved ||
         image.solvedRa == null ||

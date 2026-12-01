@@ -343,7 +343,7 @@ class SequenceExecutor {
   @visibleForTesting
   void captureSessionEndHooksForTest() => _diagnostics.captureEnd();
 
-  /// Test entry point that pumps a synthesised
+  /// Test entry point that pumps a synthesized
   /// `SkotiqEvent` through the same handler the live native event
   /// subscription uses. Lets unit tests exercise the FrameAccepted /
   /// FrameRejected / PluginNodeRequested handlers without spinning up
@@ -358,7 +358,7 @@ class SequenceExecutor {
       _targets.bind(sequence);
 
   /// Completes when every live-stacking feed AND fire-and-forget frame
-  /// persistence queued SO FAR has finished (the feed chain serialises
+  /// persistence queued SO FAR has finished (the feed chain serializes
   /// feeds, so awaiting the current tail covers all frames pumped before
   /// this call). Tests await this instead of sleeping a wall-clock margin.
   @visibleForTesting
@@ -585,7 +585,7 @@ class SequenceExecutor {
 
   /// Open the `imaging_sessions` row for this run.
   ///
-  /// One sequence run == one session, labelled with the sequence name.
+  /// One sequence run == one session, labeled with the sequence name.
   ///
   /// targetRa/targetDec stay NULL for a multi-target sequence rather than
   /// picking `targetHeaders.first`, which would misrepresent the session;
@@ -1304,7 +1304,7 @@ class SequenceExecutor {
     if (pending != null) return;
 
     // Exactly once, part two: the run already has a verdict, and this is a
-    // second wire event for it (a stop-cancelled Slew sends both Stopped and
+    // second wire event for it (a stop-canceled Slew sends both Stopped and
     // SequenceFailed). Re-finalizing would republish a Stop as a failure.
     if (_lifecycle.phase case RunSettled(runStatus: final settled)) {
       _logger.info(
@@ -1631,9 +1631,9 @@ class SequenceExecutor {
     } catch (e) {
       secondary('reset eta state', e);
     }
-    // Detach the reference BEFORE cancelling so no further event dispatches;
+    // Detach the reference BEFORE canceling so no further event dispatches;
     // when called from inside the native event callback (a natural terminal),
-    // Dart allows cancelling the subscription from within its own handler.
+    // Dart allows canceling the subscription from within its own handler.
     final subscription = _nativeEventSubscription;
     _nativeEventSubscription = null;
     _releaseEventFold();
@@ -1889,10 +1889,10 @@ class SequenceExecutor {
 
   /// The caller declares checkpoint intent via [preserveCheckpoint]:
   ///   * `true` for an operator Stop (`SequenceActionService.stop`) — the
-  ///     resume point survives and the session row is finalised as
+  ///     resume point survives and the session row is finalized as
   ///     `paused-stopped`;
   ///   * `false` (the default) for the internal completion / error /
-  ///     cancellation finalisers, so a naturally-ended run leaves no stale
+  ///     cancellation finalizers, so a naturally-ended run leaves no stale
   ///     checkpoint for the next "resume?" prompt to mistake for an
   ///     interrupted session.
   ///
@@ -2210,7 +2210,7 @@ class SequenceExecutor {
   /// records one too.
   ///
   /// Returns null — leaving the executor in the previous "no Dart sequence"
-  /// behaviour — when nothing can be recovered: no matching run row (checkpoint
+  /// behavior — when nothing can be recovered: no matching run row (checkpoint
   /// older than the snapshot column, or the row was pruned) or a snapshot that
   /// no longer parses against the current node schema. A failure here must never
   /// block the resume: imaging with degraded attribution still beats refusing to

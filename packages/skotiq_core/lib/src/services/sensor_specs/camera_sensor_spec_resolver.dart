@@ -22,7 +22,7 @@ class SensorGeometryReading {
   final DateTime? readAt;
 
   /// Whether every value is usable. Drivers report zeroes before a camera has
-  /// finished initialising.
+  /// finished initializing.
   bool get isUsable =>
       widthPx > 0 &&
       heightPx > 0 &&

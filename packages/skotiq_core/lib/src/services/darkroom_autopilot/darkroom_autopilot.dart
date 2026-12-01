@@ -3,14 +3,14 @@
 /// Read in this order:
 ///
 ///  * [DarkroomSeam] — the injectable boundary over the Darkroom FFI entry
-///    points, and the typed cancelled outcome both it and the post-session
+///    points, and the typed canceled outcome both it and the post-session
 ///    surface report.
 ///  * [DawnMasterResolver] — which linear masters a night produced, derived
 ///    from the database so a resumed job reads the same inputs as a fresh one.
-///  * [DawnPhotometryResolver] — the catalogue stars the colour calibration
+///  * [DawnPhotometryResolver] — the catalog stars the color calibration
 ///    regresses against, or the stated reason there are none.
 ///  * [DawnDraftBuilder] — the first-draft recipe, composed from the registry's
-///    own measurements with the background retry and the full-resolution colour
+///    own measurements with the background retry and the full-resolution color
 ///    proof on top.
 ///  * [DawnJobReport] — the morning report, and the calibration account read
 ///    back out of the master's own row.

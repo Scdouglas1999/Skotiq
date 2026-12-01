@@ -66,7 +66,7 @@ const String _operatorProvenance = 'the value you entered';
 ///
 /// [operatorCompensationEnabled] is `af_backlash_comp_method` being anything
 /// other than "None". It has to be here, and not assumed true, because that is
-/// the switch Dart already honours when it builds the wire config: with
+/// the switch Dart already honors when it builds the wire config: with
 /// compensation off it sends `backlash_compensation: 0`, so the operator's
 /// figure never reaches the engine and claiming it is in force would be a
 /// straight untruth. The measured figure is unaffected — it rides

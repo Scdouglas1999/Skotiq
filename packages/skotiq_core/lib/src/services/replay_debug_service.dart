@@ -139,7 +139,7 @@ class ReplayDebugService {
   /// controller per call: the broadcast `_changeBus` only notifies
   /// "something changed"; each `watchByRun` listener owns the read
   /// + emit loop. This pattern matches the v29 notes journal stream
-  /// and keeps each subscriber's lifecycle independent — cancelling
+  /// and keeps each subscriber's lifecycle independent — canceling
   /// one does NOT detach the others from the change bus.
   Stream<List<ReplayDecision>> watchByRun(int sequenceRunId) {
     late StreamController<List<ReplayDecision>> controller;

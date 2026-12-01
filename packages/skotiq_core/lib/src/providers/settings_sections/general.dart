@@ -1,4 +1,4 @@
-// General-purpose application behaviour toggles surfaced in
+// General-purpose application behavior toggles surfaced in
 // Settings → General. This section owns the "should the app do X on
 // launch / on close / in the background" knobs.
 //

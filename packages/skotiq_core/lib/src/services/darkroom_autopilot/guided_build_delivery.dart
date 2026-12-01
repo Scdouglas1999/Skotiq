@@ -48,7 +48,7 @@ class GuidedBuildDeliveryOutcome {
 /// to key the delivery journal, so the retry sweep can finish an interrupted
 /// copy. A night-end run's delivery names the run and the target, and a
 /// second delivery of the same build sends only what the earlier ones never
-/// started (or gave up on): a file they journalled is theirs.
+/// started (or gave up on): a file they journaled is theirs.
 class GuidedBuildDelivery {
   GuidedBuildDelivery({
     required DarkroomJobsDao jobs,

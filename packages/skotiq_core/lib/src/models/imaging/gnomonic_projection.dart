@@ -18,11 +18,11 @@ import 'sip_terms.dart';
 /// - [imageWidth] / [imageHeight] — image dimensions in pixels.
 ///
 /// Pixel coordinates are FITS buffer coordinates, 0-based, with integer
-/// values at pixel centres: (0, 0) is the centre of the first stored pixel,
+/// values at pixel centers: (0, 0) is the center of the first stored pixel,
 /// x runs along a row and y along the stored row order. This is the frame the
 /// star detector reports in and the order the preview draws rows in. The
 /// reference pixel is ([referenceX], [referenceY]) when given, else the image
-/// centre `((W - 1) / 2, (H - 1) / 2)`; either is the FITS CRPIX less one.
+/// center `((W - 1) / 2, (H - 1) / 2)`; either is the FITS CRPIX less one.
 ///
 /// The sky-to-pixel mapping is the standard FITS one: `(xi, eta) = CD (u, v)`
 /// with `(u, v)` the offset from the reference pixel. When the CD matrix is
@@ -53,7 +53,7 @@ class SolvedWcs {
   /// matrix carries its own parity.
   final bool mirrored;
 
-  /// 0-based reference pixel, or null for the image centre.
+  /// 0-based reference pixel, or null for the image center.
   final double? referenceX;
   final double? referenceY;
 
@@ -147,7 +147,7 @@ class SolvedWcs {
   );
 
   /// The 0-based pixel the solution is referenced at: [referenceX] and
-  /// [referenceY] when given, else the image centre.
+  /// [referenceY] when given, else the image center.
   ({double x, double y}) get referencePixel => (
     x: referenceX ?? (imageWidth - 1) / 2.0,
     y: referenceY ?? (imageHeight - 1) / 2.0,
@@ -423,7 +423,7 @@ class ProjectedPoint {
 class GnomonicProjection {
   final SolvedWcs wcs;
 
-  /// Cached radian forms of the centre — recomputed once per overlay
+  /// Cached radian forms of the center — recomputed once per overlay
   /// rather than per projection so a 500-object query stays cheap.
   final double _ra0Rad;
   final double _dec0Rad;
@@ -472,7 +472,7 @@ class GnomonicProjection {
   /// Project (RA, Dec) to image pixels using the TAN (gnomonic) projection.
   ///
   /// Returns null when the point is on the back hemisphere relative to
-  /// the projection centre — at that location the gnomonic denominator
+  /// the projection center — at that location the gnomonic denominator
   /// goes to zero or negative and there's no real pixel.
   ProjectedPoint? worldToPixel({
     required double raDegrees,
@@ -549,7 +549,7 @@ class GnomonicProjection {
     );
   }
 
-  /// Sky position of the image centre.
+  /// Sky position of the image center.
   ({double raDegrees, double decDegrees}) get imageCentre => pixelToWorld(
     x: (wcs.imageWidth - 1) / 2.0,
     y: (wcs.imageHeight - 1) / 2.0,
@@ -578,7 +578,7 @@ class GnomonicProjection {
 
     // Wrap (ra - ra0) into [-pi, pi] so the cosine identity below is
     // numerically well-behaved when the target is on the other side of
-    // RA = 0 from the projection centre.
+    // RA = 0 from the projection center.
     var dRa = raRad - _ra0Rad;
     while (dRa > math.pi) {
       dRa -= 2 * math.pi;
@@ -604,7 +604,7 @@ class GnomonicProjection {
   /// Compute a rectangular RA/Dec bounding box that fully encloses the
   /// image. Used to query the catalog efficiently before per-object
   /// projection. Adds a small padding margin so large objects whose
-  /// centre is just off-frame still get drawn if their extent crosses
+  /// center is just off-frame still get drawn if their extent crosses
   /// the edge.
   SkyBoundingBox computeBoundingBox({double paddingFraction = 0.05}) {
     // Sample the four corners and the four edge midpoints to capture the
@@ -635,7 +635,7 @@ class GnomonicProjection {
     decMin = decMin.clamp(-90.0, 90.0);
     decMax = decMax.clamp(-90.0, 90.0);
 
-    // If the projection centre is within roughly half the field-of-view
+    // If the projection center is within roughly half the field-of-view
     // of a pole, declare the box pole-touching so the RA query is
     // skipped — every RA appears at the pole and a naive min/max would
     // pick a tiny RA slice that throws away most of the visible field.
@@ -662,8 +662,8 @@ class GnomonicProjection {
       );
     }
 
-    // For RA: normalise each sample relative to the centre, then take
-    // signed min/max so a frame centred near RA = 0 yields a box that
+    // For RA: normalize each sample relative to the center, then take
+    // signed min/max so a frame centered near RA = 0 yields a box that
     // straddles the wrap rather than a box of width 360.
     final centerRaDeg = _normaliseRaDeg(wcs.raHours * 15.0);
     var raDeltaMin = double.infinity;

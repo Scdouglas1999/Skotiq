@@ -201,7 +201,7 @@ class PeriodAnalysisService {
       // power lies in [0, 1] and is directly comparable to published values.
       //
       // The textbook 1/(2 sigma^2) prefactor belongs to the UNWEIGHTED form,
-      // where sum(cos^2) ~ N/2. Here the weights are normalised to sum to 1, so
+      // where sum(cos^2) ~ N/2. Here the weights are normalized to sum to 1, so
       // sum(w cos^2) ~ 1/2 already carries that factor of two; dividing by
       // 2*variance as well halved every power, capping a perfect sinusoid at
       // 0.5 instead of 1.0.
@@ -473,14 +473,14 @@ class PeriodAnalysisService {
     // BASELINE the peak stands above.
     //
     // Taken over the whole spectrum, peak included, the statistic is
-    // self-defeating: a real box signal raises SR across its own neighbourhood
+    // self-defeating: a real box signal raises SR across its own neighborhood
     // (the peak plus the adjacent trial periods that still partly phase up),
     // which lifts the mean and — far worse — inflates the standard deviation
     // the peak is then divided by. The stronger and cleaner the transit, the
     // lower its own SDE, so pure noise scored ABOVE an injected transit and no
     // light curve could ever reach the 6.0 threshold this service documents.
     //
-    // Standard practice is to mask the peak's neighbourhood out of the
+    // Standard practice is to mask the peak's neighborhood out of the
     // baseline. A +/-20% period window covers the trials that share the same
     // folding; harmonics and aliases outside it are legitimate baseline (a real
     // one raises the baseline, which correctly LOWERS the SDE).

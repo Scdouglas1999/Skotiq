@@ -117,7 +117,7 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
   /// and dropped on the Rust side; the verdict still applies.
   ///
   /// Throws if the executor is not running (treat as a stale reply —
-  /// the run was cancelled between dispatch and reply).
+  /// the run was canceled between dispatch and reply).
   Future<void> sequencerPluginNodeFinished({
     required String nodeId,
     required String requestId,
@@ -177,7 +177,7 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
 
   /// Push the latest live sky-brightness reading
   /// (mag/arcsec²; bigger = darker) so the next TakeExposure burst's
-  /// adaptive-exposure decision honours it. Pass `null` when the
+  /// adaptive-exposure decision honors it. Pass `null` when the
   /// tracker has lost lock — the adapter falls back to nominal and
   /// emits a structured `Unavailable` reason.
   Future<void> sequencerUpdateSkyBrightness({required double? mag});
@@ -228,7 +228,7 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
     required String reason,
   });
 
-  /// JSON-serialised snapshot of the latest cloud-motion
+  /// JSON-serialized snapshot of the latest cloud-motion
   /// reading for the run dashboard. Returns `null` until the first push
   /// has been received. The shape mirrors the `CloudMotionSnapshot` Rust
   /// struct with `last_update_secs_ago` instead of the raw monotonic
@@ -259,7 +259,7 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
 
   /// Snapshot of the current in-flight recovery context. Returns `null`
   /// when the executor is not in `Recovering`. Wire format is the
-  /// JSON-serialised Rust `RecoveryContext`.
+  /// JSON-serialized Rust `RecoveryContext`.
   Future<String?> getCurrentRecoveryJson();
 
   /// Dump of every completed recovery loop since the executor was

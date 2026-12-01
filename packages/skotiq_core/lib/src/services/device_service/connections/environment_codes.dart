@@ -10,7 +10,7 @@ bool _shouldPollEnvironmentSource(DeviceConnectionState state) =>
     state == DeviceConnectionState.error;
 
 /// Map the raw ASCOM shutter code onto the UI enum. `null` (driver does not
-/// implement the property, or reported an unrecognised code) stays
+/// implement the property, or reported an unrecognized code) stays
 /// [ShutterStatus.unknown] instead of defaulting to `closed`.
 ShutterStatus _shutterStatusFromCode(int? code) {
   switch (code) {

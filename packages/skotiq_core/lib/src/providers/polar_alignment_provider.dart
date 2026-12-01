@@ -144,7 +144,7 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
     // The active backend can be swapped at runtime (local FFI <-> network).
     // Re-bind to the new backend's event stream on every swap so polar
     // alignment events keep flowing after a reconnect; the old subscription
-    // is cancelled inside [_bindToBackend].
+    // is canceled inside [_bindToBackend].
     ref.listen<SkotiqBackend>(backendProvider, (_, next) {
       _bindToBackend(next);
     });
@@ -153,7 +153,7 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
   void _bindToBackend(SkotiqBackend backend) {
     // Bump the generation first so the *old* subscription's closure — which
     // captured the previous value — short-circuits any event that is still
-    // in flight from the backend being swapped away. Cancelling the old
+    // in flight from the backend being swapped away. Canceling the old
     // subscription is best-effort cleanup; the generation check is what
     // actually guarantees a late event from the old backend cannot mutate the
     // new run's state.
@@ -200,7 +200,7 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       }
     });
 
-    // Fire-and-forget: the generation guard above already neutralises any
+    // Fire-and-forget: the generation guard above already neutralizes any
     // events this subscription emits between now and full teardown.
     previous?.cancel();
   }
@@ -290,7 +290,7 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
         return;
 
       case PolarAlignPhase.idle:
-        // Native reported the run stopped/cancelled. Release ownership. A
+        // Native reported the run stopped/canceled. Release ownership. A
         // local stop already drives its own final idle, so only overwrite the
         // status here if we are not already idle.
         _hardwareOwned = false;
@@ -547,7 +547,7 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       }
       _throwIfBackendChanged(admittedBackend, admittedGeneration);
       // Backend confirmed the start. A very fast native terminal event may
-      // already have settled the state while the start acknowledgement was in
+      // already have settled the state while the start acknowledgment was in
       // flight; do not resurrect ownership in that case.
       _hardwareOwned = state.isRunning;
     } on PolarAlignmentValidationException {

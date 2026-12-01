@@ -3,7 +3,7 @@ import 'dart:math' as math;
 /// A point being matched, in pixel coordinates.
 typedef MatchPoint = ({double x, double y});
 
-/// Greedy nearest-neighbour pairing, bucketed so it does not scan every
+/// Greedy nearest-neighbor pairing, bucketed so it does not scan every
 /// candidate for every source.
 ///
 /// For each point in [sources] — already in the caller's priority order — this

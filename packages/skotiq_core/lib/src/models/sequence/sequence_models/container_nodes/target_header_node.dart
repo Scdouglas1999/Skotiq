@@ -20,7 +20,7 @@ class TargetHeaderNode extends SequenceNode {
   final MosaicPanelInfo? mosaicPanel;
 
   /// Optional per-target integration budget. `null` =
-  /// no budget enforcement (current behaviour). When set, the
+  /// no budget enforcement (current behavior). When set, the
   /// TargetHeader runtime returns Success the moment the budget is met
   /// and the dashboard shows live per-filter progress bars.
   final IntegrationBudget? integrationBudget;

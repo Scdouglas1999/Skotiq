@@ -53,7 +53,7 @@ enum RecipeAuthor {
   /// Parse a stored author string.
   ///
   /// Throws [DarkroomWireFormatException] on any value this app could not have
-  /// written. The column carries a `CHECK` constraint, so an unrecognised value
+  /// written. The column carries a `CHECK` constraint, so an unrecognized value
   /// is storage corruption, not an older format — reporting it beats defaulting
   /// to `autopilot` and attributing a human's edits to the machine.
   static RecipeAuthor fromWire(String? value) {

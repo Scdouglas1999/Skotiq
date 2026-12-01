@@ -23,7 +23,7 @@ import 'flat_wizard_settings.dart';
 ///   * [gain]/[offset] are `null` when the camera cannot set them, or when no
 ///     profile/live value exists — `null` means "camera/driver default", NOT
 ///     numeric zero. When a value exists it is clamped to the capability range.
-///   * [binX]/[binY] honour the profile defaults, clamped to `maxBin*`, forced
+///   * [binX]/[binY] honor the profile defaults, clamped to `maxBin*`, forced
 ///     symmetric only when the camera explicitly cannot bin asymmetrically, and
 ///     forced to 1×1 when the camera cannot bin at all.
 class FlatCaptureConfig extends Equatable {

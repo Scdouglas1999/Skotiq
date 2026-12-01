@@ -64,7 +64,7 @@ abstract class PlateSolveData with _$PlateSolveData {
     // SIP distortion block in the `solved_sip` encoding (sip_terms.dart).
     String? sip,
     // The 0-based pixel the solution is referenced at; null for the image
-    // centre, where every solver references its solve.
+    // center, where every solver references its solve.
     double? referenceX,
     double? referenceY,
   }) = _PlateSolveData;
@@ -148,7 +148,7 @@ abstract class ExoplanetData with _$ExoplanetData {
 /// Pixel <-> sky through the canonical TAN projection (services/wcs), so
 /// annotation, click-to-identify and the celestial grid map the frame the
 /// same way the science pipeline does. RA here is in degrees. Pixel
-/// coordinates are 0-based with integers at pixel centres.
+/// coordinates are 0-based with integers at pixel centers.
 extension PlateSolveDataExtensions on PlateSolveData {
   /// The projection-model form of this solve.
   SolvedWcs toSolvedWcs() {

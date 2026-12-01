@@ -19,13 +19,13 @@ class PlateSolverDetection {
   final String? astrometryPath;
 
   /// Short catalog identifier (e.g. `"V17"`, `"D80"`). Empty/`null` when
-  /// the catalog flavour could not be identified from filename markers but
+  /// the catalog flavor could not be identified from filename markers but
   /// `catalogPath` may still be set (generic `.290` files were found).
   final String? catalogName;
 
   /// Approximate magnitude limit the detected catalog covers — `17.0` for
-  /// V17, `12.0` for D80, etc. `null` when the catalog flavour wasn't
-  /// recognised.
+  /// V17, `12.0` for D80, etc. `null` when the catalog flavor wasn't
+  /// recognized.
   final double? catalogMagnitudeLimit;
 
   /// Directory containing the detected ASTAP catalog. `null` when ASTAP is
@@ -136,7 +136,7 @@ enum PlateSolverChoice {
 
   /// Parse a `plate_solver` app-setting value back into a choice. Tolerant of
   /// the labels older builds seeded and of anything a remote client sends,
-  /// because an unrecognised name must not be written to the store that
+  /// because an unrecognized name must not be written to the store that
   /// actually dispatches solves.
   static PlateSolverChoice? fromSettingLabel(String value) {
     switch (value.trim().toLowerCase()) {

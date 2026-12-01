@@ -77,7 +77,7 @@ abstract class PostSessionSeam {
     int? aperture,
   });
 
-  /// Solve a per-channel white balance from the Dart-matched colour-indexed
+  /// Solve a per-channel white balance from the Dart-matched color-indexed
   /// stars and apply it, writing the rebalanced master. Wraps
   /// `apiColorCalibrate`.
   ///

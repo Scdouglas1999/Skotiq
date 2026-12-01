@@ -215,7 +215,7 @@ class SequenceImportValidationFailedException implements Exception {
   });
 
   /// Just the blocking issues. UI surfaces this list in the dialog body
-  /// (warnings/info are de-emphasised below).
+  /// (warnings/info are de-emphasized below).
   List<ValidationIssue> get errors =>
       issues.where((i) => i.severity == ValidationSeverity.error).toList();
 

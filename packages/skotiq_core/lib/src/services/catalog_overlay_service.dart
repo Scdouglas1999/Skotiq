@@ -206,7 +206,7 @@ class CatalogOverlayService {
   final int maxObjects;
 
   /// Fractional padding around the image bbox when querying the catalog.
-  /// Larger values include partly-off-frame DSOs whose centre is just outside
+  /// Larger values include partly-off-frame DSOs whose center is just outside
   /// the chip but whose extent crosses the edge.
   final double bboxPaddingFraction;
 

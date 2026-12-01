@@ -29,9 +29,9 @@ class LinearFrameData {
   /// This is the canonical per-frame OSC signal the orchestrator branches on:
   /// a non-null pattern means the linear samples are a raw Bayer mosaic that
   /// must be debayered before (or instead of) being treated as luminance. The
-  /// orchestrator never infers colour from anything else — there is no silent
+  /// orchestrator never infers color from anything else — there is no silent
   /// "assume RGGB" fallback, because debayering with the wrong pattern would
-  /// scramble the colour mosaic without surfacing an error.
+  /// scramble the color mosaic without surfacing an error.
   final String? bayerPattern;
 
   const LinearFrameData({
@@ -57,7 +57,7 @@ class LinearFrameData {
 /// This abstraction follows the same injection pattern the sibling
 /// `StackShareExportService` uses for its PNG/JPEG save functions: the default
 /// implementation ([BridgeStackingEngineSeam]) forwards to the bridge so
-/// production behaviour is unchanged, and tests substitute a fake so the
+/// production behavior is unchanged, and tests substitute a fake so the
 /// orchestrator body runs end-to-end without native code.
 ///
 /// The frame-adding / result-fetching calls already flow through the injectable
@@ -108,12 +108,12 @@ abstract class StackingEngineSeam {
   ///   (`apiAutoStretchImage`), which renders the stretched luminance into all
   ///   three RGB bytes of each output pixel.
   /// - `3` — `data` is interleaved RGB16 (`width * height * 3` u16 samples, the
-  ///   layout the OSC live stacker emits). Forwarded to the native colour STF
+  ///   layout the OSC live stacker emits). Forwarded to the native color STF
   ///   (`apiAutoStretchColorImage`), which stretches each channel independently
-  ///   with its own STF (PixInsight's default "Unlinked" mode), maximising
+  ///   with its own STF (PixInsight's default "Unlinked" mode), maximizing
   ///   per-channel contrast. The STF math lives in one place (Rust
-  ///   `imaging/src/stretch.rs`) so the colour render matches every other
-  ///   native colour-capture path bit-for-bit.
+  ///   `imaging/src/stretch.rs`) so the color render matches every other
+  ///   native color-capture path bit-for-bit.
   ///
   /// Any other channel count is a hard error: there is no display layout for it
   /// and picking one would render a wrong image.

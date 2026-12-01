@@ -30,7 +30,7 @@ import 'rules/weather_safety_rules.dart';
 //     settings, disk space) live under `rules/` here and take a
 //     [ValidationContext].
 //
-// Live in-tree validation (the per-node coloured border + counts in the tree
+// Live in-tree validation (the per-node colored border + counts in the tree
 // header) and the pre-flight dialog both call [SequenceValidatorService] here.
 // Add a new rule to [defaultSequenceValidators] when it reads only the
 // sequence, else to [defaultRefAwareSequenceValidators]. Don't fork the engine.
@@ -70,7 +70,7 @@ final List<RefAwareSequenceValidator> defaultRefAwareSequenceValidators =
       AutopilotArmedRule(),
       EquipmentConnectionRule(),
       DitherWithoutGuiderRule(),
-      // The executor refuses a centring sequence with no solver; say so first.
+      // The executor refuses a centering sequence with no solver; say so first.
       PlateSolverForCenteringRule(),
       PlateSolveFocalLengthRule(),
       RotatorRotationConflictRule(),

@@ -453,7 +453,7 @@ final plannerSimbadResultsProvider = FutureProvider.autoDispose
       if (trimmed.length < 3) return const <SimbadNameMatch>[];
 
       // Why an explicit Timer instead of Future.delayed: the dart:async Timer
-      // can be cancelled when ref is disposed (next keystroke arrives), which
+      // can be canceled when ref is disposed (next keystroke arrives), which
       // matters for widget tests — Future.delayed schedules a Timer that
       // remains pending after the tree disposes and trips the framework's
       // !timersPending invariant.

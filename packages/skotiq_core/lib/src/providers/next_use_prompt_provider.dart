@@ -48,7 +48,7 @@ const String kNextUsePromptScreenIdPrefix = 'next_use.';
 /// Builds the stable persistence screen id for [id]'s dismissal row.
 ///
 /// Round-trips with [nextUseActionIdFromScreenId]: the latter maps the result
-/// back to [id]. Centralising the spelling here means the prefix convention
+/// back to [id]. Centralizing the spelling here means the prefix convention
 /// lives in exactly one place.
 String nextUsePromptScreenId(NextUseActionId id) =>
     '$kNextUsePromptScreenIdPrefix${id.name}';

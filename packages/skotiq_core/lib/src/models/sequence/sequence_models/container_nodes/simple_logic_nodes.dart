@@ -141,7 +141,7 @@ class ConditionalNode extends SequenceNode {
   /// and the user has multiple safety monitors configured, this names the
   /// specific monitor the conditional branch should consult. `null` =
   /// fall back to the profile-default / aggregated safety state (current
-  /// behaviour for single-monitor setups). Ignored for any other
+  /// behavior for single-monitor setups). Ignored for any other
   /// [ConditionalType].
   final String? safetyMonitorId;
 

@@ -17,7 +17,7 @@ const double kEtaEmaAlpha = 0.3;
 /// the fixed per-frame download overhead — and keeps an exponential moving
 /// average over a bounded window of them.
 ///
-/// It deliberately does NOT synthesise samples from wall-clock elapsed deltas:
+/// It deliberately does NOT synthesize samples from wall-clock elapsed deltas:
 /// that folds AF / dither / slew / flip gaps into the per-frame estimate and
 /// yanks the ETA around. Wall-clock elapsed is surfaced separately for the
 /// elapsed display.

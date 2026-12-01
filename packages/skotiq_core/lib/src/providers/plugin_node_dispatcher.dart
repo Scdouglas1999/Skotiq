@@ -37,7 +37,7 @@ class PluginNodeDispatchRequest {
   final String? displayName;
 
   /// Effective timeout in seconds that the Rust side is enforcing.
-  /// The dispatcher SHOULD honour it (the Rust side will time out the
+  /// The dispatcher SHOULD honor it (the Rust side will time out the
   /// node first if the dispatcher runs longer, but the resulting log
   /// line will mention Rust's timeout instead of the dispatcher's).
   final int timeoutSecs;
@@ -63,7 +63,7 @@ class PluginNodeDispatchResult {
   /// final ProgressDetail::PluginNode event.
   final String? message;
 
-  /// Optional plugin-authored structured payload, serialised as JSON.
+  /// Optional plugin-authored structured payload, serialized as JSON.
   /// Forwarded verbatim to Rust; invalid JSON is logged and dropped
   /// on the Rust side.
   final String? structuredDetailJson;

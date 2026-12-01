@@ -85,7 +85,7 @@ class Phd2ProbeResult {
 
 /// Mirrors `normalize_phd2_tcp_host` in the native PHD2 client: on Windows
 /// `localhost` frequently resolves to `::1` while PHD2 listens on IPv4 only,
-/// so an un-normalised probe reports a healthy PHD2 as absent.
+/// so an un-normalized probe reports a healthy PHD2 as absent.
 String normalizePhd2ProbeHost(String host) {
   switch (host.trim().toLowerCase()) {
     case '':

@@ -264,7 +264,7 @@ class LogEntry {
   ///
   /// `severity` mirrors the LogLevel name so remote clients can filter
   /// without an integer table. `timestamp` is UTC ISO-8601 with `Z`
-  /// suffix; clients localise client-side.
+  /// suffix; clients localize client-side.
   Map<String, Object?> toJson() {
     final safeFields = _jsonSafe(fields);
     return {
@@ -517,7 +517,7 @@ class LoggingService {
   /// Subscribers MUST tolerate dropped events when the controller is
   /// closed (via [dispose]); the stream will simply complete with
   /// `onDone`. Errors in subscriber callbacks do not affect log emission
-  /// — the stream uses the default broadcast behaviour where each
+  /// — the stream uses the default broadcast behavior where each
   /// subscriber's onData runs in its own microtask.
   Stream<LogEntry> get logEntryStream => _logEntryController.stream;
 
@@ -547,7 +547,7 @@ class LoggingService {
     // machine carried Rust tracing and nothing else. Written before the stream
     // fan-out and dart:developer for the same reason the fan-out precedes
     // dart:developer: the durable record is the one that must not be lost to a
-    // subscriber's or the VM service's behaviour.
+    // subscriber's or the VM service's behavior.
     _appendToFile(entry);
 
     _publish(entry);
@@ -998,7 +998,7 @@ class LoggingService {
   /// [getLogFiles]/[readLogFile].
   ///
   /// Returns an empty list when the log directory has not been
-  /// initialised or does not exist on disk yet.
+  /// initialized or does not exist on disk yet.
   Future<List<LogFileInfo>> getLogFileInfos() async {
     await ensureInitialized();
     await _requestWrites;

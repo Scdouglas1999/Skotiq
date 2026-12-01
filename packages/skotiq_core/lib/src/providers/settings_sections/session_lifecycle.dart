@@ -48,14 +48,14 @@ extension SessionLifecycleSettingsSection on AppSettingsNotifier {
   /// Per-axis composer weights for the live ConditionsScore. The map is
   /// JSON-encoded under `adaptive_swap.score_weights`. Unknown keys are
   /// stripped at parse time; missing axes fall back to the defaults.
-  /// The caller is responsible for normalising the weights to sum to
+  /// The caller is responsible for normalizing the weights to sum to
   /// ~1.0 if they want a "pure" 0..=100 score — but the composer
-  /// renormalises over the available axes so a non-normalised map still
+  /// renormalizes over the available axes so a non-normalized map still
   /// produces sane scores.
   Future<void> setConditionsScoreWeights(Map<String, double> weights) async {
-    // Sanitise — drop unknown keys, clamp negatives to 0, keep positives
+    // Sanitize — drop unknown keys, clamp negatives to 0, keep positives
     // as-is so the user can experiment with weight bands > 1 if they
-    // want to test the composer's renormalisation.
+    // want to test the composer's renormalization.
     const known = {'transparency', 'seeing', 'cloud', 'wind'};
     final sanitised = <String, double>{
       for (final entry in weights.entries)

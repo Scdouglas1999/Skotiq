@@ -56,7 +56,7 @@ class FocuserBacklashCalibrationState {
 
   final FocuserBacklashResult? result;
 
-  /// A run that could not happen or was cancelled. A refusal is NOT an error:
+  /// A run that could not happen or was canceled. A refusal is NOT an error:
   /// it arrives in [result] with the reason and the remedy native wrote.
   final String? errorMessage;
 

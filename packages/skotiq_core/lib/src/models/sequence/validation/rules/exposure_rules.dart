@@ -56,7 +56,7 @@ class ExposureParamsRule implements SequenceValidator {
         );
       }
       // Negative gain/offset is physically invalid — no sensor accepts a
-      // negative analogue gain or bias offset, and the driver would reject
+      // negative analog gain or bias offset, and the driver would reject
       // it at runtime. Catch it at edit time as an error.
       final gain = node.gain;
       if (gain != null && gain < 0) {
