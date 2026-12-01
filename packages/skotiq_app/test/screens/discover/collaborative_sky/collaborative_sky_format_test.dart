@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/discover/collaborative_sky/collaborative_sky_format.dart';
+import 'package:skotiq_core/models.dart' show CollabMosaicStatus;
 import 'package:skotiq_core/services.dart';
 
 void main() {
@@ -73,12 +74,16 @@ void main() {
     });
   });
 
-  group('formatMosaicStatus', () {
-    test('maps the hub lifecycle words', () {
-      expect(formatMosaicStatus('open'), 'Open for panels');
-      expect(formatMosaicStatus('assembling'), 'Assembling');
-      expect(formatMosaicStatus('complete'), 'Complete');
-      expect(formatMosaicStatus('weird'), 'Open for panels');
+  group('CollabMosaicStatus.label', () {
+    test('names the hub lifecycle', () {
+      expect(CollabMosaicStatus.open.label, 'Open for panels');
+      expect(CollabMosaicStatus.assembling.label, 'Assembling');
+      expect(CollabMosaicStatus.complete.label, 'Complete');
+    });
+
+    test('a hub mosaic with an unknown status reads as open for panels', () {
+      final mosaic = CollabMosaic.fromJson(const {'status': 'weird'});
+      expect(mosaic.status.label, 'Open for panels');
     });
   });
 

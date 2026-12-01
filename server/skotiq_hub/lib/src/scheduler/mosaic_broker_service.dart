@@ -6,6 +6,30 @@ import 'package:uuid/uuid.dart';
 import '../collab/consent_service.dart';
 import '../db/hub_database.dart';
 
+/// The lifecycle of a collaborative mosaic, stored in
+/// `collaborative_mosaics.status` and sent as `status`. The client reads the
+/// same words (`test_fixtures/wire_words/collab_mosaic_status.json`).
+enum HubMosaicStatus {
+  /// Panels can be claimed and uploaded.
+  open,
+
+  /// Every panel is uploaded; the owner assembles the mosaic.
+  assembling,
+
+  /// The finished mosaic is on the hub.
+  complete;
+
+  String get wire => name;
+
+  /// The status a stored word names, or null for any other word.
+  static HubMosaicStatus? tryParse(String? word) {
+    for (final status in values) {
+      if (status.wire == word) return status;
+    }
+    return null;
+  }
+}
+
 /// Per-panel claim broker + assembly coordinator for collaborative mosaics
 /// (distributed panel capture).
 ///
@@ -76,7 +100,7 @@ class MosaicBrokerService {
         '(id, owner_account_id, name, rows, cols, overlap_pct, '
         'position_angle_deg, center_ra_deg, center_dec_deg, status, '
         'created_at, updated_at) '
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?);",
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '${HubMosaicStatus.open.wire}', ?, ?);",
         <Object?>[
           mosaicId,
           ownerAccountId,
@@ -257,10 +281,10 @@ class MosaicBrokerService {
     );
     // Re-opening a slot of an assembling mosaic re-arms the partial-set gate so
     // the owner cannot publish an output built from the now-removed panel.
-    if (mosaic.status == 'assembling') {
+    if (mosaic.status == HubMosaicStatus.assembling) {
       _db.db.execute(
-        "UPDATE collaborative_mosaics SET status = 'open', updated_at = ? "
-        "WHERE id = ? AND status = 'assembling';",
+        "UPDATE collaborative_mosaics SET status = '${HubMosaicStatus.open.wire}', updated_at = ? "
+        "WHERE id = ? AND status = '${HubMosaicStatus.assembling.wire}';",
         <Object?>[now, mosaicId],
       );
     }
@@ -420,8 +444,8 @@ class MosaicBrokerService {
   /// + stitches). No-op when it is already past `open`.
   void markAssembling(String mosaicId) {
     _db.db.execute(
-      "UPDATE collaborative_mosaics SET status = 'assembling', updated_at = ? "
-      "WHERE id = ? AND status = 'open';",
+      "UPDATE collaborative_mosaics SET status = '${HubMosaicStatus.assembling.wire}', updated_at = ? "
+      "WHERE id = ? AND status = '${HubMosaicStatus.open.wire}';",
       <Object?>[DateTime.now().toUtc().toIso8601String(), mosaicId],
     );
   }
@@ -434,9 +458,9 @@ class MosaicBrokerService {
   /// Returns whether the output was accepted.
   bool markComplete(String mosaicId, {required String outputPath}) {
     _db.db.execute(
-      "UPDATE collaborative_mosaics SET status = 'complete', "
+      "UPDATE collaborative_mosaics SET status = '${HubMosaicStatus.complete.wire}', "
       "output_sidecar_path = ?, updated_at = ? "
-      "WHERE id = ? AND status = 'assembling';",
+      "WHERE id = ? AND status = '${HubMosaicStatus.assembling.wire}';",
       <Object?>[outputPath, DateTime.now().toUtc().toIso8601String(), mosaicId],
     );
     return _db.db.updatedRows > 0;
@@ -462,7 +486,8 @@ class MosaicBrokerService {
   /// On-disk path of the finished mosaic output, or null until `complete`.
   String? outputPathFor(String mosaicId) {
     final mosaic = getMosaic(mosaicId);
-    if (mosaic == null || mosaic.status != 'complete') return null;
+    if (mosaic == null || mosaic.status != HubMosaicStatus.complete)
+      return null;
     return mosaic.outputPath;
   }
 
@@ -577,12 +602,14 @@ class CollaborativeMosaicRow {
   final double positionAngleDeg;
   final double centerRaDeg;
   final double centerDecDeg;
-  final String status;
+
+  /// An unknown stored word reads as [HubMosaicStatus.open].
+  final HubMosaicStatus status;
   final String? outputPath;
   final String createdAt;
   final String updatedAt;
 
-  bool get isComplete => status == 'complete';
+  bool get isComplete => status == HubMosaicStatus.complete;
 
   factory CollaborativeMosaicRow._fromRow(dynamic row) {
     return CollaborativeMosaicRow(
@@ -595,7 +622,9 @@ class CollaborativeMosaicRow {
       positionAngleDeg: (row['position_angle_deg'] as num?)?.toDouble() ?? 0.0,
       centerRaDeg: (row['center_ra_deg'] as num?)?.toDouble() ?? 0.0,
       centerDecDeg: (row['center_dec_deg'] as num?)?.toDouble() ?? 0.0,
-      status: row['status'] as String? ?? 'open',
+      status:
+          HubMosaicStatus.tryParse(row['status'] as String?) ??
+          HubMosaicStatus.open,
       outputPath: row['output_sidecar_path'] as String?,
       createdAt: row['created_at'] as String,
       updatedAt: row['updated_at'] as String,
@@ -624,7 +653,7 @@ class CollaborativeMosaicRow {
     'positionAngleDeg': positionAngleDeg,
     'centerRaDeg': centerRaDeg,
     'centerDecDeg': centerDecDeg,
-    'status': status,
+    'status': status.wire,
     'outputPresent': isComplete,
     'createdAt': createdAt,
     'updatedAt': updatedAt,

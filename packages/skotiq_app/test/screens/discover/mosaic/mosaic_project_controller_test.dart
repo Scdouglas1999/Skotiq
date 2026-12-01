@@ -202,16 +202,16 @@ void main() {
     return MosaicProjectController(
       hubTimeout: hubTimeout,
       projectId: projectId,
-      projectsDao: projectsDao,
-      panelsDao: panelsDao,
-      mastersDao: mastersDao,
-      service: spy,
+      workflow: LocalMosaicProjectWorkflow(
+        service: spy,
+        projectsDao: projectsDao,
+        panelsDao: panelsDao,
+        mastersDao: mastersDao,
+        artifactsBaseDir: () async => '/tmp/mosaic',
+      ),
       collaborativeService: collaborativeService,
       hubConfigured: hubConfigured,
       captureLauncher: captureLauncher,
-      panelOutputPathBuilder: (panel) =>
-          '/tmp/mosaic/${panel.projectId}/panel_${panel.panelIndex}.fits',
-      stitchOutputDirectory: (project) => '/tmp/mosaic/${project.id}',
     );
   }
 
@@ -701,7 +701,7 @@ class _FakeCollab extends CollaborativeMosaicService {
       positionAngleDeg: 0.0,
       centerRaDeg: 300.0,
       centerDecDeg: 30.0,
-      status: 'open',
+      status: CollabMosaicStatus.open,
       outputPresent: false,
     );
   }
@@ -809,7 +809,7 @@ class _FakeCollab extends CollaborativeMosaicService {
         positionAngleDeg: 0.0,
         centerRaDeg: 300.0,
         centerDecDeg: 30.0,
-        status: 'open',
+        status: CollabMosaicStatus.open,
         outputPresent: false,
       ),
     ];

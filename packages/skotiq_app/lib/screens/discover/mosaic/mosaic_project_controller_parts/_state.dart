@@ -108,9 +108,12 @@ class MosaicProjectState {
   /// mosaic.
   bool get isPublished => project?.isPublished ?? false;
 
-  /// The hub-side collaborative lifecycle (published|assembling|complete), or
-  /// null when not a collaborative mosaic.
+  /// The stored collaborative status word, or null when not a collaborative
+  /// mosaic.
   String? get collabStatus => project?.collabStatus;
+
+  /// [collabStatus] as a [CollabMosaicStatus]; null when unset or unknown.
+  CollabMosaicStatus? get collabMosaicStatus => project?.collabMosaicStatus;
 
   /// Panels not yet claimed for distributed capture — the claim-all set.
   List<MosaicProjectPanel> get unclaimedPanels =>
@@ -202,20 +205,4 @@ class MosaicProjectState {
       error: clearError ? null : (error ?? this.error),
     );
   }
-}
-
-/// One database read of everything [MosaicProjectController.load] renders. A
-/// null [project] means "no such project" (not an error).
-class _MosaicProjectSnapshot {
-  final MosaicProject? project;
-  final List<MosaicProjectPanel> panels;
-  final Map<int, IntegratedMaster> panelMasters;
-  final IntegratedMaster? stitchedMaster;
-
-  const _MosaicProjectSnapshot({
-    this.project,
-    this.panels = const [],
-    this.panelMasters = const {},
-    this.stitchedMaster,
-  });
 }

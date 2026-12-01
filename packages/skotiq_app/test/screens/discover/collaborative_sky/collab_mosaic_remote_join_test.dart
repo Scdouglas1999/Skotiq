@@ -6,6 +6,7 @@ import 'package:skotiq_app/screens/discover/collaborative_sky/collab_mosaic_deta
 import 'package:skotiq_app/screens/discover/collaborative_sky/collaborative_sky_providers.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/models.dart' show CollabMosaicStatus;
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -45,7 +46,7 @@ void main() {
         positionAngleDeg: 0,
         centerRaDeg: 311,
         centerDecDeg: 30,
-        status: 'open',
+        status: CollabMosaicStatus.open,
         outputPresent: false,
       );
 

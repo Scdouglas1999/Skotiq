@@ -3,8 +3,12 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/imaging/widgets/stacking_panel.dart';
+import 'package:skotiq_core/backend.dart' show HostLiveStack;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -33,6 +37,8 @@ class _RecordingLiveStackingNotifier extends LiveStackingNotifier {
   }
 }
 
+class _MockHostLiveStack extends Mock implements HostLiveStack {}
+
 class _FakeLiveStackingService implements LiveStackingService {
   _FakeLiveStackingService({this.onHost = false});
 
@@ -49,7 +55,7 @@ class _FakeLiveStackingService implements LiveStackingService {
         frames: frames,
         filterKey: filterKey,
         at: at,
-        extension: onHost ? 'png' : 'fits',
+        extension: 'fits',
       );
 
   /// The stack accumulates on a linked imaging host.
@@ -130,6 +136,7 @@ Future<_Harness> _pumpPanel(
   bool failSave = false,
   bool onHost = false,
   bool nativeLibrary = true,
+  HostLiveStack? host,
 }) async {
   DeviceTraits.debugOverride =
       nativeLibrary ? DeviceTraits.desktop : DeviceTraits.phone;
@@ -169,6 +176,13 @@ Future<_Harness> _pumpPanel(
           readHeader: (_) async => FrameHeader(const {'OBJECT': 'M 31'}),
         );
       }),
+      if (host != null)
+        liveStackMasterSaverProvider.overrideWith(
+          (ref) => LinkedLiveStackMasterSaver(
+            host: host,
+            render: ref.watch(liveStackMasterLibraryProvider),
+          ),
+        ),
       liveStackingProvider.overrideWith((ref) {
         stacker = _RecordingLiveStackingNotifier(
           ref,
@@ -315,24 +329,97 @@ void main() {
     expect(picked, contains('32frames'));
   });
 
-  testWidgets(
-      'on a linked client the suggested destination is the render it can '
-      'write', (tester) async {
-    final harness = await _pumpPanel(tester, onHost: true);
+  group('on a linked client', () {
+    late Directory temp;
+    setUp(() => temp = Directory.systemTemp.createTempSync('linked_master_'));
+    tearDown(() => temp.deleteSync(recursive: true));
 
-    await tester
-        .tap(find.byKey(const ValueKey('stacking_panel_save_master_btn')));
-    await tester.pumpAndSettle();
+    _MockHostLiveStack hostSaving({bool copyFails = false}) {
+      final host = _MockHostLiveStack();
+      when(() => host.stackingSaveMaster(filterKey: any(named: 'filterKey')))
+          .thenAnswer((_) async {
+        _log.add('host-save');
+        return {
+          'masterId': 41,
+          'fileName': 'stack_32frames.fits',
+          'stackedFrameCount': 32,
+          'totalIntegrationSecs': 3840.0,
+        };
+      });
+      when(() => host.stackingDownloadMaster(any(), any()))
+          .thenAnswer((invocation) async {
+        if (copyFails) throw const SocketException('link dropped');
+        final path = invocation.positionalArguments[1] as String;
+        File(path).writeAsBytesSync([83, 73, 77, 80]);
+      });
+      return host;
+    }
 
-    final picked = _log.firstWhere((e) => e.startsWith('pick:'));
-    expect(picked, endsWith('.png'));
-    expect(harness.service.saved, isEmpty);
+    for (final nativeLibrary in [true, false]) {
+      testWidgets(
+          '${nativeLibrary ? 'a desktop' : 'a phone'} saves the host\'s FITS '
+          'master under the suggested name', (tester) async {
+        final destination = '${temp.path}/master.fits';
+        final host = hostSaving();
+        final harness = await _pumpPanel(
+          tester,
+          onHost: true,
+          nativeLibrary: nativeLibrary,
+          destination: destination,
+          host: host,
+        );
+
+        await tester.tap(find.text('Stop'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save master'));
+        await tester.pumpAndSettle();
+
+        final picked = _log.firstWhere((e) => e.startsWith('pick:'));
+        expect(picked, endsWith('.fits'));
+        verify(() => host.stackingDownloadMaster(41, destination)).called(1);
+        expect(File(destination).readAsBytesSync(), [83, 73, 77, 80]);
+        expect(harness.service.saved, isEmpty,
+            reason: 'the host writes the master, not this client');
+        expect(harness.stacker.stopCalls, 1);
+        expect(
+            find.textContaining("the imaging host's Darkroom"), findsOneWidget);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(StackingPanel)),
+        );
+        final rows = await tester.runAsync(
+          () => container.read(integratedMastersDaoProvider).getAll(),
+        );
+        expect(rows, isEmpty, reason: "the master is the host's row");
+      });
+    }
+
+    testWidgets(
+        'a copy that fails after the host saved still releases the '
+        'stack and says where the master is', (tester) async {
+      final harness = await _pumpPanel(
+        tester,
+        onHost: true,
+        destination: '${temp.path}/master.fits',
+        host: hostSaving(copyFails: true),
+      );
+
+      await tester.tap(find.text('Stop'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save master'));
+      await tester.pumpAndSettle();
+
+      expect(harness.stacker.stopCalls, 1);
+      expect(
+        find.textContaining('saved on the imaging host as stack_32frames.fits'),
+        findsOneWidget,
+      );
+    });
   });
 
   testWidgets(
-      'a device without the native library is not offered a master it '
-      'cannot write', (tester) async {
-    await _pumpPanel(tester, onHost: true, nativeLibrary: false);
+      'a device without the native library and no host is not offered a '
+      'master it cannot write', (tester) async {
+    await _pumpPanel(tester, nativeLibrary: false);
 
     expect(
       find.byKey(const ValueKey('stacking_panel_save_master_btn')),

@@ -57,7 +57,7 @@ void main() {
   test('publish inserts the mosaic + all panels in pending/open state', () {
     final id = publish4();
     final mosaic = broker.getMosaic(id)!;
-    expect(mosaic.status, 'open');
+    expect(mosaic.status.wire, 'open');
     expect(mosaic.ownerAccountId, owner);
     expect(mosaic.rows, 2);
     expect(mosaic.cols, 2);
@@ -349,9 +349,9 @@ void main() {
           path: '/tmp/m$i.fits',
         );
       }
-      expect(broker.getMosaic(id)!.status, 'open');
+      expect(broker.getMosaic(id)!.status.wire, 'open');
       broker.markAssembling(id);
-      expect(broker.getMosaic(id)!.status, 'assembling');
+      expect(broker.getMosaic(id)!.status.wire, 'assembling');
       // Output is refused (404 path) until complete — the partial-set gate.
       expect(broker.outputPathFor(id), isNull);
 
@@ -364,7 +364,7 @@ void main() {
         bytes: Uint8List.fromList([1, 2, 3, 4]),
       );
       expect(broker.markComplete(id, outputPath: outPath), isTrue);
-      expect(broker.getMosaic(id)!.status, 'complete');
+      expect(broker.getMosaic(id)!.status.wire, 'complete');
       expect(broker.outputPathFor(id), outPath);
       expect(store.load(outPath), Uint8List.fromList([1, 2, 3, 4]));
     },
@@ -376,7 +376,7 @@ void main() {
       final id = publish4();
       // Still `open` — panels not all uploaded. A premature completion is refused.
       expect(broker.markComplete(id, outputPath: '/tmp/early.fits'), isFalse);
-      expect(broker.getMosaic(id)!.status, 'open');
+      expect(broker.getMosaic(id)!.status.wire, 'open');
       expect(broker.outputPathFor(id), isNull);
 
       // Drive it to `assembling`, complete once, then a repeat completion is a

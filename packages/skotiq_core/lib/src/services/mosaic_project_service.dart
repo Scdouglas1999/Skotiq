@@ -242,6 +242,17 @@ class MosaicProjectService {
     int projectId, {
     required MosaicCaptureLauncher launcher,
   }) async {
+    final request = await captureRequest(projectId);
+
+    // Only AFTER the launcher accepts is the state flipped: a launcher throw
+    // leaves the project untouched.
+    await launcher(request);
+    await markCapturing(projectId, request.panels);
+    return request;
+  }
+
+  /// The per-panel capture targets of [projectId], every panel distinct.
+  Future<MosaicCaptureRequest> captureRequest(int projectId) async {
     final project = await _projectsDao.getById(projectId);
     if (project == null) {
       throw ArgumentError('no mosaic project with id $projectId');
@@ -254,17 +265,19 @@ class MosaicProjectService {
     // Resolve + validate the per-panel target map: every panel distinct.
     final panelTargetIds = _resolveDistinctPanelTargets(projectId, panels);
 
-    final request = MosaicCaptureRequest(
+    return MosaicCaptureRequest(
       project: project,
       panels: panels,
       panelTargetIds: panelTargetIds,
     );
+  }
 
-    // Hand the per-panel sequence off to the launcher (app layer builds the
-    // sequence + loads the executor). Only AFTER it accepts do we flip state —
-    // a launcher throw leaves the project untouched.
-    await launcher(request);
-
+  /// Move [projectId] and its [panels] that are not integrated yet to
+  /// capturing.
+  Future<void> markCapturing(
+    int projectId,
+    List<MosaicProjectPanel> panels,
+  ) async {
     await _projectsDao.updateStatus(projectId, MosaicProjectStatus.capturing);
     for (final panel in panels) {
       final panelId = panel.id;
@@ -274,8 +287,6 @@ class MosaicProjectService {
       if (panel.status == MosaicPanelStatus.integrated) continue;
       await _panelsDao.updateStatus(panelId, MosaicPanelStatus.capturing);
     }
-
-    return request;
   }
 
   // 3. Integrate — turn each panel's captured subs into a per-panel master.

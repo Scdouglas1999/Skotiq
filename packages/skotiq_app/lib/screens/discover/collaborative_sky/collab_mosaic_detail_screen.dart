@@ -212,7 +212,7 @@ class _Body extends ConsumerWidget {
                   mosaic.isAssembling
                       ? 'All panels in: the owner is stitching the mosaic'
                       : '${formatPanelProgress(uploaded: uploaded, total: total)} '
-                          '· ${formatMosaicStatus(mosaic.status)}',
+                          '· ${mosaic.status.label}',
                   style: SkotiqTypography.captionSm.copyWith(
                     color: colors.textSecondary,
                   ),
@@ -293,7 +293,8 @@ class _JoinMosaicButtonState extends ConsumerState<_JoinMosaicButton> {
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
     final backend = ref.watch(backendProvider);
-    final isRemote = watchHostOnlyRefusal(ref, HostOnlyFeature.mosaics) != null;
+    final isRemote =
+        watchHostOnlyRefusal(ref, HostOnlyFeature.mosaicHub) != null;
     final canJoin = !isRemote && backend.hostPlace.rigIsHere;
     // A mosaic this rig already published or joined has a local project behind
     // it. Telling its OWNER to "Join this mosaic" — and describing their own
@@ -374,7 +375,7 @@ class _JoinMosaicButtonState extends ConsumerState<_JoinMosaicButton> {
 
   Future<void> _join() async {
     final authority = ref.read(backendProvider);
-    if (hostOnlyRefusal(ref, HostOnlyFeature.mosaics) != null ||
+    if (hostOnlyRefusal(ref, HostOnlyFeature.mosaicHub) != null ||
         !authority.hostPlace.rigIsHere) {
       return;
     }

@@ -12,6 +12,7 @@ import 'package:http/testing.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_desktop/headless_api/job_manager.dart';
 import 'package:skotiq_desktop/headless_api/handlers/calibration_library_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/coimaging_handlers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/mosaic_handlers.dart';
@@ -130,7 +131,10 @@ void main() {
     );
     addTearDown(container.dispose);
     final response = await translateHandlerErrors(
-      MosaicHandlers(container).handlePublishCollaborative(
+      MosaicHandlers(
+        container,
+        jobManager: JobManager(emitEvent: (_) {}),
+      ).handlePublishCollaborative(
         Request(
           'POST',
           Uri.parse('http://localhost/api/mosaic/projects/3/publish'),

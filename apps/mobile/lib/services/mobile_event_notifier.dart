@@ -311,6 +311,8 @@ class MobileEventNotifier {
     JobOperation.postSessionDetectStars ||
     JobOperation.postSessionExtractBackground ||
     JobOperation.postSessionMasterAccumulate => 'Dawn processing failed',
+    JobOperation.mosaicIntegrate ||
+    JobOperation.mosaicStitch => 'Mosaic processing failed',
     JobOperation.updateCheck ||
     JobOperation.updateDownload ||
     JobOperation.updateApply ||

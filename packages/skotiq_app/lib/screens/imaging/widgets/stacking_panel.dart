@@ -337,9 +337,11 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     return decision ?? _StopDecision.cancel;
   }
 
-  /// Writing a master needs the native library: the FITS master, the PNG
-  /// render and its stretch are all written by it.
-  bool get _canSaveMaster => DeviceTraits.current.nativeLibrary;
+  /// Writing a master needs the native library where the stack accumulates
+  /// here; a linked client has the host write it and copies the file.
+  bool get _canSaveMaster =>
+      DeviceTraits.current.nativeLibrary ||
+      ref.read(liveStackingServiceProvider).readsHost;
 
   /// Writes the accumulated master out. Returns true only when a file was
   /// actually written (so the caller knows it is safe to release the stack).
@@ -367,13 +369,16 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
 
       // A FITS master is registered in the master library as it is written,
       // so the Darkroom lists it under its target and opens it in the editor.
-      final library = await ref.read(liveStackMasterLibraryProvider).save(
+      final library = await ref.read(liveStackMasterSaverProvider).save(
             destination,
             sourceFramePath: sourceFramePath,
             filterKey: useExplicitFilter ? filterKey : null,
           );
       final saved = library.saved;
       if (!mounted) return true;
+      final darkroom = ref.read(liveStackingServiceProvider).readsHost
+          ? "the imaging host's Darkroom"
+          : 'the Darkroom';
       final integration = saved.totalIntegrationSecs;
       final label =
           useExplicitFilter ? '$filterKey stacked master' : 'Stacked master';
@@ -382,7 +387,16 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
         '${integration != null && integration > 0 ? ', '
             '${integration.toStringAsFixed(0)} s integration' : ''}) '
         'saved to ${saved.filePath}'
-        '${library.masterId == null ? '' : ' and added to the Darkroom'}',
+        '${library.masterId == null ? '' : ' and added to $darkroom'}',
+      );
+      return true;
+    } on LiveStackMasterCopyFailed catch (error) {
+      // The master is safe in the host's library, so the stack may be
+      // released; only this device's copy is missing.
+      if (!mounted) return true;
+      context.showWarningSnackBar(
+        'Stacked master saved on the imaging host as ${error.hostFileName} '
+        'and added to its Darkroom. The copy to this device failed.',
       );
       return true;
     } on LiveStackingMasterFormatUnsupported catch (error) {
@@ -761,6 +775,17 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                                 : plan != null
                                     ? () => _stackSessionFrames(plan)
                                     : _stackFromChosenFile,
+                      ),
+                    if (!isRunning && stacksOnHost && plan != null)
+                      SkotiqButton(
+                        label: _isStarting
+                            ? 'Adding tonight\'s frames…'
+                            : 'Stack tonight\'s frames',
+                        icon: SkotiqIcons.layers,
+                        variant: ButtonVariant.secondary,
+                        onPressed: _isStarting
+                            ? null
+                            : () => _stackSessionFrames(plan),
                       ),
                     if (!isRunning && !stacksOnHost)
                       SkotiqButton(

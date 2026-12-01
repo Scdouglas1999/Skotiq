@@ -489,11 +489,11 @@ class CollaborativeMosaicService {
       // an incomplete mosaic that the hub then serves to all participants as the
       // finished result. Keep the local mirror of the status in sync while here.
       final hubMosaic = await client.getMosaic(hubMosaicId);
-      await _projectsDao.setCollabStatus(projectId, hubMosaic.status);
-      if (hubMosaic.status != 'assembling') {
+      await _projectsDao.setCollabStatus(projectId, hubMosaic.status.wire);
+      if (hubMosaic.status != CollabMosaicStatus.assembling) {
         throw StateError(
           'mosaic $hubMosaicId is not ready to assemble (hub status '
-          '"${hubMosaic.status}") — assembly is gated until every panel has '
+          '"${hubMosaic.status.wire}") — assembly is gated until every panel has '
           'been uploaded',
         );
       }
@@ -550,7 +550,10 @@ class CollaborativeMosaicService {
         throw StateError('stitched mosaic has no output FITS path to upload');
       }
       await client.pushMosaicOutput(hubMosaicId, outFits);
-      await _projectsDao.setCollabStatus(projectId, 'complete');
+      await _projectsDao.setCollabStatus(
+        projectId,
+        CollabMosaicStatus.complete.wire,
+      );
       _logger.info(
         'Assembled + published mosaic $hubMosaicId from '
         '${outcome.panelCount} panels (${outcome.skips.length} skipped).',
@@ -606,7 +609,7 @@ class CollaborativeMosaicService {
     final hubMosaicId = project?.hubMosaicId;
     if (hubMosaicId == null || hubMosaicId.isEmpty) return null;
     final mosaic = await getMosaic(hubMosaicId);
-    await _projectsDao.setCollabStatus(projectId, mosaic.status);
+    await _projectsDao.setCollabStatus(projectId, mosaic.status.wire);
     return mosaic;
   }
 
@@ -654,7 +657,10 @@ class CollaborativeMosaicService {
         height: outHeight,
       );
       await _projectsDao.setOutputMaster(projectId, masterId);
-      await _projectsDao.setCollabStatus(projectId, 'complete');
+      await _projectsDao.setCollabStatus(
+        projectId,
+        CollabMosaicStatus.complete.wire,
+      );
       _logger.info(
         'Downloaded finished collaborative mosaic $hubMosaicId to $dest for '
         'project $projectId.',

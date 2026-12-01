@@ -60,6 +60,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          mosaicArtifactsBaseDirProvider
+              .overrideWith((ref) async => '/tmp/mosaic'),
           databaseProvider.overrideWithValue(db),
           // A hub is configured/signed-in so the collaborative section renders;
           // canCollaborate now gates on this signal, not just a wired service.
@@ -70,7 +72,6 @@ void main() {
           debugShowCheckedModeBanner: false,
           home: MosaicProjectScreen(
             projectId: projectId,
-            artifactsBaseDir: '/tmp/mosaic',
           ),
         ),
       ),
@@ -321,6 +322,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          mosaicArtifactsBaseDirProvider
+              .overrideWith((ref) async => '/tmp/mosaic'),
           databaseProvider.overrideWithValue(db),
           // Signed out: canCollaborate is false, so the section is not rendered
           // and the buttons cannot be tapped-then-fail.
@@ -331,7 +334,6 @@ void main() {
           debugShowCheckedModeBanner: false,
           home: MosaicProjectScreen(
             projectId: projectId,
-            artifactsBaseDir: '/tmp/mosaic',
           ),
         ),
       ),
@@ -346,5 +348,48 @@ void main() {
       findsNothing,
     );
     await disposeScreen(tester);
+  });
+
+  group('the status pill names the hub status in words', () {
+    for (final (stored, label) in const [
+      ('published', 'Published'),
+      ('open', 'Open for panels'),
+      ('assembling', 'Assembling'),
+      ('complete', 'Complete'),
+    ]) {
+      testWidgets('$stored reads "$label"', (tester) async {
+        final projectId = await seedProject();
+        await projectsDao.setHubMosaic(projectId, 'mos-1', 'owner');
+        await projectsDao.setCollabStatus(projectId, stored);
+        await pumpScreen(tester, projectId);
+
+        expect(
+          find.descendant(
+            of: find.byType(StatusPill),
+            matching: find.text('Status: $label'),
+          ),
+          findsOneWidget,
+        );
+        await disposeScreen(tester);
+      });
+    }
+
+    testWidgets('an unknown stored word reads "Published", never raw',
+        (tester) async {
+      final projectId = await seedProject();
+      await projectsDao.setHubMosaic(projectId, 'mos-1', 'owner');
+      await projectsDao.setCollabStatus(projectId, 'weird');
+      await pumpScreen(tester, projectId);
+
+      expect(find.textContaining('weird'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(StatusPill),
+          matching: find.text('Status: Published'),
+        ),
+        findsOneWidget,
+      );
+      await disposeScreen(tester);
+    });
   });
 }

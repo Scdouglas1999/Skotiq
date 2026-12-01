@@ -145,6 +145,8 @@ export 'src/services/campaign_rollup_service.dart';
 export 'src/services/mosaic_service.dart';
 // Mosaic M2 — durable mosaic project orchestration (plan -> integrate -> stitch).
 export 'src/services/mosaic_project_service.dart';
+export 'src/services/mosaic_project_wire.dart';
+export 'src/services/mosaic_project_workflow.dart';
 // Distributed collaborative mosaics (publish/claim/upload/assemble over the
 // hub).
 export 'src/services/mosaic/collaborative_mosaic_service.dart';
@@ -240,6 +242,7 @@ export 'src/services/dark_library_coverage_service.dart';
 export 'src/services/live_stacking_service.dart';
 export 'src/services/live_stack_darkroom_promotion.dart';
 export 'src/services/live_stack_master_library.dart';
+export 'src/services/live_stack_master_saver.dart';
 // Broadcast endpoint for EAA / outreach live-stack viewing.
 export 'src/services/live_stacking_broadcast_service.dart';
 // Stack-and-Share Loop (components C6/C8): orchestrator + share/export service.

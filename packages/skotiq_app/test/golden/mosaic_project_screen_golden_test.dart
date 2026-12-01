@@ -236,7 +236,11 @@ Future<File> _capture(
   final boundaryKey = GlobalKey();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [databaseProvider.overrideWithValue(db)],
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        mosaicArtifactsBaseDirProvider
+            .overrideWith((ref) async => '/tmp/mosaic'),
+      ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,
         debugShowCheckedModeBanner: false,
@@ -254,7 +258,6 @@ Future<File> _capture(
                 // test); the golden only renders the loaded review chrome.
                 child: MosaicProjectScreen(
                   projectId: projectId,
-                  artifactsBaseDir: '/tmp/mosaic',
                 ),
               ),
             ),

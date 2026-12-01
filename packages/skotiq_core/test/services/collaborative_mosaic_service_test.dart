@@ -841,7 +841,7 @@ void main() {
       // Hub centres are RA DEGREES.
       centerRaDeg: 38.0,
       centerDecDeg: 61.0,
-      status: 'open',
+      status: CollabMosaicStatus.open,
       outputPresent: false,
       panels: [
         CollabMosaicPanel(
@@ -896,7 +896,7 @@ void main() {
         positionAngleDeg: 0.0,
         centerRaDeg: 300.0,
         centerDecDeg: 30.0,
-        status: 'open',
+        status: CollabMosaicStatus.open,
         outputPresent: false,
         panels: [
           CollabMosaicPanel(
@@ -938,7 +938,7 @@ void main() {
       positionAngleDeg: 0.0,
       centerRaDeg: 300.0,
       centerDecDeg: 30.0,
-      status: 'open',
+      status: CollabMosaicStatus.open,
       outputPresent: false,
     );
     final mock = MockClient((request) async => http.Response('{}', 500));

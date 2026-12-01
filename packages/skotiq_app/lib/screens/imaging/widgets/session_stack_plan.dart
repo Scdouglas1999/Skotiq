@@ -27,14 +27,17 @@ class SessionStackPlan {
 }
 
 /// The night's kept light frames that belong with the newest one (same
-/// target, filter and binning), or null when there are none on this
-/// computer.
+/// target, filter and binning), or null when there are none. On a linked
+/// client they are the host's frames, stacked by the host's stacker.
 ///
 /// Only the newest frame's group: a mono stack of L and Ha, or of two
 /// targets, is not a picture of anything.
 final sessionStackPlanProvider = Provider<SessionStackPlan?>((ref) {
-  // A client arms the host's stacker instead; the files are the host's.
-  if (ref.watch(isRemoteClientProvider)) return null;
+  // A client with no host to stack on has no frames to plan from.
+  if (ref.watch(isRemoteClientProvider) &&
+      ref.watch(remoteHostProvider) == null) {
+    return null;
+  }
   return sessionStackPlanFor(ref.watch(recentSessionFramesProvider));
 });
 

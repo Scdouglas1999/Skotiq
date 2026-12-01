@@ -43,7 +43,10 @@ List<Override> _overrides() => [
     ];
 
 Widget _app(Widget home) => ProviderScope(
-      overrides: [..._overrides()],
+      overrides: [
+        ..._overrides(),
+        mosaicArtifactsBaseDirProvider.overrideWith((ref) async => '/m'),
+      ],
       child: MaterialApp(theme: SkotiqTheme.dark, home: home),
     );
 
@@ -69,7 +72,6 @@ Widget _pushedOver(String label) => _app(
                 MaterialPageRoute<void>(
                   builder: (_) => const MosaicProjectScreen(
                     projectId: 42,
-                    artifactsBaseDir: '/m',
                   ),
                 ),
               ),
@@ -87,7 +89,7 @@ void main() {
       'an empty stack promises the projects list, because it goes '
       'there', (tester) async {
     await tester.pumpWidget(
-      _app(const MosaicProjectScreen(projectId: 42, artifactsBaseDir: '/m')),
+      _app(const MosaicProjectScreen(projectId: 42)),
     );
     await tester.pump();
 

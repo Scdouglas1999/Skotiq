@@ -116,7 +116,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       TargetHandlers(container),
       SequenceManagementHandlers(container),
       FlatWizardHandlers(container),
-      MosaicHandlers(container),
+      MosaicHandlers(container, jobManager: _jobManager),
       CoImagingHandlers(container),
       AnalyticsHandlers(container),
       WeatherHandlers(container),

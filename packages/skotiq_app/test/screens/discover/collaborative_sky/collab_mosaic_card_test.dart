@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/discover/collaborative_sky/widgets/collab_mosaic_card.dart';
+import 'package:skotiq_core/models.dart' show CollabMosaicStatus;
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -24,7 +25,7 @@ void main() {
       );
 
   CollabMosaic mosaic({
-    String status = 'open',
+    CollabMosaicStatus status = CollabMosaicStatus.open,
     List<CollabMosaicPanel> panels = const [],
   }) =>
       CollabMosaic(
@@ -39,7 +40,7 @@ void main() {
         centerRaDeg: 311.0,
         centerDecDeg: 30.7,
         status: status,
-        outputPresent: status == 'complete',
+        outputPresent: status == CollabMosaicStatus.complete,
         panels: panels,
       );
 
@@ -85,7 +86,7 @@ void main() {
   testWidgets('an assembling mosaic surfaces the stitching line',
       (tester) async {
     await tester.pumpWidget(host(CollabMosaicCard(
-      mosaic: mosaic(status: 'assembling', panels: [
+      mosaic: mosaic(status: CollabMosaicStatus.assembling, panels: [
         panel(0, uploaded: true, credit: 'Ada'),
         panel(1, uploaded: true, credit: 'Carl'),
         panel(2, uploaded: true, credit: 'Priya'),
@@ -108,7 +109,7 @@ void main() {
   testWidgets('a complete mosaic reads full progress + View mosaic',
       (tester) async {
     await tester.pumpWidget(host(CollabMosaicCard(
-      mosaic: mosaic(status: 'complete', panels: [
+      mosaic: mosaic(status: CollabMosaicStatus.complete, panels: [
         panel(0, uploaded: true, credit: 'Ada'),
         panel(1, uploaded: true, credit: 'Carl'),
         panel(2, uploaded: true, credit: 'Priya'),

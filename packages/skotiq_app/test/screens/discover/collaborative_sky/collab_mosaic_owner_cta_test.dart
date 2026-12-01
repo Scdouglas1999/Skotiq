@@ -39,7 +39,7 @@ const _mosaic = CollabMosaic(
   positionAngleDeg: 0,
   centerRaDeg: 311,
   centerDecDeg: 30,
-  status: 'open',
+  status: CollabMosaicStatus.open,
   outputPresent: false,
 );
 

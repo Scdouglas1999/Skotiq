@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_astro/skotiq_astro.dart'
@@ -8,6 +9,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:shelf/shelf.dart';
 
+import '../job_manager.dart';
 import '../response_helpers.dart';
 import '../validation.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
@@ -24,6 +26,14 @@ class MosaicHandlers implements RouteSource {
     MosaicApi.validateMosaic: handleValidateMosaic,
     MosaicApi.estimateTime: handleEstimateTime,
     MosaicApi.recommendExposure: handleRecommendExposure,
+    MosaicApi.listProjects: handleListProjects,
+    MosaicApi.createProject: handleCreateProject,
+    MosaicApi.getProject: handleGetProject,
+    MosaicApi.captureRequest: handleCaptureRequest,
+    MosaicApi.markCapturing: handleMarkCapturing,
+    MosaicApi.integrateProject: handleIntegrateProject,
+    MosaicApi.stitchProject: handleStitchProject,
+    MosaicApi.masterPreview: handleMasterPreview,
     MosaicApi.listCollaborative: handleListCollaborative,
     MosaicApi.joinCollaborativeMosaic: handleJoinCollaborativeMosaic,
     MosaicApi.getCollaborative: handleGetCollaborative,
@@ -39,8 +49,9 @@ class MosaicHandlers implements RouteSource {
   };
 
   final ProviderContainer container;
+  final JobManager jobManager;
 
-  MosaicHandlers(this.container);
+  MosaicHandlers(this.container, {required this.jobManager});
 
   LoggingService get _logger => container.read(loggingServiceProvider);
 
@@ -227,7 +238,7 @@ class MosaicHandlers implements RouteSource {
       final mosaic = await _collab.publishProject(id);
       return jsonOk({
         'mosaicId': mosaic.mosaicId,
-        'status': mosaic.status,
+        'status': mosaic.status.wire,
         'rows': mosaic.rows,
         'cols': mosaic.cols,
         'panels': mosaic.panels.length,
@@ -651,6 +662,186 @@ class MosaicHandlers implements RouteSource {
     }
   }
 
+  /// The durable project workflow these routes serve: this process's own,
+  /// since the routes run on the imaging host.
+  MosaicProjectWorkflow get _projects =>
+      container.read(mosaicProjectWorkflowProvider);
+
+  MosaicProjectService get _projectService =>
+      container.read(mosaicProjectServiceProvider);
+
+  /// GET `/api/mosaic/projects` — every durable project, newest first.
+  Future<Response> handleListProjects(Request request) async {
+    final projects = await _projects.listProjects();
+    return jsonOk({
+      'projects': [for (final p in projects) MosaicProjectWire.project(p)],
+    });
+  }
+
+  /// POST `/api/mosaic/projects` — persist a design as a durable project.
+  Future<Response> handleCreateProject(Request request) async {
+    final design = MosaicProjectWire.designFrom(
+      requireObject(await readJsonObject(request), 'design'),
+    );
+    _logInfo('[API] POST /api/mosaic/projects "${design.name}"');
+    final projectId = await _projects.createProject(design);
+    return jsonOk({'projectId': projectId});
+  }
+
+  /// GET `/api/mosaic/projects/<projectId>` — the project, its panels and
+  /// masters; 404 when there is no such project.
+  Future<Response> handleGetProject(Request request, String projectId) async {
+    final id = requirePathInt(projectId, 'projectId', positive: true);
+    final snapshot = await _projects.load(id);
+    if (snapshot.project == null) return _projectNotFound(id);
+    return jsonOk(MosaicProjectWire.snapshot(snapshot));
+  }
+
+  /// GET `/api/mosaic/projects/<projectId>/capture` — the per-panel capture
+  /// targets a client builds the mosaic sequence from.
+  Future<Response> handleCaptureRequest(
+    Request request,
+    String projectId,
+  ) async {
+    final id = requirePathInt(projectId, 'projectId', positive: true);
+    final capture = await _captureRequest(id);
+    return jsonOk(MosaicProjectWire.captureRequest(capture));
+  }
+
+  /// POST `/api/mosaic/projects/<projectId>/capture` — the client's mosaic
+  /// sequence started; the project and its open panels are capturing.
+  Future<Response> handleMarkCapturing(
+    Request request,
+    String projectId,
+  ) async {
+    final id = requirePathInt(projectId, 'projectId', positive: true);
+    final capture = await _captureRequest(id);
+    await _projectService.markCapturing(id, capture.panels);
+    return jsonOk({'projectId': id});
+  }
+
+  /// POST `/api/mosaic/projects/<projectId>/integrate` — a job that integrates
+  /// every panel; its result is `{outcomes: [...]}`.
+  Future<Response> handleIntegrateProject(
+    Request request,
+    String projectId,
+  ) async {
+    final id = requirePathInt(projectId, 'projectId', positive: true);
+    final body = await readJsonObject(request);
+    final settingsJson = body['settings'];
+    final settings = settingsJson == null
+        ? IntegrationSettings.defaults
+        : IntegrationSettings.fromJson(requireObject(body, 'settings'));
+    return _startProjectJob(JobOperation.mosaicIntegrate, () async {
+      final outcomes = await _projects.integratePanels(id, settings: settings);
+      return {
+        'outcomes': [for (final o in outcomes) MosaicProjectWire.outcome(o)],
+      };
+    });
+  }
+
+  /// POST `/api/mosaic/projects/<projectId>/stitch` — a job that stitches
+  /// the panel masters into the project's mosaic master.
+  Future<Response> handleStitchProject(
+    Request request,
+    String projectId,
+  ) async {
+    final id = requirePathInt(projectId, 'projectId', positive: true);
+    return _startProjectJob(JobOperation.mosaicStitch, () async {
+      await _projects.stitchProject(id);
+      return {'projectId': id};
+    });
+  }
+
+  /// GET `/api/mosaic/projects/<projectId>/masters/<masterId>/preview` — the
+  /// preview PNG of one of the project's masters (a panel's or the stitched
+  /// mosaic).
+  Future<Response> handleMasterPreview(
+    Request request,
+    String projectId,
+    String masterId,
+  ) async {
+    final id = requirePathInt(projectId, 'projectId', positive: true);
+    final master = requirePathInt(masterId, 'masterId', positive: true);
+    final snapshot = await _projects.load(id);
+    if (snapshot.project == null) return _projectNotFound(id);
+    final owned =
+        snapshot.panelMasters[master] ??
+        (snapshot.stitchedMaster?.id == master
+            ? snapshot.stitchedMaster
+            : null);
+    final preview = owned?.previewPngPath;
+    final file = preview == null ? null : File(preview);
+    final stat = await file?.stat();
+    if (file == null ||
+        stat == null ||
+        stat.type != FileSystemEntityType.file ||
+        stat.size <= 0) {
+      return jsonError(
+        code: 'mosaic_preview_not_found',
+        message: 'Mosaic project $id has no preview for master $master.',
+        statusCode: 404,
+      );
+    }
+    return streamResponse(
+      file.openRead(),
+      contentType: 'image/png',
+      contentLength: stat.size,
+      headers: {HttpHeaders.cacheControlHeader: 'private, max-age=60'},
+    );
+  }
+
+  /// The capture targets of project [id]: 404 when there is no such
+  /// project, 409 when it has no panels or two panels share a target.
+  Future<MosaicCaptureRequest> _captureRequest(int id) async {
+    try {
+      return await _projectService.captureRequest(id);
+    } on ArgumentError catch (e, stackTrace) {
+      throw HandlerFailure(
+        code: 'mosaic_project_not_found',
+        message: 'No mosaic project with id $id.',
+        statusCode: 404,
+        cause: e,
+        stackTrace: stackTrace,
+      );
+    } on StateError catch (e, stackTrace) {
+      throw HandlerFailure(
+        code: 'mosaic_capture_not_ready',
+        message: e.message,
+        statusCode: 409,
+        cause: e,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  Response _projectNotFound(int id) => jsonError(
+    code: 'mosaic_project_not_found',
+    message: 'No mosaic project with id $id.',
+    statusCode: 404,
+  );
+
+  Response _startProjectJob(
+    JobOperation operation,
+    Future<Map<String, Object?>> Function() work,
+  ) {
+    final job = jobManager.start(
+      operation: operation,
+      deviceId: null,
+      work: (sink, cancellation) async {
+        sink.update(null, operation.wire);
+        // The work has no cancellation hook: it runs to its end, and the job
+        // manager honors a cancellation asked for meanwhile.
+        return work();
+      },
+    );
+    return jsonOk({
+      'jobId': job.jobId,
+      'status': job.state.wireName,
+      'operation': job.operation,
+    });
+  }
+
   Map<String, dynamic> _collabMosaicToJson(CollabMosaic m) => {
     'mosaicId': m.mosaicId,
     if (m.ownerAccountId.isNotEmpty) 'ownerAccountId': m.ownerAccountId,
@@ -662,7 +853,7 @@ class MosaicHandlers implements RouteSource {
     'positionAngleDeg': m.positionAngleDeg,
     'centerRaDeg': m.centerRaDeg,
     'centerDecDeg': m.centerDecDeg,
-    'status': m.status,
+    'status': m.status.wire,
     'outputPresent': m.outputPresent,
     'panels': m.panels.map(_collabPanelToJson).toList(),
   };

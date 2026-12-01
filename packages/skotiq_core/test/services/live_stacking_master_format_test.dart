@@ -21,6 +21,8 @@ import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/services/live_stacking_service.dart';
 import 'package:skotiq_core/src/providers/live_stacking_service_provider.dart';
 import 'package:skotiq_core/src/providers/linked_host.dart';
+import 'package:skotiq_core/src/providers/live_stack_master_library_provider.dart';
+import 'package:skotiq_core/src/services/live_stack_master_saver.dart';
 import 'package:skotiq_core/src/providers/logging_service_provider.dart';
 import 'package:skotiq_core/src/models/imaging/live_stacking_models.dart';
 
@@ -150,6 +152,20 @@ void main() {
       verifyNever(() => backend.stackingGetResult());
       expect(fitsRequests, isEmpty);
     });
+
+    test(
+      'a linked client is offered the FITS master, which the host saves',
+      () {
+        final name = container
+            .read(liveStackingServiceProvider)
+            .masterFileName(frames: 12, at: DateTime(2026, 12, 1, 2));
+        expect(name, endsWith('.fits'));
+        expect(
+          container.read(liveStackMasterSaverProvider),
+          isA<LinkedLiveStackMasterSaver>(),
+        );
+      },
+    );
   });
 
   test('the refusal explains what is lost, not just that it failed', () {

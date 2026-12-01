@@ -5,6 +5,8 @@
 // client raises. Field names mirror the wire contract (camelCase) so the maps
 // round-trip straight through.
 
+import '../../models/imaging/mosaic_project.dart' show CollabMosaicStatus;
+
 /// How a [ConstellationException] should be classified by callers (retry vs
 /// surface vs reauth). Mirrors the WebDAV sync target's error taxonomy.
 enum ConstellationErrorKind {
@@ -415,9 +417,9 @@ class CollabMosaic {
   final double centerRaDeg;
   final double centerDecDeg;
 
-  /// Hub lifecycle: `open` (claimable), `assembling` (all panels in, owner
-  /// stitching), `complete` (finished mosaic available).
-  final String status;
+  /// The hub's lifecycle of this mosaic; an unknown word reads as
+  /// [CollabMosaicStatus.open].
+  final CollabMosaicStatus status;
 
   /// Whether the finished stitched output is available for download.
   final bool outputPresent;
@@ -441,8 +443,8 @@ class CollabMosaic {
     this.panels = const [],
   });
 
-  bool get isComplete => status == 'complete';
-  bool get isAssembling => status == 'assembling';
+  bool get isComplete => status == CollabMosaicStatus.complete;
+  bool get isAssembling => status == CollabMosaicStatus.assembling;
 
   factory CollabMosaic.fromJson(Map<String, dynamic> json) {
     final panelsRaw = json['panels'];
@@ -457,7 +459,9 @@ class CollabMosaic {
       positionAngleDeg: (json['positionAngleDeg'] as num?)?.toDouble() ?? 0.0,
       centerRaDeg: (json['centerRaDeg'] as num?)?.toDouble() ?? 0.0,
       centerDecDeg: (json['centerDecDeg'] as num?)?.toDouble() ?? 0.0,
-      status: json['status'] as String? ?? 'open',
+      status:
+          CollabMosaicStatus.tryParse(json['status'] as String?) ??
+          CollabMosaicStatus.open,
       outputPresent: json['outputPresent'] as bool? ?? false,
       panels: panelsRaw is List
           ? panelsRaw
