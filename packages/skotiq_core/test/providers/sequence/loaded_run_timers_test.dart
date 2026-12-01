@@ -34,16 +34,6 @@ class _TestBackendNotifier extends BackendNotifier {
   }
 }
 
-bridge_event.SkotiqEvent _sequencerEvent(String eventType) {
-  return bridge_event.SkotiqEvent(
-    timestamp: DateTime.now().millisecondsSinceEpoch,
-    severity: bridge_event.EventSeverity.info,
-    category: bridge_event.EventCategory.sequencer,
-    eventType: eventType,
-    data: const {},
-  );
-}
-
 class _Settings extends AppSettingsNotifier {
   @override
   Future<AppSettingsState> build() async =>
