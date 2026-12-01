@@ -15,6 +15,7 @@ void main() {
     final temp = await Directory.systemTemp.createTemp(
       'skotiq_docs_link_audit_self_test_',
     );
+    copyAuditScope(temp);
     try {
       await _writePassingFixture(temp);
       await _runAudit(script, temp);
@@ -106,6 +107,7 @@ Future<void> _deleteDocs(Directory root) async {
   if (docs.existsSync()) {
     await docs.delete(recursive: true);
   }
+  copyAuditScope(root);
 }
 
 Future<ProcessResult> _runAudit(

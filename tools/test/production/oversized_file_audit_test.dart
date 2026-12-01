@@ -15,6 +15,7 @@ void main() {
     final temp = await Directory.systemTemp.createTemp(
       'skotiq_oversized_file_audit_self_test_',
     );
+    copyAuditScope(temp);
     try {
       await _writeFixture(temp);
 

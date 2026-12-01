@@ -531,7 +531,6 @@ List<_Violation> _checkHandExposureLabels(List<String> files) {
   final out = <_Violation>[];
   for (final path in files) {
     if (!_libraryCode.hasMatch(path)) continue;
-    if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) continue;
     if (_handExposureExempt.contains(path)) continue;
     final lines = _readLines(path);
     for (var i = 0; i < lines.length; i++) {
@@ -571,7 +570,6 @@ List<_Violation> _checkOneHelper(List<String> files) {
     );
     for (final path in files) {
       if (!_libraryCode.hasMatch(path)) continue;
-      if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) continue;
       if (path == helper.owners.first) continue;
       final lines = _readLines(path);
       for (var i = 0; i < lines.length; i++) {
@@ -609,9 +607,10 @@ void main(List<String> args) {
             (p.startsWith('apps/') || p.startsWith('packages/')),
       )
       .toList();
+  final handWritten = dartFiles.where((p) => !scope.isGenerated(p)).toList();
   final runtimeDart = scope
       .runtimeFiles(extensions: {'.dart'})
-      .where((p) => !p.endsWith('.g.dart') && !p.endsWith('.freezed.dart'))
+      .where((p) => !scope.isGenerated(p))
       .toList();
   final runtimeRust = scope.runtimeFiles(extensions: {'.rs'});
 
@@ -622,9 +621,9 @@ void main(List<String> args) {
   violations.addAll(_checkAppShared(dartFiles));
   violations.addAll(_checkHostScreens(dartFiles));
   violations.addAll(_checkAppFeedback(dartFiles));
-  violations.addAll(_checkLeafLogger(dartFiles));
-  violations.addAll(_checkOneHelper(dartFiles));
-  violations.addAll(_checkHandExposureLabels(dartFiles));
+  violations.addAll(_checkLeafLogger(handWritten));
+  violations.addAll(_checkOneHelper(handWritten));
+  violations.addAll(_checkHandExposureLabels(handWritten));
   violations.addAll(_checkMainListens(dartFiles));
 
   final backendSites = _backendClassSites(runtimeDart);
@@ -1496,7 +1495,6 @@ List<_Violation> _checkLeafLogger(List<String> files) {
   final out = <_Violation>[];
   for (final path in files) {
     if (!_libraryCode.hasMatch(path)) continue;
-    if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) continue;
     final lines = _readLines(path);
     for (var i = 0; i < lines.length; i++) {
       final code = lines[i].split('//').first;

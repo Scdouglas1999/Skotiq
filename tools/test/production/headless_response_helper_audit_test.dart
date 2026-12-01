@@ -17,6 +17,7 @@ void main() {
     final temp = await Directory.systemTemp.createTemp(
       'skotiq_headless_response_helper_audit_self_test_',
     );
+    copyAuditScope(temp);
     try {
       await _writePassingFixture(temp);
       await _runAudit(script, temp);

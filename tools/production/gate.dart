@@ -212,6 +212,7 @@ final List<Check> checks = [
   ),
   _toolTest('audits', 'settings-search-index', 'settings_search_index_gen'),
   _toolTest('audits', 'gate', 'gate'),
+  _toolTest('audits', 'audit-scope', 'audit_scope'),
   // Reports: these print counts for review and exit 0 unless given a budget.
   Check('audits', 'design-tokens', _tool('design_tokens_audit')),
   Check('audits', 'ui-consistency', _tool('ui_consistency_audit')),

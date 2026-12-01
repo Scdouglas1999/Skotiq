@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'src/audit_scope.dart';
+
 /// Design-system token-adoption tracker for the app's screen layer.
 ///
 /// Scans `packages/skotiq_app/lib/screens` for the three highest-volume
@@ -77,18 +79,12 @@ void main(List<String> args) {
   final textStyleHits = <_Hit>[];
   final colorsHits = <_Hit>[];
 
-  final dartFiles =
-      rootDir
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'))
-          .where((f) => !f.path.endsWith('.g.dart'))
-          .where((f) => !f.path.endsWith('.freezed.dart'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+  final dartFiles = AuditScope.load(
+    defaultScopePath,
+  ).files([options.root], extensions: const {'.dart'}, excludeDirs: const {});
 
-  for (final file in dartFiles) {
-    final relPath = file.path.replaceAll('\\', '/');
+  for (final relPath in dartFiles) {
+    final file = File(relPath);
     final lines = file.readAsLinesSync();
     // The comment-stripped source, one line per line, so an offset in it maps
     // straight back to a line number.

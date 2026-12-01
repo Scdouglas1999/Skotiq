@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'src/audit_scope.dart';
 import 'src/cli.dart';
 
 const _defaultJsonOutputPath =
@@ -137,21 +138,15 @@ _FileAudit _auditFile({
 }
 
 _UsageAudit _scanUsage(Directory root) {
-  final files = <File>[];
-  for (final scanRoot in _scanRoots) {
-    final entity = FileSystemEntity.typeSync('${root.path}/$scanRoot');
-    if (entity == FileSystemEntityType.file) {
-      files.add(File('${root.path}/$scanRoot'));
-    } else if (entity == FileSystemEntityType.directory) {
-      files.addAll(
-        Directory('${root.path}/$scanRoot')
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((file) => file.path.endsWith('.dart')),
-      );
-    }
-  }
-  files.sort((a, b) => a.path.compareTo(b.path));
+  final files = [
+    for (final path in AuditScope.ofTree(root.path).files(
+      _scanRoots,
+      extensions: const {'.dart'},
+      excludeDirs: const {},
+      generated: true,
+    ))
+      File('${root.path}/$path'),
+  ];
 
   final rawResponsePattern = RegExp(
     r'\bResponse\.(ok|badRequest|notFound|'

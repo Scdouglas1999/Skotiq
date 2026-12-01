@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/audit_scope.dart';
 import 'src/cli.dart';
 
 const _defaultReportPath = '.ui_consistency_audit.txt';
@@ -13,14 +14,7 @@ const _scanRoots = <String>[
   'packages/skotiq_ui/lib',
 ];
 
-const _excludedSegments = <String>[
-  '/.dart_tool/',
-  '/build/',
-  '/generated/',
-  '.g.dart',
-  '.freezed.dart',
-  'frb_generated',
-];
+const _excludedDirs = {'.dart_tool', 'build', 'generated'};
 
 class _Rule {
   final String id;
@@ -109,60 +103,48 @@ void main(List<String> args) {
   final countsByRule = <String, int>{};
   final rawColorClassifications = <String, int>{};
 
-  for (final root in _scanRoots) {
-    final rootDir = Directory(root);
-    if (!rootDir.existsSync()) {
-      continue;
-    }
-
-    for (final entity in rootDir.listSync(
-      recursive: true,
-      followLinks: false,
-    )) {
-      if (entity is! File) {
-        continue;
-      }
-      final path = _normalize(entity.path);
-      if (!path.endsWith('.dart') || _shouldSkip(path)) {
-        continue;
-      }
-
-      final lines = _readLinesSafe(entity);
-      for (var i = 0; i < lines.length; i++) {
-        final line = lines[i];
-        for (final rule in _rules) {
-          if (!rule.pattern.hasMatch(line)) {
-            continue;
-          }
-          if (_isScopedOutFinding(path: path, ruleId: rule.id)) {
-            continue;
-          }
-          countsByRule[rule.id] = (countsByRule[rule.id] ?? 0) + 1;
-          if (rule.id == 'raw_material_color') {
-            final classification = _classifyRawMaterialColor(
-              path: path,
-              line: line,
-            );
-            rawColorClassifications[classification] =
-                (rawColorClassifications[classification] ?? 0) + 1;
-            findings.add(
-              '$path:${i + 1}:${rule.id}:$classification:${line.trimRight()}',
-            );
-          } else {
-            findings.add('$path:${i + 1}:${rule.id}:${line.trimRight()}');
-          }
+  final scope = AuditScope.fromArgs(args);
+  for (final path in scope.files(
+    _scanRoots,
+    extensions: const {'.dart'},
+    excludeDirs: _excludedDirs,
+  )) {
+    final entity = File(path);
+    final lines = _readLinesSafe(entity);
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      for (final rule in _rules) {
+        if (!rule.pattern.hasMatch(line)) {
+          continue;
+        }
+        if (_isScopedOutFinding(path: path, ruleId: rule.id)) {
+          continue;
+        }
+        countsByRule[rule.id] = (countsByRule[rule.id] ?? 0) + 1;
+        if (rule.id == 'raw_material_color') {
+          final classification = _classifyRawMaterialColor(
+            path: path,
+            line: line,
+          );
+          rawColorClassifications[classification] =
+              (rawColorClassifications[classification] ?? 0) + 1;
+          findings.add(
+            '$path:${i + 1}:${rule.id}:$classification:${line.trimRight()}',
+          );
+        } else {
+          findings.add('$path:${i + 1}:${rule.id}:${line.trimRight()}');
         }
       }
+    }
 
-      final stubCallbackFindings = _stubCallbackFindings(
-        path: path,
-        lines: lines,
-      );
-      if (stubCallbackFindings.isNotEmpty) {
-        countsByRule['stub_callback'] =
-            (countsByRule['stub_callback'] ?? 0) + stubCallbackFindings.length;
-        findings.addAll(stubCallbackFindings);
-      }
+    final stubCallbackFindings = _stubCallbackFindings(
+      path: path,
+      lines: lines,
+    );
+    if (stubCallbackFindings.isNotEmpty) {
+      countsByRule['stub_callback'] =
+          (countsByRule['stub_callback'] ?? 0) + stubCallbackFindings.length;
+      findings.addAll(stubCallbackFindings);
     }
   }
 
@@ -599,15 +581,6 @@ Map<String, Object?> _designSystemGalleryEvidence() {
   };
 }
 
-bool _shouldSkip(String normalizedPath) {
-  for (final segment in _excludedSegments) {
-    if (normalizedPath.contains(segment)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 bool _isScopedOutFinding({required String path, required String ruleId}) {
   if (ruleId == 'raw_button_style' &&
       path == 'packages/skotiq_ui/lib/src/theme/skotiq_theme.dart') {
@@ -639,6 +612,3 @@ List<String> _readLinesSafe(File file) {
     }
   }
 }
-
-String _normalize(String path) =>
-    path.replaceAll('\\', '/').replaceAll(RegExp(r'/+'), '/');

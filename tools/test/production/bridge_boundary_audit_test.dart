@@ -23,6 +23,7 @@ void main() {
     final temp = await Directory.systemTemp.createTemp(
       'skotiq_bridge_boundary_audit_self_test_',
     );
+    copyAuditScope(temp);
     try {
       // --- Passing fixture: only allowed packages import the bridge. ---
       await writeFile(

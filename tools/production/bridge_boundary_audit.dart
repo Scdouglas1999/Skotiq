@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/audit_scope.dart';
 import 'src/cli.dart';
 
 /// Bridge-boundary audit.
@@ -159,47 +160,28 @@ void main(List<String> args) {
 
 List<_Importer> _findBridgeImporters(String root) {
   final importers = <_Importer>[];
-  for (final rootName in _workspaceRoots) {
-    final rootDir = Directory(_resolve(root, rootName));
-    if (!rootDir.existsSync()) {
-      continue;
-    }
-    for (final pkg in rootDir.listSync(followLinks: false)) {
-      if (pkg is! Directory) {
-        continue;
-      }
-      for (final sub in const ['lib', 'bin']) {
-        final dir = Directory('${pkg.path}${Platform.pathSeparator}$sub');
-        if (!dir.existsSync()) {
-          continue;
-        }
-        for (final entity in dir.listSync(
-          recursive: true,
-          followLinks: false,
-        )) {
-          if (entity is! File || !entity.path.endsWith('.dart')) {
-            continue;
-          }
-          final rel = _relative(root, entity.path);
-          if (_isAllowed(rel) || _isTest(rel)) {
-            continue;
-          }
-          final contents = entity.readAsStringSync();
-          if (!_bridgeImportPattern.hasMatch(contents)) {
-            continue;
-          }
-          importers.add(
-            _Importer(
-              relativePath: rel,
-              symbols: _extractSymbols(contents),
-              markerIds: _markerIds(contents),
-            ),
-          );
-        }
-      }
-    }
+  final files = AuditScope.ofTree(root).files(
+    [
+      for (final r in _workspaceRoots)
+        for (final sub in const ['lib', 'bin']) '$r/*/$sub',
+    ],
+    extensions: const {'.dart'},
+    excludeDirs: const {},
+    generated: true,
+    tests: TestFiles.exclude,
+  );
+  for (final rel in files) {
+    if (_isAllowed(rel)) continue;
+    final contents = File(_resolve(root, rel)).readAsStringSync();
+    if (!_bridgeImportPattern.hasMatch(contents)) continue;
+    importers.add(
+      _Importer(
+        relativePath: rel,
+        symbols: _extractSymbols(contents),
+        markerIds: _markerIds(contents),
+      ),
+    );
   }
-  importers.sort((a, b) => a.relativePath.compareTo(b.relativePath));
   return importers;
 }
 
@@ -294,9 +276,6 @@ bool _isAllowed(String relativePath) {
   return false;
 }
 
-bool _isTest(String relativePath) =>
-    relativePath.contains('/test/') || relativePath.endsWith('_test.dart');
-
 String _renderMarkdown({
   required int importerCount,
   required List<_Violation> violations,
@@ -348,15 +327,6 @@ String _resolve(String root, String relative) {
     return relative;
   }
   return '$root${Platform.pathSeparator}$relative';
-}
-
-String _relative(String root, String path) {
-  final normRoot = _normalize(root);
-  final normPath = _normalize(path);
-  if (normPath.startsWith('$normRoot/')) {
-    return normPath.substring(normRoot.length + 1);
-  }
-  return normPath;
 }
 
 String _normalize(String path) => path.replaceAll('\\', '/');
