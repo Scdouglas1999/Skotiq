@@ -96,9 +96,11 @@ class CommandEntry {
   /// a word-start, which beats anything else; so typing "pl" puts "Plan"
   /// above "Polar alignment" instead of leaving the order to the catalog.
   /// Lower sorts first.
-  int rank(String query) {
+  int rank(String query) => _rankText(label, query);
+
+  static int _rankText(String text, String query) {
     if (query.isEmpty) return 0;
-    final lower = label.toLowerCase();
+    final lower = text.toLowerCase();
     if (lower.startsWith(query)) {
       final next = lower.length > query.length ? lower[query.length] : ' ';
       return RegExp(r'[a-z0-9]').hasMatch(next) ? 1 : 0;
@@ -130,8 +132,19 @@ int bestCommandIndex(List<CommandEntry> entries, String query) {
 }
 
 int _enterRank(CommandEntry entry, String query) {
-  final rank = entry.rank(query);
-  const screenNamePrefix = 1;
+  // A label match beats a keyword match of the same kind: label ranks are
+  // even, keyword ranks odd. The part after "›" counts as a name of its own,
+  // so "focus" names "Tonight › Focus".
+  final parts = entry.label.split(' › ');
+  var rank = 2 * entry.rank(query);
+  for (final name in <String>[...parts.skip(1), ...entry.keywords]) {
+    final keyword = 2 * CommandEntry._rankText(name, query) + 1;
+    if (keyword < rank) rank = keyword;
+  }
+  // A screen named, or tagged, by the start of what was typed beats every
+  // target, setting and action: "flats" opens the Flat wizard, not the
+  // "Include flats at end" setting.
+  const screenNamePrefix = 3;
   return entry.group == CommandGroup.screens && rank <= screenNamePrefix
       ? rank - screenNamePrefix - 1
       : rank;

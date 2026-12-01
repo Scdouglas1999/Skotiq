@@ -4,12 +4,18 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/shell/command_palette/command_entry.dart';
 
-CommandEntry _entry(String id, CommandGroup group, String label) =>
+CommandEntry _entry(
+  String id,
+  CommandGroup group,
+  String label, {
+  List<String> keywords = const [],
+}) =>
     CommandEntry(
       id: id,
       group: group,
       icon: const IconData(0),
       label: label,
+      keywords: keywords,
       invoke: (_, __) {},
     );
 
@@ -45,5 +51,24 @@ void main() {
       _entry('imaging', CommandGroup.screens, 'Imaging'),
     ];
     expect(inner[bestCommandIndex(inner, 'm31')].id, 'm31');
+  });
+
+  test('a tool tagged by what was typed beats a setting named by it', () {
+    final entries = [
+      _entry('flat-wizard', CommandGroup.screens, 'Flat wizard',
+          keywords: ['flats', 'take flats', 'flat frames']),
+      _entry('framing', CommandGroup.screens, 'Framing',
+          keywords: ['frame', 'fov']),
+      _entry('tonight-focus', CommandGroup.screens, 'Tonight › Focus',
+          keywords: ['focuser', 'jog']),
+      _entry('flats-setting', CommandGroup.settings, 'Include flats at end'),
+      _entry('focus-model', CommandGroup.settings, 'Focus model'),
+      _entry('frame-maps', CommandGroup.settings, 'Frame quality maps'),
+    ];
+    expect(entries[bestCommandIndex(entries, 'flats')].id, 'flat-wizard');
+    expect(entries[bestCommandIndex(entries, 'frame')].id, 'framing');
+    expect(entries[bestCommandIndex(entries, 'focus')].id, 'tonight-focus');
+    // A label still beats a keyword: "flat" names the Flat wizard itself.
+    expect(entries[bestCommandIndex(entries, 'flat')].id, 'flat-wizard');
   });
 }
