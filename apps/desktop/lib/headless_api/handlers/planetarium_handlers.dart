@@ -63,7 +63,11 @@ class PlanetariumHandlers implements RouteSource {
     final backend = container.read(deviceBackendProvider);
 
     final connectedDevices = await backend.getConnectedDevices();
-    final mountId = rigDeviceAmong(connectedDevices, DeviceType.mount)?.id;
+    final mountId = rigDeviceAmong(
+      container.read,
+      connectedDevices,
+      DeviceType.mount,
+    )?.id;
     if (mountId == null) {
       return jsonOk({
         'connected': false,
@@ -84,7 +88,11 @@ class PlanetariumHandlers implements RouteSource {
     // angle is optional metadata for the FOV overlay; the rest of the mount
     // status must still be returned even if the rotator driver fails.
     double? rotatorAngle;
-    final rotatorId = rigDeviceAmong(connectedDevices, DeviceType.rotator)?.id;
+    final rotatorId = rigDeviceAmong(
+      container.read,
+      connectedDevices,
+      DeviceType.rotator,
+    )?.id;
     if (rotatorId != null) {
       try {
         rotatorAngle = await backend.rotatorGetAngle(rotatorId);
@@ -129,7 +137,11 @@ class PlanetariumHandlers implements RouteSource {
     final profile = await backend.getActiveProfile();
 
     final connectedDevices = await backend.getConnectedDevices();
-    final camera = rigDeviceAmong(connectedDevices, DeviceType.camera);
+    final camera = rigDeviceAmong(
+      container.read,
+      connectedDevices,
+      DeviceType.camera,
+    );
 
     CameraCapabilities? cameraCapabilities;
     if (camera != null) {

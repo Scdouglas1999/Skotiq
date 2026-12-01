@@ -264,7 +264,7 @@ extension _SequencerStartPreflight on SequencerHandlers {
     }
 
     String? idFor(DeviceType type) =>
-        rigDeviceAmong(connected, type)?.id ??
+        rigDeviceAmong(container.read, connected, type)?.id ??
         _explicitlyAssignedDeviceIds[type];
 
     final cameraId = idFor(DeviceType.camera);

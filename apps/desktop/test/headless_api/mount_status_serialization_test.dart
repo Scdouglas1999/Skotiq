@@ -99,6 +99,7 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          activeEquipmentProfileProvider.overrideWithValue(null),
           loggingServiceProvider.overrideWithValue(logger),
           deviceBackendProvider.overrideWithValue(backend),
         ],
@@ -160,6 +161,7 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          activeEquipmentProfileProvider.overrideWithValue(null),
           loggingServiceProvider.overrideWithValue(logger),
           deviceBackendProvider.overrideWithValue(backend),
         ],
@@ -208,6 +210,7 @@ void main() {
       );
       final container = ProviderContainer(
         overrides: [
+          activeEquipmentProfileProvider.overrideWithValue(null),
           loggingServiceProvider.overrideWithValue(logger),
           deviceBackendProvider.overrideWithValue(backend),
         ],
