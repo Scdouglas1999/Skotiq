@@ -5,8 +5,9 @@
 // as a DarkroomRecipeFormatException or a control with no range.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/darkroom/darkroom_controller.dart';
 import 'package:skotiq_app/screens/darkroom/edit/channel_combine.dart';
+import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/services.dart';
 
 import '../../../../skotiq_core/test/harness/fixture.dart';
 

@@ -1462,6 +1462,71 @@ fn registry_publishes_every_registered_operation() {
     );
 }
 
+/// Every draft states the order it writes operations in: each registered
+/// operation once, no linear stage after a stretched one, and the draft's own
+/// steps in that order.
+#[test]
+fn a_draft_states_the_step_order_it_writes() {
+    let registry = OpRegistry::builtin().expect("the builtin registry must build");
+    let dir = tempfile::tempdir().expect("temp dir");
+    for channels in [1, 3] {
+        let master = write_master(
+            dir.path(),
+            &format!("M31_{channels}.fits"),
+            96,
+            80,
+            channels,
+        );
+        let reply =
+            parse(&darkroom_registry(json!({"masterPath": master}).to_string()).expect("registry"));
+        let order: Vec<&str> = reply["draft"]["stepOrder"]
+            .as_array()
+            .expect("the draft states its step order")
+            .iter()
+            .map(|id| id.as_str().expect("an op id"))
+            .collect();
+        let mut ids = registry.ids();
+        ids.sort();
+        let mut listed: Vec<String> = order.iter().map(|id| id.to_string()).collect();
+        listed.sort();
+        assert_eq!(listed, ids, "every registered operation once");
+        let mut stretched = false;
+        for id in &order {
+            let version = registry.latest_version(id).expect("registered");
+            let stage = registry
+                .get(id, version)
+                .expect("registered")
+                .stage()
+                .as_wire();
+            assert!(
+                !(stretched && stage == "linear"),
+                "{id} is linear after a stretch"
+            );
+            stretched |= stage == "stretched";
+        }
+        let ranks: Vec<usize> = reply["draft"]["recipe"]["steps"]
+            .as_array()
+            .expect("steps")
+            .iter()
+            .map(|step| {
+                let id = step["opId"].as_str().expect("opId");
+                order
+                    .iter()
+                    .position(|o| *o == id)
+                    .expect("drafted op is ordered")
+            })
+            .collect();
+        assert!(
+            !ranks.is_empty(),
+            "the {channels}-channel draft carries steps"
+        );
+        assert!(
+            ranks.windows(2).all(|w| w[0] < w[1]),
+            "{channels} channels: {ranks:?}"
+        );
+    }
+}
+
 /// The Combination list offered every palette by its wire token (`sho`,
 /// `haLrgb`, `custom`); each choice carries the name the engine reports it by.
 #[test]

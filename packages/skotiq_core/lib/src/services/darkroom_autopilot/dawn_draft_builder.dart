@@ -19,16 +19,16 @@
 ///    at half the sample spacing, which doubles the lattice density per axis;
 ///    still failing, the step is left out and the operation's own reason is
 ///    recorded.
-///  * **Colour is proved at full resolution, and its answer is pinned.**
+///  * **Color is proved at full resolution, and its answer is pinned.**
 ///    `color_calibrate@1` detects stars in the image it is handed, and a
 ///    downsampled level does not hold enough of them. The draft therefore
-///    renders the colour step once at level 0, keeps it only when it actually
+///    renders the color step once at level 0, keeps it only when it actually
 ///    applied there, and writes the channel scales that render reported into the
 ///    step. Every later render — the editor's coarse preview included — replays
 ///    those numbers instead of re-fitting a field it cannot measure.
 ///  * **The stretch is measured over the stack it actually sits on.** The
 ///    registry measures the auto stretch over the prefix it drafted. When this
-///    composition changes that prefix — a background fit restored, a colour
+///    composition changes that prefix — a background fit restored, a color
 ///    balance pinned where the registry's measurement had skipped it — the black
 ///    and white points are measured again over the final prefix before the draft
 ///    is persisted.
@@ -37,12 +37,13 @@ library;
 import 'dart:convert';
 
 import '../../models/darkroom/recipe.dart';
+import '../../models/darkroom/recipe_step.dart';
 import 'dawn_master_resolver.dart';
 import 'dawn_photometry.dart';
 import 'darkroom_replies.dart';
 import 'darkroom_seam.dart';
 
-/// The pyramid level the draft's colour step is proved at. Level 0 is the
+/// The pyramid level the draft's color step is proved at. Level 0 is the
 /// master's own pixels.
 const int kColorProofLevel = 0;
 
@@ -65,43 +66,6 @@ const int kDraftMeasureMaxDimension = 1024;
 /// sample boxes and is the smallest change that can rescue a dense field.
 const double kBackgroundRetrySampleSpacing = 32.0;
 
-/// The operation that combines a target's per-filter masters into color.
-const String kCompositeOpId = 'channel_combine';
-
-/// Whether a stored step list opens with a channel combination, which makes
-/// its recipe a color composite of several masters.
-bool isCompositeStepsJson(String stepsJson) {
-  try {
-    final steps = jsonDecode(stepsJson);
-    return steps is List &&
-        steps.isNotEmpty &&
-        steps.first is Map &&
-        (steps.first as Map)['opId'] == kCompositeOpId;
-  } on FormatException {
-    return false;
-  }
-}
-
-/// The parameters that replay what step [index] of a preview measured, as the
-/// render reported them (`pinnedParams`), or null when it reported none.
-///
-/// The engine writes them: the operation that measured something states the
-/// parameters a step needs to apply the same answer again.
-Map<String, dynamic>? darkroomPinnedParams(
-  Map<String, dynamic> report,
-  int index,
-) {
-  final inner = report['report'];
-  final steps = inner is Map<String, dynamic> ? inner['steps'] : null;
-  if (steps is! List) return null;
-  for (final entry in steps) {
-    if (entry is! Map<String, dynamic> || entry['index'] != index) continue;
-    final pinned = entry['pinnedParams'];
-    return pinned is Map<String, dynamic> ? pinned : null;
-  }
-  return null;
-}
-
 /// The `stretch@1` parameters the draft re-measures. Every one of them is
 /// written by the engine's own auto measurement, so a reply missing any of them
 /// is not a measurement this draft can adopt.
@@ -121,17 +85,17 @@ const List<String> kStretchMeasuredParams = [
 /// `crop` is not here because its parameters are MEASURED rather than
 /// defaulted: whether it is the identity depends on the rectangle the registry
 /// returned for this master, which is what [darkroomCropIsIdentity] answers.
-const Set<String> kIdentityAtDefaults = {'saturation', 'curves'};
+const Set<String> kIdentityAtDefaults = {
+  DarkroomOpIds.saturation,
+  DarkroomOpIds.curves,
+};
 
 /// True when [params] is a crop rectangle covering the whole
 /// [width]×[height] master, so the step trims nothing.
 ///
 /// `crop@1`'s auto rectangle is the largest area every registered frame covers.
-/// A stack whose frames all landed on the same pixels — an undithered night,
-/// and every simulated master — leaves that rectangle equal to the frame, and
-/// the draft then carried `{x: 0, y: 0, width: W, height: H}` over a W×H
-/// master: a step card reading "Applied by the last render" over an operation
-/// that moved no pixel.
+/// A stack whose frames all landed on the same pixels (an undithered night, and
+/// every simulated master) leaves that rectangle equal to the frame.
 ///
 /// False for a rectangle this cannot read — a missing corner, a non-numeric
 /// edge, a master whose dimensions are unknown. An unreadable rectangle is not
@@ -172,54 +136,6 @@ int? _asPixels(Object? value) {
   return null;
 }
 
-/// The order a draft's steps are written in.
-///
-/// Every linear-stage operation precedes the stretch, because the engine's
-/// validation refuses a linear operation after a stretched one. A step
-/// re-inserted by a retry takes its place from this list rather than from
-/// wherever the retry happened to run.
-const List<String> kDraftStepOrder = [
-  'channel_combine',
-  'crop',
-  'background_extract',
-  'color_calibrate',
-  'chroma_denoise',
-  'scnr',
-  'denoise',
-  'star_reduce',
-  'stretch',
-  'saturation',
-  'curves',
-];
-
-/// What happened to one operation while the draft was composed.
-class DawnDraftNote {
-  /// The operation the note is about.
-  final String opId;
-
-  /// `included`, `retried`, `remeasured`, or `omitted`.
-  final String outcome;
-
-  /// Why, in the words the morning report prints.
-  final String reason;
-
-  const DawnDraftNote({
-    required this.opId,
-    required this.outcome,
-    required this.reason,
-  });
-
-  /// The note as report JSON.
-  Map<String, dynamic> toJson() => {
-    'opId': opId,
-    'outcome': outcome,
-    'reason': reason,
-  };
-
-  @override
-  String toString() => '$opId: $outcome: $reason';
-}
-
 /// A composed first draft: the steps, and the account of how they got there.
 class DawnDraft {
   /// The linear master these steps replay over.
@@ -229,7 +145,7 @@ class DawnDraft {
   final List<Map<String, dynamic>> steps;
 
   /// One note per operation the composition decided about.
-  final List<DawnDraftNote> notes;
+  final List<RecipeDraftNote> notes;
 
   const DawnDraft({
     required this.baseMasterRef,
@@ -333,7 +249,7 @@ class DawnDraftBuilder {
   ///
   /// [renderId] makes every render this issues cancellable under the job's own
   /// id. [photometry] is what `color_calibrate@1` regresses against; a field
-  /// with no colour-indexed star leaves the colour step out with that reason
+  /// with no color-indexed star leaves the color step out with that reason
   /// rather than carrying a step that can only skip.
   ///
   /// Throws [DawnDraftException] when the registry reply does not describe a
@@ -459,8 +375,8 @@ class DawnDraftBuilder {
       );
     }
 
-    final notes = <DawnDraftNote>[];
-    _adoptRegistryNotes(draft.notes, notes);
+    final notes = <RecipeDraftNote>[];
+    _adoptRegistryNotes(draft, notes);
 
     var steps = <Map<String, dynamic>>[
       for (final step in rawSteps)
@@ -471,10 +387,11 @@ class DawnDraftBuilder {
       master: master,
       recipeId: recipeId,
       steps: steps,
+      stepOrder: draft.stepOrder,
       notes: notes,
       renderId: renderId,
     );
-    final colour = await _proveColorCalibrate(
+    final color = await _proveColorCalibrate(
       master: master,
       recipeId: recipeId,
       steps: background.steps,
@@ -482,7 +399,7 @@ class DawnDraftBuilder {
       photometry: photometry,
       renderId: renderId,
     );
-    steps = colour.steps;
+    steps = color.steps;
 
     // The registry measured the stretch over the prefix it drafted. Either of
     // the two decisions above can leave a different prefix under it, and a
@@ -490,7 +407,7 @@ class DawnDraftBuilder {
     final causes = <String>[
       if (background.movedThePrefix)
         'the background fit was restored at a denser lattice',
-      if (colour.movedThePrefix)
+      if (color.movedThePrefix)
         'the color balance is now pinned, so it applies at the level the '
             'stretch is measured at instead of skipping there',
     ];
@@ -511,7 +428,7 @@ class DawnDraftBuilder {
       if (opId is! String) continue;
       if (notes.any((n) => n.opId == opId && n.outcome != 'omitted')) continue;
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason: 'measured from this master by Skotiq',
@@ -529,18 +446,14 @@ class DawnDraftBuilder {
   /// Carry the registry's own omission notes into the draft's account, so a
   /// step the measurement dropped is explained by the words the operation used.
   static void _adoptRegistryNotes(
-    List<DarkroomDraftNoteReply> registry,
-    List<DawnDraftNote> notes,
+    DarkroomRegistryDraft draft,
+    List<RecipeDraftNote> notes,
   ) {
-    for (final note in registry) {
-      notes.add(
-        DawnDraftNote(
-          opId: note.opId,
-          outcome: note.outcome ?? 'omitted',
-          reason: note.reason ?? 'Skotiq left it out without stating a reason',
-        ),
-      );
-    }
+    notes.addAll(
+      draft.notes(
+        unstatedReason: 'Skotiq left it out without stating a reason',
+      ),
+    );
   }
 
   /// Drop the steps that render nothing over [master].
@@ -551,7 +464,7 @@ class DawnDraftBuilder {
   /// five is a draft that hides one of its own decisions.
   static List<Map<String, dynamic>> _dropIdentitySteps(
     List<Map<String, dynamic>> steps,
-    List<DawnDraftNote> notes,
+    List<RecipeDraftNote> notes,
     _DraftBase master,
   ) {
     final kept = <Map<String, dynamic>>[];
@@ -561,7 +474,7 @@ class DawnDraftBuilder {
       final atDefaults = params == null || (params is Map && params.isEmpty);
       if (opId is String && kIdentityAtDefaults.contains(opId) && atDefaults) {
         notes.add(
-          DawnDraftNote(
+          RecipeDraftNote(
             opId: opId,
             outcome: 'omitted',
             reason:
@@ -572,15 +485,15 @@ class DawnDraftBuilder {
         );
         continue;
       }
-      if (opId == 'crop' &&
+      if (opId == DarkroomOpIds.crop &&
           darkroomCropIsIdentity(
             step['params'],
             width: master.width,
             height: master.height,
           )) {
         notes.add(
-          DawnDraftNote(
-            opId: 'crop',
+          RecipeDraftNote(
+            opId: DarkroomOpIds.crop,
             outcome: 'omitted',
             reason: darkroomIdentityCropReason(master.width, master.height),
           ),
@@ -599,30 +512,40 @@ class DawnDraftBuilder {
   /// count, which is the change that rescues it. The retry is probed at the
   /// same level the registry measured at, so a pass here means a pass there.
   ///
+  /// The step goes back at its place in the draft's own step order; a reply
+  /// that states none leaves no place for it, and the omission stands. A color
+  /// composite is never retried: its channel combination already flattened
+  /// each master's sky, which is why the engine left the fit out.
+  ///
   /// `movedThePrefix` is true only when the step was actually restored: the
   /// pixels under the stretch changed, and the stretch is measured again.
   Future<_DraftStage> _retryBackgroundExtract({
     required _DraftBase master,
     required String recipeId,
     required List<Map<String, dynamic>> steps,
-    required List<DawnDraftNote> notes,
+    required List<String> stepOrder,
+    required List<RecipeDraftNote> notes,
     required String renderId,
   }) async {
-    const opId = 'background_extract';
+    const opId = DarkroomOpIds.backgroundExtract;
     final unchanged = _DraftStage(steps: steps, movedThePrefix: false);
     if (steps.any((step) => step['opId'] == opId)) return unchanged;
+    if (steps.isNotEmpty &&
+        steps.first['opId'] == DarkroomOpIds.channelCombine) {
+      return unchanged;
+    }
     final omission = notes
         .where((n) => n.opId == opId && n.outcome == 'omitted')
         .toList(growable: false);
-    if (omission.isEmpty) return unchanged;
+    if (omission.isEmpty || !stepOrder.contains(opId)) return unchanged;
 
-    final candidate = <String, dynamic>{
-      'opId': opId,
-      'opVersion': 1,
-      'params': {'sampleSpacing': kBackgroundRetrySampleSpacing},
-      'enabled': true,
-    };
-    final probed = _insertInDraftOrder(steps, candidate);
+    final candidate = DarkroomStep(
+      opId: opId,
+      opVersion: kDarkroomOpVersion,
+      params: const {'sampleSpacing': kBackgroundRetrySampleSpacing},
+      enabled: true,
+    ).toJson();
+    final probed = _insertInDraftOrder(steps, candidate, stepOrder);
     final index = probed.indexWhere((step) => step['opId'] == opId);
 
     final String? failure;
@@ -645,7 +568,7 @@ class DawnDraftBuilder {
       failure = _skipReasonFor(preview.report, index);
     } on DarkroomSeamException catch (error) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'omitted',
           reason:
@@ -661,7 +584,7 @@ class DawnDraftBuilder {
 
     if (failure != null) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'omitted',
           reason:
@@ -674,7 +597,7 @@ class DawnDraftBuilder {
     }
 
     notes.add(
-      DawnDraftNote(
+      RecipeDraftNote(
         opId: opId,
         outcome: 'retried',
         reason:
@@ -687,7 +610,7 @@ class DawnDraftBuilder {
     return _DraftStage(steps: probed, movedThePrefix: true);
   }
 
-  /// Prove the colour step at full resolution, keep it only when it applied,
+  /// Prove the color step at full resolution, keep it only when it applied,
   /// and pin the balance that render fitted.
   ///
   /// `color_calibrate@1` needs three channels, a plate solve, and stars it can
@@ -695,25 +618,25 @@ class DawnDraftBuilder {
   /// report, not in the history stack.
   ///
   /// The proof render reports the parameters that replay the balance it fitted,
-  /// and they are written into the step. That is what makes the editor usable: pinned, the step
-  /// applies the same balance at every pyramid level, where an unpinned step
+  /// and they are written into the step. Pinned, the step applies the same
+  /// balance at every pyramid level, where an unpinned step
   /// would try to re-fit a downsampled level that holds too few detectable stars
-  /// and record itself as skipped — a colour-wrong preview of a master the draft
+  /// and record itself as skipped — a color-wrong preview of a master the draft
   /// calibrates correctly.
   ///
   /// `movedThePrefix` is true when the scales were pinned. The registry measured
-  /// the draft with no catalogue attached, so the colour step skipped there;
+  /// the draft with no catalog attached, so the color step skipped there;
   /// pinned, it applies, and the pixels under the stretch are no longer the ones
   /// the stretch was measured over.
   Future<_DraftStage> _proveColorCalibrate({
     required _DraftBase master,
     required String recipeId,
     required List<Map<String, dynamic>> steps,
-    required List<DawnDraftNote> notes,
+    required List<RecipeDraftNote> notes,
     required DawnPhotometry photometry,
     required String renderId,
   }) async {
-    const opId = 'color_calibrate';
+    const opId = DarkroomOpIds.colorCalibrate;
     final index = steps.indexWhere((step) => step['opId'] == opId);
     if (index < 0) return _DraftStage(steps: steps, movedThePrefix: false);
 
@@ -776,11 +699,11 @@ class DawnDraftBuilder {
       return _dropAt(steps, index, notes, opId, skipped);
     }
 
-    final pinned = darkroomPinnedParams(preview.report, index);
+    final pinned = darkroomReportedStep(preview.report, index)?.pinnedParams;
     final scales = pinned?['channelScale'];
     if (pinned == null || scales is! List) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason:
@@ -794,7 +717,7 @@ class DawnDraftBuilder {
     }
 
     notes.add(
-      DawnDraftNote(
+      RecipeDraftNote(
         opId: opId,
         outcome: 'included',
         reason:
@@ -835,14 +758,14 @@ class DawnDraftBuilder {
   static _DraftStage _dropAt(
     List<Map<String, dynamic>> steps,
     int index,
-    List<DawnDraftNote> notes,
+    List<RecipeDraftNote> notes,
     String opId,
     String reason,
   ) {
-    notes.add(DawnDraftNote(opId: opId, outcome: 'omitted', reason: reason));
+    notes.add(RecipeDraftNote(opId: opId, outcome: 'omitted', reason: reason));
     final kept = List<Map<String, dynamic>>.from(steps)..removeAt(index);
-    // Dropping the colour step leaves the pixels the stretch was measured over
-    // exactly as they were: the registry measured with no catalogue attached, so
+    // Dropping the color step leaves the pixels the stretch was measured over
+    // exactly as they were: the registry measured with no catalog attached, so
     // the step was recorded as skipped there and changed nothing.
     return _DraftStage(steps: kept, movedThePrefix: false);
   }
@@ -865,12 +788,12 @@ class DawnDraftBuilder {
     required _DraftBase master,
     required String recipeId,
     required List<Map<String, dynamic>> steps,
-    required List<DawnDraftNote> notes,
+    required List<RecipeDraftNote> notes,
     required DawnPhotometry photometry,
     required String renderId,
     required List<String> causes,
   }) async {
-    const opId = 'stretch';
+    const opId = DarkroomOpIds.stretch;
     final index = steps.indexWhere((step) => step['opId'] == opId);
     if (index <= 0) {
       // No stretch, or nothing under it: there is no prefix to measure over.
@@ -880,7 +803,9 @@ class DawnDraftBuilder {
     // Measured below noise reduction when the draft has it: the black point is
     // placed a few noise sigmas under the sky, and the denoised sigma would
     // place it so close that the sky's large-scale mottle is lifted into view.
-    final denoise = steps.indexWhere((step) => step['opId'] == 'denoise');
+    final denoise = steps.indexWhere(
+      (step) => step['opId'] == DarkroomOpIds.denoise,
+    );
     final stopAfter = denoise > 0 && denoise < index ? denoise - 1 : index - 1;
 
     final DarkroomRenderedPreview preview;
@@ -904,7 +829,7 @@ class DawnDraftBuilder {
       );
     } on DarkroomSeamException catch (error) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason:
@@ -920,7 +845,7 @@ class DawnDraftBuilder {
     final measured = _screenTransferFrom(preview.report);
     if (measured == null) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason:
@@ -937,7 +862,7 @@ class DawnDraftBuilder {
     // does not cover, such as a color stretch's colorMode, is kept.
     final out = _withParams(steps, index, measured);
     notes.add(
-      DawnDraftNote(
+      RecipeDraftNote(
         opId: opId,
         outcome: 'remeasured',
         reason:
@@ -974,35 +899,32 @@ class DawnDraftBuilder {
   /// reported as such: claiming it applied because no reason was printed is
   /// exactly the silent pass this pipeline refuses.
   static String? _skipReasonFor(Map<String, dynamic> report, int index) {
-    final inner = report['report'];
-    final steps = inner is Map<String, dynamic> ? inner['steps'] : null;
-    if (steps is! List) {
+    final steps = darkroomReportedSteps(report);
+    if (steps == null) {
       return 'the render answered without a step report, so nothing states '
           'whether the operation ran';
     }
-    for (final entry in steps) {
-      if (entry is! Map<String, dynamic>) continue;
-      if (entry['index'] != index) continue;
-      final outcome = entry['outcome'];
-      if (outcome == 'applied') return null;
-      final reason = entry['reason'];
-      if (reason is String && reason.isNotEmpty) return reason;
-      return 'the render recorded the step as "$outcome"';
+    for (final step in steps) {
+      if (step.index != index) continue;
+      if (step.outcome == DarkroomStepOutcome.applied) return null;
+      return step.reason ??
+          'the render recorded the step as "${step.outcomeWire}"';
     }
     return 'the render report carries no entry for step $index, so nothing '
         'states whether the operation ran';
   }
 
-  /// Insert [candidate] into [steps] at its place in [kDraftStepOrder].
+  /// Insert [candidate] into [steps] at its place in the draft's [order].
   static List<Map<String, dynamic>> _insertInDraftOrder(
     List<Map<String, dynamic>> steps,
     Map<String, dynamic> candidate,
+    List<String> order,
   ) {
-    final rank = kDraftStepOrder.indexOf(candidate['opId'] as String);
+    final rank = order.indexOf(candidate['opId'] as String);
     final out = List<Map<String, dynamic>>.from(steps);
     for (var i = 0; i < out.length; i++) {
       final other = out[i]['opId'];
-      final otherRank = other is String ? kDraftStepOrder.indexOf(other) : -1;
+      final otherRank = other is String ? order.indexOf(other) : -1;
       if (otherRank > rank) {
         out.insert(i, candidate);
         return out;

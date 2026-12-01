@@ -10,6 +10,16 @@ Object? replyFixture(String name) => fixture('ffi_replies/$name.json');
 Map<String, dynamic> replyFixtureObject(String name) =>
     replyFixture(name)! as Map<String, dynamic>;
 
+/// The step order the engine's registry states with every draft, as the
+/// `darkroom_registry` sample carries it. Fake registries put it on their
+/// drafts so the dawn builder places a step it re-inserts as it would against
+/// the engine.
+List<Object?> get engineDraftStepOrder =>
+    ((replyFixtureObject('darkroom_registry')['draft']
+                as Map<String, dynamic>)['stepOrder']
+            as List)
+        .toList();
+
 /// Decodes [reply] with [decode] while recording every key the decoder reads,
 /// and returns the decoded value with the keys of [reply] the decoder never
 /// read (as paths: `perFrameStats[].weight`).

@@ -84,6 +84,67 @@ class DarkroomWireFormatException implements Exception {
       'the column is CHECK-constrained, so this row is corrupt.';
 }
 
+/// One line of a draft's own account of how it was composed: what the operation
+/// registry decided about one operation, and why.
+///
+/// The same three fields the dawn pass writes into its night report, stored in
+/// `recipes.draft_notes_json` so the account survives the pass that made it.
+/// The reasons an operation was left OUT are the part of a draft the step list
+/// cannot carry — there is no card for a step that is not there — and they are
+/// what turns "this mono master got no color calibration" into a sentence.
+class RecipeDraftNote {
+  /// The operation the note is about, as the registry names it (`stretch`).
+  final String opId;
+
+  /// What the composition did with it: `included`, `retried`, `remeasured`, or
+  /// `omitted`. Stored as written rather than parsed into an enum: the
+  /// vocabulary belongs to the composing pass, and a word this build does not
+  /// model is still a word the operator can read.
+  final String outcome;
+
+  /// Why, in the words the report and the editor both print.
+  final String reason;
+
+  const RecipeDraftNote({
+    required this.opId,
+    required this.outcome,
+    required this.reason,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'opId': opId,
+    'outcome': outcome,
+    'reason': reason,
+  };
+
+  /// Read one stored note.
+  ///
+  /// Throws [DarkroomWireFormatException] rather than filling a missing field
+  /// in: a note whose operation or reason is gone explains nothing, and an
+  /// invented one would attribute a decision the composing pass never recorded.
+  static RecipeDraftNote fromJson(Object? raw) {
+    if (raw is! Map) {
+      throw DarkroomWireFormatException(
+        'recipes.draft_notes_json',
+        raw?.toString(),
+      );
+    }
+    final opId = raw['opId'];
+    final outcome = raw['outcome'];
+    final reason = raw['reason'];
+    if (opId is! String || outcome is! String || reason is! String) {
+      throw DarkroomWireFormatException(
+        'recipes.draft_notes_json',
+        raw.toString(),
+      );
+    }
+    return RecipeDraftNote(opId: opId, outcome: outcome, reason: reason);
+  }
+
+  @override
+  String toString() => '$opId: $outcome: $reason';
+}
+
 /// A branch field combination that cannot describe a real branch.
 class RecipeBranchException implements Exception {
   final String message;

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:developer' as developer;
 import 'dart:typed_data';
 
@@ -158,52 +157,64 @@ class LiveDarkroomRecipeSettings {
     );
   }
 
-  /// Compile into valid Darkroom wire recipe steps (`linear` stage ops before
+  /// Compile into Darkroom wire recipe steps (`linear` stage ops before
   /// `stretched` stage ops).
-  List<Map<String, dynamic>> toRecipeSteps({required bool isColor}) {
+  ///
+  /// Each value is held to the range [catalog] publishes for its parameter; a
+  /// parameter the catalog states no bound for, or a missing catalog, sends the
+  /// value as set and leaves the range check to the engine.
+  List<Map<String, dynamic>> toRecipeSteps({
+    required bool isColor,
+    DarkroomCatalog? catalog,
+  }) {
     final steps = <Map<String, dynamic>>[];
+    Map<String, dynamic> step(String opId, Map<String, dynamic> params) =>
+        DarkroomStep(
+          opId: opId,
+          opVersion: kDarkroomOpVersion,
+          params: params,
+          enabled: true,
+        ).toJson();
+    double bounded(String opId, String name, double value) {
+      final spec = catalog?.spec(opId, kDarkroomOpVersion)?.param(name);
+      final lo = spec?.min;
+      final hi = spec?.max;
+      if (lo != null && value < lo) return lo;
+      if (hi != null && value > hi) return hi;
+      return value;
+    }
 
     if (backgroundExtractEnabled) {
-      steps.add(<String, dynamic>{
-        'opId': 'background_extract',
-        'opVersion': 1,
-        'enabled': true,
-        'params': <String, dynamic>{
-          'modelOrder': bgModelOrder.clamp(0, 6),
-          'sampleSpacing': bgSampleSpacing.clamp(8.0, 1024.0),
-          'exclusionPercentile': bgExclusionPercentile.clamp(0.05, 1.0),
-        },
-      });
+      const op = DarkroomOpIds.backgroundExtract;
+      steps.add(step(op, <String, dynamic>{
+        'modelOrder':
+            bounded(op, 'modelOrder', bgModelOrder.toDouble()).round(),
+        'sampleSpacing': bounded(op, 'sampleSpacing', bgSampleSpacing),
+        'exclusionPercentile':
+            bounded(op, 'exclusionPercentile', bgExclusionPercentile),
+      }));
     }
 
     if (denoiseEnabled) {
-      steps.add(<String, dynamic>{
-        'opId': 'denoise',
-        'opVersion': 1,
-        'enabled': true,
-        'params': <String, dynamic>{
-          'scaleCount': 4,
-          'thresholdSigma': denoiseThresholdSigma.clamp(0.0, 10.0),
-          'strength': denoiseStrength.clamp(0.0, 1.0),
-          'chromaStrength':
-              isColor ? denoiseChromaStrength.clamp(0.0, 1.0) : 0.0,
-        },
-      });
+      const op = DarkroomOpIds.denoise;
+      steps.add(step(op, <String, dynamic>{
+        'scaleCount': 4,
+        'thresholdSigma': bounded(op, 'thresholdSigma', denoiseThresholdSigma),
+        'strength': bounded(op, 'strength', denoiseStrength),
+        'chromaStrength': isColor
+            ? bounded(op, 'chromaStrength', denoiseChromaStrength)
+            : 0.0,
+      }));
     }
 
     if (isColor && colorBalanceEnabled) {
-      steps.add(<String, dynamic>{
-        'opId': 'color_calibrate',
-        'opVersion': 1,
-        'enabled': true,
-        'params': <String, dynamic>{
-          'channelScale': <double>[
-            colorRedScale.clamp(1e-6, 1e6),
-            colorGreenScale.clamp(1e-6, 1e6),
-            colorBlueScale.clamp(1e-6, 1e6),
-          ],
-        },
-      });
+      const op = DarkroomOpIds.colorCalibrate;
+      steps.add(step(op, <String, dynamic>{
+        'channelScale': <double>[
+          for (final scale in [colorRedScale, colorGreenScale, colorBlueScale])
+            bounded(op, 'channelScale', scale),
+        ],
+      }));
     }
 
     // Any post-stretch operation requires the image to have entered the
@@ -211,46 +222,35 @@ class LiveDarkroomRecipeSettings {
     final needsStretch =
         stretchEnabled || (isColor && saturationEnabled) || starReduceEnabled;
     if (needsStretch) {
+      const op = DarkroomOpIds.stretch;
       final bp = stretchBlackPoint;
       final wp =
           stretchWhitePoint > bp + 1e-3 ? stretchWhitePoint : bp + 1000.0;
-      steps.add(<String, dynamic>{
-        'opId': 'stretch',
-        'opVersion': 1,
-        'enabled': true,
-        'params': <String, dynamic>{
-          'blackPoint': bp,
-          'whitePoint': wp,
-          'd': stretchD.clamp(0.0, 10000.0),
-          'b': stretchB.clamp(-5.0, 15.0),
-          'symmetryPoint': stretchSymmetryPoint.clamp(0.0, 1.0),
-        },
-      });
+      steps.add(step(op, <String, dynamic>{
+        'blackPoint': bp,
+        'whitePoint': wp,
+        'd': bounded(op, 'd', stretchD),
+        'b': bounded(op, 'b', stretchB),
+        'symmetryPoint': bounded(op, 'symmetryPoint', stretchSymmetryPoint),
+      }));
     }
 
     if (isColor && saturationEnabled) {
-      steps.add(<String, dynamic>{
-        'opId': 'saturation',
-        'opVersion': 1,
-        'enabled': true,
-        'params': <String, dynamic>{
-          'amount': saturationAmount.clamp(-1.0, 3.0),
-          'protection': saturationProtection.clamp(0.0, 1.0),
-        },
-      });
+      const op = DarkroomOpIds.saturation;
+      steps.add(step(op, <String, dynamic>{
+        'amount': bounded(op, 'amount', saturationAmount),
+        'protection': bounded(op, 'protection', saturationProtection),
+      }));
     }
 
     if (starReduceEnabled) {
-      steps.add(<String, dynamic>{
-        'opId': 'star_reduce',
-        'opVersion': 1,
-        'enabled': true,
-        'params': <String, dynamic>{
-          'amount': starReduceAmount.clamp(0.0, 1.0),
-          'maskThresholdSigma': starReduceThresholdSigma.clamp(1.0, 20.0),
-          'maskDilatePx': 2.0,
-        },
-      });
+      const op = DarkroomOpIds.starReduce;
+      steps.add(step(op, <String, dynamic>{
+        'amount': bounded(op, 'amount', starReduceAmount),
+        'maskThresholdSigma':
+            bounded(op, 'maskThresholdSigma', starReduceThresholdSigma),
+        'maskDilatePx': 2.0,
+      }));
     }
 
     return steps;
@@ -260,15 +260,14 @@ class LiveDarkroomRecipeSettings {
   String toRecipeJson({
     required String filterKey,
     required bool isColor,
+    DarkroomCatalog? catalog,
   }) {
-    final payload = <String, dynamic>{
-      'id': 'live-$filterKey',
-      'schemaVersion': recipeSchemaVersion,
-      'baseMasterRef': 'livestack:$filterKey',
-      'createdBy': 'user',
-      'steps': toRecipeSteps(isColor: isColor),
-    };
-    return jsonEncode(payload);
+    return encodeRecipeEnvelope(
+      id: 'live-$filterKey',
+      baseMasterRef: 'livestack:$filterKey',
+      author: RecipeAuthor.user,
+      steps: toRecipeSteps(isColor: isColor, catalog: catalog),
+    );
   }
 }
 
@@ -408,8 +407,41 @@ class LiveStackDarkroomNotifier extends StateNotifier<LiveStackDarkroomState> {
   String? _inFlightRenderId;
   String? _queuedFilterKey;
   final Map<String, int> _measuredRevisionByFilter = <String, int>{};
+  DarkroomCatalog? _catalog;
+  bool _catalogAsked = false;
 
   DarkroomSeam get _darkroom => _ref.read(darkroomSeamProvider);
+
+  /// The operation catalog the recipe's parameters are held to, as the last
+  /// registry reply published it; null until one has.
+  DarkroomCatalog? get catalog => _catalog;
+
+  void _adoptCatalog(Map<String, dynamic> reply) {
+    if (_catalog != null || reply['ops'] is! List) return;
+    try {
+      _catalog = decodeDarkroomCatalog(reply);
+    } on DarkroomRecipeFormatException catch (error) {
+      developer.log(
+        '[LiveStackDarkroom] The registry published no usable catalog: $error',
+        name: 'LiveStackDarkroom',
+      );
+    }
+  }
+
+  /// Ask the registry for the catalog once, when no reply has carried it yet.
+  Future<DarkroomCatalog?> _ensureCatalog() async {
+    if (_catalog != null || _catalogAsked) return _catalog;
+    _catalogAsked = true;
+    try {
+      _adoptCatalog(await _darkroom.registry(const <String, dynamic>{}));
+    } catch (error) {
+      developer.log(
+        '[LiveStackDarkroom] Could not read the operation catalog: $error',
+        name: 'LiveStackDarkroom',
+      );
+    }
+    return _catalog;
+  }
 
   void _cancelInFlightRender() {
     final renderId = _inFlightRenderId;
@@ -503,6 +535,7 @@ class LiveStackDarkroomNotifier extends StateNotifier<LiveStackDarkroomState> {
         'recipeId': 'live-$filterKey',
       });
       if (!mounted) return existing;
+      _adoptCatalog(reply);
       final measuredRev =
           _ref.read(liveStackingProvider).filterStacks[filterKey]?.revision;
       if (measuredRev != null) {
@@ -635,9 +668,12 @@ class LiveStackDarkroomNotifier extends StateNotifier<LiveStackDarkroomState> {
         _measuredRevisionByFilter[filterKey] = snap.revision;
       }
 
+      final catalog = await _ensureCatalog();
+      if (!mounted || gen != _renderGeneration) return;
       final recipeJson = settings.toRecipeJson(
         filterKey: filterKey,
         isColor: isColor,
+        catalog: catalog,
       );
       final preview = await _darkroom.renderPreview(
         recipeJson: recipeJson,
@@ -651,26 +687,16 @@ class LiveStackDarkroomNotifier extends StateNotifier<LiveStackDarkroomState> {
       if (!mounted) return;
       if (gen != _renderGeneration) return;
 
-      final outcomes = <LiveDarkroomStepOutcome>[];
-      final report = preview.report['report'];
-      if (report is Map && report['steps'] is List) {
-        for (final entry in report['steps'] as List) {
-          if (entry
-              case {
-                'opId': final String opId,
-                'outcome': final String outcome,
-              } when opId.isNotEmpty && outcome.isNotEmpty) {
-            final reason = entry['reason'];
-            outcomes.add(
-              LiveDarkroomStepOutcome(
-                opId: opId,
-                outcome: outcome,
-                reason: reason is String ? reason : null,
-              ),
-            );
-          }
-        }
-      }
+      final outcomes = [
+        for (final step in decodeDarkroomStepReports(preview.report))
+          if (step.outcomeWire case final String outcome
+              when outcome.isNotEmpty)
+            LiveDarkroomStepOutcome(
+              opId: step.opId,
+              outcome: outcome,
+              reason: step.reason,
+            ),
+      ];
 
       final rendered = Map<String, LiveDarkroomRenderResult>.of(
         state.renderedByFilter,
@@ -731,6 +757,7 @@ Future<LiveStackDarkroomPromotion> promoteLiveStackToDarkroom({
   required String filterKey,
 }) async {
   final darkroomState = ref.read(liveStackDarkroomProvider);
+  final catalog = ref.read(liveStackDarkroomProvider.notifier).catalog;
   final settings = darkroomState.settingsFor(filterKey);
   final sessionState = ref.read(sessionStateProvider);
   final container = ProviderScope.containerOf(ref.context, listen: false);
@@ -740,7 +767,8 @@ Future<LiveStackDarkroomPromotion> promoteLiveStackToDarkroom({
         targetName: sessionState.targetName,
         sessionId: sessionState.dbSessionId,
         recipeSteps: darkroomState.enabled && settings.hasAnyActiveStep
-            ? settings.toRecipeSteps
+            ? ({required bool isColor}) =>
+                settings.toRecipeSteps(isColor: isColor, catalog: catalog)
             : null,
       );
   container.invalidate(darkroomImageLibraryProvider);

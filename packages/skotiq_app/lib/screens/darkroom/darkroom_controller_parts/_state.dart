@@ -101,15 +101,10 @@ class DarkroomViewState {
   /// cannot create a second recipe over the same master.
   final bool offerBusy;
 
-  /// Why the last offer action produced no recipe. Null when none has failed.
-  ///
-  /// Named for the start offer because that is where it began, but `Import
-  /// .skrecipe` writes it from BOTH entry points — the offer and the branch bar
-  /// over an open recipe — so every layout of this screen has to render it. A
-  /// refusal composed into a field the current layout does not read is a
-  /// refusal the operator never sees, which is the same thing as no refusal at
-  /// all.
-  final String? offerError;
+  /// Why the last action that should have made a recipe (a start-offer action,
+  /// or `Import .skrecipe` from the offer or the branch bar) made none. Null
+  /// when none has failed. Every layout of this screen renders it.
+  final String? newRecipeError;
 
   /// `recipes.id` of the open recipe, null while none is open.
   final int? recipeId;
@@ -128,11 +123,11 @@ class DarkroomViewState {
   /// The edited op stack, in application order.
   final List<DarkroomStep> steps;
 
-  /// The operation catalogue that drives the parameter controls. Null until the
+  /// The operation catalog that drives the parameter controls. Null until the
   /// registry answers.
   final DarkroomCatalog? catalog;
 
-  /// Why the catalogue is absent, in the engine's words. With no catalogue the
+  /// Why the catalog is absent, in the engine's words. With no catalog the
   /// step cards show what the recipe stores and say that the ranges behind the
   /// controls could not be read, rather than drawing controls over guessed
   /// bounds.
@@ -245,12 +240,12 @@ class DarkroomViewState {
   /// signature, not sky.
   final DawnMasterStats? masterCalibration;
 
-  /// Why the field carries no catalogue photometry, when it does not. The
+  /// Why the field carries no catalog photometry, when it does not. The
   /// color calibration is skipped with the engine's own reason in that case;
   /// this states the app-side half of the same fact.
   final String? photometryNote;
 
-  /// Number of catalogue stars lent to `color_calibrate`.
+  /// Number of catalog stars lent to `color_calibrate`.
   final int photometryStarCount;
 
   final bool canUndo;
@@ -295,7 +290,7 @@ class DarkroomViewState {
     this.loadError,
     this.offer,
     this.offerBusy = false,
-    this.offerError,
+    this.newRecipeError,
     this.recipeId,
     this.recipeName = '',
     this.baseMasterPath = '',
@@ -364,17 +359,17 @@ class DarkroomViewState {
 
   /// True when the stack carries a color calibration.
   ///
-  /// The catalogue photometry is lent to that one operation and to no other, so
-  /// it is the only step whose absence of catalogue stars is worth stating. A
-  /// stack without it has nothing the missing catalogue would have changed.
+  /// The catalog photometry is lent to that one operation and to no other, so
+  /// it is the only step whose absence of catalog stars is worth stating. A
+  /// stack without it has nothing the missing catalog would have changed.
   bool get hasColorCalibrateStep =>
-      steps.any((step) => step.opId == kDarkroomColorCalibrateOpId);
+      steps.any((step) => step.opId == DarkroomOpIds.colorCalibrate);
 
-  /// Whether a color step in the stack reads the catalogue: one that neither
+  /// Whether a color step in the stack reads the catalog: one that neither
   /// carries pinned channel scales nor balances on the field's own stars.
   bool get colorCalibrateReadsCatalog => steps.any(
         (step) =>
-            step.opId == kDarkroomColorCalibrateOpId &&
+            step.opId == DarkroomOpIds.colorCalibrate &&
             !step.params.containsKey('channelScale') &&
             step.params['whiteReference'] != 'averageStar',
       );
@@ -382,37 +377,10 @@ class DarkroomViewState {
   /// Where a step for [op] goes so the stack keeps the engine's stage order, or
   /// null when this build cannot place it.
   ///
-  /// The rule is the engine's own (`recipe/render.rs` `validate`): a
-  /// linear-stage operation cannot run after a stretched one. A stretched
-  /// operation therefore goes on the end, and a linear one goes in front of the
-  /// first stretched step there is — the last position the rule leaves for it,
-  /// and the one that keeps every step already in the stack where it is.
-  ///
-  /// The stage of a step is read from the catalogue exactly as the engine reads
-  /// it from its registry: a DISABLED step still carries its stage into the
-  /// rule, and a step whose operation this build does not register has no stage
-  /// here to order against.
-  ///
-  /// This decides where to PROPOSE the step, never whether it is legal — the
+  /// This decides where to PROPOSE the step, never whether it is legal: the
   /// engine is asked about the whole candidate stack before the insert commits.
-  /// Null for an operation whose stage the registry names and this build does
-  /// not model: there is no side of the stretch to put it on, and guessing one
-  /// would propose an order no rule in this build supports.
-  int? insertIndexFor(DarkroomOpSpec op) {
-    switch (op.stage) {
-      case DarkroomOpStage.stretched:
-        return steps.length;
-      case DarkroomOpStage.unmodelled:
-        return null;
-      case DarkroomOpStage.linear:
-        for (var i = 0; i < steps.length; i++) {
-          if (catalog?.specFor(steps[i])?.stage == DarkroomOpStage.stretched) {
-            return i;
-          }
-        }
-        return steps.length;
-    }
-  }
+  int? insertIndexFor(DarkroomOpSpec op) =>
+      (catalog ?? const DarkroomCatalog([])).insertIndexFor(steps, op);
 
   /// The render report for the step at [index], or null when the last render
   /// carried no line for that step.
@@ -505,8 +473,8 @@ class DarkroomViewState {
     DarkroomStartOffer? offer,
     bool clearOffer = false,
     bool? offerBusy,
-    String? offerError,
-    bool clearOfferError = false,
+    String? newRecipeError,
+    bool clearNewRecipeError = false,
     int? recipeId,
     String? recipeName,
     String? baseMasterPath,
@@ -562,7 +530,8 @@ class DarkroomViewState {
       loadError: clearLoadError ? null : (loadError ?? this.loadError),
       offer: clearOffer ? null : (offer ?? this.offer),
       offerBusy: offerBusy ?? this.offerBusy,
-      offerError: clearOfferError ? null : (offerError ?? this.offerError),
+      newRecipeError:
+          clearNewRecipeError ? null : (newRecipeError ?? this.newRecipeError),
       recipeId: recipeId ?? this.recipeId,
       recipeName: recipeName ?? this.recipeName,
       baseMasterPath: baseMasterPath ?? this.baseMasterPath,

@@ -672,6 +672,30 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets(
+      'a move blocked by a switched-off stretch says the step still counts',
+      (tester) async {
+    // The export calls this stack linear (it renders enabled steps only), but
+    // the order rule reads every step's stage, as the engine's validate does.
+    final id = await seedRecipe([
+      _step('denoise'),
+      _step('stretch', enabled: false, params: {'blackPoint': 0.0}),
+    ]);
+    await pump(tester, location: '/darkroom?recipe=$id');
+
+    final semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel(RegExp(
+          '^Move Denoise down: the stage rule refuses that order: '
+          r'step 2 \(Denoise\) would be a linear-stage operation running '
+          r'after step 1 \(Stretch\), which is switched off but still counts '
+          'for the order')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+    await drain(tester);
+  });
+
   testWidgets('a stack the stage rule already refuses keeps its moves live',
       (tester) async {
     // [stretch(stretched), crop(linear), denoise(linear)] — refused however it
@@ -1272,7 +1296,7 @@ void main() {
   // The import refusal on the OTHER entry point
   //
   // Every test above imports from the start offer, which is the layout that
-  // renders `offerError`. `Import .skrecipe` also sits in the branch bar over
+  // renders `newRecipeError`. `Import .skrecipe` also sits in the branch bar over
   // an open recipe, and that layout rendered nothing at all: the chooser
   // closed, the recipe count did not move, and the sentence the controller had
   // already composed went nowhere. These drive the branch-bar control.

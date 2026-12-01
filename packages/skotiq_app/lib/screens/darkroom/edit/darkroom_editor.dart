@@ -27,7 +27,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -299,7 +298,7 @@ class _DarkroomEditorState extends ConsumerState<DarkroomEditor> {
       return _DarkroomStartOfferView(
         offer: offer,
         busy: state.offerBusy,
-        error: state.offerError,
+        error: state.newRecipeError,
         // Beside the Edit tab's image list the night's other images are on
         // screen already, so the offer does not list them again.
         siblings: widget.showSiblings ? state.siblings : const [],
@@ -307,7 +306,7 @@ class _DarkroomEditorState extends ConsumerState<DarkroomEditor> {
         onStartFromLinear: _controller.startFromLinear,
         onDraftForMe: _controller.draftForMe,
         onImportRecipe: () => unawaited(_controller.importRecipe()),
-        onDismissError: _controller.dismissOfferError,
+        onDismissError: _controller.dismissNewRecipeError,
       );
     }
 
@@ -337,13 +336,8 @@ class _DarkroomEditorState extends ConsumerState<DarkroomEditor> {
           showSiblings: widget.showSiblings,
         ),
         // The branch bar's `Import .skrecipe` writes its refusals into
-        // `offerError`, the same field the start offer's copy of that control
-        // uses — and this layout has no offer, so until this alert existed
-        // every refusal on this path (a file that is not JSON, a sidecar with
-        // no steps, an unreadable path) was composed and then thrown away. A
-        // chooser that closed and did nothing is indistinguishable from a
-        // broken button, and the operator's recipe count silently did not move.
-        if (state.offerError != null)
+        // `newRecipeError`, and this layout has no start offer to show them.
+        if (state.newRecipeError != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(
               SkotiqTokens.spaceMd,
@@ -355,8 +349,8 @@ class _DarkroomEditorState extends ConsumerState<DarkroomEditor> {
               title: 'The recipe could not be created',
               key: const ValueKey('darkroom_import_refusal'),
               tone: BannerTone.error,
-              message: state.offerError!,
-              onDismiss: _controller.dismissOfferError,
+              message: state.newRecipeError!,
+              onDismiss: _controller.dismissNewRecipeError,
             ),
           ),
         Expanded(child: _editorOrCompare(context, colors, state)),
@@ -678,7 +672,7 @@ class _DarkroomStartOfferView extends StatelessWidget {
   /// Put the standing import refusal away.
   ///
   /// The same callback the editor layout hands its copy of this alert: both
-  /// layouts render the one `offerError` field, so clearing it here is the same
+  /// layouts render the one `newRecipeError` field, so clearing it here is the same
   /// act as clearing it there.
   final VoidCallback onDismissError;
 

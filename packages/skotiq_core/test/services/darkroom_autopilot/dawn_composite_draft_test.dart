@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 
 const _referencePath = '/masters/ngc891_L.fits';
@@ -252,7 +253,7 @@ void main() {
             as Map<String, dynamic>;
     expect(stretch['blackPoint'], 2100.0);
     expect(stretch['colorMode'], 'luminance');
-    expect(draft.steps.first['opId'], kCompositeOpId);
+    expect(draft.steps.first['opId'], DarkroomOpIds.channelCombine);
   });
 
   test('a set that does not combine returns the reason and no draft', () async {

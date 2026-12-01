@@ -16,8 +16,8 @@ library;
 import '../../database/daos/images_dao.dart';
 import '../../database/daos/integrated_masters_dao.dart';
 import '../../database/daos/recipes_dao.dart';
+import '../../models/darkroom/recipe_step.dart' show isCompositeStepsJson;
 import '../../models/imaging/integrated_master.dart';
-import 'dawn_draft_builder.dart' show isCompositeStepsJson;
 
 /// One linear master this job can draft over.
 class DawnMaster {
@@ -37,7 +37,7 @@ class DawnMaster {
   /// Absolute path of the linear master FITS.
   final String masterFitsPath;
 
-  /// Channel count. Three is the colour case the colour calibration needs; one
+  /// Channel count. Three is the color case the color calibration needs; one
   /// is a per-filter mono master.
   final int channels;
 
@@ -66,7 +66,7 @@ class DawnMaster {
     required this.totalIntegrationSeconds,
   });
 
-  /// True when the base has the three channels the colour calibration fits.
+  /// True when the base has the three channels the color calibration fits.
   bool get isColor => channels == 3;
 
   @override

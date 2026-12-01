@@ -45,6 +45,7 @@ import '../../database/sqlite_busy.dart';
 import '../../models/darkroom/darkroom_job.dart';
 import '../../models/darkroom/delivery.dart';
 import '../../models/darkroom/recipe.dart';
+import '../../models/darkroom/recipe_step.dart';
 import '../darkroom_delivery/delivery_artifact.dart';
 import '../darkroom_delivery/delivery_failure.dart';
 import '../darkroom_delivery/delivery_service.dart';
@@ -463,7 +464,7 @@ class DawnAutopilotService {
   ///
   /// Never throws — teardown runs on the way out and one refused row must not
   /// stop the rest of the shutdown. A row that could not be released stays
-  /// `running` for the crash recovery, which is the pre-existing behaviour.
+  /// `running` for the crash recovery, which is the pre-existing behavior.
   Future<List<int>> releaseRunningJobsForShutdown() async {
     // Before the queue is read, so nothing new takes a row behind this pass.
     _stopping = true;
@@ -499,7 +500,7 @@ class DawnAutopilotService {
   /// [runJob]'s post-start check can both reach the same row, and the second
   /// one finds it already `queued`. Only an unexpected refusal is logged as a
   /// warning; the row it could not move stays `running` for the crash
-  /// recovery, which is the pre-existing behaviour.
+  /// recovery, which is the pre-existing behavior.
   Future<DarkroomJob?> _releaseForShutdown(
     int jobId, {
     int? attemptsBefore,
@@ -1395,14 +1396,14 @@ class DawnAutopilotService {
   /// [draftNotes] rides with the row rather than only into the night report.
   /// The report is a file on disk that the editor never opens, so until this
   /// was persisted the dawn draft arrived in the Darkroom with every reason it
-  /// had recorded — including why a mono master got no colour calibration —
+  /// had recorded — including why a mono master got no color calibration —
   /// stripped off.
   Future<int> _persistDraftRecipe({
     required int sessionId,
     required DawnMaster master,
     required String name,
     required String stepsJson,
-    required List<DawnDraftNote> draftNotes,
+    required List<RecipeDraftNote> draftNotes,
     bool composite = false,
   }) async {
     final now = _clock();
@@ -1425,7 +1426,7 @@ class DawnAutopilotService {
         now: now,
       );
       await _recipes.rename(id, name, now: now);
-      await _recipes.setDraftNotes(id, _recipeNotes(draftNotes), now: now);
+      await _recipes.setDraftNotes(id, draftNotes, now: now);
       return id;
     }
     return _recipes.create(
@@ -1436,7 +1437,7 @@ class DawnAutopilotService {
       name: name,
       stepsJson: stepsJson,
       createdBy: RecipeAuthor.autopilot,
-      draftNotes: _recipeNotes(draftNotes),
+      draftNotes: draftNotes,
       schemaVersion: recipeSchemaVersion,
       createdAt: now,
     );
@@ -1641,21 +1642,6 @@ class DawnAutopilotService {
     }
     return _photometry.resolve(master: master, wcs: row.solvedWcs);
   }
-
-  /// The draft's account in the shape the recipe row stores.
-  ///
-  /// Every note is carried, `included` ones as well: the account is the record
-  /// of what the composing pass DECIDED, and a row that carries one is a row
-  /// the registry composed — which is how the editor can say a stack was
-  /// drafted rather than written by hand, however many operations it left out.
-  static List<RecipeDraftNote> _recipeNotes(List<DawnDraftNote> notes) => [
-    for (final note in notes)
-      RecipeDraftNote(
-        opId: note.opId,
-        outcome: note.outcome,
-        reason: note.reason,
-      ),
-  ];
 
   /// Take the second reading of every master this pass would deliver, and
   /// withhold the ones that are no longer the file the pass measured.

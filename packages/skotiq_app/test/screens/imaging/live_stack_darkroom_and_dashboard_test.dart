@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -30,6 +31,7 @@ class _ScriptedDarkroomSeam implements DarkroomSeam {
   int renderCalls = 0;
   Completer<void>? registryGate;
   final List<String> renderedLiveKeys = [];
+  final List<Map<String, dynamic>> renderedRecipes = [];
   final List<String> cancelledIds = [];
 
   @override
@@ -41,6 +43,7 @@ class _ScriptedDarkroomSeam implements DarkroomSeam {
     final scripted = registryReply;
     if (scripted != null) return scripted;
     return <String, dynamic>{
+      'ops': (fixture('darkroom_ops/catalog.json') as Map)['ops'],
       'draft': <String, dynamic>{
         'recipe': <String, dynamic>{
           'steps': <Map<String, dynamic>>[
@@ -66,6 +69,7 @@ class _ScriptedDarkroomSeam implements DarkroomSeam {
     required Map<String, dynamic> context,
   }) async {
     renderCalls++;
+    renderedRecipes.add(jsonDecode(recipeJson) as Map<String, dynamic>);
     final key = context['liveStackKey'] as String? ?? '';
     renderedLiveKeys.add(key);
     return DarkroomRenderedPreview(
@@ -77,11 +81,16 @@ class _ScriptedDarkroomSeam implements DarkroomSeam {
         'report': <String, dynamic>{
           'steps': <Map<String, dynamic>>[
             <String, dynamic>{
+              'index': 0,
               'opId': 'background_extract',
               'outcome': 'applied',
             },
-            <String, dynamic>{'opId': 'stretch', 'outcome': 'applied'},
-            <String, dynamic>{'opId': 'missing-outcome'},
+            <String, dynamic>{
+              'index': 1,
+              'opId': 'stretch',
+              'outcome': 'applied',
+            },
+            <String, dynamic>{'index': 2, 'opId': 'missing-outcome'},
           ],
         },
       },
@@ -508,6 +517,39 @@ void main() {
       gate2.complete();
       await enableFuture2;
       expect(seam.renderCalls, rendersBefore);
+    },
+  );
+
+  test(
+    'a live render holds a setting to the bound the engine catalog publishes',
+    () async {
+      final seam = _ScriptedDarkroomSeam();
+      final container = ProviderContainer(
+        overrides: [
+          darkroomSeamProvider.overrideWithValue(seam),
+          liveStackingProvider.overrideWith(
+            (ref) => _TestLiveStackNotifier(ref, _twoFilterActiveState()),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final darkroom = container.read(liveStackDarkroomProvider.notifier);
+
+      await darkroom.updateSettings(
+        'L',
+        const LiveDarkroomRecipeSettings(
+          backgroundExtractEnabled: true,
+          bgSampleSpacing: 5000,
+          stretchMeasured: true,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      final params = (((seam.renderedRecipes.last['steps'] as List).single
+          as Map<String, dynamic>)['params'] as Map<String, dynamic>);
+      expect(params['sampleSpacing'], 1024.0);
+      expect(darkroom.catalog, isNotNull);
+      expect(seam.registryCalls, 1);
     },
   );
 

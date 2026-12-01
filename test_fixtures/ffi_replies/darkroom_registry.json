@@ -127,7 +127,20 @@
           }
         }
       ]
-    }
+    },
+    "stepOrder": [
+      "channel_combine",
+      "crop",
+      "background_extract",
+      "color_calibrate",
+      "chroma_denoise",
+      "scnr",
+      "denoise",
+      "star_reduce",
+      "stretch",
+      "saturation",
+      "curves"
+    ]
   },
   "ops": [
     {

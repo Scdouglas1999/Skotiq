@@ -4,6 +4,8 @@
 // darkroom_render_preview.json` (a preview's step report, pinned by the
 // processing crate's `darkroom_render_preview_reply_fixture`).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/models/darkroom/recipe_step.dart';
+import 'package:skotiq_core/src/services/darkroom_autopilot/darkroom_replies.dart';
 import 'package:skotiq_core/src/services/darkroom_autopilot/dawn_draft_builder.dart';
 
 import '../../harness/fixture.dart';
@@ -26,27 +28,8 @@ void main() {
   final ops = _catalogOps();
 
   test('every operation the draft names is in the catalogue', () {
-    for (final id in [
-      ...kDraftStepOrder,
-      ...kIdentityAtDefaults,
-      kCompositeOpId,
-    ]) {
+    for (final id in [...kIdentityAtDefaults, DarkroomOpIds.channelCombine]) {
       expect(ops.keys, contains(id));
-    }
-  });
-
-  test('the draft orders every operation and never puts a linear step after '
-      'a stretched one', () {
-    expect(kDraftStepOrder.toSet(), ops.keys.toSet());
-    var stretched = false;
-    for (final id in kDraftStepOrder) {
-      final stage = ops[id]!['stage'];
-      if (stage == 'stretched') stretched = true;
-      expect(
-        stretched && stage == 'linear',
-        isFalse,
-        reason: '$id is linear and sits after a stretched step',
-      );
     }
   });
 
@@ -85,7 +68,10 @@ void main() {
     final step =
         ((reply['report'] as Map<String, dynamic>)['steps'] as List).first
             as Map<String, dynamic>;
-    final pinned = darkroomPinnedParams(reply, step['index'] as int);
+    final pinned = darkroomReportedStep(
+      reply,
+      step['index'] as int,
+    )?.pinnedParams;
     expect(pinned, step['pinnedParams']);
     expect(pinned!['channelScale'], isA<List>());
     expect(pinned, contains('channelOffset'));

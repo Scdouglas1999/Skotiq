@@ -24,6 +24,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/utils.dart';
 
 import '../../harness/args_fixture.dart';
+import '../../harness/reply_fixture.dart';
 
 /// A Darkroom seam whose every reply the test writes.
 class _ScriptedDarkroom implements DarkroomSeam {
@@ -133,6 +134,7 @@ class _ScriptedDarkroom implements DarkroomSeam {
           'steps': draftSteps,
         },
         'notes': draftNotes,
+        'stepOrder': engineDraftStepOrder,
         'autoParams': <String, dynamic>{},
       },
     };

@@ -1,14 +1,16 @@
 // The Live Darkroom recipe against the engine's operation catalogue
 // (test_fixtures/darkroom_ops/catalog.json, held to the engine by
 // processing/src/darkroom/catalog_fixture_tests.rs): every op and parameter
-// it sends exists at that version, and each value it clamps is clamped to the
-// catalogue's bounds.
+// it sends exists at that version, and each value it bounds stops at the
+// bounds the catalogue it is given publishes.
 
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
-import 'package:skotiq_core/models.dart' show recipeSchemaVersion;
+import 'package:skotiq_core/models.dart'
+    show DarkroomCatalog, recipeSchemaVersion;
+import 'package:skotiq_core/services.dart' show decodeDarkroomCatalog;
 
 import '../../../../skotiq_core/test/harness/fixture.dart';
 
@@ -50,6 +52,7 @@ const _unclamped = {
 
 void main() {
   final catalog = fixture('darkroom_ops/catalog.json') as Map<String, dynamic>;
+  final DarkroomCatalog published = decodeDarkroomCatalog(catalog);
   final ops = {
     for (final op in (catalog['ops'] as List).cast<Map<String, dynamic>>())
       op['id'] as String: op,
@@ -61,7 +64,7 @@ void main() {
           );
 
   List<Map<String, dynamic>> steps(LiveDarkroomRecipeSettings settings) =>
-      settings.toRecipeSteps(isColor: true);
+      settings.toRecipeSteps(isColor: true, catalog: published);
 
   test('every op and parameter exists in the catalogue at its version', () {
     for (final step in steps(_everyStep)) {
@@ -78,9 +81,13 @@ void main() {
   });
 
   test('the envelope carries the engine schema version', () {
-    final envelope =
-        jsonDecode(_everyStep.toRecipeJson(filterKey: 'L', isColor: true))
-            as Map<String, dynamic>;
+    final envelope = jsonDecode(
+      _everyStep.toRecipeJson(
+        filterKey: 'L',
+        isColor: true,
+        catalog: published,
+      ),
+    ) as Map<String, dynamic>;
     expect(envelope['schemaVersion'], recipeSchemaVersion);
   });
 
@@ -137,7 +144,13 @@ void main() {
       for (final color in [true, false]) {
         final label = '$name ${color ? 'color' : 'mono'}';
         expect(
-          jsonDecode(s.toRecipeJson(filterKey: 'L', isColor: color)),
+          jsonDecode(
+            s.toRecipeJson(
+              filterKey: 'L',
+              isColor: color,
+              catalog: published,
+            ),
+          ),
           base[label],
           reason: label,
         );

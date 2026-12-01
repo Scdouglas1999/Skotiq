@@ -14,12 +14,11 @@
 /// leave each branch's `divergence_index` pointing into a step list it never
 /// diverged from. This notifier turns that refusal into a sentence naming the
 /// branches that block it, plus the one destructive alternative the DAO actually
-/// offers — deleting the whole line. A "Delete" that silently did nothing, or
-/// that quietly deleted the descendants too, are both the cry-wolf defect class.
+/// offers — deleting the whole line. A "Delete" never silently does nothing and
+/// never quietly deletes the descendants too.
 library;
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -384,7 +383,7 @@ class DarkroomBranchController extends StateNotifier<DarkroomBranchState> {
         );
         return null;
       }
-      final parentSteps = _stepCount(source.stepsJson);
+      final parentSteps = darkroomStepCount(source.stepsJson);
       if (parentSteps == null) {
         if (!mounted) return null;
         state = state.copyWith(
@@ -594,7 +593,7 @@ class DarkroomBranchController extends StateNotifier<DarkroomBranchState> {
           author: row.createdBy,
           parentRecipeId: row.parentRecipeId,
           divergenceIndex: row.divergenceIndex,
-          stepCount: _stepCount(row.stepsJson),
+          stepCount: darkroomStepCount(row.stepsJson),
           childIds: List.unmodifiable(kids),
           depth: depth,
           createdAt: row.createdAt,
@@ -620,7 +619,7 @@ class DarkroomBranchController extends StateNotifier<DarkroomBranchState> {
           author: row.createdBy,
           parentRecipeId: row.parentRecipeId,
           divergenceIndex: row.divergenceIndex,
-          stepCount: _stepCount(row.stepsJson),
+          stepCount: darkroomStepCount(row.stepsJson),
           childIds: List.unmodifiable(children[id] ?? const <int>[]),
           depth: 0,
           createdAt: row.createdAt,
@@ -649,24 +648,12 @@ class DarkroomBranchController extends StateNotifier<DarkroomBranchState> {
       author: fallback.createdBy,
       parentRecipeId: fallback.parentRecipeId,
       divergenceIndex: fallback.divergenceIndex,
-      stepCount: _stepCount(fallback.stepsJson),
+      stepCount: darkroomStepCount(fallback.stepsJson),
       childIds: const [],
       depth: 0,
       createdAt: fallback.createdAt,
       updatedAt: fallback.updatedAt,
     );
-  }
-
-  /// How many steps a stored `steps_json` carries, or null when it is not a step
-  /// array.
-  static int? _stepCount(String stepsJson) {
-    final Object? decoded;
-    try {
-      decoded = jsonDecode(stepsJson);
-    } on FormatException {
-      return null;
-    }
-    return decoded is List ? decoded.length : null;
   }
 }
 

@@ -16,7 +16,7 @@ String _listItem(String label) =>
 ///    whether its parameters are inside their documented ranges;
 ///  * what the last render DID — applied, off, or skipped with the operation's
 ///    own reason. A skip reason is always on the card, never behind the
-///    expander: `color_calibrate` skipping for want of a catalogue is an
+///    expander: `color_calibrate` skipping for want of a catalog is an
 ///    explanation the operator has to read, not a failure to hunt for.
 class _DarkroomHistoryPanel extends StatefulWidget {
   final DarkroomViewState state;
@@ -115,7 +115,7 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
     if (recipe == null || recipe == _mixOpenedFor || steps.isEmpty) return;
     _mixOpenedFor = recipe;
     for (var i = 0; i < steps.length; i++) {
-      if (steps[i].opId == 'channel_combine' &&
+      if (steps[i].opId == DarkroomOpIds.channelCombine &&
           steps[i].params['palette'] == kDarkroomCustomPaletteId) {
         _expanded.add(i);
         _mixToReveal = steps[i].identity;
@@ -494,14 +494,10 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
   /// control at an end would be a button that does nothing.
   ///
   /// A destination the STAGE RULE forbids disables it the same way, for the
-  /// same reason. Gated on the ends alone, `Move Denoise down` over
-  /// `[Crop, Background extract, Denoise, Stretch]` published itself as live
-  /// for a move whose only destination is past the stretch — the engine
-  /// refused it after the tap, every time, from a control that had advertised
-  /// nothing. [_stageOrderObjection] answers before the press; the controller
-  /// still asks the engine before it commits, so the post-press refusal stays
-  /// as the backstop for everything this build cannot decide from the
-  /// catalogue.
+  /// same reason: [_stageOrderObjection] answers before the press. The
+  /// controller still asks the engine before it commits, so the post-press
+  /// refusal is the backstop for everything this build cannot decide from the
+  /// catalog.
   Widget _moveButton({
     required DarkroomViewState state,
     required String title,
@@ -570,37 +566,29 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
   /// Where [steps] breaks the engine's stage rule, in the words the control
   /// states, or null when it does not.
   ///
-  /// This is `recipe/render.rs`'s `validate` loop as the app models it — the
-  /// same rule [DarkroomViewState.insertIndexFor] places a new step by: walk the
-  /// stack in order, remember the first stretched-stage step, and object to the
-  /// first linear-stage step that comes after it. A step whose operation this
-  /// build does not register, or whose stage the registry names and this build
-  /// does not model, carries no stage into the rule and none is invented for
-  /// it.
-  ///
-  /// The engine stays the authority. This decides what a control ADVERTISES;
-  /// `darkroom_controller`'s reorder path still asks `validate` about the whole
+  /// The rule is [DarkroomCatalog.stageOrderBreak]. This decides what a control
+  /// ADVERTISES; the reorder path still asks `validate` about the whole
   /// candidate stack before it commits, and states whatever comes back.
   ///
   /// The step numbers count the order they were handed, from 1, the way the
-  /// engine's own sentences and the cards on screen do — so a caller that
-  /// passes a candidate order says so, as `_refusalOverCandidate` does.
+  /// engine's own sentences and the cards on screen do.
   String? _stageOrderViolation(
       DarkroomViewState state, List<DarkroomStep> steps) {
-    int? stretchedAt;
-    for (var i = 0; i < steps.length; i++) {
-      final stage = state.catalog?.specFor(steps[i])?.stage;
-      if (stage == DarkroomOpStage.stretched) {
-        stretchedAt ??= i;
-      } else if (stage == DarkroomOpStage.linear && stretchedAt != null) {
-        return 'step ${i + 1} (${darkroomOpTitle(steps[i].opId)}) would be a '
-            'linear-stage operation running after step ${stretchedAt + 1} '
-            '(${darkroomOpTitle(steps[stretchedAt].opId)}), which has already '
-            'left the linear stage. Those positions count the order the move '
-            'would produce, from 1. Not the stack on screen';
-      }
-    }
-    return null;
+    final broken =
+        (state.catalog ?? const DarkroomCatalog([])).stageOrderBreak(steps);
+    if (broken == null) return null;
+    final (:linear, :stretched) = broken;
+    // A switched-off step renders nothing, so the export calls its pixels
+    // linear, but the engine's validate still reads its stage.
+    final why = steps[stretched].enabled
+        ? 'which has already left the linear stage'
+        : 'which is switched off but still counts for the order: the engine '
+            'checks the stage of every step, rendered or not';
+    return 'step ${linear + 1} (${darkroomOpTitle(steps[linear].opId)}) would '
+        'be a linear-stage operation running after step ${stretched + 1} '
+        '(${darkroomOpTitle(steps[stretched].opId)}), $why. Those positions '
+        'count the order the move would produce, from 1. Not the stack on '
+        'screen';
   }
 
   /// The row of controls every card carries.
@@ -649,7 +637,8 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
     switch (spec.stage) {
       case DarkroomOpStage.linear:
         return 'Emits linear pixels, so it has to run before the stretch. '
-            'Dragging it below a stretched step is refused.';
+            'Dragging it below a stretched step, even one switched off, is '
+            'refused.';
       case DarkroomOpStage.stretched:
         return 'Emits stretched (display-domain) pixels. Everything after it '
             'works on the stretched image.';
@@ -749,7 +738,7 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
               : 'Off: nothing has rendered it';
         }
     }
-    // Icon AND words, never colour alone: under the red-night palette success,
+    // Icon AND words, never color alone: under the red-night palette success,
     // warning and error are all reds, so a badge that carried its meaning in
     // its fill would say nothing at the telescope.
     return Row(
