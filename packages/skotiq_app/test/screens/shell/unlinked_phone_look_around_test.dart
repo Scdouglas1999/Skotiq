@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/router/app_router.dart' show planTabViews;
 import 'package:skotiq_app/screens/analytics/analytics_screen.dart';
 import 'package:skotiq_app/screens/imaging/imaging_screen.dart';
 import 'package:skotiq_app/screens/night_control/night_control_screen.dart';
@@ -21,7 +22,7 @@ void main() {
     'Tonight': () => const NightControlScreen(),
     'Imaging': () => const ImagingScreen(),
     'Sequencer': () => const SequencerScreen(),
-    'Planner': () => const PlannerScreen(),
+    'Planner': () => const PlannerScreen(tabViews: planTabViews),
     'History': () => const AnalyticsScreen(),
   };
 

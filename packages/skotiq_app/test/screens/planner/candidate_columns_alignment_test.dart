@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_app/router/app_router.dart' show planTabViews;
 import 'package:skotiq_app/screens/planner/planner_screen.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
@@ -109,7 +110,7 @@ Future<void> _pumpTonight(
     ],
     child: MaterialApp(
       theme: SkotiqTheme.dark.copyWith(platform: platform),
-      home: const Scaffold(body: PlannerScreen()),
+      home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
     ),
   ));
   // Fixed pumps: the planner's sky clock never lets the tree settle.

@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mocktail/mocktail.dart';
 
+import 'package:skotiq_app/router/app_router.dart' show planTabViews;
 import 'package:skotiq_app/widgets/altitude_chart.dart';
 import 'package:skotiq_app/screens/planner/planner_screen.dart';
 import 'package:skotiq_app/screens/suggestions/widgets/transient_alerts_panel.dart';
@@ -215,7 +216,7 @@ void main() {
           drawsWindowFrame: false,
           child: MaterialApp(
             theme: SkotiqTheme.dark,
-            home: const PlannerScreen(),
+            home: const PlannerScreen(tabViews: planTabViews),
           ),
         ),
       ),
@@ -269,7 +270,7 @@ void main() {
                   // Recommendation tab the same 34 px production slot measured
                   // after the shared shell resizes for the keyboard.
                   height: 86,
-                  child: PlannerScreen(),
+                  child: PlannerScreen(tabViews: planTabViews),
                 ),
               ),
             ),
@@ -353,7 +354,7 @@ void main() {
         overrides: _commonOverrides(),
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -399,7 +400,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -425,7 +426,7 @@ void main() {
         overrides: _commonOverrides(),
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -454,7 +455,7 @@ void main() {
         overrides: _commonOverrides(),
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -483,7 +484,9 @@ void main() {
         child: MaterialApp(
           theme: SkotiqTheme.dark,
           home: Scaffold(
-            body: PlannerScreen(initialTab: PlannerTab.fromQuery('scheduler')),
+            body: PlannerScreen(
+                tabViews: planTabViews,
+                initialTab: PlannerTab.fromQuery('scheduler')),
           ),
         ),
       ),
@@ -511,7 +514,9 @@ void main() {
         child: MaterialApp(
           theme: SkotiqTheme.dark,
           home: Scaffold(
-            body: PlannerScreen(initialTab: PlannerTab.fromQuery('progress')),
+            body: PlannerScreen(
+                tabViews: planTabViews,
+                initialTab: PlannerTab.fromQuery('progress')),
           ),
         ),
       ),
@@ -548,7 +553,7 @@ void main() {
         overrides: _commonOverrides(),
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -589,7 +594,7 @@ void main() {
         overrides: _commonOverrides(),
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -642,7 +647,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -737,7 +742,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -812,7 +817,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -900,7 +905,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -963,7 +968,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1056,7 +1061,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1156,7 +1161,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1265,7 +1270,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1339,7 +1344,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1421,7 +1426,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1476,7 +1481,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1551,7 +1556,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: SkotiqTheme.dark,
-            home: const Scaffold(body: PlannerScreen()),
+            home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
           ),
         ),
       );
@@ -1646,7 +1651,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1704,7 +1709,7 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlannerScreen()),
+          home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
         ),
       ),
     );
@@ -1781,7 +1786,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: SkotiqTheme.dark,
-            home: const Scaffold(body: PlannerScreen()),
+            home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
           ),
         ),
       );

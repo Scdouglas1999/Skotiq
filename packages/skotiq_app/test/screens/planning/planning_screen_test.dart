@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:skotiq_app/router/app_router.dart' show planTabViews;
 import 'package:skotiq_app/screens/planner/planner_screen.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -234,7 +235,7 @@ Future<void> _pumpPlanner(
           if (tab == PlannerTab.framing) {
             onFramingNavigated(state.uri.toString());
           }
-          return PlannerScreen(initialTab: tab);
+          return PlannerScreen(tabViews: planTabViews, initialTab: tab);
         },
       ),
       GoRoute(
