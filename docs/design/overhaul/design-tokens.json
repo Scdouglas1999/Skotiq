@@ -318,7 +318,8 @@
     "filterChipHeight": 28,
     "segmentHeight": 28,
     "segmentHeightDense": 18,
-    "padButtonSize": 40
+    "padButtonSize": 40,
+    "menuRowHeight": 36
   },
   "breakpoints": {
     "phone": 600,

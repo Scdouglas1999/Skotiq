@@ -97,4 +97,38 @@ void main() {
     final text = tester.widget<Text>(find.text('Delete'));
     expect(text.style?.color, SkotiqColors.dark.error);
   });
+
+  testWidgets(
+    'menu rows are the menu row height on a pointer platform',
+    (tester) async {
+      final context = await _pump(tester);
+      unawaited(
+        showSkotiqMenuAt<String>(context, const Offset(100, 100), _entries),
+      );
+      await tester.pumpAndSettle();
+      for (final item in tester.widgetList<PopupMenuItem<(String,)>>(
+        find.byType(PopupMenuItem<(String,)>),
+      )) {
+        expect(item.height, SkotiqTokens.menuRowHeight);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
+  testWidgets(
+    'menu rows are the touch minimum on a touch platform',
+    (tester) async {
+      final context = await _pump(tester);
+      unawaited(
+        showSkotiqMenuAt<String>(context, const Offset(100, 100), _entries),
+      );
+      await tester.pumpAndSettle();
+      for (final item in tester.widgetList<PopupMenuItem<(String,)>>(
+        find.byType(PopupMenuItem<(String,)>),
+      )) {
+        expect(item.height, SkotiqTokens.minTouchTarget);
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }

@@ -234,6 +234,7 @@ The `radiusInline*` migration names are folded into the scale: `radiusInline2/4`
 | `chipHeight` / `filterChipHeight` | 22 / 28 | — |
 | `segmentHeight` / `segmentHeightDense` | 28 / 18 | — |
 | `padButtonSize` (jog and pulse pads) | 40 | — |
+| `menuRowHeight` (one menu row, pointer; touch rows are `minTouchTarget`) | 36 | 48 |
 | `radiusButton` | 6, every button | — |
 
 Width breakpoints (`SkotiqTokens`, JSON `breakpoints`): `breakpointPhone` 600 (short side of a

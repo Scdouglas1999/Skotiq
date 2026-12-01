@@ -4,6 +4,8 @@
 // face must match. A control whose height or radius drifts from its token
 // fails here, so two buttons that play the same role cannot come to look
 // different beside each other.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -99,6 +101,29 @@ final List<_Role> _roles = <_Role>[
     radius: SkotiqTokens.radiusXs,
   ),
   (
+    role: 'SkotiqChip (toggle, selected)',
+    build: () => SkotiqChip(label: 'Auto-pick', selected: true, onTap: () {}),
+    height: SkotiqTokens.chipHeight,
+    radius: SkotiqTokens.radiusXs,
+  ),
+  (
+    role: 'SkotiqChip (removable)',
+    build: () => SkotiqChip(label: '#galaxy', onDeleted: () {}),
+    height: SkotiqTokens.chipHeight,
+    radius: SkotiqTokens.radiusXs,
+  ),
+  (
+    role: 'SkotiqMenuButton (small)',
+    build: () => SkotiqMenuButton<int>(
+      tooltip: 'More actions',
+      size: IconButtonSize.sm,
+      entries: const <SkotiqMenuEntry<int>>[SkotiqMenuChoice(1, 'One')],
+      onSelected: (_) {},
+    ),
+    height: SkotiqTokens.iconButtonSizeSm,
+    radius: SkotiqTokens.radiusButton,
+  ),
+  (
     role: 'SkotiqPadButton',
     build: () => SkotiqPadButton(label: 'N', onTap: () {}),
     height: SkotiqTokens.padButtonSize,
@@ -154,6 +179,13 @@ final List<_Role> _roles = <_Role>[
   ),
 ];
 
+const List<SkotiqMenuEntry<int>> _menuEntries = <SkotiqMenuEntry<int>>[
+  SkotiqMenuChoice(1, 'Park', icon: LucideIcons.parkingSquare),
+  SkotiqMenuChoice(2, 'Unpark', enabled: false, tooltip: 'Already unparked'),
+  SkotiqMenuDivider(),
+  SkotiqMenuChoice(3, 'Delete', destructive: true),
+];
+
 /// The painted faces under [root]: every box decoration or Material shape
 /// with rounded corners, with the size it was laid out at.
 List<({Size size, BorderRadius radius})> _faces(
@@ -190,6 +222,66 @@ double _largestCorner(BorderRadius r) => <double>[
 ].reduce((a, b) => a > b ? a : b);
 
 void main() {
+  // A menu opens in the overlay, outside any role's subtree: its rows and its
+  // surface are measured from there.
+  for (final (opener, open) in <(String, Future<void> Function(BuildContext))>[
+    (
+      'below a control',
+      (context) => showSkotiqMenu<int>(context, _menuEntries),
+    ),
+    (
+      'at a pointer',
+      (context) =>
+          showSkotiqMenuAt<int>(context, const Offset(40, 40), _menuEntries),
+    ),
+  ]) {
+    testWidgets('a menu opened $opener: rows ${SkotiqTokens.menuRowHeight} px, '
+        'surface radius ${SkotiqTokens.radiusMd}', (tester) async {
+      late BuildContext anchor;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: Scaffold(
+            body: Center(
+              child: Builder(
+                builder: (context) {
+                  anchor = context;
+                  return const SizedBox(width: 32, height: 32);
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      unawaited(open(anchor));
+      await tester.pumpAndSettle();
+
+      for (final label in <String>['Park', 'Delete']) {
+        final row = find.ancestor(
+          of: find.text(label),
+          matching: find.byType(PopupMenuItem<(int,)>),
+        );
+        expect(
+          tester.getSize(row).height,
+          SkotiqTokens.menuRowHeight,
+          reason: '$label row height',
+        );
+      }
+      final surface = tester
+          .widgetList<Material>(
+            find.ancestor(
+              of: find.text('Park'),
+              matching: find.byType(Material),
+            ),
+          )
+          .firstWhere((m) => m.shape is RoundedRectangleBorder);
+      final radius =
+          (surface.shape! as RoundedRectangleBorder).borderRadius
+              as BorderRadius;
+      expect(_largestCorner(radius), SkotiqTokens.radiusMd);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+  }
+
   for (final role in _roles) {
     testWidgets(
       '${role.role}: ${role.height} px tall, radius ${role.radius}',

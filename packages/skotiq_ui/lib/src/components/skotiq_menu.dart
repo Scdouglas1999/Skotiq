@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_design/skotiq_design.dart';
 import '../theme/skotiq_icons.dart';
 import '../utils/menu_position.dart';
+import '../utils/touch_target.dart';
 import 'skotiq_icon_button.dart';
 
 /// One row of a menu opened by [showSkotiqMenu], [showSkotiqMenuAt],
@@ -57,6 +58,13 @@ final class SkotiqMenuDivider<T> extends SkotiqMenuEntry<T> {
 /// The widest a menu grows before its rows ellipsize.
 const double _menuMaxWidth = 320;
 
+/// The height of one menu row: [SkotiqTokens.menuRowHeight] on a pointer
+/// platform, the touch minimum on a touch one.
+double skotiqMenuRowHeight(BuildContext context) =>
+    SkotiqTouchTarget.isTouch(context)
+    ? SkotiqTokens.minTouchTarget
+    : SkotiqTokens.menuRowHeight;
+
 /// Opens [entries] below the control that owns [anchor] and returns the
 /// value picked, as a record so a null value and a dismissed menu stay apart.
 ///
@@ -82,6 +90,7 @@ Future<(T,)?> _show<T>(
   List<SkotiqMenuEntry<T>> entries,
 ) {
   final colors = context.skotiqColors;
+  final rowHeight = skotiqMenuRowHeight(context);
   return showMenu<(T,)>(
     context: context,
     position: position,
@@ -98,7 +107,7 @@ Future<(T,)?> _show<T>(
           SkotiqMenuChoice<T>() => PopupMenuItem<(T,)>(
             value: (entry.value,),
             enabled: entry.enabled,
-            height: SkotiqTokens.buttonHeightLg,
+            height: rowHeight,
             child: _MenuRow(entry: entry, colors: colors),
           ),
         },
