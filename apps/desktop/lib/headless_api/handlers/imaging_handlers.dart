@@ -508,7 +508,7 @@ class ImagingHandlers implements RouteSource {
     // driver's last-image cache).
     final backend = container.read(deviceBackendProvider);
     await backend.clearDeviceImage(deviceId);
-    return jsonOk(const DeviceImageCleared().toJson());
+    return jsonOk({'status': 'cleared'});
   }
 
   Future<Response> handleCalibrateImageFile(Request request) async {
@@ -566,13 +566,14 @@ class ImagingHandlers implements RouteSource {
           outputPath: outputPath,
         );
 
-    return jsonOk(
-      CalibratedFile(
-        outputPath: outputPath,
-        darkUsed: darkPath,
-        flatUsed: flatPath,
-        biasUsed: biasPath,
-      ).toJson(),
-    );
+    return jsonOk({
+      'outputPath': outputPath,
+      'darkApplied': darkPath != null,
+      'flatApplied': flatPath != null,
+      'biasApplied': biasPath != null,
+      'darkUsed': darkPath,
+      'flatUsed': flatPath,
+      'biasUsed': biasPath,
+    });
   }
 }

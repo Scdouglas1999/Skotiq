@@ -48,20 +48,4 @@ void main() {
       throwsFormatException,
     );
   });
-
-  test('a cleared image and a calibrated file', () {
-    expect(const DeviceImageCleared().toJson(), {'status': 'cleared'});
-    expect(
-      const CalibratedFile(outputPath: '/o.fits', darkUsed: '/d.fits').toJson(),
-      {
-        'outputPath': '/o.fits',
-        'darkApplied': true,
-        'flatApplied': false,
-        'biasApplied': false,
-        'darkUsed': '/d.fits',
-        'flatUsed': null,
-        'biasUsed': null,
-      },
-    );
-  });
 }

@@ -88,36 +88,3 @@ class FitsSaved {
   factory FitsSaved.fromJson(Map<String, dynamic> json) =>
       FitsSaved(path: requiredString(json, 'path', 'saved fits'));
 }
-
-/// `DELETE /api/imaging/device-image/{deviceId}`.
-class DeviceImageCleared {
-  const DeviceImageCleared();
-
-  Map<String, Object?> toJson() => const {'status': 'cleared'};
-}
-
-/// `POST /api/imaging/calibrate-file`: the calibrated file and the masters
-/// applied to it.
-class CalibratedFile {
-  const CalibratedFile({
-    required this.outputPath,
-    this.darkUsed,
-    this.flatUsed,
-    this.biasUsed,
-  });
-
-  final String outputPath;
-  final String? darkUsed;
-  final String? flatUsed;
-  final String? biasUsed;
-
-  Map<String, Object?> toJson() => {
-    'outputPath': outputPath,
-    'darkApplied': darkUsed != null,
-    'flatApplied': flatUsed != null,
-    'biasApplied': biasUsed != null,
-    'darkUsed': darkUsed,
-    'flatUsed': flatUsed,
-    'biasUsed': biasUsed,
-  };
-}
