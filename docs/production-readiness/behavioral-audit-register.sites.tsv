@@ -1789,7 +1789,6 @@ packages/skotiq_app/lib/screens/settings/widgets/update_settings.dart	_confirmDi
 packages/skotiq_app/lib/screens/settings/widgets/update_settings.dart	_hasUpdateSource	literal_null_coalesce	1	V0143	return (version.updateSource ?? version.updateServerUrl ?? '')
 packages/skotiq_app/lib/screens/settings/widgets/weather_safety_settings.dart	build	literal_null_coalesce	1	V0429	value: policy?.forecastHoldsRun ?? false,
 packages/skotiq_app/lib/screens/shell/app_shell.dart	_getCurrentLocation	empty_catch	1	V0008	} catch (_) {
-packages/skotiq_app/lib/screens/shell/app_shell_parts/_startup_checkpoint.dart	runAppCheckpointRecovery	empty_catch	1	V0527	} catch (_) {
 packages/skotiq_app/lib/screens/shell/widgets/notification_toast_overlay.dart	signatureFor	literal_null_coalesce	1	V0532	title: n.title ?? '',
 packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	-	empty_catch	1	V0808	} catch (_) {
 packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	_go	empty_catch	1	V0807	} catch (_) {
