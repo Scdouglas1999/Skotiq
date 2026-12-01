@@ -261,4 +261,12 @@ void main() {
       expect(find.text(picked), findsOneWidget, reason: '$reject');
     }
   });
+
+  test('turning rejection off reads as "No rejection" in the deltas', () {
+    final deltas = IntegrationSettingsPanel.deltasFromBalanced(
+      IntegrationSettings.defaults.copyWith(reject: RejectAlgorithm.none),
+    );
+    expect(deltas, contains('No rejection'));
+    expect(deltas.where((d) => d.startsWith('Reject No')), isEmpty);
+  });
 }

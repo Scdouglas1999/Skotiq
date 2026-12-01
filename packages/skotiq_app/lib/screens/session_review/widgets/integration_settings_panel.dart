@@ -59,7 +59,11 @@ class IntegrationSettingsPanel extends StatefulWidget {
         'Normalization '
         '${_IntegrationSettingsPanelState._normLabel(s.normalization)}');
     add(!s.normalizationEnabled, 'No normalization');
-    add(s.reject != base.reject, 'Reject ${s.reject.label}');
+    add(
+        s.reject != base.reject,
+        s.reject == RejectAlgorithm.none
+            ? RejectAlgorithm.none.label
+            : 'Reject ${s.reject.label}');
     add(s.rejectLow != base.rejectLow || s.rejectHigh != base.rejectHigh,
         'Thresholds ${s.rejectLow}/${s.rejectHigh}');
     add(s.generateRejectionMap != base.generateRejectionMap,
