@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show AstronomyCalculations, ScoringWeights;
+import 'package:skotiq_bridge/skotiq_bridge.dart' show ApiScoreSkip;
 import 'package:uuid/uuid.dart';
 
 import 'package:skotiq_astro/filters.dart';
@@ -14,6 +15,7 @@ import '../../models/sequence/sequence_models.dart';
 import '../../models/site/altitude_floor.dart';
 import '../../models/site/site_horizon_profile.dart';
 import '../../models/site/horizon_profile.dart';
+import '../target_scorer.dart';
 import 'rejection_labels.dart';
 import 'scheduler_log.dart';
 import '../../utils/logging_service.dart';
@@ -41,6 +43,7 @@ class SchedulerEngine {
   SchedulerEngine({
     required SchedulerSite site,
     required SchedulerSequenceSink sequenceSink,
+    required TargetScorer scorer,
     SchedulerConfig config = SchedulerConfig.defaults,
     Future<List<SchedulerCandidate>> Function()? candidateLoader,
     Stream<SchedulerTriggerEvent>? triggerStream,
@@ -48,6 +51,7 @@ class SchedulerEngine {
     SchedulerLogSink? logSink,
   }) : _config = config,
        _sequenceSink = sequenceSink,
+       _scorer = scorer,
        _site = site,
        _candidateLoader = candidateLoader ?? (() async => const []),
        _logSink = logSink,
@@ -76,6 +80,12 @@ class SchedulerEngine {
   SchedulerConfig _config;
   SchedulerSite _site;
   final SchedulerSequenceSink _sequenceSink;
+
+  /// Rates each candidate's sky; the same scorer as the TargetScheduler step.
+  TargetScorer _scorer;
+
+  /// Scores the next evaluation with [scorer].
+  set scorer(TargetScorer scorer) => _scorer = scorer;
   Future<List<SchedulerCandidate>> Function() _candidateLoader;
   final DateTime Function() _clock;
 

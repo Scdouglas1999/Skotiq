@@ -13,6 +13,7 @@ import 'package:skotiq_core/src/models/site/horizon_profile.dart';
 import 'package:skotiq_core/src/models/site/site_horizon_profile.dart';
 import 'package:skotiq_core/src/services/scheduler/rejection_labels.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _NullSink implements SchedulerSequenceSink {
   @override
@@ -87,6 +88,7 @@ Future<SchedulerDecision> _decide(
   DateTime Function() clock = _night,
 }) async {
   final engine = SchedulerEngine(
+    scorer: skyScorer,
     site: site,
     sequenceSink: _NullSink(),
     candidateLoader: () async => candidates,
@@ -141,16 +143,6 @@ void main() {
             targetId: 7,
             kind: TargetConstraintKind.moonIlluminationMax,
             moonIlluminationMax: 0.0,
-          ),
-        ],
-      ),
-      _candidate(
-        8,
-        constraints: const [
-          TargetConstraint(
-            targetId: 8,
-            kind: TargetConstraintKind.moonSeparationMin,
-            moonSeparationMinDeg: 179.0,
           ),
         ],
       ),
@@ -229,13 +221,6 @@ void main() {
         summary: 'moon illumination 2% exceeds max 0%',
         curedByRising: false,
       ),
-      8: (
-        sentence: 'moon separation 82° below minimum 179° (moon 2% lit)',
-        kind: SchedulerRejectionKind.moonSeparation,
-        chip: 'Too close to moon',
-        summary: 'moon separation 82° below minimum 179° (moon 2% lit)',
-        curedByRising: false,
-      ),
       9: (
         sentence: 'horizon profile 42 not loaded (orchestrator bug)',
         kind: SchedulerRejectionKind.behindHorizonProfile,
@@ -277,6 +262,31 @@ void main() {
         [row.sentence],
       );
     }
+  });
+
+  test('the Moon-separation constraint under an up, lit Moon', () async {
+    // 2026-01-25 20:00 UTC: the Moon stands 33 degrees up, 46 % lit, 74
+    // degrees from the pole; the Sun is far down.
+    final decision = await _decide([
+      _candidate(
+        8,
+        constraints: const [
+          TargetConstraint(
+            targetId: 8,
+            kind: TargetConstraintKind.moonSeparationMin,
+            moonSeparationMinDeg: 179.0,
+          ),
+        ],
+      ),
+      _candidate(11),
+    ], clock: () => DateTime.utc(2026, 1, 25, 20));
+    expect(_rowFor(decision, 8), (
+      sentence: 'moon separation 74° below minimum 179° (moon 46% lit)',
+      kind: SchedulerRejectionKind.moonSeparation,
+      chip: 'Too close to moon',
+      summary: 'moon separation 74° below minimum 179° (moon 46% lit)',
+      curedByRising: false,
+    ));
   });
 
   test('the Sun above the darkness limit', () async {

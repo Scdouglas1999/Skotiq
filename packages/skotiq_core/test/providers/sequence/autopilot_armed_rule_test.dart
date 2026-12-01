@@ -11,6 +11,7 @@ import 'package:skotiq_core/src/providers/sequence/rules/autopilot_rules.dart';
 import 'package:skotiq_core/src/providers/sequence/sequence_editor.dart';
 import 'package:skotiq_core/src/providers/sequence/sequence_validation.dart';
 import 'package:skotiq_core/src/models/sequence/validation/validation_issue.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 /// Publishes a fixed status, standing in for a live engine.
 class _FixedStatusNotifier extends SchedulerStatusNotifier {
@@ -45,6 +46,7 @@ ProviderContainer _containerWith({
   required ActivePlanOwner owner,
 }) {
   final engine = SchedulerEngine(
+    scorer: skyScorer,
     site: const SchedulerSite(
       latitudeDegrees: 40,
       longitudeDegrees: -75,

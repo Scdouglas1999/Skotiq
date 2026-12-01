@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/scheduler/scheduler_status.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 /// Executor stand-in: remembers the run it was given and whether it is still
 /// the active one, which is exactly what ownership asks about.
@@ -127,6 +128,7 @@ void main() {
       () async {
         final sink = _ExecutorSink()..gate = Completer<void>();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [
@@ -190,6 +192,7 @@ void main() {
         final sink = _ExecutorSink();
         var eligible = true;
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [
@@ -239,6 +242,7 @@ void main() {
         final sink = _ExecutorSink();
         var eligible = true;
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [
@@ -281,6 +285,7 @@ void main() {
     test('stop() leaves a run the operator owns alone', () async {
       final sink = _ExecutorSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [

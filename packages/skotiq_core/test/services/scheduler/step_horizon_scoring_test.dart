@@ -1,6 +1,7 @@
 // A target step's own horizon goes through the one floor rule with the site's
-// floor: the target's altitude score is measured from it as well, not only
-// its rejection.
+// floor: the scorer holds the target to that floor, and its time left above
+// the floor is measured from it. The altitude score is the scorer's, from the
+// true horizon, so the step horizon does not lower it.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/scheduler/integration_goal.dart';
 import 'package:skotiq_core/src/models/scheduler/scheduler_decision.dart';
@@ -8,6 +9,8 @@ import 'package:skotiq_core/src/models/scheduler/target_constraint.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/models/site/horizon_profile.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import 'package:skotiq_core/src/services/target_scorer.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _NullSink implements SchedulerSequenceSink {
   @override
@@ -55,8 +58,12 @@ SchedulerCandidate _candidate(
   horizonProfiles: horizonProfiles,
 );
 
-Future<SchedulerDecision> _decide(List<SchedulerCandidate> candidates) async {
+Future<SchedulerDecision> _decide(
+  List<SchedulerCandidate> candidates, {
+  SkyTargetScoring? scoring,
+}) async {
   final engine = SchedulerEngine(
+    scorer: TargetScorer(scoring ?? SkyTargetScoring()),
     site: _site,
     sequenceSink: _NullSink(),
     candidateLoader: () async => candidates,
@@ -75,11 +82,17 @@ double _factor(SchedulerDecision decision, int id, String name) => decision
     .value;
 
 void main() {
-  test('the altitude score is measured from the step horizon too', () async {
+  test('the time left is measured from the step horizon too', () async {
+    final scoring = SkyTargetScoring();
+    // 2.7 h west of the meridian, 55 degrees up: under 35 degrees in about
+    // 1.9 h and under 30 in about 2.3 h.
+    const ra = 19.0, dec = 30.0;
     final decision = await _decide([
-      _candidate(1),
+      _candidate(1, raHours: ra, decDegrees: dec),
       _candidate(
         2,
+        raHours: ra,
+        decDegrees: dec,
         constraints: const [
           TargetConstraint(
             targetId: 2,
@@ -88,14 +101,18 @@ void main() {
           ),
         ],
         horizonProfiles: {
-          7: HorizonProfile.flat(id: 7, name: 'Fence', altitudeDegrees: 40),
+          7: HorizonProfile.flat(id: 7, name: 'Fence', altitudeDegrees: 35),
         },
       ),
-    ]);
-    final open = _factor(decision, 1, 'altitude');
-    final fenced = _factor(decision, 2, 'altitude');
-    expect(open, greaterThan(0));
+    ], scoring: scoring);
+    final sent = scoring.rankRequests.single;
+    expect(sent.firstWhere((t) => t.name == 'T1').floor.single.altitudeDeg, 30);
+    expect(sent.firstWhere((t) => t.name == 'T2').floor.single.altitudeDeg, 35);
+    final open = _factor(decision, 1, 'timeRemaining');
+    final fenced = _factor(decision, 2, 'timeRemaining');
+    expect(fenced, greaterThan(0));
     expect(fenced, lessThan(open));
+    expect(_factor(decision, 2, 'altitude'), _factor(decision, 1, 'altitude'));
     expect(
       decision.scoredCandidates.firstWhere((s) => s.targetId == 2).rejections,
       isEmpty,

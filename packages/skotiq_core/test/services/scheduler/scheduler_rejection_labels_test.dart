@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/scheduler/scheduler_decision.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _NullSink implements SchedulerSequenceSink {
   @override
@@ -58,6 +59,7 @@ SchedulerCandidate _candidate({
 
 Future<RejectedCandidate> _rejectionFor(SchedulerCandidate c) async {
   final engine = SchedulerEngine(
+    scorer: skyScorer,
     site: _site,
     sequenceSink: _NullSink(),
     candidateLoader: () async => [c],

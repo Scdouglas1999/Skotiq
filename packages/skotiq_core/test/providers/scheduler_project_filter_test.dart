@@ -35,6 +35,7 @@ import 'package:skotiq_core/src/providers/scheduler_provider.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
 import 'package:skotiq_core/src/providers/planning/project_service_provider.dart';
 import 'package:skotiq_core/src/providers/scheduler/integration_goal_service_provider.dart';
+import '../fakes/sky_target_scoring.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -251,6 +252,7 @@ void main() {
         // must not carry that rejection (it may carry an altitude rejection
         // depending on the chosen `now`, which is irrelevant to this assertion).
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: const SchedulerSite(
             latitudeDegrees: 47.6,
             longitudeDegrees: -122.3,
@@ -326,6 +328,7 @@ void main() {
         // into the dispatched sequence instead of being replaced by the
         // defensive single 30 s frame.
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: const SchedulerSite(
             latitudeDegrees: 47.6,
             longitudeDegrees: -122.3,

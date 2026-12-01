@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _Sink implements SchedulerSequenceSink {
   @override
@@ -28,6 +29,7 @@ void main() {
     () async {
       final errors = <Object>[];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: const SchedulerSite(
           latitudeDegrees: 40,
           longitudeDegrees: -75,

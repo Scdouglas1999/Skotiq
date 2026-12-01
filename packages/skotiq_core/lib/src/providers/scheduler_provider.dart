@@ -28,8 +28,10 @@ import '../services/scheduler/integration_goal_service.dart';
 import '../services/scheduler/scheduler_engine.dart';
 import '../services/scheduler/scheduler_log.dart' show schedulerLogSinkFor;
 import '../services/scheduler/target_constraint_service.dart';
+import '../services/target_scorer.dart' show TargetScorer;
 import '../services/smart_night_models.dart'
     show smartNightPlanningFilters, smartNightRotatesFilters;
+import '../backend/network_backend.dart' show HostNotLinkedException;
 import '../backend/remote_host.dart';
 import '../backend/skotiq_backend.dart';
 import '../database/daos/settings_dao.dart';
@@ -59,6 +61,7 @@ import 'settings_provider.dart';
 // classes, so a plain import surfaces them here).
 import 'package:skotiq_bridge/skotiq_bridge.dart';
 import 'host_role.dart';
+import 'launch_role.dart';
 import 'linked_host.dart';
 import '../services/end_of_night_calibration/eon_trigger.dart'
     show EonEndReason;
@@ -69,6 +72,7 @@ import 'logging_service_provider.dart';
 import 'scheduler/integration_goal_service_provider.dart';
 import 'scheduler/scheduler_queue_service_provider.dart';
 import 'scheduler/target_constraint_service_provider.dart';
+import 'target_scorer_provider.dart';
 
 part 'scheduler/scheduler_engine_providers.dart';
 part 'scheduler/scheduler_candidate_loader.dart';

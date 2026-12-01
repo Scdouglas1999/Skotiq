@@ -238,6 +238,7 @@ final schedulerEngineProvider = Provider<SchedulerEngine>((ref) {
     ),
     config: persistedConfig,
     sequenceSink: _ExecutorSequenceSink(ref),
+    scorer: ref.read(targetScorerProvider),
     candidateLoader: loaderFor(initialActiveId),
     triggerStream: ref.read(schedulerTriggerStreamProvider),
     clock: clock.nowUtc,
@@ -245,6 +246,11 @@ final schedulerEngineProvider = Provider<SchedulerEngine>((ref) {
     // which a shipping build routes nowhere — the on-disk log is Rust-only and
     // the in-app Logs viewer reads LoggingService's ring.
     logSink: schedulerLogSinkFor(ref.read(loggingServiceProvider)),
+  );
+
+  ref.listen<TargetScorer>(
+    targetScorerProvider,
+    (_, next) => engine.scorer = next,
   );
 
   // Hydrate a late settings/config read in place. Watching an async provider

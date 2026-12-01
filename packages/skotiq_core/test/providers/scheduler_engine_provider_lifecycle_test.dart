@@ -10,6 +10,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
 import '../harness/in_memory_database.dart';
+import '../fakes/sky_target_scoring.dart';
 
 void main() {
   test(
@@ -168,6 +169,7 @@ void main() {
 
 SchedulerEngine _testEngine() {
   return SchedulerEngine(
+    scorer: skyScorer,
     site: const SchedulerSite(
       latitudeDegrees: 0,
       longitudeDegrees: 0,

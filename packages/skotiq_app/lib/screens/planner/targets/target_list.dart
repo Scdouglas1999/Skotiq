@@ -154,6 +154,10 @@ String _nextLine(
     case SchedulerState.idle:
       final chosen = view.decision?.chosenTargetName;
       if (chosen != null) return 'Next: $chosen';
+      final error = view.error;
+      if (error != null) {
+        return 'Could not score the next target: ${userFacingError(error)}';
+      }
       if (rows.isEmpty) {
         return group == null
             ? 'Add a target to give it something to shoot'

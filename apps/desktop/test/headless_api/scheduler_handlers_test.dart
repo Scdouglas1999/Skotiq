@@ -14,6 +14,7 @@ import 'package:skotiq_desktop/headless_api/handlers/scheduler_handlers.dart';
 import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';
+import '../../../../packages/skotiq_core/test/fakes/sky_target_scoring.dart';
 
 class _SchedulerSink implements SchedulerSequenceSink {
   @override
@@ -31,6 +32,7 @@ class _SchedulerSink implements SchedulerSequenceSink {
 }
 
 SchedulerEngine _testEngine() => SchedulerEngine(
+  scorer: skyScorer,
   site: const SchedulerSite(
     latitudeDegrees: 40,
     longitudeDegrees: -75,
@@ -55,6 +57,7 @@ SchedulerEngine _testEngine() => SchedulerEngine(
 );
 
 SchedulerEngine _emptyTestEngine() => SchedulerEngine(
+  scorer: skyScorer,
   site: const SchedulerSite(
     latitudeDegrees: 40,
     longitudeDegrees: -75,
