@@ -443,6 +443,14 @@ void main() {
       }
     });
 
+    test('a screen a core model names is the screen its location shows', () {
+      for (final screen in AppScreen.values) {
+        final location = AppRoutes.locationOf(ScreenDestination(screen));
+        expect(AppRoute.screenAt(Uri.parse(location)), screen,
+            reason: location);
+      }
+    });
+
     test('a core place opens what it names', () {
       DarkroomRoute darkroomAt(Destination destination) =>
           DarkroomRoute.fromUri(Uri.parse(AppRoutes.locationOf(destination)));

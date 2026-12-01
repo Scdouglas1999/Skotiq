@@ -177,20 +177,9 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     super.initState();
     final resolved = widget.initialTab ?? PlannerTab.recommendation;
     _currentSubTab = resolved.index;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _publishTab();
-    });
   }
 
-  void _showTab(int index) {
-    setState(() => _currentSubTab = index);
-    _publishTab();
-  }
-
-  /// Lets the command palette know whether its target rows should move the
-  /// sky on screen or open Framing.
-  void _publishTab() => ref.read(plannerShowsSkyProvider.notifier).state =
-      _currentSubTab == PlannerTab.planetarium.index;
+  void _showTab(int index) => setState(() => _currentSubTab = index);
 
   @override
   void didUpdateWidget(PlannerScreen oldWidget) {
@@ -201,7 +190,17 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     // "Send to framing" / scheduler handoffs select the target tab.
     if (widget.initialTab != oldWidget.initialTab) {
       final resolved = widget.initialTab;
-      if (resolved != null && resolved.index != _currentSubTab) {
+      if (resolved == null) {
+        // A link to Plan that names no tab keeps the tab on show, and the
+        // location names it again: the screen the app publishes is read from
+        // the location.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          GoRouter.maybeOf(context)?.go(
+            AppRoutes.planner(tab: PlannerTab.values[_currentSubTab]),
+          );
+        });
+      } else if (resolved.index != _currentSubTab) {
         _showTab(resolved.index);
       }
     }

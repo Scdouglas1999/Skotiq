@@ -339,7 +339,7 @@ enum AppRoute {
   final List<String> keywords;
 
   /// The screen this route shows, or null for a page that is none of
-  /// [AppScreen].
+  /// [AppScreen]. Plan's tabs are screens of their own; see [screenAt].
   final AppScreen? screen;
 
   final Set<ShellOverlay> showsItself;
@@ -520,6 +520,21 @@ enum AppRoute {
         science => {'tab': (word) => ScienceTab.fromQuery(word) != null},
         _ => const {},
       };
+
+  /// The screen [uri] shows, or null for a page that is none of [AppScreen].
+  static AppScreen? screenAt(Uri uri) {
+    final route = of(uri.toString());
+    if (route != planner) return route?.screen;
+    return switch (PlannerTab.fromQuery(uri.queryParameters['tab'])) {
+      PlannerTab.targets => AppScreen.planTargets,
+      PlannerTab.framing => AppScreen.framing,
+      PlannerTab.planetarium => AppScreen.planetarium,
+      PlannerTab.recommendation ||
+      PlannerTab.discover ||
+      null =>
+        AppScreen.planner,
+    };
+  }
 
   /// The route [location] shows, or null when no route matches it.
   ///

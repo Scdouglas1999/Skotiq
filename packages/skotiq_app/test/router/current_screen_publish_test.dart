@@ -103,6 +103,37 @@ void main() {
     expect(find.text('screen: imaging'), findsOneWidget);
   });
 
+  testWidgets("Plan's tabs are screens of their own", (tester) async {
+    final built = _router('/dashboard');
+    addTearDown(built.router.dispose);
+    final container = await _pump(tester, built.router);
+
+    for (final (location, screen) in [
+      ('/planner?tab=planetarium', AppScreen.planetarium),
+      ('/planner?tab=framing', AppScreen.framing),
+      ('/planner?tab=targets', AppScreen.planTargets),
+      ('/planner?tab=scheduler', AppScreen.planTargets),
+      ('/planner?tab=discover', AppScreen.planner),
+      ('/planner', AppScreen.planner),
+    ]) {
+      built.router.go(location);
+      await tester.pumpAndSettle();
+      expect(container.read(currentScreenProvider), screen, reason: location);
+    }
+  });
+
+  testWidgets('a pushed page answers with its own tab', (tester) async {
+    final built = _router('/dashboard');
+    addTearDown(built.router.dispose);
+    final container = await _pump(tester, built.router);
+
+    unawaited(
+      built.shellKey.currentContext!.push('/planner?tab=planetarium'),
+    );
+    await tester.pumpAndSettle();
+    expect(container.read(currentScreenProvider), AppScreen.planetarium);
+  });
+
   testWidgets('a page that is no screen publishes none', (tester) async {
     final built = _router('/dashboard');
     addTearDown(built.router.dispose);

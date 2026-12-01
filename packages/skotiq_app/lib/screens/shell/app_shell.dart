@@ -63,10 +63,19 @@ String topRouteLocation(GoRouter router) {
       AppRoute.tonight.path;
 }
 
+/// The full location of the route on top of the navigator, query included.
+Uri topRouteUri(GoRouter router) {
+  final shown = router.routerDelegate.currentConfiguration;
+  return switch (shown.lastOrNull) {
+    ImperativeRouteMatch(:final matches) => matches.uri,
+    _ => shown.uri,
+  };
+}
+
 /// The screen [router] shows on top, or null for a page that is none of
 /// [AppScreen].
 AppScreen? screenShown(GoRouter router) =>
-    AppRoute.of(topRouteLocation(router))?.screen;
+    AppRoute.screenAt(topRouteUri(router));
 
 /// Hands [write] the [screenShown] every time [router] moves, and returns the
 /// function that stops it.
