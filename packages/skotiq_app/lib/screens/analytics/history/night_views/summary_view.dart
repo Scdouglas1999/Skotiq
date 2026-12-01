@@ -170,8 +170,8 @@ class _NightPanel extends StatelessWidget {
               ),
               Readout(
                 label: l10n.text('analyticsAvgRms'),
-                // ASCII, not U+2033: the bundled fonts have no prime glyph.
-                unit: '"',
+                // Frames record their guiding RMS in guide-camera pixels.
+                unit: 'px',
                 value: session?.avgGuidingRms?.toStringAsFixed(2),
               ),
             ],
