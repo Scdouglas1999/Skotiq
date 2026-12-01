@@ -23,6 +23,15 @@ class PlateSolveStarted {
     'status': status,
     'operation': operation,
   };
+
+  factory PlateSolveStarted.fromJson(Map<String, dynamic> json) {
+    const row = 'plate solve start';
+    return PlateSolveStarted(
+      jobId: requiredString(json, 'jobId', row),
+      status: requiredString(json, 'status', row),
+      operation: requiredString(json, 'operation', row),
+    );
+  }
 }
 
 /// `GET /api/imaging/fits-dimensions`: a host FITS file's pixel size.

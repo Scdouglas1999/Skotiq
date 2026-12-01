@@ -11,6 +11,19 @@ void main() {
       ).toJson(),
       {'jobId': 'j1', 'status': 'queued', 'operation': 'plate_solve'},
     );
+    final read = PlateSolveStarted.fromJson({
+      'jobId': 'j1',
+      'status': 'queued',
+      'operation': 'plate_solve',
+    });
+    expect(
+      (read.jobId, read.status, read.operation),
+      ('j1', 'queued', 'plate_solve'),
+    );
+    expect(
+      () => PlateSolveStarted.fromJson({'success': true, 'ra': 1.0}),
+      throwsFormatException,
+    );
   });
 
   test('fits dimensions read back what the host wrote', () {

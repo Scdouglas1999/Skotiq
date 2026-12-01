@@ -568,7 +568,7 @@ void main() {
       fake.setResponse(
         '/api/plate-solve',
         method: 'POST',
-        body: '{"jobId":"solve-1","status":"queued"}',
+        body: '{"jobId":"solve-1","status":"queued","operation":"plate-solve"}',
       );
       fake.setResponse(
         '/api/jobs/solve-1',
