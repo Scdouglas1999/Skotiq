@@ -89,10 +89,6 @@
         "count": 3,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads appSettingsProvider, loggingServiceProvider, opticalConfigProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (annotation_service.dart, default_science_backend.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/quick_start_service.dart": {
-        "count": 4,
-        "reason": "Its part file quick_start_service/quick_start_providers.dart declares the Quick Start providers (Ref, DAO providers, sequenceCheckpointsDaoProvider). Remains: move those declarations to providers/ next."
-      },
       "services/science_camera_auto_config.dart": {
         "count": 6,
         "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, backendProvider, cameraCapabilitiesProvider, cameraStateProvider, loggingServiceProvider, settingsDaoProvider. Remains: Other services import it (default_science_backend.dart, frame_camera_noise.dart), so it stays in services/; its provider reads become arguments in a later round."
@@ -165,10 +161,6 @@
       "services/plate_solve_service.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads appSettingsProvider, loggingServiceProvider, opticalConfigProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (annotation_service.dart, default_science_backend.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/quick_start_service.dart": {
-        "count": 1,
-        "reason": "Its part file quick_start_service/quick_start_providers.dart declares the Quick Start providers (Ref, DAO providers, sequenceCheckpointsDaoProvider). Remains: move those declarations to providers/ next."
       },
       "services/science_camera_auto_config.dart": {
         "count": 1,
