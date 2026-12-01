@@ -1,5 +1,5 @@
 // A manual keeper is recorded as a run's frame is: a dark or bias joins the
-// dark library.
+// dark library, and the row names the side of the pier it was taken on.
 
 import 'dart:async';
 import 'dart:io';
@@ -208,5 +208,13 @@ void main() {
     expect(darks.map((d) => (d.filePath, d.frameType, d.exposureTime)), [
       (rows.single.filePath, 'dark', 60.0),
     ]);
+  });
+
+  test('a manual light names the side of the pier it was taken on', () async {
+    final c = container();
+    await capture(c, FrameType.light);
+    final rows = await c.read(imagesDaoProvider).getAllImages();
+    expect(rows.single.pierSide, 'West');
+    expect(await c.read(darkLibraryServiceProvider).getAllEntries(), isEmpty);
   });
 }
