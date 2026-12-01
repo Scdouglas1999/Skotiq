@@ -106,6 +106,60 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
     }
   }
 
+  Future<double> _coolCamera(double target) async {
+    if (!target.isFinite) {
+      throw ArgumentError.value(
+        target,
+        'target',
+        'Cooling target temperature must be a finite value',
+      );
+    }
+    final range = await _coolerSetpointRange();
+    final setpoint = range == null
+        ? target
+        : target.clamp(range.min, range.max).toDouble();
+    _cancelWarmCamera(restorePriorSetting: false);
+    await _setCameraCooling(enabled: true, targetTemp: setpoint);
+    if (_disposed) return setpoint;
+    _ports.coolingSettings = _ports.coolingSettings.copyWith(
+      enabled: true,
+      targetTemp: setpoint,
+    );
+    _ports.cameraSink
+      ..setTargetTemp(setpoint)
+      ..setCooling(true);
+    return setpoint;
+  }
+
+  Future<void> _coolerOff() async {
+    _cancelWarmCamera(restorePriorSetting: false);
+    await _setCameraCooling(enabled: false);
+    if (_disposed) return;
+    _ports.coolingSettings = _ports.coolingSettings.copyWith(enabled: false);
+    _ports.cameraSink.setCooling(false);
+  }
+
+  /// The setpoint range the connected camera's cooler reports, or null when
+  /// it reports none or cannot be asked.
+  Future<({double min, double max})?> _coolerSetpointRange() async {
+    final deviceId = _ref.read(cameraStateProvider).deviceId;
+    if (deviceId == null || deviceId.isEmpty) return null;
+    try {
+      return coolerSetpointRange(
+        await _backend.getCameraCapabilities(deviceId),
+      );
+    } catch (e) {
+      _ref
+          .read(loggingServiceProvider)
+          .warning(
+            'Could not read the cooler range of $deviceId; the setpoint is '
+            'sent as entered: $e',
+            source: 'DeviceService',
+          );
+      return null;
+    }
+  }
+
   /// Gradually warm the camera by stepping the target temperature up
   /// until the cooler power drops near 0%, then disabling the cooler.
   ///

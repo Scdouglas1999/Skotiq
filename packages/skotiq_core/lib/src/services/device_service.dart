@@ -34,8 +34,7 @@ import '../errors/skotiq_error.dart' show saysCanceled;
 import '../models/equipment/equipment_models.dart';
 import '../models/imaging/autofocus_request.dart';
 import '../models/operation_type.dart';
-import '../models/imaging/imaging_models.dart'
-    show AutofocusSettings, FilterAutofocusConfig;
+import '../models/imaging/imaging_models.dart' show AutofocusSettings;
 import '../utils/device_id.dart';
 import 'camera_temperature_poller.dart';
 import 'camera_warmup_controller.dart';
@@ -271,6 +270,7 @@ class DeviceService {
     NotificationRouter Function()? notices,
     void Function()? autofocusSucceeded,
   }) : _attempts = attempts ?? ConnectAttempts(),
+       _ports = ports,
        _sendManualCommand = manualCommand,
        _hostDevices = hostDevices,
        _notices = notices,
@@ -483,6 +483,17 @@ class DeviceService {
   ) => _queryRecommendedCameraSettings(deviceId);
   Future<void> setCameraCooling({required bool enabled, double? targetTemp}) =>
       _setCameraCooling(enabled: enabled, targetTemp: targetTemp);
+
+  /// Cool the camera to [target] °C, the operator's "cool to" on every
+  /// screen. A warm-up in progress gives way, a target past the setpoint
+  /// range the cooler reports is sent as the nearest end of it, and the
+  /// cooling settings and camera state record the setpoint. Returns the
+  /// setpoint sent.
+  Future<double> coolCamera(double target) => _coolCamera(target);
+
+  /// Turn the cooler off at once; a warm-up in progress stops first, so its
+  /// next step does not turn the cooler back on.
+  Future<void> coolerOff() => _coolerOff();
   Future<CameraWarmupOutcome> warmCamera({double ratePerMin = 2.0}) =>
       _warmCamera(ratePerMin: ratePerMin);
 
@@ -613,23 +624,10 @@ class DeviceService {
       _trackInFlight(() => rotator.setReversed(reversed));
   Future<void> syncRotatorToPa(double positionAngle) =>
       _trackInFlight(() => rotator.syncToPa(positionAngle));
-  Future<AutofocusResult> runAutofocus({
-    required double exposureTime,
-    required int stepSize,
-    required int stepsOut,
-    String method = 'VCurve',
-    int binning = 1,
-    bool useSettingsDefaults = true,
-  }) => _trackInFlight(
-    () => _runAutofocus(
-      exposureTime: exposureTime,
-      stepSize: stepSize,
-      stepsOut: stepsOut,
-      method: method,
-      binning: binning,
-      useSettingsDefaults: useSettingsDefaults,
-    ),
-  );
+
+  /// Run autofocus with the saved autofocus settings, the active filter's
+  /// own values first. Refused until the settings have loaded.
+  Future<AutofocusResult> runAutofocus() => _trackInFlight(_runAutofocus);
   Future<void> cancelAutofocus() => _trackInFlight(_cancelAutofocus);
 
   final void Function()? _autofocusSucceeded;
@@ -677,6 +675,15 @@ class DeviceService {
   Future<void> stopGuiding() => _stopGuiding();
 
   final ManualCommandSender _sendManualCommand;
+  final DeviceControlPorts _ports;
+
+  /// Runs [send], a manual [command] that lasts as long as [send] does (a
+  /// held jog), as every hand command here runs: refused while the run
+  /// drives the rig, and a paused run held until [send] completes.
+  Future<void> runManualCommand(
+    RigActivity command,
+    Future<void> Function() send,
+  ) => _manualCommand(command, send);
 
   /// A manual [command], sent only when the run admits it. A linked host
   /// admits it again and holds its own paused run.

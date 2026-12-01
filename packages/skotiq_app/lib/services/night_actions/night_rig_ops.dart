@@ -157,17 +157,8 @@ class ServiceNightRigOps implements NightRigOps {
   @override
   void stopCapture() => _capture.stop();
 
-  // The same request as the dashboard's quick action: persisted autofocus
-  // settings supply every field, the explicit values are only fallbacks.
   @override
-  Future<AutofocusResult> autofocus() => _devices.runAutofocus(
-        exposureTime: 3.0,
-        stepSize: 100,
-        stepsOut: 7,
-        method: 'VCurve',
-        binning: 1,
-        useSettingsDefaults: true,
-      );
+  Future<AutofocusResult> autofocus() => _devices.runAutofocus();
 
   @override
   Future<void> cancelAutofocus() => _devices.cancelAutofocus();
@@ -274,10 +265,10 @@ class ServiceNightRigOps implements NightRigOps {
 
   @override
   Future<void> setCooler({required bool enabled, double? targetTemp}) async {
-    final devices = _devices;
-    if (enabled) devices.cancelWarmCamera(restorePriorSetting: false);
-    await devices.setCameraCooling(enabled: enabled, targetTemp: targetTemp);
-    final camera = _ref.read(cameraStateProvider.notifier);
-    if (camera.mounted) camera.setCooling(enabled);
+    if (!enabled) return _devices.coolerOff();
+    if (targetTemp == null) {
+      throw ArgumentError.notNull('targetTemp');
+    }
+    await _devices.coolCamera(targetTemp);
   }
 }

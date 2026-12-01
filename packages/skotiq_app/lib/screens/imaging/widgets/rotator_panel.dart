@@ -58,23 +58,13 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
       _rotatorState.connectionState == DeviceConnectionState.connected;
   bool get _isMoving => _rotatorState.isMoving;
 
-  /// Resolves the rotator's valid absolute-angle range from its reported
-  /// capabilities, falling back to a full 0..360 turn when the driver does
-  /// not advertise bounds. An inverted or degenerate range (min >= max) is
-  /// treated as missing data and also falls back to 0..360.
-  ({double min, double max}) _angleRange() {
-    final caps = ref
-        .read(equipmentRotatorCapabilitiesProvider(
-          _rotatorState.deviceId ?? '',
-        ))
-        .valueOrNull;
-    final min = caps?.minAngleDeg ?? 0.0;
-    final max = caps?.maxAngleDeg ?? 360.0;
-    if (!min.isFinite || !max.isFinite || min >= max) {
-      return (min: 0.0, max: 360.0);
-    }
-    return (min: min, max: max);
-  }
+  ({double min, double max}) _angleRange() => rotatorAngleRange(
+        ref
+            .read(equipmentRotatorCapabilitiesProvider(
+              _rotatorState.deviceId ?? '',
+            ))
+            .valueOrNull,
+      );
 
   Future<void> _moveRelative(double delta) async {
     if (_isMoving || _isCommandInFlight) return;
@@ -184,9 +174,15 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
   bool _isCurrentService(DeviceService service) =>
       mounted && identical(ref.read(deviceServiceProvider), service);
 
+  /// Why the run refuses a rotator move now, or null; read each build.
+  String? _runRefusal;
+
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
+    _runRefusal = ref
+        .watch(manualCommandRefusalProvider(RigActivity.rotatorMove))
+        ?.message;
 
     // Gate absolute-angle move and halt on the rotator's
     // reported capabilities. Hide Go-To entirely when canMoveAbsolute is
@@ -223,6 +219,13 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
       children: [
         _buildAngleDisplay(colors),
         const SizedBox(height: 16),
+        if (_isConnected && _runRefusal != null) ...[
+          Text(
+            _runRefusal!,
+            style: SkotiqTypography.caption.copyWith(color: colors.textMuted),
+          ),
+          const SizedBox(height: 16),
+        ],
 
         // Go To section — visible only when the driver supports absolute
         // moves. Relative move falls back to a sequence of small steps so
@@ -344,8 +347,11 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
     double minAngle,
     double maxAngle,
   ) {
-    final canGoTo =
-        _isConnected && !_isMoving && !_isGoingTo && !_isCommandInFlight;
+    final canGoTo = _isConnected &&
+        !_isMoving &&
+        !_isGoingTo &&
+        !_isCommandInFlight &&
+        _runRefusal == null;
 
     return Row(
       children: [
@@ -449,7 +455,10 @@ class _RotatorPanelState extends ConsumerState<RotatorPanel> {
 
   /// Six always-visible step buttons laid out as two flexible rows.
   Widget _buildRelativeMoveSection(SkotiqColors colors) {
-    final canMove = _isConnected && !_isMoving && !_isCommandInFlight;
+    final canMove = _isConnected &&
+        !_isMoving &&
+        !_isCommandInFlight &&
+        _runRefusal == null;
 
     Widget row(List<double> steps) {
       final cells = <Widget>[];

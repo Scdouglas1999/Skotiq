@@ -11,6 +11,34 @@ part 'device_capabilities.g.dart';
 
 enum TrackingRate { sidereal, lunar, solar, king, custom }
 
+/// The cooler setpoint range [caps] reports, or null when it reports none or
+/// one with its ends the wrong way round.
+({double min, double max})? coolerSetpointRange(CameraCapabilities? caps) {
+  final min = caps?.coolerMinTempC;
+  final max = caps?.coolerMaxTempC;
+  if (min == null || max == null || !min.isFinite || !max.isFinite) {
+    return null;
+  }
+  if (min >= max) return null;
+  return (min: min, max: max);
+}
+
+/// The absolute angles a rotator takes: the range [caps] reports, or a full
+/// 0..360 turn when the driver reports none or one with its ends the wrong
+/// way round.
+({double min, double max}) rotatorAngleRange(RotatorCapabilities? caps) {
+  final min = caps?.minAngleDeg;
+  final max = caps?.maxAngleDeg;
+  if (min == null ||
+      max == null ||
+      !min.isFinite ||
+      !max.isFinite ||
+      min >= max) {
+    return (min: 0.0, max: 360.0);
+  }
+  return (min: min, max: max);
+}
+
 mixin _CameraSensitivity {
   List<int> get isoSpeeds;
   int? get gainMin;

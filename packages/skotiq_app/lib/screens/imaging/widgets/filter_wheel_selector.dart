@@ -65,9 +65,10 @@ class _FilterWheelSelectorState extends ConsumerState<FilterWheelSelector> {
         widget.onFilterSelected!(position, fwState.filterNames[position]);
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         context.showErrorSnackBar(
             'Failed to change filter: ${userFacingError(e)}');
+      }
     }
   }
 
@@ -77,10 +78,17 @@ class _FilterWheelSelectorState extends ConsumerState<FilterWheelSelector> {
     final filterNames = fwState.filterNames;
     final currentPosition = fwState.currentPosition;
     final isMoving = fwState.isMoving;
+    final runRefusal = ref
+        .watch(manualCommandRefusalProvider(RigActivity.filterChange))
+        ?.message;
     final controlsEnabled =
         fwState.connectionState == DeviceConnectionState.connected &&
             !isMoving &&
-            !ref.watch(sessionStateProvider).isAutofocusing;
+            !ref.watch(sessionStateProvider).isAutofocusing &&
+            runRefusal == null;
+    Widget explained(Widget selector) => runRefusal == null
+        ? selector
+        : Tooltip(message: runRefusal, child: selector);
 
     if (filterNames.isEmpty) return const SizedBox.shrink();
 
@@ -88,7 +96,7 @@ class _FilterWheelSelectorState extends ConsumerState<FilterWheelSelector> {
       final validPosition = currentPosition != null &&
           currentPosition >= 0 &&
           currentPosition < filterNames.length;
-      return DropdownButton<int>(
+      return explained(DropdownButton<int>(
         value: validPosition ? currentPosition : null,
         items: filterNames
             .asMap()
@@ -124,10 +132,10 @@ class _FilterWheelSelectorState extends ConsumerState<FilterWheelSelector> {
         onChanged: controlsEnabled
             ? (pos) => pos != null ? _selectFilter(pos) : null
             : null,
-      );
+      ));
     }
 
-    return Wrap(
+    return explained(Wrap(
       spacing: widget.compact ? 4 : 8,
       runSpacing: widget.compact ? 4 : 8,
       children: filterNames
@@ -142,7 +150,7 @@ class _FilterWheelSelectorState extends ConsumerState<FilterWheelSelector> {
                 onTap: controlsEnabled ? () => _selectFilter(e.key) : null,
               ))
           .toList(),
-    );
+    ));
   }
 }
 

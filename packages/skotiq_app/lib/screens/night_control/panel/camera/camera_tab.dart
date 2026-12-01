@@ -16,7 +16,6 @@ import '../../../../localization/skotiq_localizations.dart';
 import '../../data/session/session_format.dart';
 import '../../data/session/session_series_provider.dart';
 import '../../night_control_contracts.dart';
-import '../panel_ops.dart';
 import '../../../../widgets/device_lists.dart';
 import '../panel_widgets.dart';
 import 'camera_capture_section.dart';
@@ -151,7 +150,7 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
     await nightPanelAttempt(
       context,
       'nightPanelErrCooler',
-      () => ref.read(nightPanelOpsProvider).setCoolerSetpoint(value),
+      () => ref.read(deviceServiceProvider).coolCamera(value),
     );
   }
 
@@ -256,7 +255,7 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
                     ? () => nightPanelAttempt(
                           context,
                           'nightPanelErrCooler',
-                          () => ref.read(nightPanelOpsProvider).warmUpCamera(),
+                          () => ref.read(deviceServiceProvider).warmCamera(),
                         )
                     : null,
               ),
@@ -272,7 +271,7 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
                     ? () => nightPanelAttempt(
                           context,
                           'nightPanelErrCooler',
-                          () => ref.read(nightPanelOpsProvider).coolerOff(),
+                          () => ref.read(deviceServiceProvider).coolerOff(),
                         )
                     : null,
               ),
@@ -456,8 +455,8 @@ class NightFilterSection extends ConsumerWidget {
                             context,
                             'nightPanelErrFilter',
                             () => ref
-                                .read(nightPanelOpsProvider)
-                                .setFilterSlot(i),
+                                .read(deviceServiceProvider)
+                                .setFilterWheelPosition(i),
                           )
                       : null,
                 ),

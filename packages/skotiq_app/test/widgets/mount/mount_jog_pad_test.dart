@@ -77,6 +77,13 @@ class _RecordingBackend implements DeviceBackend {
 
 class _NoDeviceService implements DeviceService {
   @override
+  Future<void> runManualCommand(
+    RigActivity command,
+    Future<void> Function() send,
+  ) =>
+      send();
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError(
       '${invocation.memberName} not used in this test');
 }

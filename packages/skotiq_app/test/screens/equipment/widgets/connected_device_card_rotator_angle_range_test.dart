@@ -29,6 +29,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/equipment/widgets/connected_device_card.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/harness.dart';
 
@@ -227,5 +228,35 @@ void main() {
     verify(() => backend.rotatorMoveTo(_kDeviceId, 350)).called(1);
     await _waitForDialogToClose(tester);
     expect(find.text('Rotate to angle'), findsNothing);
+  });
+
+  testWidgets('a capabilities read that fails says why Rotate is unavailable',
+      (tester) async {
+    await pumpAppScreen(
+      tester,
+      const ConnectedDeviceCard(type: DeviceType.rotator),
+      extraOverrides: [
+        rotatorStateProvider.overrideWith(_ConnectedRotatorNotifier.new),
+        equipmentRotatorCapabilitiesProvider(_kDeviceId)
+            .overrideWith((ref) async => throw StateError('driver timed out')),
+      ],
+      settle: false,
+    );
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 25));
+    }
+
+    await expectDeviceAction(tester, 'Rotate to…', enabled: false);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is SkotiqTooltip &&
+            widget.message.contains(
+              "Could not read the rotator's capabilities",
+            ) &&
+            widget.message.contains('driver timed out'),
+      ),
+      findsOneWidget,
+    );
   });
 }

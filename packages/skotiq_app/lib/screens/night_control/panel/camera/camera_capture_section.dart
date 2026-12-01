@@ -17,7 +17,6 @@ import '../../../../widgets/device_lists.dart';
 import '../../../../widgets/sensitivity_field.dart';
 import '../../../../services/night_actions/night_action_controller.dart';
 import '../../night_control_contracts.dart';
-import '../panel_ops.dart';
 import '../panel_widgets.dart';
 import 'camera_panel_vm.dart';
 import '../../../../router/app_routes.dart';
@@ -135,7 +134,7 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
   }
 
   void _update(ExposureSettings next) =>
-      ref.read(nightPanelOpsProvider).updateManualExposure(next);
+      ref.read(manualExposureSettingsUpdaterProvider).update(next);
 
   void _openSequencer() {
     final nodeId = widget.vm.stepNodeId;

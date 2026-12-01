@@ -86,17 +86,41 @@ void main() {
     }
   });
 
-  testWidgets('manual Flip is disabled while a sequence owns the mount',
+  const flipCapable = MountCapabilities(
+    canSlew: true,
+    canGetSideOfPier: true,
+    isEquatorial: true,
+  );
+
+  testWidgets(
+      'during a running run Flip asks the run to flip, after one question',
       (tester) async {
     await pumpMount(
       tester,
       state: connected,
       execution: SequenceExecutionState.running,
-      capabilities: const MountCapabilities(
-        canSlew: true,
-        canGetSideOfPier: true,
-        isEquatorial: true,
-      ),
+      capabilities: flipCapable,
+    );
+
+    await expectDeviceAction(tester, 'Flip', enabled: true);
+    await tapDeviceAction(tester, 'Flip');
+    await tester.pumpAndSettle();
+    expect(find.text('Meridian flip now?'), findsOneWidget);
+    expect(
+      find.textContaining('flips the mount at its next safe point'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('manual Flip is disabled while the run is paused',
+      (tester) async {
+    await pumpMount(
+      tester,
+      state: connected,
+      execution: SequenceExecutionState.paused,
+      capabilities: flipCapable,
     );
 
     await expectDeviceAction(tester, 'Flip', enabled: false);

@@ -101,15 +101,3 @@ final connectedFocuserCapabilitiesProvider =
   if (focuser == null || focuser.isEmpty) return null;
   return ref.watch(equipmentFocuserCapabilitiesProvider(focuser)).valueOrNull;
 });
-
-/// The cooler setpoint range the camera reports, or null when it reports
-/// none or one with its ends the wrong way round.
-({double min, double max})? coolerSetpointRange(CameraCapabilities? caps) {
-  final min = caps?.coolerMinTempC;
-  final max = caps?.coolerMaxTempC;
-  if (min == null || max == null || !min.isFinite || !max.isFinite) {
-    return null;
-  }
-  if (min >= max) return null;
-  return (min: min, max: max);
-}

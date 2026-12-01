@@ -198,10 +198,7 @@ class _NoGuiderSectionState extends ConsumerState<_NoGuiderSection> {
     final l10n = context.l10n;
     setState(() => _connecting = true);
     try {
-      final settings = await ref.read(appSettingsProvider.future);
-      await ref
-          .read(phd2ControllerProvider)
-          .connect(settings.phd2Host, settings.phd2Port);
+      await ref.read(phd2ControllerProvider).connectFromSettings();
     } catch (e) {
       if (mounted) {
         context.showErrorSnackBar(

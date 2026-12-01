@@ -3,17 +3,15 @@
 //
 // A MoveAxis that never receives its matching stop drives the mount into the
 // pier, so three things end every move: the pointer coming up, the
-// [kMountJogMaxHold] watchdog, and the pad leaving the tree. A keyboard or
-// screen-reader activation cannot hold, so it sends one bounded nudge (start,
-// then stop) instead.
+// [kMountJogMaxHold] watchdog ([MountCommandService.startJog] owns it for an
+// axis move), and the pad leaving the tree. A keyboard or screen-reader
+// activation cannot hold, so it sends one bounded nudge (start, then stop)
+// instead.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_core/backend.dart';
-import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../localization/skotiq_localizations.dart';
@@ -60,13 +58,13 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
   /// The direction currently held down, or null when the pad is at rest.
   String? _held;
 
-  /// Guards against a held axis outliving the press (see [kMountJogMaxHold]).
-  Timer? _holdWatchdog;
+  /// Bounds a held run of guide pulses (see [kMountJogMaxHold]).
+  Timer? _pulseWatchdog;
 
-  /// The backend the in-flight MoveAxis was sent to. Captured at start because
-  /// `ref` is already unusable inside `dispose`, and the axis must still be
-  /// stopped when the pad is torn down mid-press.
-  DeviceBackend? _jogBackend;
+  /// The service that moved the held axis. Captured at start because `ref`
+  /// is already unusable inside `dispose`, and the axis must still be stopped
+  /// when the pad is torn down mid-press.
+  MountCommandService? _jogService;
 
   MountJogRate? _rate;
 
@@ -85,14 +83,11 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
     for (final node in _focusNodes.values) {
       node.dispose();
     }
-    _holdWatchdog?.cancel();
-    // Never leave an axis running because the pad was rebuilt away. Fire and
-    // forget: dispose cannot await, but the stop must still be issued.
-    final held = _held;
+    _pulseWatchdog?.cancel();
     _held = null;
-    if (held != null && widget.deviceId != null) {
-      unawaited(_sendStop(widget.deviceId!, held));
-    }
+    final service = _jogService;
+    _jogService = null;
+    if (service != null) unawaited(service.stopJog());
     super.dispose();
   }
 
@@ -390,47 +385,42 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
   Future<void> _startJog(String direction) async {
     final deviceId = widget.deviceId;
     if (deviceId == null || _held != null) return;
+    final service = ref.read(mountCommandServiceProvider);
+    final refused = service.slewRefusal;
+    if (refused != null) {
+      context.showWarningSnackBar(refused);
+      return;
+    }
     setState(() => _held = direction);
-    _holdWatchdog?.cancel();
-    _holdWatchdog = Timer(kMountJogMaxHold, () {
-      unawaited(_stopJog());
-      if (mounted) {
-        context.showWarningSnackBar(
-          context.l10n.text(
-            'nightScopeJogWatchdog',
-            params: {'seconds': '${kMountJogMaxHold.inSeconds}'},
-          ),
-        );
-      }
-    });
 
     switch (_mode) {
       case MountJogMode.slew:
         final rate = _selectedRate;
         final move = mountJogAxis(direction, rate.degPerSec);
-        // Hold the backend that received the start. `ref` is unusable by the
-        // time dispose() runs, and the stop belongs to the same authority the
-        // start went to, not to whatever the app has switched to since.
-        final backend = ref.read(deviceBackendProvider);
-        _jogBackend = backend;
-        try {
-          await backend.mountMoveAxis(
-            deviceId,
-            move.axis,
-            move.rate,
-            rateIndex: rate.index,
-          );
-        } catch (error) {
-          if (mounted) {
+        _jogService = service;
+        final result = await service.startJog(
+          axis: move.axis,
+          rate: move.rate,
+          rateIndex: rate.index,
+          onWatchdog: () => _endHeld(direction, watchdog: true),
+        );
+        if (!result.isSuccess) {
+          if (identical(_jogService, service)) _jogService = null;
+          _endHeld(direction);
+          final reason = result.message;
+          if (mounted && reason != null) {
             context.showErrorSnackBar(
-              context.l10n.text('nightScopeJogFailed',
-                  params: {'error': userFacingError(error)}),
+              context.l10n
+                  .text('nightScopeJogFailed', params: {'error': reason}),
             );
           }
-          // The driver may still have started the axis before throwing.
-          await _stopJog();
         }
       case MountJogMode.pulse:
+        _pulseWatchdog?.cancel();
+        _pulseWatchdog = Timer(kMountJogMaxHold, () {
+          unawaited(_stopJog());
+          _endHeld(direction, watchdog: true);
+        });
         // Not awaited: the loop runs until the button is released, and
         // awaiting it here would leave the nudge unable to issue its release.
         unawaited(_pulseWhileHeld(direction));
@@ -439,39 +429,41 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
     }
   }
 
-  /// Stop whatever the pad started. Safe to call when nothing is held.
-  Future<void> _stopJog() async {
-    final direction = _held;
-    _holdWatchdog?.cancel();
-    _holdWatchdog = null;
-    if (direction == null) return;
+  /// The pad is at rest again; [watchdog] says the hold ran too long.
+  void _endHeld(String direction, {bool watchdog = false}) {
+    if (_held != direction) return;
     if (mounted) {
       setState(() => _held = null);
     } else {
       _held = null;
     }
-
-    final deviceId = widget.deviceId;
-    if (deviceId == null) return;
-    await _sendStop(deviceId, direction);
+    if (watchdog && mounted) {
+      context.showWarningSnackBar(
+        context.l10n.text(
+          'nightScopeJogWatchdog',
+          params: {'seconds': '${kMountJogMaxHold.inSeconds}'},
+        ),
+      );
+    }
   }
 
-  /// The stop half of a MoveAxis pair. A pulse jog needs none: each pulse is
-  /// self-limiting, and the loop simply stops issuing more.
-  Future<void> _sendStop(String deviceId, String direction) async {
-    final backend = _jogBackend;
-    if (backend == null) return;
-    _jogBackend = null;
-    final axis = mountJogAxis(direction, 1.0).axis;
-    try {
-      await backend.mountMoveAxis(deviceId, axis, 0.0);
-    } catch (error) {
-      if (mounted) {
-        context.showErrorSnackBar(
-          context.l10n.text('nightScopeJogStopFailed',
-              params: {'error': userFacingError(error)}),
-        );
-      }
+  /// Stop whatever the pad started. Safe to call when nothing is held. A
+  /// pulse jog needs no stop: each pulse is self-limiting, and the loop
+  /// simply stops issuing more.
+  Future<void> _stopJog() async {
+    _pulseWatchdog?.cancel();
+    _pulseWatchdog = null;
+    final direction = _held;
+    if (direction != null) _endHeld(direction);
+    final service = _jogService;
+    _jogService = null;
+    if (service == null) return;
+    final result = await service.stopJog();
+    final reason = result.message;
+    if (!result.isSuccess && mounted && reason != null) {
+      context.showErrorSnackBar(
+        context.l10n.text('nightScopeJogStopFailed', params: {'error': reason}),
+      );
     }
   }
 

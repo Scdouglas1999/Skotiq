@@ -50,9 +50,7 @@ void main() {
       container.read(focuserStateProvider.notifier).setConnected();
       container.read(focuserStateProvider.notifier).updatePosition(12000);
 
-      await container
-          .read(deviceServiceProvider)
-          .runAutofocus(exposureTime: 1, stepSize: 1, stepsOut: 1);
+      await container.read(deviceServiceProvider).runAutofocus();
       await pumpEventQueue();
 
       expect(

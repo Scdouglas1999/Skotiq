@@ -17,12 +17,12 @@ import '../../../../services/command_action_result.dart';
 import '../../../../services/mount_command_service.dart';
 import '../../../../utils/confirm_dialog.dart';
 import '../../../../services/night_actions/manual_action_gating.dart';
-import '../../../../services/night_actions/night_action_controller.dart';
 import '../../night_control_contracts.dart';
 import 'night_mount_tab.dart';
 import '../panel_widgets.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
+import '../../../../widgets/mount/flip_now.dart';
 import '../../../settings/widgets/sequencer_settings.dart'
     show kMeridianFlipSettingsHeading;
 
@@ -181,7 +181,7 @@ class _NightMountActionsSectionState
               busy: flipInFlight,
               disabledReason: flipReason,
               onPressed: flipReason == null
-                  ? () => unawaited(ref.read(nightActionApiProvider).flipNow())
+                  ? () => unawaited(confirmAndFlipNow(context, ref))
                   : null,
             ),
             NightPanelButtonSpec(

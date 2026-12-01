@@ -243,60 +243,31 @@ class _FocusModelCurveCardState extends ConsumerState<FocusModelCurveCard> {
     );
   }
 
+  /// Starts autofocus and returns at once: the run lasts minutes, and the
+  /// card rebuilds when its focus sample is saved.
   Future<void> _runAutofocus(BuildContext context, WidgetRef ref) async {
-    // The one shared backlash offer (`focuser_backlash_offer.dart`), so the
-    // empty state's "Run autofocus" makes the same offer as the focuser strip
-    // and the imaging focus panel. Declining continues straight into the run.
-    await offerBacklashCalibrationIfDue(context, ref);
-    if (!context.mounted) return;
-
-    // We delegate to DeviceService.runAutofocus rather than calling the
-    // backend autofocusStart endpoint directly: DeviceService resolves the
-    // user's persisted afExposureTime / afStepSize / afInitialOffsetSteps
-    // from appSettings, so a "Run autofocus" tap from the empty state
-    // behaves identically to the autofocus action elsewhere in the app.
-    try {
-      final deviceService = ref.read(deviceServiceProvider);
-      final messenger = ScaffoldMessenger.of(context);
-      // Fire and forget — DeviceService owns the overlay/result lifecycle and
-      // the card will rebuild when the new focus sample is persisted.
-      // We don't await here because autofocus runs for minutes and we
-      // want the empty-state button tap to feel snappy.
-      // Settings defaults are read inside runAutofocus().
-      unawaited(
-        deviceService
-            .runAutofocus(
-          exposureTime: 3.0,
-          stepSize: 50,
-          stepsOut: 5,
-          useSettingsDefaults: true,
-        )
-            .then<void>((_) {
+    final messenger = ScaffoldMessenger.of(context);
+    unawaited(
+      runAutofocusWithOffer(
+        context,
+        ref,
+        ref.read(deviceServiceProvider),
+        onStarted: () {
           if (messenger.mounted) {
-            messenger.showInfoSnackBar('Autofocus complete');
+            messenger.showInfoSnackBar('Autofocus started');
           }
-        }).onError<AutofocusCancelledException>((_, __) {
-          if (messenger.mounted) {
-            messenger.showInfoSnackBar('Autofocus canceled');
-          }
-        }).catchError((Object e, StackTrace st) {
-          if (messenger.mounted) {
-            messenger.showErrorSnackBar(
-              'Autofocus failed: ${userFacingError(e)}',
-            );
-          }
-        }),
-      );
-      if (context.mounted) {
-        context.showInfoSnackBar('Autofocus started');
-      }
-    } catch (e) {
-      if (context.mounted) {
-        context.showErrorSnackBar(
-          'Failed to start autofocus: ${userFacingError(e)}',
-        );
-      }
-    }
+        },
+      ).then<void>((_) {
+        if (messenger.mounted) messenger.showInfoSnackBar('Autofocus complete');
+      }).onError<AutofocusCancelledException>((_, __) {
+        if (messenger.mounted) messenger.showInfoSnackBar('Autofocus canceled');
+      }).catchError((Object e) {
+        if (messenger.mounted) {
+          messenger
+              .showErrorSnackBar('Autofocus failed: ${userFacingError(e)}');
+        }
+      }),
+    );
   }
 }
 

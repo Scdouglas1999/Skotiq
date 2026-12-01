@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import 'package:skotiq_desktop/headless_api/handlers/planetarium_handlers.dart';
 
 import 'handler_test_helpers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
+import 'package:skotiq_desktop/headless_api/mount_move.dart';
 
 /// Every route that moves the mount goes through the host's mount commands,
 /// which stop the guider first, and answers with what the guider did. A GoTo
@@ -136,6 +138,117 @@ void main() {
     expect(backend.parks, 1);
   });
 
+  test(
+    'a paused run stays held through a GoTo until the mount stops',
+    () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.paused);
+      for (final MapEntry(key: name, value: route) in goToRoutes().entries) {
+        backend.log.clear();
+        backend.slewingReads = 3;
+        final (status, _) = await post(route, mountTarget);
+        backend.log.add('answered');
+        expect(status, 200, reason: name);
+        await backend.released.future.timeout(const Duration(seconds: 10));
+        backend.released = Completer<void>();
+        expect(backend.log, [
+          'hold manual slew',
+          'slew',
+          'answered',
+          'status slewing',
+          'status slewing',
+          'status slewing',
+          'status still',
+          'status still',
+          'release manual slew',
+        ], reason: name);
+      }
+    },
+  );
+
+  test('the GoTo hold ends when the mount stops answering', () async {
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.paused);
+    backend.statusFails = true;
+    final route = goToRoutes()['mount slew']!;
+    final (status, _) = await post(route, mountTarget);
+    expect(status, 200);
+    await backend.released.future.timeout(const Duration(seconds: 10));
+    expect(backend.log.last, 'release manual slew');
+  });
+
+  test('a GoTo the guider refuses releases the paused run at once', () async {
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.paused);
+    backend.guider = GuiderForMove.unanswered;
+    final (status, _) = await post(goToRoutes()['mount slew']!, mountTarget);
+    expect(status, 409);
+    expect(backend.log, ['hold manual slew', 'release manual slew']);
+  });
+
+  group('the move-axis route', () {
+    Future<(int, Map<String, Object?>)> moveAxis(int axis, double rate) => post(
+      DeviceHandlers(
+        container,
+        jobManager: JobManager(emitEvent: (_) {}),
+      ).handleMountMoveAxis,
+      {'deviceId': 'sim_mount_1', 'axis': axis, 'rate': rate},
+    );
+
+    test('a running run refuses a start; a stop always goes', () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.running);
+      final (status, body) = await moveAxis(0, 1.5);
+      expect(status, 409);
+      expect(body['error'], 'rig_busy');
+      expect(
+        body['message'],
+        'A sequence is running. Pause it to slew the mount by hand.',
+      );
+      final (stopStatus, _) = await moveAxis(0, 0);
+      expect(stopStatus, 200);
+      expect(backend.log, ['move 0 0.0']);
+    });
+
+    test('a paused run is held until every axis is stopped', () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.paused);
+      await moveAxis(0, 1.5);
+      await moveAxis(1, -1);
+      await moveAxis(0, 0);
+      expect(backend.log.last, 'move 0 0.0');
+      await moveAxis(1, 0);
+      await pumpEventQueue();
+      expect(backend.log, [
+        'hold manual slew',
+        'move 0 1.5',
+        'move 1 -1.0',
+        'move 0 0.0',
+        'move 1 0.0',
+        'release manual slew',
+      ]);
+    });
+
+    test('a caller that never stops does not hold the run forever', () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.paused);
+      final holds = HostJogHolds(
+        container.read,
+        bound: const Duration(milliseconds: 50),
+      );
+      addTearDown(holds.dispose);
+      await holds.move('sim_mount_1', 0, 2, () async => backend.log.add('go'));
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(backend.log, ['hold manual slew', 'go', 'release manual slew']);
+    });
+  });
+
   test('a park and a home go ahead with the guider not answering', () async {
     backend.guider = GuiderForMove.unanswered;
     final device = DeviceHandlers(
@@ -166,6 +279,22 @@ void main() {
 class _MoveBackend extends DisconnectedBackend {
   GuiderForMove guider = GuiderForMove.idle;
   final List<bool> slews = [];
+  final List<String> log = [];
+  int slewingReads = 0;
+  bool statusFails = false;
+  Completer<void> released = Completer<void>();
+
+  @override
+  Future<void> sequencerHoldForAction({String holder = ''}) async =>
+      log.add('hold $holder');
+
+  @override
+  Future<bool> sequencerReleaseActionHold({String holder = ''}) async {
+    log.add('release $holder');
+    if (!released.isCompleted) released.complete();
+    return false;
+  }
+
   int parks = 0;
   int homes = 0;
 
@@ -186,23 +315,36 @@ class _MoveBackend extends DisconnectedBackend {
       const MountCapabilities(canFindHome: true, canPark: true);
 
   @override
-  Future<MountStatus> getMountStatus(String deviceId) async =>
-      const MountStatus(
-        connected: true,
-        tracking: true,
-        slewing: false,
-        parked: false,
-        atHome: false,
-        sideOfPier: PierSide.west,
-        rightAscension: 5.5,
-        declination: 22.0,
-        trackingRate: TrackingRate.sidereal,
-        canPark: true,
-        canSlew: true,
-        canSync: true,
-        canPulseGuide: true,
-        canSetTrackingRate: true,
-      );
+  Future<void> mountMoveAxis(
+    String deviceId,
+    int axis,
+    double rate, {
+    int? rateIndex,
+  }) async => log.add('move $axis $rate');
+
+  @override
+  Future<MountStatus> getMountStatus(String deviceId) async {
+    if (statusFails) throw StateError('no answer');
+    final slewing = slewingReads > 0;
+    if (slewing) slewingReads--;
+    log.add(slewing ? 'status slewing' : 'status still');
+    return MountStatus(
+      connected: true,
+      tracking: true,
+      slewing: slewing,
+      parked: false,
+      atHome: false,
+      sideOfPier: PierSide.west,
+      rightAscension: 5.5,
+      declination: 22.0,
+      trackingRate: TrackingRate.sidereal,
+      canPark: true,
+      canSlew: true,
+      canSync: true,
+      canPulseGuide: true,
+      canSetTrackingRate: true,
+    );
+  }
 
   @override
   Future<GuiderForMove> mountSlewToCoordinates(
@@ -215,6 +357,7 @@ class _MoveBackend extends DisconnectedBackend {
       throw const GuiderNotAnsweringException('PHD2 timed out');
     }
     slews.add(guiderSilentOk);
+    log.add('slew');
     return guider;
   }
 

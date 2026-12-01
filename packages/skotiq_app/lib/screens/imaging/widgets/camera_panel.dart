@@ -10,7 +10,6 @@ import 'package:skotiq_core/providers.dart';
 import '../../../utils/cooled_camera_guard.dart' show warmupOutcomeMessage;
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/help/field_help_copy.dart';
-import '../../../widgets/device_lists.dart';
 import '../../../widgets/sensitivity_field.dart';
 import 'panel_widgets.dart';
 import 'retained_captures_section.dart';
@@ -271,21 +270,7 @@ class _CameraPanelState extends ConsumerState<CameraPanel> {
                           final service = ref.read(deviceServiceProvider);
                           setState(() => _isCooling = true);
                           try {
-                            await service.setCameraCooling(
-                              enabled: true,
-                              targetTemp: targetTemp,
-                            );
-
-                            if (host.isCurrent) {
-                              ref.read(coolingSettingsProvider.notifier).state =
-                                  coolingSettings.copyWith(
-                                enabled: true,
-                                targetTemp: targetTemp,
-                              );
-                              ref
-                                  .read(cameraStateProvider.notifier)
-                                  .setCooling(true);
-                            }
+                            await service.coolCamera(targetTemp);
                           } catch (e) {
                             if (context.mounted && host.isCurrent) {
                               context.showErrorSnackBar(

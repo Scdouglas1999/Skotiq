@@ -112,4 +112,30 @@ void main() {
     expect(container.read(focusSettingsProvider).stepsOut, 6);
     expect(container.read(focusSettingsProvider).afStepSize, 80);
   });
+
+  test('saved completes only once every panel edit so far is saved', () async {
+    final completer = Completer<AppSettingsState>();
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        appSettingsProvider.overrideWith(
+          () => _DelayedAppSettingsNotifier(completer.future),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final notifier = container.read(focusSettingsProvider.notifier);
+    notifier.update(const FocusSettings(afStepSize: 70));
+    notifier.update(const FocusSettings(afStepSize: 70, stepsOut: 12));
+    var saved = false;
+    unawaited(notifier.saved.then((_) => saved = true));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(saved, isFalse);
+
+    completer.complete(loaded);
+    await notifier.saved;
+    final settings = container.read(appSettingsProvider).requireValue;
+    expect(settings.afStepSize, 70);
+    expect(settings.afInitialOffsetSteps, 12);
+  });
 }

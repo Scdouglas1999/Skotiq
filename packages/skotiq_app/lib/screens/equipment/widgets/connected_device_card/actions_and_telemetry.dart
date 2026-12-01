@@ -304,8 +304,10 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
               (caps.canSlew || caps.canSlewAsync),
         );
         final flipInProgress = ref.watch(isFlipInProgressProvider);
-        final sequenceSettled =
-            ref.watch(sequenceExecutionStateProvider).canStart;
+        final flipRefusal = manualActionDisabledReason(
+          ref.watch(nightActionInputsProvider),
+          ManualActionId.flip,
+        );
         final homeBlockedReason = MountCommandService.homeUnavailableReason(
           mountState: state,
           isConnected: connected,
@@ -362,8 +364,7 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
                     !state.isSlewing &&
                     state.ra != null &&
                     state.dec != null &&
-                    sequenceSettled &&
-                    !flipInProgress &&
+                    flipRefusal == null &&
                     !_mountCommandInFlight
                 ? _handleManualMeridianFlip
                 : null,
@@ -376,12 +377,19 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
         final autofocusRunning = ref.watch(
           sessionStateProvider.select((session) => session.isAutofocusing),
         );
+        final runRefusal = ref
+            .watch(manualCommandRefusalProvider(RigActivity.focuserMove))
+            ?.message;
         return [
           _ActionButton(
             label: 'Move to…',
-            onTap: state.isAbsolute && !state.isMoving && !autofocusRunning
+            onTap: state.isAbsolute &&
+                    !state.isMoving &&
+                    !autofocusRunning &&
+                    runRefusal == null
                 ? () => _showMoveDialog(context)
                 : null,
+            tooltip: runRefusal,
             colors: colors,
           ),
         ];
@@ -391,17 +399,24 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
         final autofocusRunning = ref.watch(
           sessionStateProvider.select((session) => session.isAutofocusing),
         );
+        final runRefusal = ref
+            .watch(manualCommandRefusalProvider(RigActivity.filterChange))
+            ?.message;
+        final dropdown = _FilterDropdown(
+          filterNames: state.filterNames,
+          currentPosition: state.currentPosition,
+          onFilterSelected: _handleFilterChange,
+          enabled: state.connectionState == DeviceConnectionState.connected &&
+              !state.isMoving &&
+              !autofocusRunning &&
+              !_deviceCommandInFlight &&
+              runRefusal == null,
+          colors: colors,
+        );
         return [
-          _FilterDropdown(
-            filterNames: state.filterNames,
-            currentPosition: state.currentPosition,
-            onFilterSelected: _handleFilterChange,
-            enabled: state.connectionState == DeviceConnectionState.connected &&
-                !state.isMoving &&
-                !autofocusRunning &&
-                !_deviceCommandInFlight,
-            colors: colors,
-          ),
+          runRefusal == null
+              ? dropdown
+              : SkotiqTooltip(message: runRefusal, child: dropdown),
         ];
 
       case DeviceType.guider:
@@ -435,14 +450,26 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
           capabilities,
           (caps) => caps.canMoveAbsolute,
         );
+        final capabilitiesError = capabilities.whenOrNull(
+          error: (error, _) => userFacingError(error),
+        );
+        final runRefusal = ref
+            .watch(manualCommandRefusalProvider(RigActivity.rotatorMove))
+            ?.message;
         return [
           _ActionButton(
             label: 'Rotate to…',
             onTap: state.connectionState == DeviceConnectionState.connected &&
                     !state.isMoving &&
-                    canMoveAbsolute
+                    canMoveAbsolute &&
+                    runRefusal == null
                 ? () => _showRotateDialog(context)
                 : null,
+            tooltip: runRefusal ??
+                (capabilitiesError == null
+                    ? null
+                    : "Could not read the rotator's capabilities: "
+                        '$capabilitiesError'),
             colors: colors,
           ),
         ];

@@ -121,14 +121,7 @@ void main() {
   }
 
   void stubAutofocus(Future<AutofocusResult> Function() answer) {
-    when(() => devices.runAutofocus(
-          exposureTime: any(named: 'exposureTime'),
-          stepSize: any(named: 'stepSize'),
-          stepsOut: any(named: 'stepsOut'),
-          method: any(named: 'method'),
-          binning: any(named: 'binning'),
-          useSettingsDefaults: any(named: 'useSettingsDefaults'),
-        )).thenAnswer((_) => answer());
+    when(() => devices.runAutofocus()).thenAnswer((_) => answer());
   }
 
   test('autofocus throws: the run is resumed and the mount never parks',

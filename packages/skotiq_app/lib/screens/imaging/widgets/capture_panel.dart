@@ -539,41 +539,19 @@ class CapturePanel extends ConsumerWidget {
   }
 
   Future<bool> _endSession(WidgetRef ref, BuildContext context) async {
-    final logger = ref.read(loggingServiceProvider);
     try {
-      final parkOnEnd = ref.read(parkMountOnEndProvider);
-
-      await ref.read(sessionStateProvider.notifier).endSession();
-
-      // Park mount if requested (service handles connection check)
-      if (parkOnEnd) {
-        try {
-          logger.info('[Imaging] Parking mount after session end...',
-              source: 'CapturePanel');
-          final result = await ref.read(mountCommandServiceProvider).park();
-          if (context.mounted) {
-            context.showCommandActionResult(result);
-          }
-          if (result.isSuccess) {
-            logger.info('[Imaging] Mount parked successfully',
-                source: 'CapturePanel');
-          } else {
-            logger.warning('[Imaging] Mount park failed: ${result.message}',
-                source: 'CapturePanel');
-          }
-        } catch (e) {
-          logger.error('[Imaging] Session ended but mount park failed: $e',
-              source: 'CapturePanel', fields: {'error': e.toString()});
-          if (context.mounted) {
-            context.showErrorSnackBar(
-                'Session ended, but parking failed: ${userFacingError(e)}');
-          }
-        }
+      final parked = await ref
+          .read(mountCommandServiceProvider)
+          .endSessionThenPark(park: ref.read(parkMountOnEndProvider));
+      if (parked != null && context.mounted) {
+        context.showCommandActionResult(parked);
       }
       return true;
     } catch (e) {
-      logger.error('[Imaging] Error ending session: $e',
-          source: 'CapturePanel', fields: {'error': e.toString()});
+      ref.read(loggingServiceProvider).error(
+          '[Imaging] Error ending session: $e',
+          source: 'CapturePanel',
+          fields: {'error': e.toString()});
       if (context.mounted) {
         context
             .showErrorSnackBar('Failed to end session: ${userFacingError(e)}');

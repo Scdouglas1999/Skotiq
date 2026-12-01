@@ -1,24 +1,9 @@
 part of '../device_service.dart';
 
 extension _DeviceServiceAutofocusControls on DeviceService {
-  /// Run autofocus routine
-  ///
-  /// When [useSettingsDefaults] is true (the default), persisted autofocus
-  /// settings supply every field. When false, the explicit panel parameters
-  /// override only exposure, step geometry, metric, and binning; persisted
-  /// advanced settings (curve fit, retries, crops, settling, backlash, guide
-  /// pause, and per-filter behavior) still apply when available.
-  ///
   /// If `afDisableGuidingDuringAf` is enabled in settings, guiding is
   /// paused before the AF run and resumed afterwards.
-  Future<AutofocusResult> _runAutofocus({
-    required double exposureTime,
-    required int stepSize,
-    required int stepsOut,
-    String method = 'VCurve',
-    int binning = 1,
-    bool useSettingsDefaults = true,
-  }) async {
+  Future<AutofocusResult> _runAutofocus() async {
     if (_isAutofocusRunning) {
       throw Exception(
         'Autofocus is already running. Wait for it to complete before starting another.',
@@ -50,73 +35,51 @@ extension _DeviceServiceAutofocusControls on DeviceService {
         throw Exception('No camera connected');
       }
 
-      // Resolve effective AF parameters from settings or explicit values
       final appSettings = _ref.read(appSettingsProvider).valueOrNull;
+      if (appSettings == null) {
+        throw Exception(
+          'Cannot run autofocus yet: the autofocus settings have not loaded. '
+          'Wait for the app to finish starting.',
+        );
+      }
 
-      final double effectiveExposureTime;
-      final int effectiveStepSize;
-      final int effectiveStepsOut;
-      final String effectiveMethod;
-      final int effectiveBinning;
       final filterWheelBeforeAutofocus = _ref.read(filterWheelStateProvider);
       final originalFilterPosition = filterWheelBeforeAutofocus.currentPosition;
       final originalFilterName = filterWheelBeforeAutofocus.currentFilterName;
-      final perFilterSettings = appSettings == null
-          ? const <String, FilterAutofocusConfig>{}
-          : AutofocusSettings.parseFilterSettingsJson(
-              appSettings.afFilterSettingsJson,
-            );
+      final perFilterSettings = AutofocusSettings.parseFilterSettingsJson(
+        appSettings.afFilterSettingsJson,
+      );
       final activeFilterSettings = originalFilterName == null
           ? null
           : perFilterSettings[originalFilterName];
       final perFilterAfName = activeFilterSettings?.afFilterName?.trim();
-      final defaultAfName = appSettings?.afAutofocusFilterName.trim() ?? '';
+      final defaultAfName = appSettings.afAutofocusFilterName.trim();
       final String? autofocusFilterName = perFilterAfName?.isNotEmpty == true
           ? perFilterAfName
           : (defaultAfName.isEmpty ? null : defaultAfName);
 
-      if (useSettingsDefaults && appSettings == null) {
-        // Settings not yet loaded from DB — don't silently fall back to hardcoded
-        // defaults because the user's persisted configuration would be ignored.
-        throw Exception(
-          'Cannot run autofocus with settings defaults: AppSettings not yet loaded. '
-          'Wait for the app to finish initializing before running autofocus.',
-        );
-      }
-
-      if (useSettingsDefaults && appSettings != null) {
-        effectiveExposureTime =
-            activeFilterSettings?.afExposureTime ?? appSettings.afExposureTime;
-        effectiveStepSize = appSettings.afStepSize;
-        effectiveStepsOut = appSettings.afInitialOffsetSteps;
-        effectiveMethod = appSettings.afMethod;
-        effectiveBinning =
-            activeFilterSettings?.binning ?? appSettings.afBinning;
-      } else {
-        effectiveExposureTime = exposureTime;
-        effectiveStepSize = stepSize;
-        effectiveStepsOut = stepsOut;
-        effectiveMethod = method;
-        effectiveBinning = binning;
-      }
+      final effectiveExposureTime =
+          activeFilterSettings?.afExposureTime ?? appSettings.afExposureTime;
+      final effectiveStepSize = appSettings.afStepSize;
+      final effectiveStepsOut = appSettings.afInitialOffsetSteps;
+      final effectiveMethod = appSettings.afMethod;
+      final effectiveBinning =
+          activeFilterSettings?.binning ?? appSettings.afBinning;
       final effectiveGain = activeFilterSettings?.gain;
       final effectiveOffset = activeFilterSettings?.offset;
-      // Before the settings are read, an explicit run takes the table's
-      // defaults for everything the panel does not set.
-      final advanced = appSettings ?? const AppSettingsState();
-      final effectiveCurveFitting = advanced.afCurveFitting;
-      final effectiveNumberOfAttempts = advanced.afNumberOfAttempts;
-      final effectiveExposuresPerPoint = advanced.afExposuresPerPoint;
-      final effectiveRSquaredThreshold = advanced.afRSquaredThreshold;
-      final effectiveOuterCropRatio = advanced.afOuterCropRatio;
-      final effectiveInnerCropRatio = advanced.afInnerCropRatio;
-      final effectiveUseBrightestNStars = advanced.afUseBrightestNStars;
-      final effectiveFocuserSettleTimeMs = advanced.afFocuserSettleTimeMs;
-      final effectiveBacklashCompMethod = advanced.afBacklashCompMethod;
-      final effectiveBacklashIn = advanced.afBacklashIn;
-      final effectiveBacklashOut = advanced.afBacklashOut;
-      final disableGuidingDuringAf = advanced.afDisableGuidingDuringAf;
-      final failureHfrToleranceRatio = advanced.afFailureHfrToleranceRatio;
+      final effectiveCurveFitting = appSettings.afCurveFitting;
+      final effectiveNumberOfAttempts = appSettings.afNumberOfAttempts;
+      final effectiveExposuresPerPoint = appSettings.afExposuresPerPoint;
+      final effectiveRSquaredThreshold = appSettings.afRSquaredThreshold;
+      final effectiveOuterCropRatio = appSettings.afOuterCropRatio;
+      final effectiveInnerCropRatio = appSettings.afInnerCropRatio;
+      final effectiveUseBrightestNStars = appSettings.afUseBrightestNStars;
+      final effectiveFocuserSettleTimeMs = appSettings.afFocuserSettleTimeMs;
+      final effectiveBacklashCompMethod = appSettings.afBacklashCompMethod;
+      final effectiveBacklashIn = appSettings.afBacklashIn;
+      final effectiveBacklashOut = appSettings.afBacklashOut;
+      final disableGuidingDuringAf = appSettings.afDisableGuidingDuringAf;
+      final failureHfrToleranceRatio = appSettings.afFailureHfrToleranceRatio;
 
       // Read for THIS focuser's id rather than through a provider keyed on
       // "the connected focuser": the run is about to drive `focuserDeviceId`,

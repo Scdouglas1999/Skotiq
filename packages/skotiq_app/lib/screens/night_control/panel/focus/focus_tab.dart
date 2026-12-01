@@ -8,7 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/models.dart' show DeviceType, VCurvePoint;
-import 'package:skotiq_core/providers.dart' show focuserStateProvider;
+import 'package:skotiq_core/providers.dart'
+    show deviceServiceProvider, focuserStateProvider;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
@@ -18,7 +19,6 @@ import '../../../../services/night_session/night_session_events.dart';
 import '../../data/session/session_format.dart';
 import '../../night_control_contracts.dart';
 import '../../../../utils/v_curve_chart_data.dart';
-import '../panel_ops.dart';
 import '../panel_widgets.dart';
 import 'focus_panel_vm.dart';
 import '../stale_readings_note.dart';
@@ -203,7 +203,7 @@ class NightAutofocusSection extends ConsumerWidget {
                               context,
                               'nightPanelErrAutofocusCancel',
                               () => ref
-                                  .read(nightPanelOpsProvider)
+                                  .read(deviceServiceProvider)
                                   .cancelAutofocus(),
                             )
                       : null,
@@ -401,7 +401,7 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
     await nightPanelAttempt(
       context,
       'nightPanelErrFocuser',
-      () => ref.read(nightPanelOpsProvider).moveFocuserTo(target),
+      () => ref.read(deviceServiceProvider).moveFocuserTo(target),
     );
   }
 
@@ -500,8 +500,8 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
                           context,
                           'nightPanelErrFocuser',
                           () => ref
-                              .read(nightPanelOpsProvider)
-                              .moveFocuserBy(steps),
+                              .read(deviceServiceProvider)
+                              .moveFocuserRelative(steps),
                         )
                     : null,
               ),
@@ -543,7 +543,7 @@ class _NightFocuserSectionState extends ConsumerState<NightFocuserSection> {
                     ? () => nightPanelAttempt(
                           context,
                           'nightPanelErrFocuser',
-                          () => ref.read(nightPanelOpsProvider).haltFocuser(),
+                          () => ref.read(deviceServiceProvider).haltFocuser(),
                         )
                     : null,
               ),
