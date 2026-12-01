@@ -5,7 +5,6 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/transient_type_style.dart';
@@ -33,8 +32,7 @@ final transientPanelTnsCredentialsReadyProvider =
     FutureProvider<bool>((ref) async {
   if (ref.watch(isRemoteModeProvider)) return true;
   final science = await ref.watch(scienceSettingsProvider.future);
-  if (science.tnsBotId <= 0 || science.tnsBotName.trim().isEmpty) return false;
-  return ref.watch(secretsStoreProvider).has(SecretField.tnsApiKey);
+  return tnsCredentialsReadyHere(science, ref.watch(secretsStoreProvider));
 });
 
 /// Panel displaying astronomical transient alerts (novae, supernovae, …) with

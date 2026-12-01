@@ -27,3 +27,4 @@ part 'transient_alerts/transient_alert_feed.dart';
 part 'transient_alerts/transient_alert_parsing.dart';
 part 'transient_alerts/transient_alert_states.dart';
 part 'transient_alerts/transient_queue_flights.dart';
+part 'transient_alerts/tns_credentials.dart';

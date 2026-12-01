@@ -47,8 +47,7 @@ class TransientHandlers implements RouteSource {
     final science = await container.read(scienceSettingsProvider.future);
     var apiKey = '';
     if (settings.enabledSources.contains(TransientSource.tns) &&
-        science.tnsBotId > 0 &&
-        science.tnsBotName.trim().isNotEmpty) {
+        tnsBotConfigured(science)) {
       try {
         apiKey = await container
             .read(secretsStoreProvider)

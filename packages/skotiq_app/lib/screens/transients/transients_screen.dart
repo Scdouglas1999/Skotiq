@@ -6,7 +6,6 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../utils/transient_type_style.dart';
@@ -39,15 +38,11 @@ final _transientFilterProvider = StateProvider<TransientFilter>((ref) {
 /// indistinguishable from a quiet sky.
 final _lastAlertCheckProvider = StateProvider<DateTime?>((ref) => null);
 
-/// Whether TNS is actually usable: bot identity configured in Science settings
-/// AND an API key in the secrets store. The alert settings sheet has no key
-/// field, so enabling the TNS chip alone changes nothing.
 final _tnsCredentialsReadyProvider = FutureProvider.autoDispose<bool>((
   ref,
 ) async {
   final science = await ref.watch(scienceSettingsProvider.future);
-  if (science.tnsBotId <= 0 || science.tnsBotName.trim().isEmpty) return false;
-  return ref.watch(secretsStoreProvider).has(SecretField.tnsApiKey);
+  return tnsCredentialsReadyHere(science, ref.watch(secretsStoreProvider));
 });
 
 /// Transient-alerts content: citizen-science strip, filter bar and the
