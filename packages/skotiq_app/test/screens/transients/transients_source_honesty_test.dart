@@ -237,6 +237,21 @@ void main() {
     });
   });
 
+  testWidgets('the Science page\'s alert settings carry auto-queue', (
+    tester,
+  ) async {
+    await _pumpAlerts(
+      tester,
+      enabledSources: const [TransientSource.tns],
+      alerts: const <TransientAlert>[],
+    );
+
+    await tester.tap(find.byTooltip('Alert settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Auto-queue bright transients'), findsOneWidget);
+  });
+
   testWidgets('a fetch that has not returned yet says so', (tester) async {
     await _pumpAlerts(
       tester,

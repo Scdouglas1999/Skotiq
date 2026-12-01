@@ -16,7 +16,8 @@ void showTransientSettingsDialog(BuildContext context, WidgetRef ref) {
 }
 
 /// The one editor of the transient alert settings: sources, types, the
-/// magnitude threshold and notifications.
+/// magnitude threshold, notifications and auto-queue. The Science page and the
+/// transient alerts panel both open it.
 class TransientAlertSettingsDialog extends ConsumerStatefulWidget {
   const TransientAlertSettingsDialog({super.key});
 
@@ -157,6 +158,56 @@ class _TransientAlertSettingsDialogState
             value: settings.notifyOnNew,
             onChanged: (value) => _run(() => notifier.setNotifyOnNew(value)),
           ),
+          SkotiqSwitchRow(
+            label: 'Auto-queue bright transients',
+            // Off states the behavior; on states the cutoff, beside the slider
+            // that sets it.
+            subtitle: settings.autoQueueBright
+                ? 'Automatically adds transients brighter than mag '
+                    '${settings.autoQueueMagnitude.toStringAsFixed(1)} '
+                    'to targets'
+                : 'Add bright new transients to your targets '
+                    'automatically. Turn this on to set the cutoff.',
+            value: settings.autoQueueBright,
+            onChanged: (value) =>
+                _run(() => notifier.setAutoQueueBright(value)),
+          ),
+          if (settings.autoQueueBright) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: SkotiqSlider(
+                    value: settings.autoQueueMagnitude.clamp(5.0, 20.0),
+                    min: 5.0,
+                    max: 20.0,
+                    divisions: 30,
+                    onChanged: (value) =>
+                        _run(() => notifier.setAutoQueueMagnitude(value)),
+                  ),
+                ),
+                const SizedBox(width: SkotiqTokens.spaceMd),
+                SizedBox(
+                  width: 50,
+                  child: Text(
+                    'mag ${settings.autoQueueMagnitude.toStringAsFixed(1)}',
+                    style: SkotiqTypography.monoSm
+                        .copyWith(color: colors.textSecondary),
+                  ),
+                ),
+              ],
+            ),
+            // The feed drops alerts fainter than the magnitude threshold
+            // before auto-queue sees them.
+            if (settings.autoQueueMagnitude > settings.magnitudeThreshold)
+              Text(
+                'Alerts fainter than the magnitude threshold '
+                '(${settings.magnitudeThreshold.toStringAsFixed(1)}) are '
+                'filtered out before auto-queue sees them.',
+                style: SkotiqTypography.captionSm.copyWith(
+                  color: colors.warning,
+                ),
+              ),
+          ],
         ],
       ),
     );
