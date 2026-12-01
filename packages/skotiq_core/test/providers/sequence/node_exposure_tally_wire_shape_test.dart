@@ -190,6 +190,12 @@ void main() {
     );
     expect(frames?.captured, 6);
     expect(frames?.planned, 8);
+
+    // The next burst's first frame counts before the step reports it.
+    _applyTally(tally, _exposureProgress(node1, 1, 2));
+    expect(tally.state.tally[node1]?.captured, 7);
+    _applyTally(tally, _smartProgress(node1, 'R', 3, 4));
+    expect(tally.state.tally[node1]?.captured, 7);
   });
 }
 

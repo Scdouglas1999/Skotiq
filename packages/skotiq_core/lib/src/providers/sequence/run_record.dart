@@ -504,7 +504,23 @@ class RunRecordNotifier extends StateNotifier<RunRecord> {
   }) {
     if (nodeId.isEmpty || captured < 0 || planned <= 0) return;
     final current = state.tally[nodeId];
-    if (current?.byFilter != null) return;
+    if (current?.byFilter case final byFilter?) {
+      // A Smart Exposure's burst: its frames so far on top of the step's
+      // count, until the step reports the burst in its own count.
+      final total = byFilter.values.fold(0, (sum, n) => sum + n) + captured;
+      if (total <= current!.captured) return;
+      state = state.copyWith(
+        tally: {
+          ...state.tally,
+          nodeId: NodeExposureTally(
+            captured: total,
+            planned: 0,
+            byFilter: byFilter,
+          ),
+        },
+      );
+      return;
+    }
     final nextCaptured = current == null || captured > current.captured
         ? captured
         : current.captured;
