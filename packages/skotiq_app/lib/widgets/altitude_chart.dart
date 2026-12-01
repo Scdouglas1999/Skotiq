@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show PlanningNight, planningNight;
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -47,7 +48,10 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
   /// plotted time.
   List<Offset> _floorData = [];
   List<Offset> _airmassData = [];
-  TwilightTimes? _twilight;
+
+  /// The night the Planner ranks and the sequence builder schedules; null
+  /// under midnight sun or with no site.
+  PlanningNight? _night;
   ObjectVisibility? _visibility;
   DateTime _startTime = DateTime.now();
   DateTime _endTime = DateTime.now();
@@ -121,10 +125,9 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
     if (!settings.hasObserverLocation) return;
 
     final now = _now();
-    // Left open past the end of the plotted night: the whole solve is stale,
-    // not just the marker, so redo it rather than moving a dot around a window
-    // that has finished.
-    if (now.isAfter(_endTime)) {
+    // Left open past the end of the night's dark, the planners have moved on
+    // to the coming night: redo the whole solve so the chart follows them.
+    if (now.isAfter(_night?.end ?? _endTime)) {
       _calculateData();
       return;
     }
@@ -160,7 +163,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
         _currentAltitude = null;
         _currentAirmass = 0;
         _visibility = null;
-        _twilight = null;
+        _night = null;
       });
       return;
     }
@@ -169,13 +172,22 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
     final raDeg = widget.raHours * 15.0;
     final decDeg = widget.decDegrees;
 
-    _twilight = altitudeChartNight(now, latitudeDeg: lat, longitudeDeg: lon);
-
-    // Determine time range - prefer sunset to sunrise, fallback to 12 hours
-    if (_twilight?.sunset != null && _twilight?.sunrise != null) {
-      _startTime = _twilight!.sunset!.subtract(const Duration(hours: 1));
-      _endTime = _twilight!.sunrise!.add(const Duration(hours: 1));
+    final night = _night = planningNight(
+      now: now,
+      latitudeDeg: lat,
+      longitudeDeg: lon,
+    );
+    final sunset = night?.twilight.sunset;
+    final sunrise = night?.twilight.sunrise;
+    if (sunset != null && sunrise != null) {
+      _startTime = sunset.subtract(const Duration(hours: 1));
+      _endTime = sunrise.add(const Duration(hours: 1));
+    } else if (night != null) {
+      // Polar night: the planners' clock window.
+      _startTime = night.start.subtract(const Duration(hours: 1));
+      _endTime = night.end.add(const Duration(hours: 1));
     } else {
+      // Midnight sun: no night to plot, so the next twelve hours.
       _startTime = now.subtract(const Duration(hours: 2));
       _endTime = now.add(const Duration(hours: 10));
     }
@@ -584,8 +596,8 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
     required double totalMinutes,
     required double labelInterval,
   }) {
-    final twilightInk = colors.textMuted.withValues(alpha: 0.5);
-    double twilightX(DateTime time) =>
+    final darkInk = colors.textMuted.withValues(alpha: 0.5);
+    double darkX(DateTime time) =>
         time.difference(_startTime).inMinutes.toDouble().clamp(0, totalMinutes);
     return SkotiqChart(
       semanticLabel: _showAirmass
@@ -624,16 +636,11 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
         // the target reaches hours later, contradicting the "Alt:" readout.
         if (nowX >= 0 && nowX <= totalMinutes)
           ChartRule.x(nowX, ink: colors.error, label: 'Now'),
-        if (_twilight?.astronomicalDusk != null)
-          ChartRule.x(
-            twilightX(_twilight!.astronomicalDusk!),
-            ink: twilightInk,
-          ),
-        if (_twilight?.astronomicalDawn != null)
-          ChartRule.x(
-            twilightX(_twilight!.astronomicalDawn!),
-            ink: twilightInk,
-          ),
+        // The dark window the planners rank in.
+        if (_night case final night?) ...[
+          ChartRule.x(darkX(night.start), ink: darkInk),
+          ChartRule.x(darkX(night.end), ink: darkInk),
+        ],
         if (!_showAirmass)
           ChartRule.y(
             0,
@@ -763,58 +770,4 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
     if (tooltip == null) return chip;
     return Tooltip(message: tooltip, child: chip);
   }
-}
-
-/// The night an altitude chart drawn at [now] plots: the twilight window of
-/// the night under way, or of the coming night once the last one is over.
-@visibleForTesting
-TwilightTimes altitudeChartNight(
-  DateTime now, {
-  required double latitudeDeg,
-  required double longitudeDeg,
-}) {
-  // Which night to plot. `calculateTwilightTimes(date:)` returns the window
-  // of the night that opens at the site's solar noon of that calendar day, so
-  // the site's own date picks tonight's; the previous night's window is kept
-  // for as long as it is still running.
-  TwilightTimes twilightFor(NightDate date) =>
-      AstronomyCalculations.calculateTwilightTimes(
-        date: date,
-        latitudeDeg: latitudeDeg,
-        longitudeDeg: longitudeDeg,
-      );
-
-  // The site's solar calendar day now (its night date is the day 12 h ago).
-  final siteToday = AstronomyCalculations.nightDateOf(
-    now.add(const Duration(hours: 12)),
-    longitudeDeg: longitudeDeg,
-  );
-  final todayTwilight = twilightFor(siteToday);
-  final tonightStart = todayTwilight.sunset?.subtract(
-    const Duration(hours: 1),
-  );
-  final todaySunrise = todayTwilight.sunrise;
-  if (tonightStart != null &&
-      todaySunrise != null &&
-      now.isBefore(tonightStart)) {
-    // A twilight solve costs ~1.3 ms and this widget is built once per
-    // planner candidate card, so estimate before paying for a second one.
-    // `sunrise` is TOMORROW morning's, so the previous night's window ended
-    // about 23 h earlier; sunrise drifts only a couple of minutes a day, and
-    // the slack covers that. Past that estimate there is no running night to
-    // switch to and the calendar-date window is already the right one.
-    final approximatePreviousEnd = todaySunrise.subtract(
-      const Duration(hours: 23) - const Duration(minutes: 15),
-    );
-    if (now.isBefore(approximatePreviousEnd)) {
-      final previousTwilight = twilightFor(siteToday.addDays(-1));
-      final previousEnd = previousTwilight.sunrise?.add(
-        const Duration(hours: 1),
-      );
-      if (previousEnd != null && previousEnd.isAfter(now)) {
-        return previousTwilight;
-      }
-    }
-  }
-  return todayTwilight;
 }
