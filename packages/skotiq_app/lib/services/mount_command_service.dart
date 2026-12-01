@@ -183,6 +183,34 @@ class MountCommandService {
     });
   }
 
+  /// Ends the imaging session, then parks the mount when [park] is set.
+  ///
+  /// Throws when the session does not end. Answers the park's result, or null
+  /// when no park was asked.
+  Future<CommandActionResult?> endSessionThenPark({required bool park}) async {
+    await _ref.read(sessionStateProvider.notifier).endSession();
+    if (!park) return null;
+    final logger = _ref.read(loggingServiceProvider);
+    try {
+      logger.info('[Imaging] Parking mount after session end...',
+          source: 'CapturePanel');
+      final result = await this.park();
+      if (result.isSuccess) {
+        logger.info('[Imaging] Mount parked successfully',
+            source: 'CapturePanel');
+      } else {
+        logger.warning('[Imaging] Mount park failed: ${result.message}',
+            source: 'CapturePanel');
+      }
+      return result;
+    } catch (e) {
+      logger.error('[Imaging] Session ended but mount park failed: $e',
+          source: 'CapturePanel', fields: {'error': e.toString()});
+      return CommandActionResult.failure(
+          'Session ended, but parking failed: ${userFacingError(e)}');
+    }
+  }
+
   Future<CommandActionResult> unpark() async {
     return _runExclusive((deviceId) async {
       try {
