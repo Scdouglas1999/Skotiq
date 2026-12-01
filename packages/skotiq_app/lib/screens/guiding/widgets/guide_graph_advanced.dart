@@ -359,75 +359,81 @@ class GuideGraphAdvanced extends StatelessWidget {
           style: TextStyle(color: colors.textSecondary, fontSize: fontSize),
         ),
         const SizedBox(width: 4),
-        PopupMenuButton<T>(
-          initialValue: items.firstWhere(
-            (item) => itemLabel(item) == value,
-            orElse: () => items.first,
-          ),
-          onSelected: onChanged,
-          // The PAINTED pill keeps its compact 21dp height; only the hit box is
-          // floored to the platform touch minimum. Measured on the guiding
-          // screen at all three phone widths, the two selectors this builds
-          // ("5m" 46.0x21.0 and the Y-scale "±2\"" 56.0x21.0) were the smallest
-          // interactive targets in the app. Same platform rule as
-          // SkotiqButton._minInteractiveExtent: grow on touch only, so the
-          // dense desktop graph header does not reflow.
-          // A PopupMenuButton with a custom child publishes no role of its
-          // own, so without this the selector reads as inert static text to
-          // assistive tech.
-          //
-          // The selected scale goes in the NAME, not only in `value`. Naming
-          // it `label` alone and leaving the scale to `SemanticsProperties
-          // .value` published nothing at all on Linux: `excludeSemantics`
-          // drops the child `Text('5m')`, and an AT-SPI probe of the node
-          // reported no Value interface and an empty description, so the tree
-          // read `button: Time:` and a grep for `5m` / `15m` / `±2"` over the
-          // whole guiding screen returned zero — less than the merged
-          // `Time: 5m` node this replaced. `value` stays set for the platforms
-          // that do read it.
-          child: Semantics(
-            button: true,
-            enabled: true,
-            label: '$label $value',
-            value: value,
-            excludeSemantics: true,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: _touchTargetFloor(context),
-                minHeight: _touchTargetFloor(context),
-              ),
-              child: Center(
-                widthFactor: 1,
-                child: Container(
-                  padding: padding,
-                  decoration: BoxDecoration(
-                    color: colors.surfaceHover,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+        // The PAINTED pill keeps its compact 21dp height; only the hit box is
+        // floored to the platform touch minimum, as SkotiqButton does: grow on
+        // touch only, so the dense desktop graph header does not reflow. The
+        // selected scale is in the control's NAME: on Linux AT-SPI publishes
+        // no Value interface, so a scale left to `value` alone reads nowhere.
+        Builder(
+          builder: (anchor) {
+            Future<void> open() async {
+              final picked = await showSkotiqMenu<T>(anchor, [
+                for (final item in items)
+                  SkotiqMenuChoice(
+                    item,
+                    itemLabel(item),
+                    checked: itemLabel(item) == value,
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        value,
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          fontSize: fontSize,
+              ]);
+              if (picked != null) onChanged?.call(picked.$1);
+            }
+
+            return FocusableActionDetector(
+              enabled: onChanged != null,
+              mouseCursor: SystemMouseCursors.click,
+              actions: {
+                ActivateIntent: CallbackAction<ActivateIntent>(
+                  onInvoke: (_) => open(),
+                ),
+              },
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onChanged == null ? null : open,
+                child: Semantics(
+                  button: true,
+                  enabled: onChanged != null,
+                  label: '$label $value',
+                  onTap: onChanged == null ? null : open,
+                  value: value,
+                  excludeSemantics: true,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minWidth: _touchTargetFloor(context),
+                      minHeight: _touchTargetFloor(context),
+                    ),
+                    child: Center(
+                      widthFactor: 1,
+                      child: Container(
+                        padding: padding,
+                        decoration: BoxDecoration(
+                          color: colors.surfaceHover,
+                          borderRadius:
+                              BorderRadius.circular(SkotiqTokens.radiusXs),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              value,
+                              style: TextStyle(
+                                color: colors.textPrimary,
+                                fontSize: fontSize,
+                              ),
+                            ),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              color: colors.textPrimary,
+                              size: compact ? 14 : 16,
+                            ),
+                          ],
                         ),
                       ),
-                      Icon(
-                        Icons.arrow_drop_down,
-                        color: colors.textPrimary,
-                        size: compact ? 14 : 16,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          itemBuilder: (context) => items.map((item) {
-            return PopupMenuItem<T>(value: item, child: Text(itemLabel(item)));
-          }).toList(),
+            );
+          },
         ),
       ],
     );

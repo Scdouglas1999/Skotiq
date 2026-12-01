@@ -351,7 +351,6 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                           key: TourTarget.imagingFilterSelector.key,
                           value: _shownFilter(filterState, exposureSettings),
                           items: filterState.filterNames,
-                          isExpanded: true,
                           onChanged: _filterSelectable(filterState)
                               ? _selectFilter
                               : null,

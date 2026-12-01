@@ -265,7 +265,6 @@ void main() {
             value: '4. Stretch',
             hint: 'Choose the step to stop after',
             items: const ['1. Crop', '4. Stretch'],
-            isExpanded: true,
             onChanged: (_) {},
           ),
         ),

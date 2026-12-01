@@ -106,7 +106,7 @@ void main() {
       ],
     );
 
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.tap(find.byTooltip('Device actions'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete device').last);
     await tester.pumpAndSettle();

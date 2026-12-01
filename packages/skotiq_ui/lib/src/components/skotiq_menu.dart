@@ -84,6 +84,16 @@ Future<(T,)?> showSkotiqMenuAt<T>(
   List<SkotiqMenuEntry<T>> entries,
 ) => _show(context, menuPositionFromPoint(context, globalPosition), entries);
 
+/// Opens [entries] against [globalAnchor], a rect in global coordinates: part
+/// of a control (a thumbnail's corner) or a menu-wide box ending at a
+/// control's trailing edge, so the menu lines up with that edge. Returns the
+/// value picked the way [showSkotiqMenu] does.
+Future<(T,)?> showSkotiqMenuAtRect<T>(
+  BuildContext context,
+  Rect globalAnchor,
+  List<SkotiqMenuEntry<T>> entries,
+) => _show(context, menuPositionFromRect(context, globalAnchor), entries);
+
 Future<(T,)?> _show<T>(
   BuildContext context,
   RelativeRect position,
@@ -165,8 +175,27 @@ class _MenuRow<T> extends StatelessWidget {
           ),
       ],
     );
+    // Two lines get breathing room above and below, so stacked rows with
+    // subtitles read as separate rows.
+    final body = subtitle == null
+        ? row
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: SkotiqTokens.spaceXs),
+            child: row,
+          );
     final tooltip = entry.tooltip;
-    return tooltip == null ? row : Tooltip(message: tooltip, child: row);
+    if (tooltip == null) return body;
+    // A finger cannot raise a tooltip, so a disabled row says why in its name.
+    return Tooltip(
+      message: tooltip,
+      child: entry.enabled
+          ? body
+          : Semantics(
+              label: '${entry.label}: $tooltip',
+              excludeSemantics: true,
+              child: body,
+            ),
+    );
   }
 }
 

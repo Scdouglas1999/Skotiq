@@ -396,150 +396,73 @@ class _AnnotationObjectsPanelState
           bottom: BorderSide(color: widget.colors.border),
         ),
       ),
-      child: Row(
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runSpacing: SkotiqTokens.spaceXs,
         children: [
-          Icon(
-            LucideIcons.sparkle,
-            size: 16,
-            color: widget.colors.primary,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            'Detected objects',
-            style: SkotiqTypography.labelStrong
-                .copyWith(color: widget.colors.textPrimary),
-          ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: SkotiqDecorations.tintedBadge(
-              widget.colors.primary,
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-            ),
-            child: Text(
-              '${filteredObjects.length}/${displayableObjects.length}',
-              style: SkotiqTypography.labelStrongSm
-                  .copyWith(color: widget.colors.primary),
-            ),
-          ),
-          const SizedBox(width: 8),
-          PopupMenuButton<AnnotationPanelSortMode>(
-            tooltip: 'Sort objects',
-            color: widget.colors.surfaceElevated,
-            surfaceTintColor: Colors.transparent,
-            elevation: 0,
-            shape: _annotationMenuShape(widget.colors),
-            onSelected: (value) => ref
-                .read(annotationPanelSortModeProvider.notifier)
-                .state = value,
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: AnnotationPanelSortMode.brightness,
-                child: Text(
-                  'Sort: Brightness',
-                  style: SkotiqTypography.caption
-                      .copyWith(color: widget.colors.textPrimary),
-                ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                LucideIcons.sparkle,
+                size: 16,
+                color: widget.colors.primary,
               ),
-              PopupMenuItem(
-                value: AnnotationPanelSortMode.name,
-                child: Text(
-                  'Sort: Name',
-                  style: SkotiqTypography.caption
-                      .copyWith(color: widget.colors.textPrimary),
-                ),
+              const SizedBox(width: 8),
+              Text(
+                'Detected objects',
+                style: SkotiqTypography.labelStrong
+                    .copyWith(color: widget.colors.textPrimary),
               ),
-              PopupMenuItem(
-                value: AnnotationPanelSortMode.type,
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: SkotiqDecorations.tintedBadge(
+                  widget.colors.primary,
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
+                ),
                 child: Text(
-                  'Sort: Type',
-                  style: SkotiqTypography.caption
-                      .copyWith(color: widget.colors.textPrimary),
+                  '${filteredObjects.length}/${displayableObjects.length}',
+                  style: SkotiqTypography.labelStrongSm
+                      .copyWith(color: widget.colors.primary),
                 ),
               ),
             ],
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Icon(
-                LucideIcons.arrowUpDown,
-                size: 14,
-                color: widget.colors.textMuted,
-              ),
-            ),
           ),
-          const SizedBox(width: 4),
-          _isReAnnotating
-              ? Padding(
-                  padding: EdgeInsets.all(4),
-                  child: SizedBox(
-                    width: 14,
-                    height: 14,
-                    child:
-                        SkotiqSpinner(size: 14, color: widget.colors.primary),
-                  ),
-                )
-              : InkWell(
-                  onTap: _handleReAnnotate,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-                  child: Tooltip(
-                    message: 'Re-annotate image',
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        SkotiqIcons.refresh,
-                        size: 14,
-                        color: widget.colors.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
-          const SizedBox(width: 4),
-          _isSaving
-              ? Padding(
-                  padding: EdgeInsets.all(4),
-                  child: SizedBox(
-                    width: 14,
-                    height: 14,
-                    child:
-                        SkotiqSpinner(size: 14, color: widget.colors.primary),
-                  ),
-                )
-              : InkWell(
-                  onTap: annotation != null ? _handleSaveAnnotatedImage : null,
-                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-                  child: Tooltip(
-                    message: 'Save annotated image',
-                    child: Padding(
-                      padding: const EdgeInsets.all(4),
-                      child: Icon(
-                        SkotiqIcons.download,
-                        size: 14,
-                        color: annotation != null
-                            ? widget.colors.textMuted
-                            : widget.colors.textMuted.withValues(alpha: 0.3),
-                      ),
-                    ),
-                  ),
-                ),
-          const SizedBox(width: 4),
-          _AnnotationExportMenu(
-            colors: widget.colors,
-            annotation: annotation,
-            objects: displayableObjects,
-          ),
-          const SizedBox(width: 4),
-          InkWell(
-            onTap: () =>
-                ref.read(annotationPanelVisibleProvider.notifier).state = false,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
-            child: Padding(
-              padding: const EdgeInsets.all(4),
-              child: Icon(
-                SkotiqIcons.close,
-                size: 16,
-                color: widget.colors.textMuted,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const _AnnotationSortMenu(),
+              _annotationHeaderAction(
+                icon: SkotiqIcons.refresh,
+                tooltip: 'Re-annotate image',
+                busy: _isReAnnotating,
+                onPressed: _handleReAnnotate,
+                colors: widget.colors,
               ),
-            ),
+              _annotationHeaderAction(
+                icon: SkotiqIcons.download,
+                tooltip: 'Save annotated image',
+                busy: _isSaving,
+                onPressed:
+                    annotation != null ? _handleSaveAnnotatedImage : null,
+                colors: widget.colors,
+              ),
+              _AnnotationExportMenu(
+                colors: widget.colors,
+                annotation: annotation,
+                objects: displayableObjects,
+              ),
+              SkotiqIconButton(
+                icon: SkotiqIcons.close,
+                tooltip: 'Close annotations',
+                size: IconButtonSize.sm,
+                onPressed: () => ref
+                    .read(annotationPanelVisibleProvider.notifier)
+                    .state = false,
+              ),
+            ],
           ),
         ],
       ),

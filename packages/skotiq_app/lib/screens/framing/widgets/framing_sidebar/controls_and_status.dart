@@ -85,7 +85,6 @@ class FramingSkyViewSection extends ConsumerWidget {
           label: 'Survey',
           child: SkotiqDropdown(
             value: framingState.surveySource.name,
-            isExpanded: true,
             items: SurveySource.values.map((s) => s.name).toList(),
             itemLabels: SurveySource.values.map((s) => s.displayName).toList(),
             onChanged: (name) {

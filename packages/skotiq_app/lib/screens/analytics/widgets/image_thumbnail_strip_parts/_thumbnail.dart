@@ -424,49 +424,27 @@ class _ImageThumbnailState extends ConsumerState<_ImageThumbnail> {
   }
 
   Future<void> _showFrameMenu(BuildContext context) async {
-    final colors = SkotiqColors.of(context);
     final isAccepted = widget.image.isAccepted;
     final backend = ref.read(imagingBackendProvider);
-    final action = await showMenu<_FrameMenuAction>(
-      context: context,
-      position: _menuPosition(context),
-      color: colors.surface,
-      items: <PopupMenuEntry<_FrameMenuAction>>[
-        PopupMenuItem(
-          value: isAccepted ? _FrameMenuAction.reject : _FrameMenuAction.accept,
-          child: Row(
-            children: [
-              Icon(
-                isAccepted ? LucideIcons.flag : LucideIcons.check,
-                size: 14,
-                color: isAccepted ? colors.warning : colors.success,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                isAccepted ? 'Reject frame' : 'Restore frame',
-                style: SkotiqTypography.caption
-                    .copyWith(color: colors.textPrimary),
-              ),
-            ],
-          ),
+    final box = context.findRenderObject()! as RenderBox;
+    final picked = await showSkotiqMenuAtRect<_FrameMenuAction>(
+      context,
+      box.localToGlobal(Offset.zero) & _menuAnchorSize,
+      [
+        SkotiqMenuChoice(
+          isAccepted ? _FrameMenuAction.reject : _FrameMenuAction.accept,
+          isAccepted ? 'Reject frame' : 'Restore frame',
+          icon: isAccepted ? LucideIcons.flag : LucideIcons.check,
         ),
         if (widget.calibration != null)
-          PopupMenuItem(
-            value: _FrameMenuAction.info,
-            child: Row(
-              children: [
-                Icon(LucideIcons.info, size: 14, color: colors.primary),
-                const SizedBox(width: 8),
-                Text(
-                  'Show calibration details',
-                  style: SkotiqTypography.caption
-                      .copyWith(color: colors.textPrimary),
-                ),
-              ],
-            ),
+          const SkotiqMenuChoice(
+            _FrameMenuAction.info,
+            'Show calibration details',
+            icon: LucideIcons.info,
           ),
       ],
     );
+    final action = picked?.$1;
     if (!mounted || !context.mounted || action == null) return;
     if (!identical(ref.read(imagingBackendProvider), backend)) {
       context.showErrorSnackBar(
@@ -512,14 +490,6 @@ class _ImageThumbnailState extends ConsumerState<_ImageThumbnail> {
   /// own bounds: a frame tile is wide, and anchoring on the whole tile would
   /// let the menu right-align off the far edge of it.
   static const Size _menuAnchorSize = Size(40, 40);
-
-  RelativeRect _menuPosition(BuildContext context) {
-    final box = context.findRenderObject()! as RenderBox;
-    return menuPositionFromRect(
-      context,
-      box.localToGlobal(Offset.zero) & _menuAnchorSize,
-    );
-  }
 
   void _showCalibrationDetails(BuildContext context) {
     final colors = SkotiqColors.of(context);

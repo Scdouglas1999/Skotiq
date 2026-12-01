@@ -37,15 +37,12 @@ class ShellHelpButton extends ConsumerWidget {
   }
 
   void _open(BuildContext context, WidgetRef ref) {
-    final colors = SkotiqColors.of(context);
     final box = context.findRenderObject()! as RenderBox;
-
-    // Anchored under the button's trailing edge, which is where a popover
-    // belongs relative to the control that opened it. The anchor is a
-    // menu-wide box ending at that edge, so the popover's right side lines up
-    // with the button's right side instead of hanging off it.
+    // A menu-wide box ending at the button's trailing edge, so the menu's
+    // right side lines up with the button's instead of hanging off it.
     final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero));
-    final position = menuPositionFromRect(
+    final tourHere = _tourHere(context);
+    showSkotiqMenuAtRect<_HelpAction>(
       context,
       Rect.fromLTWH(
         bottomRight.dx - _menuWidth,
@@ -53,42 +50,27 @@ class ShellHelpButton extends ConsumerWidget {
         _menuWidth,
         0,
       ),
-    );
-
-    final tourHere = _tourHere(context);
-    showMenu<_HelpAction>(
-      context: context,
-      position: position,
-      color: colors.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusXl),
-        side: BorderSide(color: colors.border),
-      ),
-      constraints: const BoxConstraints(minWidth: _menuWidth),
-      items: [
-        _item(
-          colors,
-          value: _HelpAction.tour,
+      [
+        SkotiqMenuChoice(
+          _HelpAction.tour,
+          'Tour this screen',
           icon: LucideIcons.compass,
-          label: 'Tour this screen',
           enabled: tourHere != null,
         ),
-        _item(
-          colors,
-          value: _HelpAction.shortcuts,
+        const SkotiqMenuChoice(
+          _HelpAction.shortcuts,
+          'Keyboard shortcuts',
           icon: LucideIcons.keyboard,
-          label: 'Keyboard shortcuts',
         ),
-        _item(
-          colors,
-          value: _HelpAction.manual,
+        const SkotiqMenuChoice(
+          _HelpAction.manual,
+          'Open the manual',
           icon: LucideIcons.bookOpen,
-          label: 'Open the manual',
         ),
       ],
-    ).then((action) {
-      if (action == null || !context.mounted) return;
-      switch (action) {
+    ).then((picked) {
+      if (picked == null || !context.mounted) return;
+      switch (picked.$1) {
         case _HelpAction.tour:
           if (tourHere == null) return;
           ref.read(tourRunnerProvider.notifier).start(tourHere);
@@ -111,44 +93,6 @@ class ShellHelpButton extends ConsumerWidget {
   }
 
   static const double _menuWidth = 220.0;
-
-  PopupMenuItem<_HelpAction> _item(
-    SkotiqColors colors, {
-    required _HelpAction value,
-    required IconData icon,
-    required String label,
-    bool enabled = true,
-  }) {
-    return PopupMenuItem<_HelpAction>(
-      value: value,
-      enabled: enabled,
-      height: SkotiqTokens.buttonHeight,
-      child: Row(
-        children: [
-          Icon(
-            icon,
-            size: SkotiqTokens.iconSm,
-            color: enabled
-                ? colors.textMuted
-                : colors.textMuted.withValues(
-                    alpha: SkotiqTokens.opacityDisabled,
-                  ),
-          ),
-          const SizedBox(width: SkotiqTokens.spaceMd),
-          Text(
-            label,
-            style: SkotiqTypography.bodySm.copyWith(
-              color: enabled
-                  ? colors.textPrimary
-                  : colors.textMuted.withValues(
-                      alpha: SkotiqTokens.opacityDisabled,
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   /// The tour about the screen on show. Routes without one get a disabled
   /// "Tour this screen", because a menu item that silently does nothing is

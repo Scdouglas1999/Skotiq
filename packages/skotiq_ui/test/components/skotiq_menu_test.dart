@@ -62,6 +62,26 @@ void main() {
     expect(await result, ('up',));
   });
 
+  testWidgets('a rect menu opens against the rect and reports the pick', (
+    tester,
+  ) async {
+    final context = await _pump(tester);
+    final result = showSkotiqMenuAtRect<String>(
+      context,
+      const Rect.fromLTWH(400, 120, 200, 0),
+      _entries,
+    );
+    await tester.pumpAndSettle();
+
+    final first = tester.getRect(find.text('Move up'));
+    expect(first.top, greaterThanOrEqualTo(120));
+    expect(first.left, greaterThanOrEqualTo(400));
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(await result, ('delete',));
+  });
+
   testWidgets('a disabled row takes no pick and says why on hover', (
     tester,
   ) async {
@@ -84,6 +104,22 @@ void main() {
     await tester.tapAt(const Offset(790, 590));
     await tester.pumpAndSettle();
     expect(await result, isNull);
+  });
+
+  testWidgets('a disabled row carries its reason in its name', (tester) async {
+    final handle = tester.ensureSemantics();
+    final context = await _pump(tester);
+    unawaited(
+      showSkotiqMenuAt<String>(context, const Offset(100, 100), _entries),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(
+        'Move down: Already the last node in its container.',
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
   });
 
   testWidgets('a destructive row is painted in the error color', (
@@ -130,5 +166,26 @@ void main() {
       }
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'a row with a subtitle keeps space between its lines and the next row',
+    (tester) async {
+      final context = await _pump(tester);
+      unawaited(
+        showSkotiqMenuAt<String>(context, const Offset(100, 100), const [
+          SkotiqMenuChoice('a', 'Stereographic', subtitle: 'Conformal'),
+          SkotiqMenuChoice('b', 'Orthographic', subtitle: 'Perspective'),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      final firstSubtitle = tester.getRect(find.text('Conformal'));
+      final secondLabel = tester.getRect(find.text('Orthographic'));
+      expect(
+        secondLabel.top - firstSubtitle.bottom,
+        greaterThanOrEqualTo(2 * SkotiqTokens.spaceXs),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
   );
 }

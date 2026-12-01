@@ -82,22 +82,19 @@ class _StackAndShareEntry extends StatelessWidget {
           label: 'Session to stack',
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 320),
-            child: DropdownButtonHideUnderline(
-              child: SkotiqDropdown.of<int>(
-                value: sessionId,
-                options: [for (final session in pickable) session.id],
-                // When and how much first: the side panel is narrow and the
-                // name is what an ellipsis may cut.
-                labelOf: (id) {
-                  final session = pickable.firstWhere((s) => s.id == id);
-                  return '${ClockFormat.monthDayHm(session.startTime.toLocal())}'
-                      '  ·  ${session.totalExposures} frames'
-                      '  ·  ${session.name ?? 'Session ${session.id}'}';
-                },
-                onChanged: isBusy ? null : onSessionPicked,
-                dense: true,
-                isExpanded: true,
-              ),
+            child: SkotiqDropdown.of<int>(
+              value: sessionId,
+              options: [for (final session in pickable) session.id],
+              // When and how much first: the side panel is narrow and the
+              // name is what an ellipsis may cut.
+              labelOf: (id) {
+                final session = pickable.firstWhere((s) => s.id == id);
+                return '${ClockFormat.monthDayHm(session.startTime.toLocal())}'
+                    '  ·  ${session.totalExposures} frames'
+                    '  ·  ${session.name ?? 'Session ${session.id}'}';
+              },
+              onChanged: isBusy ? null : onSessionPicked,
+              dense: true,
             ),
           ),
         ),

@@ -227,7 +227,6 @@ class _SettingsChoiceState<T> extends State<SettingsChoice<T>> {
           final index = ids.indexOf(id);
           if (index >= 0) _select(values[index]);
         },
-        isExpanded: true,
       ),
     );
 

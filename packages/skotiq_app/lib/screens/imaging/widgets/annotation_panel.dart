@@ -43,10 +43,53 @@ final annotationPanelSortModeProvider =
   return AnnotationPanelSortMode.brightness;
 });
 
-ShapeBorder _annotationMenuShape(SkotiqColors colors) {
-  return RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-    side: BorderSide(color: colors.border),
+/// The object list's sort order, as a menu with the current order checked.
+class _AnnotationSortMenu extends ConsumerWidget {
+  const _AnnotationSortMenu();
+
+  static const _labels = {
+    AnnotationPanelSortMode.brightness: 'Sort: Brightness',
+    AnnotationPanelSortMode.name: 'Sort: Name',
+    AnnotationPanelSortMode.type: 'Sort: Type',
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = ref.watch(annotationPanelSortModeProvider);
+    return SkotiqMenuButton<AnnotationPanelSortMode>(
+      tooltip: 'Sort objects',
+      icon: LucideIcons.arrowUpDown,
+      size: IconButtonSize.sm,
+      onSelected: (mode) =>
+          ref.read(annotationPanelSortModeProvider.notifier).state = mode,
+      entries: [
+        for (final mode in AnnotationPanelSortMode.values)
+          SkotiqMenuChoice(mode, _labels[mode]!, checked: mode == current),
+      ],
+    );
+  }
+}
+
+/// A header action of the annotation panels: a small icon button, or a
+/// spinner in its place while the action runs.
+Widget _annotationHeaderAction({
+  required IconData icon,
+  required String tooltip,
+  required bool busy,
+  required VoidCallback? onPressed,
+  required SkotiqColors colors,
+}) {
+  if (busy) {
+    return SizedBox.square(
+      dimension: SkotiqTokens.iconButtonSizeSm,
+      child: Center(child: SkotiqSpinner(size: 14, color: colors.primary)),
+    );
+  }
+  return SkotiqIconButton(
+    icon: icon,
+    tooltip: tooltip,
+    size: IconButtonSize.sm,
+    onPressed: onPressed,
   );
 }
 

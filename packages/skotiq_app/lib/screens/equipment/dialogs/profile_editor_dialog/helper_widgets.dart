@@ -440,7 +440,7 @@ class _DevicePickerState extends State<_DevicePicker> {
   static const _scanValue = '_scan_';
   static const _manualValue = '_manual_';
 
-  final _menuKey = GlobalKey<PopupMenuButtonState<String>>();
+  final GlobalKey _fieldKey = GlobalKey();
 
   /// A scan asked for from this list is under way; the closed control says
   /// so, as the list closed on the tap.
@@ -465,7 +465,7 @@ class _DevicePickerState extends State<_DevicePicker> {
             ?.findAncestorStateOfType<EditableTextState>() !=
         null;
     if (ModalRoute.of(context)?.isCurrent != true || editing) return;
-    _menuKey.currentState?.showButtonMenu();
+    unawaited(_open());
   }
 
   String? get _selectedName {
@@ -474,138 +474,108 @@ class _DevicePickerState extends State<_DevicePicker> {
     return widget.choices.where((c) => c.id == id).firstOrNull?.name ?? id;
   }
 
+  Future<void> _open() async {
+    final anchor = _fieldKey.currentContext;
+    if (anchor == null) return;
+    // A text field still focused when the menu opens gets the focus back
+    // when it closes: on a phone the form jumps to it and the keyboard
+    // opens. A touch on Android does not unfocus a field by itself.
+    FocusManager.instance.primaryFocus?.unfocus();
+    final picked = await showSkotiqMenu<String>(anchor, [
+      for (final choice in widget.choices)
+        SkotiqMenuChoice(
+          choice.id,
+          choice.name,
+          subtitle: choice.detail,
+          checked: choice.id == widget.deviceId,
+        ),
+      if (widget.choices.isNotEmpty) const SkotiqMenuDivider(),
+      const SkotiqMenuChoice(
+        _scanValue,
+        'Scan for devices',
+        icon: LucideIcons.refreshCw,
+      ),
+      const SkotiqMenuChoice(
+        _manualValue,
+        'Enter manually…',
+        icon: LucideIcons.edit3,
+      ),
+    ]);
+    if (picked == null || !mounted) return;
+    final value = picked.$1;
+    if (value == _manualValue) {
+      unawaited(_showManualEntryDialog(context));
+    } else if (value == _scanValue) {
+      // A snackbar would sit behind this dialog, and the list closed on the
+      // tap: reopen it, filled, when the scan lands.
+      unawaited(_scanThenReopen());
+    } else {
+      final choice = widget.choices.where((c) => c.id == value).firstOrNull;
+      widget.onSelected(value, choice?.name);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final selectedName = _selectedName;
-    // The menu's own button reports DISABLED to assistive technology; the
-    // picker is announced as one button that opens it.
+    // One button that opens the list, named with the choice it holds.
     return Semantics(
       button: true,
       enabled: true,
       label: '${widget.label}: '
           '${_scanning ? 'scanning for devices' : selectedName ?? 'choose a device'}',
-      onTap: () {
-        FocusManager.instance.primaryFocus?.unfocus();
-        _menuKey.currentState?.showButtonMenu();
-      },
+      onTap: _open,
       excludeSemantics: true,
-      // A text field still focused when the menu opens gets the focus back
-      // when it closes: on a phone the form jumps to it and the keyboard
-      // opens. A touch on Android does not unfocus a field by itself.
-      child: Listener(
-        onPointerDown: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        child: PopupMenuButton<String>(
-          key: _menuKey,
-          tooltip: 'Choose the ${widget.label.toLowerCase()}',
-          onSelected: (value) {
-            if (value == _manualValue) {
-              _showManualEntryDialog(context);
-            } else if (value == _scanValue) {
-              // A snackbar would sit behind this dialog, and the list closed
-              // on the tap: reopen it, filled, when the scan lands.
-              unawaited(_scanThenReopen());
-            } else {
-              final choice =
-                  widget.choices.where((c) => c.id == value).firstOrNull;
-              widget.onSelected(value, choice?.name);
-            }
+      child: Tooltip(
+        message: 'Choose the ${widget.label.toLowerCase()}',
+        child: FocusableActionDetector(
+          mouseCursor: SystemMouseCursors.click,
+          actions: {
+            ActivateIntent: CallbackAction<ActivateIntent>(
+              onInvoke: (_) => _open(),
+            ),
           },
-          itemBuilder: (context) => [
-            for (final choice in widget.choices)
-              PopupMenuItem(
-                value: choice.id,
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: SkotiqTokens.iconXs,
-                      child: choice.id == widget.deviceId
-                          ? Icon(
-                              LucideIcons.check,
-                              size: SkotiqTokens.iconXs,
-                              color: colors.primary,
-                            )
-                          : null,
-                    ),
-                    const SizedBox(width: SkotiqTokens.spaceSm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            choice.name,
-                            style: SkotiqTypography.bodySm
-                                .copyWith(color: colors.textPrimary),
-                          ),
-                          Text(
-                            choice.detail,
-                            style: SkotiqTypography.caption
-                                .copyWith(color: colors.textMuted),
-                          ),
-                        ],
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: _open,
+            // The closed control wears the same field face as every other
+            // input in the row, so a select and a text box do not read as two
+            // different kinds of control (05 §8).
+            child: Container(
+              key: _fieldKey,
+              height: fieldHeight,
+              padding: const EdgeInsets.symmetric(
+                horizontal: SkotiqTokens.inputPaddingHorizontal,
+              ),
+              decoration: SkotiqDecorations.field(colors),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _scanning
+                          ? 'Scanning…'
+                          : selectedName ?? 'Choose a device…',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SkotiqTypography.input.copyWith(
+                        color: selectedName != null && !_scanning
+                            ? colors.textPrimary
+                            : colors.textMuted,
                       ),
                     ),
-                  ],
-                ),
-              ),
-            if (widget.choices.isNotEmpty) const PopupMenuDivider(),
-            _actionItem(_scanValue, LucideIcons.refreshCw, 'Scan for devices'),
-            _actionItem(_manualValue, LucideIcons.edit3, 'Enter manually…'),
-          ],
-          // The closed control wears the same field face as every other input
-          // in the row, so a select and a text box do not read as two different
-          // kinds of control (05 §8).
-          child: Container(
-            height: fieldHeight,
-            padding: const EdgeInsets.symmetric(
-              horizontal: SkotiqTokens.inputPaddingHorizontal,
-            ),
-            decoration: SkotiqDecorations.field(colors),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    _scanning
-                        ? 'Scanning…'
-                        : selectedName ?? 'Choose a device…',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: SkotiqTypography.input.copyWith(
-                      color: selectedName != null && !_scanning
-                          ? colors.textPrimary
-                          : colors.textMuted,
-                    ),
                   ),
-                ),
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                Icon(
-                  LucideIcons.chevronDown,
-                  size: SkotiqTokens.iconXs,
-                  color: colors.textMuted,
-                ),
-              ],
+                  const SizedBox(width: SkotiqTokens.spaceSm),
+                  Icon(
+                    LucideIcons.chevronDown,
+                    size: SkotiqTokens.iconXs,
+                    color: colors.textMuted,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  PopupMenuItem<String> _actionItem(String value, IconData icon, String text) {
-    final colors = widget.colors;
-    return PopupMenuItem(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: SkotiqTokens.iconXs, color: colors.textSecondary),
-          const SizedBox(width: SkotiqTokens.spaceSm),
-          Text(
-            text,
-            style:
-                SkotiqTypography.bodySm.copyWith(color: colors.textSecondary),
-          ),
-        ],
       ),
     );
   }

@@ -238,6 +238,57 @@ class _AnnotationTabPanelState extends ConsumerState<AnnotationTabPanel> {
     }
   }
 
+  /// The presets menu: every preset to apply, saving the current settings as
+  /// one, and deleting each user preset.
+  List<SkotiqMenuEntry<String>> _presetEntries(
+    List<AnnotationPreset> presets,
+    AsyncValue<List<AnnotationPreset>> presetsAsync,
+  ) {
+    final userPresets = [
+      for (final preset in presets)
+        if (!preset.isBuiltIn) preset,
+    ];
+    final loaded = presetsAsync.hasValue && !presetsAsync.hasError;
+    return [
+      for (final preset in presets)
+        SkotiqMenuChoice(
+          preset.name,
+          preset.name,
+          icon: preset.isBuiltIn ? LucideIcons.bookmark : SkotiqIcons.user,
+        ),
+      if (presetsAsync.hasError) ...[
+        SkotiqMenuChoice(
+          '_presets_unavailable',
+          'Saved presets unavailable: ${presetsAsync.error}',
+          enabled: false,
+        ),
+        const SkotiqMenuChoice('_retry_presets', 'Retry saved presets'),
+      ] else if (!presetsAsync.hasValue)
+        const SkotiqMenuChoice(
+          '_presets_loading',
+          'Loading saved presets…',
+          enabled: false,
+        ),
+      const SkotiqMenuDivider(),
+      SkotiqMenuChoice(
+        '_save_as_preset',
+        'Save as Preset',
+        icon: SkotiqIcons.save,
+        enabled: loaded,
+      ),
+      if (userPresets.isNotEmpty) ...[
+        const SkotiqMenuDivider(),
+        for (final preset in userPresets)
+          SkotiqMenuChoice(
+            '_delete:${preset.name}',
+            'Delete "${preset.name}"',
+            icon: SkotiqIcons.delete,
+            destructive: true,
+          ),
+      ],
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final annotation = ref.watch(currentAnnotationProvider);
@@ -326,7 +377,12 @@ class _AnnotationTabPanelState extends ConsumerState<AnnotationTabPanel> {
               bottom: BorderSide(color: widget.colors.border),
             ),
           ),
-          child: Row(
+          // A wrap, so the actions take a line of their own where a touch
+          // panel is too narrow for the count and five 48 px targets.
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            runSpacing: SkotiqTokens.spaceXs,
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -340,241 +396,48 @@ class _AnnotationTabPanelState extends ConsumerState<AnnotationTabPanel> {
                       .copyWith(color: widget.colors.primary),
                 ),
               ),
-              const Spacer(),
-              PopupMenuButton<AnnotationPanelSortMode>(
-                tooltip: 'Sort objects',
-                color: widget.colors.surfaceElevated,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                shape: _annotationMenuShape(widget.colors),
-                onSelected: (value) => ref
-                    .read(annotationPanelSortModeProvider.notifier)
-                    .state = value,
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: AnnotationPanelSortMode.brightness,
-                    child: Text(
-                      'Sort: Brightness',
-                      style: SkotiqTypography.caption
-                          .copyWith(color: widget.colors.textPrimary),
-                    ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const _AnnotationSortMenu(),
+                  _annotationHeaderAction(
+                    icon: SkotiqIcons.refresh,
+                    tooltip: 'Re-annotate image',
+                    busy: _isReAnnotating,
+                    onPressed: _handleReAnnotate,
+                    colors: widget.colors,
                   ),
-                  PopupMenuItem(
-                    value: AnnotationPanelSortMode.name,
-                    child: Text(
-                      'Sort: Name',
-                      style: SkotiqTypography.caption
-                          .copyWith(color: widget.colors.textPrimary),
-                    ),
+                  _annotationHeaderAction(
+                    icon: SkotiqIcons.download,
+                    tooltip: 'Save annotated image',
+                    busy: _isSaving,
+                    onPressed:
+                        annotation != null ? _handleSaveAnnotatedImage : null,
+                    colors: widget.colors,
                   ),
-                  PopupMenuItem(
-                    value: AnnotationPanelSortMode.type,
-                    child: Text(
-                      'Sort: Type',
-                      style: SkotiqTypography.caption
-                          .copyWith(color: widget.colors.textPrimary),
-                    ),
+                  _AnnotationExportMenu(
+                    colors: widget.colors,
+                    annotation: annotation,
+                    objects: displayableObjects,
+                  ),
+                  SkotiqMenuButton<String>(
+                    tooltip: 'Annotation presets',
+                    icon: LucideIcons.layoutTemplate,
+                    size: IconButtonSize.sm,
+                    onSelected: (value) {
+                      if (value == '_retry_presets') {
+                        ref.invalidate(annotationPresetsProvider);
+                      } else if (value == '_save_as_preset') {
+                        unawaited(_saveAsPreset());
+                      } else if (value.startsWith('_delete:')) {
+                        unawaited(_deletePreset(value.substring(8)));
+                      } else {
+                        unawaited(_applyPreset(value));
+                      }
+                    },
+                    entries: _presetEntries(presets, presetsAsync),
                   ),
                 ],
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    LucideIcons.arrowUpDown,
-                    size: 14,
-                    color: widget.colors.textMuted,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              _isReAnnotating
-                  ? Padding(
-                      padding: EdgeInsets.all(4),
-                      child: SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: SkotiqSpinner(
-                            size: 14, color: widget.colors.primary),
-                      ),
-                    )
-                  : InkWell(
-                      onTap: _handleReAnnotate,
-                      borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusXs),
-                      child: Tooltip(
-                        message: 'Re-annotate image',
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            SkotiqIcons.refresh,
-                            size: 14,
-                            color: widget.colors.textMuted,
-                          ),
-                        ),
-                      ),
-                    ),
-              const SizedBox(width: 4),
-              _isSaving
-                  ? Padding(
-                      padding: EdgeInsets.all(4),
-                      child: SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: SkotiqSpinner(
-                            size: 14, color: widget.colors.primary),
-                      ),
-                    )
-                  : InkWell(
-                      onTap:
-                          annotation != null ? _handleSaveAnnotatedImage : null,
-                      borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusXs),
-                      child: Tooltip(
-                        message: 'Save annotated image',
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(
-                            SkotiqIcons.download,
-                            size: 14,
-                            color: annotation != null
-                                ? widget.colors.textMuted
-                                : widget.colors.textMuted
-                                    .withValues(alpha: 0.3),
-                          ),
-                        ),
-                      ),
-                    ),
-              const SizedBox(width: 4),
-              _AnnotationExportMenu(
-                colors: widget.colors,
-                annotation: annotation,
-                objects: displayableObjects,
-              ),
-              const SizedBox(width: 4),
-              PopupMenuButton<String>(
-                tooltip: 'Annotation presets',
-                color: widget.colors.surfaceElevated,
-                surfaceTintColor: Colors.transparent,
-                elevation: 0,
-                shape: _annotationMenuShape(widget.colors),
-                onSelected: (value) {
-                  if (value == '_retry_presets') {
-                    ref.invalidate(annotationPresetsProvider);
-                  } else if (value == '_save_as_preset') {
-                    unawaited(_saveAsPreset());
-                  } else if (value.startsWith('_delete:')) {
-                    unawaited(_deletePreset(value.substring(8)));
-                  } else {
-                    unawaited(_applyPreset(value));
-                  }
-                },
-                itemBuilder: (context) {
-                  final items = <PopupMenuEntry<String>>[];
-                  for (final preset in presets) {
-                    items.add(PopupMenuItem(
-                      value: preset.name,
-                      child: Row(
-                        children: [
-                          Icon(
-                            preset.isBuiltIn
-                                ? LucideIcons.bookmark
-                                : SkotiqIcons.user,
-                            size: 14,
-                            color: widget.colors.textPrimary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              preset.name,
-                              style: SkotiqTypography.caption
-                                  .copyWith(color: widget.colors.textPrimary),
-                            ),
-                          ),
-                          if (!preset.isBuiltIn)
-                            InkWell(
-                              onTap: () {
-                                Navigator.of(context).pop();
-                                unawaited(_deletePreset(preset.name));
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(2),
-                                child: Icon(
-                                  SkotiqIcons.delete,
-                                  size: 12,
-                                  color: widget.colors.textMuted,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ));
-                  }
-                  if (presetsAsync.hasError) {
-                    items.add(
-                      PopupMenuItem(
-                        enabled: false,
-                        child: Text(
-                          'Saved presets unavailable: ${presetsAsync.error}',
-                          style: SkotiqTypography.caption
-                              .copyWith(color: widget.colors.error),
-                        ),
-                      ),
-                    );
-                    items.add(
-                      PopupMenuItem(
-                        value: '_retry_presets',
-                        child: Text(
-                          'Retry saved presets',
-                          style: SkotiqTypography.caption
-                              .copyWith(color: widget.colors.primary),
-                        ),
-                      ),
-                    );
-                  } else if (!presetsAsync.hasValue) {
-                    items.add(
-                      const PopupMenuItem(
-                        enabled: false,
-                        child: Text('Loading saved presets…'),
-                      ),
-                    );
-                  }
-                  items.add(const PopupMenuDivider());
-                  items.add(
-                    PopupMenuItem(
-                      value: '_save_as_preset',
-                      enabled: presetsAsync.hasValue && !presetsAsync.hasError,
-                      child: Row(
-                        children: [
-                          Icon(
-                            SkotiqIcons.save,
-                            size: 14,
-                            color:
-                                presetsAsync.hasValue && !presetsAsync.hasError
-                                    ? widget.colors.primary
-                                    : widget.colors.textMuted,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'Save as Preset',
-                            style: SkotiqTypography.caption.copyWith(
-                                color: presetsAsync.hasValue &&
-                                        !presetsAsync.hasError
-                                    ? widget.colors.primary
-                                    : widget.colors.textMuted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                  return items;
-                },
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Icon(
-                    LucideIcons.layoutTemplate,
-                    size: 14,
-                    color: widget.colors.textMuted,
-                  ),
-                ),
               ),
             ],
           ),

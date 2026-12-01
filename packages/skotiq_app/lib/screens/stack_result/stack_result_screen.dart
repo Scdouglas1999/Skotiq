@@ -213,82 +213,76 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
             'refine.'
         : hostOnly;
     final canRefine = darkroomReason == null;
-    // The same two reasons, sized for the overflow menu. A popup item has no
-    // tooltip to hang an explanation on, so the reason is part of the row.
+    // The same two reasons, sized for the overflow menu row's second line.
     final darkroomMenuReason = sessionId == null
         ? 'No imaging session, so no linear master'
         : (hostOnly == null ? null : 'The Darkroom runs on the imaging host');
     // ONE overflow menu plus ONE primary, at every width (05 §5: a page header
     // carries at most two actions), so the header trailing stays narrow
     // everywhere.
-    final exportMenu = PopupMenuButton<_StackResultAction>(
+    final exportMenu = SkotiqMenuButton<_StackResultAction>(
       key: const ValueKey('stack_result_export_menu'),
-      icon: Icon(SkotiqIcons.share, color: colors.textPrimary),
+      icon: SkotiqIcons.share,
       tooltip: 'Export / share',
-      enabled: !_exporting,
-      onSelected: (action) {
-        switch (action) {
-          case _StackResultAction.png:
-            if (rgba != null) _export(result, rgba, ShareExportFormat.png);
-          case _StackResultAction.jpeg:
-            if (rgba != null) _export(result, rgba, ShareExportFormat.jpeg);
-          case _StackResultAction.shareCard:
-            if (rgba != null) {
-              _export(result, rgba, ShareExportFormat.shareCard);
-            }
-          case _StackResultAction.astroBin:
-            _exportAstroBin(result);
-          case _StackResultAction.darkroom:
-            if (sessionId != null) {
-              unawaited(openDarkroomForSession(context, ref, sessionId));
-            }
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: _StackResultAction.png,
+      onSelected: _exporting
+          ? null
+          : (action) {
+              switch (action) {
+                case _StackResultAction.png:
+                  if (rgba != null) {
+                    _export(result, rgba, ShareExportFormat.png);
+                  }
+                case _StackResultAction.jpeg:
+                  if (rgba != null) {
+                    _export(result, rgba, ShareExportFormat.jpeg);
+                  }
+                case _StackResultAction.shareCard:
+                  if (rgba != null) {
+                    _export(result, rgba, ShareExportFormat.shareCard);
+                  }
+                case _StackResultAction.astroBin:
+                  _exportAstroBin(result);
+                case _StackResultAction.darkroom:
+                  if (sessionId != null) {
+                    unawaited(openDarkroomForSession(context, ref, sessionId));
+                  }
+              }
+            },
+      entries: [
+        SkotiqMenuChoice(
+          _StackResultAction.png,
+          'Export PNG',
+          icon: LucideIcons.fileImage,
           enabled: canExport,
-          child: const _ActionMenuRow(
-            icon: LucideIcons.fileImage,
-            label: 'Export PNG',
-          ),
         ),
-        PopupMenuItem(
-          value: _StackResultAction.jpeg,
+        SkotiqMenuChoice(
+          _StackResultAction.jpeg,
+          'Export JPEG',
+          icon: SkotiqIcons.image,
           enabled: canExport,
-          child: const _ActionMenuRow(
-            icon: SkotiqIcons.image,
-            label: 'Export JPEG',
-          ),
         ),
-        PopupMenuItem(
-          value: _StackResultAction.shareCard,
+        SkotiqMenuChoice(
+          _StackResultAction.shareCard,
+          'Share card',
+          icon: SkotiqIcons.share,
           enabled: canExport,
-          child: const _ActionMenuRow(
-            icon: SkotiqIcons.share,
-            label: 'Share card',
-          ),
         ),
-        const PopupMenuItem(
-          value: _StackResultAction.astroBin,
-          child: _ActionMenuRow(
-            icon: SkotiqIcons.file,
-            label: 'AstroBin',
-          ),
+        const SkotiqMenuChoice(
+          _StackResultAction.astroBin,
+          'AstroBin',
+          icon: SkotiqIcons.file,
         ),
         // On a phone this menu is the ONLY trailing control the 360 dp header
-        // can hold, so Refine in Darkroom rides in it — with its reason as the
-        // row's second line, since a popup item has no tooltip. At wider
-        // widths it is the header's own primary instead.
+        // can hold, so Refine in Darkroom rides in it, with its reason as the
+        // row's second line, which a finger can read. At wider widths it is
+        // the header's own primary instead.
         if (phoneHeader)
-          PopupMenuItem(
-            value: _StackResultAction.darkroom,
+          SkotiqMenuChoice(
+            _StackResultAction.darkroom,
+            'Refine in Darkroom',
+            icon: SkotiqIcons.sliders,
             enabled: canRefine,
-            child: _ActionMenuRow(
-              icon: SkotiqIcons.sliders,
-              label: 'Refine in Darkroom',
-              reason: darkroomMenuReason,
-            ),
+            subtitle: darkroomMenuReason,
           ),
       ],
     );
@@ -515,7 +509,6 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
         ),
         const SizedBox(height: SkotiqTokens.spaceSm),
         SkotiqDropdown(
-          isExpanded: true,
           value: _stretch.name,
           items: StackViewerStretch.values.map((s) => s.name).toList(),
           itemLabels: StackViewerStretch.values.map(_stretchLabel).toList(),

@@ -605,7 +605,6 @@ class _PlanRow extends ConsumerWidget {
       value: effectiveIndex,
       options: [for (var i = 0; i < filterNames.length; i++) i],
       labelOf: (i) => filterNames[i],
-      isExpanded: true,
       onChanged: (newIndex) => onChanged(plan.copyWith(
         filterName: filterNames[newIndex],
         filterIndex: newIndex,

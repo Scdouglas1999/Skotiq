@@ -217,7 +217,6 @@ class _ConstellationContributeSheetState
                     tone: BannerTone.error)
               else if (hasCompatibleLicense)
                 SkotiqDropdown(
-                  isExpanded: true,
                   value: effectiveLicense.wireName,
                   items: licenses
                       .map((license) => license.wireName)

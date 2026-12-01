@@ -3,209 +3,66 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 
-class QualitySettingsButton extends ConsumerWidget {
-  final SkotiqColors colors;
+import 'redesign/command_bar.dart' show CommandBarIconButton;
 
-  const QualitySettingsButton({super.key, required this.colors});
+const _qualityTiers = <(RenderQuality, String, String)>[
+  (RenderQuality.minimal, 'Minimal', 'Raspberry Pi / low-power'),
+  (RenderQuality.performance, 'Performance', 'Low-end devices'),
+  (RenderQuality.balanced, 'Balanced', 'Recommended'),
+  (RenderQuality.quality, 'Quality', 'Best visuals'),
+];
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final quality = ref.watch(renderQualityProvider);
+/// The render quality tier's name, as the Tools menu row shows it.
+String renderQualityName(RenderQuality quality) =>
+    _qualityTiers.firstWhere((tier) => tier.$1 == quality).$2;
 
-    return _namedCommandBarPopup(
-      name: 'Render quality',
-      child: PopupMenuButton<RenderQuality>(
-        icon: const Icon(
-          SkotiqIcons.settings2,
-          size: 18,
-          color: ImageOverlayColors.secondary,
-        ),
-        // Empty, deliberately: see [_namedCommandBarPopup].
-        tooltip: '',
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
-        offset: const Offset(-120, 0),
-        onSelected: (tier) {
-          ref.read(renderQualityProvider.notifier).setQuality(tier);
-        },
-        itemBuilder: (context) => [
-          _buildQualityMenuItem(
-            context,
-            RenderQuality.minimal,
-            'Minimal',
-            'Raspberry Pi / low-power',
-            quality.quality,
-          ),
-          _buildQualityMenuItem(
-            context,
-            RenderQuality.performance,
-            'Performance',
-            'Low-end devices',
-            quality.quality,
-          ),
-          _buildQualityMenuItem(
-            context,
-            RenderQuality.balanced,
-            'Balanced',
-            'Recommended',
-            quality.quality,
-          ),
-          _buildQualityMenuItem(
-            context,
-            RenderQuality.quality,
-            'Quality',
-            'Best visuals',
-            quality.quality,
-          ),
-        ],
-      ),
-    );
-  }
-
-  PopupMenuItem<RenderQuality> _buildQualityMenuItem(
-    BuildContext context,
-    RenderQuality tier,
-    String title,
-    String subtitle,
-    RenderQuality current,
-  ) {
-    final isSelected = tier == current;
-    return PopupMenuItem<RenderQuality>(
-      value: tier,
-      child: Row(
-        children: [
-          Icon(
-            isSelected ? SkotiqIcons.success : SkotiqIcons.circle,
-            size: 16,
-            color: isSelected ? colors.accent : colors.textSecondary,
-          ),
-          const SizedBox(width: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-              Text(
-                subtitle,
-                style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize11,
-                  color: colors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+/// Opens the render quality tiers below [anchor] and applies the one picked.
+Future<void> pickRenderQuality(BuildContext anchor, WidgetRef ref) async {
+  final current = ref.read(renderQualityProvider).quality;
+  final picked = await showSkotiqMenu<RenderQuality>(anchor, [
+    for (final (tier, name, use) in _qualityTiers)
+      SkotiqMenuChoice(tier, name, subtitle: use, checked: tier == current),
+  ]);
+  if (picked != null && anchor.mounted) {
+    ref.read(renderQualityProvider.notifier).setQuality(picked.$1);
   }
 }
 
-/// Wrap a command-bar [PopupMenuButton] so it has a NAME and its message is
-/// carried by the trigger.
-///
-/// Two things are wrong with a bare `PopupMenuButton(tooltip: 'X')` here:
-///
-///  * The icon carries no label, so the control dumps as a bare `button: ` —
-///    unidentifiable to anyone driving the bar from the keyboard or a screen
-///    reader.
-///  * Material's `Tooltip` publishes its message as a semantics node of its
-///    own, which survives the pointer and strands a stale `panel: …` in the
-///    tree for the rest of the session after one hover. Passing an EMPTY
-///    tooltip makes `Tooltip` return its child untouched, so no such node is
-///    ever created; the hover message comes from [SkotiqTooltip], which
-///    retires with the pointer.
-Widget _namedCommandBarPopup({required String name, required Widget child}) {
-  // The NAME itself goes on the icon (`Icon(semanticLabel:)`), because
-  // `PopupMenuButton` builds an `IconButton` whose semantics node is a
-  // container of its own: a parent `Semantics(label: …)` — even merged —
-  // lands beside that node and leaves the button announcing `button: ` with
-  // nothing after it. The icon's label is the one string that ends up ON the
-  // button node, with its role and its tap action.
-  return SkotiqTooltip(
-    message: name,
-    position: SkotiqTooltipPosition.bottom,
-    child: child,
-  );
+/// Opens the sky projections below [anchor] and applies the one picked.
+Future<void> pickProjection(BuildContext anchor, WidgetRef ref) async {
+  final current = ref.read(skyViewStateProvider).projection;
+  final picked = await showSkotiqMenu<SkyProjection>(anchor, [
+    for (final projection in SkyProjection.values)
+      SkotiqMenuChoice(
+        projection,
+        ProjectionSelectorButton.projectionName(projection),
+        subtitle: ProjectionSelectorButton._projectionDescription(projection),
+        checked: projection == current,
+      ),
+  ]);
+  if (picked != null && anchor.mounted) {
+    ref.read(skyViewStateProvider.notifier).setProjection(picked.$1);
+  }
 }
 
+/// The command bar's projection control: the current projection's glyph,
+/// named with it, opening the projections.
 class ProjectionSelectorButton extends ConsumerWidget {
-  final SkotiqColors colors;
-
-  const ProjectionSelectorButton({super.key, required this.colors});
+  const ProjectionSelectorButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final viewState = ref.watch(skyViewStateProvider);
-    final currentProjection = viewState.projection;
-
-    final name = 'Projection: ${_projectionName(currentProjection)}';
-    return _namedCommandBarPopup(
-      name: name,
-      child: PopupMenuButton<SkyProjection>(
-        icon: Icon(
-          _projectionIcon(currentProjection),
-          size: 18,
-          color: ImageOverlayColors.secondary,
-          semanticLabel: name,
-        ),
-        // Empty, deliberately: see [_namedCommandBarPopup].
-        tooltip: '',
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
-        offset: const Offset(-140, 0),
-        onSelected: (projection) {
-          ref.read(skyViewStateProvider.notifier).setProjection(projection);
-        },
-        itemBuilder: (context) => SkyProjection.values.map((projection) {
-          final isSelected = projection == currentProjection;
-          return PopupMenuItem<SkyProjection>(
-            value: projection,
-            child: Row(
-              children: [
-                Icon(
-                  isSelected ? SkotiqIcons.success : SkotiqIcons.circle,
-                  size: 16,
-                  color: isSelected ? colors.accent : colors.textSecondary,
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      _projectionName(projection),
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontWeight:
-                            isSelected ? FontWeight.w600 : FontWeight.normal,
-                      ),
-                    ),
-                    Text(
-                      _projectionDescription(projection),
-                      style: TextStyle(
-                        fontSize: SkotiqTypography.fontSize11,
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          );
-        }).toList(),
+    final projection = ref.watch(skyViewStateProvider).projection;
+    return Builder(
+      builder: (anchor) => CommandBarIconButton(
+        icon: _projectionIcon(projection),
+        tooltip: 'Projection: ${projectionName(projection)}',
+        onTap: () => pickProjection(anchor, ref),
       ),
     );
   }
 
-  static String _projectionName(SkyProjection projection) {
+  static String projectionName(SkyProjection projection) {
     switch (projection) {
       case SkyProjection.stereographic:
         return 'Stereographic';

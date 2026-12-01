@@ -33,7 +33,6 @@ class _FilterSelector extends ConsumerWidget {
     // apart. A run took its filter when it started, so the picker is off
     // while it captures.
     return SkotiqDropdown(
-      isExpanded: true,
       dense: true,
       value: selectedIndex.toString(),
       items: [for (var i = 0; i < filters.length; i++) i.toString()],
@@ -316,7 +315,6 @@ class _FilterSettingsRow extends ConsumerWidget {
           value: value == null ? unset : '${iso.accept(value)}',
           items: [unset, for (final s in iso.speeds) '$s'],
           itemLabels: [defaultLabel, for (final s in iso.speeds) '$s'],
-          isExpanded: true,
           dense: true,
           onChanged: editable
               ? (picked) => update(

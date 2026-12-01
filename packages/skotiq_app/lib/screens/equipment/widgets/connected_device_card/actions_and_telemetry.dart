@@ -349,7 +349,7 @@ const double _unmeasurableActionWidth = 120.0;
 
 /// The `⋮` at the end of a device panel's action row: the actions that did not
 /// fit inline, the details toggle, and Disconnect.
-class _DeviceOverflowMenu extends StatefulWidget {
+class _DeviceOverflowMenu extends StatelessWidget {
   /// Device actions pushed out of the inline row. Only `_ActionButton`s carry
   /// a label, so anything else is skipped rather than shown as a blank item.
   final List<Widget> extraActions;
@@ -365,54 +365,34 @@ class _DeviceOverflowMenu extends StatefulWidget {
   });
 
   @override
-  State<_DeviceOverflowMenu> createState() => _DeviceOverflowMenuState();
-}
-
-class _DeviceOverflowMenuState extends State<_DeviceOverflowMenu> {
-  final GlobalKey _anchorKey = GlobalKey();
-
-  Future<void> _open() async {
-    final anchor = _anchorKey.currentContext;
-    if (anchor == null) return;
+  Widget build(BuildContext context) {
     final extras = <_ActionButton>[
-      for (final action in widget.extraActions)
+      for (final action in extraActions)
         if (action is _ActionButton) action,
     ];
-
-    final chosen = await showMenu<VoidCallback>(
-      context: context,
-      position: menuPositionBelowWidget(anchor),
-      items: <PopupMenuEntry<VoidCallback>>[
-        for (final action in extras)
-          PopupMenuItem<VoidCallback>(
-            value: action.onTap,
-            enabled: action.onTap != null,
-            child: Text(action.label),
-          ),
-        if (extras.isNotEmpty) const PopupMenuDivider(),
-        PopupMenuItem<VoidCallback>(
-          value: widget.onToggleDetails,
-          child: Text(widget.isExpanded ? 'Hide details' : 'Show details'),
-        ),
-        PopupMenuItem<VoidCallback>(
-          value: widget.onDisconnect,
-          enabled: widget.onDisconnect != null,
-          child: const Text('Disconnect'),
-        ),
-      ],
-    );
-    if (!mounted || chosen == null) return;
-    chosen();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SkotiqIconButton(
-      key: _anchorKey,
+    return SkotiqMenuButton<VoidCallback?>(
       icon: LucideIcons.moreVertical,
       tooltip: 'More actions',
       size: IconButtonSize.sm,
-      onPressed: _open,
+      onSelected: (chosen) => chosen?.call(),
+      entries: [
+        for (final action in extras)
+          SkotiqMenuChoice(
+            action.onTap,
+            action.label,
+            enabled: action.onTap != null,
+          ),
+        if (extras.isNotEmpty) const SkotiqMenuDivider(),
+        SkotiqMenuChoice(
+          onToggleDetails,
+          isExpanded ? 'Hide details' : 'Show details',
+        ),
+        SkotiqMenuChoice(
+          onDisconnect,
+          'Disconnect',
+          enabled: onDisconnect != null,
+        ),
+      ],
     );
   }
 }

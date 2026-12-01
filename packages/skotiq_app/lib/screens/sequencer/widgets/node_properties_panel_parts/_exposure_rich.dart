@@ -562,7 +562,6 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
                           filter.index == _kMissingFilterSentinel
                       ? filter.name
                       : '(None)',
-                  isExpanded: true,
                   onChanged: (newValue) {
                     // The synthetic "not available" row is display-only;
                     // re-selecting it must not rewrite the node.

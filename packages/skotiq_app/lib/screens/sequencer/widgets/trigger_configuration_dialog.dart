@@ -396,7 +396,6 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
             labelOf: _conditionName,
             onChanged: _onConditionChanged,
             label: 'Condition',
-            isExpanded: true,
           ),
           const SizedBox(height: 16),
           // Threshold field(s): drift uses two side-by-side inputs (RA / Dec),
@@ -472,7 +471,6 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
                 'run keeps imaging. Pause and End the run act only when '
                 '"Stop the run for quality problems" is on in Settings > '
                 'Sequencer; otherwise they notify too.',
-            isExpanded: true,
           ),
           const SizedBox(height: 16),
           _StableNumberField(

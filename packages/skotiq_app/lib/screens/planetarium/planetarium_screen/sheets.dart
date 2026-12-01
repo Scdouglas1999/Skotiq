@@ -4,57 +4,18 @@ part of '../planetarium_screen.dart';
 
 extension _PlanetariumScreenSheets on _PlanetariumScreenState {
   void _showContextMenu(BuildContext context, Offset position) {
-    showMenu<String>(
-      context: context,
-      // [position] is the global pointer position; `showMenu` measures its
-      // insets against the nested Navigator's overlay, which under `AppShell`
-      // starts below the title bar and right of the nav rail.
-      position: menuPositionFromPoint(context, position),
-      items: [
-        const PopupMenuItem<String>(
-          value: 'reset',
-          child: Row(
-            children: [
-              Icon(SkotiqIcons.home, size: 16),
-              SizedBox(width: 8),
-              Text('Reset view'),
-            ],
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: 'grid',
-          child: Row(
-            children: [
-              Icon(SkotiqIcons.grid, size: 16),
-              SizedBox(width: 8),
-              Text('Toggle grid'),
-            ],
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: 'constellations',
-          child: Row(
-            children: [
-              Icon(SkotiqIcons.activity, size: 16),
-              SizedBox(width: 8),
-              Text('Toggle constellations'),
-            ],
-          ),
-        ),
-        const PopupMenuItem<String>(
-          value: 'fov',
-          child: Row(
-            children: [
-              Icon(SkotiqIcons.frame, size: 16),
-              SizedBox(width: 8),
-              Text('Toggle FOV overlay'),
-            ],
-          ),
-        ),
-      ],
-    ).then((value) {
-      if (value == null) return;
-      switch (value) {
+    showSkotiqMenuAt<String>(context, position, const [
+      SkotiqMenuChoice('reset', 'Reset view', icon: SkotiqIcons.home),
+      SkotiqMenuChoice('grid', 'Toggle grid', icon: SkotiqIcons.grid),
+      SkotiqMenuChoice(
+        'constellations',
+        'Toggle constellations',
+        icon: SkotiqIcons.activity,
+      ),
+      SkotiqMenuChoice('fov', 'Toggle FOV overlay', icon: SkotiqIcons.frame),
+    ]).then((picked) {
+      if (picked == null) return;
+      switch (picked.$1) {
         case 'reset':
           _resetView();
           break;

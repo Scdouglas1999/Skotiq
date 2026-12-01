@@ -255,7 +255,6 @@ extension _FilterStep on _QuickStartWizardDialogState {
                         })
                     : null,
                 dense: true,
-                isExpanded: true,
               ),
             ),
           ),

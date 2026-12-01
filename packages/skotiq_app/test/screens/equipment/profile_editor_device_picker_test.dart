@@ -3,6 +3,7 @@
 // names the chosen device; the display name is the secondary field.
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/equipment/dialogs/profile_editor_dialog.dart';
@@ -76,6 +77,26 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('Camera: Simulated Camera'), findsOneWidget);
+
+    await _closeEditor(tester);
+  });
+
+  testWidgets('the picker takes focus and opens on Enter', (tester) async {
+    await _pumpNewProfile(tester);
+
+    final picker = find.bySemanticsLabel('Camera: choose a device');
+    await tester.ensureVisible(picker);
+    final face = find.descendant(
+      of: find.byType(ProfileEditorDialog),
+      matching: find.text('Choose a device…'),
+    );
+    final node = Focus.of(tester.element(face.first));
+    expect(node.canRequestFocus, isTrue);
+    node.requestFocus();
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('Connected now'), findsOneWidget);
 
     await _closeEditor(tester);
   });

@@ -157,7 +157,6 @@ class CapturePanel extends ConsumerWidget {
               child: SkotiqDropdown(
                 value: exposureSettings.frameType.displayName,
                 items: FrameType.values.map((t) => t.displayName).toList(),
-                isExpanded: true,
                 onChanged: (value) {
                   if (value == null) return;
                   final type = FrameType.values.firstWhere(
@@ -179,7 +178,6 @@ class CapturePanel extends ConsumerWidget {
               child: SkotiqDropdown(
                 value: currentBinning,
                 items: binningOptions,
-                isExpanded: true,
                 onChanged: (value) {
                   if (value == null) return;
                   final parts = value.split('x');

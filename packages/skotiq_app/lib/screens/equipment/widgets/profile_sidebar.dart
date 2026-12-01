@@ -345,117 +345,38 @@ class ProfileSidebar extends ConsumerWidget {
     SkotiqColors colors, {
     required bool isActive,
   }) {
-    // [globalAnchor] arrives in GLOBAL coordinates and `showMenu` measures its
-    // insets against the nested Navigator's overlay; see
-    // [menuPositionFromRect] for why those differ under `AppShell` and what
-    // the unconverted version did to this menu.
-    final position = menuPositionFromRect(context, globalAnchor);
-
-    showMenu<String>(
-      context: context,
-      position: position,
-      color: colors.surface,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg)),
-      items: [
-        if (!isActive)
-          PopupMenuItem(
-            value: 'activate',
-            child: Row(
-              children: [
-                Icon(LucideIcons.check, size: 16, color: colors.textSecondary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Use this profile',
-                    style: SkotiqTypography.body
-                        .copyWith(color: colors.textPrimary),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        PopupMenuItem(
-          value: 'default',
-          child: Row(
-            children: [
-              Icon(
-                LucideIcons.star,
-                size: 16,
-                color: colors.textSecondary,
-              ),
-              const SizedBox(width: 8),
-              // Names what the star actually controls: which profile loads at
-              // startup, not which one is active now.
-              Expanded(
-                child: Text(
-                  profile.isDefault
-                      ? 'Starts up with this profile'
-                      : 'Start up with this profile',
-                  style:
-                      SkotiqTypography.body.copyWith(color: colors.textPrimary),
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
+    showSkotiqMenuAtRect<String>(context, globalAnchor, [
+      if (!isActive)
+        const SkotiqMenuChoice(
+          'activate',
+          'Use this profile',
+          icon: LucideIcons.check,
         ),
-        PopupMenuItem(
-          value: 'edit',
-          child: Row(
-            children: [
-              Icon(LucideIcons.pencil, size: 16, color: colors.textSecondary),
-              const SizedBox(width: 8),
-              Text('Edit profile',
-                  style: SkotiqTypography.body
-                      .copyWith(color: colors.textPrimary)),
-            ],
-          ),
-        ),
-        PopupMenuItem(
-          value: 'duplicate',
-          child: Row(
-            children: [
-              Icon(LucideIcons.copy, size: 16, color: colors.textSecondary),
-              const SizedBox(width: 8),
-              Text('Duplicate',
-                  style: SkotiqTypography.body
-                      .copyWith(color: colors.textPrimary)),
-            ],
-          ),
-        ),
-        if (onExportProfile != null)
-          PopupMenuItem(
-            value: 'export',
-            child: Row(
-              children: [
-                Icon(LucideIcons.upload, size: 16, color: colors.textSecondary),
-                const SizedBox(width: 8),
-                Text('Export',
-                    style: SkotiqTypography.body
-                        .copyWith(color: colors.textPrimary)),
-              ],
-            ),
-          ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'delete',
-          child: Row(
-            children: [
-              Icon(LucideIcons.trash2, size: 16, color: colors.error),
-              const SizedBox(width: 8),
-              Text('Delete',
-                  style: SkotiqTypography.body.copyWith(color: colors.error)),
-            ],
-          ),
-        ),
-      ],
-    ).then((value) async {
-      if (value == null) return;
+      // Names what the star controls: which profile loads at startup, not
+      // which one is active now.
+      SkotiqMenuChoice(
+        'default',
+        profile.isDefault
+            ? 'Starts up with this profile'
+            : 'Start up with this profile',
+        icon: LucideIcons.star,
+      ),
+      const SkotiqMenuChoice('edit', 'Edit profile', icon: LucideIcons.pencil),
+      const SkotiqMenuChoice('duplicate', 'Duplicate', icon: LucideIcons.copy),
+      if (onExportProfile != null)
+        const SkotiqMenuChoice('export', 'Export', icon: LucideIcons.upload),
+      const SkotiqMenuDivider(),
+      const SkotiqMenuChoice(
+        'delete',
+        'Delete',
+        icon: LucideIcons.trash2,
+        destructive: true,
+      ),
+    ]).then((picked) async {
+      if (picked == null) return;
       if (!context.mounted) return;
 
-      switch (value) {
+      switch (picked.$1) {
         case 'activate':
           onActivateProfile(profile);
           break;

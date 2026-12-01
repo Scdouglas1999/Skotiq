@@ -245,7 +245,6 @@ class _MosaicContributeSheetState
             )
           else if (hasCompatibleLicense)
             SkotiqDropdown(
-              isExpanded: true,
               value: current.wireName,
               items: licenses.map((l) => l.wireName).toList(growable: false),
               itemLabels: licenses

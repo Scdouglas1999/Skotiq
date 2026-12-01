@@ -39,7 +39,6 @@ class _LightPanel extends ConsumerWidget {
               child: SkotiqDropdown(
                 key: const ValueKey('flat-light-source'),
                 dense: true,
-                isExpanded: true,
                 value: source.name,
                 items: [for (final s in FlatLightSource.values) s.name],
                 itemLabels: [
@@ -90,7 +89,6 @@ class _LightPanel extends ConsumerWidget {
                 child: SkotiqDropdown(
                   key: const ValueKey('flat-after-flats'),
                   dense: true,
-                  isExpanded: true,
                   value: settings.leaveCoverClosed ? 'closed' : 'open',
                   items: const ['open', 'closed'],
                   itemLabels: const ['Open the cover', 'Leave it closed'],
@@ -134,7 +132,6 @@ class _PanelExposurePicker extends StatelessWidget {
     return SkotiqDropdown(
       key: const ValueKey('flat-panel-exposure'),
       dense: true,
-      isExpanded: true,
       value: '$value',
       items: [for (final e in choices) '$e'],
       itemLabels: [for (final e in choices) QuantityFormat.exposure(e)],

@@ -593,7 +593,6 @@ class _DropdownRow<T> extends StatelessWidget {
       control: SizedBox(
         width: 180,
         child: SkotiqDropdown(
-          isExpanded: true,
           value: value.toString(),
           items: names,
           itemLabels: labels,

@@ -450,7 +450,6 @@ class DropdownRow extends StatelessWidget {
               child: SkotiqDropdown(
                 value: items.contains(value) ? value : null,
                 items: items,
-                isExpanded: true,
                 onChanged: onChanged,
               ),
             ),

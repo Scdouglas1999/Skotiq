@@ -308,7 +308,7 @@ class _LogViewerState extends ConsumerState<LogViewer>
           }),
         ),
         // Source dropdown
-        if (_availableSources.isNotEmpty) _buildSourceDropdown(colors),
+        if (_availableSources.isNotEmpty) _buildSourceDropdown(),
         // Search field
         SettingsControlBox(
           width: 200,
@@ -356,28 +356,18 @@ class _LogViewerState extends ConsumerState<LogViewer>
     );
   }
 
-  Widget _buildSourceDropdown(SkotiqColors colors) {
+  Widget _buildSourceDropdown() {
     final sortedSources = _availableSources.toList()..sort();
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: colors.well,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-        border: Border.all(color: colors.border),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: SkotiqDropdown.of<String?>(
-          value: _sourceFilter,
-          options: [null, ...sortedSources],
-          labelOf: (s) => s ?? 'All sources',
-          onChanged: (value) => setState(() {
-            _sourceFilter = value;
-            _applyFilters();
-          }),
-          dense: true,
-        ),
-      ),
+    return SkotiqDropdown.of<String?>(
+      value: _sourceFilter,
+      options: [null, ...sortedSources],
+      labelOf: (s) => s ?? 'All sources',
+      onChanged: (value) => setState(() {
+        _sourceFilter = value;
+        _applyFilters();
+      }),
+      dense: true,
     );
   }
 
