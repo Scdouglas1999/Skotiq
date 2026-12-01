@@ -60,6 +60,8 @@ import 'device_service/filter_wheel_controller.dart';
 import '../models/focuser_backlash_calibration.dart';
 import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
+import '../models/rig_activity.dart';
+import '../providers/rig_activity.dart' show sendManualCommand;
 import '../models/backend/backend_types.dart';
 import '../providers/logging_service_provider.dart';
 import '../utils/logging_service.dart' show LogLevel;
@@ -560,7 +562,8 @@ class DeviceService {
     double ra,
     double dec, {
     bool guiderSilentOk = false,
-  }) => _trackInFlight(
+  }) => _manualCommand(
+    RigActivity.slew,
     () => mount.slewToCoordinates(ra, dec, guiderSilentOk: guiderSilentOk),
   );
   Future<void> syncMountToCoordinates(double ra, double dec) =>
@@ -582,14 +585,18 @@ class DeviceService {
   );
 
   Future<void> moveFocuserTo(int position) =>
-      _trackInFlight(() => focuser.moveTo(position));
-  Future<void> moveFocuserRelative(int delta) =>
-      _trackInFlight(() => focuser.moveRelative(delta));
+      _manualCommand(RigActivity.focuserMove, () => focuser.moveTo(position));
+  Future<void> moveFocuserRelative(int delta) => _manualCommand(
+    RigActivity.focuserMove,
+    () => focuser.moveRelative(delta),
+  );
   Future<void> haltFocuser() => _trackInFlight(focuser.halt);
   Future<void> moveRotatorTo(double angle) =>
-      _trackInFlight(() => rotator.moveTo(angle));
-  Future<void> moveRotatorRelative(double delta) =>
-      _trackInFlight(() => rotator.moveRelative(delta));
+      _manualCommand(RigActivity.rotatorMove, () => rotator.moveTo(angle));
+  Future<void> moveRotatorRelative(double delta) => _manualCommand(
+    RigActivity.rotatorMove,
+    () => rotator.moveRelative(delta),
+  );
   Future<void> haltRotator() => _trackInFlight(rotator.halt);
   Future<void> setRotatorReversed(bool reversed) =>
       _trackInFlight(() => rotator.setReversed(reversed));
@@ -649,12 +656,29 @@ class DeviceService {
   }) => _trackInFlight(
     () => _planFocuserBacklashCalibration(centerPosition: centerPosition),
   );
-  Future<void> setFilterWheelPosition(int position) =>
-      _trackInFlight(() => filterWheel.setPosition(position));
+  Future<void> setFilterWheelPosition(int position) => _manualCommand(
+    RigActivity.filterChange,
+    () => filterWheel.setPosition(position),
+  );
   Future<void> setFilterWheelNames(List<String> names) =>
       _trackInFlight(() => filterWheel.setNames(names));
 
   Future<void> stopGuiding() => _stopGuiding();
+
+  /// A manual [command], sent only when the run admits it
+  /// ([sendManualCommand]). A linked host admits it again and holds its own
+  /// paused run.
+  Future<void> _manualCommand(
+    RigActivity command,
+    Future<void> Function() send,
+  ) => _trackInFlight(
+    () => sendManualCommand(
+      _ref.read,
+      command,
+      send,
+      holdsRunOn: _hostOwnsDevices ? null : _backend,
+    ),
+  );
 
   /// Ask the running sequence to flip at its next safe point. See
   /// [SequencerBackend.sequencerRequestMeridianFlip]; throws with the reason

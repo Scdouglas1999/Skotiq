@@ -24,8 +24,9 @@ import 'device_service.dart';
 /// after a dome command is the same for both.
 ///
 /// [DeviceService] reports a refused command as a [StateError] (busy: a move
-/// in progress, autofocus running), an [ArgumentError] or [RangeError] (a bad
-/// target) or an [UnsupportedError] (the driver cannot); callers map those.
+/// in progress, autofocus running, a run that refuses manual moves), an
+/// [ArgumentError] or [RangeError] (a bad target) or an [UnsupportedError]
+/// (the driver cannot); callers map those.
 class DeviceCommands {
   /// Each collaborator is asked for at each command, so a backend swap or a
   /// newly connected slot device applies from the next command.
