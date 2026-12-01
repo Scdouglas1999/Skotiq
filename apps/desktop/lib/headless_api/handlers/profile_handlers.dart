@@ -78,13 +78,8 @@ class ProfileHandlers implements RouteSource {
   }
 
   Future<Response> handleGetProfiles(Request request) async {
-    // SQLite (Drift) is the single source of truth shared with the GUI. Map the
-    // real DB rows to the REST wire model via the canonical converter so the
-    // slave sees the profiles the user actually built (incl.
-    // meridianFlipOverrides / safetyMonitorId / switchId).
     final rows = await _profilesDao.getAllProfiles();
-    final profiles = rows.map(dbProfileToRemote).toList();
-    return jsonOk({"profiles": profiles.map((p) => p.toJson()).toList()});
+    return jsonOk({"profiles": rows.map(profileRowToWire).toList()});
   }
 
   Future<Response> handleSaveProfile(Request request) async {
@@ -103,7 +98,7 @@ class ProfileHandlers implements RouteSource {
           : await _profilesDao.getProfileById(postedId);
       if (current != null) {
         profileJson = {
-          ...dbProfileToRemote(current).toJson(),
+          ...profileRowToWire(current),
           for (final field in fields)
             if (postedJson.containsKey(field)) field: postedJson[field],
           'id': postedJson['id'],
@@ -111,14 +106,13 @@ class ProfileHandlers implements RouteSource {
       }
     }
 
-    // Parse the wire model defensively: a malformed shape (missing required
-    // field, wrong type) becomes a structured 400 instead of letting a
-    // TypeError/FormatException collapse into an opaque 500. The underlying
-    // error travels in the message — it is a local type error, not sensitive,
-    // and it is the only thing that knows WHICH field was wrong.
-    final EquipmentProfile profile;
+    // A body of the wrong shape is a 400 that names the field the read
+    // stopped at.
+    final DbEquipmentProfile posted;
+    final double? pixelSize;
     try {
-      profile = EquipmentProfile.fromJson(profileJson);
+      posted = profileRowFromWire(profileJson);
+      pixelSize = profileWirePixelSize(profileJson);
     } on Object catch (error) {
       throw BadRequestError(
         field: 'profile',
@@ -127,11 +121,8 @@ class ProfileHandlers implements RouteSource {
       );
     }
 
-    // Defense-in-depth semantic validation: a remote caller must not be able to
-    // bypass the editors' input checks. Reject with a 400 before any mutation,
-    // so the client gets an actionable error rather than a downstream DB fault.
     try {
-      ProfileStore.validate(profile);
+      ProfileStore.validate(posted, pixelSize: pixelSize);
     } on ProfileRefused catch (refused) {
       throw BadRequestError(
         field: 'profile',
@@ -146,7 +137,7 @@ class ProfileHandlers implements RouteSource {
     // through updateProfile (not createProfile) for an existing row avoids
     // createProfile's first-row auto-default/auto-active side effect silently
     // flipping a slave's flags.
-    final rawId = profile.id.trim();
+    final rawId = (profileJson['id'] as String).trim();
     final isCreate = rawId.isEmpty || rawId == '0';
     final int? parsedId;
     if (isCreate) {
@@ -173,13 +164,13 @@ class ProfileHandlers implements RouteSource {
             hub: container.read(hostMutationEventHubProvider),
           ).save(
             id: parsedId,
-            newRow: () => remoteProfileToCompanion(profile),
+            newRow: () => profileCompanionFromWire(profileJson),
             updateRow: (existing) => dao.updateProfile(
-              remoteProfileToDbRow(profile, existing: existing),
+              profileRowFromWire(profileJson, existing: existing),
             ),
             notice: ProfileSaveNotice(
               remoteOnly: false,
-              extra: {'name': profile.name},
+              extra: {'name': posted.name},
             ),
           );
     } on ProfileNotFound catch (missing) {
@@ -247,7 +238,7 @@ class ProfileHandlers implements RouteSource {
   /// Set [profileId] as the default startup profile (and active profile),
   /// atomically unsetting `isDefault` on every other row.
   ///
-  /// The canonical converter's `remoteProfileToDbRow` deliberately preserves
+  /// The canonical converter's `profileRowFromWire` deliberately preserves
   /// `existing.isDefault`, so a slave's saveProfile loop could never flip the
   /// default on the host. This dedicated endpoint routes through the DAO's
   /// `setDefaultProfile`, which owns the unset-others-then-set transaction.
@@ -278,7 +269,7 @@ class ProfileHandlers implements RouteSource {
   /// Clear the persisted default startup profile (unset `isDefault` on every
   /// row) without changing the current active selection.
   ///
-  /// The generic saveProfile path can't do this: `remoteProfileToDbRow`
+  /// The generic saveProfile path can't do this: `profileRowFromWire`
   /// preserves the existing row's `isDefault`, so a slave clearing the default
   /// would be a host-side no-op. This routes through the DAO's
   /// `clearDefaultProfile`.
@@ -296,7 +287,7 @@ class ProfileHandlers implements RouteSource {
   /// Persist a new display order for the equipment profiles.
   ///
   /// The body is `{"profileIds": ["3","1","2"]}`; each id is assigned
-  /// `sortOrder == its index`. The converter's `remoteProfileToDbRow`
+  /// `sortOrder == its index`. The converter's `profileRowFromWire`
   /// preserves `existing.sortOrder`, so a slave's saveProfile loop was a
   /// host-side no-op — this dedicated endpoint writes sortOrder directly via
   /// the DAO's transactional `reorderProfiles`.
@@ -335,9 +326,7 @@ class ProfileHandlers implements RouteSource {
 
   Future<Response> handleGetActiveProfile(Request request) async {
     final row = await _profilesDao.getActiveProfile();
-    return jsonOk({
-      "profile": row == null ? null : dbProfileToRemote(row).toJson(),
-    });
+    return jsonOk({"profile": row == null ? null : profileRowToWire(row)});
   }
 
   /// The settings-document keys that carry the observer site. A settings save

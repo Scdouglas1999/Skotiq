@@ -7,8 +7,6 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 
 /// Coverage for the single, remote-aware profile-activation authority
 /// ([EquipmentProfilesNotifier]).
@@ -58,20 +56,15 @@ class _SilentLogger extends LoggingService {
   void error(String message, {String? source, Map<String, Object?>? fields}) {}
 }
 
-Matcher _withId(int id) => isA<remote_profile.EquipmentProfile>().having(
-  (p) => p.id,
-  'id',
-  id.toString(),
-);
+Matcher _withId(int id) =>
+    isA<EquipmentProfileModel>().having((p) => p.id, 'id', id);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
-    registerFallbackValue(
-      const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
   });
 
   late SkotiqDatabase db;
@@ -129,9 +122,9 @@ void main() {
                 verify(
                       () => backend.setActiveProfile(captureAny()),
                     ).captured.single
-                    as remote_profile.EquipmentProfile;
+                    as EquipmentProfileModel;
             expect(saved.focalLength, 1000);
-            expect(saved.id, id.toString());
+            expect(saved.id, id);
           } else {
             verifyNever(() => backend.setActiveProfile(any()));
             expect((await dao.getActiveProfile())!.id, isNot(id));
@@ -183,8 +176,8 @@ void main() {
     // The native side received the new active row once, carrying B's id.
     final savedProfile =
         verify(() => backend.setActiveProfile(captureAny())).captured.single
-            as remote_profile.EquipmentProfile;
-    expect(savedProfile.id, bId.toString());
+            as EquipmentProfileModel;
+    expect(savedProfile.id, bId);
   });
 
   test(
@@ -240,11 +233,7 @@ void main() {
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(() => backend.getProfiles()).thenAnswer(
       (_) async => [
-        const remote_profile.EquipmentProfile(
-          id: '3',
-          name: 'Rig',
-          focalLength: 500,
-        ),
+        const EquipmentProfileModel(id: 3, name: 'Rig', focalLength: 500),
       ],
     );
     when(() => backend.getActiveProfile()).thenAnswer((_) async => null);
@@ -343,9 +332,9 @@ void main() {
 
     expect(
       (verify(() => backend.setActiveProfile(captureAny())).captured.single
-              as remote_profile.EquipmentProfile)
+              as EquipmentProfileModel)
           .id,
-      bId.toString(),
+      bId,
     );
 
     // Let the notifier rebuild before the next mutation — in real usage a
@@ -553,9 +542,9 @@ void main() {
     // Native received the target, carrying B's id.
     expect(
       (verify(() => backend.setActiveProfile(captureAny())).captured.single
-              as remote_profile.EquipmentProfile)
+              as EquipmentProfileModel)
           .id,
-      bId.toString(),
+      bId,
     );
 
     // DB committed after native: B active, A inactive, A still default.

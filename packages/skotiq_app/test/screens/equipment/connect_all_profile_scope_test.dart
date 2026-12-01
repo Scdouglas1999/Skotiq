@@ -29,8 +29,8 @@ class _StubBackendNotifier extends BackendNotifier {
 }
 
 /// A profile with one camera and NO safety monitor.
-const _profile = EquipmentProfile(
-  id: '7',
+const _profile = EquipmentProfileModel(
+  id: 7,
   name: 'My First Rig',
   cameraId: 'sim_camera_1',
   cameraName: 'Simulated Camera',

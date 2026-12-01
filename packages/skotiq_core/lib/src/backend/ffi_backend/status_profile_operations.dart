@@ -149,11 +149,11 @@ mixin _FfiStatusProfileOperations on _FfiBackendBase {
   );
 
   @override
-  Future<List<EquipmentProfile>> getProfiles() async =>
+  Future<List<EquipmentProfileModel>> getProfiles() async =>
       _profileListRefused('getProfiles');
 
   @override
-  Future<void> saveProfile(EquipmentProfile profile) async =>
+  Future<void> saveProfile(EquipmentProfileModel profile) async =>
       _profileListRefused('saveProfile');
 
   @override
@@ -165,7 +165,7 @@ mixin _FfiStatusProfileOperations on _FfiBackendBase {
       _profileListRefused('loadProfile');
 
   @override
-  Future<void> setActiveProfile(EquipmentProfile profile) async {
+  Future<void> setActiveProfile(EquipmentProfileModel profile) async {
     await _native(
       'apiSetActiveProfile',
       () => bridge.apiSetActiveProfile(profile: _toBridgeProfile(profile)),
@@ -173,7 +173,7 @@ mixin _FfiStatusProfileOperations on _FfiBackendBase {
   }
 
   @override
-  Future<EquipmentProfile?> getActiveProfile() async {
+  Future<EquipmentProfileModel?> getActiveProfile() async {
     final bridgeProfile = await _native(
       'apiGetActiveProfile',
       () => bridge.apiGetActiveProfile(),

@@ -33,29 +33,29 @@ void main() {
       await db.close();
     });
 
-    Future<Response> save(EquipmentProfile profile) {
+    Future<Response> save(Map<String, Object?> profile) {
       return translateHandlerErrors(
         handlers.handleSaveProfile(
           Request(
             'POST',
             Uri.parse('http://localhost/api/profiles'),
-            body: jsonEncode({'profile': profile.toJson()}),
+            body: jsonEncode({'profile': profile}),
           ),
         ),
       );
     }
 
-    EquipmentProfile valid({String id = '0', String name = 'Rig A'}) {
-      return EquipmentProfile(
-        id: id,
-        name: name,
-        focalLength: 550,
-        aperture: 100,
-        defaultGain: 100,
-        defaultOffset: 10,
-        defaultCenteringExposure: 5,
-        filterNames: '["R","G","B"]',
-      );
+    Map<String, Object?> valid({String id = '0', String name = 'Rig A'}) {
+      return {
+        'id': id,
+        'name': name,
+        'focalLength': 550,
+        'aperture': 100,
+        'defaultGain': 100,
+        'defaultOffset': 10,
+        'defaultCenteringExposure': 5,
+        'filterNames': '["R","G","B"]',
+      };
     }
 
     test('valid payload creates a row and returns its id', () async {
@@ -101,9 +101,11 @@ void main() {
     });
 
     test('negative optics are a 400', () async {
-      final response = await save(
-        EquipmentProfile(id: '0', name: 'Rig', focalLength: -1),
-      );
+      final response = await save({
+        'id': '0',
+        'name': 'Rig',
+        'focalLength': -1,
+      });
       expect(response.statusCode, HttpStatus.badRequest);
       expect(await db.equipmentProfilesDao.getAllProfiles(), isEmpty);
     });
@@ -112,16 +114,14 @@ void main() {
     // field-of-view estimate, so an implausible value silently corrupts
     // astrometry for the rig.
     test('implausible optics are a 400 and leave the DAO unchanged', () async {
-      final response = await save(
-        const EquipmentProfile(
-          id: '0',
-          name: 'AGENT PROBE absurd optics',
-          focalLength: 999999999.0,
-          aperture: 0.0001,
-          focalRatio: 9999999990000.0,
-          pixelSize: 99999.0,
-        ),
-      );
+      final response = await save(const {
+        'id': '0',
+        'name': 'AGENT PROBE absurd optics',
+        'focalLength': 999999999.0,
+        'aperture': 0.0001,
+        'focalRatio': 9999999990000.0,
+        'pixelSize': 99999.0,
+      });
       expect(response.statusCode, HttpStatus.badRequest);
       final body = jsonDecode(await response.readAsString()) as Map;
       expect(body['code'], 'invalid_request');
@@ -130,45 +130,37 @@ void main() {
     });
 
     test('each implausible optical field alone is a 400', () async {
-      final cases = <String, EquipmentProfile>{
-        'focal length': const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          focalLength: 999999999.0,
-        ),
-        'aperture': const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          aperture: 0.0001,
-        ),
-        'impossible f-ratio from in-range fields': const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          focalLength: 40000,
-          aperture: 2,
-        ),
-        'stored focal ratio': const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          focalLength: 550,
-          aperture: 100,
-          focalRatio: 9999999990000.0,
-        ),
-        'pixel size': const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          pixelSize: 99999.0,
-        ),
-        'legacy telescope focal length': const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          telescopeFocalLength: 999999999.0,
-        ),
-        'legacy telescope aperture': const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          telescopeAperture: 0.0001,
-        ),
+      final cases = <String, Map<String, Object?>>{
+        'focal length': const {
+          'id': '0',
+          'name': 'Rig',
+          'focalLength': 999999999.0,
+        },
+        'aperture': const {'id': '0', 'name': 'Rig', 'aperture': 0.0001},
+        'impossible f-ratio from in-range fields': const {
+          'id': '0',
+          'name': 'Rig',
+          'focalLength': 40000,
+          'aperture': 2,
+        },
+        'stored focal ratio': const {
+          'id': '0',
+          'name': 'Rig',
+          'focalLength': 550,
+          'aperture': 100,
+          'focalRatio': 9999999990000.0,
+        },
+        'pixel size': const {'id': '0', 'name': 'Rig', 'pixelSize': 99999.0},
+        'legacy telescope focal length': const {
+          'id': '0',
+          'name': 'Rig',
+          'telescopeFocalLength': 999999999.0,
+        },
+        'legacy telescope aperture': const {
+          'id': '0',
+          'name': 'Rig',
+          'telescopeAperture': 0.0001,
+        },
       };
       for (final entry in cases.entries) {
         final response = await save(entry.value);
@@ -180,40 +172,44 @@ void main() {
     test('a real long-focus rig still saves', () async {
       // EdgeHD 8 with a 2x barlow: 4064 mm at 203.2 mm is f/20, comfortably
       // inside the bound but far past anything a mass-market app assumes.
-      final response = await save(
-        const EquipmentProfile(
-          id: '0',
-          name: 'EdgeHD 8 + 2x',
-          focalLength: 4064,
-          aperture: 203.2,
-          focalRatio: 20,
-          pixelSize: 3.76,
-        ),
-      );
+      final response = await save(const {
+        'id': '0',
+        'name': 'EdgeHD 8 + 2x',
+        'focalLength': 4064,
+        'aperture': 203.2,
+        'focalRatio': 20,
+        'pixelSize': 3.76,
+      });
       expect(response.statusCode, HttpStatus.ok);
       expect(await db.equipmentProfilesDao.getAllProfiles(), hasLength(1));
     });
 
     test('out-of-range centering exposure is a 400', () async {
-      final response = await save(
-        EquipmentProfile(id: '0', name: 'Rig', defaultCenteringExposure: 90000),
-      );
+      final response = await save({
+        'id': '0',
+        'name': 'Rig',
+        'defaultCenteringExposure': 90000,
+      });
       expect(response.statusCode, HttpStatus.badRequest);
       expect(await db.equipmentProfilesDao.getAllProfiles(), isEmpty);
     });
 
     test('negative gain is a 400', () async {
-      final response = await save(
-        EquipmentProfile(id: '0', name: 'Rig', defaultGain: -5),
-      );
+      final response = await save({
+        'id': '0',
+        'name': 'Rig',
+        'defaultGain': -5,
+      });
       expect(response.statusCode, HttpStatus.badRequest);
       expect(await db.equipmentProfilesDao.getAllProfiles(), isEmpty);
     });
 
     test('duplicate filter names are a 400', () async {
-      final response = await save(
-        EquipmentProfile(id: '0', name: 'Rig', filterNames: '["Ha","ha"]'),
-      );
+      final response = await save({
+        'id': '0',
+        'name': 'Rig',
+        'filterNames': '["Ha","ha"]',
+      });
       expect(response.statusCode, HttpStatus.badRequest);
       expect(await db.equipmentProfilesDao.getAllProfiles(), isEmpty);
     });
@@ -221,37 +217,29 @@ void main() {
     test(
       'malformed and missing positive update ids never create a row',
       () async {
-        final malformed = await save(
-          const EquipmentProfile(id: 'not-an-id', name: 'Rig'),
-        );
+        final malformed = await save(const {'id': 'not-an-id', 'name': 'Rig'});
         expect(malformed.statusCode, HttpStatus.badRequest);
 
-        final missing = await save(
-          const EquipmentProfile(id: '999', name: 'Rig'),
-        );
+        final missing = await save(const {'id': '999', 'name': 'Rig'});
         expect(missing.statusCode, HttpStatus.notFound);
         expect(await db.equipmentProfilesDao.getAllProfiles(), isEmpty);
       },
     );
 
     test('malformed filter offsets and meridian overrides are a 400', () async {
-      final offsets = await save(
-        const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          filterNames: '["L"]',
-          filterFocusOffsets: '{"R":10}',
-        ),
-      );
+      final offsets = await save(const {
+        'id': '0',
+        'name': 'Rig',
+        'filterNames': '["L"]',
+        'filterFocusOffsets': '{"R":10}',
+      });
       expect(offsets.statusCode, HttpStatus.badRequest);
 
-      final meridian = await save(
-        const EquipmentProfile(
-          id: '0',
-          name: 'Rig',
-          meridianFlipOverrides: '{"maxRetries":99}',
-        ),
-      );
+      final meridian = await save(const {
+        'id': '0',
+        'name': 'Rig',
+        'meridianFlipOverrides': '{"maxRetries":99}',
+      });
       expect(meridian.statusCode, HttpStatus.badRequest);
       expect(await db.equipmentProfilesDao.getAllProfiles(), isEmpty);
     });

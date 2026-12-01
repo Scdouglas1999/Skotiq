@@ -690,7 +690,7 @@ void main() {
         tester,
         backend: _SetupBackend(
           imageOutputPath: '/srv/captures',
-          profiles: const [EquipmentProfile(id: 'p', name: 'Observatory')],
+          profiles: const [EquipmentProfileModel(id: 1, name: 'Observatory')],
           catalogInstalled: true,
         ),
       );
@@ -740,7 +740,7 @@ class _SetupBackend extends NetworkBackend {
   }
 
   final String imageOutputPath;
-  final List<EquipmentProfile> profiles;
+  final List<EquipmentProfileModel> profiles;
   final bool catalogInstalled;
   int checks = 0;
 
@@ -750,7 +750,7 @@ class _SetupBackend extends NetworkBackend {
   }
 
   @override
-  Future<List<EquipmentProfile>> getProfiles() async {
+  Future<List<EquipmentProfileModel>> getProfiles() async {
     checks++;
     return profiles;
   }
@@ -823,7 +823,7 @@ class _PathValidationBackend extends NetworkBackend {
       const [];
 
   @override
-  Future<List<EquipmentProfile>> getProfiles() async => const [];
+  Future<List<EquipmentProfileModel>> getProfiles() async => const [];
 }
 
 class _CatalogFailureBackend extends NetworkBackend {
@@ -840,8 +840,8 @@ class _CatalogFailureBackend extends NetworkBackend {
   }
 
   @override
-  Future<List<EquipmentProfile>> getProfiles() async => const [
-    EquipmentProfile(id: 'profile-1', name: 'Observatory'),
+  Future<List<EquipmentProfileModel>> getProfiles() async => const [
+    EquipmentProfileModel(id: 1, name: 'Observatory'),
   ];
 }
 
@@ -862,7 +862,7 @@ class _DetectionFailureBackend extends NetworkBackend {
   }
 
   @override
-  Future<List<EquipmentProfile>> getProfiles() {
+  Future<List<EquipmentProfileModel>> getProfiles() {
     throw StateError('profiles endpoint unavailable');
   }
 
@@ -920,7 +920,7 @@ class _NoAdminBackend extends NetworkBackend {
   ];
 
   @override
-  Future<List<EquipmentProfile>> getProfiles() async => const [];
+  Future<List<EquipmentProfileModel>> getProfiles() async => const [];
 }
 
 /// The settings a fake host answers where it gives an answer; the rest go

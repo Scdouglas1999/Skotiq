@@ -1,8 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 import 'package:skotiq_core/src/database/rows/equipment_profile_remote_mapping.dart';
 import 'package:skotiq_core/src/database/rows/equipment_profile_rows.dart';
 
@@ -75,15 +73,15 @@ void main() {
       'db -> remote -> db round-trips meridianFlipOverrides / safetyMonitorName / switchName',
       () {
         final row = _sampleRow();
-        final remote = dbProfileToRemote(row);
+        final remote = profileRowToWire(row);
 
         // The wire model carries all three fields.
-        expect(remote.meridianFlipOverrides, row.meridianFlipOverrides);
-        expect(remote.safetyMonitorName, row.safetyMonitorName);
-        expect(remote.switchName, row.switchName);
+        expect(remote['meridianFlipOverrides'], row.meridianFlipOverrides);
+        expect(remote['safetyMonitorName'], row.safetyMonitorName);
+        expect(remote['switchName'], row.switchName);
 
         // Slave-poll path (existing == null): values carried through unchanged.
-        final back = remoteProfileToDbRow(remote);
+        final back = profileRowFromWire(remote);
         expect(back.meridianFlipOverrides, row.meridianFlipOverrides);
         expect(back.safetyMonitorName, row.safetyMonitorName);
         expect(back.switchName, row.switchName);
@@ -91,8 +89,8 @@ void main() {
     );
 
     test('remote -> companion carries the new name fields', () {
-      final remote = dbProfileToRemote(_sampleRow());
-      final companion = remoteProfileToCompanion(remote);
+      final remote = profileRowToWire(_sampleRow());
+      final companion = profileCompanionFromWire(remote);
 
       expect(companion.safetyMonitorName.value, 'My Safety');
       expect(companion.switchName.value, 'Power Box');
@@ -112,11 +110,12 @@ void main() {
 
         // Slave POSTs a payload with meridianFlipOverrides == null (e.g. an
         // older client or a field simply omitted): must NOT wipe the host value.
-        final slavePayload = dbProfileToRemote(
-          existing,
-        ).copyWith(meridianFlipOverrides: null);
+        final slavePayload = {
+          ...profileRowToWire(existing),
+          'meridianFlipOverrides': null,
+        };
 
-        final merged = remoteProfileToDbRow(slavePayload, existing: existing);
+        final merged = profileRowFromWire(slavePayload, existing: existing);
         expect(
           merged.meridianFlipOverrides,
           '{"enabled":true,"flipAtDeg":2.0}',
@@ -130,11 +129,12 @@ void main() {
         final existing = _sampleRow(
           meridianFlipOverrides: '{"enabled":true,"flipAtDeg":2.0}',
         );
-        final slavePayload = dbProfileToRemote(
-          existing,
-        ).copyWith(meridianFlipOverrides: '{"enabled":false}');
+        final slavePayload = {
+          ...profileRowToWire(existing),
+          'meridianFlipOverrides': '{"enabled":false}',
+        };
 
-        final merged = remoteProfileToDbRow(slavePayload, existing: existing);
+        final merged = profileRowFromWire(slavePayload, existing: existing);
         expect(merged.meridianFlipOverrides, '{"enabled":false}');
       },
     );
@@ -148,15 +148,15 @@ void main() {
           isActive: true,
         );
         // Slave attempts to flip default/order/active via an ordinary save.
-        final slavePayload = remote_profile.EquipmentProfile(
-          id: existing.id.toString(),
-          name: existing.name,
-          isDefault: false,
-          sortOrder: 99,
-          isActive: false,
-        );
+        final slavePayload = {
+          'id': existing.id.toString(),
+          'name': existing.name,
+          'isDefault': false,
+          'sortOrder': 99,
+          'isActive': false,
+        };
 
-        final merged = remoteProfileToDbRow(slavePayload, existing: existing);
+        final merged = profileRowFromWire(slavePayload, existing: existing);
         expect(merged.isDefault, isTrue, reason: 'default preserved');
         expect(merged.sortOrder, 3, reason: 'sort order preserved');
         expect(merged.isActive, isTrue, reason: 'active preserved');
@@ -176,7 +176,7 @@ void main() {
     test('the client derives the same optics from the wire as the host does '
         'from the row', () {
       final onHost = row.toModel();
-      final onClient = equipmentProfileFromRemote(dbProfileToRemote(row));
+      final onClient = profileFromWire(profileRowToWire(row));
 
       expect(onHost.focalLength, 800);
       expect(onClient.focalLength, onHost.focalLength);
@@ -185,20 +185,12 @@ void main() {
 
     test('every wire field reads the same on both sides', () {
       final onHost = row.toModel();
-      final onClient = equipmentProfileFromRemote(dbProfileToRemote(row));
-      expect(
-        onClient.toRemoteProfile().toJson(),
-        onHost.toRemoteProfile().toJson(),
-      );
+      final onClient = profileFromWire(profileRowToWire(row));
+      expect(onClient.toWire(), onHost.toWire());
     });
 
     test('a wire profile with no id is a new profile', () {
-      final model = equipmentProfileFromRemote(
-        remote_profile.EquipmentProfile.fromJson({
-          ...dbProfileToRemote(row).toJson(),
-          'id': '',
-        }),
-      );
+      final model = profileFromWire({...profileRowToWire(row), 'id': ''});
       expect(model.id, isNull);
     });
   });

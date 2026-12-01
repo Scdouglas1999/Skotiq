@@ -10,7 +10,6 @@ import '../database/daos/equipment_profiles_dao.dart';
 import '../database/database.dart';
 import '../models/backend/device_capabilities.dart';
 import '../models/equipment/equipment_models.dart' show DeviceConnectionState;
-import '../models/equipment_profile.dart' as remote_profile;
 import '../models/equipment_profile_model.dart';
 import '../models/backend/host_mutation_event.dart';
 import '../models/optical_config.dart';
@@ -29,6 +28,7 @@ import 'logging_service_provider.dart';
 import 'profile_service_provider.dart';
 import 'host_reread.dart';
 
+import '../database/rows/equipment_profile_remote_mapping.dart';
 import '../database/rows/equipment_profile_rows.dart';
 part 'profiles/equipment_profiles_notifier.dart';
 part 'profiles/profile_derived_providers.dart';

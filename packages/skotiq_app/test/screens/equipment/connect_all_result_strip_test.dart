@@ -27,8 +27,8 @@ class _StubBackendNotifier extends BackendNotifier {
   }
 }
 
-const _profile = EquipmentProfile(
-  id: '7',
+const _profile = EquipmentProfileModel(
+  id: 7,
   name: 'My First Rig',
   cameraId: 'sim_camera_1',
   mountId: 'sim_mount_1',

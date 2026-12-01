@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/equipment/equipment_screen.dart';
 import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/database.dart' show EquipmentProfileModelWire;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -22,8 +23,8 @@ class _SwappableBackendNotifier extends BackendNotifier {
   void swap(SkotiqBackend backend) => state = backend;
 }
 
-const _source = EquipmentProfile(
-  id: '7',
+const _source = EquipmentProfileModel(
+  id: 7,
   name: 'Remote Rig',
   description: 'Host-owned profile',
   isActive: true,
@@ -90,7 +91,7 @@ Future<
 void main() {
   setUpAll(() {
     registerFallbackValue(
-      const EquipmentProfile(id: 'fallback', name: 'fallback'),
+      const EquipmentProfileModel(name: 'fallback'),
     );
   });
 
@@ -105,7 +106,7 @@ void main() {
       (_) async => [
         _source,
         if (duplicated)
-          const EquipmentProfile(id: '8', name: 'Remote Rig (Copy)'),
+          const EquipmentProfileModel(id: 8, name: 'Remote Rig (Copy)'),
       ],
     );
     when(() => backend.saveProfile(any())).thenAnswer((invocation) async {
@@ -123,8 +124,9 @@ void main() {
 
     final saved = verify(() => backend.saveProfile(captureAny()))
         .captured
-        .single as EquipmentProfile;
-    expect(saved.id, isEmpty);
+        .single as EquipmentProfileModel;
+    expect(saved.id, isNull);
+    expect(saved.toWire()['id'], isEmpty);
     expect(saved.name, 'Remote Rig (Copy)');
   });
 
@@ -171,8 +173,9 @@ void main() {
 
     final restoredProfile = verify(
       () => backend.saveProfileFields(captureAny(), fields: null),
-    ).captured.single as EquipmentProfile;
-    expect(restoredProfile.id, isEmpty);
+    ).captured.single as EquipmentProfileModel;
+    expect(restoredProfile.id, isNull);
+    expect(restoredProfile.toWire()['id'], isEmpty);
     expect(restoredProfile.name, _source.name);
     expect(restoredProfile.description, _source.description);
     verify(() => backend.loadProfile('9')).called(1);
@@ -190,8 +193,8 @@ void main() {
     when(() => hostA.getProfiles()).thenAnswer((_) async => const [_source]);
     when(() => hostA.saveProfile(any())).thenAnswer((_) => save.future);
 
-    const hostBProfile = EquipmentProfile(
-      id: '20',
+    const hostBProfile = EquipmentProfileModel(
+      id: 20,
       name: 'New host rig',
       isActive: true,
     );

@@ -14,16 +14,12 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 
 /// Local-mode profile activation still write-throughs to the native executor
 /// store; with no backend that throws, so stand in a no-op writer.
 class _ProfileSettingsBackendFake implements ProfileSettingsBackend {
   @override
-  Future<void> setActiveProfile(
-    remote_profile.EquipmentProfile profile,
-  ) async {}
+  Future<void> setActiveProfile(EquipmentProfileModel profile) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

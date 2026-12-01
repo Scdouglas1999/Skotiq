@@ -12,8 +12,6 @@ import 'package:skotiq_core/src/services/hardware_presets/built_in_camera_preset
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show SiteEntry;
 import '../harness/linked_host.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 
 /// Mock NetworkBackend so we can exercise the remote (host-authoritative)
 /// branch of [OnboardingNotifier.complete] without a live headless server.
@@ -39,9 +37,7 @@ class _SwappableBackendNotifier extends BackendNotifier {
 
 class _ProfileSettingsBackendFake implements ProfileSettingsBackend {
   @override
-  Future<void> setActiveProfile(
-    remote_profile.EquipmentProfile profile,
-  ) async {}
+  Future<void> setActiveProfile(EquipmentProfileModel profile) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -57,9 +53,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() {
-    registerFallbackValue(
-      const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
     registerFallbackValue(const AppSettingsState());
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
   });
@@ -748,8 +742,8 @@ void main() {
       // POST /profiles, never rediscover the row by its non-unique name.
       when(() => backend.getProfiles()).thenAnswer(
         (_) async => const [
-          remote_profile.EquipmentProfile(id: '7', name: 'Remote rig'),
-          remote_profile.EquipmentProfile(id: '42', name: 'Remote rig'),
+          EquipmentProfileModel(id: 7, name: 'Remote rig'),
+          EquipmentProfileModel(id: 42, name: 'Remote rig'),
         ],
       );
 

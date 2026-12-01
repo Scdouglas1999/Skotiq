@@ -30,8 +30,8 @@ void main() {
 
   test('FFI profile exports effective modern optical fields', () {
     final backend = FfiBackend();
-    const model = EquipmentProfile(
-      id: 'profile-modern',
+    const model = EquipmentProfileModel(
+      id: 1,
       name: 'Modern optics',
       focalLength: 1016,
       aperture: 254,
@@ -51,7 +51,7 @@ void main() {
   test('every bridge profile field survives the round trip', () {
     final backend = FfiBackend();
     const bridgeProfile = bridge.EquipmentProfile(
-      id: 'p-7',
+      id: '7',
       name: 'Backyard',
       cameraId: 'native:zwo:0',
       mountId: 'alpaca:http://192.168.1.33:11111:telescope:0',

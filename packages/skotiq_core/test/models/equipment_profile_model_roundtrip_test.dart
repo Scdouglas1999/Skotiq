@@ -1,13 +1,14 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
+import 'package:skotiq_core/src/database/rows/equipment_profile_remote_mapping.dart';
 import 'package:skotiq_core/src/models/equipment_profile_model.dart';
 import 'package:skotiq_core/src/database/rows/equipment_profile_rows.dart';
 
 /// The slave-side UI model [EquipmentProfileModel] round-trips every field the
 /// slave edits losslessly through the REST wire model in BOTH directions —
-/// `toRemoteProfile()` (slave -> host POST) and `fromRemoteProfile()` (host GET
+/// `toWire()` (slave -> host POST) and `profileFromWire()` (host GET
 /// -> slave UI). `meridianFlipOverrides`, `safetyMonitorName` and `switchName`
 /// survive the round-trip, so the converter's preserve-from-existing guard is
 /// not the only thing protecting them: an explicit slave edit travels the wire
@@ -66,76 +67,73 @@ EquipmentProfileModel _sampleModel({
 
 void main() {
   group('EquipmentProfileModel REST round-trip (slave UI model)', () {
-    test('toRemoteProfile -> fromRemoteProfile preserves the override + name '
+    test('toWire -> profileFromWire preserves the override + name '
         'fields', () {
       final model = _sampleModel();
-      final wire = model.toRemoteProfile();
+      final wire = model.toWire();
 
       // The wire model carries the slave's explicit values (not null).
-      expect(wire.meridianFlipOverrides, model.meridianFlipOverrides);
-      expect(wire.safetyMonitorName, model.safetyMonitorName);
-      expect(wire.switchName, model.switchName);
+      expect(wire['meridianFlipOverrides'], model.meridianFlipOverrides);
+      expect(wire['safetyMonitorName'], model.safetyMonitorName);
+      expect(wire['switchName'], model.switchName);
 
-      final back = equipmentProfileFromRemote(wire);
+      final back = profileFromWire(wire);
       expect(back.meridianFlipOverrides, model.meridianFlipOverrides);
       expect(back.safetyMonitorName, model.safetyMonitorName);
       expect(back.switchName, model.switchName);
     });
 
-    test(
-      'toRemoteProfile -> fromRemoteProfile preserves the full field set',
-      () {
-        final model = _sampleModel();
-        final back = equipmentProfileFromRemote(model.toRemoteProfile());
+    test('toWire -> profileFromWire preserves the full field set', () {
+      final model = _sampleModel();
+      final back = profileFromWire(model.toWire());
 
-        expect(back.id, model.id);
-        expect(back.name, model.name);
-        expect(back.description, model.description);
-        expect(back.isActive, model.isActive);
-        // Device ids.
-        expect(back.cameraId, model.cameraId);
-        expect(back.mountId, model.mountId);
-        expect(back.focuserId, model.focuserId);
-        expect(back.filterWheelId, model.filterWheelId);
-        expect(back.guiderId, model.guiderId);
-        expect(back.rotatorId, model.rotatorId);
-        expect(back.domeId, model.domeId);
-        expect(back.weatherId, model.weatherId);
-        expect(back.safetyMonitorId, model.safetyMonitorId);
-        expect(back.switchId, model.switchId);
-        expect(back.coverCalibratorId, model.coverCalibratorId);
-        // Friendly names.
-        expect(back.cameraName, model.cameraName);
-        expect(back.mountName, model.mountName);
-        expect(back.focuserName, model.focuserName);
-        expect(back.filterWheelName, model.filterWheelName);
-        expect(back.guiderName, model.guiderName);
-        expect(back.rotatorName, model.rotatorName);
-        // Optical + camera defaults.
-        expect(back.focalLength, model.focalLength);
-        expect(back.aperture, model.aperture);
-        expect(back.focalRatio, model.focalRatio);
-        expect(back.defaultGain, model.defaultGain);
-        expect(back.defaultOffset, model.defaultOffset);
-        expect(back.defaultBinX, model.defaultBinX);
-        expect(back.defaultBinY, model.defaultBinY);
-        expect(back.defaultCoolingTemp, model.defaultCoolingTemp);
-        expect(back.coolOnConnect, model.coolOnConnect);
-        expect(back.defaultCenteringExposure, model.defaultCenteringExposure);
-        // Filters / telescope / customization.
-        expect(back.filterNames, model.filterNames);
-        expect(back.filterFocusOffsets, model.filterFocusOffsets);
-        expect(back.telescopeName, model.telescopeName);
-        expect(back.telescopeFocalLength, model.telescopeFocalLength);
-        expect(back.telescopeAperture, model.telescopeAperture);
-        expect(back.profileIcon, model.profileIcon);
-        expect(back.profileColor, model.profileColor);
-        expect(back.sortOrder, model.sortOrder);
-        expect(back.isDefault, model.isDefault);
-      },
-    );
+      expect(back.id, model.id);
+      expect(back.name, model.name);
+      expect(back.description, model.description);
+      expect(back.isActive, model.isActive);
+      // Device ids.
+      expect(back.cameraId, model.cameraId);
+      expect(back.mountId, model.mountId);
+      expect(back.focuserId, model.focuserId);
+      expect(back.filterWheelId, model.filterWheelId);
+      expect(back.guiderId, model.guiderId);
+      expect(back.rotatorId, model.rotatorId);
+      expect(back.domeId, model.domeId);
+      expect(back.weatherId, model.weatherId);
+      expect(back.safetyMonitorId, model.safetyMonitorId);
+      expect(back.switchId, model.switchId);
+      expect(back.coverCalibratorId, model.coverCalibratorId);
+      // Friendly names.
+      expect(back.cameraName, model.cameraName);
+      expect(back.mountName, model.mountName);
+      expect(back.focuserName, model.focuserName);
+      expect(back.filterWheelName, model.filterWheelName);
+      expect(back.guiderName, model.guiderName);
+      expect(back.rotatorName, model.rotatorName);
+      // Optical + camera defaults.
+      expect(back.focalLength, model.focalLength);
+      expect(back.aperture, model.aperture);
+      expect(back.focalRatio, model.focalRatio);
+      expect(back.defaultGain, model.defaultGain);
+      expect(back.defaultOffset, model.defaultOffset);
+      expect(back.defaultBinX, model.defaultBinX);
+      expect(back.defaultBinY, model.defaultBinY);
+      expect(back.defaultCoolingTemp, model.defaultCoolingTemp);
+      expect(back.coolOnConnect, model.coolOnConnect);
+      expect(back.defaultCenteringExposure, model.defaultCenteringExposure);
+      // Filters / telescope / customization.
+      expect(back.filterNames, model.filterNames);
+      expect(back.filterFocusOffsets, model.filterFocusOffsets);
+      expect(back.telescopeName, model.telescopeName);
+      expect(back.telescopeFocalLength, model.telescopeFocalLength);
+      expect(back.telescopeAperture, model.telescopeAperture);
+      expect(back.profileIcon, model.profileIcon);
+      expect(back.profileColor, model.profileColor);
+      expect(back.sortOrder, model.sortOrder);
+      expect(back.isDefault, model.isDefault);
+    });
 
-    test('fromDatabase -> toRemoteProfile carries the override + name fields', () {
+    test('fromDatabase -> toWire carries the override + name fields', () {
       // A host row read by the slave then re-emitted: the slave UI model is the
       // hop between the DB row and the wire, so its fromDatabase path must also
       // carry the three fields.
@@ -187,10 +185,10 @@ void main() {
         isActive: false,
       );
 
-      final wire = row.toModel().toRemoteProfile();
-      expect(wire.meridianFlipOverrides, '{"enabled":false}');
-      expect(wire.safetyMonitorName, 'Roof Switch Safety');
-      expect(wire.switchName, 'Mains');
+      final wire = row.toModel().toWire();
+      expect(wire['meridianFlipOverrides'], '{"enabled":false}');
+      expect(wire['safetyMonitorName'], 'Roof Switch Safety');
+      expect(wire['switchName'], 'Mains');
     });
 
     test('a slave clearing meridian overrides emits null on the wire', () {
@@ -199,20 +197,22 @@ void main() {
       // its preserve-from-existing guard — locked in by the converter test —
       // so this null is a safe no-op rather than a wipe.)
       final cleared = _sampleModel(meridianFlipOverrides: null);
-      final wire = cleared.toRemoteProfile();
-      expect(wire.meridianFlipOverrides, isNull);
+      final wire = cleared.toWire();
+      expect(wire['meridianFlipOverrides'], isNull);
 
-      final back = equipmentProfileFromRemote(wire);
+      final back = profileFromWire(wire);
       expect(back.meridianFlipOverrides, isNull);
     });
 
     test('round-trips through the wire JSON encoding losslessly', () {
-      // Guards the freezed JSON codec for the three new fields end-to-end.
-      final wire = _sampleModel().toRemoteProfile();
-      final decoded = remote_profile.EquipmentProfile.fromJson(wire.toJson());
-      expect(decoded.meridianFlipOverrides, wire.meridianFlipOverrides);
-      expect(decoded.safetyMonitorName, wire.safetyMonitorName);
-      expect(decoded.switchName, wire.switchName);
+      // The three fields survive the JSON text the client sends.
+      final wire = _sampleModel().toWire();
+      final decoded = profileFromWire(
+        jsonDecode(jsonEncode(wire)) as Map<String, dynamic>,
+      );
+      expect(decoded.meridianFlipOverrides, wire['meridianFlipOverrides']);
+      expect(decoded.safetyMonitorName, wire['safetyMonitorName']);
+      expect(decoded.switchName, wire['switchName']);
     });
   });
 }

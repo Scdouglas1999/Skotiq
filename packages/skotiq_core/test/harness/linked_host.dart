@@ -229,14 +229,15 @@ class MockLinkedBackend extends Mock implements NetworkBackend {
       () => host.profiles.getActiveProfile(),
     ).thenAnswer((_) => getActiveProfile());
     when(() => host.profiles.saveProfile(any())).thenAnswer(
-      (call) => saveProfile(call.positionalArguments[0] as EquipmentProfile),
+      (call) =>
+          saveProfile(call.positionalArguments[0] as EquipmentProfileModel),
     );
     when(
       () =>
           host.profiles.saveProfileFields(any(), fields: any(named: 'fields')),
     ).thenAnswer(
       (call) => saveProfileFields(
-        call.positionalArguments[0] as EquipmentProfile,
+        call.positionalArguments[0] as EquipmentProfileModel,
         fields: call.namedArguments[#fields] as Set<String>?,
       ),
     );
@@ -277,7 +278,5 @@ class MockLinkedBackend extends Mock implements NetworkBackend {
 
 void _registerFallbacks() {
   registerFallbackValue(Duration.zero);
-  registerFallbackValue(
-    const EquipmentProfile(id: 'fallback', name: 'fallback'),
-  );
+  registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
 }

@@ -35,9 +35,7 @@ const _hostTimes = {
 void main() {
   setUpAll(() {
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
-    registerFallbackValue(
-      const EquipmentProfile(id: 'fallback', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
   });
 
   group('master/slave host authority', () {
@@ -51,12 +49,16 @@ void main() {
       ).thenAnswer((_) async => 42);
       when(() => backend.getProfiles()).thenAnswer(
         (_) async => [
-          const EquipmentProfile(id: '42', name: 'Remote Rig', isActive: true),
+          const EquipmentProfileModel(
+            id: 42,
+            name: 'Remote Rig',
+            isActive: true,
+          ),
         ],
       );
       when(() => backend.getActiveProfile()).thenAnswer(
-        (_) async => const EquipmentProfile(
-          id: '42',
+        (_) async => const EquipmentProfileModel(
+          id: 42,
           name: 'Remote Rig',
           isActive: true,
         ),

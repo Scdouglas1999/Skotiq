@@ -86,9 +86,9 @@ extension _FfiBackendBridgeModelMappers on _FfiBackendBase {
     );
   }
 
-  EquipmentProfile _fromBridgeProfile(bridge.EquipmentProfile p) {
-    return EquipmentProfile(
-      id: p.id,
+  EquipmentProfileModel _fromBridgeProfile(bridge.EquipmentProfile p) {
+    return EquipmentProfileModel(
+      id: int.tryParse(p.id),
       name: p.name,
       cameraId: p.cameraId,
       mountId: p.mountId,
@@ -107,9 +107,9 @@ extension _FfiBackendBridgeModelMappers on _FfiBackendBase {
     );
   }
 
-  bridge.EquipmentProfile _toBridgeProfile(EquipmentProfile p) {
+  bridge.EquipmentProfile _toBridgeProfile(EquipmentProfileModel p) {
     return bridge.EquipmentProfile(
-      id: p.id,
+      id: p.id?.toString() ?? '',
       name: p.name,
       cameraId: p.cameraId,
       mountId: p.mountId,

@@ -1,19 +1,11 @@
-/// Pure, UI-agnostic validation + parsing for equipment-profile input.
-///
-/// Both profile editors (the equipment `ProfileEditorDialog` and the Settings ›
-/// Equipment Profiles inline editor) and the headless `POST /api/profiles`
-/// handler funnel raw user/wire input through this single contract, so a blank
-/// or malformed value is rejected — or normalized — the same way everywhere
-/// instead of each call site silently coercing bad input to `0`/`null` with its
-/// own `tryParse`. Keeping the numeric contract in one pure library also stops
-/// an editor's local-save and remote-save build paths from drifting apart.
+/// Validation and parsing of equipment-profile input: both profile editors
+/// (the equipment `ProfileEditorDialog` and the Settings › Equipment Profiles
+/// inline editor) read their fields here, and the check of a
+/// `POST /api/profiles` body (`database/rows/equipment_profile_body_check.dart`)
+/// applies the same rules.
 library;
 
-import 'dart:convert';
-
 import 'optical_train_limits.dart';
-import 'equipment_profile.dart';
-import 'meridian_flip_settings.dart';
 
 /// Field/range limits shared by every profile-edit surface.
 class EquipmentProfileLimits {
@@ -148,7 +140,7 @@ class ProfileValidator {
     }
     if (parsed < min || parsed > max) {
       return ProfileFieldResult.fail(
-        '$label must be between ${_trim(min)} and ${_trim(max)} mm',
+        '$label must be between ${limitText(min)} and ${limitText(max)} mm',
       );
     }
     return ProfileFieldResult.ok(parsed);
@@ -222,7 +214,7 @@ class ProfileValidator {
   static const double _standInReducerFactor = 1.0;
 
   /// Trim a trailing `.0` so a bound reads as `50000` rather than `50000.0`.
-  static String _trim(double value) => value == value.roundToDouble()
+  static String limitText(double value) => value == value.roundToDouble()
       ? value.toStringAsFixed(0)
       : value.toString();
 
@@ -346,212 +338,5 @@ class ProfileValidator {
 
     if (errors.isNotEmpty) return ProfileFilterResult.fail(errors);
     return ProfileFilterResult.ok(ProfileFilterConfig(names, offsets));
-  }
-
-  /// Defense-in-depth semantic validation for a wire [EquipmentProfile]
-  /// arriving at `POST /api/profiles`. Returns a human message for the first
-  /// violated invariant, or `null` when the profile is acceptable. Mirrors the
-  /// editor-side rules so a remote caller cannot bypass the UI checks and poke
-  /// malformed values straight into the DAO.
-  static String? validateWireProfile(EquipmentProfile p) {
-    final nameResult = parseName(p.name);
-    if (!nameResult.isValid) return nameResult.error;
-
-    // Optics: `0` is the model's "unspecified" sentinel, so allow it; reject
-    // only negative or non-finite values (the string editors additionally
-    // forbid a typed non-blank `<= 0`, but the wire form cannot distinguish
-    // "typed 0" from "blank").
-    for (final entry in <String, double>{
-      'Focal length': p.focalLength,
-      'Aperture': p.aperture,
-      'Telescope focal length': p.telescopeFocalLength,
-      'Telescope aperture': p.telescopeAperture,
-    }.entries) {
-      if (!entry.value.isFinite || entry.value < 0) {
-        return '${entry.key} must be a non-negative number';
-      }
-    }
-
-    final focalRatio = p.focalRatio;
-    if (focalRatio != null && (!focalRatio.isFinite || focalRatio <= 0)) {
-      return 'Focal ratio must be a positive finite number';
-    }
-
-    final pixelSize = p.pixelSize;
-    if (pixelSize != null && (!pixelSize.isFinite || pixelSize <= 0)) {
-      return 'Pixel size must be a positive finite number';
-    }
-
-    // Sign/finiteness alone let a remote caller persist a physically impossible
-    // train (focal length 999999999 mm with aperture 0.0001 mm renders as
-    // f/9999999990000), which then reaches the FITS `FOCALLEN` card and the
-    // plate-solve field-of-view estimate. Bound it with the same shared
-    // contract the editors use.
-    final trainError = validateOpticalTrain(
-      focalLengthMm: p.focalLength,
-      apertureMm: p.aperture,
-      pixelSizeMicrons: pixelSize,
-    );
-    if (trainError != null) return trainError;
-
-    // The legacy `telescope*` pair is a live alias, not dead weight: the
-    // equipment editor prefers `telescopeFocalLength` when repopulating the
-    // form and writes both columns on save, so an unbounded value here comes
-    // straight back as the profile's focal length.
-    final telescopeError = validateOpticalTrain(
-      focalLengthMm: p.telescopeFocalLength,
-      apertureMm: p.telescopeAperture,
-    );
-    if (telescopeError != null) return 'Telescope: $telescopeError';
-
-    // `focalRatio` is stored, not recomputed on read, so it needs the same
-    // ceiling as the ratio implied by the pair above.
-    if (focalRatio != null &&
-        (focalRatio < OpticalTrainLimits.minFRatio ||
-            focalRatio > OpticalTrainLimits.maxFRatio)) {
-      return 'Focal ratio must be between f/${_trim(OpticalTrainLimits.minFRatio)} '
-          'and f/${_trim(OpticalTrainLimits.maxFRatio)}';
-    }
-
-    if (p.defaultGain != null && p.defaultGain! < 0) {
-      return 'Gain must be a whole number of 0 or more';
-    }
-    if (p.defaultOffset != null && p.defaultOffset! < 0) {
-      return 'Offset must be a whole number of 0 or more';
-    }
-
-    final cooling = p.defaultCoolingTemp;
-    if (cooling != null && !cooling.isFinite) {
-      return 'Cooling target must be a finite number';
-    }
-
-    final centering = p.defaultCenteringExposure;
-    if (centering != null &&
-        (!centering.isFinite ||
-            centering < EquipmentProfileLimits.centeringExposureMinSeconds ||
-            centering > EquipmentProfileLimits.centeringExposureMaxSeconds)) {
-      return 'Centering exposure must be between 0.001 and 86400 seconds';
-    }
-
-    final binXResult = parseBinning(p.defaultBinX, label: 'Binning X');
-    if (!binXResult.isValid) return binXResult.error;
-    final binYResult = parseBinning(p.defaultBinY, label: 'Binning Y');
-    if (!binYResult.isValid) return binYResult.error;
-
-    final filterError = _validateWireFilters(p.filterNames);
-    if (filterError != null) return filterError;
-
-    final offsetError = _validateWireFilterOffsets(
-      p.filterFocusOffsets,
-      p.filterNames,
-    );
-    if (offsetError != null) return offsetError;
-
-    final meridianError = _validateMeridianFlipOverrides(
-      p.meridianFlipOverrides,
-    );
-    if (meridianError != null) return meridianError;
-
-    if (p.sortOrder < 0) return 'Sort order must be 0 or more';
-    return null;
-  }
-
-  /// Validate the JSON-encoded `filterNames` array carried on the wire model:
-  /// well-formed JSON, every entry a non-blank string, and no case-insensitive
-  /// duplicates. `null`/empty means "no filters" and is accepted.
-  static String? _validateWireFilters(String? filterNamesJson) {
-    if (filterNamesJson == null || filterNamesJson.trim().isEmpty) return null;
-
-    Object? decoded;
-    try {
-      decoded = jsonDecode(filterNamesJson);
-    } on FormatException {
-      return 'filterNames must be a JSON array of names';
-    }
-    if (decoded is! List) {
-      return 'filterNames must be a JSON array of names';
-    }
-
-    final seen = <String>{};
-    for (final entry in decoded) {
-      if (entry is! String || entry.trim().isEmpty) {
-        return 'Every filter name must be a non-empty string';
-      }
-      if (!seen.add(entry.trim().toLowerCase())) {
-        return 'Duplicate filter name "${entry.trim()}"';
-      }
-    }
-    return null;
-  }
-
-  /// Validate the JSON-encoded focus-offset map. Every key must name one of
-  /// the configured filters and every value must be a whole signed integer;
-  /// otherwise later profile decoding either drops the map or carries an
-  /// offset that can never be applied.
-  static String? _validateWireFilterOffsets(
-    String? offsetsJson,
-    String? filterNamesJson,
-  ) {
-    if (offsetsJson == null || offsetsJson.trim().isEmpty) return null;
-
-    Object? decodedOffsets;
-    try {
-      decodedOffsets = jsonDecode(offsetsJson);
-    } on FormatException {
-      return 'filterFocusOffsets must be a JSON object of whole numbers';
-    }
-    if (decodedOffsets is! Map<String, dynamic>) {
-      return 'filterFocusOffsets must be a JSON object of whole numbers';
-    }
-
-    final configured = <String>{};
-    if (filterNamesJson != null && filterNamesJson.trim().isNotEmpty) {
-      final decodedNames = jsonDecode(filterNamesJson) as List<dynamic>;
-      configured.addAll(decodedNames.cast<String>().map((name) => name.trim()));
-    }
-
-    for (final entry in decodedOffsets.entries) {
-      final name = entry.key.trim();
-      if (name.isEmpty) return 'Filter focus-offset names must not be blank';
-      if (entry.value is! int) {
-        return 'Focus offset for "$name" must be a whole number';
-      }
-      if (!configured.contains(name)) {
-        return 'Focus offset references unknown filter "$name"';
-      }
-    }
-    return null;
-  }
-
-  /// Meridian-flip overrides are stored as a partial JSON object and merged
-  /// with global defaults at runtime. Reject malformed types, non-finite
-  /// numbers, and values outside the model's own validation contract before a
-  /// corrupt override is persisted and silently ignored by the runtime.
-  static String? _validateMeridianFlipOverrides(String? overridesJson) {
-    if (overridesJson == null || overridesJson.trim().isEmpty) return null;
-    try {
-      final decoded = jsonDecode(overridesJson);
-      if (decoded is! Map<String, dynamic>) {
-        return 'meridianFlipOverrides must be a JSON object';
-      }
-      final settings = MeridianFlipSettings.fromJson(decoded);
-      final scalars = <double>[
-        settings.minutesPastMeridian,
-        settings.minutesBeforeLimit,
-        settings.hourAngleThreshold,
-        settings.trackingLimitWaitMinutes,
-        settings.pauseBeforeMeridianMinutes,
-        settings.settleTimeSeconds,
-        ...settings.retryDelaysSeconds,
-      ];
-      if (scalars.any((value) => !value.isFinite)) {
-        return 'Meridian flip override values must be finite';
-      }
-      final errors = settings.validate();
-      if (errors.isNotEmpty) return errors.first;
-    } on Object {
-      return 'meridianFlipOverrides contains invalid values';
-    }
-    return null;
   }
 }

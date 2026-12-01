@@ -14,20 +14,17 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/models/equipment_profile_model.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 
 /// The profile-activation write-through POSTs to the imaging host; with no
 /// host connected the default backend throws. Same fake the sibling
 /// onboarding provider test uses.
 class _ProfileSettingsBackendFake implements ProfileSettingsBackend {
   @override
-  Future<void> setActiveProfile(
-    remote_profile.EquipmentProfile profile,
-  ) async {}
+  Future<void> setActiveProfile(EquipmentProfileModel profile) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

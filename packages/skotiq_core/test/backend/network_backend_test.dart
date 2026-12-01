@@ -17,6 +17,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/models/equipment_profile_model.dart';
 import 'package:skotiq_core/src/models/imaging/autofocus_request.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show LinkVersion;
 import 'package:image/image.dart' as img;
@@ -28,7 +29,6 @@ import 'package:skotiq_core/src/models/backend/device_types.dart';
 import 'package:skotiq_core/src/models/backend/image_result.dart';
 import 'package:skotiq_core/src/errors/skotiq_error.dart';
 import 'package:skotiq_core/src/errors/server_error.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart';
 import 'package:skotiq_core/src/models/plate_solver.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 
@@ -236,7 +236,7 @@ void main() {
         backend = _buildBackend(fake);
 
         final id = await backend.saveProfile(
-          const EquipmentProfile(id: '', name: 'Remote Rig'),
+          const EquipmentProfileModel(name: 'Remote Rig'),
         );
 
         expect(id, 42);
@@ -255,9 +255,7 @@ void main() {
         backend = _buildBackend(fake);
 
         await expectLater(
-          backend.saveProfile(
-            const EquipmentProfile(id: '', name: 'Remote Rig'),
-          ),
+          backend.saveProfile(const EquipmentProfileModel(name: 'Remote Rig')),
           throwsA(isA<FormatException>()),
         );
       },

@@ -2,14 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/models/equipment_profile_model.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/profiles_provider.dart';
 import 'package:skotiq_core/src/models/backend/host_mutation_event.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 import 'package:skotiq_core/src/providers/remote_sync_handler.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
@@ -34,9 +33,7 @@ class _SwappableBackendNotifier extends BackendNotifier {
 void main() {
   setUpAll(() {
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
-    registerFallbackValue(
-      const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
     registerFallbackValue(DeviceType.camera);
   });
 
@@ -50,8 +47,8 @@ void main() {
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
         when(() => backend.getProfiles()).thenAnswer(
           (_) async => [
-            const remote_profile.EquipmentProfile(
-              id: '9',
+            const EquipmentProfileModel(
+              id: 9,
               name: 'Rig',
               cameraId: 'old-cam',
             ),
@@ -80,8 +77,8 @@ void main() {
             fields: any(named: 'fields'),
           ),
         ).captured;
-        final saved = captured.single as remote_profile.EquipmentProfile;
-        expect(saved.id, '9');
+        final saved = captured.single as EquipmentProfileModel;
+        expect(saved.id, 9);
         expect(saved.cameraId, 'new-cam');
       },
     );
@@ -91,7 +88,7 @@ void main() {
       () async {
         final hostA = _MockNetworkBackend();
         final hostB = _MockNetworkBackend();
-        final profiles = Completer<List<remote_profile.EquipmentProfile>>();
+        final profiles = Completer<List<EquipmentProfileModel>>();
         for (final backend in [hostA, hostB]) {
           when(
             () => backend.eventStream,
@@ -117,8 +114,8 @@ void main() {
         await untilCalled(() => hostA.getProfiles());
         backendNotifier.switchTo(hostB);
         profiles.complete([
-          const remote_profile.EquipmentProfile(
-            id: '9',
+          const EquipmentProfileModel(
+            id: 9,
             name: 'Host A rig',
             cameraId: 'old-cam',
           ),

@@ -1,7 +1,7 @@
 // Exercises the dedicated set-default / clear-default / reorder profile
 // endpoints against a real in-memory Drift DB.
 //
-// The generic saveProfile path runs `remoteProfileToDbRow`, which deliberately
+// The generic saveProfile path runs `profileRowFromWire`, which deliberately
 // preserves a host row's `isDefault`/`sortOrder`, so a slave looping
 // saveProfile could never flip the default or change the order on the host.
 // These dedicated endpoints route through the DAO's atomic
@@ -30,12 +30,12 @@ class _MockProfileSettingsBackend extends Mock
     implements ProfileSettingsBackend {}
 
 Matcher _withId(Object id) =>
-    isA<EquipmentProfile>().having((p) => p.id, 'id', id.toString());
+    isA<EquipmentProfileModel>().having((p) => '${p.id}', 'id', '$id');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
-    registerFallbackValue(const EquipmentProfile(id: '0', name: 'fallback'));
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
   });
 
   group('ProfileHandlers default + reorder endpoints', () {

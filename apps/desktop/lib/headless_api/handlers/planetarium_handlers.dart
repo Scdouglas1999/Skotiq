@@ -153,7 +153,8 @@ class PlanetariumHandlers implements RouteSource {
     double? imageScaleArcsecPerPixel;
 
     final focalLength = profile?.effectiveFocalLength ?? 0;
-    final pixelSize = profile?.pixelSize ?? cameraCapabilities?.pixelSizeX;
+    final aperture = profile?.effectiveAperture ?? 0;
+    final pixelSize = cameraCapabilities?.pixelSizeX;
 
     if (focalLength > 0 && cameraCapabilities != null) {
       final sensorWidthMm =
@@ -181,11 +182,13 @@ class PlanetariumHandlers implements RouteSource {
     }
 
     return jsonOk({
-      'profileId': profile?.id,
+      'profileId': profile?.id?.toString(),
       'profileName': profile?.name,
       'focalLength': focalLength,
-      'aperture': profile?.effectiveAperture ?? 0,
-      'focalRatio': profile?.computedFocalRatio,
+      'aperture': aperture,
+      'focalRatio':
+          profile?.focalRatio ??
+          (aperture > 0 && focalLength > 0 ? focalLength / aperture : null),
       'pixelSizeMicrons': pixelSize,
       'sensorWidthPixels': cameraCapabilities?.maxWidth,
       'sensorHeightPixels': cameraCapabilities?.maxHeight,

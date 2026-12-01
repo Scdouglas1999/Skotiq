@@ -4,8 +4,9 @@
 /// `database/tables/equipment_profiles.dart` (with a schema migration), and
 /// run `SKOTIQ_REGENERATE=1 flutter test test/models/equipment_profile_fields_test.dart`
 /// in `packages/skotiq_core`. The entry gives the profile model
-/// (`EquipmentProfileModel`), the REST body (`EquipmentProfile`), the stored
-/// row mapping both ways, a save's row and the export file their field; the
+/// (`EquipmentProfileModel`), the REST body (written and read in
+/// `database/rows/equipment_profile_remote_mapping.dart`), the stored row
+/// mapping both ways, a save's row and the export file their field; the
 /// generator writes those between the `BEGIN GENERATED` markers of the files
 /// in `tool/generate_equipment_profile.dart`. A test fails when a declared
 /// field has no column or a column is not declared.

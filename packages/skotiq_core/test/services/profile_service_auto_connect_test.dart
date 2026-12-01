@@ -7,8 +7,6 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_core/src/models/equipment_profile.dart'
-    as remote_profile;
 import 'package:skotiq_core/utils.dart';
 
 /// Contract coverage for [ProfileService.autoConnectOnStartup] — the single
@@ -70,9 +68,7 @@ void main() {
 
   setUpAll(() {
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
-    registerFallbackValue(
-      const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
-    );
+    registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
     registerFallbackValue(const EquipmentProfileModel(name: 'fallback'));
   });
 

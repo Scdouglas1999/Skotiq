@@ -11,7 +11,6 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/models.dart' as remote_profile;
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -19,8 +18,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// widget test.
 class _ProfileSettingsBackendFake implements ProfileSettingsBackend {
   @override
-  Future<void> setActiveProfile(
-      remote_profile.EquipmentProfile profile) async {}
+  Future<void> setActiveProfile(EquipmentProfileModel profile) async {}
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
