@@ -121,6 +121,94 @@ void main() {
       },
     );
 
+    test(
+      "a linked client's TNS key lands in the host keyring over the link",
+      () async {
+        final secrets = SecretsStore(InMemorySecureKeyValueStore());
+        final host = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            secretsStoreProvider.overrideWithValue(secrets),
+            scienceSettingsProvider.overrideWith(_BotScience.new),
+          ],
+        );
+        addTearDown(host.dispose);
+        final hostHandlers = TransientHandlers(host);
+        final server = await shelf_io.serve(
+          (request) => translateHandlerErrors(switch (request.url.path) {
+            'api/transients/tns-key' when request.method == 'PUT' =>
+              hostHandlers.handleStoreTnsApiKey(request),
+            'api/transients/tns-key' => hostHandlers.handleGetTnsApiKeyState(
+              request,
+            ),
+            _ => hostHandlers.handleGetSettings(request),
+          }),
+          InternetAddress.loopbackIPv4,
+          0,
+        );
+        addTearDown(() => server.close(force: true));
+        await HttpOverrides.runWithHttpOverrides(() async {
+          final client = NetworkBackend(
+            serverHost: '127.0.0.1',
+            serverPort: server.port,
+            webSocketPort: server.port,
+            autoConnectWebSocket: false,
+          );
+          addTearDown(client.dispose);
+
+          expect(await client.tnsApiKeyStored(), isFalse);
+          await client.storeTnsApiKey('  fake-test-key  ');
+          expect(await secrets.read(SecretField.tnsApiKey), 'fake-test-key');
+          expect(await client.tnsApiKeyStored(), isTrue);
+          expect(await client.tnsCredentialsReady(), isTrue);
+        }, _LoopbackHttp());
+      },
+    );
+
+    test(
+      'a TNS key the host keyring refuses is a 503 naming the host',
+      () async {
+        final host = ProviderContainer(
+          overrides: [
+            databaseProvider.overrideWithValue(database),
+            secretsStoreProvider.overrideWithValue(
+              SecretsStore(_BrokenKeyring()),
+            ),
+          ],
+        );
+        addTearDown(host.dispose);
+
+        final response = await translateHandlerErrors(
+          TransientHandlers(host).handleStoreTnsApiKey(
+            Request(
+              'PUT',
+              Uri.parse('http://localhost/api/transients/tns-key'),
+              body: jsonEncode({'apiKey': 'fake-test-key'}),
+            ),
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.serviceUnavailable);
+        final text = await response.readAsString();
+        expect(text, contains('imaging computer could not store the key'));
+        expect(text, isNot(contains('fake-test-key')));
+      },
+    );
+
+    test('an empty TNS key is refused', () async {
+      final response = await translateHandlerErrors(
+        handlers.handleStoreTnsApiKey(
+          Request(
+            'PUT',
+            Uri.parse('http://localhost/api/transients/tns-key'),
+            body: jsonEncode({'apiKey': '   '}),
+          ),
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.badRequest);
+    });
+
     test('get settings answers when the keyring cannot be read', () async {
       final host = ProviderContainer(
         overrides: [

@@ -28,6 +28,16 @@ enum TransientApi implements ApiEndpoint {
   updateState(
     ApiRoute.post('/api/transients/<id>/state', resource: ApiResource.system),
   ),
+  tnsApiKeyState(
+    ApiRoute.get('/api/transients/tns-key', resource: ApiResource.system),
+  ),
+  storeTnsApiKey(
+    ApiRoute.put(
+      '/api/transients/tns-key',
+      resource: ApiResource.settings,
+      scope: ApiScope.admin,
+    ),
+  ),
   refreshAlerts(
     ApiRoute.post('/api/transients/refresh', resource: ApiResource.system),
   );

@@ -382,6 +382,8 @@ const SKOTIQ_ROUTES = Object.freeze({
   "TransientApi.queueTransient": ["POST", "/api/transients/<id>/queue"],
   "TransientApi.dismissTransient": ["POST", "/api/transients/<id>/dismiss"],
   "TransientApi.updateState": ["POST", "/api/transients/<id>/state"],
+  "TransientApi.tnsApiKeyState": ["GET", "/api/transients/tns-key"],
+  "TransientApi.storeTnsApiKey": ["PUT", "/api/transients/tns-key"],
   "TransientApi.refreshAlerts": ["POST", "/api/transients/refresh"],
   "FirstLightApi.getCandidates": ["GET", "/api/firstlight/candidates"],
   "FirstLightApi.getNear": ["GET", "/api/firstlight/near"],

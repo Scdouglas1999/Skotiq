@@ -23,6 +23,8 @@ class TransientHandlers implements RouteSource {
     TransientApi.dismissTransient: handleDismissTransient,
     TransientApi.updateState: handleUpdateState,
     TransientApi.refreshAlerts: handleRefreshAlerts,
+    TransientApi.tnsApiKeyState: handleGetTnsApiKeyState,
+    TransientApi.storeTnsApiKey: handleStoreTnsApiKey,
   };
 
   final ProviderContainer container;
@@ -159,6 +161,47 @@ class TransientHandlers implements RouteSource {
         "autoQueueMagnitude": settings.autoQueueMagnitude,
       },
     });
+  }
+
+  /// Whether this host's keyring holds the TNS bot API key; never the key.
+  Future<Response> handleGetTnsApiKeyState(Request request) async {
+    final stored = await container.read(tnsApiKeyStoreProvider).isStored();
+    return jsonOk(TnsApiKeyState(stored: stored).toJson());
+  }
+
+  /// Keeps a linked client's TNS bot API key in this host's keyring, the
+  /// one the host's TNS queries and submissions read.
+  Future<Response> handleStoreTnsApiKey(Request request) async {
+    _logInfo('[API] PUT /api/transients/tns-key');
+    final payload = await readJsonObject(request);
+    final apiKey = requireString(
+      payload,
+      TnsApiKeyUpdate.apiKeyField,
+      maxLength: 512,
+    ).trim();
+    if (apiKey.isEmpty) {
+      throw BadRequestError(
+        field: TnsApiKeyUpdate.apiKeyField,
+        expected: 'a non-empty key',
+      );
+    }
+    try {
+      await container.read(tnsApiKeyStoreProvider).store(apiKey);
+    } catch (error) {
+      _logger.warning(
+        'Could not store the TNS API key in the keyring: $error',
+        source: 'TransientHandlers',
+      );
+      return jsonError(
+        code: 'keyring_unavailable',
+        message:
+            'The imaging computer could not store the key in its '
+            'keyring: $error',
+        statusCode: 503,
+      );
+    }
+    container.invalidate(tnsCredentialsReadyProvider);
+    return jsonOk(const TnsApiKeyState(stored: true).toJson());
   }
 
   Future<Response> handleUpdateSettings(Request request) async {
