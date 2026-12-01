@@ -13,8 +13,6 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show SiteEntry;
 import 'package:skotiq_core/src/models/equipment_profile.dart'
     as remote_profile;
-import 'package:skotiq_core/src/models/settings/app_settings.dart'
-    as remote_settings;
 
 /// Mock NetworkBackend so we can exercise the remote (host-authoritative)
 /// branch of [OnboardingNotifier.complete] without a live headless server.

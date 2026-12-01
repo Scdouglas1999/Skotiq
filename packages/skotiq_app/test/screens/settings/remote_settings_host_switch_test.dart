@@ -14,11 +14,10 @@ import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_app/screens/settings/widgets/update_settings.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_core/models.dart' as models;
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/utils.dart';
 
