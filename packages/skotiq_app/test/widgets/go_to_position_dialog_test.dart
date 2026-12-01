@@ -1,5 +1,5 @@
-// Behavioral coverage for the FocusPanel "Go To Position" interaction
-// (packages/skotiq_app/lib/screens/imaging/widgets/focus_panel.dart).
+// Behavioral coverage for the Go to position dialog of the Imaging focus
+// panel and the Equipment card.
 //
 // The dialog awaits the real focuser move, so the contract under test is:
 //   * whole-number input is validated and bad input never issues a move;
@@ -21,7 +21,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_app/screens/imaging/widgets/focus_panel.dart';
+import 'package:skotiq_app/widgets/go_to_position_dialog.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -63,7 +63,7 @@ Future<void> _openDialog(
   );
   await tester.tap(find.text('open'));
   await tester.pumpAndSettle();
-  expect(find.byType(GoToPositionDialog), findsOneWidget);
+  expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
 }
 
 void main() {
@@ -82,7 +82,7 @@ void main() {
     await tester.tap(find.text('Go'));
     await tester.pump();
     expect(calls, 0);
-    expect(find.byType(GoToPositionDialog), findsOneWidget);
+    expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
     expect(find.text('Enter a whole number.'), findsOneWidget);
 
     // Negative input is rejected against the >= 0 lower bound.
@@ -122,7 +122,7 @@ void main() {
     await tester.tap(find.text('Go'));
     await tester.pumpAndSettle();
     expect(moved, 999999);
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
   });
 
   testWidgets('a second tap while a move is in flight is ignored',
@@ -155,7 +155,7 @@ void main() {
     gate.complete();
     await tester.pumpAndSettle();
     expect(calls, 1);
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
   });
 
   testWidgets('a failed move stays open with the value and a live retry',
@@ -176,7 +176,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Still open, error surfaced, typed value preserved, retry re-enabled.
-    expect(find.byType(GoToPositionDialog), findsOneWidget);
+    expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
     expect(find.textContaining('Move failed'), findsOneWidget);
     expect(find.text('12345'), findsOneWidget);
     expect(find.text('Go'), findsOneWidget);
@@ -186,7 +186,7 @@ void main() {
     await tester.tap(find.text('Go'));
     await tester.pumpAndSettle();
     expect(calls, 2);
-    expect(find.byType(GoToPositionDialog), findsOneWidget);
+    expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
   });
 
   testWidgets('success dismisses only after the move Future resolves',
@@ -208,13 +208,13 @@ void main() {
     await tester.pump();
 
     // Move not yet resolved: dialog remains and shows the busy state.
-    expect(find.byType(GoToPositionDialog), findsOneWidget);
+    expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
     expect(find.text('Moving...'), findsOneWidget);
 
     gate.complete();
     await tester.pumpAndSettle();
     expect(calls, 1);
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
   });
 
   testWidgets('routes the move through deviceServiceProvider', (tester) async {
@@ -242,7 +242,7 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(() => device.moveFocuserTo(4200)).called(1);
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
   });
 
   testWidgets('a pre-move Cancel issues neither a move nor a halt',
@@ -265,7 +265,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(moveCalls, 0);
     expect(haltCalls, 0);
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
   });
 
   testWidgets('Stop aborts an in-flight move by awaiting the real halt',
@@ -304,7 +304,7 @@ void main() {
     await tester.pump();
     expect(haltCalls, 1);
     expect(find.text('Stopping...'), findsOneWidget);
-    expect(find.byType(GoToPositionDialog), findsOneWidget);
+    expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
 
     // A second Stop tap while halting must not fire a duplicate halt.
     await tester.tap(find.text('Stopping...'));
@@ -314,7 +314,7 @@ void main() {
     // Only once the halt completes does the dialog close.
     haltGate.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
     expect(haltCalls, 1);
 
     // Releasing the abandoned move afterwards must not double-pop or error.
@@ -354,7 +354,7 @@ void main() {
 
     // Halt failed: dialog stays, error surfaced, Stop re-enabled for a retry.
     expect(haltCalls, 1);
-    expect(find.byType(GoToPositionDialog), findsOneWidget);
+    expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
     expect(find.textContaining('Stop failed'), findsOneWidget);
     expect(find.text('Stop'), findsOneWidget);
     expect(find.text('Stopping...'), findsNothing);
@@ -363,7 +363,7 @@ void main() {
     await tester.tap(find.text('Stop'));
     await tester.pumpAndSettle();
     expect(haltCalls, 2);
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
 
     moveGate.complete();
     await tester.pumpAndSettle();
@@ -395,14 +395,14 @@ void main() {
     await tester.pump();
 
     // It did NOT silently close; it converted the gesture into a real halt.
-    expect(find.byType(GoToPositionDialog), findsOneWidget);
+    expect(find.byType(GoToPositionDialog<int>), findsOneWidget);
     expect(haltCalls, 1);
     expect(find.text('Stopping...'), findsOneWidget);
 
     // Dismissal lands only once that halt actually completes.
     haltGate.complete();
     await tester.pumpAndSettle();
-    expect(find.byType(GoToPositionDialog), findsNothing);
+    expect(find.byType(GoToPositionDialog<int>), findsNothing);
 
     moveGate.complete();
     await tester.pumpAndSettle();
