@@ -336,7 +336,7 @@ class ObservationReportService {
               _statCell('Failed or rejected', '${session.failedExposures}'),
               _statCell(
                 'Integration',
-                '${(session.totalIntegrationSecs / 3600).toStringAsFixed(2)}h',
+                '${(grading.integrationSecs / 3600).toStringAsFixed(2)}h',
               ),
             ]),
             pw.TableRow(children: [
@@ -357,7 +357,7 @@ class ObservationReportService {
               ),
               _statCell(
                 'Avg HFR',
-                session.avgHfr?.toStringAsFixed(2) ?? '-',
+                (grading.meanHfr ?? session.avgHfr)?.toStringAsFixed(2) ?? '-',
               ),
               _statCell(
                 'Avg Guiding RMS',

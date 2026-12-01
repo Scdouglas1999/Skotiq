@@ -364,6 +364,68 @@ void main() {
 
     // The verdict every document surface shares, so two of them cannot
     // disagree about one night.
+    test('the export states the integration and averages of the kept light '
+        'frames, as the session report does', () async {
+      final tempDir = await Directory.systemTemp.createTemp('export_summary_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final sessionId = await sessionsDao.createSession(
+        ImagingSessionsCompanion.insert(
+          name: const Value('Counted darks'),
+          startTime: DateTime.utc(2026, 11, 29, 22),
+          status: const Value('completed'),
+        ),
+      );
+      // The running counters also took in the night's darks.
+      await sessionsDao.updateSessionStats(
+        sessionId,
+        totalIntegrationSecs: 660,
+        avgHfr: 9.9,
+        avgGuidingRms: 4.0,
+      );
+      Future<void> frame(String type, double secs, double hfr, int i) =>
+          imagesDao.createImage(
+            CapturedImagesCompanion.insert(
+              filePath: '/frames/$type$i.fits',
+              fileName: '$type$i.fits',
+              sessionId: Value(sessionId),
+              exposureDuration: secs,
+              frameType: Value(type),
+              hfr: Value(hfr),
+              guidingRmsTotal: Value(type == 'light' ? 0.5 + i * 0.2 : null),
+              capturedAt: DateTime.utc(2026, 11, 29, 23, i),
+            ),
+          );
+      await frame('light', 300, 2.0, 0);
+      await frame('light', 300, 3.0, 1);
+      await frame('dark', 60, 5.0, 2);
+      final service = SessionExportService(
+        nowProvider: DateTime.now,
+        sessionsDao: sessionsDao,
+        imagesDao: imagesDao,
+        documentsDirectoryProvider: () async => tempDir,
+      );
+
+      final data =
+          jsonDecode(
+                await File(
+                  await service.exportToJson(sessionId),
+                ).readAsString(),
+              )
+              as Map<String, dynamic>;
+      final stats =
+          (data['session'] as Map<String, dynamic>)['statistics']
+              as Map<String, dynamic>;
+      expect(stats['totalIntegrationSecs'], 600.0);
+      expect(stats['avgHfr'], 2.5);
+      expect(stats['avgGuidingRms'], closeTo(0.6, 1e-9));
+
+      final html = await File(
+        await service.exportToHtml(sessionId),
+      ).readAsString();
+      expect(html, contains('<strong>0.17 h</strong>'));
+      expect(html, contains('<strong>2.50 px</strong>'));
+    });
+
     test('the grading verdict counts light frames only', () async {
       final sessionId = await sessionsDao.createSession(
         ImagingSessionsCompanion.insert(
