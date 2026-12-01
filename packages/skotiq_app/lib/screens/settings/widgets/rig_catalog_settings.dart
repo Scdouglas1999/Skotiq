@@ -19,20 +19,42 @@ import '../../../router/app_routes.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart' show AsyncScope;
 
-/// Manage the connected appliance's plate-solve / star catalogs over the
-/// network (`/api/catalog/*`). A freshly-imaged Pi ships with no catalogs, so
-/// without this a remote operator could not populate them without SSH. Distinct
-/// from the local "Catalogs" settings, which manage this device's own
-/// planetarium catalogs — this page ships on desktop too, so nothing here may
-/// assume the client is a phone.
-class RigCatalogSettings extends ConsumerStatefulWidget {
+/// The Settings page for the connected appliance's catalogs: the host's
+/// section, or the way to connect one.
+class RigCatalogSettings extends ConsumerWidget {
   const RigCatalogSettings({super.key});
 
   @override
-  ConsumerState<RigCatalogSettings> createState() => _RigCatalogSettingsState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = SkotiqColors.of(context);
+    final catalogs = ref.watch(linkedHostCatalogsProvider);
+    return SettingsPage(
+      title: 'Appliance catalogs',
+      description: 'Download and verify the rig\'s plate-solve / star catalogs',
+      children: [
+        if (catalogs == null)
+          // Give the disconnected state a direct path to connection setup.
+          _NotConnected(colors: colors)
+        else
+          const HostCatalogsSection(),
+      ],
+    );
+  }
 }
 
-class _RigCatalogSettingsState extends ConsumerState<RigCatalogSettings> {
+/// The linked imaging host's catalogs over the network (`/api/catalog/*`):
+/// what is installed there, and download, verify, reload and remove for a
+/// link with admin access. A freshly imaged Pi ships with no catalogs, so
+/// without this a remote operator could not populate them without SSH.
+class HostCatalogsSection extends ConsumerStatefulWidget {
+  const HostCatalogsSection({super.key});
+
+  @override
+  ConsumerState<HostCatalogsSection> createState() =>
+      _HostCatalogsSectionState();
+}
+
+class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
   List<RemoteCatalogStatus> _installed = const [];
   List<RemoteAvailableCatalog> _available = const [];
   bool _loading = false;
@@ -323,93 +345,85 @@ class _RigCatalogSettingsState extends ConsumerState<RigCatalogSettings> {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    final catalogs = ref.watch(linkedHostCatalogsProvider);
-
-    return SettingsPage(
-      title: 'Appliance catalogs',
-      description: 'Download and verify the rig\'s plate-solve / star catalogs',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (catalogs == null)
-          // Give the disconnected state a direct path to connection setup.
-          _NotConnected(colors: colors)
-        else ...[
-          if (_adminOnlyRefused) ...[
-            const AdminOnlyBanner(
-              title: 'Catalogs are installed and removed on the imaging '
-                  'computer',
+        if (_adminOnlyRefused) ...[
+          const AdminOnlyBanner(
+            title: 'Catalogs are installed and removed on the imaging '
+                'computer',
+          ),
+          const SizedBox(height: SkotiqTokens.spaceMd),
+        ],
+        Row(
+          children: [
+            Text('Installed on appliance',
+                style: SkotiqTypography.buttonSm.copyWith(
+                  color: colors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                )),
+            const Spacer(),
+            SkotiqButton(
+              onPressed: (_loading || _busy) ? null : _refresh,
+              label: 'Refresh',
+              icon: LucideIcons.rotateCw,
+              variant: ButtonVariant.ghost,
+              size: ButtonSize.small,
             ),
-            const SizedBox(height: SkotiqTokens.spaceMd),
-          ],
-          Row(
-            children: [
-              Text('Installed on appliance',
-                  style: SkotiqTypography.buttonSm.copyWith(
-                    color: colors.textSecondary,
-                    fontWeight: FontWeight.w600,
-                  )),
-              const Spacer(),
+            if (!_adminOnlyRefused) ...[
+              const SizedBox(width: 8),
               SkotiqButton(
-                onPressed: (_loading || _busy) ? null : _refresh,
-                label: 'Refresh',
-                icon: LucideIcons.rotateCw,
+                onPressed: (!_busy && _isInstalled)
+                    ? () => _run(
+                          actionLabel: 'Reload',
+                          successMessage: 'Catalog loaders reloaded',
+                          action: (catalogs, _) => catalogs.reloadCatalogs(),
+                        )
+                    : null,
+                label: 'Reload',
+                icon: LucideIcons.refreshCw,
                 variant: ButtonVariant.ghost,
                 size: ButtonSize.small,
+                isLoading: _busyAction == 'Reload',
               ),
-              if (!_adminOnlyRefused) ...[
-                const SizedBox(width: 8),
-                SkotiqButton(
-                  onPressed: (!_busy && _isInstalled)
-                      ? () => _run(
-                            actionLabel: 'Reload',
-                            successMessage: 'Catalog loaders reloaded',
-                            action: (catalogs, _) => catalogs.reloadCatalogs(),
-                          )
-                      : null,
-                  label: 'Reload',
-                  icon: LucideIcons.refreshCw,
-                  variant: ButtonVariant.ghost,
-                  size: ButtonSize.small,
-                  isLoading: _busyAction == 'Reload',
-                ),
-              ],
             ],
-          ),
-          const SizedBox(height: 8),
-          if (_loading && _installed.isEmpty)
-            _Info(colors: colors, icon: LucideIcons.loader, text: 'Loading…')
-          else if (_installed.isEmpty)
-            _Info(
-                colors: colors,
-                icon: LucideIcons.alertTriangle,
-                text: 'No catalogs installed on the appliance. Plate-solving '
-                    'needs at least one.'
-                    '${_adminOnlyRefused ? '' : ' Install from the list below.'}')
-          else
-            for (final c in _installed) _installedTile(colors, c),
-          const SizedBox(height: 16),
-          Text('Available to download',
-              style: SkotiqTypography.buttonSm.copyWith(
-                color: colors.textSecondary,
-                fontWeight: FontWeight.w600,
-              )),
-          const SizedBox(height: 8),
-          if (_available.isEmpty)
-            _Info(
-                colors: colors,
-                icon: LucideIcons.info,
-                text: _loading
-                    ? 'Loading…'
-                    : 'No catalog manifest available (the appliance has no '
-                        'download source configured).')
-          else
-            for (final a in _available) _availableTile(colors, a),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            _Info(
-                colors: colors,
-                icon: LucideIcons.alertTriangle,
-                text: 'Error: $_error'),
           ],
+        ),
+        const SizedBox(height: 8),
+        if (_loading && _installed.isEmpty)
+          _Info(colors: colors, icon: LucideIcons.loader, text: 'Loading…')
+        else if (_installed.isEmpty)
+          _Info(
+              colors: colors,
+              icon: LucideIcons.alertTriangle,
+              text: 'No catalogs installed on the appliance. Plate-solving '
+                  'needs at least one.'
+                  '${_adminOnlyRefused ? '' : ' Install from the list below.'}')
+        else
+          for (final c in _installed) _installedTile(colors, c),
+        const SizedBox(height: 16),
+        Text('Available to download',
+            style: SkotiqTypography.buttonSm.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w600,
+            )),
+        const SizedBox(height: 8),
+        if (_available.isEmpty)
+          _Info(
+              colors: colors,
+              icon: LucideIcons.info,
+              text: _loading
+                  ? 'Loading…'
+                  : 'No catalog manifest available (the appliance has no '
+                      'download source configured).')
+        else
+          for (final a in _available) _availableTile(colors, a),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          _Info(
+              colors: colors,
+              icon: LucideIcons.alertTriangle,
+              text: 'Error: $_error'),
         ],
       ],
     );
