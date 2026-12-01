@@ -1547,7 +1547,6 @@ packages/skotiq_app/lib/screens/onboarding/onboarding_screen_parts/_chrome.dart	
 packages/skotiq_app/lib/screens/onboarding/steps/camera_defaults_step.dart	_resolveCoolingSeed	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/screens/onboarding/steps/camera_defaults_step.dart	initState	literal_null_coalesce	1	V0121	TextEditingController(text: draft.defaultGain?.toString() ?? '');
 packages/skotiq_app/lib/screens/onboarding/steps/camera_defaults_step.dart	initState	literal_null_coalesce	1	V0121	TextEditingController(text: draft.defaultOffset?.toString() ?? '');
-packages/skotiq_app/lib/screens/onboarding/steps/capture_dir_step.dart	_suggestDefault	literal_null_coalesce	1	U2-19	if ((current ?? '').trim().isNotEmpty ||
 packages/skotiq_app/lib/screens/onboarding/steps/device_picker_step.dart	_maybePickLoneDevice	literal_null_coalesce	1	U2-19	(widget.selectedDeviceId ?? '').isNotEmpty) {
 packages/skotiq_app/lib/screens/onboarding/steps/device_picker_step.dart	backendFailureIsNoServer	literal_null_coalesce	1	U2-19	final lower = rawError?.toLowerCase() ?? '';
 packages/skotiq_app/lib/screens/onboarding/steps/device_picker_step.dart	describeBackendFailure	literal_null_coalesce	1	V0732	final raw = rawError?.trim() ?? '';
@@ -2277,7 +2276,6 @@ packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	fromJsonStr
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	OnboardingDraft.fromJson	guessed_numeric_fallback	1	V0094	reducerFactor: (json['reducerFactor'] as num?)?.toDouble() ?? 1.0,
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	OnboardingDraft.fromJson	literal_null_coalesce	1	V0094	coolOnConnect: json['coolOnConnect'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	OnboardingDraft.fromJson	literal_null_coalesce	1	U2-19	downloadSkyCatalogs: json['downloadSkyCatalogs'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	producedValueFor	literal_null_coalesce	1	V0094	return (captureDirectory ?? '').trim().isNotEmpty;
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	producedValueFor	literal_null_coalesce	1	V0094	return (profileName ?? '').trim().isNotEmpty;
 packages/skotiq_core/lib/src/models/onboarding/onboarding_state.dart	usesBuiltinGuider	literal_null_coalesce	1	U2-19	guiderId?.startsWith('native:builtin_guider') ?? false;
 packages/skotiq_core/lib/src/models/phd2_models.g.dart	_$Phd2CalibrationDataFromJson	literal_null_coalesce	1	V0014	isCalibrated: json['isCalibrated'] as bool? ?? false,
