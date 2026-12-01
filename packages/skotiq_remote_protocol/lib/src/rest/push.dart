@@ -1,7 +1,7 @@
 /// Bodies of the `/api/push/*` routes (`PushApi`).
 library;
 
-import '../push/push_token_store.dart';
+import '../push/device_push_preferences.dart';
 import '../wire/json_fields.dart';
 import '../wire/wire_enum.dart';
 
