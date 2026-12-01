@@ -53,6 +53,13 @@ typedef _PlanningOptics = ({
   int bortleClass,
 });
 
+/// Why Smart Night builds nothing at a site where the Sun does not set
+/// tonight (midnight sun).
+const String smartNightNoDarkWindowMessage =
+    'The Sun does not set at this location tonight, so Smart Night cannot '
+    'create a safe deep-sky imaging window. Choose a different date or '
+    'build a manual sequence for intentional daylight/twilight imaging.';
+
 /// The auto-builder service.
 ///
 /// Reuses (does NOT reinvent) existing services per the design doc:
@@ -179,11 +186,7 @@ class SmartNightService {
         'window.',
         source: _source,
       );
-      throw const SmartNightBuildException(
-        'The Sun does not set at this location tonight, so Smart Night cannot '
-        'create a safe deep-sky imaging window. Choose a different date or '
-        'build a manual sequence for intentional daylight/twilight imaging.',
-      );
+      throw const SmartNightBuildException(smartNightNoDarkWindowMessage);
     }
     if (night.polarNight) {
       _logging.warning(

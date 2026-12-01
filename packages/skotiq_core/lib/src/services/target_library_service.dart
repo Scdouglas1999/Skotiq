@@ -72,6 +72,26 @@ class TargetLibraryService {
     return id;
   }
 
+  /// The library target a catalog object is ([resolveDbTargetForCatalog]),
+  /// or null when the library has none.
+  Future<db.DbTarget?> findCatalogTarget({
+    required String targetName,
+    required double raHours,
+    required double decDegrees,
+    String? catalogId,
+  }) async {
+    _ensureSameHost();
+    final candidates = await _loadTargets();
+    _ensureSameHost();
+    return resolveDbTargetForCatalog(
+      candidates: candidates,
+      targetName: targetName,
+      catalogId: catalogId,
+      raHours: raHours,
+      decDegrees: decDegrees,
+    );
+  }
+
   /// Resolves an existing library target or creates one on the host/local DB.
   Future<db.DbTarget> ensureCatalogTarget({
     required String targetName,
@@ -83,15 +103,11 @@ class TargetLibraryService {
     double? magnitude,
     double? sizeArcmin,
   }) async {
-    _ensureSameHost();
-    final candidates = await _loadTargets();
-    _ensureSameHost();
-    final existing = resolveDbTargetForCatalog(
-      candidates: candidates,
+    final existing = await findCatalogTarget(
       targetName: targetName,
-      catalogId: catalogId,
       raHours: raHours,
       decDegrees: decDegrees,
+      catalogId: catalogId,
     );
     if (existing != null) {
       return existing;
