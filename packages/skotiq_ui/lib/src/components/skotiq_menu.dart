@@ -175,17 +175,25 @@ class _MenuRow<T> extends StatelessWidget {
           ),
       ],
     );
+    // Two lines get breathing room above and below, so stacked rows with
+    // subtitles read as separate rows.
+    final body = subtitle == null
+        ? row
+        : Padding(
+            padding: const EdgeInsets.symmetric(vertical: SkotiqTokens.spaceXs),
+            child: row,
+          );
     final tooltip = entry.tooltip;
-    if (tooltip == null) return row;
+    if (tooltip == null) return body;
     // A finger cannot raise a tooltip, so a disabled row says why in its name.
     return Tooltip(
       message: tooltip,
       child: entry.enabled
-          ? row
+          ? body
           : Semantics(
               label: '${entry.label}: $tooltip',
               excludeSemantics: true,
-              child: row,
+              child: body,
             ),
     );
   }

@@ -167,4 +167,25 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
+
+  testWidgets(
+    'a row with a subtitle keeps space between its lines and the next row',
+    (tester) async {
+      final context = await _pump(tester);
+      unawaited(
+        showSkotiqMenuAt<String>(context, const Offset(100, 100), const [
+          SkotiqMenuChoice('a', 'Stereographic', subtitle: 'Conformal'),
+          SkotiqMenuChoice('b', 'Orthographic', subtitle: 'Perspective'),
+        ]),
+      );
+      await tester.pumpAndSettle();
+      final firstSubtitle = tester.getRect(find.text('Conformal'));
+      final secondLabel = tester.getRect(find.text('Orthographic'));
+      expect(
+        secondLabel.top - firstSubtitle.bottom,
+        greaterThanOrEqualTo(2 * SkotiqTokens.spaceXs),
+      );
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
 }
