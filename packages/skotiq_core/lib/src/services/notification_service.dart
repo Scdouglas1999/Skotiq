@@ -5,9 +5,13 @@ import 'package:flutter/services.dart';
 import '../models/backend/event_types.dart' show EventSeverity;
 import '../models/notification/notification_categories.dart'
     show NotificationCategory;
+import 'notification/built_in_alerts.dart';
+import 'notification/notification_presentation.dart';
 import 'notification/notification_router.dart';
 import '../settings/app_settings_state.g.dart';
 import '../utils/logging_service.dart';
+
+export 'notification/built_in_alerts.dart' show NotificationEvent;
 
 /// Plays a short audible alert via the platform's built-in beep channel.
 ///
@@ -32,10 +36,6 @@ Future<void> _defaultPlayAlertSound() async {
     );
   }
 }
-
-/// The families of built-in alert Skotiq raises itself. Three of them have an
-/// on/off switch in Settings → Notifications ("Built-in event alerts").
-enum NotificationEvent { sequenceComplete, error, meridianFlip, custom }
 
 /// What one [NotificationService.notify] did.
 class NotificationDispatch {
@@ -111,10 +111,15 @@ class NotificationService {
         'Notifications are switched off in Settings',
       );
     }
-    if (!_shouldNotifyForEvent(event, settings)) {
-      return NotificationDispatch.refused(
-        'The ${event.name} event alert is switched off in Settings',
-      );
+    for (final family in {
+      event,
+      ?NotificationPresentation.of(routeAs).builtInSwitch,
+    }) {
+      if (!builtInAlertOn(family, settings)) {
+        return NotificationDispatch.refused(
+          'The ${family.name} event alert is switched off in Settings',
+        );
+      }
     }
 
     final router = _readRouter();
@@ -169,35 +174,5 @@ class NotificationService {
       title: isStarting ? 'Meridian Flip Starting' : 'Meridian Flip Complete',
       message: message,
     );
-  }
-
-  /// Per-family opt-out gate for [notify].
-  ///
-  /// Three `AppSettingsState` flags are live delivery gates: a `false` here
-  /// aborts the whole dispatch (no alert sound, nothing routed) for that
-  /// family. They are persisted and synced to remote controllers, so a
-  /// controller can silence a family on the host.
-  ///
-  /// `notifyOnMeridianFlip` defaults to **false** (unlike its two siblings),
-  /// so out of the box a meridian-flip alert raised by the flip monitor is
-  /// dropped right here. That default is deliberate and the settings row says
-  /// so; do not "fix" it by returning true when the operator has left it off.
-  ///
-  /// The router's own backend event-stream subscription is a separate
-  /// producer and is not gated by any of this.
-  bool _shouldNotifyForEvent(
-    NotificationEvent event,
-    AppSettingsState settings,
-  ) {
-    switch (event) {
-      case NotificationEvent.sequenceComplete:
-        return settings.notifyOnSequenceComplete;
-      case NotificationEvent.error:
-        return settings.notifyOnError;
-      case NotificationEvent.meridianFlip:
-        return settings.notifyOnMeridianFlip;
-      case NotificationEvent.custom:
-        return true;
-    }
   }
 }

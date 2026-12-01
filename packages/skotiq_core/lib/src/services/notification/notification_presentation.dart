@@ -6,6 +6,7 @@
 import '../../models/backend/event_types.dart';
 import '../../models/notification/notification_categories.dart';
 import '../push_notification_service.dart';
+import 'built_in_alerts.dart';
 
 /// The color family a message is shown in.
 enum NotificationTone {
@@ -58,6 +59,10 @@ class NotificationPresentation {
   /// How long the in-app banner stays up; null for the banner's default.
   final Duration? inAppDuration;
 
+  /// The Settings → Notifications switch that silences this category, or null
+  /// when its routing row is its only switch.
+  final NotificationEvent? builtInSwitch;
+
   const NotificationPresentation({
     required this.title,
     required this.body,
@@ -66,6 +71,7 @@ class NotificationPresentation {
     bool? inAppSuccess,
     this.push,
     this.inAppDuration,
+    this.builtInSwitch,
   }) : inAppSuccess = inAppSuccess ?? identical(tone, NotificationTone.good);
 
   NotificationTone toneAt(EventSeverity severity) =>
@@ -143,6 +149,7 @@ class NotificationPresentation {
         body: 'Meridian flip completed for \${flip.target}\${flip.attempts}.',
         eventCategory: EventCategory.sequencer,
         push: PhonePush(_normal, PushToggle.meridianFlip),
+        builtInSwitch: NotificationEvent.meridianFlip,
       ),
     NotificationCategory.autofocusCompleted => const NotificationPresentation(
       title: 'Autofocus complete',
@@ -282,6 +289,7 @@ class NotificationPresentation {
           'it did.',
       eventCategory: EventCategory.imaging,
       push: PhonePush(_normal),
+      builtInSwitch: NotificationEvent.sequenceComplete,
     ),
     NotificationCategory.diskSpaceLow => const NotificationPresentation(
       title: 'Disk space low',
