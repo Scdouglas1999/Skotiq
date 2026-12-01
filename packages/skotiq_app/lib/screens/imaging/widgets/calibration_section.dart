@@ -12,6 +12,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
+import '../../../services/path_picker_port.dart';
 import '../../../widgets/remote_directory_picker_dialog.dart';
 import 'panel_widgets.dart';
 import '../../../router/app_routes.dart';
@@ -21,19 +22,9 @@ part 'calibration_section_parts/_status_blocks.dart';
 part 'calibration_section_parts/_build_controls.dart';
 part 'calibration_section_parts/_correction_settings.dart';
 
-typedef DefectMapLocalDarkPicker = Future<List<String>> Function();
 typedef DefectMapHostDarkPicker = Future<String?> Function(
   BuildContext context,
 );
-
-Future<List<String>> _pickLocalDarkFrames() async {
-  const typeGroup = XTypeGroup(
-    label: 'Dark frames',
-    extensions: FrameFiles.all,
-  );
-  final files = await openFiles(acceptedTypeGroups: [typeGroup]);
-  return files.map((file) => file.path).toList(growable: false);
-}
 
 Future<String?> _pickHostDarkDirectory(BuildContext context) {
   return RemoteDirectoryPickerDialog.show(
@@ -41,9 +32,6 @@ Future<String?> _pickHostDarkDirectory(BuildContext context) {
     title: 'Select the host folder containing dark frames',
   );
 }
-
-final defectMapLocalDarkPickerProvider =
-    Provider<DefectMapLocalDarkPicker>((ref) => _pickLocalDarkFrames);
 
 final defectMapHostDarkPickerProvider =
     Provider<DefectMapHostDarkPicker>((ref) => _pickHostDarkDirectory);

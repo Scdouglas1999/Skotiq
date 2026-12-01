@@ -1,4 +1,4 @@
-// Log export scope, target-picker seam and default export directory.
+// Log export scope and default export directory.
 part of '../log_viewer.dart';
 
 /// What a log export covers.
@@ -10,24 +10,11 @@ enum LogExportScope {
   fullHistory,
 }
 
-/// Resolves where a log export is written. Injected so a widget test can drive
-/// the real Export button without a native save dialog.
-typedef LogExportTargetPicker = Future<ExportTarget?> Function(
-  String suggestedName,
+/// Where the log export's save dialog opens: `exports/`, the directory every
+/// other in-app export uses.
+final logExportDirectoryProvider = FutureProvider.autoDispose<String?>(
+  (ref) => defaultLogExportDirectory(),
 );
-
-/// Exports go through a picker and default to `exports/`, the directory every
-/// other in-app export uses, with a size warning: a log bundle is tens of
-/// megabytes of concatenated rotated files.
-final logExportTargetPickerProvider = Provider<LogExportTargetPicker>((ref) {
-  return (suggestedName) async => chooseExportTarget(
-        suggestedName: suggestedName,
-        initialDirectory: await defaultLogExportDirectory(),
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'Text files', extensions: ['txt']),
-        ],
-      );
-});
 
 /// The directory the app's other exports go to, created on demand.
 ///

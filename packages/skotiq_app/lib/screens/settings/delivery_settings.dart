@@ -39,7 +39,6 @@
 
 import 'dart:async';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +58,7 @@ import '../../utils/snackbar_helper.dart';
 import '../../services/host_pairing_store.dart';
 import 'widgets/settings_widgets.dart';
 import 'settings_authority.dart';
+import '../../services/path_picker_port.dart';
 
 part 'delivery_settings/delivery_settings_store.dart';
 part 'delivery_settings/delivery_status_line.dart';

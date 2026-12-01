@@ -16,6 +16,7 @@ import '../../utils/exported_file_reveal.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../router/settings_sections.dart';
 import '../../router/app_routes.dart';
+import '../../services/path_picker_port.dart';
 
 /// Directory the desktop save dialog should open in.
 ///
@@ -185,7 +186,7 @@ class _DiagnosticDumpScreenState extends ConsumerState<DiagnosticDumpScreen> {
       // Not a raw save dialog: `file_selector` has no `getSavePath` on
       // Android/iOS. On touch platforms the dump lands in
       // the app sandbox and reaches the user through the share sheet below.
-      final target = await chooseExportTarget(
+      final target = await ref.read(pathPickerProvider).chooseExportTarget(
         suggestedName: suggested,
         initialDirectory: await resolveDumpSaveDirectory(),
         acceptedTypeGroups: const [

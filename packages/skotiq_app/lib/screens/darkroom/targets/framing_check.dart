@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +14,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../services/path_picker_port.dart';
 import '../../../utils/darkroom_navigation.dart';
 import '../../session_review/widgets/sub_cull_rail.dart'
     show subThumbnailProvider;
@@ -44,11 +44,6 @@ const String darkroomMissingFileReason = 'Not on this computer';
 /// Whether a sub's file is on this computer; replaceable in tests.
 final darkroomFileExistsProvider = Provider<bool Function(String path)>(
   (ref) => (path) => File(path).existsSync(),
-);
-
-/// Picks a folder; replaceable in tests.
-final darkroomFolderPickerProvider = Provider<Future<String?> Function()>(
-  (ref) => () => getDirectoryPath(confirmButtonText: 'Save masters here'),
 );
 
 /// What the operator decided at a target's framing check, kept while they

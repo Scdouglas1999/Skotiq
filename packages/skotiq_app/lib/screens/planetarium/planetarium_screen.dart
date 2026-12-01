@@ -40,6 +40,7 @@ import '../../router/show_in_sky.dart';
 import '../../services/equipment_fov_binding.dart';
 import '../../router/app_routes.dart';
 import '../../router/planner_route.dart';
+import '../../services/path_picker_port.dart';
 
 part 'planetarium_screen/actions.dart';
 part 'planetarium_screen/local_widgets.dart';

@@ -12,6 +12,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 
 import '../../harness/harness.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
 
 class _StubAppSettingsNotifier extends AppSettingsNotifier {
   @override
@@ -59,10 +61,14 @@ void main() {
         backendProvider.overrideWith(
           (ref) => _SwappableBackendNotifier(ref, DisconnectedBackend()),
         ),
-        horizonImportPickerProvider.overrideWithValue(() {
-          pickerCalls++;
-          return pick.future;
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (_) {
+              pickerCalls++;
+              return pick.future;
+            },
+          ),
+        ),
         horizonImportReaderProvider.overrideWithValue((file) async {
           readerCalls++;
           return '0 12';
@@ -100,9 +106,11 @@ void main() {
       size: const Size(1280, 1000),
       extraOverrides: [
         ..._settingsOverrides(),
-        horizonImportPickerProvider.overrideWithValue(
+        pathPickerProvider.overrideWithValue(
           // A picker answers a path in the host's own separators.
-          () async => XFile(p.join(p.separator, 'selected-horizon.csv')),
+          FakePathPicker.opening(
+            XFile(p.join(p.separator, 'selected-horizon.csv')),
+          ),
         ),
         horizonImportReaderProvider.overrideWithValue(
           (file) async => '0,12\n90,7\n',
@@ -144,10 +152,14 @@ void main() {
       size: const Size(1280, 1000),
       extraOverrides: [
         ..._settingsOverrides(),
-        horizonImportPickerProvider.overrideWithValue(() async {
-          pickerCalls++;
-          throw StateError('picker unavailable');
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (_) async {
+              pickerCalls++;
+              throw StateError('picker unavailable');
+            },
+          ),
+        ),
       ],
     );
     await _showImportButton(tester);

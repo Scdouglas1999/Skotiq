@@ -15,6 +15,9 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
+import 'package:skotiq_core/utils.dart' show ExportTarget;
 
 /// Ordered log of the operations the panel performed, so "saved before the
 /// stacker was released" is provable and not merely plausible.
@@ -155,11 +158,18 @@ Future<_Harness> _pumpPanel(
       inMemoryDatabaseOverride(),
       isRemoteModeProvider.overrideWithValue(false),
       connectedCameraIdProvider.overrideWithValue(null),
-      stackingMasterDestinationPickerProvider.overrideWithValue(
-        (suggestedName) async {
-          _log.add('pick:$suggestedName');
-          return destination;
-        },
+      pathPickerProvider.overrideWithValue(
+        FakePathPicker(
+          onExportTarget: (request) async {
+            _log.add('pick:${request.suggestedName}');
+            expect(
+                request.typeLabels, ['Stacked master (FITS, or PNG render)']);
+            expect(request.extensions, ['fits', 'fit', 'fts', 'png']);
+            return destination == null
+                ? null
+                : ExportTarget(path: destination, needsShareSheet: false);
+          },
+        ),
       ),
       liveStackingServiceProvider.overrideWith(
         (ref) => _FakeLiveStackingService(onHost: onHost)..failSave = failSave,
@@ -545,11 +555,16 @@ void main() {
           inMemoryDatabaseOverride(),
           isRemoteModeProvider.overrideWithValue(false),
           connectedCameraIdProvider.overrideWithValue(null),
-          stackingMasterDestinationPickerProvider.overrideWithValue(
-            (suggestedName) async {
-              _log.add('pick:$suggestedName');
-              return '/tmp/sk-audit/$suggestedName';
-            },
+          pathPickerProvider.overrideWithValue(
+            FakePathPicker(
+              onExportTarget: (request) async {
+                _log.add('pick:${request.suggestedName}');
+                return ExportTarget(
+                  path: '/tmp/sk-audit/${request.suggestedName}',
+                  needsShareSheet: false,
+                );
+              },
+            ),
           ),
           liveStackingServiceProvider.overrideWith(
             (ref) => _FakeLiveStackingService(),

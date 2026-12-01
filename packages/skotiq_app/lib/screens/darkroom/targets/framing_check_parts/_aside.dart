@@ -683,7 +683,9 @@ class _FolderRow extends ConsumerWidget {
           onPressed: busy
               ? null
               : () async {
-                  final folder = await ref.read(darkroomFolderPickerProvider)();
+                  final folder = await ref
+                      .read(pathPickerProvider)
+                      .getDirectoryPath(confirmButtonText: 'Save masters here');
                   if (folder == null) return;
                   ref
                       .read(darkroomFramingSessionProvider(targetKey).notifier)

@@ -197,8 +197,12 @@ extension _LogViewerActions on _LogViewerState {
 
     final timestamp =
         DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first;
-    final target = await ref.read(logExportTargetPickerProvider)(
-      'skotiq_logs_$timestamp.txt',
+    final target = await ref.read(pathPickerProvider).chooseExportTarget(
+      suggestedName: 'skotiq_logs_$timestamp.txt',
+      initialDirectory: await ref.read(logExportDirectoryProvider.future),
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Text files', extensions: ['txt']),
+      ],
     );
     if (target == null || !mounted || host.isStale) {
       return;
@@ -281,6 +285,7 @@ extension _LogViewerActions on _LogViewerState {
           localPath,
           onProgress: onProgress,
         ),
+        pathPicker: ref.read(pathPickerProvider),
       );
       if (!mounted || !_isCurrentAction(token, host)) return;
       switch (outcome.status) {

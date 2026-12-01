@@ -10,6 +10,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
 
 CapturedImage _light(
   int id, {
@@ -130,10 +132,14 @@ void main() {
             _light(2, hfr: 2.42),
             _light(3, hfr: 2.44),
           ]),
-          stackingReferencePickerProvider.overrideWithValue(() async {
-            pickerCalls++;
-            return XFile('/picked.fits');
-          }),
+          pathPickerProvider.overrideWithValue(
+            FakePathPicker(
+              onOpenFile: (_) async {
+                pickerCalls++;
+                return XFile('/picked.fits');
+              },
+            ),
+          ),
           liveStackingProvider.overrideWith((ref) {
             stacker = _RecordingStacker(ref);
             return stacker;

@@ -71,7 +71,8 @@ class _AnnotationTabPanelState extends ConsumerState<AnnotationTabPanel> {
     setState(() => _isSaving = true);
 
     try {
-      final savePath = await ref.read(annotationPngSavePickerProvider)(
+      final savePath = await _chooseAnnotationPngPath(
+        ref,
         annotationPngSuggestedName(
           sourcePath: currentImage.filePath,
           capturedAt: currentImage.capturedAt,

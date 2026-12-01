@@ -14,14 +14,23 @@ typedef PathPick = Future<String?> Function(
 
 typedef FolderCheckAnswer = Future<FolderCheck> Function(String path);
 
+typedef FrameFilePick = Future<String?> Function(String title);
+
 /// [LocalFolders] without a file picker, a disk or a file manager: picks
-/// answer [onPick] and [onPickPath], checks [onCheck] (every folder takes files by default),
-/// and making or opening a folder does nothing.
+/// answer [onPick], [onPickPath] and [onPickFrameFile], checks [onCheck]
+/// (every folder takes files by default), and making or opening a folder does
+/// nothing.
 class FakeHostFolders extends LocalFolders {
-  FakeHostFolders({this.onPick, this.onPickPath, this.onCheck});
+  FakeHostFolders({
+    this.onPick,
+    this.onPickPath,
+    this.onPickFrameFile,
+    this.onCheck,
+  });
 
   FolderPick? onPick;
   PathPick? onPickPath;
+  FrameFilePick? onPickFrameFile;
   FolderCheckAnswer? onCheck;
 
   @override
@@ -41,6 +50,14 @@ class FakeHostFolders extends LocalFolders {
   }) =>
       onPickPath?.call(request, currentPath: currentPath) ??
       Future<String?>.value();
+
+  @override
+  Future<String?> pickFrameFile(
+    BuildContext context, {
+    required String title,
+    String? initialPath,
+  }) =>
+      onPickFrameFile?.call(title) ?? Future<String?>.value();
 
   @override
   Future<FolderCheck> check(String path) =>

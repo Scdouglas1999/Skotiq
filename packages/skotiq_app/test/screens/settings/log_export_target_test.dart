@@ -16,6 +16,8 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
 
 class _MockLoggingService extends Mock implements LoggingService {}
 
@@ -79,10 +81,9 @@ Future<({_MockLoggingService logging, String targetPath})> _pump(
           (ref) => _FixedBackendNotifier(ref, _MockLocalBackend()),
         ),
         loggingServiceProvider.overrideWithValue(logging),
-        logExportTargetPickerProvider.overrideWithValue(
-          (suggestedName) async => cancelPicker
-              ? null
-              : ExportTarget(path: targetPath, needsShareSheet: false),
+        logExportDirectoryProvider.overrideWith((ref) async => null),
+        pathPickerProvider.overrideWithValue(
+          _picker = FakePathPicker.exportTo(cancelPicker ? null : targetPath),
         ),
       ],
       child: MaterialApp(
@@ -96,6 +97,8 @@ Future<({_MockLoggingService logging, String targetPath})> _pump(
   await tester.pump();
   return (logging: logging, targetPath: targetPath);
 }
+
+late FakePathPicker _picker;
 
 /// The viewer live-tails at 1 Hz, so its tree never goes quiet and
 /// `pumpAndSettle` would spin until its own timeout. Pump explicitly, and let
@@ -186,6 +189,12 @@ void main() {
     await _settle(tester);
 
     verify(() => handles.logging.exportLogs(handles.targetPath)).called(1);
+    final request = _picker.requests.single;
+    expect(request.kind, 'chooseExportTarget');
+    expect(request.suggestedName, startsWith('skotiq_logs_'));
+    expect(request.suggestedName, endsWith('.txt'));
+    expect(request.typeLabels, ['Text files']);
+    expect(request.extensions, ['txt']);
   });
 
   testWidgets('canceling the destination writes nothing', (tester) async {

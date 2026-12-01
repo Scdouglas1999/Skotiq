@@ -11,6 +11,9 @@ import 'package:skotiq_app/screens/analytics/widgets/science_export_hub.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import 'package:skotiq_core/utils.dart' show ExportTarget;
+import '../../../harness/fake_path_picker.dart';
 
 TestFlutterView get _view =>
     TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
@@ -68,17 +71,17 @@ void main() {
               .overrideWith((ref) => Future.value([_measurement])),
           scienceExportDirectoryProvider
               .overrideWith((ref) => suggestedDirectory),
-          scienceExportSavePickerProvider.overrideWithValue(
-            ({
-              required fileName,
-              required initialDirectory,
-              required allowedExtensions,
-            }) async {
-              asked['fileName'] = fileName;
-              asked['initialDirectory'] = initialDirectory;
-              asked['allowedExtensions'] = allowedExtensions;
-              return chosenPath;
-            },
+          pathPickerProvider.overrideWithValue(
+            FakePathPicker(
+              onExportTarget: (request) async {
+                asked['fileName'] = request.suggestedName;
+                asked['initialDirectory'] = request.initialDirectory;
+                asked['allowedExtensions'] = request.extensions;
+                return chosenPath == null
+                    ? null
+                    : ExportTarget(path: chosenPath, needsShareSheet: false);
+              },
+            ),
           ),
           scienceExportFileWriterProvider.overrideWithValue((file, contents) {
             onWrite(file, contents);

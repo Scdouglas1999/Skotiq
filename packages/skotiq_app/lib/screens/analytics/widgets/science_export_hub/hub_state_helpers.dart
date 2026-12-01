@@ -229,10 +229,12 @@ extension _ScienceExportHubStateHelpers on _ScienceExportHubState {
       // 'Z' so a file exported at 00:30 local is not filed under the wrong
       // night, and so the name agrees with the UTC stamps inside it.
       final fileName = '${filePrefix}_${timestamp}Z.csv';
-      final filePath = await ref.read(scienceExportSavePickerProvider)(
-        fileName: fileName,
+      // On a phone the target is a sandbox path the export below finishes
+      // with the share sheet.
+      final filePath = await ref.read(pathPickerProvider).chooseExportPath(
+        suggestedName: fileName,
         initialDirectory: directory.path,
-        allowedExtensions: const ['csv'],
+        extensions: const ['csv'],
       );
       if (scope.isStale) return;
       if (filePath == null) {

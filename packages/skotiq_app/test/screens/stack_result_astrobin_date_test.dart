@@ -12,11 +12,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/stack_result/stack_result_screen.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../harness/fake_path_picker.dart';
 import '../harness/mock_database.dart' show mockDatabase;
 import '../harness/provider_teardown.dart';
 
@@ -95,8 +97,7 @@ void main() {
     await tester.runAsync(() => db.sessionsDao.createSession(_session()));
     final result = _restack();
     final csvPath = '${tempDir.path}/m51-astrobin.csv';
-    var pickedExtensions = const <String>[];
-    var suggestedName = '';
+    final picker = FakePathPicker.exportTo(csvPath);
 
     await tester.pumpWidget(
       ProviderScope(
@@ -118,14 +119,7 @@ void main() {
               ),
             ),
           ),
-          stackResultSavePickerProvider.overrideWithValue((
-              {required String dialogTitle,
-              required String fileName,
-              required List<String> allowedExtensions}) async {
-            pickedExtensions = allowedExtensions;
-            suggestedName = fileName;
-            return csvPath;
-          }),
+          pathPickerProvider.overrideWithValue(picker),
           stackResultShareProvider.overrideWithValue(
               (String path, {required String text}) async {}),
         ],
@@ -157,12 +151,13 @@ void main() {
       await tester.pump();
     }
 
+    final request = picker.requests.single;
     expect(
-      suggestedName,
+      request.suggestedName,
       endsWith('.csv'),
       reason: 'the importable format is the suggested one',
     );
-    expect(pickedExtensions, contains('csv'));
+    expect(request.extensions, contains('csv'));
 
     final rows = File(csvPath).readAsLinesSync();
     expect(rows.first, 'date,number,duration');

@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -16,6 +15,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
+import '../../services/path_picker_port.dart';
 import '../../utils/darkroom_navigation.dart';
 import '../../utils/host_only.dart';
 import '../../widgets/astro_image_viewer.dart';
@@ -692,7 +692,7 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
     ShareExportFormat format,
   ) async {
     if (_exporting) return;
-    final picker = ref.read(stackResultSavePickerProvider);
+    final picker = ref.read(pathPickerProvider);
     final share = ref.read(stackResultShareProvider);
     final service = ref.read(stackShareExportServiceProvider);
     final stampPersistedResult = !ref.read(isRemoteModeProvider);
@@ -709,10 +709,10 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
 
     setState(() => _exporting = true);
     try {
-      final outputPath = await picker(
-        dialogTitle: title,
-        fileName: _suggestedFileName(result, extension),
-        allowedExtensions: allowed,
+      final outputPath = await picker.chooseExportPath(
+        confirmButtonText: title,
+        suggestedName: _suggestedFileName(result, extension),
+        extensions: allowed,
       );
       if (outputPath == null || !mounted) return;
 
@@ -809,7 +809,7 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
   }
 
   Future<void> _exportAstroBin(StackAndShareResult result) async {
-    final picker = ref.read(stackResultSavePickerProvider);
+    final picker = ref.read(pathPickerProvider);
     final share = ref.read(stackResultShareProvider);
     final service = ref.read(stackShareExportServiceProvider);
 
@@ -817,10 +817,10 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
     // button does what its name promises with one file. The picker still allows
     // .md / .json for anyone who wants the copy-paste block or the payload, and
     // the service honours whichever extension comes back.
-    final outputPath = await picker(
-      dialogTitle: 'Export AstroBin acquisition details',
-      fileName: _suggestedFileName(result, 'csv'),
-      allowedExtensions: ['csv', 'md', 'json'],
+    final outputPath = await picker.chooseExportPath(
+      confirmButtonText: 'Export AstroBin acquisition details',
+      suggestedName: _suggestedFileName(result, 'csv'),
+      extensions: ['csv', 'md', 'json'],
     );
     if (outputPath == null) return;
     if (!mounted) return;

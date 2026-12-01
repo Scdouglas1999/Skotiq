@@ -12,6 +12,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
 
 import '../utils/snackbar_helper.dart';
+import 'path_picker_port.dart';
 import '../widgets/remote_directory_picker_dialog.dart';
 import '../widgets/remote_host_path_dialog.dart';
 
@@ -193,7 +194,9 @@ abstract class HostFolders {
 /// manager. Also what [localFoldersProvider] hands to screens whose folder is
 /// always this computer's (backups, the app's data and logs, exports).
 class LocalFolders extends HostFolders {
-  const LocalFolders();
+  const LocalFolders([this._picker = const PlatformPathPicker()]);
+
+  final PathPicker _picker;
 
   @override
   Future<String?> pick(
@@ -203,7 +206,7 @@ class LocalFolders extends HostFolders {
     String confirmLabel = 'Select',
   }) {
     final start = initialPath?.trim();
-    return file_selector.getDirectoryPath(
+    return _picker.getDirectoryPath(
       confirmButtonText: confirmLabel,
       initialDirectory: start == null || start.isEmpty ? null : start,
     );
@@ -216,12 +219,12 @@ class LocalFolders extends HostFolders {
     String? currentPath,
   }) async {
     if (request.folder) {
-      return file_selector.getDirectoryPath(
+      return _picker.getDirectoryPath(
         initialDirectory: request.initialDirectory,
         confirmButtonText: request.confirmLabel,
       );
     }
-    final file = await file_selector.openFile(
+    final file = await _picker.openFile(
       acceptedTypeGroups: [
         file_selector.XTypeGroup(
           label: request.typeLabel,
@@ -241,7 +244,7 @@ class LocalFolders extends HostFolders {
     String? initialPath,
   }) async {
     final start = initialPath?.trim();
-    final file = await file_selector.openFile(
+    final file = await _picker.openFile(
       acceptedTypeGroups: const [
         file_selector.XTypeGroup(
           label: 'FITS, XISF and camera raw frames',
@@ -259,7 +262,7 @@ class LocalFolders extends HostFolders {
     BuildContext context, {
     required String title,
   }) async {
-    final files = await file_selector.openFiles(
+    final files = await _picker.openFiles(
       acceptedTypeGroups: const [
         file_selector.XTypeGroup(
           label: 'FITS, XISF and camera raw frames',
@@ -472,8 +475,8 @@ String notWritableReason(FileSystemException error) {
 }
 
 /// Folders on this computer, whichever machine is the imaging host.
-final localFoldersProvider =
-    Provider<LocalFolders>((ref) => const LocalFolders());
+final localFoldersProvider = Provider<LocalFolders>(
+    (ref) => LocalFolders(ref.watch(pathPickerProvider)));
 
 /// The folders the imaging host writes into. A new value when the host
 /// changes, so work started for one host can tell it is stale.

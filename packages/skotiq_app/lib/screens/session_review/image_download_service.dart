@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:skotiq_core/backend.dart';
 
 import '../../services/file_download_service.dart';
+import '../../services/path_picker_port.dart';
 
 /// Download the full-resolution image [imageId] from the connected imaging
 /// host to a temp file (streamed + resumable via
@@ -22,7 +23,7 @@ Future<FileDownloadOutcome> downloadImageToDevice({
   required String fileName,
   void Function(double progress)? onProgress,
   // Test seams — default to the real platform behaviour.
-  DesktopSaveLocationPicker? desktopSavePicker,
+  PathPicker pathPicker = const PlatformPathPicker(),
   MobileFileShare? mobileShare,
   Future<Directory> Function()? temporaryDirectory,
 }) async {
@@ -40,7 +41,7 @@ Future<FileDownloadOutcome> downloadImageToDevice({
       onProgress: progress,
     ),
     onProgress: onProgress,
-    desktopSavePicker: desktopSavePicker,
+    pathPicker: pathPicker,
     mobileShare: mobileShare,
     temporaryDirectory: temporaryDirectory,
   );

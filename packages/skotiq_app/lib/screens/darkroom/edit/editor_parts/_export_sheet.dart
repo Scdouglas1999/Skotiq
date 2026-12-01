@@ -1,36 +1,5 @@
 part of '../darkroom_editor.dart';
 
-/// Where an export writes, as a seam a test can script.
-///
-/// Mirrors `stackResultSavePickerProvider`: the production picker is a platform
-/// dialog on desktop and a sandbox path plus the share sheet on touch, and
-/// neither can run inside a widget test.
-typedef DarkroomSavePicker = Future<String?> Function({
-  required String suggestedName,
-  required List<String> allowedExtensions,
-  required String confirmButtonText,
-});
-
-Future<String?> _defaultDarkroomSavePicker({
-  required String suggestedName,
-  required List<String> allowedExtensions,
-  required String confirmButtonText,
-  required String? initialDirectory,
-}) async {
-  final target = await chooseExportTarget(
-    suggestedName: suggestedName,
-    initialDirectory: initialDirectory,
-    acceptedTypeGroups: [
-      XTypeGroup(
-        label: allowedExtensions.map((e) => e.toUpperCase()).join(' / '),
-        extensions: allowedExtensions,
-      ),
-    ],
-    confirmButtonText: confirmButtonText,
-  );
-  return target?.path;
-}
-
 /// Where the save chooser opens: the night's darkroom folder
 /// ([OutputLocations.darkroom]), else the output root, else the platform
 /// default.
@@ -38,6 +7,10 @@ Future<String?> _defaultDarkroomSavePicker({
 /// The directory is only offered, never created: a chooser the operator then
 /// navigates away from must not leave a folder behind, and `getSaveLocation`
 /// ignores an initial directory that does not exist.
+final darkroomExportDirectoryProvider = FutureProvider.autoDispose<String?>(
+  _darkroomOutputDirectory,
+);
+
 Future<String?> _darkroomOutputDirectory(Ref ref) async {
   final OutputLocations locations;
   try {
@@ -58,22 +31,6 @@ Future<String?> _darkroomOutputDirectory(Ref ref) async {
   if (await Directory(locations.root).exists()) return locations.root;
   return null;
 }
-
-/// Override point for the Darkroom export destination (tests script this).
-final darkroomSavePickerProvider = Provider<DarkroomSavePicker>((ref) {
-  return ({
-    required String suggestedName,
-    required List<String> allowedExtensions,
-    required String confirmButtonText,
-  }) async {
-    return _defaultDarkroomSavePicker(
-      suggestedName: suggestedName,
-      allowedExtensions: allowedExtensions,
-      confirmButtonText: confirmButtonText,
-      initialDirectory: await _darkroomOutputDirectory(ref),
-    );
-  };
-});
 
 /// How a written export is handed to the OS, as a seam a test can script.
 ///
@@ -1179,7 +1136,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
     // The button is disabled in both of these states; the guard keeps a
     // keyboard activation that raced the rebuild from opening a chooser.
     if (_exporting || _masterFailure != null) return;
-    final picker = ref.read(darkroomSavePickerProvider);
+    final picker = ref.read(pathPickerProvider);
     final darkroom = ref.read(darkroomSeamProvider);
 
     // The save chooser answers first and the engine is asked nothing until it
@@ -1193,10 +1150,12 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
     });
 
     try {
-      final outputPath = await picker(
+      final outputPath = await picker.chooseExportPath(
         suggestedName: _suggestedFileName(),
-        allowedExtensions: _format.extensions,
+        extensions: _format.extensions,
         confirmButtonText: 'Export ${_format.label}',
+        initialDirectory:
+            await ref.read(darkroomExportDirectoryProvider.future),
       );
       if (outputPath == null || !mounted) return;
 

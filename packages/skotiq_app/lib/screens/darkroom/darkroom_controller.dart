@@ -30,7 +30,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart' show XTypeGroup, openFile;
+import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/database.dart';
@@ -43,6 +43,7 @@ import 'package:path/path.dart' as p;
 import 'darkroom_previews.dart';
 import '../../router/darkroom_route.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../services/path_picker_port.dart';
 
 part 'darkroom_controller_parts/_models.dart';
 part 'darkroom_controller_parts/_state.dart';

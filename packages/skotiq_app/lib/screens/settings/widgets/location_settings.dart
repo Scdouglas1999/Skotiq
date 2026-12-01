@@ -16,6 +16,7 @@ import 'package:skotiq_core/utils.dart' show DeviceTraits;
 import 'package:skotiq_astro/skotiq_astro.dart'
     show SiteEntry, parseSiteLatitude, parseSiteLongitude;
 
+import '../../../services/path_picker_port.dart';
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../services/site_detection.dart';
@@ -29,24 +30,9 @@ import '../settings_authority.dart';
 
 part 'location_settings_parts/_timezone_data.dart';
 
-typedef HorizonImportPicker = Future<file_selector.XFile?> Function();
 typedef HorizonImportReader = Future<String> Function(
   file_selector.XFile file,
 );
-
-Future<file_selector.XFile?> _pickHorizonImport() {
-  return file_selector.openFile(
-    acceptedTypeGroups: [
-      const file_selector.XTypeGroup(
-        label: 'Horizon profile (.hor / .csv / .txt)',
-        extensions: ['hor', 'csv', 'txt'],
-      ),
-    ],
-  );
-}
-
-final horizonImportPickerProvider =
-    Provider<HorizonImportPicker>((ref) => _pickHorizonImport);
 
 final horizonImportReaderProvider = Provider<HorizonImportReader>(
   (ref) => (file) => File(file.path).readAsString(),
@@ -714,7 +700,14 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
     setState(() => _isImportingHorizon = true);
 
     try {
-      final file = await ref.read(horizonImportPickerProvider)();
+      final file = await ref.read(pathPickerProvider).openFile(
+        acceptedTypeGroups: const [
+          file_selector.XTypeGroup(
+            label: 'Horizon profile (.hor / .csv / .txt)',
+            extensions: ['hor', 'csv', 'txt'],
+          ),
+        ],
+      );
       if (file == null || !_isCurrentHorizonImport(generation, authority)) {
         return;
       }

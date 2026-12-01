@@ -17,7 +17,6 @@ import 'dart:io' show Directory;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -34,6 +33,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../services/path_picker_port.dart';
 import '../../../utils/darkroom_navigation.dart';
 import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/failure_advice.dart';

@@ -12,37 +12,14 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 
 import '../../localization/skotiq_localizations.dart';
+import '../../services/path_picker_port.dart';
 import '../../utils/cooled_camera_guard.dart';
 import '../../utils/exported_file_reveal.dart';
 import '../../utils/snackbar_helper.dart';
 import 'dialogs/profile_editor_dialog.dart';
 import 'utils/connect_all_action.dart';
 
-typedef EquipmentProfileImportPicker = Future<XFile?> Function();
-typedef EquipmentProfileExportPicker = Future<ExportTarget?> Function(
-    String suggestedName);
-
-/// Picks the file to import profiles from.
-final equipmentProfileImportPickerProvider =
-    Provider<EquipmentProfileImportPicker>(
-  (ref) => () => openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'JSON files', extensions: ['json']),
-        ],
-      ),
-);
-
-/// Picks where an exported profile goes. On a phone there is no save dialog,
-/// so the target is a sandbox path and the export ends in the share sheet.
-final equipmentProfileExportPickerProvider =
-    Provider<EquipmentProfileExportPicker>(
-  (ref) => (suggestedName) => chooseExportTarget(
-        suggestedName: suggestedName,
-        acceptedTypeGroups: const [
-          XTypeGroup(label: 'JSON files', extensions: ['json']),
-        ],
-      ),
-);
+const _jsonFiles = XTypeGroup(label: 'JSON files', extensions: ['json']);
 
 /// [base] when no profile has that name, otherwise `base (1)`, `base (2)`, …
 /// Names are compared the way profile validation compares them: trimmed,
@@ -322,7 +299,9 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final operation = _profileOperations.beginLatest();
     String? fileName;
     try {
-      final file = await ref.read(equipmentProfileImportPickerProvider)();
+      final file = await ref
+          .read(pathPickerProvider)
+          .openFile(acceptedTypeGroups: const [_jsonFiles]);
       if (file == null || operation.isStale) {
         return;
       }
@@ -360,8 +339,11 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     try {
       final fileName =
           '${profile.name.replaceAll(RegExp(r'[^\w\s-]'), '_')}_profile.json';
-      final target = await ref.read(equipmentProfileExportPickerProvider)(
-        fileName,
+      // On a phone there is no save dialog: the target is a sandbox path and
+      // the export ends in the share sheet.
+      final target = await ref.read(pathPickerProvider).chooseExportTarget(
+        suggestedName: fileName,
+        acceptedTypeGroups: const [_jsonFiles],
       );
       if (target == null || !mounted || export.isStale) return;
       final json = await ref

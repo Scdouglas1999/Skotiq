@@ -5,13 +5,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_goal_editor.dart';
-import 'package:skotiq_app/screens/imaging/widgets/depthlock/depthlock_pickers.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'depthlock_test_doubles.dart';
 import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_app/services/host_folders.dart';
+import '../../../harness/fake_host_folders.dart';
 
 Future<void> _openEditor(
   WidgetTester tester, {
@@ -36,8 +37,8 @@ Future<void> _openEditor(
           const Stream<SkotiqEvent>.empty(),
         ),
         if (filePicker != null)
-          depthLockFilePickerProvider.overrideWithValue(
-            (context, title) => filePicker(title),
+          hostFoldersProvider.overrideWithValue(
+            FakeHostFolders(onPickFrameFile: filePicker),
           ),
       ],
       child: MaterialApp(

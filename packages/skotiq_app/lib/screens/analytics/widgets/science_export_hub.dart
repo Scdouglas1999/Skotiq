@@ -2,7 +2,6 @@ import '../analytics_exports.dart';
 import 'dart:io';
 
 import 'package:csv/csv.dart';
-import 'package:file_selector/file_selector.dart' show XTypeGroup;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -15,6 +14,7 @@ import 'package:skotiq_core/services.dart'
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../services/path_picker_port.dart';
 import '../../../utils/authority_bound_dialog.dart';
 import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -46,40 +46,6 @@ enum ScienceExportDataset {
 /// the destination.
 final scienceExportDirectoryProvider = FutureProvider<Directory>(
   (ref) => resolveSkotiqExportsDirectory(),
-);
-
-/// Chooses the destination for a science export. Returns null when the operator
-/// cancels the dialog.
-typedef ScienceExportSavePicker = Future<String?> Function({
-  required String fileName,
-  required String initialDirectory,
-  required List<String> allowedExtensions,
-});
-
-Future<String?> _defaultScienceExportSavePicker({
-  required String fileName,
-  required String initialDirectory,
-  required List<String> allowedExtensions,
-}) async {
-  // [chooseExportTarget], as used by every other export in the app: a native
-  // save dialog on desktop, and on a phone a sandbox path the caller finishes
-  // with the share sheet (the platform save picker is unavailable there).
-  final target = await chooseExportTarget(
-    suggestedName: fileName,
-    initialDirectory: initialDirectory,
-    acceptedTypeGroups: [
-      XTypeGroup(
-        label: allowedExtensions.map((e) => e.toUpperCase()).join(' / '),
-        extensions: allowedExtensions,
-      ),
-    ],
-  );
-  return target?.path;
-}
-
-/// Override point for the science-export save dialog (tests stub this).
-final scienceExportSavePickerProvider = Provider<ScienceExportSavePicker>(
-  (ref) => _defaultScienceExportSavePicker,
 );
 
 typedef ScienceExportFileWriter = Future<void> Function(

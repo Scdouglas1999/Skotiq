@@ -22,6 +22,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 
 import '../../harness/harness.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
 
 class _StubAppSettingsNotifier extends AppSettingsNotifier {
   _StubAppSettingsNotifier(this.initial);
@@ -64,8 +66,13 @@ Future<HarnessHandle> _pumpImport(
           ),
         ),
       ),
-      horizonImportPickerProvider.overrideWithValue(
-        () async => XFile('/tmp/test36.hor'),
+      pathPickerProvider.overrideWithValue(
+        FakePathPicker(
+          onOpenFile: (request) async {
+            expect(request.extensions, ['hor', 'csv', 'txt']);
+            return XFile('/tmp/test36.hor');
+          },
+        ),
       ),
       horizonImportReaderProvider.overrideWithValue(
         (file) async => content ?? _thirtySixSamples(),

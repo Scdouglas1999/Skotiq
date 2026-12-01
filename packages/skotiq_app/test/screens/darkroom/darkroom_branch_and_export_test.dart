@@ -44,6 +44,9 @@ import '../../harness/mock_database.dart';
 import '../../harness/pump_app_screen.dart';
 import 'package:skotiq_app/router/darkroom_route.dart';
 import '../../harness/args_fixture.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
+import '../../harness/fake_path_picker.dart';
+import 'package:skotiq_core/utils.dart' show ExportTarget;
 
 /// A Darkroom seam whose every reply the test writes.
 class _ScriptedDarkroom implements DarkroomSeam {
@@ -356,23 +359,29 @@ void main() {
         ),
         darkroomSeamProvider.overrideWithValue(darkroom),
         dawnPhotometryResolverProvider.overrideWithValue(_emptyPhotometry()),
-        darkroomSavePickerProvider.overrideWithValue(({
-          required String suggestedName,
-          required List<String> allowedExtensions,
-          required String confirmButtonText,
-        }) async {
-          pickerCalls.add({
-            'suggestedName': suggestedName,
-            'allowedExtensions': allowedExtensions,
-            'confirmButtonText': confirmButtonText,
-          });
-          final hold = pickerHold;
-          if (hold != null) {
-            pickerHold = null;
-            return hold.future;
-          }
-          return pickerAnswer;
-        }),
+        darkroomExportDirectoryProvider.overrideWith((ref) async => null),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onExportTarget: (request) async {
+              pickerCalls.add({
+                'suggestedName': request.suggestedName,
+                'allowedExtensions': request.extensions,
+                'confirmButtonText': request.confirmButtonText,
+              });
+              final hold = pickerHold;
+              final String? answer;
+              if (hold != null) {
+                pickerHold = null;
+                answer = await hold.future;
+              } else {
+                answer = pickerAnswer;
+              }
+              return answer == null
+                  ? null
+                  : ExportTarget(path: answer, needsShareSheet: false);
+            },
+          ),
+        ),
         darkroomFileRevealerProvider.overrideWithValue((
           BuildContext context,
           String filePath, {

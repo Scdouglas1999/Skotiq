@@ -83,7 +83,12 @@ class _DefectMapBuildButtonState extends ConsumerState<DefectMapBuildButton> {
     String cameraId,
     double temperatureC,
   ) async {
-    final paths = await ref.read(defectMapLocalDarkPickerProvider)();
+    final files = await ref.read(pathPickerProvider).openFiles(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'Dark frames', extensions: FrameFiles.all),
+      ],
+    );
+    final paths = [for (final file in files) file.path];
     if (paths.isEmpty || !_isCurrent(operation, cameraId)) return;
 
     if (paths.length < DefectMapService.minRequiredDarkFrames) {

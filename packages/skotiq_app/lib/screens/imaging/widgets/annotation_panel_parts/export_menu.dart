@@ -12,7 +12,7 @@ typedef AnnotationExportSaver = Future<String?> Function(
 /// widget tests.
 final annotationExportSaverProvider = Provider<AnnotationExportSaver>((ref) {
   return (format, suggestedName, content) async {
-    final target = await chooseExportTarget(
+    final target = await ref.read(pathPickerProvider).chooseExportTarget(
       suggestedName: suggestedName,
       acceptedTypeGroups: [
         XTypeGroup(
