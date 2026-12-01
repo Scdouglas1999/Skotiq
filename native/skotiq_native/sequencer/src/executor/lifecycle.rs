@@ -42,9 +42,9 @@ pub enum RunCommandError {
 impl std::fmt::Display for RunCommandError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::HeldByAction => f.write_str(
-                "A manual action holds the run paused until it finishes.",
-            ),
+            Self::HeldByAction => {
+                f.write_str("A manual action holds the run paused until it finishes.")
+            }
             Self::StillPaused(origin) => write!(f, "The run is still paused: {origin}."),
             Self::Failed(reason) => f.write_str(reason),
         }
