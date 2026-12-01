@@ -65,7 +65,7 @@ void main() {
         response.headers['content-security-policy'],
         contains("script-src 'self' 'unsafe-inline'"),
       );
-      expect(html, contains("exchange('AuthApi.cookieIssue', {})"));
+      expect(html, contains("exchange('AuthApi.cookieIssue', {}, token)"));
       expect(html, contains("res.body.error === 'not_local_network'"));
       expect(html, contains('Open dashboard'));
       expect(html, contains('placeholder="STAR-LYRA-1234"'));

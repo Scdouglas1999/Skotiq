@@ -635,7 +635,7 @@ async function resolveCredentialAndShow() {
 /// a credential this device never had.
 async function adoptSessionCookie() {
   try {
-    const res = await client.send('AuthApi.csrfFetch', { plain: true });
+    const res = await client.send('AuthApi.csrfFetch', { plain: true, anonymous: true });
     if (!res.ok) return false;
     const body = await res.json();
     const csrf = body && typeof body.csrfToken === 'string' ? body.csrfToken : '';
@@ -726,7 +726,7 @@ async function requestPairingCode() {
   statusEl.textContent = 'Asking the rig for a code…';
   if (btn) btn.disabled = true;
   try {
-    const res = await client.send('PairingApi.start', { plain: true, body: {} });
+    const res = await client.send('PairingApi.start', { plain: true, anonymous: true, body: {} });
     let data = null;
     try { data = await res.json(); } catch { /* refusal without a JSON body */ }
     if (!res.ok) {
@@ -769,6 +769,7 @@ async function startPairing(code) {
   try {
     const res = await client.send('PairingApi.verify', {
       plain: true,
+      anonymous: true,
       body: SkotiqClient.pairingVerifyBody(
         trimmed, deviceLabel(), getOrCreateDeviceId()),
     });

@@ -2067,6 +2067,33 @@ test('a 2xx that carries no token is not blamed on the operator typing', async (
   assert.ok(!doc.getElementById('pair-screen').classList.contains('hidden'));
 });
 
+// The pairing routes are public. A token the page still holds may be the one
+// the rig revoked, and the pairing wall is where that viewer lands, so the
+// requests that mint a new one carry none.
+test('pairing and the cookie probe carry no credential the page holds', async () => {
+  const seen = [];
+  const { api, sandbox } = loadRunWatch({
+    fetch: async (url, init) => {
+      seen.push({ url, headers: new Headers(init && init.headers) });
+      return {
+        ok: true, status: 200, headers: new Headers(),
+        json: async () => ({ token: 'fresh', expiresInSeconds: 299 }),
+      };
+    },
+  });
+  sandbox.localStorage.setItem('skotiq.runwatch.token', 'revoked-by-the-rig');
+  await api.requestPairingCode();
+  sandbox.localStorage.setItem('skotiq.runwatch.token', 'revoked-by-the-rig');
+  await api.startPairing('MOON-NOVA-9664');
+  sandbox.localStorage.setItem('skotiq.runwatch.token', 'revoked-by-the-rig');
+  await api.adoptSessionCookie();
+  const sent = Object.fromEntries(seen.map((r) => [r.url, r.headers]));
+  for (const url of ['/api/pairing/start', '/api/pairing/verify', '/api/auth/csrf']) {
+    assert.ok(sent[url], url + ' was requested');
+    assert.equal(sent[url].get('Authorization'), null, url);
+  }
+});
+
 // A counter with no figure on it cannot be behind.
 test('an unknown frame counter is not decorated with a staleness cue', () => {
   const { doc, api } = loadRunWatch();

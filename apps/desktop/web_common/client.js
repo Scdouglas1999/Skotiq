@@ -163,14 +163,18 @@ class SkotiqClient {
       : { bearer: this._authToken, csrf: '' };
   }
 
-  _headers(method, hasBody) {
+  /// [o].anonymous sends no credential; [o].bearer sends that bearer in
+  /// place of the page's own.
+  _headers(method, hasBody, o = {}) {
     const h = {};
     if (this._policy.jsonContentType === 'always' || hasBody) {
       h['Content-Type'] = 'application/json';
     }
     if (this._policy.release != null) h['X-Skotiq-Version'] = this._policy.release;
     if (this._policy.requestIdPrefix) h['X-Request-ID'] = this._nextRequestId();
-    const credential = this._credential();
+    const credential = o.bearer != null
+      ? { bearer: o.bearer }
+      : (o.anonymous ? {} : this._credential());
     if (credential.bearer) {
       h['Authorization'] = 'Bearer ' + credential.bearer;
     } else if (credential.csrf && method !== 'GET' && method !== 'HEAD') {
@@ -199,7 +203,8 @@ class SkotiqClient {
    * Fetch [method] [path] with the page's headers and credential.
    *
    * [o]: `body` (sent as JSON), `timeoutMs`, `cache`, `ungated` (sent even
-   * inside the rate-limit window) and `plain`. A plain exchange is a bare
+   * inside the rate-limit window), `anonymous` and `bearer` (see [_headers])
+   * and `plain`. A plain exchange is a bare
    * fetch: no rate-limit window, no typed transport failure, no contact
    * record. The pairing wall and the frame downloads use it, because what
    * they show for a refusal or a lost link is their own.
@@ -215,7 +220,7 @@ class SkotiqClient {
       : (this._policy.emptyWriteBody && write ? '{}' : undefined);
     const init = {
       method,
-      headers: this._headers(method, body !== undefined),
+      headers: this._headers(method, body !== undefined, o),
       credentials: this._policy.credentials,
     };
     if (body !== undefined) init.body = body;

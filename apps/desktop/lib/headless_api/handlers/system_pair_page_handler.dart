@@ -214,8 +214,9 @@ const String _pairPageHtml = r'''
 
     // POST route [name] and read its answer as {ok, body}. A bare exchange:
     // this page states every refusal and lost link itself.
-    function exchange(name, body) {
-      return client.send(name, { plain: true, body: body })
+    // It sends no credential unless given the [bearer] to send.
+    function exchange(name, body, bearer) {
+      return client.send(name, { plain: true, anonymous: true, bearer: bearer, body: body })
         .then(function (r) {
           return r.json().then(function (b) { return { ok: r.ok, body: b }; });
         });
@@ -237,10 +238,7 @@ const String _pairPageHtml = r'''
       // Exchange it immediately for the HttpOnly session cookie used by the
       // dashboard and WebSocket ticket endpoint. The bearer is sent on this
       // one request only.
-      client.useBearer(token);
-      var cookie = exchange('AuthApi.cookieIssue', {});
-      client.useBearer('');
-      return cookie
+      return exchange('AuthApi.cookieIssue', {}, token)
         .then(function (res) {
           if (!res.ok || !res.body || !res.body.csrfToken) {
             var msg = (res.body && (res.body.message || res.body.error))
@@ -262,7 +260,7 @@ const String _pairPageHtml = r'''
     }
 
     // Discover this rig: name + pairing mode.
-    client.send('SystemApi.info', { plain: true, cache: 'no-store' })
+    client.send('SystemApi.info', { plain: true, anonymous: true, cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (info) {
         rigName.textContent = (info.name || 'Skotiq')
