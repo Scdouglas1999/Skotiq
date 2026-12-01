@@ -86,6 +86,7 @@ class _FakeStackAndShareNotifier extends StackAndShareNotifier {
   }
 
   int runCount = 0;
+  int cancelCount = 0;
   int? lastSessionId;
   StackAndShareConfig? lastConfig;
 
@@ -96,6 +97,9 @@ class _FakeStackAndShareNotifier extends StackAndShareNotifier {
     lastSessionId = sessionId;
     lastConfig = config;
   }
+
+  @override
+  void cancel() => cancelCount++;
 }
 
 class _FixedBackendNotifier extends BackendNotifier {
@@ -181,6 +185,7 @@ Future<_FakeStackAndShareNotifier> _pumpDialog(
   WidgetTester tester, {
   required StackSelectionSummary selection,
   StackAndShareState? liveState,
+  bool settle = true,
 }) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(1000, 1200);
@@ -228,7 +233,12 @@ Future<_FakeStackAndShareNotifier> _pumpDialog(
   );
 
   await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
+  if (settle) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+  }
   return notifier;
 }
 
@@ -563,6 +573,39 @@ void main() {
             (w) => w is SkotiqBanner && w.title == 'Live stacking is active'),
         findsNothing,
       );
+    });
+
+    testWidgets('a run in flight offers Cancel run in place of Close', (
+      tester,
+    ) async {
+      final notifier = await _pumpDialog(
+        tester,
+        selection: buildSelection(),
+        liveState: const StackAndShareState(
+          progress: StackAndShareProgress(
+            phase: StackAndSharePhase.stacking,
+            framesTotal: 2,
+            framesProcessed: 1,
+          ),
+        ),
+        settle: false,
+      );
+
+      expect(find.widgetWithText(SkotiqButton, 'Close'), findsNothing);
+      await tester.tap(find.widgetWithText(SkotiqButton, 'Cancel run'));
+      await tester.pump();
+      expect(notifier.cancelCount, 1);
+    });
+
+    testWidgets('a canceled run says nothing was saved', (tester) async {
+      await _pumpDialog(
+        tester,
+        selection: buildSelection(),
+        liveState: const StackAndShareState(canceled: true),
+      );
+
+      expect(find.text('Canceled. Nothing was saved.'), findsOneWidget);
+      expect(find.widgetWithText(SkotiqButton, 'Close'), findsOneWidget);
     });
 
     testWidgets('surfaces a LiveStackBusy error as an alert', (tester) async {
