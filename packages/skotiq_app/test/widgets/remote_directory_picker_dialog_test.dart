@@ -31,8 +31,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 /// BackendNotifier that pins a test backend and lets a test swap it at runtime
 /// (simulating a reconnect/disconnect while a browse or validate is pending).
@@ -135,8 +136,8 @@ void main() {
       (tester) async {
     final backend = _MockNetworkBackend();
     final browse = Completer<RemoteDirectoryListing>();
-    when(() => backend.browseRemoteDirectories(path: any(named: 'path')))
-        .thenAnswer((_) => browse.future);
+    when(() => backend.host.files.browseRemoteDirectories(
+        path: any(named: 'path'))).thenAnswer((_) => browse.future);
 
     final results = <String?>[];
     await pumpHost(tester, backend, initialPath: '/data', resultSink: results);
@@ -163,11 +164,11 @@ void main() {
     final initial = Completer<RemoteDirectoryListing>();
     final alpha = Completer<RemoteDirectoryListing>();
     final beta = Completer<RemoteDirectoryListing>();
-    when(() => backend.browseRemoteDirectories(path: '/data'))
+    when(() => backend.host.files.browseRemoteDirectories(path: '/data'))
         .thenAnswer((_) => initial.future);
-    when(() => backend.browseRemoteDirectories(path: '/data/alpha'))
+    when(() => backend.host.files.browseRemoteDirectories(path: '/data/alpha'))
         .thenAnswer((_) => alpha.future);
-    when(() => backend.browseRemoteDirectories(path: '/data/beta'))
+    when(() => backend.host.files.browseRemoteDirectories(path: '/data/beta'))
         .thenAnswer((_) => beta.future);
 
     final results = <String?>[];
@@ -212,9 +213,9 @@ void main() {
     final backend2 = _MockNetworkBackend();
     final initial = Completer<RemoteDirectoryListing>();
     final alpha = Completer<RemoteDirectoryListing>();
-    when(() => backend1.browseRemoteDirectories(path: '/data'))
+    when(() => backend1.host.files.browseRemoteDirectories(path: '/data'))
         .thenAnswer((_) => initial.future);
-    when(() => backend1.browseRemoteDirectories(path: '/data/alpha'))
+    when(() => backend1.host.files.browseRemoteDirectories(path: '/data/alpha'))
         .thenAnswer((_) => alpha.future);
 
     final results = <String?>[];
@@ -260,8 +261,8 @@ void main() {
       (tester) async {
     final backend = _MockNetworkBackend();
     var calls = 0;
-    when(() => backend.browseRemoteDirectories(path: any(named: 'path')))
-        .thenAnswer((_) async {
+    when(() => backend.host.files.browseRemoteDirectories(
+        path: any(named: 'path'))).thenAnswer((_) async {
       calls++;
       if (calls == 1) {
         throw Exception('network down');
@@ -294,8 +295,8 @@ void main() {
   testWidgets('validation failure keeps the list and shows a banner',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.browseRemoteDirectories(path: any(named: 'path')))
-        .thenAnswer(
+    when(() => backend.host.files
+        .browseRemoteDirectories(path: any(named: 'path'))).thenAnswer(
       (_) async => _listing(
         currentPath: '/data',
         directories: const [
@@ -303,7 +304,7 @@ void main() {
         ],
       ),
     );
-    when(() => backend.validateRemoteDirectory(
+    when(() => backend.host.files.validateRemoteDirectory(
           any(),
           mustExist: any(named: 'mustExist'),
           mustBeWritable: any(named: 'mustBeWritable'),
@@ -331,8 +332,8 @@ void main() {
   testWidgets('validation is single-flight: repeated taps validate/pop once',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.browseRemoteDirectories(path: any(named: 'path')))
-        .thenAnswer(
+    when(() => backend.host.files
+        .browseRemoteDirectories(path: any(named: 'path'))).thenAnswer(
       (_) async => _listing(
         currentPath: '/data',
         directories: const [
@@ -341,7 +342,7 @@ void main() {
       ),
     );
     final validate = Completer<HostDirectoryVerdict>();
-    when(() => backend.validateRemoteDirectory(
+    when(() => backend.host.files.validateRemoteDirectory(
           any(),
           mustExist: any(named: 'mustExist'),
           mustBeWritable: any(named: 'mustBeWritable'),
@@ -356,7 +357,7 @@ void main() {
     await tester.tap(find.text('Use this folder'));
     await tester.pump();
 
-    verify(() => backend.validateRemoteDirectory(
+    verify(() => backend.host.files.validateRemoteDirectory(
           any(),
           mustExist: any(named: 'mustExist'),
           mustBeWritable: any(named: 'mustBeWritable'),
@@ -390,16 +391,18 @@ void main() {
   testWidgets('a tap opens a folder, and the folder on screen is the one used',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.browseRemoteDirectories(path: null)).thenAnswer(
+    when(() => backend.host.files.browseRemoteDirectories(path: null))
+        .thenAnswer(
       (_) async => _listing(
         directories: const [
           RemoteDirectoryEntry(name: 'Documents', path: '/home/me/Documents'),
         ],
       ),
     );
-    when(() => backend.browseRemoteDirectories(path: '/home/me/Documents'))
+    when(() => backend.host.files
+            .browseRemoteDirectories(path: '/home/me/Documents'))
         .thenAnswer((_) async => _listing(currentPath: '/home/me/Documents'));
-    when(() => backend.validateRemoteDirectory(
+    when(() => backend.host.files.validateRemoteDirectory(
           any(),
           mustExist: any(named: 'mustExist'),
           mustBeWritable: any(named: 'mustBeWritable'),
@@ -440,14 +443,16 @@ void main() {
 
   testWidgets('New folder has the host make it, then opens it', (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.browseRemoteDirectories(path: '/data')).thenAnswer(
+    when(() => backend.host.files.browseRemoteDirectories(path: '/data'))
+        .thenAnswer(
       (_) async => _listing(currentPath: '/data', parentPath: '/'),
     );
-    when(() => backend.browseRemoteDirectories(path: '/data/Captures'))
+    when(() =>
+            backend.host.files.browseRemoteDirectories(path: '/data/Captures'))
         .thenAnswer(
       (_) async => _listing(currentPath: '/data/Captures', parentPath: '/data'),
     );
-    when(() => backend.validateRemoteDirectory(
+    when(() => backend.host.files.validateRemoteDirectory(
           '/data/Captures',
           mustExist: true,
           mustBeWritable: true,
@@ -477,7 +482,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
 
-    verify(() => backend.validateRemoteDirectory(
+    verify(() => backend.host.files.validateRemoteDirectory(
           '/data/Captures',
           mustExist: true,
           mustBeWritable: true,

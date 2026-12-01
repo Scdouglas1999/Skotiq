@@ -1,11 +1,16 @@
 part of '../network_backend.dart';
 
 /// The runtime state a linked imaging host mirrors to its clients, and what a client reports back.
-mixin HostRuntimeMirror on NetworkBackendTransport {
+class HostRuntimeMirror extends _HostDomain {
+  HostRuntimeMirror(super.link);
+
+  /// Drops the link's cached device discovery, so the next read asks the host.
+  void invalidateDeviceCache() => _link.invalidateDeviceCache();
+
   Future<CapturedImageResult?> cameraGetLastImage(
     String deviceId, {
     int? maxWidth,
-  });
+  }) => _link.cameraGetLastImage(deviceId, maxWidth: maxWidth);
 
   /// The host's latest value of every runtime channel.
   Future<List<HostRuntimeUpdate>> getHostRuntimeState() async {

@@ -53,7 +53,7 @@ void main() {
         final path = '${directory.path}/skotiq.log';
 
         final progress = <double>[];
-        await backend.downloadServerLogFile(
+        await backend.remoteHost!.logs.downloadServerLogFile(
           'skotiq.log.2026-07-19',
           path,
           onProgress: progress.add,
@@ -85,7 +85,7 @@ void main() {
       // A slash-bearing name must stay ONE path segment on the wire so the
       // server's filename validation sees it (and rejects it) instead of the
       // client quietly requesting a different route.
-      await backend.downloadServerLogFile(
+      await backend.remoteHost!.logs.downloadServerLogFile(
         '../etc/passwd',
         '${directory.path}/out.log',
       );
@@ -113,7 +113,7 @@ void main() {
         final path = '${directory.path}/missing.log';
 
         await expectLater(
-          backend.downloadServerLogFile('skotiq.log', path),
+          backend.remoteHost!.logs.downloadServerLogFile('skotiq.log', path),
           throwsA(isA<Object>()),
         );
         expect(await File(path).exists(), isFalse);
@@ -138,7 +138,7 @@ void main() {
       addTearDown(() => directory.delete(recursive: true));
 
       await expectLater(
-        backend.downloadServerLogFile(
+        backend.remoteHost!.logs.downloadServerLogFile(
           'skotiq.log',
           '${directory.path}/short.log',
         ),

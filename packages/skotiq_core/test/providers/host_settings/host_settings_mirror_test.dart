@@ -19,8 +19,9 @@ import 'package:skotiq_core/src/providers/sequence/sequencer_defaults.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import '../../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
+import '../../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -48,13 +49,20 @@ class _Host {
   NetworkBackend backend() {
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream).thenAnswer((_) => events.stream);
-    when(() => backend.getSettings()).thenAnswer((_) async => settings);
-    when(() => backend.getSettingsStore()).thenAnswer((_) async {
+    when(
+      () => backend.host.rigSettings.getSettings(),
+    ).thenAnswer((_) async => settings);
+    when(() => backend.host.rigSettings.getSettingsStore()).thenAnswer((
+      _,
+    ) async {
       storeFetches++;
       return HostSettingsRows(Map.of(store), adminAccess: adminAccess);
     });
     when(
-      () => backend.updateSettingsStore(any(), remove: any(named: 'remove')),
+      () => backend.host.rigSettings.updateSettingsStore(
+        any(),
+        remove: any(named: 'remove'),
+      ),
     ).thenAnswer((invocation) async {
       final rows = invocation.positionalArguments.first as Map<String, String>;
       final remove = invocation.namedArguments[#remove] as List<String>;
@@ -63,7 +71,7 @@ class _Host {
       remove.forEach(store.remove);
     });
     when(
-      () => backend.updateSettingsWithCommandId(
+      () => backend.host.rigSettings.updateSettingsWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),
@@ -74,7 +82,7 @@ class _Host {
       settings = written;
     });
     when(
-      () => backend.updateSettingsPatchWithCommandId(
+      () => backend.host.rigSettings.updateSettingsPatchWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),
@@ -88,7 +96,10 @@ class _Host {
       typedWrites.add(settings);
     });
     when(
-      () => backend.mergeSettingsStore(any(), base: any(named: 'base')),
+      () => backend.host.rigSettings.mergeSettingsStore(
+        any(),
+        base: any(named: 'base'),
+      ),
     ).thenAnswer((invocation) async {
       final fields =
           invocation.positionalArguments.first
@@ -107,13 +118,15 @@ class _Host {
       store.addAll(merged);
       return merged;
     });
-    when(() => backend.getScienceSettings()).thenAnswer((_) async => science);
     when(
-      () => backend.getSmartNightSettings(),
+      () => backend.host.rigSettings.getScienceSettings(),
+    ).thenAnswer((_) async => science);
+    when(
+      () => backend.host.rigSettings.getSmartNightSettings(),
     ).thenAnswer((_) async => smartNight);
-    when(() => backend.updateScienceSettings(any())).thenAnswer((
-      invocation,
-    ) async {
+    when(
+      () => backend.host.rigSettings.updateScienceSettings(any()),
+    ).thenAnswer((invocation) async {
       science.addAll(
         invocation.positionalArguments.first as Map<String, String>,
       );

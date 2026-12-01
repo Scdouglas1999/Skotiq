@@ -83,9 +83,11 @@ class _Forensics extends Mock implements ForensicsService {
 }
 
 /// A linked imaging host whose database holds the forensic record.
-class _Host extends Mock implements NetworkBackend {
+class _Host extends Mock implements NetworkBackend, HostForensics {
   final FrameForensicsRecord record;
-  _Host(this.record);
+  _Host(this.record) {
+    RemoteHost.attach(this, domains: [this]);
+  }
 
   @override
   Future<FrameForensicsRecord?> loadForCapturedImage(int id) async =>

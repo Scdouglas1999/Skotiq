@@ -773,7 +773,16 @@ class _RecordFlatCall {
 /// wizard takes the remote history path (`recordFlat` on the master) instead of
 /// the local DAO. Capture behaviour mirrors [_AutoBackend]; real method
 /// overrides (not mocktail stubs) keep the whole capture loop deterministic.
-class _AutoNetworkBackend extends Mock implements NetworkBackend {
+class _AutoNetworkBackend extends Mock
+    implements
+        NetworkBackend,
+        HostFlatWizard,
+        HostFiles,
+        HostCalibrationFrames {
+  _AutoNetworkBackend() {
+    RemoteHost.attach(this, domains: [this]);
+  }
+
   final StreamController<SkotiqEvent> _events =
       StreamController<SkotiqEvent>.broadcast();
   final List<String> savedPaths = [];

@@ -26,10 +26,11 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_backend.dart';
 import '../../../harness/pump_app_screen.dart';
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
 class _MockService extends Mock implements MosaicProjectService {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockDisconnectedBackend extends Mock implements DisconnectedBackend {}
 
@@ -251,7 +252,8 @@ void main() {
     when(() => host.serverHost).thenReturn('rig.local');
     when(() => host.serverPort).thenReturn(8080);
     Map<String, dynamic>? sent;
-    when(() => host.mosaicCreateProject(any())).thenAnswer((invocation) async {
+    when(() => host.host.mosaics.mosaicCreateProject(any()))
+        .thenAnswer((invocation) async {
       sent = invocation.positionalArguments.single as Map<String, dynamic>;
       return 77;
     });

@@ -13,8 +13,9 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
 import 'package:skotiq_core/database.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -46,7 +47,8 @@ void main() {
     when(() => backend.getActiveProfile()).thenAnswer((_) async => _hosted);
     when(() => backend.saveProfileFields(any(), fields: any(named: 'fields')))
         .thenAnswer((_) async => 7);
-    when(() => backend.clearDefaultProfileRemote()).thenAnswer((_) async {});
+    when(() => backend.host.profiles.clearDefaultProfileRemote())
+        .thenAnswer((_) async {});
     final database = mockDatabase();
     addTearDown(database.close);
 
@@ -89,8 +91,8 @@ void main() {
     await tester.tap(find.widgetWithText(SkotiqButton, 'Save changes'));
     await tester.pumpAndSettle();
 
-    verify(() => backend.clearDefaultProfileRemote()).called(1);
-    verifyNever(() => backend.setDefaultProfileRemote(any()));
+    verify(() => backend.host.profiles.clearDefaultProfileRemote()).called(1);
+    verifyNever(() => backend.host.profiles.setDefaultProfileRemote(any()));
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

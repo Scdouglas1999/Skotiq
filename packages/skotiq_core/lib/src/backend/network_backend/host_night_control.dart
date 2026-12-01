@@ -2,7 +2,9 @@ part of '../network_backend.dart';
 
 /// The night a linked imaging host is running: its scheduled start, its
 /// end-of-night steps, its manual loop and its history.
-mixin HostNightControl on NetworkBackendTransport {
+class HostNightControl extends _HostDomain {
+  HostNightControl(super.link);
+
   /// Remote-only: stop the host's end-of-night calibration (skip the darks).
   Future<EonStatus?> cancelHostEndOfNight() async {
     final response = await _post(

@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// Recorded history of a linked imaging host: polar alignments, guide RMS, the night narrator feed and photometric transforms.
-mixin HostHistory on NetworkBackendTransport {
+class HostHistory extends _HostDomain {
+  HostHistory(super.link);
+
   /// GET /api/guide-rms-history?sinceMs=&untilMs=&limit=&offset=
   Future<RemotePage<RemoteGuideRmsHistoryEntry>> fetchGuideRmsHistory({
     String? mountId,

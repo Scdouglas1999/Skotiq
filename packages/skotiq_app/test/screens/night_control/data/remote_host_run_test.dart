@@ -22,8 +22,9 @@ import 'package:skotiq_core/database.dart' as db;
 
 import 'plan/plan_test_support.dart';
 import 'package:skotiq_app/services/night_session/night_session_frames.dart';
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 _MockNetworkBackend _link() {
   final backend = _MockNetworkBackend();
@@ -35,7 +36,7 @@ _MockNetworkBackend _link() {
     () => backend.eventStream,
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
   when(
-    () => backend.getHostNightHistory(),
+    () => backend.host.night.getHostNightHistory(),
   ).thenAnswer((_) async => <String, dynamic>{});
   return backend;
 }

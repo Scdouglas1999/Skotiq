@@ -10,6 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
 // UI state shared between a host and its linked clients through runtime
 // channels: framing rotation and mosaic, the pre-start unpark countdown, the
@@ -18,7 +19,7 @@ import '../harness/in_memory_database.dart';
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -55,7 +56,7 @@ _MockNetworkBackend _clientBackend() {
     () => backend.eventStream,
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
   when(
-    () => backend.reportRuntimeState(
+    () => backend.host.runtimeMirror.reportRuntimeState(
       channel: any(named: 'channel'),
       value: any(named: 'value'),
       origin: any(named: 'origin'),
@@ -86,7 +87,7 @@ HostRuntimeUpdate _overWire(HostRuntimeUpdate update) =>
 List<Object?> _reported(_MockNetworkBackend backend, String channel) {
   try {
     return verify(
-      () => backend.reportRuntimeState(
+      () => backend.host.runtimeMirror.reportRuntimeState(
         channel: channel,
         value: captureAny(named: 'value'),
         origin: any(named: 'origin'),
@@ -254,7 +255,9 @@ void main() {
 
       final backend = _clientBackend();
       var fetches = 0;
-      when(() => backend.getCoverStatus('cover-1')).thenAnswer((_) async {
+      when(() => backend.host.devices.getCoverStatus('cover-1')).thenAnswer((
+        _,
+      ) async {
         fetches++;
         return const CoverCalibratorStatusAnswer(
           connected: true,

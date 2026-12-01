@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// Transient alerts and first-light candidates kept by a linked imaging host.
-mixin HostTransients on NetworkBackendTransport {
+class HostTransients extends _HostDomain {
+  HostTransients(super.link);
+
   /// Ask the host to generate an ingestible AAVSO Extended File Format report
   /// for detection [id] and return the bytes (the slave saves / share-sheets
   /// them — there is no per-observer AAVSO upload API; WebObs upload is manual).

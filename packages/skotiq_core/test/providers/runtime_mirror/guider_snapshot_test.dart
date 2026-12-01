@@ -91,7 +91,7 @@ void main() {
       when(
         () => backend.guiderGetCalibration(),
       ).thenAnswer((_) async => const Phd2CalibrationData(isCalibrated: false));
-      when(() => backend.getHostRuntimeState()).thenAnswer(
+      when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
         (_) async =>
             host.container.read(hostRuntimeStateStoreProvider).snapshot(),
       );

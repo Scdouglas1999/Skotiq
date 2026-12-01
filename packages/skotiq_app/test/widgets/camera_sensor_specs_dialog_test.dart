@@ -11,8 +11,9 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -383,9 +384,11 @@ void main() {
 
   testWidgets('the remote dialog writes the imaging host', (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getSmartNightSettings).thenAnswer((_) async => const {});
+    when(backend.host.rigSettings.getSmartNightSettings)
+        .thenAnswer((_) async => const {});
     Map<String, String>? written;
-    when(() => backend.updateSmartNightSettings(any())).thenAnswer((
+    when(() => backend.host.rigSettings.updateSmartNightSettings(any()))
+        .thenAnswer((
       invocation,
     ) async {
       written = (invocation.positionalArguments.single as Map).cast();
@@ -428,6 +431,7 @@ void main() {
     final raw = written![HardwareSpecsService.cameraOverridesSettingKey];
     final overrides = jsonDecode(raw!) as List<dynamic>;
     expect((overrides.single as Map)['model'], 'MysteryCam');
-    verify(() => backend.updateSmartNightSettings(any())).called(1);
+    verify(() => backend.host.rigSettings.updateSmartNightSettings(any()))
+        .called(1);
   });
 }

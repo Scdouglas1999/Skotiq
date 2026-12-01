@@ -9,8 +9,9 @@ import 'package:skotiq_core/providers.dart';
 
 import '../harness/host_session_row.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -102,14 +103,14 @@ void main() {
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.getAllImageRows()).thenAnswer(
+    when(() => backend.host.imagingRecords.getAllImageRows()).thenAnswer(
       (_) async => [
         _hostRow(12, sessionId: 1),
         _hostRow(11, sessionId: 1),
         _hostRow(5, sessionId: 6),
       ],
     );
-    when(() => backend.getAllSessions()).thenAnswer(
+    when(() => backend.host.imagingRecords.getAllSessions()).thenAnswer(
       (_) async => [hostSessionRow(id: 1, startTime: _night, status: 'active')],
     );
     final container = ProviderContainer(
@@ -187,7 +188,7 @@ void main() {
 
       final backend = _MockNetworkBackend();
       when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
-      when(() => backend.getAllImageRows()).thenAnswer(
+      when(() => backend.host.imagingRecords.getAllImageRows()).thenAnswer(
         (_) async => [
           _tiedRow(2, sessionId: sessionId, at: at),
           _tiedRow(1, sessionId: sessionId, at: at),

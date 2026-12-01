@@ -2,7 +2,9 @@ part of '../network_backend.dart';
 
 /// The file system of a linked imaging host: the folders it will write to and
 /// the files it can send to this device.
-mixin HostFiles on NetworkBackendTransport {
+class HostFiles extends _HostDomain {
+  HostFiles(super.link);
+
   /// One folder on the host, or its top-level folders when [path] is
   /// empty. [frameFiles] also lists the frame files in it.
   Future<RemoteDirectoryListing> browseRemoteDirectories({

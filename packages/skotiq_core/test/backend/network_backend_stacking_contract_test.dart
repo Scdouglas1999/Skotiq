@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -88,7 +89,7 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        final result = await backend.stackingGetResult();
+        final result = await backend.remoteHost!.liveStack.stackingGetResult();
         expect(result.width, 2);
         expect(result.height, 2);
         expect(result.channels, 1);
@@ -118,7 +119,7 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        final result = await backend.stackingGetResult();
+        final result = await backend.remoteHost!.liveStack.stackingGetResult();
         expect(result.width, 2);
         expect(result.height, 1);
         expect(result.channels, 3);
@@ -142,7 +143,7 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      final result = await backend.stackingGetResult();
+      final result = await backend.remoteHost!.liveStack.stackingGetResult();
       expect(result.data, [258, 255]);
     });
   });
@@ -160,7 +161,7 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        final stats = await backend.stackingStart();
+        final stats = await backend.remoteHost!.liveStack.stackingStart();
         expect(stats.stackedFrameCount, 0);
         expect(stats.totalFramesAttempted, 0);
         expect(stats.avgMatchedPairs, 0.0);
@@ -179,7 +180,7 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      final stats = await backend.stackingStart(
+      final stats = await backend.remoteHost!.liveStack.stackingStart(
         referencePath: '/host/ref.fits',
       );
       expect(stats.stackedFrameCount, 3);
@@ -195,7 +196,7 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      final stats = await backend.stackingGetStats();
+      final stats = await backend.remoteHost!.liveStack.stackingGetStats();
       expect(stats.stackedFrameCount, 0);
       expect(stats.totalFramesAttempted, 0);
       // A host from before stacks were kept to one filter: no filter fields.
@@ -222,7 +223,7 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        final stats = await backend.stackingGetStats();
+        final stats = await backend.remoteHost!.liveStack.stackingGetStats();
         expect(stats.filter, 'L');
         expect(stats.otherFilterFrames, 1);
         expect(stats.lastOtherFilter, 'R');
@@ -245,7 +246,10 @@ void main() {
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingStart(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingStart(),
+        throwsFormatException,
+      );
     });
 
     test('stats with no stats field throws', () async {
@@ -253,7 +257,10 @@ void main() {
         ..setResponse('/api/stacking/stats', body: '{}');
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingGetStats(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetStats(),
+        throwsFormatException,
+      );
     });
 
     test('stats missing a single field throws', () async {
@@ -264,7 +271,10 @@ void main() {
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingGetStats(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetStats(),
+        throwsFormatException,
+      );
     });
 
     test('stats with a wrong-typed count throws', () async {
@@ -277,7 +287,10 @@ void main() {
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingGetStats(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetStats(),
+        throwsFormatException,
+      );
     });
 
     test('stats with a negative count throws', () async {
@@ -290,7 +303,10 @@ void main() {
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingGetStats(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetStats(),
+        throwsFormatException,
+      );
     });
 
     test('stats with a non-integral count throws', () async {
@@ -303,7 +319,10 @@ void main() {
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingGetStats(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetStats(),
+        throwsFormatException,
+      );
     });
 
     test('stats with a negative average throws', () async {
@@ -316,7 +335,10 @@ void main() {
         );
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingGetStats(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetStats(),
+        throwsFormatException,
+      );
     });
 
     test('stats given as a non-object throws', () async {
@@ -324,7 +346,10 @@ void main() {
         ..setResponse('/api/stacking/stats', body: jsonEncode({'stats': 7}));
       final backend = _backend(fake);
       addTearDown(backend.dispose);
-      await expectLater(backend.stackingGetStats(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetStats(),
+        throwsFormatException,
+      );
     });
   });
 
@@ -415,7 +440,10 @@ void main() {
         meta: _meta(width: 0),
         preview: _le16([1, 2, 3, 4]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('negative height throws', () async {
@@ -423,7 +451,10 @@ void main() {
         meta: _meta(height: -3),
         preview: _le16([1, 2, 3, 4]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('missing channels throws (no absent->mono fallback)', () async {
@@ -431,7 +462,10 @@ void main() {
         meta: {..._meta()}..remove('channels'),
         preview: _le16([1, 2, 3, 4]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('unsupported channel count throws', () async {
@@ -439,7 +473,10 @@ void main() {
         meta: _meta(channels: 2),
         preview: _le16([1, 2, 3, 4]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('missing stats on result throws', () async {
@@ -447,7 +484,10 @@ void main() {
         meta: {..._meta()}..remove('stats'),
         preview: _le16([1, 2, 3, 4]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
   });
 
@@ -455,7 +495,10 @@ void main() {
     test('truncated preview throws', () async {
       // 2x2 mono needs 4 samples (8 bytes); supply only 2 samples.
       final backend = _resultBackend(meta: _meta(), preview: _le16([1, 2]));
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('odd-length preview throws', () async {
@@ -463,7 +506,10 @@ void main() {
         meta: _meta(),
         preview: const [1, 2, 3], // 3 bytes: cannot form whole u16 samples
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('oversized preview throws', () async {
@@ -472,7 +518,10 @@ void main() {
         meta: _meta(),
         preview: _le16([1, 2, 3, 4, 5, 6]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('dimension-mismatched preview throws', () async {
@@ -481,7 +530,10 @@ void main() {
         meta: _meta(width: 2, height: 3, channels: 1),
         preview: _le16([1, 2, 3, 4]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
 
     test('channel-mismatched preview throws', () async {
@@ -490,7 +542,10 @@ void main() {
         meta: _meta(width: 2, height: 2, channels: 3),
         preview: _le16([1, 2, 3, 4]),
       );
-      await expectLater(backend.stackingGetResult(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.liveStack.stackingGetResult(),
+        throwsFormatException,
+      );
     });
   });
 
@@ -503,15 +558,15 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
         await expectLater(
-          backend.stackingStart(filterKey: 'Ha'),
+          backend.remoteHost!.liveStack.stackingStart(filterKey: 'Ha'),
           throwsException,
         );
         await expectLater(
-          backend.stackingReset(filterKey: 'Ha'),
+          backend.remoteHost!.liveStack.stackingReset(filterKey: 'Ha'),
           throwsException,
         );
         await expectLater(
-          backend.stackingStop(filterKey: 'Ha'),
+          backend.remoteHost!.liveStack.stackingStop(filterKey: 'Ha'),
           throwsException,
         );
         expect(fake.requests.map((r) => r.path), [
@@ -536,7 +591,9 @@ void main() {
           );
         final backend = _backend(fake);
         addTearDown(backend.dispose);
-        final result = await backend.stackingGetResult(filterKey: 'Unfiltered');
+        final result = await backend.remoteHost!.liveStack.stackingGetResult(
+          filterKey: 'Unfiltered',
+        );
         expect(result.data, [1, 2, 3, 4]);
         expect(result.filterKey, 'Unfiltered');
       },
@@ -568,13 +625,15 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await backend.stackingReset();
-      await backend.stackingReset(filterKey: 'Ha');
-      await backend.stackingReset(filterKey: '  ');
-      await backend.stackingStop();
-      await backend.stackingStop(filterKey: 'OIII');
-      await backend.stackingStart(referencePath: '/host/ref.fits');
-      await backend.stackingStart(
+      await backend.remoteHost!.liveStack.stackingReset();
+      await backend.remoteHost!.liveStack.stackingReset(filterKey: 'Ha');
+      await backend.remoteHost!.liveStack.stackingReset(filterKey: '  ');
+      await backend.remoteHost!.liveStack.stackingStop();
+      await backend.remoteHost!.liveStack.stackingStop(filterKey: 'OIII');
+      await backend.remoteHost!.liveStack.stackingStart(
+        referencePath: '/host/ref.fits',
+      );
+      await backend.remoteHost!.liveStack.stackingStart(
         referencePath: '/host/sii.fits',
         filterKey: 'SII',
       );

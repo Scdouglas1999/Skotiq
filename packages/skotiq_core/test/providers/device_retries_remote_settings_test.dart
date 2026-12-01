@@ -6,7 +6,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
@@ -14,8 +13,9 @@ import 'package:skotiq_core/src/providers/settings_provider.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/device_retries.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -34,7 +34,9 @@ void main() {
     addTearDown(controller.close);
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream).thenAnswer((_) => controller.stream);
-    when(() => backend.getSettings()).thenAnswer((_) async => hostSettings);
+    when(
+      () => backend.host.rigSettings.getSettings(),
+    ).thenAnswer((_) async => hostSettings);
     container = ProviderContainer(
       overrides: [
         inMemoryDatabaseOverride(),

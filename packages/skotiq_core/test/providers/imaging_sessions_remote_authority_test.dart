@@ -7,8 +7,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import '../harness/host_session_row.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -27,7 +28,7 @@ void main() {
       when(
         () => backend.eventStream,
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-      when(() => backend.getAllSessions()).thenAnswer(
+      when(() => backend.host.imagingRecords.getAllSessions()).thenAnswer(
         (_) async => [
           hostSessionRow(
             id: 1,
@@ -50,8 +51,9 @@ void main() {
 
       await container.read(allSessionsProvider.future);
       clearInteractions(backend);
+      backend.host.all.forEach(clearInteractions);
 
-      when(() => backend.getAllSessions()).thenAnswer(
+      when(() => backend.host.imagingRecords.getAllSessions()).thenAnswer(
         (_) async => [
           hostSessionRow(
             id: 1,
@@ -80,7 +82,9 @@ void main() {
       final sessions = await container.read(allSessionsProvider.future);
       expect(sessions, hasLength(2));
       expect(sessions.map((session) => session.id), [2, 1]);
-      verify(() => backend.getAllSessions()).called(greaterThanOrEqualTo(1));
+      verify(
+        () => backend.host.imagingRecords.getAllSessions(),
+      ).called(greaterThanOrEqualTo(1));
     });
 
     test(
@@ -90,7 +94,7 @@ void main() {
         when(
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-        when(() => backend.getAllImageRows()).thenAnswer(
+        when(() => backend.host.imagingRecords.getAllImageRows()).thenAnswer(
           (_) async => [
             {
               'id': 10,
@@ -121,8 +125,9 @@ void main() {
 
         await container.read(allDbImagesProvider.future);
         clearInteractions(backend);
+        backend.host.all.forEach(clearInteractions);
 
-        when(() => backend.getAllImageRows()).thenAnswer(
+        when(() => backend.host.imagingRecords.getAllImageRows()).thenAnswer(
           (_) async => [
             {
               'id': 10,
@@ -167,7 +172,9 @@ void main() {
         final images = await container.read(allDbImagesProvider.future);
         expect(images, hasLength(2));
         expect(images.map((image) => image.id), [11, 10]);
-        verify(() => backend.getAllImageRows()).called(greaterThanOrEqualTo(1));
+        verify(
+          () => backend.host.imagingRecords.getAllImageRows(),
+        ).called(greaterThanOrEqualTo(1));
       },
     );
   });

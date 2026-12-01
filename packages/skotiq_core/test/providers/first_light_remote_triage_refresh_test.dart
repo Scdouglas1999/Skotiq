@@ -17,15 +17,15 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/database/database.dart'
     show TransientDetectionRow;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/transient_detections_provider.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -70,16 +70,22 @@ void main() {
     var hostReviewed = false;
 
     when(() => backend.eventStream).thenAnswer((_) => controller.stream);
-    when(() => backend.getFirstLightCandidates()).thenAnswer((_) async {
+    when(() => backend.host.transients.getFirstLightCandidates()).thenAnswer((
+      _,
+    ) async {
       calls.add('fetch');
       return [_candidate(id: 7, reviewed: hostReviewed)];
     });
-    when(() => backend.reviewFirstLightCandidate(any())).thenAnswer((_) async {
+    when(
+      () => backend.host.transients.reviewFirstLightCandidate(any()),
+    ).thenAnswer((_) async {
       calls.add('review');
       if (reviewFails) throw Exception('host rejected review');
       hostReviewed = true;
     });
-    when(() => backend.dismissFirstLightCandidate(any())).thenAnswer((_) async {
+    when(
+      () => backend.host.transients.dismissFirstLightCandidate(any()),
+    ).thenAnswer((_) async {
       calls.add('dismiss');
     });
     return (backend: backend, events: controller, calls: calls);

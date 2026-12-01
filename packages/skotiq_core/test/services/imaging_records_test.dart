@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/database/daos/images_dao.dart';
 import 'package:skotiq_core/src/database/daos/sessions_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
@@ -212,7 +213,7 @@ void main() {
         httpClient: fake,
         autoConnectWebSocket: false,
       );
-      repository = RemoteImagingRecords(backend);
+      repository = RemoteImagingRecords(backend.remoteHost!.imagingRecords);
     });
 
     tearDown(() => backend.dispose());
@@ -411,7 +412,12 @@ void main() {
         ],
       );
 
-      final runs = await RemoteHostRecords(backend).getAllRuns();
+      final host = backend.remoteHost!;
+      final runs = await RemoteHostRecords(
+        backend,
+        records: host.imagingRecords,
+        sequences: host.sequences,
+      ).getAllRuns();
 
       expect(runs.map((run) => run.id), [3, 2, 1]);
       final requests = fake.requestsFor('/api/sequence-runs');
@@ -451,7 +457,7 @@ void main() {
           ],
         );
         final pollingRepository = RemoteImagingRecords(
-          backend,
+          backend.remoteHost!.imagingRecords,
           pollInterval: const Duration(milliseconds: 5),
         );
         final values = <List<DbCapturedImage>>[];

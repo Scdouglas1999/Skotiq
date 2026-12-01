@@ -8,8 +8,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockIntegrationGoalService extends Mock
     implements IntegrationGoalService {}
@@ -28,7 +29,7 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       final evaluatedAt = DateTime.utc(2026, 7, 13, 3, 4, 5);
-      when(backend.getSchedulerState).thenAnswer(
+      when(backend.host.planning.getSchedulerState).thenAnswer(
         (_) async => {
           'status': {
             'state': 'running',
@@ -74,7 +75,7 @@ void main() {
       expect(snapshot.status.currentTargetId, 42);
       expect(snapshot.decision.chosenTargetName, 'M 42');
       expect(snapshot.config.minAltitudeDegrees, 33);
-      verify(backend.getSchedulerState).called(1);
+      verify(backend.host.planning.getSchedulerState).called(1);
     },
   );
 
@@ -98,14 +99,14 @@ void main() {
       final goalService = _MockIntegrationGoalService();
       final targetsGate = Completer<List<Map<String, dynamic>>>();
       final targetsStarted = Completer<void>();
-      when(oldBackend.getAllTargets).thenAnswer((_) {
+      when(oldBackend.host.imagingRecords.getAllTargets).thenAnswer((_) {
         targetsStarted.complete();
         return targetsGate.future;
       });
       // Queue membership is read from the host before the catalog is (a target
       // the operator removed from the scheduler must not be loaded at all).
       when(
-        oldBackend.getSchedulerQueueRemovedTargets,
+        oldBackend.host.planning.getSchedulerQueueRemovedTargets,
       ).thenAnswer((_) async => <int>{});
 
       late _FixedBackendNotifier backendNotifier;
@@ -138,10 +139,10 @@ void main() {
           ),
         ),
       );
-      verify(oldBackend.getAllTargets).called(1);
-      verifyNever(oldBackend.getTargetConstraints);
-      verifyNever(replacementBackend.getAllTargets);
-      verifyNever(replacementBackend.getTargetConstraints);
+      verify(oldBackend.host.imagingRecords.getAllTargets).called(1);
+      verifyNever(oldBackend.host.planning.getTargetConstraints);
+      verifyNever(replacementBackend.host.imagingRecords.getAllTargets);
+      verifyNever(replacementBackend.host.planning.getTargetConstraints);
     },
   );
 }

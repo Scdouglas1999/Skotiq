@@ -7,8 +7,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackendNotifier extends BackendNotifier {
   _PinnedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -41,8 +42,10 @@ Map<String, dynamic> _sessionJson({
 _MockNetworkBackend _host(List<Map<String, dynamic>> sessions) {
   final now = DateTime.now().toUtc().toIso8601String();
   final backend = _MockNetworkBackend();
-  when(() => backend.getAllSessions()).thenAnswer((_) async => sessions);
-  when(() => backend.getAllTargets()).thenAnswer(
+  when(
+    () => backend.host.imagingRecords.getAllSessions(),
+  ).thenAnswer((_) async => sessions);
+  when(() => backend.host.imagingRecords.getAllTargets()).thenAnswer(
     (_) async => [
       {
         'id': 8,
@@ -54,7 +57,7 @@ _MockNetworkBackend _host(List<Map<String, dynamic>> sessions) {
       },
     ],
   );
-  when(() => backend.getSequenceList()).thenAnswer(
+  when(() => backend.host.sequences.getSequenceList()).thenAnswer(
     (_) async => [
       {'id': 9, 'name': 'M31 sequence', 'createdAt': now, 'updatedAt': now},
     ],

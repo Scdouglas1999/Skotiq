@@ -2,7 +2,9 @@ part of '../network_backend.dart';
 
 /// Projects, integration goals, target constraints and the scheduler queue
 /// kept in a linked imaging host's database, and the host's target scorer.
-mixin HostPlanningData on NetworkBackendTransport implements TargetScoring {
+class HostPlanningData extends _HostDomain implements TargetScoring {
+  HostPlanningData(super.link);
+
   /// GET /api/projects/progress?projectId= — the server-computed
   /// accrued-vs-remaining campaign roll-up (derived from the host's
   /// `captured_images` + goals, never a slave-side recompute).
@@ -320,9 +322,7 @@ mixin HostPlanningData on NetworkBackendTransport implements TargetScoring {
   }
 }
 
-extension _HostPlanningDataNumbers on NetworkBackendTransport {}
-
-extension _HostPlanningDataLists on NetworkBackendTransport {
+extension _HostPlanningDataLists on HostPlanningData {
   List<T> _listFrom<T>(
     Map<String, dynamic> response,
     String key,

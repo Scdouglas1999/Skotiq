@@ -5,13 +5,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/notification_router_provider.dart';
 import 'package:skotiq_core/src/providers/science_provider.dart';
 import 'package:skotiq_core/src/providers/transient_alert_provider.dart';
 import 'package:skotiq_core/src/services/notification/secrets_store.dart';
+import '../harness/linked_host.dart';
 
 class _Science extends ScienceSettingsNotifier {
   _Science(this.configured);
@@ -24,7 +24,7 @@ class _Science extends ScienceSettingsNotifier {
   );
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -64,7 +64,7 @@ void main() {
     Future<ProviderContainer> linked({required bool hostReady}) async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.tnsCredentialsReady(),
+        () => backend.host.transients.tnsCredentialsReady(),
       ).thenAnswer((_) async => hostReady);
       final container = ProviderContainer(
         overrides: [

@@ -13,8 +13,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/harness.dart';
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -58,9 +59,9 @@ void main() {
     final hostB = _MockNetworkBackend();
     final oldHostCommand = Completer<Map<String, dynamic>>();
     late _SwappableBackendNotifier backendNotifier;
-    when(() => hostA.generateSessionLineRatios(42))
+    when(() => hostA.host.science.generateSessionLineRatios(42))
         .thenAnswer((_) => oldHostCommand.future);
-    when(() => hostB.generateSessionLineRatios(42)).thenAnswer(
+    when(() => hostB.host.science.generateSessionLineRatios(42)).thenAnswer(
       (_) async => {
         'files': ['host-b-ratios.fits'],
       },
@@ -159,8 +160,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    verify(() => hostA.generateSessionLineRatios(42)).called(1);
-    verify(() => hostB.generateSessionLineRatios(42)).called(1);
+    verify(() => hostA.host.science.generateSessionLineRatios(42)).called(1);
+    verify(() => hostB.host.science.generateSessionLineRatios(42)).called(1);
     expect(find.text('Generated using host-b-ratios.fits.'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());

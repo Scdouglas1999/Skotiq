@@ -4,8 +4,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _BackendNotifier extends BackendNotifier {
   _BackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -42,9 +43,9 @@ void main() {
     final first = [_transform('R')];
     final updated = [_transform('V')];
     var calls = 0;
-    when(() => backend.getPhotometricTransforms(profileId: null)).thenAnswer((
-      _,
-    ) async {
+    when(
+      () => backend.host.history.getPhotometricTransforms(profileId: null),
+    ).thenAnswer((_) async {
       calls++;
       if (calls == 3) throw StateError('temporary host failure');
       return calls >= 4 ? updated : first;

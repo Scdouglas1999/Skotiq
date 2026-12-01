@@ -9,6 +9,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import '../harness/linked_host.dart';
 
 const _ownerWheel = ['L', 'R', 'G', 'B', 'Ha', 'SII', 'OIII', 'DARK'];
 const _m1 = TargetSuggestion(
@@ -27,7 +28,7 @@ const _m1 = TargetSuggestion(
   ),
 );
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackend extends BackendNotifier {
   _PinnedBackend(super.ref, SkotiqBackend backend) {
@@ -161,7 +162,7 @@ void main() {
     );
     final stamp = DateTime.utc(2026, 11, 30).toIso8601String();
     final host = _MockNetworkBackend();
-    when(() => host.getAllTargets()).thenAnswer(
+    when(() => host.host.imagingRecords.getAllTargets()).thenAnswer(
       (_) async => [
         {
           'id': 1,

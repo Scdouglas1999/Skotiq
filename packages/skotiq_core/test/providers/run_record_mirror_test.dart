@@ -11,10 +11,11 @@ import 'package:skotiq_core/providers.dart';
 
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
+import '../harness/linked_host.dart';
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -50,7 +51,7 @@ _MockNetworkBackend _clientBackend(ProviderContainer host) {
     () => backend.eventStream,
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
   // What `GET /api/runtime/state` serves: the host store's latest values.
-  when(() => backend.getHostRuntimeState()).thenAnswer(
+  when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
     (_) async => host.read(hostRuntimeStateStoreProvider).snapshot(),
   );
   return backend;

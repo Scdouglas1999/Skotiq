@@ -8,8 +8,9 @@ import 'package:skotiq_core/providers.dart';
 
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -90,7 +91,7 @@ void main() {
         (_) async => const SequencerStatus(state: 'Idle', progress: 0),
       );
       // The host holds no device: every device channel says so.
-      when(() => backend.getHostRuntimeState()).thenAnswer(
+      when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
         (_) async => [
           for (final (index, slot) in deviceSlots.indexed)
             HostRuntimeUpdate(
@@ -132,7 +133,7 @@ void main() {
           (_) async => const SequencerStatus(state: 'Idle', progress: 0),
         );
         // The host holds the focuser and the guider, and nothing else.
-        when(() => backend.getHostRuntimeState()).thenAnswer(
+        when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
           (_) async => [
             for (final (index, slot) in deviceSlots.indexed)
               HostRuntimeUpdate(

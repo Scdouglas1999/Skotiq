@@ -199,7 +199,16 @@ class _WorkflowBackend extends Mock implements SkotiqBackend {
 /// surfaced (warning) rather than silently swallowed.
 class _OfflineMasterHistory extends Mock implements HostCalibrationFrames {}
 
-class _ThrowingHistoryBackend extends Mock implements NetworkBackend {
+class _ThrowingHistoryBackend extends Mock
+    implements
+        NetworkBackend,
+        HostFlatWizard,
+        HostFiles,
+        HostCalibrationFrames {
+  _ThrowingHistoryBackend() {
+    RemoteHost.attach(this, domains: [this]);
+  }
+
   final StreamController<SkotiqEvent> _events =
       StreamController<SkotiqEvent>.broadcast();
   final List<String> savedPaths = [];

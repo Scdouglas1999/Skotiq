@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The plugins built into a linked imaging host, and turning them on or off.
-mixin HostPlugins on NetworkBackendTransport {
+class HostPlugins extends _HostDomain {
+  HostPlugins(super.link);
+
   /// GET /api/plugins
   Future<List<RemotePluginManifest>> listPlugins() async {
     final response = await _get(PluginApi.listPlugins);

@@ -9,10 +9,11 @@ import 'package:path/path.dart' as p;
 import 'package:skotiq_app/services/host_folders.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
 class _MockHostFiles extends Mock implements HostFiles {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackendNotifier extends BackendNotifier {
   _PinnedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -188,14 +189,14 @@ void main() {
 
     test('are the linked host\'s, which makes a missing one', () async {
       final backend = _MockNetworkBackend();
-      when(() => backend.validateRemoteDirectory(
+      when(() => backend.host.files.validateRemoteDirectory(
                 any(),
                 mustExist: any(named: 'mustExist'),
                 mustBeWritable: any(named: 'mustBeWritable'),
               ))
           .thenAnswer((_) async =>
               HostDirectoryVerdict.fromJson({'valid': false, 'exists': false}));
-      when(() => backend.validateRemoteDirectory(
+      when(() => backend.host.files.validateRemoteDirectory(
                 any(),
                 mustExist: any(named: 'mustExist'),
                 mustBeWritable: any(named: 'mustBeWritable'),

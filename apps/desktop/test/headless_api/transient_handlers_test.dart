@@ -114,9 +114,15 @@ void main() {
           );
           addTearDown(client.dispose);
 
-          expect(await client.tnsCredentialsReady(), isFalse);
+          expect(
+            await client.remoteHost!.transients.tnsCredentialsReady(),
+            isFalse,
+          );
           await secrets.write(SecretField.tnsApiKey, 'key');
-          expect(await client.tnsCredentialsReady(), isTrue);
+          expect(
+            await client.remoteHost!.transients.tnsCredentialsReady(),
+            isTrue,
+          );
         }, _LoopbackHttp());
       },
     );
@@ -156,11 +162,19 @@ void main() {
           );
           addTearDown(client.dispose);
 
-          expect(await client.tnsApiKeyStored(), isFalse);
-          await client.storeTnsApiKey('  fake-test-key  ');
+          expect(
+            await client.remoteHost!.transients.tnsApiKeyStored(),
+            isFalse,
+          );
+          await client.remoteHost!.transients.storeTnsApiKey(
+            '  fake-test-key  ',
+          );
           expect(await secrets.read(SecretField.tnsApiKey), 'fake-test-key');
-          expect(await client.tnsApiKeyStored(), isTrue);
-          expect(await client.tnsCredentialsReady(), isTrue);
+          expect(await client.remoteHost!.transients.tnsApiKeyStored(), isTrue);
+          expect(
+            await client.remoteHost!.transients.tnsCredentialsReady(),
+            isTrue,
+          );
         }, _LoopbackHttp());
       },
     );

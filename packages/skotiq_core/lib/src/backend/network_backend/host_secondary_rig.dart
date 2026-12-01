@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The secondary rig of a linked imaging host.
-mixin HostSecondaryRig on NetworkBackendTransport {
+class HostSecondaryRig extends _HostDomain {
+  HostSecondaryRig(super.link);
+
   /// Host-authoritative secondary-rig status. These operations deliberately
   /// live on [NetworkBackend] rather than the generic sequencer role because
   /// the local implementation is still an FRB-owned background capture loop.

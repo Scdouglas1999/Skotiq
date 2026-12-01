@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/utils/logging_service.dart';
 
 import '../fakes/fakes.dart';
@@ -84,7 +85,9 @@ void main() {
         );
         backend = _buildBackend(fake);
 
-        final entries = await backend.fetchRecentServerLogs(limit: 50);
+        final entries = await backend.remoteHost!.logs.fetchRecentServerLogs(
+          limit: 50,
+        );
         expect(entries, hasLength(2));
         expect(entries.first.message, 'first entry');
         expect(entries.first.level, LogLevel.info);
@@ -108,7 +111,7 @@ void main() {
         );
         backend = _buildBackend(fake);
 
-        await backend.fetchRecentServerLogs(
+        await backend.remoteHost!.logs.fetchRecentServerLogs(
           limit: 25,
           severityMin: 'warning',
           categoryFilter: 'DeviceService',
@@ -132,7 +135,10 @@ void main() {
         );
         backend = _buildBackend(fake);
 
-        expect(backend.fetchRecentServerLogs(), throwsA(isA<Object>()));
+        expect(
+          backend.remoteHost!.logs.fetchRecentServerLogs(),
+          throwsA(isA<Object>()),
+        );
       },
     );
 
@@ -153,7 +159,7 @@ void main() {
       );
       backend = _buildBackend(fake);
 
-      final entries = await backend.fetchRecentServerLogs();
+      final entries = await backend.remoteHost!.logs.fetchRecentServerLogs();
       // The malformed middle entry is dropped; the good ones come through.
       expect(entries.map((e) => e.message), ['good', 'also good']);
     });
@@ -183,7 +189,7 @@ void main() {
       );
       backend = _buildBackend(fake);
 
-      final files = await backend.listServerLogFiles();
+      final files = await backend.remoteHost!.logs.listServerLogFiles();
       expect(files, hasLength(2));
       expect(files.first.name, 'skotiq.log');
       expect(files.first.sizeBytes, 2048);
@@ -205,7 +211,10 @@ void main() {
       );
       backend = _buildBackend(fake);
 
-      expect(backend.listServerLogFiles(), throwsA(isA<Object>()));
+      expect(
+        backend.remoteHost!.logs.listServerLogFiles(),
+        throwsA(isA<Object>()),
+      );
     });
 
     test('clearServerLogs POSTs /api/logs/clear', () async {
@@ -216,7 +225,7 @@ void main() {
       );
       backend = _buildBackend(fake);
 
-      await backend.clearServerLogs();
+      await backend.remoteHost!.logs.clearServerLogs();
 
       final req = fake.requestsFor('/api/logs/clear').single;
       expect(req.method, 'POST');

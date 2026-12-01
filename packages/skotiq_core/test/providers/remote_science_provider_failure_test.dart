@@ -3,8 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _BackendNotifier extends BackendNotifier {
   _BackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -58,7 +59,7 @@ void main() {
   test('remote standalone science providers preserve host failures', () async {
     final backend = _MockNetworkBackend();
     when(
-      backend.getSessionlessScienceBundle,
+      backend.host.science.getSessionlessScienceBundle,
     ).thenThrow(StateError('standalone science unavailable'));
     final container = _container(backend);
     addTearDown(container.dispose);
@@ -81,6 +82,6 @@ void main() {
         throwsA(_hasMessage('standalone science unavailable')),
       );
     }
-    verify(backend.getSessionlessScienceBundle).called(1);
+    verify(backend.host.science.getSessionlessScienceBundle).called(1);
   });
 }

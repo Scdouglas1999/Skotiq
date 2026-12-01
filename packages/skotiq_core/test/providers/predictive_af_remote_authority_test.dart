@@ -6,8 +6,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -61,20 +62,20 @@ void main() {
         consecutiveBadPredictions: 0,
         accumulatedDriftSteps: 0,
       );
-      when(() => backend.getPredictiveAfSettings()).thenAnswer(
+      when(() => backend.host.focusModels.getPredictiveAfSettings()).thenAnswer(
         (_) async => {
           'config': config.toJson(),
           'models': [model.toWireJson()],
         },
       );
       when(
-        () => backend.updatePredictiveAfConfig(any()),
+        () => backend.host.focusModels.updatePredictiveAfConfig(any()),
       ).thenAnswer((_) async {});
       when(
-        () => backend.clearPredictiveAfSamples(any()),
+        () => backend.host.focusModels.clearPredictiveAfSamples(any()),
       ).thenAnswer((_) async {});
       when(
-        () => backend.exportPredictiveAfModel(any()),
+        () => backend.host.focusModels.exportPredictiveAfModel(any()),
       ).thenAnswer((_) async => '{"schema":"skotiq.focus_model.v1"}');
       final container = ProviderContainer(
         overrides: [
@@ -101,10 +102,15 @@ void main() {
       );
 
       verify(
-        () => backend.updatePredictiveAfConfig(updated.toJson()),
+        () =>
+            backend.host.focusModels.updatePredictiveAfConfig(updated.toJson()),
       ).called(1);
-      verify(() => backend.clearPredictiveAfSamples('Ha')).called(1);
-      verify(() => backend.exportPredictiveAfModel('Ha')).called(1);
+      verify(
+        () => backend.host.focusModels.clearPredictiveAfSamples('Ha'),
+      ).called(1);
+      verify(
+        () => backend.host.focusModels.exportPredictiveAfModel('Ha'),
+      ).called(1);
       expect(exported, contains('skotiq.focus_model.v1'));
       expect(await database.select(database.focusModels).get(), isEmpty);
     },

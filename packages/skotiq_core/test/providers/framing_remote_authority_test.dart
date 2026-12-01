@@ -7,8 +7,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -34,7 +35,7 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.framingSetTarget(
+        () => backend.host.pointing.framingSetTarget(
           ra: any(named: 'ra'),
           dec: any(named: 'dec'),
           name: any(named: 'name'),
@@ -57,10 +58,18 @@ void main() {
       await Future<void>.delayed(Duration.zero);
 
       verify(
-        () => backend.framingSetTarget(ra: 2, dec: 20, name: 'Latest'),
+        () => backend.host.pointing.framingSetTarget(
+          ra: 2,
+          dec: 20,
+          name: 'Latest',
+        ),
       ).called(1);
       verifyNever(
-        () => backend.framingSetTarget(ra: 1, dec: 10, name: 'First'),
+        () => backend.host.pointing.framingSetTarget(
+          ra: 1,
+          dec: 10,
+          name: 'First',
+        ),
       );
     },
   );
@@ -72,10 +81,18 @@ void main() {
       final hostB = _MockNetworkBackend();
       final hostAGate = Completer<void>();
       when(
-        () => hostA.framingSetTarget(ra: 1, dec: 10, name: 'Rig A target'),
+        () => hostA.host.pointing.framingSetTarget(
+          ra: 1,
+          dec: 10,
+          name: 'Rig A target',
+        ),
       ).thenAnswer((_) => hostAGate.future);
       when(
-        () => hostB.framingSetTarget(ra: 2, dec: 20, name: 'Rig B target'),
+        () => hostB.host.pointing.framingSetTarget(
+          ra: 2,
+          dec: 20,
+          name: 'Rig B target',
+        ),
       ).thenAnswer((_) async {});
       late _SwappableBackendNotifier backendNotifier;
       final container = ProviderContainer(
@@ -99,7 +116,11 @@ void main() {
       notifier.setTargetCoordinates(2, 20, name: 'Rig B target');
       await Future<void>.delayed(Duration.zero);
       verify(
-        () => hostB.framingSetTarget(ra: 2, dec: 20, name: 'Rig B target'),
+        () => hostB.host.pointing.framingSetTarget(
+          ra: 2,
+          dec: 20,
+          name: 'Rig B target',
+        ),
       ).called(1);
 
       hostAGate.complete();
@@ -111,7 +132,7 @@ void main() {
   test('failed fire-and-forget target push is contained', () async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.framingSetTarget(ra: 1, dec: 10, name: 'M42'),
+      () => backend.host.pointing.framingSetTarget(ra: 1, dec: 10, name: 'M42'),
     ).thenThrow(StateError('host offline'));
     final container = ProviderContainer(
       overrides: [
@@ -131,7 +152,7 @@ void main() {
 
     expect(container.read(framingProvider).target?.name, 'M42');
     verify(
-      () => backend.framingSetTarget(ra: 1, dec: 10, name: 'M42'),
+      () => backend.host.pointing.framingSetTarget(ra: 1, dec: 10, name: 'M42'),
     ).called(1);
   });
 }

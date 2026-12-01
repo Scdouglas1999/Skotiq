@@ -120,6 +120,7 @@ part 'network_backend/connection_lifecycle.dart';
 part 'network_backend/event_tracking.dart';
 part 'network_backend/http_transport.dart';
 part 'network_backend/wire_decoding.dart';
+part 'network_backend/host_domain.dart';
 part 'network_backend/host_weather.dart';
 part 'network_backend/host_replay_debug.dart';
 part 'network_backend/host_calibration_frames.dart';
@@ -612,43 +613,7 @@ class NetworkBackend extends NetworkBackendTransport
         _NetworkBackendImagingProfileOperations,
         _NetworkBackendObservingListOperations,
         _NetworkBackendDepthLockOperations,
-        _NetworkBackendMountGuardOperations,
-        HostBackups,
-        HostCalibrationFrames,
-        HostCalibrationTools,
-        HostCatalogs,
-        HostCloudSync,
-        HostControlSession,
-        HostDeviceControl,
-        HostFiles,
-        HostFlatWizard,
-        HostFocusModels,
-        HostForensics,
-        HostHistory,
-        HostImagingRecords,
-        HostLiveStack,
-        HostLogs,
-        HostNightControl,
-        HostNotes,
-        HostNotifications,
-        HostPlanningData,
-        HostPlugins,
-        HostPointing,
-        HostPostSession,
-        HostProfiles,
-        HostReplayDebug,
-        HostRigSettings,
-        HostRunState,
-        HostRuntimeMirror,
-        HostScience,
-        HostSecondaryRig,
-        HostSequenceLibrary,
-        HostSkyAtlas,
-        HostTransients,
-        HostUpdates,
-        HostWeather,
-        HostMosaics,
-        HostStackAndShare
+        _NetworkBackendMountGuardOperations
     implements
         SkotiqBackend,
         HostLink,

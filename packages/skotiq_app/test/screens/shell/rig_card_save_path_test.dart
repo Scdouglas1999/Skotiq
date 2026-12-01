@@ -5,8 +5,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_app/screens/shell/widgets/rig_card.dart';
 import 'package:skotiq_core/backend.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 String _basename(String path) => path.split('/').last;
 
@@ -109,7 +110,7 @@ void main() {
   test('remote save-path status validates the imaging host path', () async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.validateRemoteDirectory(
+      () => backend.host.files.validateRemoteDirectory(
         r'Z:\Skotiq\Captures',
         mustExist: true,
         mustBeWritable: false,
@@ -117,13 +118,13 @@ void main() {
     ).thenAnswer((_) async => HostDirectoryVerdict.fromJson({'valid': true}));
 
     final exists = await configuredSavePathExists(
-      backend,
+      backend.host.files,
       r'Z:\Skotiq\Captures',
     );
 
     expect(exists, isTrue);
     verify(
-      () => backend.validateRemoteDirectory(
+      () => backend.host.files.validateRemoteDirectory(
         r'Z:\Skotiq\Captures',
         mustExist: true,
         mustBeWritable: false,

@@ -23,14 +23,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/startup/checkpoint_recovery_launcher.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/backend.dart' show NetworkBackend;
 import 'package:skotiq_core/models.dart' show CheckpointInfo;
 import 'package:skotiq_core/errors.dart'
     show BackendErrorCategory, SkotiqError, userFacingError;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/errors.dart';
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockHost extends Mock implements NetworkBackend {}
+class _MockHost extends MockLinkedBackend {}
 
 final _info = CheckpointInfo(
   sequenceName: 'Veil Nebula',
@@ -370,12 +370,14 @@ void main() {
       'a host running its sequence holds its checkpoint; an idle host or '
       'this machine does not', () async {
     final running = _MockHost();
-    when(() => running.hostRunInFlight()).thenAnswer((_) async => true);
+    when(() => running.host.control.hostRunInFlight())
+        .thenAnswer((_) async => true);
     final idle = _MockHost();
-    when(() => idle.hostRunInFlight()).thenAnswer((_) async => false);
+    when(() => idle.host.control.hostRunInFlight())
+        .thenAnswer((_) async => false);
 
-    expect(await hostRunHoldsCheckpoint(running), isTrue);
-    expect(await hostRunHoldsCheckpoint(idle), isFalse);
+    expect(await hostRunHoldsCheckpoint(running.host.control), isTrue);
+    expect(await hostRunHoldsCheckpoint(idle.host.control), isFalse);
     expect(await hostRunHoldsCheckpoint(null), isFalse);
   });
 }

@@ -17,8 +17,9 @@ import 'package:skotiq_core/utils.dart';
 
 import '../harness/event_wire.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockHostBackend extends Mock implements FfiBackend {}
 
@@ -154,7 +155,9 @@ void main() {
   test('the narrator feed ignores per-tick telemetry', () {
     fakeAsync((async) {
       var feedReads = 0;
-      when(() => backend.getRecentNarratorFeed()).thenAnswer((_) async {
+      when(() => backend.host.history.getRecentNarratorFeed()).thenAnswer((
+        _,
+      ) async {
         feedReads++;
         return const [];
       });

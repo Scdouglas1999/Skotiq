@@ -23,10 +23,11 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/backend/demo_backend/demo_star_field.dart';
 import 'package:skotiq_core/src/models/imaging/saved_frame.dart';
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
+import '../harness/linked_host.dart';
 
 class _MockImagingBackend extends Mock implements ImagingBackend {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackend extends BackendNotifier {
   _PinnedBackend(super.ref, SkotiqBackend backend) {
@@ -261,7 +262,10 @@ void main() {
     () async {
       final network = _MockNetworkBackend();
       when(
-        () => network.getSavedFrameJpeg(7, maxWidth: any(named: 'maxWidth')),
+        () => network.host.imagingRecords.getSavedFrameJpeg(
+          7,
+          maxWidth: any(named: 'maxWidth'),
+        ),
       ).thenAnswer(
         (_) async => CapturedImageResult(
           width: 4656,
@@ -286,7 +290,9 @@ void main() {
         overrides: [
           imagingBackendProvider.overrideWithValue(backend),
           isRemoteModeProvider.overrideWithValue(true),
-          linkedHostImagingRecordsProvider.overrideWithValue(network),
+          linkedHostImagingRecordsProvider.overrideWithValue(
+            network.host.imagingRecords,
+          ),
           frameFileDecoderProvider.overrideWithValue((path) async {
             decoded.add(path);
             return _decoded(1, 1);
@@ -310,7 +316,10 @@ void main() {
         ),
       );
       verify(
-        () => network.getSavedFrameJpeg(7, maxWidth: hostDrawnFrameMaxEdge),
+        () => network.host.imagingRecords.getSavedFrameJpeg(
+          7,
+          maxWidth: hostDrawnFrameMaxEdge,
+        ),
       ).called(1);
     },
   );

@@ -34,8 +34,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../mocks/mock_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -90,7 +91,7 @@ void main() {
       final backend = _MockNetworkBackend();
       final thrown = Exception('host unreachable');
       when(
-        () => backend.listFlats(
+        () => backend.host.calibrationFrames.listFlats(
           filter: any(named: 'filter'),
           equipmentProfileId: any(named: 'equipmentProfileId'),
           limit: any(named: 'limit'),
@@ -128,7 +129,7 @@ void main() {
   test('empty remote history yields a null suggestion (no fault)', () async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.listFlats(
+      () => backend.host.calibrationFrames.listFlats(
         filter: any(named: 'filter'),
         equipmentProfileId: any(named: 'equipmentProfileId'),
         limit: any(named: 'limit'),
@@ -173,7 +174,7 @@ void main() {
           );
       final backend = _MockNetworkBackend();
       when(
-        () => backend.listFlats(
+        () => backend.host.calibrationFrames.listFlats(
           filter: any(named: 'filter'),
           equipmentProfileId: any(named: 'equipmentProfileId'),
           limit: any(named: 'limit'),
@@ -201,7 +202,7 @@ void main() {
     final backend = _MockNetworkBackend();
     var calls = 0;
     when(
-      () => backend.listFlats(
+      () => backend.host.calibrationFrames.listFlats(
         filter: any(named: 'filter'),
         equipmentProfileId: any(named: 'equipmentProfileId'),
         limit: any(named: 'limit'),
@@ -232,7 +233,7 @@ void main() {
       final gate = Completer<List<RemoteFlatHistoryEntry>>();
       final called = Completer<void>();
       when(
-        () => backend.listFlats(
+        () => backend.host.calibrationFrames.listFlats(
           filter: any(named: 'filter'),
           equipmentProfileId: any(named: 'equipmentProfileId'),
           limit: any(named: 'limit'),

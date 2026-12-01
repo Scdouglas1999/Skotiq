@@ -8,8 +8,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackendNotifier extends BackendNotifier {
   _PinnedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -24,8 +25,8 @@ void main() {
     final database = SkotiqDatabase.forTesting(NativeDatabase.memory());
     addTearDown(database.close);
     final backend = _MockNetworkBackend();
-    when(() => backend.browseRemoteDirectories(path: any(named: 'path')))
-        .thenAnswer(
+    when(() => backend.host.files
+        .browseRemoteDirectories(path: any(named: 'path'))).thenAnswer(
       (_) async => const RemoteDirectoryListing(
         currentPath: '/host/captures',
         parentPath: null,
@@ -33,7 +34,7 @@ void main() {
       ),
     );
     when(
-      () => backend.validateRemoteDirectory(
+      () => backend.host.files.validateRemoteDirectory(
         '/host/captures',
         mustExist: true,
         mustBeWritable: true,
@@ -69,9 +70,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('/host/captures'), findsOneWidget);
-    verify(() => backend.browseRemoteDirectories(path: null)).called(1);
+    verify(() => backend.host.files.browseRemoteDirectories(path: null))
+        .called(1);
     verify(
-      () => backend.validateRemoteDirectory(
+      () => backend.host.files.validateRemoteDirectory(
         '/host/captures',
         mustExist: true,
         mustBeWritable: true,

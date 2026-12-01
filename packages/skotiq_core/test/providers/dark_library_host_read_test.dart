@@ -4,10 +4,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/backend.dart' show NetworkBackend, SkotiqBackend;
+import 'package:skotiq_core/backend.dart' show SkotiqBackend;
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -52,7 +53,7 @@ void main() {
   test('a linked client reads every page of the host library', () async {
     final rows = [for (var id = 1; id <= 2500; id++) _row(id)];
     when(
-      () => backend.listDarkLibraryPage(
+      () => backend.host.calibrationFrames.listDarkLibraryPage(
         limit: any(named: 'limit'),
         offset: any(named: 'offset'),
       ),
@@ -83,7 +84,7 @@ void main() {
 
   test('a library the host cannot send reads as unknown, not empty', () async {
     when(
-      () => backend.listDarkLibraryPage(
+      () => backend.host.calibrationFrames.listDarkLibraryPage(
         limit: any(named: 'limit'),
         offset: any(named: 'offset'),
       ),

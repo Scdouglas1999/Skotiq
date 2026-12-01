@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The sequencer decision log of a linked imaging host and its logging settings.
-mixin HostReplayDebug on NetworkBackendTransport {
+class HostReplayDebug extends _HostDomain {
+  HostReplayDebug(super.link);
+
   /// Chronological decision list for [runId] from the host. Mirrors the
   /// local `ReplayDebugService.listByRun` ordering.
   Future<List<ReplayDecision>> replayListDecisions(int runId) async {

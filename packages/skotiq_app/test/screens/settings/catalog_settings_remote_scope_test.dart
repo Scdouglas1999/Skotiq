@@ -16,8 +16,9 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackendNotifier extends BackendNotifier {
   _PinnedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -46,8 +47,9 @@ _MockNetworkBackend _host(RemoteCatalogStatusResponse status) {
   final backend = _MockNetworkBackend();
   when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
   when(() => backend.serverHost).thenReturn('rig.local');
-  when(() => backend.getCatalogStatus()).thenAnswer((_) async => status);
-  when(() => backend.listAvailableCatalogs()).thenAnswer(
+  when(() => backend.host.catalogs.getCatalogStatus())
+      .thenAnswer((_) async => status);
+  when(() => backend.host.catalogs.listAvailableCatalogs()).thenAnswer(
     (_) async => const <RemoteAvailableCatalog>[],
   );
   return backend;

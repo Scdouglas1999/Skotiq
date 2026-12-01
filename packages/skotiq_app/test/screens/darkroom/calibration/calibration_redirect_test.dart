@@ -10,8 +10,9 @@ import 'package:skotiq_app/screens/settings/widgets/calibration_redirect.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -90,7 +91,7 @@ void main() {
         () => host.getCalibrationMasters(type: any(named: 'type')),
       ).thenAnswer((_) async => const []);
       when(
-        () => host.listDarks(),
+        () => host.host.calibrationFrames.listDarks(),
       ).thenAnswer((_) async => const <RemoteDarkLibraryEntry>[]);
     }
     late _SwappableBackendNotifier notifier;
@@ -131,10 +132,12 @@ void main() {
     await tester.pumpAndSettle();
 
     verifyNever(
-      () => hostA.clearDarkLibrary(deleteFiles: any(named: 'deleteFiles')),
+      () => hostA.host.calibrationFrames
+          .clearDarkLibrary(deleteFiles: any(named: 'deleteFiles')),
     );
     verifyNever(
-      () => hostB.clearDarkLibrary(deleteFiles: any(named: 'deleteFiles')),
+      () => hostB.host.calibrationFrames
+          .clearDarkLibrary(deleteFiles: any(named: 'deleteFiles')),
     );
     expect(find.textContaining('the library was not cleared'), findsOneWidget);
     expect(tester.takeException(), isNull);

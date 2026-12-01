@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// Cloud sync as run by a linked imaging host.
-mixin HostCloudSync on NetworkBackendTransport {
+class HostCloudSync extends _HostDomain {
+  HostCloudSync(super.link);
+
   /// Read cloud-backup status from the imaging host. Cloud sync owns the host
   /// database and keyring; a remote controller must never inspect its own
   /// phone-local [SyncService] for this state.

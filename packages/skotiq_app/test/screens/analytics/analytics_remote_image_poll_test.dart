@@ -7,8 +7,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -39,7 +40,7 @@ void main() {
       final backend = _MockNetworkBackend();
       final other =
           _frame('other.fits').copyWith(id: 8, sessionId: const Value(9));
-      when(() => backend.getAllImageRows()).thenAnswer(
+      when(() => backend.host.imagingRecords.getAllImageRows()).thenAnswer(
         (_) async => [_frame('first.fits').toJson(), other.toJson()],
       );
 
@@ -61,7 +62,7 @@ void main() {
       final images = await container.read(dbSessionImagesProvider(42).future);
       expect(images.map((image) => image.fileName), ['first.fits']);
       expect(await container.read(standaloneImagesProvider.future), isEmpty);
-      verify(() => backend.getAllImageRows()).called(1);
+      verify(() => backend.host.imagingRecords.getAllImageRows()).called(1);
       verifyNever(() => backend.getSessionImageRows(any()));
     },
   );

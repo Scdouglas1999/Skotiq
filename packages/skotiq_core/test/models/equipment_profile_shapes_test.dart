@@ -13,7 +13,6 @@ import 'package:drift/drift.dart' show Insertable, Variable, Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
 import 'package:skotiq_core/src/database/rows/equipment_profile_remote_mapping.dart';
 import 'package:skotiq_core/src/database/rows/equipment_profile_rows.dart';
@@ -25,10 +24,11 @@ import 'package:skotiq_core/src/providers/profile_service_provider.dart';
 import 'package:skotiq_core/src/services/profile_service.dart';
 
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
 const _snapshotPath = 'test/fixtures/equipment_profile/shapes.json';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 final _created = DateTime.utc(2026, 1, 2, 3, 4, 5);
 final _updated = DateTime.utc(2026, 6, 7, 8, 9, 10);
@@ -432,7 +432,7 @@ Future<Map<String, Object?>> _snapshot() async {
       Provider<ProfileService>(
         (ref) => profileServiceFor(
           ref,
-          HostProfileStore(host, onProfilesAdded: () {}),
+          HostProfileStore(host.host.profiles, onProfilesAdded: () {}),
         ),
       ),
     );

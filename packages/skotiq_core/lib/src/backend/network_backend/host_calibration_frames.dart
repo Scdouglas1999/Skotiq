@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The dark library, flat records and defect-map settings of a linked imaging host.
-mixin HostCalibrationFrames on NetworkBackendTransport {
+class HostCalibrationFrames extends _HostDomain {
+  HostCalibrationFrames(super.link);
+
   /// GET /api/calibration/darks — filtered listing.
   Future<List<RemoteDarkLibraryEntry>> listDarks({
     double? exposureSeconds,

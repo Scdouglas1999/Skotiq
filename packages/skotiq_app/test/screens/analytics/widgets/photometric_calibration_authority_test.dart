@@ -11,7 +11,12 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-class _DelayedNetworkBackend extends Mock implements NetworkBackend {
+class _DelayedNetworkBackend extends Mock
+    implements NetworkBackend, HostCalibrationTools {
+  _DelayedNetworkBackend() {
+    RemoteHost.attach(this, domains: [this]);
+  }
+
   final matchResult = Completer<List<CatalogStarMatch>>();
   int matchCalls = 0;
 

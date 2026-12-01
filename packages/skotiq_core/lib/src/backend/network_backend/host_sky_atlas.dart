@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The sky atlas a linked imaging host builds from its frames.
-mixin HostSkyAtlas on NetworkBackendTransport {
+class HostSkyAtlas extends _HostDomain {
+  HostSkyAtlas(super.link);
+
   /// Fetch the co-added region cone as PNG bytes (latest depth) so the companion
   /// renders the cutout via `Image.memory` — the host-local file path the FFI
   /// path uses is not portable over the wire. Maps to the advertised

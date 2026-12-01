@@ -1,7 +1,8 @@
 part of '../network_backend.dart';
 
 /// The database backups a linked imaging host keeps and restores.
-mixin HostBackups on NetworkBackendTransport {
+class HostBackups extends _HostDomain {
+  HostBackups(super.link);
   Future<Map<String, dynamic>> createBackup({bool autoSave = false}) async {
     final response = await _post(
       BackupApi.createBackup,

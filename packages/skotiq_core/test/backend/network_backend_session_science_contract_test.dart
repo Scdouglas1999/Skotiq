@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/errors/server_error.dart';
 
 import '../fakes/fakes.dart';
@@ -29,8 +30,14 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      expect(await backend.getSessionById(12), isNull);
-      expect(await backend.getCapturedImageById(34), isNull);
+      expect(
+        await backend.remoteHost!.imagingRecords.getSessionById(12),
+        isNull,
+      );
+      expect(
+        await backend.remoteHost!.imagingRecords.getCapturedImageById(34),
+        isNull,
+      );
     });
 
     test(
@@ -45,7 +52,12 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        expect(await backend.getFitsDimensions('/host/missing.fit'), isNull);
+        expect(
+          await backend.remoteHost!.science.getFitsDimensions(
+            '/host/missing.fit',
+          ),
+          isNull,
+        );
       },
     );
 
@@ -60,7 +72,7 @@ void main() {
       addTearDown(backend.dispose);
 
       expect(
-        backend.getFitsDimensions('/host/image.fit'),
+        backend.remoteHost!.science.getFitsDimensions('/host/image.fit'),
         throwsA(isA<ServerError>()),
       );
     });
@@ -75,9 +87,18 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await expectLater(backend.getAllSessions(), throwsFormatException);
-      await expectLater(backend.countUntrackedTargets(), throwsFormatException);
-      await expectLater(backend.getWeatherSettings(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.imagingRecords.getAllSessions(),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.imagingRecords.countUntrackedTargets(),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.weather.getWeatherSettings(),
+        throwsFormatException,
+      );
       await expectLater(
         backend.getScienceSessionBundle(9),
         throwsFormatException,
@@ -100,7 +121,7 @@ void main() {
       addTearDown(backend.dispose);
 
       expect(
-        await backend.computePhotometricTransform(
+        await backend.remoteHost!.science.computePhotometricTransform(
           starMatches: const [],
           filterName: 'V',
         ),
@@ -145,7 +166,7 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      final tiles = await backend.getSessionPsfTiles(7);
+      final tiles = await backend.remoteHost!.science.getSessionPsfTiles(7);
       final residuals = await backend.getSessionResidualVectors(7);
 
       expect(tiles.single.tileCol, 1);
@@ -165,7 +186,7 @@ void main() {
       addTearDown(backend.dispose);
 
       await expectLater(
-        backend.getSessionPsfTiles(7),
+        backend.remoteHost!.science.getSessionPsfTiles(7),
         throwsA(
           isA<FormatException>().having(
             (error) => error.message,
@@ -215,7 +236,10 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await expectLater(backend.getSessionPsfTiles(7), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.science.getSessionPsfTiles(7),
+        throwsFormatException,
+      );
       await expectLater(
         backend.getSessionResidualVectors(7),
         throwsFormatException,

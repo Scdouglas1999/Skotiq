@@ -48,6 +48,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 /// In-memory [SyncService] double. The super-constructor deps are inert: the
 /// database is never queried (so no drift async escapes the fake-async zone),
@@ -132,7 +133,7 @@ class _FakeSyncService extends SyncService {
   }
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -426,8 +427,9 @@ void main() {
       serverUrl: 'https://backups.example.test',
       pushInProgress: false,
     );
-    when(() => backend.getCloudSyncStatus()).thenAnswer((_) async => status);
-    when(() => backend.pushCloudSyncNow()).thenAnswer(
+    when(() => backend.host.cloudSync.getCloudSyncStatus())
+        .thenAnswer((_) async => status);
+    when(() => backend.host.cloudSync.pushCloudSyncNow()).thenAnswer(
       (_) async => SyncPushResult(
         success: true,
         remotePath: 'skotiq-sync/observatory-host/bundle.skbak',
@@ -465,8 +467,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    verify(() => backend.pushCloudSyncNow()).called(1);
-    verify(() => backend.getCloudSyncStatus()).called(2);
+    verify(() => backend.host.cloudSync.pushCloudSyncNow()).called(1);
+    verify(() => backend.host.cloudSync.getCloudSyncStatus()).called(2);
     expect(
       find.textContaining('Host backup pushed to skotiq-sync'),
       findsOneWidget,
@@ -483,8 +485,9 @@ void main() {
       serverUrl: 'https://backups.example.test',
       pushInProgress: false,
     );
-    when(() => backend.getCloudSyncStatus()).thenAnswer((_) async => status);
-    when(() => backend.pushCloudSyncNow()).thenAnswer(
+    when(() => backend.host.cloudSync.getCloudSyncStatus())
+        .thenAnswer((_) async => status);
+    when(() => backend.host.cloudSync.pushCloudSyncNow()).thenAnswer(
       (_) async => SyncPushResult(
         success: false,
         errorMessage: 'quota exceeded',
@@ -519,7 +522,7 @@ void main() {
 
     expect(find.text('quota exceeded'), findsOneWidget);
     expect(find.textContaining('Host backup pushed'), findsNothing);
-    verify(() => backend.getCloudSyncStatus()).called(1);
+    verify(() => backend.host.cloudSync.getCloudSyncStatus()).called(1);
     expect(tester.takeException(), isNull);
   });
 
@@ -528,9 +531,9 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     final hostAResponse = Completer<SyncStatus>();
-    when(() => hostA.getCloudSyncStatus())
+    when(() => hostA.host.cloudSync.getCloudSyncStatus())
         .thenAnswer((_) => hostAResponse.future);
-    when(() => hostB.getCloudSyncStatus()).thenAnswer(
+    when(() => hostB.host.cloudSync.getCloudSyncStatus()).thenAnswer(
       (_) async => const SyncStatus(
         configured: true,
         autoPushEnabled: false,

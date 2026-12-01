@@ -10,8 +10,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -130,7 +131,7 @@ void main() {
     final hostRepo = LocalSequenceRepository(hostDb.sequencesDao);
     final backend = _MockNetworkBackend();
     when(
-      () => backend.saveFullSequence(
+      () => backend.host.sequences.saveFullSequence(
         any(),
         isTemplate: any(named: 'isTemplate'),
         databaseId: any(named: 'databaseId'),
@@ -176,7 +177,7 @@ void main() {
   testWidgets('a refused save reports it', (tester) async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.saveFullSequence(
+      () => backend.host.sequences.saveFullSequence(
         any(),
         isTemplate: any(named: 'isTemplate'),
         databaseId: any(named: 'databaseId'),

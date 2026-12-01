@@ -2,7 +2,8 @@ part of '../network_backend.dart';
 
 /// A linked client's flat run. The imaging host exposes; this process only
 /// submits the draft, cancels, and reads status and one preview.
-mixin HostFlatWizard on NetworkBackendTransport {
+class HostFlatWizard extends _HostDomain {
+  HostFlatWizard(super.link);
   Future<Map<String, dynamic>> startFlatWizardRun(Map<String, dynamic> draft) =>
       _post(FlatWizardApi.run, body: draft);
 

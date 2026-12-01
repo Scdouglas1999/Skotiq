@@ -17,7 +17,6 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
@@ -26,8 +25,9 @@ import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 import 'package:skotiq_core/src/settings/capture_format.dart';
 import 'package:skotiq_core/src/settings/preflight_strictness.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -44,7 +44,7 @@ void main() {
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream).thenAnswer((_) => controller.stream);
     when(
-      () => backend.getSettings(),
+      () => backend.host.rigSettings.getSettings(),
     ).thenAnswer((_) async => const models.AppSettings());
 
     final container = ProviderContainer(
@@ -256,7 +256,7 @@ void main() {
       final backend = _MockNetworkBackend();
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
-        () => backend.getSettings(),
+        () => backend.host.rigSettings.getSettings(),
       ).thenAnswer((_) async => const models.AppSettings());
       final container = ProviderContainer(
         overrides: [
@@ -292,7 +292,7 @@ void main() {
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
     when(
-      () => backend.getSettings(),
+      () => backend.host.rigSettings.getSettings(),
     ).thenAnswer((_) async => const models.AppSettings());
     final container = ProviderContainer(
       overrides: [

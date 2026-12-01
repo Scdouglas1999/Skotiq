@@ -18,8 +18,9 @@ import 'package:skotiq_core/src/backend/roles/host_data/imaging_records.dart';
 
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockImagingRecords extends Mock implements ImagingRecords {}
 
@@ -53,7 +54,7 @@ final _frame = CapturedImageResult(
   when(
     () => backend.sequencerGetStatus(),
   ).thenAnswer((_) async => const SequencerStatus(state: 'Idle', progress: 0));
-  when(() => backend.getHostRuntimeState()).thenAnswer(
+  when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
     (_) async => const [
       HostRuntimeUpdate(
         channel: 'device.camera',

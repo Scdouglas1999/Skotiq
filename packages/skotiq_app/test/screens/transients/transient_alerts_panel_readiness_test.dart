@@ -14,12 +14,13 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 class _Dao extends Mock implements SettingsDao {}
 
 class _Logger extends Mock implements LoggingService {}
 
-class _Host extends Mock implements NetworkBackend {}
+class _Host extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -80,7 +81,8 @@ Future<void> _pump(
         if (hostReady != null)
           backendProvider.overrideWith((ref) {
             final host = _Host();
-            when(host.tnsCredentialsReady).thenAnswer((_) async => hostReady);
+            when(host.host.transients.tnsCredentialsReady)
+                .thenAnswer((_) async => hostReady);
             return _FixedBackendNotifier(ref, host);
           }),
         scienceSettingsProvider.overrideWith(() => _Science(configured)),

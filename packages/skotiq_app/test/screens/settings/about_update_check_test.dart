@@ -19,7 +19,6 @@ import 'package:skotiq_app/services/app_update.dart';
 // so the Updates page is imported under a prefix.
 import 'package:skotiq_app/screens/settings/widgets/update_settings.dart'
     as appliance;
-import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
@@ -27,10 +26,11 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
 import '../../harness/harness.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 /// Stands in for the real notifier so a test can put the card in any state
 /// without disk or network. Every override below is a method the card calls.
-class _Host extends Mock implements NetworkBackend {}
+class _Host extends MockLinkedBackend {}
 
 class _FakeUpdateNotifier extends UpdateNotifier {
   _FakeUpdateNotifier(Directory supportDirectory)
@@ -320,7 +320,7 @@ void main() {
   ) async {
     final host = _Host();
     when(() => host.serverHost).thenReturn('rig.local');
-    when(() => host.getSystemVersion()).thenAnswer(
+    when(() => host.host.updates.getSystemVersion()).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '9.5.0',
         buildNumber: 95,
@@ -328,7 +328,7 @@ void main() {
         updateSource: 'github-releases',
       ),
     );
-    when(() => host.getUpdateStatus())
+    when(() => host.host.updates.getUpdateStatus())
         .thenAnswer((_) async => const RemoteUpdateStatus(state: 'idle'));
     final tempDir = Directory.systemTemp.createTempSync('sk-updates-linked-');
     addTearDown(() {
@@ -343,7 +343,7 @@ void main() {
       settle: false,
       extraOverrides: [
         updateProvider.overrideWith((ref) => notifier),
-        linkedHostUpdatesProvider.overrideWith((ref) => host),
+        linkedHostUpdatesProvider.overrideWith((ref) => host.host.updates),
         linkedHostLinkProvider.overrideWith((ref) => host),
       ],
     );
@@ -372,7 +372,7 @@ void main() {
     await tester.tap(hereCheck);
     await tester.pump();
     expect(notifier.checks, 1);
-    verifyNever(() => host.checkForUpdate());
+    verifyNever(() => host.host.updates.checkForUpdate());
   });
 
   testWidgets('on a phone the second section is this device\'s', (
@@ -382,7 +382,7 @@ void main() {
     addTearDown(() => DeviceTraits.debugOverride = null);
     final host = _Host();
     when(() => host.serverHost).thenReturn('rig.local');
-    when(() => host.getSystemVersion()).thenAnswer(
+    when(() => host.host.updates.getSystemVersion()).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '9.5.0',
         buildNumber: 95,
@@ -390,7 +390,7 @@ void main() {
         updateSource: 'github-releases',
       ),
     );
-    when(() => host.getUpdateStatus())
+    when(() => host.host.updates.getUpdateStatus())
         .thenAnswer((_) async => const RemoteUpdateStatus(state: 'idle'));
     final tempDir = Directory.systemTemp.createTempSync('sk-updates-phone-');
     addTearDown(() {
@@ -404,7 +404,7 @@ void main() {
       settle: false,
       extraOverrides: [
         updateProvider.overrideWith((ref) => _FakeUpdateNotifier(tempDir)),
-        linkedHostUpdatesProvider.overrideWith((ref) => host),
+        linkedHostUpdatesProvider.overrideWith((ref) => host.host.updates),
         linkedHostLinkProvider.overrideWith((ref) => host),
       ],
     );

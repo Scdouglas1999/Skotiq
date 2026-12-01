@@ -11,10 +11,11 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../harness/in_memory_database.dart';
+import '../../harness/linked_host.dart';
 
 class MockHostBackend extends Mock implements FfiBackend {}
 
-class MockLinkBackend extends Mock implements NetworkBackend {}
+class MockLinkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -73,7 +74,7 @@ MirrorClient mirrorClient(
   when(
     () => backend.eventStream,
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-  when(() => backend.getHostRuntimeState()).thenAnswer(
+  when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
     (_) async =>
         snapshot?.call() ??
         host!.read(hostRuntimeStateStoreProvider).snapshot(),

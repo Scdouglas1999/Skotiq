@@ -20,8 +20,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
-class _Host extends Mock implements NetworkBackend {}
+class _Host extends MockLinkedBackend {}
 
 class _Offline extends DisconnectedBackend {
   int checkpointCalls = 0;
@@ -57,7 +58,8 @@ _Host _hostWithCheckpoint({String run = 'Host NGC 891'}) {
       .thenAnswer((_) => const Stream<Duration>.empty());
   when(() => host.connectionStateStream)
       .thenAnswer((_) => const Stream<BackendConnectionState>.empty());
-  when(() => host.hostRunInFlight()).thenAnswer((_) async => false);
+  when(() => host.host.control.hostRunInFlight())
+      .thenAnswer((_) async => false);
   when(() => host.hasCheckpoint()).thenAnswer((_) async => true);
   when(() => host.getCheckpointInfo()).thenAnswer(
     (_) async => CheckpointInfo(

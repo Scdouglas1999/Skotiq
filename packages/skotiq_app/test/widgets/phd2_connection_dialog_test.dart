@@ -19,8 +19,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -116,7 +117,8 @@ void main() {
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     // Host fetch fails -> notifier holds defaults + refuses writes, so the
     // host/port save inside the dialog throws.
-    when(() => backend.getSettings()).thenThrow(StateError('host offline'));
+    when(() => backend.host.rigSettings.getSettings())
+        .thenThrow(StateError('host offline'));
 
     await tester.pumpWidget(
       _testScope(
@@ -155,13 +157,13 @@ void main() {
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.getSettings()).thenAnswer(
+    when(() => backend.host.rigSettings.getSettings()).thenAnswer(
       // The host still holds the old endpoint; the dialog was opened on a new
       // one, so Connect has a change to save before it connects.
       (_) async => const AppSettings(phd2Host: 'localhost', phd2Port: 4400),
     );
     when(
-      () => backend.updateSettingsPatchWithCommandId(
+      () => backend.host.rigSettings.updateSettingsPatchWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),
@@ -218,14 +220,14 @@ void main() {
     // A client save sends only the fields it changed, so the host keeps any
     // other setting changed meanwhile on its own screen.
     final patch = verify(
-      () => backend.updateSettingsPatchWithCommandId(
+      () => backend.host.rigSettings.updateSettingsPatchWithCommandId(
         captureAny(),
         commandId: any(named: 'commandId'),
       ),
     ).captured.single as Map<String, dynamic>;
     expect(patch, {'phd2Host': 'bad-host'});
     verifyNever(
-      () => backend.updateSettingsWithCommandId(
+      () => backend.host.rigSettings.updateSettingsWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),
@@ -237,7 +239,7 @@ void main() {
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.getSettings()).thenAnswer(
+    when(() => backend.host.rigSettings.getSettings()).thenAnswer(
       (_) async => const AppSettings(phd2Host: 'localhost', phd2Port: 4400),
     );
 
@@ -272,7 +274,7 @@ void main() {
       ),
     );
     verifyNever(
-      () => backend.updateSettingsWithCommandId(
+      () => backend.host.rigSettings.updateSettingsWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),
@@ -284,11 +286,11 @@ void main() {
     final connect = Completer<void>();
     when(() => backend.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.getSettings()).thenAnswer(
+    when(() => backend.host.rigSettings.getSettings()).thenAnswer(
       (_) async => const AppSettings(phd2Host: 'localhost', phd2Port: 4400),
     );
     when(
-      () => backend.updateSettingsWithCommandId(
+      () => backend.host.rigSettings.updateSettingsWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),

@@ -2,7 +2,12 @@ part of '../network_backend.dart';
 
 /// Frame calibration, its settings and the defect maps of a linked imaging
 /// host, which holds the calibration masters and the frames they apply to.
-mixin HostCalibrationTools on NetworkBackendTransport {
+class HostCalibrationTools extends _HostDomain {
+  HostCalibrationTools(super.link);
+
+  /// Everything the host announces, including its settings changes.
+  Stream<SkotiqEvent> get eventStream => _link.eventStream;
+
   /// Ask the host to find the best-matching dark in its library for the given
   /// light-frame capture parameters and return that dark's on-host file path.
   ///

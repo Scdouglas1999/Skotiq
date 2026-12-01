@@ -7,6 +7,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/providers/narrator_provider.dart';
 import 'package:skotiq_core/src/services/science/narrator/narrator_event.dart';
 
@@ -31,7 +32,7 @@ void main() {
         );
       final backend = _backend(fake);
 
-      final events = await backend.getNarratorFeed(7);
+      final events = await backend.remoteHost!.history.getNarratorFeed(7);
 
       expect(events, hasLength(1));
       expect(events.first['headline'], 'First light');
@@ -44,7 +45,9 @@ void main() {
         ..setResponse('/api/narrator/recent', body: '{"events":[]}');
       final backend = _backend(fake);
 
-      final events = await backend.getRecentNarratorFeed(limit: 25);
+      final events = await backend.remoteHost!.history.getRecentNarratorFeed(
+        limit: 25,
+      );
 
       expect(events, isEmpty);
       final req = fake.requestsFor('/api/narrator/recent').single;
@@ -57,7 +60,10 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await expectLater(backend.getRecentNarratorFeed(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.history.getRecentNarratorFeed(),
+        throwsFormatException,
+      );
     });
   });
 

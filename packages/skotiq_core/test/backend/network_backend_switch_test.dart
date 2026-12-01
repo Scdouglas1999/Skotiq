@@ -8,6 +8,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -46,7 +47,9 @@ void main() {
         );
       final backend = _backend(fake);
 
-      final status = await backend.getSwitchStatus(deviceId: 'sim_switch_1');
+      final status = await backend.remoteHost!.devices.getSwitchStatus(
+        deviceId: 'sim_switch_1',
+      );
 
       expect(status.switchCount, 1);
       expect(status.switches.single.name, 'Dew A');
@@ -66,7 +69,7 @@ void main() {
         );
       final backend = _backend(fake);
 
-      await backend.setSwitch(
+      await backend.remoteHost!.devices.setSwitch(
         deviceId: 'sim_switch_1',
         switchId: 2,
         value: true,

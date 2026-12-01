@@ -2,7 +2,9 @@ part of '../network_backend.dart';
 
 /// The predictive autofocus settings and per-filter focus models of a linked
 /// imaging host.
-mixin HostFocusModels on NetworkBackendTransport {
+class HostFocusModels extends _HostDomain {
+  HostFocusModels(super.link);
+
   /// Get the real per-filter predictive-AF config and models used by the host.
   Future<Map<String, dynamic>> getPredictiveAfSettings() async {
     return _get(FocusModelApi.getPredictiveSettings);

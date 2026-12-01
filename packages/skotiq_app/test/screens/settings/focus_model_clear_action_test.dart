@@ -9,8 +9,9 @@ import 'package:skotiq_app/screens/settings/widgets/focus_model_settings.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -21,7 +22,7 @@ class _SwappableBackendNotifier extends BackendNotifier {
 }
 
 void _stubModel(_MockNetworkBackend backend, String message) {
-  when(() => backend.getFocusModel()).thenAnswer(
+  when(() => backend.host.focusModels.getFocusModel()).thenAnswer(
     (_) async => {
       'hasModel': false,
       'message': message,
@@ -72,11 +73,12 @@ void main() {
     _stubModel(hostA, 'Host A model');
     _stubModel(hostB, 'Host B model');
     final clear = Completer<void>();
-    when(() => hostA.clearFocusModelData()).thenAnswer((_) => clear.future);
+    when(() => hostA.host.focusModels.clearFocusModelData())
+        .thenAnswer((_) => clear.future);
     final notifier = await _pump(tester, hostA);
 
     await _confirmClear(tester);
-    verify(() => hostA.clearFocusModelData()).called(1);
+    verify(() => hostA.host.focusModels.clearFocusModelData()).called(1);
     final clearingButton = tester.widget<SkotiqButton>(
       find.widgetWithText(SkotiqButton, 'Clear model data'),
     );
@@ -105,7 +107,7 @@ void main() {
   testWidgets('clear failure is visible and unlocks retry', (tester) async {
     final backend = _MockNetworkBackend();
     _stubModel(backend, 'Current model');
-    when(() => backend.clearFocusModelData())
+    when(() => backend.host.focusModels.clearFocusModelData())
         .thenThrow(StateError('database busy'));
     await _pump(tester, backend);
 

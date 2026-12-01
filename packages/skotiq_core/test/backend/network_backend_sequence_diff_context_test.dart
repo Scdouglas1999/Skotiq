@@ -50,7 +50,7 @@ void main() {
       addTearDown(backend.dispose);
 
       final repository = RemoteSequenceRepository(
-        backend,
+        backend.remoteHost!.sequences,
         SequenceFileService(),
       );
       final context = await repository.loadRunDiffContext(4);
@@ -76,7 +76,7 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
       final repository = RemoteSequenceRepository(
-        backend,
+        backend.remoteHost!.sequences,
         SequenceFileService(),
       );
 
@@ -101,7 +101,7 @@ void main() {
     addTearDown(backend.dispose);
 
     await expectLater(
-      backend.fetchSequenceRunDiffContext(4),
+      backend.remoteHost!.sequences.fetchSequenceRunDiffContext(4),
       throwsFormatException,
     );
   });
@@ -121,7 +121,7 @@ void main() {
       addTearDown(backend.dispose);
 
       await expectLater(
-        backend.fetchSequenceRunDiffContext(4),
+        backend.remoteHost!.sequences.fetchSequenceRunDiffContext(4),
         throwsFormatException,
       );
     },

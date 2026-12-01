@@ -15,8 +15,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackendNotifier extends BackendNotifier {
   _PinnedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -61,7 +62,7 @@ void main() {
     addTearDown(database.close);
     final backend = _MockNetworkBackend();
     when(
-      () => backend.validateRemoteDirectory(
+      () => backend.host.files.validateRemoteDirectory(
         '/mnt/host/astro',
         mustExist: true,
         mustBeWritable: true,
@@ -93,7 +94,7 @@ void main() {
     // Exactly one round trip: the box is disabled for the duration, so the
     // focus-loss commit cannot ask the host the same question a second time.
     verify(
-      () => backend.validateRemoteDirectory(
+      () => backend.host.files.validateRemoteDirectory(
         '/mnt/host/astro',
         mustExist: true,
         mustBeWritable: true,
@@ -106,7 +107,7 @@ void main() {
     addTearDown(database.close);
     final backend = _MockNetworkBackend();
     when(
-      () => backend.validateRemoteDirectory(
+      () => backend.host.files.validateRemoteDirectory(
         '/mnt/host/typo',
         mustExist: true,
         mustBeWritable: true,

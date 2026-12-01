@@ -2,7 +2,9 @@ part of '../network_backend.dart';
 
 /// What a linked imaging host is running: the plan this client puts in its
 /// editor, its run (to stop it) and its recent events.
-mixin HostRunState on NetworkBackendTransport {
+class HostRunState extends _HostDomain {
+  HostRunState(super.link);
+
   /// Remote-only: put this client's open plan into the host's sequence
   /// editor, so the host runs and mirrors the plan the operator sees here.
   ///

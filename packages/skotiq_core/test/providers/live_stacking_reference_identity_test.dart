@@ -14,8 +14,9 @@ import 'package:skotiq_core/services.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockLocalBackend extends Mock implements SkotiqBackend {}
 
@@ -190,9 +191,9 @@ void main() {
   test('arming a remote host without a reference names none', () async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.stackingStart(config: any(named: 'config')),
+      () => backend.host.liveStack.stackingStart(config: any(named: 'config')),
     ).thenAnswer((_) async => const LiveStackingStats());
-    when(backend.stackingGetResult).thenAnswer(
+    when(backend.host.liveStack.stackingGetResult).thenAnswer(
       (_) async => const LiveStackingResult(
         width: 1,
         height: 1,
@@ -200,7 +201,7 @@ void main() {
         stats: LiveStackingStats(stackedFrameCount: 1),
       ),
     );
-    when(backend.stackingStop).thenAnswer((_) async {});
+    when(backend.host.liveStack.stackingStop).thenAnswer((_) async {});
 
     final container = ProviderContainer(
       overrides: [

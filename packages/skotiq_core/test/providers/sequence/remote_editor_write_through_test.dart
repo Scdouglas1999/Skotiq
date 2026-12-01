@@ -13,8 +13,9 @@ import 'package:skotiq_core/services.dart';
 
 import '../../harness/host_open_plan.dart';
 import '../../harness/in_memory_database.dart';
+import '../../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -69,14 +70,14 @@ void main() {
     when(() => host.eventStream).thenAnswer((_) => const Stream.empty());
     when(() => host.serverHost).thenReturn('rig.local');
     when(
-      () => host.saveFullSequence(
+      () => host.host.sequences.saveFullSequence(
         any(),
         isTemplate: any(named: 'isTemplate'),
         databaseId: any(named: 'databaseId'),
       ),
     ).thenAnswer((_) async => 12);
     when(
-      () => host.putOpenEditorSequence(
+      () => host.host.runState.putOpenEditorSequence(
         any(),
         databaseId: any(named: 'databaseId'),
         isDirty: any(named: 'isDirty'),

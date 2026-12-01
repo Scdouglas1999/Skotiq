@@ -3,13 +3,19 @@ part of '../network_backend.dart';
 /// Stack & Share on a linked imaging host: the host selects one of its own
 /// sessions, stacks it as a `stacking.stack-and-share` job and saves the
 /// result in its own history (`HostLiveStack.stackingGetSavedResult`).
-mixin HostStackAndShare on NetworkBackendTransport {
+class HostStackAndShare extends _HostDomain {
+  HostStackAndShare(super.link);
   Future<RemoteJob> followJob(
     String jobId, {
     required Duration timeout,
     required Duration pollInterval,
     void Function(RemoteJob snapshot)? onUpdate,
-  });
+  }) => _link.followJob(
+    jobId,
+    timeout: timeout,
+    pollInterval: pollInterval,
+    onUpdate: onUpdate,
+  );
 
   /// A run calibrates and stacks every light of a night.
   static const Duration _runTimeout = Duration(hours: 6);

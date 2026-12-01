@@ -1,7 +1,8 @@
 part of '../network_backend.dart';
 
 /// Weather settings and the weather-safety verdict of a linked imaging host.
-mixin HostWeather on NetworkBackendTransport {
+class HostWeather extends _HostDomain {
+  HostWeather(super.link);
   Future<Map<String, dynamic>> getWeatherSettings() async {
     final response = await _get(WeatherApi.getSettings);
     return _sessionScienceObject(
@@ -15,7 +16,8 @@ mixin HostWeather on NetworkBackendTransport {
     await _post(WeatherApi.updateSettings, body: settings);
   }
 
-  Future<Map<String, dynamic>> getSafetyStatus({String? deviceId});
+  Future<Map<String, dynamic>> getSafetyStatus({String? deviceId}) =>
+      _link.getSafetyStatus(deviceId: deviceId);
 
   Future<void> acknowledgeSafetyCondition({
     required String reason,

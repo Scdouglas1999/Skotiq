@@ -170,7 +170,10 @@ void main() {
       );
       addTearDown(backend.dispose);
 
-      await expectLater(backend.fetchSequenceRunById(4), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.imagingRecords.fetchSequenceRunById(4),
+        throwsFormatException,
+      );
     });
   });
 }

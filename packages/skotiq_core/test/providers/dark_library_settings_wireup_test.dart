@@ -2,7 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/backend.dart' show NetworkBackend, SkotiqBackend;
+import 'package:skotiq_core/backend.dart' show SkotiqBackend;
 import 'package:skotiq_core/database.dart' show DarkGroupKey;
 import 'package:skotiq_core/providers.dart'
     show BackendNotifier, backendProvider;
@@ -10,8 +10,9 @@ import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/providers/dark_library_provider.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/calibration_service_providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -40,14 +41,18 @@ void main() {
 
     test('remote settings read and write the imaging host only', () async {
       final backend = _MockNetworkBackend();
-      when(backend.getDarkLibrarySettings).thenAnswer(
+      when(backend.host.calibrationFrames.getDarkLibrarySettings).thenAnswer(
         (_) async => {'autoCalibrate': true, 'temperatureTolerance': 1.5},
       );
       when(
-        () => backend.updateDarkLibrarySettings(autoCalibrate: false),
+        () => backend.host.calibrationFrames.updateDarkLibrarySettings(
+          autoCalibrate: false,
+        ),
       ).thenAnswer((_) async => {'ok': true});
       when(
-        () => backend.updateDarkLibrarySettings(temperatureTolerance: 2.0),
+        () => backend.host.calibrationFrames.updateDarkLibrarySettings(
+          temperatureTolerance: 2.0,
+        ),
       ).thenAnswer((_) async => {'ok': true});
       final remote = ProviderContainer(
         overrides: [
@@ -68,10 +73,14 @@ void main() {
       await actions.setTemperatureTolerance(2);
 
       verify(
-        () => backend.updateDarkLibrarySettings(autoCalibrate: false),
+        () => backend.host.calibrationFrames.updateDarkLibrarySettings(
+          autoCalibrate: false,
+        ),
       ).called(1);
       verify(
-        () => backend.updateDarkLibrarySettings(temperatureTolerance: 2.0),
+        () => backend.host.calibrationFrames.updateDarkLibrarySettings(
+          temperatureTolerance: 2.0,
+        ),
       ).called(1);
     });
 
@@ -80,7 +89,7 @@ void main() {
       () async {
         final backend = _MockNetworkBackend();
         when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
-        when(backend.getCalibrationSettings).thenAnswer(
+        when(backend.host.calibrationTools.getCalibrationSettings).thenAnswer(
           (_) async => {
             'autoCalibrate': true,
             'masterFlatPath': '/host/master_flat.fits',
@@ -90,7 +99,7 @@ void main() {
           },
         );
         when(
-          () => backend.updateCalibrationSettings(any()),
+          () => backend.host.calibrationTools.updateCalibrationSettings(any()),
         ).thenAnswer((_) async => const {'status': 'updated'});
 
         final localFlatBefore = await database.settingsDao.getSetting(
@@ -125,18 +134,19 @@ void main() {
         await notifier.setAutoDarkFromLibrary(true);
 
         verify(
-          () => backend.updateCalibrationSettings({
+          () => backend.host.calibrationTools.updateCalibrationSettings({
             'masterBiasPath': '/host/new_bias.fits',
           }),
         ).called(1);
         verify(
-          () => backend.updateCalibrationSettings({
+          () => backend.host.calibrationTools.updateCalibrationSettings({
             'masterFlatPath': '/host/new_flat.fits',
           }),
         ).called(1);
         verify(
-          () =>
-              backend.updateCalibrationSettings({'autoDarkFromLibrary': true}),
+          () => backend.host.calibrationTools.updateCalibrationSettings({
+            'autoDarkFromLibrary': true,
+          }),
         ).called(1);
         expect(
           await database.settingsDao.getSetting('calibration.master_flat_path'),
@@ -150,7 +160,7 @@ void main() {
       () async {
         final backend = _MockNetworkBackend();
         when(
-          () => backend.createDarkLibraryMaster(
+          () => backend.host.calibrationFrames.createDarkLibraryMaster(
             exposureTime: 60,
             gain: 100,
             offset: 10,
@@ -160,15 +170,19 @@ void main() {
             frameType: 'dark',
           ),
         ).thenAnswer((_) async => {'id': 8, 'frameCount': 12});
-        when(backend.cleanDarkLibraryOrphans).thenAnswer((_) async => 2);
         when(
-          () => backend.deleteDark(4, deleteFile: true),
+          backend.host.calibrationFrames.cleanDarkLibraryOrphans,
+        ).thenAnswer((_) async => 2);
+        when(
+          () => backend.host.calibrationFrames.deleteDark(4, deleteFile: true),
         ).thenAnswer((_) async {});
         when(
-          () => backend.clearDarkLibrary(deleteFiles: false),
+          () => backend.host.calibrationFrames.clearDarkLibrary(
+            deleteFiles: false,
+          ),
         ).thenAnswer((_) async => 5);
         when(
-          () => backend.deleteDarkLibraryGroup(
+          () => backend.host.calibrationFrames.deleteDarkLibraryGroup(
             exposureTime: 60,
             gain: 100,
             offset: 10,
@@ -178,7 +192,9 @@ void main() {
             deleteFiles: true,
           ),
         ).thenAnswer((_) async => 3);
-        when(() => backend.listDarks()).thenAnswer((_) async => const []);
+        when(
+          () => backend.host.calibrationFrames.listDarks(),
+        ).thenAnswer((_) async => const []);
         final remote = ProviderContainer(
           overrides: [
             databaseProvider.overrideWithValue(database),
@@ -215,9 +231,17 @@ void main() {
 
         expect(removed, 3);
         expect(await database.darkLibraryDao.getAllEntries(), isEmpty);
-        verify(backend.cleanDarkLibraryOrphans).called(1);
-        verify(() => backend.deleteDark(4, deleteFile: true)).called(1);
-        verify(() => backend.clearDarkLibrary(deleteFiles: false)).called(1);
+        verify(
+          backend.host.calibrationFrames.cleanDarkLibraryOrphans,
+        ).called(1);
+        verify(
+          () => backend.host.calibrationFrames.deleteDark(4, deleteFile: true),
+        ).called(1);
+        verify(
+          () => backend.host.calibrationFrames.clearDarkLibrary(
+            deleteFiles: false,
+          ),
+        ).called(1);
       },
     );
   });

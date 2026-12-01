@@ -1,7 +1,8 @@
 part of '../network_backend.dart';
 
 /// Saved sequences, templates and their versions on a linked imaging host.
-mixin HostSequenceLibrary on NetworkBackendTransport {
+class HostSequenceLibrary extends _HostDomain {
+  HostSequenceLibrary(super.link);
   Future<void> deleteSequence(int id) async {
     await _delete(SequenceManagementApi.deleteSequence, path: {'id': id});
   }

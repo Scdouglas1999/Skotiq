@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// Settings a linked imaging host serves through their own endpoints.
-mixin HostRigSettings on NetworkBackendTransport {
+class HostRigSettings extends _HostDomain {
+  HostRigSettings(super.link);
+
   /// The imaging host's settings document.
   Future<models.AppSettings> getSettings() async {
     final json = await _get(ProfileApi.getSettings);
@@ -89,17 +91,18 @@ mixin HostRigSettings on NetworkBackendTransport {
   /// The host's `app_settings` key/value rows that are not part of the
   /// [models.AppSettings] wire model.
   Future<HostSettingsRows> getSettingsStore() {
-    return _retryableRequest(() async {
-      final endpoint = _endpointPath(
+    return _link._retryableRequest(() async {
+      final endpoint = _link._endpointPath(
         ProfileApi.getSettingsStore,
         ApiMethod.get,
       );
-      final response = await _sendWithAuthRefresh(
+      final response = await _link._sendWithAuthRefresh(
         endpoint: endpoint,
-        send: (headers) => _http.get(_apiUri(endpoint), headers: headers),
+        send: (headers) =>
+            _link._http.get(_link._apiUri(endpoint), headers: headers),
       );
       if (response.statusCode != 200) {
-        throw _errorFromResponse(
+        throw _link._errorFromResponse(
           response.statusCode,
           response.body,
           'GET',

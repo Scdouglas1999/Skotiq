@@ -150,7 +150,7 @@ Future<void> showHostUpdateDialog(
   DiscoveredServer host,
   String token,
 ) async {
-  final updates = NetworkBackend(
+  final link = NetworkBackend(
     serverHost: host.host,
     serverPort: host.webPort,
     scheme: host.scheme,
@@ -162,7 +162,9 @@ Future<void> showHostUpdateDialog(
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => ProviderScope(
-        overrides: [linkedHostUpdatesProvider.overrideWithValue(updates)],
+        overrides: [
+          linkedHostUpdatesProvider.overrideWithValue(HostUpdates(link)),
+        ],
         child: Dialog(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640, maxHeight: 720),
@@ -189,6 +191,6 @@ Future<void> showHostUpdateDialog(
       ),
     );
   } finally {
-    updates.dispose();
+    link.dispose();
   }
 }

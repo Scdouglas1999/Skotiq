@@ -12,8 +12,9 @@ import 'package:skotiq_core/providers.dart';
 import '../../harness/in_memory_database.dart';
 import '../../fakes/fake_network_client.dart';
 import 'package:skotiq_core/errors.dart';
+import '../../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -69,7 +70,7 @@ void main() {
     when(() => host.eventStream).thenAnswer((_) => const Stream.empty());
     when(() => host.serverHost).thenReturn('127.0.0.1');
     when(
-      () => host.putOpenEditorSequence(
+      () => host.host.runState.putOpenEditorSequence(
         any(),
         databaseId: any(named: 'databaseId'),
         isDirty: any(named: 'isDirty'),
@@ -77,7 +78,7 @@ void main() {
     ).thenAnswer((_) async {});
     when(() => host.sequencerStart()).thenAnswer((_) async {});
     when(
-      () => host.sequencerStopOnHost(
+      () => host.host.runState.sequencerStopOnHost(
         preserveCheckpoint: any(named: 'preserveCheckpoint'),
       ),
     ).thenAnswer((_) async {});
@@ -102,7 +103,7 @@ void main() {
     await container.read(sequenceExecutorProvider).start();
 
     final sent = verify(
-      () => host.putOpenEditorSequence(
+      () => host.host.runState.putOpenEditorSequence(
         captureAny(),
         databaseId: captureAny(named: 'databaseId'),
         isDirty: false,
@@ -166,7 +167,9 @@ void main() {
         .read(sequenceExecutorProvider)
         .stop(preserveCheckpoint: true);
 
-    verify(() => host.sequencerStopOnHost(preserveCheckpoint: true)).called(1);
+    verify(
+      () => host.host.runState.sequencerStopOnHost(preserveCheckpoint: true),
+    ).called(1);
     verifyNever(() => host.sequencerStop(origin: any(named: 'origin')));
     expect(
       container.read(sequenceExecutionStateProvider),
@@ -190,7 +193,7 @@ void main() {
 
     verify(() => host.resumeFromCheckpoint()).called(1);
     verifyNever(
-      () => host.putOpenEditorSequence(
+      () => host.host.runState.putOpenEditorSequence(
         any(),
         databaseId: any(named: 'databaseId'),
         isDirty: any(named: 'isDirty'),
@@ -284,13 +287,15 @@ void main() {
     expect(executor.hasRestoredCheckpoint, isFalse);
 
     clearInteractions(host);
+
+    host.host.all.forEach(clearInteractions);
     when(
       () => host.sequencerGetStatus(),
     ).thenAnswer((_) async => _status('running'));
     await executor.start();
 
     verify(
-      () => host.putOpenEditorSequence(
+      () => host.host.runState.putOpenEditorSequence(
         any(),
         databaseId: any(named: 'databaseId'),
         isDirty: any(named: 'isDirty'),
@@ -338,7 +343,7 @@ void main() {
       );
       addTearDown(local.dispose);
       when(
-        () => host.sequencerStartOnHost(
+        () => host.host.runState.sequencerStartOnHost(
           handoffDecisions: any(named: 'handoffDecisions'),
           ignoreUnavailableHistory: any(named: 'ignoreUnavailableHistory'),
         ),
@@ -361,7 +366,7 @@ void main() {
 
       final sent =
           verify(
-                () => host.sequencerStartOnHost(
+                () => host.host.runState.sequencerStartOnHost(
                   handoffDecisions: captureAny(named: 'handoffDecisions'),
                   ignoreUnavailableHistory: false,
                 ),
@@ -395,7 +400,7 @@ void main() {
       );
       verifyNever(() => host.sequencerStart());
       verifyNever(
-        () => host.sequencerStartOnHost(
+        () => host.host.runState.sequencerStartOnHost(
           handoffDecisions: any(named: 'handoffDecisions'),
           ignoreUnavailableHistory: any(named: 'ignoreUnavailableHistory'),
         ),
@@ -404,7 +409,7 @@ void main() {
       local.read(sessionHandoffIgnoreUnavailableOnceProvider.notifier).state =
           true;
       when(
-        () => host.sequencerStartOnHost(
+        () => host.host.runState.sequencerStartOnHost(
           handoffDecisions: any(named: 'handoffDecisions'),
           ignoreUnavailableHistory: any(named: 'ignoreUnavailableHistory'),
         ),
@@ -414,7 +419,7 @@ void main() {
       ).thenAnswer((_) async => _status('running'));
       await local.read(sequenceExecutorProvider).start();
       verify(
-        () => host.sequencerStartOnHost(
+        () => host.host.runState.sequencerStartOnHost(
           handoffDecisions: any(named: 'handoffDecisions'),
           ignoreUnavailableHistory: true,
         ),

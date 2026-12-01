@@ -1,3 +1,5 @@
+import 'package:meta/meta.dart';
+
 import 'network_backend.dart';
 import 'network_backend/host_data/remote_depthlock_anchor.dart';
 import 'network_backend/host_data/remote_host_calibration_library.dart';
@@ -26,46 +28,8 @@ import '../models/backend/backend_types.dart';
 
 export 'host_place.dart';
 export 'roles/host_data/host_link.dart';
-// The host-only roles a RemoteHost hands out.
-export 'network_backend.dart'
-    show
-        HostBackups,
-        HostCalibrationFrames,
-        HostCalibrationTools,
-        HostCatalogs,
-        HostCloudSync,
-        HostControlSession,
-        HostDeviceControl,
-        HostFiles,
-        HostFlatWizard,
-        HostFocusModels,
-        HostForensics,
-        HostHistory,
-        HostImagingRecords,
-        HostLiveStack,
-        HostLogs,
-        HostMosaics,
-        HostNightControl,
-        HostNotes,
-        HostNotifications,
-        HostPlanningData,
-        HostPointing,
-        HostPostSession,
-        HostProfiles,
-        HostReplayDebug,
-        HostRigSettings,
-        HostRunState,
-        HostRuntimeMirror,
-        HostScience,
-        HostSecondaryRig,
-        HostSequenceLibrary,
-        HostSettingsRows,
-        HostSkyAtlas,
-        HostStackAndShare,
-        HostTransients,
-        HostUpdates,
-        HostWeather,
-        RemoteScienceBundle;
+// The domains a RemoteHost hands out, and their row types.
+export 'network_backend.dart' hide NetworkBackend, NetworkBackendTransport;
 
 /// The host's side of everything a linked client reaches over the link.
 ///
@@ -85,7 +49,7 @@ export 'network_backend.dart'
 /// ...) is a class over the link (`network_backend/host_*.dart`), read through
 /// a `linkedOnlyProvider` half (`providers/linked_host.dart`).
 final class RemoteHost {
-  RemoteHost._(this._backend);
+  RemoteHost._(this._backend, [this._standIns = const []]);
 
   /// The host of a client that is not linked to one. Every role it hands out
   /// refuses with [HostNotLinkedException] and opens no connection, so a
@@ -97,9 +61,25 @@ final class RemoteHost {
   /// with its backend.
   void dispose() => _backend.dispose();
 
+  /// Makes [backend]'s host one whose domains are [domains] where one of a
+  /// domain's type is given, and built over [backend]'s link otherwise. For a
+  /// test that scripts what a linked host answers; call it before anything
+  /// reads `backend.remoteHost`.
+  @visibleForTesting
+  static void attach(
+    NetworkBackend backend, {
+    required Iterable<Object> domains,
+  }) => _hosts[backend] = RemoteHost._(backend, List.unmodifiable(domains));
+
   final NetworkBackend _backend;
+  final List<Object> _standIns;
 
   static final _hosts = Expando<RemoteHost>('RemoteHost');
+
+  Domain _domain<Domain>(Domain Function(NetworkBackend link) build) {
+    final standIns = _standIns.whereType<Domain>();
+    return standIns.isEmpty ? build(_backend) : standIns.first;
+  }
 
   T _trackDisposable<T>(T role, void Function() dispose) {
     _backend.registerOnDispose(dispose);
@@ -132,77 +112,83 @@ final class RemoteHost {
   /// The connection to the host: where it is and whether it answers.
   HostLink get link => _backend;
 
-  HostCalibrationTools get calibrationTools => _backend;
+  late final HostCalibrationTools calibrationTools = _domain(
+    HostCalibrationTools.new,
+  );
 
-  HostImagingRecords get imagingRecords => _backend;
+  late final HostImagingRecords imagingRecords = _domain(
+    HostImagingRecords.new,
+  );
 
-  HostDeviceControl get devices => _backend;
+  late final HostDeviceControl devices = _domain(HostDeviceControl.new);
 
-  HostFiles get files => _backend;
+  late final HostFiles files = _domain(HostFiles.new);
 
-  HostFlatWizard get flatWizard => _backend;
+  late final HostFlatWizard flatWizard = _domain(HostFlatWizard.new);
 
-  HostFocusModels get focusModels => _backend;
+  late final HostFocusModels focusModels = _domain(HostFocusModels.new);
 
-  HostProfiles get profiles => _backend;
+  late final HostProfiles profiles = _domain(HostProfiles.new);
 
-  HostBackups get backups => _backend;
+  late final HostBackups backups = _domain(HostBackups.new);
 
-  HostCatalogs get catalogs => _backend;
+  late final HostCatalogs catalogs = _domain(HostCatalogs.new);
 
-  HostCloudSync get cloudSync => _backend;
+  late final HostCloudSync cloudSync = _domain(HostCloudSync.new);
 
-  HostLogs get logs => _backend;
+  late final HostLogs logs = _domain(HostLogs.new);
 
-  HostNotifications get notifications => _backend;
+  late final HostNotifications notifications = _domain(HostNotifications.new);
 
-  HostPlugins get plugins => _backend;
+  late final HostPlugins plugins = _domain(HostPlugins.new);
 
-  HostUpdates get updates => _backend;
+  late final HostUpdates updates = _domain(HostUpdates.new);
 
-  HostScience get science => _backend;
+  late final HostScience science = _domain(HostScience.new);
 
-  HostTransients get transients => _backend;
+  late final HostTransients transients = _domain(HostTransients.new);
 
-  HostForensics get forensics => _backend;
+  late final HostForensics forensics = _domain(HostForensics.new);
 
-  HostSkyAtlas get skyAtlas => _backend;
+  late final HostSkyAtlas skyAtlas = _domain(HostSkyAtlas.new);
 
-  HostControlSession get control => _backend;
+  late final HostControlSession control = _domain(HostControlSession.new);
 
-  HostNightControl get night => _backend;
+  late final HostNightControl night = _domain(HostNightControl.new);
 
-  HostLiveStack get liveStack => _backend;
+  late final HostLiveStack liveStack = _domain(HostLiveStack.new);
 
-  HostMosaics get mosaics => _backend;
+  late final HostMosaics mosaics = _domain(HostMosaics.new);
 
-  HostStackAndShare get stackAndShare => _backend;
+  late final HostStackAndShare stackAndShare = _domain(HostStackAndShare.new);
 
-  HostPlanningData get planning => _backend;
+  late final HostPlanningData planning = _domain(HostPlanningData.new);
 
-  HostPostSession get postSession => _backend;
+  late final HostPostSession postSession = _domain(HostPostSession.new);
 
-  HostSequenceLibrary get sequences => _backend;
+  late final HostSequenceLibrary sequences = _domain(HostSequenceLibrary.new);
 
-  HostRuntimeMirror get runtimeMirror => _backend;
+  late final HostRuntimeMirror runtimeMirror = _domain(HostRuntimeMirror.new);
 
-  HostSecondaryRig get secondaryRig => _backend;
+  late final HostSecondaryRig secondaryRig = _domain(HostSecondaryRig.new);
 
-  HostPointing get pointing => _backend;
+  late final HostPointing pointing = _domain(HostPointing.new);
 
-  HostRigSettings get rigSettings => _backend;
+  late final HostRigSettings rigSettings = _domain(HostRigSettings.new);
 
-  HostHistory get history => _backend;
+  late final HostHistory history = _domain(HostHistory.new);
 
-  HostNotes get notes => _backend;
+  late final HostNotes notes = _domain(HostNotes.new);
 
-  HostRunState get runState => _backend;
+  late final HostRunState runState = _domain(HostRunState.new);
 
-  HostCalibrationFrames get calibrationFrames => _backend;
+  late final HostCalibrationFrames calibrationFrames = _domain(
+    HostCalibrationFrames.new,
+  );
 
-  HostReplayDebug get replayDebug => _backend;
+  late final HostReplayDebug replayDebug = _domain(HostReplayDebug.new);
 
-  HostWeather get weather => _backend;
+  late final HostWeather weather = _domain(HostWeather.new);
 
   /// Everything the host announces: device and run events and the
   /// notifications that its stored data changed.
@@ -212,7 +198,11 @@ final class RemoteHost {
   /// the local database yields (`TargetLibrary`, `SequenceLibrary`,
   /// `SessionHistory`, `RunHistory`).
   late final RemoteHostRecords records = (() {
-    final role = RemoteHostRecords(_backend);
+    final role = RemoteHostRecords(
+      _backend,
+      records: imagingRecords,
+      sequences: sequences,
+    );
     return _trackDisposable(role, role.dispose);
   })();
 
@@ -222,10 +212,15 @@ final class RemoteHost {
   /// until this backend itself is disposed.
   RemoteScienceProducts scienceProducts({
     Duration pollInterval = HostPoll.defaultInterval,
-  }) => RemoteScienceProducts(_backend, pollInterval: pollInterval);
+  }) => RemoteScienceProducts(
+    _backend,
+    science: science,
+    history: history,
+    pollInterval: pollInterval,
+  );
 
   late final SettingRows scienceSettingRows = RemoteScienceSettingRows(
-    _backend,
+    rigSettings,
   );
 
   late final PhotometricTransforms photometricTransforms =

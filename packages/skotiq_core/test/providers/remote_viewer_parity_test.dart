@@ -13,10 +13,11 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/utils.dart';
 
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
 class _Ffi extends Mock implements FfiBackend {}
 
-class _Net extends Mock implements NetworkBackend {}
+class _Net extends MockLinkedBackend {}
 
 class _BackendNotifier extends BackendNotifier {
   _BackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -283,7 +284,7 @@ void main() {
     'a new host process clears the event log and a seed replaces it',
     () async {
       final backend = _net();
-      when(() => backend.getHostRecentEvents()).thenAnswer(
+      when(() => backend.host.runState.getHostRecentEvents()).thenAnswer(
         (_) async => const [
           SkotiqEvent(
             timestamp: 1000,

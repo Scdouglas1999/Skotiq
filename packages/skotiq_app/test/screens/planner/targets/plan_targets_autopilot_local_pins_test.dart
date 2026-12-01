@@ -22,6 +22,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import '../scheduler_test_doubles.dart';
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
 /// The real store, recording each config it is asked to save.
 class _RecordingStore extends SchedulerConfigStore {
@@ -36,7 +37,7 @@ class _RecordingStore extends SchedulerConfigStore {
   }
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {
+class _MockNetworkBackend extends MockLinkedBackend {
   _MockNetworkBackend() {
     when(() => scheme).thenReturn('https');
     when(() => serverHost).thenReturn('host.local');
@@ -249,7 +250,7 @@ void main() {
       _sizeView(tester);
       reads = 0;
       host = _MockNetworkBackend();
-      when(host.getSchedulerState).thenAnswer((_) async {
+      when(host.host.planning.getSchedulerState).thenAnswer((_) async {
         reads++;
         return _remoteSchedulerState();
       });

@@ -4,7 +4,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/database/daos/settings_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
@@ -13,6 +12,7 @@ import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
+import '../harness/linked_host.dart';
 
 class _FailingReadSettingsDao extends SettingsDao {
   _FailingReadSettingsDao(super.db);
@@ -35,7 +35,7 @@ class _FailingReadSettingsDao extends SettingsDao {
   }
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -169,7 +169,7 @@ void main() {
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(
-      () => backend.getSettings(),
+      () => backend.host.rigSettings.getSettings(),
     ).thenAnswer((_) async => const models.AppSettings());
     final container = ProviderContainer(
       overrides: [
@@ -310,7 +310,7 @@ void main() {
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
       // Host serves its own theme (dark); the device will override to redNight.
       when(
-        () => backend.getSettings(),
+        () => backend.host.rigSettings.getSettings(),
       ).thenAnswer((_) async => const models.AppSettings(theme: 'dark'));
       container = ProviderContainer(
         overrides: [
@@ -339,7 +339,7 @@ void main() {
       // ...persisted to the LOCAL store...
       expect(await database.settingsDao.getSetting('theme'), 'redNight');
       // ...and NOT pushed to the host (that endpoint is admin-scoped).
-      verifyNever(() => backend.updateSettings(any()));
+      verifyNever(() => backend.host.rigSettings.updateSettings(any()));
       expect(container.read(appSettingsWriteFailureProvider), isNull);
     });
 
@@ -348,7 +348,7 @@ void main() {
 
       expect(container.read(appSettingsProvider).valueOrNull?.language, 'es');
       expect(await database.settingsDao.getSetting('language'), 'es');
-      verifyNever(() => backend.updateSettings(any()));
+      verifyNever(() => backend.host.rigSettings.updateSettings(any()));
 
       container.invalidate(appSettingsProvider);
       final reloaded = await container.read(appSettingsProvider.future);
@@ -359,7 +359,7 @@ void main() {
         'sends the rest to the host', () async {
       final patches = <Map<String, dynamic>>[];
       when(
-        () => backend.updateSettingsPatchWithCommandId(
+        () => backend.host.rigSettings.updateSettingsPatchWithCommandId(
           any(),
           commandId: any(named: 'commandId'),
         ),

@@ -23,8 +23,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/fake_host_folders.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackendNotifier extends BackendNotifier {
   _PinnedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -161,7 +162,7 @@ void main() {
   testWidgets('a host folder is re-validated by the host on entry',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.validateRemoteDirectory(
+    when(() => backend.host.files.validateRemoteDirectory(
           any(),
           mustExist: any(named: 'mustExist'),
           mustBeWritable: any(named: 'mustBeWritable'),
@@ -185,7 +186,7 @@ void main() {
     await tester.pumpWidget(_surface(container));
     await tester.pumpAndSettle();
 
-    verify(() => backend.validateRemoteDirectory(
+    verify(() => backend.host.files.validateRemoteDirectory(
           '/srv/captures',
           mustExist: true,
           mustBeWritable: true,
@@ -198,7 +199,7 @@ void main() {
       'dropping the host connection retracts the claim instead of keeping it',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.validateRemoteDirectory(
+    when(() => backend.host.files.validateRemoteDirectory(
           any(),
           mustExist: any(named: 'mustExist'),
           mustBeWritable: any(named: 'mustBeWritable'),

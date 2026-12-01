@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The live stack a linked imaging host builds from the frames it captures.
-mixin HostLiveStack on NetworkBackendTransport {
+class HostLiveStack extends _HostDomain {
+  HostLiveStack(super.link);
+
   /// Have the host write the stack of [filterKey] (the active slot when
   /// null) as a FITS master in its master library. Returns the host's
   /// `{masterId, fileName, stackedFrameCount, totalIntegrationSecs}`.

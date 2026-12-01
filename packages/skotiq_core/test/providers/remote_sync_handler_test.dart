@@ -15,8 +15,9 @@ import '../harness/event_wire.dart';
 import '../harness/imaging_event_rows.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 /// A mock host that is connected, with live credentials.
 ///
@@ -296,7 +297,9 @@ void main() {
         when(
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-        when(() => backend.getAllTargets()).thenAnswer((_) async => []);
+        when(
+          () => backend.host.imagingRecords.getAllTargets(),
+        ).thenAnswer((_) async => []);
 
         final container = ProviderContainer(
           overrides: [
@@ -320,7 +323,9 @@ void main() {
         );
 
         await container.read(allDbTargetsProvider.future);
-        verify(() => backend.getAllTargets()).called(greaterThanOrEqualTo(2));
+        verify(
+          () => backend.host.imagingRecords.getAllTargets(),
+        ).called(greaterThanOrEqualTo(2));
       },
     );
 
@@ -631,7 +636,9 @@ void main() {
         when(
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-        when(() => backend.listFullSequences()).thenAnswer((_) async => []);
+        when(
+          () => backend.host.sequences.listFullSequences(),
+        ).thenAnswer((_) async => []);
 
         final container = ProviderContainer(
           overrides: [
@@ -660,7 +667,7 @@ void main() {
 
         await container.read(savedSequencesProvider.future);
         verify(
-          () => backend.listFullSequences(),
+          () => backend.host.sequences.listFullSequences(),
         ).called(greaterThanOrEqualTo(2));
       },
     );
@@ -670,7 +677,9 @@ void main() {
       when(
         () => backend.eventStream,
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-      when(() => backend.listFullSequences()).thenAnswer((_) async => []);
+      when(
+        () => backend.host.sequences.listFullSequences(),
+      ).thenAnswer((_) async => []);
 
       final container = ProviderContainer(
         overrides: [
@@ -701,7 +710,9 @@ void main() {
       );
 
       await container.read(savedSequencesProvider.future);
-      verify(() => backend.listFullSequences()).called(greaterThanOrEqualTo(2));
+      verify(
+        () => backend.host.sequences.listFullSequences(),
+      ).called(greaterThanOrEqualTo(2));
     });
 
     test('remoteSessionSyncProvider shows a device the host connects while '
@@ -713,7 +724,7 @@ void main() {
         (_) async => const SequencerStatus(state: 'Idle', progress: 0),
       );
       when(
-        () => backend.getHostRuntimeState(),
+        () => backend.host.runtimeMirror.getHostRuntimeState(),
       ).thenAnswer((_) async => const []);
 
       final container = ProviderContainer(

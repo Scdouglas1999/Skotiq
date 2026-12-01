@@ -6,23 +6,26 @@ part of '../network_backend.dart';
 /// The remote half of a feature whose local half is the profiles DAO and
 /// `ProfileService` in this process; reached through `backend.remoteHost`,
 /// which is null locally.
-mixin HostProfiles on NetworkBackendTransport {
-  Future<List<EquipmentProfile>> getProfiles();
+class HostProfiles extends _HostDomain {
+  HostProfiles(super.link);
+  Future<List<EquipmentProfile>> getProfiles() => _link.getProfiles();
 
-  Future<EquipmentProfile?> getActiveProfile();
+  Future<EquipmentProfile?> getActiveProfile() => _link.getActiveProfile();
 
   /// Save [profile] on the host and return the id of the row it saved.
-  Future<int> saveProfile(EquipmentProfile profile);
+  Future<int> saveProfile(EquipmentProfile profile) =>
+      _link.saveProfile(profile);
 
-  Future<void> deleteProfile(String profileId);
+  Future<void> deleteProfile(String profileId) =>
+      _link.deleteProfile(profileId);
 
   /// Makes [profileId] the host's active profile.
-  Future<void> loadProfile(String profileId);
+  Future<void> loadProfile(String profileId) => _link.loadProfile(profileId);
 
   Future<int> saveProfileFields(
     EquipmentProfile profile, {
     required Set<String>? fields,
-  });
+  }) => _link.saveProfileFields(profile, fields: fields);
 
   /// Set [profileId] as the host's default startup profile (atomically
   /// unsetting the previous default and making this row active). Routes to the

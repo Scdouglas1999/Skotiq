@@ -6,8 +6,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 /// SIMBAD stand-in: these tests must never reach the network.
 class _NoSimbad extends SesameNameResolver {
@@ -30,7 +31,9 @@ void main() {
     'AstroBin import resolves through the remote imaging-host catalog',
     () async {
       final backend = _MockNetworkBackend();
-      when(() => backend.planetariumCatalogSearch('M31')).thenAnswer(
+      when(
+        () => backend.host.planning.planetariumCatalogSearch('M31'),
+      ).thenAnswer(
         (_) async => {
           'results': [
             {
@@ -71,7 +74,9 @@ void main() {
       expect(target.targetName, 'Andromeda Galaxy');
       expect(target.raHours, closeTo(0.7122, 1e-6));
       expect(target.decDegrees, closeTo(41.269, 1e-6));
-      verify(() => backend.planetariumCatalogSearch('M31')).called(1);
+      verify(
+        () => backend.host.planning.planetariumCatalogSearch('M31'),
+      ).called(1);
     },
   );
 
@@ -80,7 +85,7 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.planetariumCatalogSearch('M31'),
+        () => backend.host.planning.planetariumCatalogSearch('M31'),
       ).thenAnswer((_) async => {'unexpected': true});
       final container = ProviderContainer(
         overrides: [

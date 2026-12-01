@@ -12,8 +12,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -62,9 +63,10 @@ void main() {
     final hostB = _MockNetworkBackend();
     final hostARows = Completer<List<Map<String, dynamic>>>();
     final hostAThumb = Completer<Uint8List>();
-    when(() => hostA.getAllImageRows()).thenAnswer((_) => hostARows.future);
+    when(() => hostA.host.imagingRecords.getAllImageRows())
+        .thenAnswer((_) => hostARows.future);
     when(() => hostA.getImageThumbnail(1)).thenAnswer((_) => hostAThumb.future);
-    when(() => hostB.getAllImageRows()).thenAnswer(
+    when(() => hostB.host.imagingRecords.getAllImageRows()).thenAnswer(
       (_) async => [
         {'id': 1, 'targetName': 'Host B frame', 'isAccepted': true},
       ],
@@ -116,7 +118,7 @@ void main() {
   ) async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.getAllImageRows(),
+      () => backend.host.imagingRecords.getAllImageRows(),
     ).thenThrow(Exception('host unavailable'));
 
     await pumpGallery(tester, backend);
@@ -135,7 +137,7 @@ void main() {
     tester,
   ) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.getAllImageRows()).thenAnswer(
+    when(() => backend.host.imagingRecords.getAllImageRows()).thenAnswer(
       (_) async => [
         {'id': 1.5, 'targetName': 'Invalid ID', 'isAccepted': true},
         {'id': 2, 'targetName': 'Broken thumbnail', 'isAccepted': true},

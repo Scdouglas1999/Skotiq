@@ -27,6 +27,7 @@ import '../harness/event_wire.dart';
 import '../mocks/mock_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
+import '../harness/linked_host.dart';
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend initial) : super() {
@@ -36,7 +37,7 @@ class _SwappableBackendNotifier extends BackendNotifier {
   void swapTo(SkotiqBackend backend) => state = backend;
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SiteSettings extends AppSettingsNotifier {
   _SiteSettings(this.latitude);
@@ -845,7 +846,9 @@ void main() {
       _whenStartTppa(remote, (_) async {});
       when(() => remote.stopPolarAlignment()).thenAnswer((_) async {});
       when(
-        () => remote.fetchPolarAlignmentHistory(equipmentProfileId: null),
+        () => remote.host.history.fetchPolarAlignmentHistory(
+          equipmentProfileId: null,
+        ),
       ).thenAnswer((_) async => const RemotePage(items: [], total: 0));
       final container = buildContainer(initial: remote);
       final notifier = container.read(polarAlignmentStateProvider.notifier);

@@ -16,8 +16,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _BackendNotifier extends BackendNotifier {
   _BackendNotifier(super.ref, SkotiqBackend backend) {
@@ -205,7 +206,7 @@ void main() {
       (tester) async {
     final host = _MockNetworkBackend();
     final lastScanAt = DateTime.now();
-    when(() => host.knownDevices()).thenAnswer(
+    when(() => host.host.devices.knownDevices()).thenAnswer(
       (_) async => KnownDevices.fromJson({
         'devices': const [
           {

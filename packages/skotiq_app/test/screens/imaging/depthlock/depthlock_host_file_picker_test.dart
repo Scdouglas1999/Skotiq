@@ -14,8 +14,9 @@ import 'package:skotiq_remote_protocol/wire.dart' show ApiErrorBody;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackendNotifier extends BackendNotifier {
   _PinnedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -36,7 +37,7 @@ void main() {
 
     final backend = _MockNetworkBackend();
     when(
-      () => backend.browseRemoteDirectories(
+      () => backend.host.files.browseRemoteDirectories(
         path: any(named: 'path'),
         frameFiles: any(named: 'frameFiles'),
       ),
@@ -72,8 +73,9 @@ void main() {
         backendProvider.overrideWith(
           (ref) => _PinnedBackendNotifier(ref, backend),
         ),
-        linkedHostFilesProvider.overrideWithValue(backend),
-        hostFoldersProvider.overrideWithValue(LinkedHostFolders(backend)),
+        linkedHostFilesProvider.overrideWithValue(backend.host.files),
+        hostFoldersProvider
+            .overrideWithValue(LinkedHostFolders(backend.host.files)),
       ],
     );
     addTearDown(container.dispose);
@@ -116,10 +118,11 @@ void main() {
 
     expect(picked, ['/host/out/master_dark_300s.fits']);
     verify(
-      () => backend.browseRemoteDirectories(path: null, frameFiles: true),
+      () => backend.host.files
+          .browseRemoteDirectories(path: null, frameFiles: true),
     ).called(1);
     verify(
-      () => backend.browseRemoteDirectories(
+      () => backend.host.files.browseRemoteDirectories(
         path: '/host/out',
         frameFiles: true,
       ),
@@ -135,7 +138,7 @@ void main() {
 
     final backend = _MockNetworkBackend();
     when(
-      () => backend.browseRemoteDirectories(
+      () => backend.host.files.browseRemoteDirectories(
         path: any(named: 'path'),
         frameFiles: any(named: 'frameFiles'),
       ),
@@ -162,8 +165,9 @@ void main() {
         backendProvider.overrideWith(
           (ref) => _PinnedBackendNotifier(ref, backend),
         ),
-        linkedHostFilesProvider.overrideWithValue(backend),
-        hostFoldersProvider.overrideWithValue(LinkedHostFolders(backend)),
+        linkedHostFilesProvider.overrideWithValue(backend.host.files),
+        hostFoldersProvider
+            .overrideWithValue(LinkedHostFolders(backend.host.files)),
       ],
     );
     addTearDown(container.dispose);
@@ -213,7 +217,7 @@ void main() {
 
     final backend = _MockNetworkBackend();
     when(
-      () => backend.browseRemoteDirectories(
+      () => backend.host.files.browseRemoteDirectories(
         path: any(named: 'path'),
         frameFiles: any(named: 'frameFiles'),
       ),
@@ -232,8 +236,9 @@ void main() {
         backendProvider.overrideWith(
           (ref) => _PinnedBackendNotifier(ref, backend),
         ),
-        linkedHostFilesProvider.overrideWithValue(backend),
-        hostFoldersProvider.overrideWithValue(LinkedHostFolders(backend)),
+        linkedHostFilesProvider.overrideWithValue(backend.host.files),
+        hostFoldersProvider
+            .overrideWithValue(LinkedHostFolders(backend.host.files)),
       ],
     );
     addTearDown(container.dispose);

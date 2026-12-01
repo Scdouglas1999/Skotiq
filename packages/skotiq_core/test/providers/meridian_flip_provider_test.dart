@@ -23,8 +23,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
@@ -53,10 +54,10 @@ void main() {
       );
       when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
       when(
-        backend.getMeridianFlipSettings,
+        backend.host.rigSettings.getMeridianFlipSettings,
       ).thenAnswer((_) async => hostSettings);
       when(
-        () => backend.updateMeridianFlipSettings(any()),
+        () => backend.host.rigSettings.updateMeridianFlipSettings(any()),
       ).thenAnswer((_) async {});
 
       final container = ProviderContainer(
@@ -81,7 +82,9 @@ void main() {
       await notifier.setMaxRetries(8);
       final saved =
           verify(
-                () => backend.updateMeridianFlipSettings(captureAny()),
+                () => backend.host.rigSettings.updateMeridianFlipSettings(
+                  captureAny(),
+                ),
               ).captured.single
               as MeridianFlipSettings;
       expect(saved.maxRetries, 8);
@@ -97,7 +100,7 @@ void main() {
         final backend = _MockNetworkBackend();
         when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
         when(
-          backend.getMeridianFlipSettings,
+          backend.host.rigSettings.getMeridianFlipSettings,
         ).thenThrow(StateError('host down'));
 
         final container = ProviderContainer(
@@ -129,7 +132,7 @@ void main() {
     test('remote clients never own the standalone automation timer', () async {
       final backend = _MockNetworkBackend();
       when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
-      when(backend.getMeridianFlipSettings).thenAnswer(
+      when(backend.host.rigSettings.getMeridianFlipSettings).thenAnswer(
         (_) async =>
             const MeridianFlipSettings(standaloneMonitoringEnabled: true),
       );

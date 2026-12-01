@@ -8,8 +8,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -158,7 +159,7 @@ void main() {
       when(
         () => backend.eventStream,
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-      when(() => backend.getAllTargets()).thenAnswer(
+      when(() => backend.host.imagingRecords.getAllTargets()).thenAnswer(
         (_) async => [
           {'id': 1, 'name': 'M42', 'ra': 5.58, 'dec': -5.39, ..._hostTimes},
         ],
@@ -176,8 +177,9 @@ void main() {
 
       await container.read(allDbTargetsProvider.future);
       clearInteractions(backend);
+      backend.host.all.forEach(clearInteractions);
 
-      when(() => backend.getAllTargets()).thenAnswer(
+      when(() => backend.host.imagingRecords.getAllTargets()).thenAnswer(
         (_) async => [
           {'id': 1, 'name': 'M42', 'ra': 5.58, 'dec': -5.39, ..._hostTimes},
           {'id': 2, 'name': 'M43', 'ra': 5.6, 'dec': -5.2, ..._hostTimes},
@@ -195,7 +197,9 @@ void main() {
 
       final targets = await container.read(allDbTargetsProvider.future);
       expect(targets, hasLength(2));
-      verify(() => backend.getAllTargets()).called(greaterThanOrEqualTo(1));
+      verify(
+        () => backend.host.imagingRecords.getAllTargets(),
+      ).called(greaterThanOrEqualTo(1));
     });
   });
 }

@@ -17,8 +17,9 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import '../scheduler_test_doubles.dart';
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {
+class _MockNetworkBackend extends MockLinkedBackend {
   _MockNetworkBackend() {
     when(() => scheme).thenReturn('https');
     when(() => serverHost).thenReturn('host.local');
@@ -191,10 +192,11 @@ void main() {
     setUp(() {
       backend = _MockNetworkBackend();
       saves = [];
-      when(backend.getSchedulerState).thenAnswer(
+      when(backend.host.planning.getSchedulerState).thenAnswer(
         (_) async => _remoteSchedulerState(),
       );
-      when(() => backend.updateSchedulerConfig(any())).thenAnswer((_) {
+      when(() => backend.host.planning.updateSchedulerConfig(any()))
+          .thenAnswer((_) {
         final save = Completer<Map<String, dynamic>>();
         saves.add(save);
         return save.future;
