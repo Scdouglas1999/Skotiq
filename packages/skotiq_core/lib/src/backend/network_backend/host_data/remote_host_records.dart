@@ -259,8 +259,8 @@ db.DbTarget _targetFromJson(Map<String, dynamic> json) {
     sizeArcmin: (json['sizeArcmin'] as num?)?.toDouble(),
     minAltitude: (json['minAltitude'] as num?)?.toDouble() ?? 30.0,
     priority: (json['priority'] as num?)?.toInt() ?? 5,
-    totalPlannedSubs: (json['totalPlannedSubs'] as num?)?.toInt() ?? 0,
-    capturedSubs: (json['capturedSubs'] as num?)?.toInt() ?? 0,
+    totalPlannedSubs: json['totalPlannedSubs'] as int? ?? 0,
+    capturedSubs: json['capturedSubs'] as int? ?? 0,
     totalIntegrationSecs:
         (json['totalIntegrationSecs'] as num?)?.toDouble() ?? 0.0,
     goalIntegrationSecs:

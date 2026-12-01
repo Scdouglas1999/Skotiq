@@ -176,7 +176,6 @@ QuickStartContext quickStartContextOf(
   int? plannedFrames,
 }) {
   final completedFrames = session.successfulExposures;
-  final planned = plannedFrames ?? 0;
   return QuickStartContext(
     sessionId: session.id,
     sessionName: session.name,
@@ -189,7 +188,10 @@ QuickStartContext quickStartContextOf(
     sequenceId: session.sequenceId,
     sequenceName: sequence?.name,
     completedFrames: completedFrames,
-    totalFrames: planned >= completedFrames ? planned : 0,
+    totalFrames: switch (plannedFrames) {
+      final planned? when planned >= completedFrames => planned,
+      _ => 0,
+    },
     lastSessionDate: session.endTime ?? session.startTime,
     equipmentSnapshot: _equipmentSnapshotOf(session),
     totalIntegrationHours: session.totalIntegrationSecs / 3600.0,
