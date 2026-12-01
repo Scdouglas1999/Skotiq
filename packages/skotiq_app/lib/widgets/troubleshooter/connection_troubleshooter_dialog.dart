@@ -5,24 +5,20 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// The connection troubleshooter for a failure: the caught error, or the
-/// message a device reported. True when the user asked to retry.
-///
-/// [statesReason] puts what the device said above the steps.
+/// message a device reported, with what the device said above the steps.
+/// True when the user asked to retry.
 Future<bool> showConnectFailureHelp(
   BuildContext context, {
   required DeviceType deviceType,
   required DriverType driverType,
   required Object? failure,
-  required bool statesReason,
 }) =>
     ConnectionTroubleshooterDialog.show(
       context,
       deviceType: deviceType,
       driverType: driverType,
       rawError: failure?.toString(),
-      reason: statesReason && failure != null
-          ? connectFailureReason(failure)
-          : null,
+      reason: failure == null ? null : connectFailureReason(failure),
     );
 
 /// A first-light-friendly dialog that turns a hostile raw driver error into a

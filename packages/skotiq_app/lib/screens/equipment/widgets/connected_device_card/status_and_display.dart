@@ -176,7 +176,6 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
       deviceType: widget.type,
       driverType: driverType,
       failure: rawError,
-      statesReason: false,
     );
     if (retry && mounted) await _retryConnect();
   }

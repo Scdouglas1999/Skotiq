@@ -167,7 +167,6 @@ class FirstLightFlowDialog extends ConsumerWidget {
       deviceType: DeviceType.camera,
       driverType: driverType,
       failure: state.errorMessage,
-      statesReason: false,
     );
 
     if (!context.mounted || !retry) return;

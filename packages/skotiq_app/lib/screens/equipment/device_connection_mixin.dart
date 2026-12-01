@@ -43,7 +43,6 @@ mixin DeviceConnectionMixin<T extends ConsumerStatefulWidget>
         deviceType: deviceType,
         driverType: driverType,
         failure: e,
-        statesReason: true,
       );
       if (retry && mounted) {
         // One retry; a second failure is a snackbar, not the dialog again.
