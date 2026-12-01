@@ -18,6 +18,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
 
@@ -108,6 +109,9 @@ Future<(HarnessHandle, _Moves, MockBackend)> _pumpPopup(
   WidgetTester tester, {
   bool camera = false,
   bool rotator = false,
+  bool mount = true,
+  String? runRefusal,
+  Size size = const Size(1400, 900),
 }) async {
   final moves = _Moves();
   when(() => moves.slewMountToCoordinates(any(), any(),
@@ -123,12 +127,20 @@ Future<(HarnessHandle, _Moves, MockBackend)> _pumpPopup(
   final handle = await pumpAppScreen(
     tester,
     const PlanetariumScreen(),
-    size: const Size(1400, 900),
+    size: size,
     settle: false,
     backend: backend,
     extraOverrides: [
       appSettingsProvider.overrideWith(_Site.new),
-      mountStateProvider.overrideWith(_ConnectedMount.new),
+      if (mount) mountStateProvider.overrideWith(_ConnectedMount.new),
+      if (runRefusal != null)
+        manualCommandRefusalProvider.overrideWith(
+          (ref, command) => RigHeld(
+            RigActivity.sequence,
+            command: command,
+            reason: runRefusal,
+          ),
+        ),
       if (camera) cameraStateProvider.overrideWith(_ConnectedCamera.new),
       if (rotator) ...[
         rotatorStateProvider.overrideWith(_ConnectedRotator.new),
@@ -144,7 +156,8 @@ Future<(HarnessHandle, _Moves, MockBackend)> _pumpPopup(
   return (handle, moves, backend);
 }
 
-Future<void> _openPopup(WidgetTester tester) async {
+Future<void> _openPopup(WidgetTester tester,
+    {Offset at = const Offset(500, 400)}) async {
   final target = DeepSkyObject(
     id: 'NGC7000',
     name: 'North America Nebula',
@@ -155,7 +168,7 @@ Future<void> _openPopup(WidgetTester tester) async {
   );
   tester
       .widget<FullScreenSkyView>(find.byType(FullScreenSkyView))
-      .onObjectTapped!(target, target.coordinates, const Offset(500, 400));
+      .onObjectTapped!(target, target.coordinates, at);
   await tester.pump();
 }
 
@@ -259,4 +272,69 @@ void main() {
     verify(() => backend.rotatorMoveTo('rotator-1', any())).called(1);
     await _unmount(tester, handle);
   });
+
+  testWidgets('a double tap on the filled half sends one GoTo', (tester) async {
+    final (handle, moves, _) = await _pumpPopup(tester);
+    await _openPopup(tester);
+    final slew = find.widgetWithText(SkotiqButton, 'Slew');
+    await tester.tap(slew);
+    await tester.tap(slew, warnIfMissed: false);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(moves.slews, 1);
+    expect(find.text('Another mount command is already in progress'),
+        findsNothing);
+
+    moves.arrive();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(ObjectInfoPopup), findsNothing,
+        reason: 'a finished plain slew closes the popup, as before');
+    await _unmount(tester, handle);
+  });
+
+  testWidgets('without a mount the slew is off and says why', (tester) async {
+    final (handle, moves, _) = await _pumpPopup(tester, mount: false);
+    await _openPopup(tester);
+    final button = tester.widget<SkotiqButton>(
+      find.widgetWithText(SkotiqButton, 'Slew'),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.text('Connect a mount to slew.'), findsOneWidget);
+    expect(moves.slews, 0);
+    await _unmount(tester, handle);
+  });
+
+  testWidgets('a running run turns the slew off with its reason',
+      (tester) async {
+    const reason = 'A sequence is running. Pause it to slew by hand.';
+    final (handle, _, _) = await _pumpPopup(tester, runRefusal: reason);
+    await _openPopup(tester);
+    final button = tester.widget<SkotiqButton>(
+      find.widgetWithText(SkotiqButton, 'Slew'),
+    );
+    expect(button.onPressed, isNull);
+    expect(find.text(reason), findsOneWidget);
+    await _unmount(tester, handle);
+  });
+
+  for (final (label, size) in const [
+    ('phone width', Size(400, 760)),
+    ('short window', Size(1200, 480)),
+  ]) {
+    testWidgets('the popup with a reason line lays out at $label',
+        (tester) async {
+      final (handle, _, _) = await _pumpPopup(
+        tester,
+        size: size,
+        runRefusal: 'A sequence is running. Pause it to slew by hand.',
+      );
+      // The command bar overflows by about a pixel at 400 px in the test
+      // font before any popup opens; only the popup is under test here.
+      tester.takeException();
+      await _openPopup(tester, at: Offset(size.width / 2, size.height / 3));
+      expect(find.byType(ObjectInfoPopup), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _unmount(tester, handle);
+    });
+  }
 }
