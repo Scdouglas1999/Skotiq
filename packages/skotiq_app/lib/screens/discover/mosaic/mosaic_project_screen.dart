@@ -14,6 +14,8 @@ import 'package:path/path.dart' as p;
 
 import '../../../widgets/master_preview/master_overlay_view.dart';
 import '../../../widgets/master_preview/master_preview_view.dart';
+import '../collaborative_sky/collaborative_sky_format.dart'
+    show CollabMosaicStatusLabel;
 import 'mosaic_contribute_sheet.dart';
 import 'mosaic_format.dart';
 import 'mosaic_project_controller.dart';
@@ -717,7 +719,6 @@ class MosaicCollaborativeSection extends StatelessWidget {
               hubMosaicId: state.hubMosaicId ?? '',
               role: role,
               collabStatus: collabStatus,
-              storedWord: state.collabStatus,
             ),
             const SizedBox(height: SkotiqTokens.spaceMd),
             Wrap(
@@ -839,14 +840,15 @@ String _formatClaimExpiry(BuildContext context, DateTime expiresAt) {
 class _CollabStatusLine extends StatelessWidget {
   final String hubMosaicId;
   final String? role;
+
+  /// Null (no status read yet, or a word this release does not know) reads
+  /// as published.
   final CollabMosaicStatus? collabStatus;
-  final String? storedWord;
 
   const _CollabStatusLine({
     required this.hubMosaicId,
     required this.role,
     required this.collabStatus,
-    required this.storedWord,
   });
 
   @override
@@ -873,7 +875,7 @@ class _CollabStatusLine extends StatelessWidget {
         StatusPill(
           icon: _collabStatusIcon(collabStatus),
           label: 'Status',
-          value: collabMosaicStatusLabel(storedWord),
+          value: (collabStatus ?? CollabMosaicStatus.published).label,
           status: _collabPillStatus(collabStatus),
         ),
       ],
@@ -893,20 +895,6 @@ class _CollabStatusLine extends StatelessWidget {
         CollabMosaicStatus.complete => StatusPillStatus.success,
         _ => StatusPillStatus.active,
       };
-}
-
-/// The display label for a hub-side collaborative `collab_status`.
-String collabMosaicStatusLabel(String? status) {
-  switch (status) {
-    case 'assembling':
-      return 'Assembling';
-    case 'complete':
-      return 'Complete';
-    case 'published':
-      return 'Published';
-    default:
-      return status == null || status.isEmpty ? 'Published' : status;
-  }
 }
 
 /// The stitched-master hero. Reuses the morning-report [MasterOverlayView] when
