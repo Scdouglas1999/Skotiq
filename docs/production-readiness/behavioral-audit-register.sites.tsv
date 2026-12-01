@@ -1685,7 +1685,7 @@ packages/skotiq_app/lib/screens/settings/widgets/observing_lists_settings.dart	i
 packages/skotiq_app/lib/screens/settings/widgets/predictive_af_settings.dart	_updateConfig	empty_catch	1	V0212	} catch (_) {
 packages/skotiq_app/lib/screens/settings/widgets/remote_access_settings.dart	_commitPort	empty_catch	1	V0213	} catch (_) {
 packages/skotiq_app/lib/screens/settings/widgets/science_settings.dart	build	literal_null_coalesce	3	V0180	int.tryParse(v) ?? 0,
-packages/skotiq_app/lib/screens/settings/widgets/sequencer_settings.dart	_buildBroadcastSection	literal_null_coalesce	1	V0007	authoritativeValue: defaults.livestackingDefaultWatermark ?? '',
+packages/skotiq_app/lib/screens/settings/widgets/sequencer_settings.dart	_buildBroadcastSection	literal_null_coalesce	1	V0912	authoritativeValue: defaults.livestackingDefaultWatermark ?? '',
 packages/skotiq_app/lib/screens/settings/widgets/settings_widgets/settings_field_binding.dart	derive	literal_null_coalesce	1	U2-05	embedded: embedded ?? current?.embedded ?? false,
 packages/skotiq_app/lib/screens/settings/widgets/settings_widgets/settings_field_binding.dart	derive	literal_null_coalesce	1	U2-24	narrow: current?.narrow ?? false,
 packages/skotiq_app/lib/screens/settings/widgets/settings_widgets/settings_field_binding.dart	embeddedOf	literal_null_coalesce	1	U2-05	maybeOf(context)?.embedded ?? false;
