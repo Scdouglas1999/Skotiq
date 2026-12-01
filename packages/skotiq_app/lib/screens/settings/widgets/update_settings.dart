@@ -14,22 +14,48 @@ import '../../../utils/snackbar_helper.dart';
 import 'admin_only.dart';
 import 'settings_widgets.dart';
 
-/// Remote appliance update management (OTA).
-///
-/// Drives the headless server's `/api/system/update/*` surface so a tablet /
-/// desktop operator can check for, stage, apply, and roll back appliance
-/// updates without SSHing into the Pi. Only meaningful on a remote
-/// (NetworkBackend) session, so the page degrades to an explanatory note
-/// off-network. The local copy's own update check lives in Settings > About
-/// (`_SoftwareUpdateCard`); this page has never had anything to do with it.
-class UpdateSettings extends ConsumerStatefulWidget {
+/// The Settings page for the connected appliance's updates: the host's
+/// section, or where this copy's own update check is.
+class UpdateSettings extends ConsumerWidget {
   const UpdateSettings({super.key});
 
   @override
-  ConsumerState<UpdateSettings> createState() => _UpdateSettingsState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = SkotiqColors.of(context);
+    final host = ref.watch(linkedHostUpdatesProvider);
+    return SettingsPage(
+      title: 'Appliance updates',
+      description: 'Check for, stage, and apply updates to the connected rig',
+      children: [
+        if (host == null)
+          _InfoCard(
+            colors: colors,
+            icon: LucideIcons.info,
+            // Point at the check that actually exists: nothing configures the
+            // desktop updater's server URL, and the Linux build is a tarball
+            // with no installer at all.
+            text: 'This page manages updates on a REMOTE appliance; connect to '
+                'a rig to use it. For this copy of Skotiq, use Settings > '
+                'About > Check for updates.',
+          )
+        else
+          const HostUpdatesSection(),
+      ],
+    );
+  }
 }
 
-class _UpdateSettingsState extends ConsumerState<UpdateSettings> {
+/// The linked imaging host's updates (OTA) over its `/api/system/update/*`
+/// routes: check for, stage, apply, abort and roll back without SSH. Each
+/// mutating action re-reads the host's state first.
+class HostUpdatesSection extends ConsumerStatefulWidget {
+  const HostUpdatesSection({super.key});
+
+  @override
+  ConsumerState<HostUpdatesSection> createState() => _HostUpdatesSectionState();
+}
+
+class _HostUpdatesSectionState extends ConsumerState<HostUpdatesSection> {
   RemoteVersionInfo? _version;
   RemoteUpdateStatus? _status;
   bool _loading = false;
@@ -382,51 +408,35 @@ class _UpdateSettingsState extends ConsumerState<UpdateSettings> {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    final host = ref.watch(linkedHostUpdatesProvider);
-
-    return SettingsPage(
-      title: 'Appliance updates',
-      description: 'Check for, stage, and apply updates to the connected rig',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (host == null)
+        _buildVersionCard(colors),
+        const SizedBox(height: 12),
+        _buildStatusCard(colors),
+        const SizedBox(height: 12),
+        if (hostRefusesAdminOnly(ref))
+          const AdminOnlyBanner(
+            title: 'Updates are installed on the imaging computer',
+          )
+        else
+          _buildActions(colors),
+        if (_loadError != null) ...[
+          const SizedBox(height: 12),
           _InfoCard(
             colors: colors,
-            icon: LucideIcons.info,
-            // Point at the check that actually exists: nothing configures the
-            // desktop updater's server URL, and the Linux build is a tarball
-            // with no installer at all.
-            text: 'This page manages updates on a REMOTE appliance; connect to '
-                'a rig to use it. For this copy of Skotiq, use Settings > '
-                'About > Check for updates.',
-          )
-        else ...[
-          _buildVersionCard(colors),
+            icon: LucideIcons.alertTriangle,
+            text: 'Could not read update state: $_loadError',
+          ),
+        ],
+        if (_pollError != null) ...[
           const SizedBox(height: 12),
-          _buildStatusCard(colors),
-          const SizedBox(height: 12),
-          if (hostRefusesAdminOnly(ref))
-            const AdminOnlyBanner(
-              title: 'Updates are installed on the imaging computer',
-            )
-          else
-            _buildActions(colors),
-          if (_loadError != null) ...[
-            const SizedBox(height: 12),
-            _InfoCard(
-              colors: colors,
-              icon: LucideIcons.alertTriangle,
-              text: 'Could not read update state: $_loadError',
-            ),
-          ],
-          if (_pollError != null) ...[
-            const SizedBox(height: 12),
-            _InfoCard(
-              colors: colors,
-              icon: LucideIcons.wifiOff,
-              text: '$_pollError The status shown above may be stale; '
-                  'Skotiq will keep retrying.',
-            ),
-          ],
+          _InfoCard(
+            colors: colors,
+            icon: LucideIcons.wifiOff,
+            text: '$_pollError The status shown above may be stale; '
+                'Skotiq will keep retrying.',
+          ),
         ],
       ],
     );
