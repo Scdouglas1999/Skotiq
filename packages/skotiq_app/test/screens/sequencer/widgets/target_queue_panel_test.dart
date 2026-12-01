@@ -138,6 +138,36 @@ void main() {
       expect(find.byKey(const ValueKey('target_queue_list')), findsOneWidget);
     });
 
+    testWidgets('the sort select is the shared select and re-sorts the queue',
+        (tester) async {
+      final container = await _pumpPanel(tester);
+      container.read(targetQueueProvider.notifier).addTarget(
+          _fakeObject('M42', raHours: 5.59, decDeg: -5.39, name: 'Orion'));
+      container
+          .read(targetQueueProvider.notifier)
+          .addTarget(_fakeObject('M31', raHours: 0.71, decDeg: 41.27));
+      await tester.pump();
+      expect(
+        tester.getTopLeft(find.text('Orion')).dy,
+        lessThan(tester.getTopLeft(find.text('M31')).dy),
+      );
+
+      final sort = find.ancestor(
+        of: find.text('User order'),
+        matching: find.byType(SkotiqDropdown),
+      );
+      await tester.tap(sort);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Name').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Name'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('M31')).dy,
+        lessThan(tester.getTopLeft(find.text('Orion')).dy),
+      );
+    });
+
     testWidgets('"Add to sequence" button inserts TargetHeaderNode',
         (tester) async {
       final container = await _pumpPanel(tester);
