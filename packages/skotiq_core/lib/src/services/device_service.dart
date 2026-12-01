@@ -271,7 +271,7 @@ class DeviceService {
       backend: _backend,
       hostLink: hostLink,
     );
-    _warmupController = CameraWarmupController(ref: _ref, backend: _backend);
+    _warmupController = CameraWarmupController(ports: ports, backend: _backend);
     // A linked client's host states the frame defaults there.
     if (_backend case final CameraFrameDefaultsBackend camera) {
       _frameDefaultsOwner = CameraFrameDefaultsOwner(

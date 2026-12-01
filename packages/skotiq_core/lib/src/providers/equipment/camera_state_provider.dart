@@ -71,6 +71,7 @@ class CameraStateNotifier extends DeviceSlotNotifier<CameraStateSnapshot>
   }
 
   /// Update target temperature setting (persists across navigation)
+  @override
   void setTargetTemp(double temp) {
     state = state.copyWith(targetTemp: temp);
   }
@@ -82,6 +83,7 @@ class CameraStateNotifier extends DeviceSlotNotifier<CameraStateSnapshot>
   }
 
   /// Update warming state (gradual warm-up in progress)
+  @override
   void setWarming(bool isWarming) {
     state = state.copyWith(isWarming: isWarming);
   }

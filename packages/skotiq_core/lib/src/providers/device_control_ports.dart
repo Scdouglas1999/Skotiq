@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/backend/backend_types.dart';
 import '../models/equipment/equipment_models.dart';
 import '../models/equipment_profile_model.dart';
-import '../models/imaging/imaging_models.dart' show CoolingStatus;
+import '../models/imaging/imaging_models.dart'
+    show CoolingSettings, CoolingStatus;
 import '../models/sequence/sequence_models.dart'
     show SequenceExecutionStateCapabilities;
 import '../models/operation_type.dart';
@@ -18,8 +19,12 @@ import 'equipment/mount_state_provider.dart';
 import 'equipment/rotator_state_provider.dart';
 import 'equipment/camera_state_provider.dart';
 import 'equipment/device_read_health_provider.dart';
+import 'capability_provider.dart' show cameraCapabilitiesProvider;
 import 'imaging_provider.dart'
-    show coolingStatusProvider, temperatureHistoryProvider;
+    show
+        coolingSettingsProvider,
+        coolingStatusProvider,
+        temperatureHistoryProvider;
 import 'sequence/sequence_progress.dart' show sequenceExecutionStateProvider;
 import 'device_heartbeat_health_provider.dart';
 import 'equipment/filter_wheel_state_provider.dart';
@@ -151,4 +156,21 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
   @override
   set coolingStatus(CoolingStatus status) =>
       _ref.read(coolingStatusProvider.notifier).state = status;
+
+  @override
+  double? coolerMaxTempC(String deviceId) => _ref
+      .read(cameraCapabilitiesProvider(deviceId))
+      .valueOrNull
+      ?.coolerMaxTempC;
+
+  @override
+  bool get runOwnsHardware =>
+      _ref.read(sequenceExecutionStateProvider).ownsHardware;
+
+  @override
+  CoolingSettings get coolingSettings => _ref.read(coolingSettingsProvider);
+
+  @override
+  set coolingSettings(CoolingSettings settings) =>
+      _ref.read(coolingSettingsProvider.notifier).state = settings;
 }

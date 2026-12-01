@@ -3,7 +3,8 @@ import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../models/equipment_profile_model.dart';
-import '../../models/imaging/imaging_models.dart' show CoolingStatus;
+import '../../models/imaging/imaging_models.dart'
+    show CoolingSettings, CoolingStatus;
 import '../../models/notification/notification_categories.dart'
     show NotificationCategory;
 import '../../models/operation_type.dart';
@@ -195,6 +196,8 @@ abstract interface class CameraStateSink {
   void updateTemperature(double temp, [double? power]);
   void setCooling(bool? coolerOn);
   void setExposing(bool isExposing, {double? progress});
+  void setWarming(bool isWarming);
+  void setTargetTemp(double temp);
 }
 
 /// Where a device's reads are recorded as fresh or failed.
@@ -228,6 +231,22 @@ abstract interface class CameraTemperaturePorts {
   set coolingStatus(CoolingStatus status);
 }
 
+/// What `CameraWarmupController` reads and writes.
+abstract interface class CameraWarmupPorts {
+  void log(void Function(LoggingService logger) emit);
+  CameraStateSnapshot get camera;
+  CameraStateSink get cameraSink;
+
+  /// The warmest set-point [deviceId]'s cooler reports it takes, or null.
+  double? coolerMaxTempC(String deviceId);
+
+  /// Whether a run holds the hardware now.
+  bool get runOwnsHardware;
+
+  CoolingSettings get coolingSettings;
+  set coolingSettings(CoolingSettings settings);
+}
+
 /// Every port the device controllers take.
 abstract interface class DeviceControlPorts
     implements
@@ -236,4 +255,5 @@ abstract interface class DeviceControlPorts
         FocuserPorts,
         FilterWheelPorts,
         HeartbeatPorts,
-        CameraTemperaturePorts {}
+        CameraTemperaturePorts,
+        CameraWarmupPorts {}
