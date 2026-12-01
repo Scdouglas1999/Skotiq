@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/utils/darkroom_navigation.dart'
     show darkroomEditLocation;
@@ -12,7 +11,6 @@ import 'package:skotiq_core/services.dart'
     show NotificationPresentation, PhoneAlertSlot, PhoneAlertTier;
 import 'package:skotiq_remote_protocol/wire.dart' show NotificationPayloadType;
 
-import 'mobile_preferences.dart';
 import 'package:skotiq_core/utils.dart';
 
 part 'notification_service/contracts.dart';
@@ -316,33 +314,8 @@ class MobileNotificationService implements MobileNotificationSink {
   /// Auto-incrementing ID for push notifications from the desktop
   int _nextPushNotificationId = 200;
 
-  // Notification settings (could be exposed via settings provider)
-  bool enableSequenceNotifications = true;
-  bool enableMeridianFlipNotifications = true;
-  bool enableWarningNotifications = true;
-
   Future<void> initialize() async {
     if (_initialized) return;
-
-    // Honor the user's "Sequence events" mute toggle. Persisted in
-    // MobilePreferences and read only here + when the settings toggle
-    // updates the live flag. Gates notifySequenceComplete/Failed.
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      enableSequenceNotifications = MobilePreferences(prefs).notifySequence;
-    } catch (error, stackTrace) {
-      // A preferences outage must not prevent safety-critical notification
-      // channels and OS permissions from initializing. Keep the fail-open
-      // first-run notification default and make the storage problem visible.
-      Log.error(
-        '[MobileNotificationService] Could not load the sequence '
-        'notification preference; keeping notifications enabled: $error',
-        source: 'MobileNotificationService',
-        error: error,
-        stackTrace: stackTrace,
-      );
-      enableSequenceNotifications = true;
-    }
 
     const androidSettings = AndroidInitializationSettings(
       '@mipmap/ic_launcher',
@@ -625,8 +598,6 @@ class MobileNotificationService implements MobileNotificationSink {
 
   @override
   Future<void> notifySequenceComplete(String targetName, int imageCount) async {
-    if (!enableSequenceNotifications) return;
-
     await _notifications.show(
       _sequenceCompleteId,
       'Sequence Complete',
@@ -641,8 +612,6 @@ class MobileNotificationService implements MobileNotificationSink {
     required String title,
     required String body,
   }) async {
-    if (!enableSequenceNotifications) return;
-
     await _notifications.show(
       _sequenceFailedId,
       title,
@@ -654,8 +623,6 @@ class MobileNotificationService implements MobileNotificationSink {
 
   @override
   Future<void> notifyMeridianFlip(String targetName, DateTime flipTime) async {
-    if (!enableMeridianFlipNotifications) return;
-
     final timeStr =
         '${flipTime.hour.toString().padLeft(2, '0')}:${flipTime.minute.toString().padLeft(2, '0')}';
 
@@ -670,8 +637,6 @@ class MobileNotificationService implements MobileNotificationSink {
 
   @override
   Future<void> notifyLowDiskSpace(String message) async {
-    if (!enableWarningNotifications) return;
-
     await _notifications.show(
       _lowDiskSpaceId,
       'Low Disk Space',
@@ -683,8 +648,6 @@ class MobileNotificationService implements MobileNotificationSink {
 
   @override
   Future<void> notifyLowBattery(int percentage) async {
-    if (!enableWarningNotifications) return;
-
     await _notifications.show(
       _lowBatteryId,
       'Low Battery',
