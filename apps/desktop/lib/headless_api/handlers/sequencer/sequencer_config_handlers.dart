@@ -113,6 +113,7 @@ extension _SequencerConfig on SequencerHandlers {
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerSetActiveSequenceRunId(
       optionalInt(payload, 'sequenceRunId'),
+      imagingSessionId: optionalInt(payload, 'imagingSessionId'),
     );
     return jsonOk({'status': 'ok'});
   }
