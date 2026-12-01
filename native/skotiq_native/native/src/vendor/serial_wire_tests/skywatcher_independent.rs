@@ -778,6 +778,8 @@ async fn hand_move_commands_for_start_rate_change_and_stop_on_both_axes() {
     let mut rig = Rig::connect(40.0, -75.0, Controller::new(false, POWER_ON, POWER_ON)).await;
     rig.mount.set_tracking(true).await.unwrap();
     let ticks = tracking_period();
+    // A hand move takes the nearest period; tracking keeps its own.
+    let nearest = |rate: f64| u24((ticks / rate).round() as u32);
     let period = |rate: f64| u24((ticks / rate) as u32);
     let from = rig.sim.lock().unwrap().commands.len();
     let x = SIDEREAL_DEG_PER_SECOND;
@@ -797,16 +799,16 @@ async fn hand_move_commands_for_start_rate_change_and_stop_on_both_axes() {
     let expected = [
         // Dec north from the pole side: forward.
         ":G210".to_string(),
-        format!(":I2{}", period(16.0)),
+        format!(":I2{}", nearest(16.0)),
         ":J2".into(),
-        format!(":I2{}", period(32.0)),
+        format!(":I2{}", nearest(32.0)),
         ":K2".into(),
         // RA east: tracking forward at 1x becomes 15x backward.
         ":K1".into(),
         ":G111".into(),
-        format!(":I1{}", period(15.0)),
+        format!(":I1{}", nearest(15.0)),
         ":J1".into(),
-        format!(":I1{}", period(31.0)),
+        format!(":I1{}", nearest(31.0)),
         // The stop goes back to tracking forward.
         ":K1".into(),
         ":G110".into(),
@@ -839,6 +841,16 @@ async fn the_hand_move_range_and_its_ends() {
             Err(DriverError::InvalidParameter(_))
         ));
     }
+    // At 128x a period is about five ticks: the nearest one, not the
+    // truncated four (155x), runs the axis.
+    rig.mount
+        .move_axis(1, 128.0 * SIDEREAL_DEG_PER_SECOND)
+        .await
+        .unwrap();
+    let dec = rig.axis(1);
+    let ran = tracking_period() / f64::from(dec.period);
+    assert!((ran - 128.0).abs() / 128.0 < 0.05, "{ran:.1}x for 128x");
+    rig.mount.move_axis(1, 0.0).await.unwrap();
     rig.mount.set_tracking(true).await.unwrap();
     rig.mount
         .move_axis(0, SIDEREAL_DEG_PER_SECOND * (1.0 + 1e-12))
@@ -865,5 +877,72 @@ async fn independent_a_parked_mount_refuses_a_hand_move_and_takes_a_stop() {
     let sent = rig.sim.lock().unwrap().commands[from..].to_vec();
     assert_eq!(sent, [":K2"]);
     assert!(!rig.axis(1).running);
+    rig.assert_no_refusals();
+}
+
+/// A hand move left running gives way to an abort, a goto and a park: each
+/// ends it, and the mount no longer reads as slewing afterward. While RA is
+/// moved by hand a guide pulse is refused and tracking changes wait for the
+/// move's end, which applies them.
+#[tokio::test]
+async fn independent_a_running_hand_move_gives_way_to_abort_goto_and_park() {
+    let x = SIDEREAL_DEG_PER_SECOND;
+    let mut rig = Rig::connect(40.0, -75.0, Controller::new(false, POWER_ON, POWER_ON)).await;
+    rig.mount.set_tracking(true).await.unwrap();
+    let target = (rig.lst() - 2.0).rem_euclid(24.0);
+    rig.goto(target, 30.0).await;
+
+    rig.mount.move_axis(0, 8.0 * x).await.unwrap();
+    rig.mount.move_axis(1, 8.0 * x).await.unwrap();
+    rig.mount.abort_slew().await.unwrap();
+    assert!(!rig.mount.is_slewing().await.unwrap(), "after the abort");
+    let ra = rig.axis(0);
+    assert!(
+        ra.running && (f64::from(ra.period) - tracking_period()).abs() <= 1.0,
+        "RA after the abort {ra:?}"
+    );
+    assert!(!rig.axis(1).running);
+
+    rig.mount.move_axis(0, 8.0 * x).await.unwrap();
+    rig.mount.move_axis(1, -8.0 * x).await.unwrap();
+    rig.goto(target, 30.0).await;
+    assert!(!rig.mount.is_slewing().await.unwrap(), "after the goto");
+    let sky = rig.sky();
+    let off = separation_arcsec(sky.ra_hours, sky.dec_degrees, target, 30.0);
+    assert!(off < 15.0, "the goto landed {off:.1}\" away");
+
+    rig.mount.move_axis(0, -8.0 * x).await.unwrap();
+    let pulse = rig.mount.pulse_guide(GuideDirection::North, 200).await;
+    assert!(
+        matches!(pulse, Err(DriverError::InvalidParameter(_))),
+        "{pulse:?}"
+    );
+    let from = rig.sim.lock().unwrap().commands.len();
+    rig.mount.set_tracking(false).await.unwrap();
+    rig.mount.set_tracking(true).await.unwrap();
+    rig.mount.set_tracking(false).await.unwrap();
+    let sent = rig.sim.lock().unwrap().commands[from..].to_vec();
+    assert!(
+        sent.iter()
+            .all(|c| !c.starts_with(":K1") && !c.starts_with(":I1")),
+        "tracking changes drove RA during the move: {sent:?}"
+    );
+    assert!(rig.axis(0).running, "the move was cut short");
+    rig.mount.move_axis(0, 0.0).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(
+        !rig.axis(0).running,
+        "tracking off was not applied at the end"
+    );
+    assert!(!rig.mount.get_tracking().await.unwrap());
+
+    rig.mount.set_tracking(true).await.unwrap();
+    rig.mount.move_axis(0, 8.0 * x).await.unwrap();
+    rig.mount.move_axis(1, 8.0 * x).await.unwrap();
+    rig.mount.park().await.unwrap();
+    assert!(rig.mount.is_parked().await.unwrap());
+    assert!(!rig.mount.is_slewing().await.unwrap(), "after the park");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!rig.axis(0).running && !rig.axis(1).running);
     rig.assert_no_refusals();
 }

@@ -139,15 +139,21 @@ impl Controller {
 
     /// Timer ticks per microstep for `rate` times the sidereal rate.
     fn step_period(&self, axis: Axis, rate: f64) -> u32 {
-        let ticks_per_sidereal_step = STELLAR_DAY_SECONDS
-            * f64::from(self.timer_hz[axis_index(axis)])
-            / f64::from(self.scale(axis).counts);
-        (ticks_per_sidereal_step / rate.abs()) as u32
+        (self.ticks_per_sidereal_step(axis) / rate.abs()) as u32
     }
 
-    /// Whether `rate` is too slow for a T1 preset: the axis then stands.
-    fn stands_at(&self, axis: Axis, rate: f64) -> bool {
-        rate == 0.0 || self.step_period(axis, rate) > MAX_STEP_PERIOD
+    fn ticks_per_sidereal_step(&self, axis: Axis) -> f64 {
+        STELLAR_DAY_SECONDS * f64::from(self.timer_hz[axis_index(axis)])
+            / f64::from(self.scale(axis).counts)
+    }
+
+    /// The step period nearest `rate`, for a hand move. Near the top of the
+    /// range a period is a few ticks, where truncating it would run an
+    /// EQ6-class axis (620 ticks per sidereal step) at 155x for 128x.
+    fn nearest_step_period(&self, axis: Axis, rate: f64) -> Option<u32> {
+        let period = (self.ticks_per_sidereal_step(axis) / rate.abs()).round();
+        (rate != 0.0 && period >= 1.0 && period <= f64::from(MAX_STEP_PERIOD))
+            .then_some(period as u32)
     }
 }
 
@@ -505,18 +511,17 @@ impl SkyWatcherMount {
         Ok(())
     }
 
-    /// Runs `axis` at `rate` times the sidereal rate, or stops it when the
-    /// rate is too slow to step at.
+    /// Runs `axis` at the step period nearest `rate` times the sidereal
+    /// rate, or stops it when the rate is too slow to step at.
     async fn drive_or_stand(
         &self,
         controller: &Controller,
         axis: Axis,
         rate: f64,
     ) -> Result<(), DriverError> {
-        if controller.stands_at(axis, rate) {
-            self.stop_and_wait(axis).await.map(drop)
-        } else {
-            self.drive(controller, axis, rate).await
+        match controller.nearest_step_period(axis, rate) {
+            Some(period) => self.drive_at(axis, rate, period).await,
+            None => self.stop_and_wait(axis).await.map(drop),
         }
     }
 
@@ -555,12 +560,18 @@ impl SkyWatcherMount {
         axis: Axis,
         rate: f64,
     ) -> Result<(), DriverError> {
+        self.drive_at(axis, rate, controller.step_period(axis, rate))
+            .await
+    }
+
+    /// [`Self::drive`] with the step period already worked out.
+    async fn drive_at(&self, axis: Axis, rate: f64, period: u32) -> Result<(), DriverError> {
         let mut status = self.status(axis)?;
         let mode = constant_rate_mode(rate);
         if status.running && !mode.matches(&status) {
             status = self.stop_and_wait(axis).await?;
         }
-        self.set_rate(controller, axis, rate, status)
+        self.set_period(axis, rate, period, status)
     }
 
     /// [`Self::drive`] for an axis known to be stopped or already moving
@@ -572,12 +583,22 @@ impl SkyWatcherMount {
         rate: f64,
         status: AxisStatus,
     ) -> Result<(), DriverError> {
+        self.set_period(axis, rate, controller.step_period(axis, rate), status)
+    }
+
+    /// [`Self::set_rate`] with the step period already worked out.
+    fn set_period(
+        &self,
+        axis: Axis,
+        rate: f64,
+        period: u32,
+        status: AxisStatus,
+    ) -> Result<(), DriverError> {
         let mode = constant_rate_mode(rate);
         let already_moving = status.running && mode.matches(&status);
         if !already_moving {
             self.ask(command::SET_MOTION_MODE, axis, &mode.data())?;
         }
-        let period = controller.step_period(axis, rate);
         self.ask(command::SET_STEP_PERIOD, axis, &encode_u24(period))?;
         if !already_moving {
             self.ask(command::START, axis, "")?;
