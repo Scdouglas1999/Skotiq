@@ -186,6 +186,8 @@ const SKOTIQ_ROUTES = Object.freeze({
   "ReplayDebugApi.setRetention": ["POST", "/api/sequencer/replay-debug/settings/retention"],
   "ReplayDebugApi.getSettings": ["GET", "/api/sequencer/replay-debug/settings"],
   "ReplayDebugApi.clear": ["POST", "/api/sequencer/replay-debug/clear"],
+  "ForensicsApi.forCapturedImage": ["GET", "/api/forensics/captured-images/<imageId>"],
+  "ForensicsApi.forSession": ["GET", "/api/forensics/sessions/<sessionId>"],
   "EquipmentApi.cameraStatus": ["GET", "/api/equipment/camera/status"],
   "EquipmentApi.mountStatus": ["GET", "/api/equipment/mount/status"],
   "EquipmentApi.focuserStatus": ["GET", "/api/equipment/focuser/status"],

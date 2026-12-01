@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/forensics/frame_forensics.dart';
 import '../services/forensics_service.dart';
 import 'database_provider.dart';
+import 'host_role.dart';
 
 /// Singleton [ForensicsService] backed by the global database. Disposed
 /// when the provider is disposed (closes the broadcast stream).
@@ -29,6 +30,13 @@ final forensicsStreamProvider = StreamProvider<FrameForensicsRecord>((ref) {
   final svc = ref.watch(forensicsServiceProvider);
   return svc.stream;
 });
+
+/// The forensic records of the machine that runs the rig: this machine's
+/// database, or the linked host's.
+final frameForensicsReadsProvider = hostRoleProvider<FrameForensicsReads>(
+  here: (ref) => ref.watch(forensicsServiceProvider),
+  linked: (ref, host) => host.forensics,
+);
 
 /// Backfill provider — fetches recent records for a given session.
 /// Pass the active session id (or null when no session is selected to

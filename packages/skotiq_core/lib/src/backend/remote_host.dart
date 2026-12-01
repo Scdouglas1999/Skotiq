@@ -39,6 +39,7 @@ export 'network_backend.dart'
         HostFiles,
         HostFlatWizard,
         HostFocusModels,
+        HostForensics,
         HostHistory,
         HostImagingRecords,
         HostLiveStack,
@@ -161,6 +162,8 @@ final class RemoteHost {
   HostScience get science => _backend;
 
   HostTransients get transients => _backend;
+
+  HostForensics get forensics => _backend;
 
   HostSkyAtlas get skyAtlas => _backend;
 

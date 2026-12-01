@@ -79,6 +79,7 @@ import 'remote_display_jpeg.dart';
 import '../errors/skotiq_exception.dart'
     show ImagingException, IoException, ValidationException;
 import '../models/calibration/calibration_library_models.dart';
+import '../models/forensics/frame_forensics.dart';
 import '../models/notes/journal_note.dart';
 import '../models/backend/backend_types.dart';
 import '../models/backend/remote_catalog_models.dart';
@@ -149,6 +150,7 @@ part 'network_backend/host_profiles.dart';
 part 'network_backend/host_focus_models.dart';
 part 'network_backend/host_files.dart';
 part 'network_backend/host_flat_wizard.dart';
+part 'network_backend/host_forensics.dart';
 part 'network_backend/host_device_control.dart';
 part 'network_backend/host_imaging_records.dart';
 part 'network_backend/host_calibration_tools.dart';
@@ -620,6 +622,7 @@ class NetworkBackend extends NetworkBackendTransport
         HostFiles,
         HostFlatWizard,
         HostFocusModels,
+        HostForensics,
         HostHistory,
         HostImagingRecords,
         HostLiveStack,

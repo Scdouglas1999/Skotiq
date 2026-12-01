@@ -15,6 +15,7 @@ export 'device_status.dart';
 export 'device_types.dart';
 export 'event_types.dart';
 export 'fits_header.dart';
+export 'forensics_route_bodies.dart';
 export 'guiding_route_bodies.dart';
 export 'image_result.dart';
 export 'platform_capabilities.dart';

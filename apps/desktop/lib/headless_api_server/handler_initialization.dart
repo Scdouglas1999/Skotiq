@@ -109,6 +109,7 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       ),
       SequencerHandlers(container),
       ReplayDebugHandlers(container),
+      ForensicsHandlers(container),
       _equipmentHandlers,
       ProfileHandlers(container, emitEvent: broadcastEvent),
       NotificationDeliveryHandlers(container),
