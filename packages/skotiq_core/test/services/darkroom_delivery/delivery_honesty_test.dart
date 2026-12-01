@@ -205,6 +205,13 @@ void main() {
       await File(stagedPath).writeAsBytes(const []);
       final chmod = await Process.run('chmod', ['0222', stagedPath]);
       expect(chmod.exitCode, 0, reason: 'the test needs a write-only file');
+      if (_canRead(stagedPath)) {
+        markTestSkipped(
+          'permission bits do not bind this process (root, or root in a '
+          'user namespace), and no file root can write is unreadable to it',
+        );
+        return;
+      }
 
       await expectLater(
         AtomicFileWrite.stage(
@@ -414,4 +421,15 @@ void main() {
       },
     );
   });
+}
+
+/// Whether this process can open [path] to read (permission bits do not bind
+/// root).
+bool _canRead(String path) {
+  try {
+    File(path).openSync().closeSync();
+    return true;
+  } on FileSystemException {
+    return false;
+  }
 }

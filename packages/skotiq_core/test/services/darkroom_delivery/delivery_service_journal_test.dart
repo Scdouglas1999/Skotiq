@@ -837,14 +837,14 @@ void main() {
     test('a published file still on the rig is left waiting, and is not '
         'hashed to find that out', () async {
       if (Platform.isWindows) {
-        markTestSkipped('POSIX permission bits');
+        markTestSkipped('Unix domain sockets');
         return;
       }
       // The existence check is `stat`, not `describe`: a peer row is looked at
       // on every heartbeat pass for as long as the desktop leaves it unpulled,
       // and hashing there would re-read every published master on an appliance
-      // that is also integrating. Pinned by permissions rather than by timing:
-      // a file that cannot be READ but can be stat-ed still reports as waiting.
+      // that is also integrating. Pinned by a file that can be stat-ed but not
+      // READ, rather than by timing: it still reports as waiting.
       final db = open();
       addTearDown(db.close);
       await enqueueJob(db);
@@ -865,8 +865,15 @@ void main() {
       );
       await service.deliverJobArtifacts(await artifactSet());
       final master = File(p.join(source.path, 'M31_Ha_master.fits'));
-      await Process.run('chmod', ['000', master.path]);
-      addTearDown(() => Process.run('chmod', ['644', master.path]));
+      // A socket in the master's place: `stat` finds it, and opening it to
+      // read fails for every user, root included, where permission bits
+      // would not.
+      await master.delete();
+      final socket = await ServerSocket.bind(
+        InternetAddress(master.path, type: InternetAddressType.unix),
+        0,
+      );
+      addTearDown(socket.close);
       expect(
         () => master.openSync().closeSync(),
         throwsA(isA<FileSystemException>()),
