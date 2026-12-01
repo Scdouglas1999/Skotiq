@@ -10,8 +10,8 @@ import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../services/target_resolver_provider.dart';
-import '../../../widgets/altitude_floor_rule.dart';
-import '../../../widgets/step_time_picker.dart';
+import 'altitude_floor_rule.dart';
+import 'step_time_picker.dart';
 import 'framing_assistant_inline.dart';
 import 'node_property_widgets.dart';
 

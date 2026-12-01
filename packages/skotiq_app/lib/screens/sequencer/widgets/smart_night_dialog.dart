@@ -15,7 +15,7 @@ import 'package:skotiq_astro/skotiq_astro.dart' show siteLocationIsSet;
 
 import '../smart_night_plan_launcher.dart';
 import '../../../utils/authority_bound_dialog.dart';
-import '../../../widgets/altitude_floor_rule.dart';
+import 'altitude_floor_rule.dart';
 import '../../../widgets/camera_sensor_specs_dialog.dart';
 import '../../../widgets/filter_set_picker.dart';
 import '../../../utils/snackbar_helper.dart';
