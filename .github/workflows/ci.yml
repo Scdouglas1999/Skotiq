@@ -47,6 +47,7 @@ jobs:
         run: dart run tools/production/gate.dart --stage hub
 
   analyze:
+    # release-gate: required
     name: Analyze
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -72,6 +73,7 @@ jobs:
         run: melos run gate -- --stage analyze
 
   launch-gate:
+    # release-gate: required
     name: Launch Gate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -165,6 +167,7 @@ jobs:
           retention-days: 14
 
   test-dart:
+    # release-gate: required
     # The check branch protection and the release gate require: green only
     # when every part is.
     name: Dart Tests
@@ -242,6 +245,7 @@ jobs:
         continue-on-error: true
 
   test-rust:
+    # release-gate: required
     # Linux Rust runs on every PR + push for fast feedback.
     name: Rust Tests (linux)
     runs-on: ubuntu-latest
@@ -278,6 +282,7 @@ jobs:
         run: bash scripts/rust_checks.sh test
 
   test-rust-windows:
+    # release-gate: required
     # Windows runs on:
     #   - push to main/master/develop
     #   - nightly schedule
@@ -340,6 +345,7 @@ jobs:
         run: bash scripts/rust_checks.sh duplicates
 
   format-check:
+    # release-gate: required
     name: Format Check
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -364,6 +370,7 @@ jobs:
         run: melos run gate -- --stage format
 
   build-test:
+    # release-gate: required (ubuntu-latest)
     name: Build Test (Desktop)
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30

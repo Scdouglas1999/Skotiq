@@ -189,9 +189,9 @@ already passed them. Before the builds and again right before publishing,
 - the run builds the commit the release tag names (a dispatch has to be run
   from the tag);
 - that commit is on `origin/main`;
-- every check in its `REQUIRED_CHECKS` (the branch-protection list in
-  `docs/branch-protection.md` plus `Rust Tests (windows)`) concluded `success`
-  on that commit; and
+- every check of a job marked `# release-gate: required` in `ci.yml` (the
+  branch-protection list in `docs/branch-protection.md` plus
+  `Rust Tests (windows)`) concluded `success` on that commit; and
 - no published release has that tag. A published release's assets are never
   replaced; a fix ships as a new version.
 
@@ -235,12 +235,13 @@ as `-D` in the workspace clippy gate (see the "Required gates" table above).
    The CI job of that stage runs it from then on; no workflow edit is needed.
 2. Confirm the command exits non-zero on failure (no `|| true`).
 3. Add a row to the **Required gates** table above with the local repro
-   command, and a melos `audit:*` script (`dart run tools/production/gate.dart
-   --only <check>`) if people will run it by name.
+   command (`melos run gate -- --only <check>`).
 4. A new CI job (a new check name) also needs branch protection on `main`
-   updated in the GitHub UI, and `REQUIRED_CHECKS` in
-   `scripts/release_gate.py`; `scripts/test_release_gate.py` fails when a
-   required name is not a CI job.
+   updated in the GitHub UI, and, when a release must wait for it, a
+   `# release-gate: required` line under its job key in `ci.yml` (with
+   `(<os>)` for one runner of a matrix job). `scripts/test_release_gate.py`
+   pins the required list, so renaming or marking a job fails it until the
+   test and branch protection are updated too.
 
 ---
 

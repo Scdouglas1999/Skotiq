@@ -12,7 +12,8 @@ from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("release_gate.py")
 sys.path.insert(0, str(SCRIPT.parent))
-from release_gate import CI_WORKFLOW, REQUIRED_CHECKS, missing_required_checks  # noqa: E402
+from release_gate import (  # noqa: E402
+    CI_WORKFLOW, REQUIRED_CHECKS, missing_required_checks, required_checks)
 
 FAKE_GH = """#!/usr/bin/env python3
 import os, sys
@@ -145,23 +146,21 @@ class ReleaseGateTest(unittest.TestCase):
 CI_FIXTURE = """name: CI
 on:
   push:
-env:
-  FLUTTER_VERSION: '3.44.1'
 jobs:
   analyze:
+    # release-gate: required
     name: Analyze
     runs-on: ubuntu-latest
   launch-gate:
+    # release-gate: required
     name: Launch Gate
+  test-dart-coverage:
+    name: Dart Coverage
   test-dart:
+    # release-gate: required
     name: Dart Tests
-  test-rust:
-    name: Rust Tests (linux)
-  test-rust-windows:
-    name: Rust Tests (windows)
-  format-check:
-    name: Format Check
   build-test:
+    # release-gate: required (ubuntu-latest)
     name: Build Test (Desktop)
     strategy:
       matrix:
@@ -173,21 +172,39 @@ jobs:
 
 
 class RequiredChecksTest(unittest.TestCase):
+    def test_the_release_requires_the_checks_branch_protection_requires(self):
+        # Changing this list means changing branch protection on main too
+        # (docs/branch-protection.md).
+        self.assertEqual(REQUIRED_CHECKS, (
+            "Analyze",
+            "Launch Gate",
+            "Dart Tests",
+            "Rust Tests (linux)",
+            "Rust Tests (windows)",
+            "Format Check",
+            "Build Test (Desktop) (ubuntu-latest)",
+        ))
+
     def test_every_required_check_is_a_job_of_the_ci_workflow(self):
         self.assertEqual(missing_required_checks(CI_WORKFLOW.read_text()), [])
 
-    def test_the_fixture_produces_every_required_check(self):
-        self.assertEqual(missing_required_checks(CI_FIXTURE), [])
+    def test_the_marked_jobs_are_the_required_checks(self):
+        self.assertEqual(required_checks(CI_FIXTURE), (
+            "Analyze", "Launch Gate", "Dart Tests", "Build Test (Desktop) (ubuntu-latest)"))
 
-    def test_a_renamed_job_is_reported(self):
+    def test_a_renamed_job_renames_its_required_check(self):
         renamed = CI_FIXTURE.replace("name: Launch Gate", "name: Launch Gates")
-        self.assertEqual(missing_required_checks(renamed), ["Launch Gate"])
+        self.assertIn("Launch Gates", required_checks(renamed))
+        self.assertEqual(missing_required_checks(renamed), [])
 
-    def test_a_matrix_job_produces_one_check_per_runner(self):
+    def test_a_required_runner_missing_from_the_matrix_is_reported(self):
         without_linux = CI_FIXTURE.replace(
             "os: [ubuntu-latest, windows-2022, macos-15]", "os: [windows-2022, macos-15]")
         self.assertEqual(
             missing_required_checks(without_linux), ["Build Test (Desktop) (ubuntu-latest)"])
+
+    def test_an_unmarked_job_is_not_required(self):
+        self.assertNotIn("Dart Coverage", required_checks(CI_FIXTURE))
 
 
 class SourceCommitTest(unittest.TestCase):
