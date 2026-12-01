@@ -1,34 +1,73 @@
 import 'package:skotiq_remote_protocol/wire.dart'
-    show ApiScope, kDefaultHeadlessPort;
+    show ApiScope, SkotiqHostMode, kDefaultHeadlessPort;
 
 import '../headless_api/auth_policy.dart';
-import '../launch_arguments.dart' show LaunchOption, LaunchVariable, trimToNull;
 import '../headless_api/handlers/pairing_handlers.dart' show PairingMode;
+import '../launch_arguments.dart' show LaunchOption, LaunchVariable, trimToNull;
 
-/// Resolved server configuration derived from CLI arguments and environment
-/// variables. Immutable snapshot passed into the service bootstrap so the
-/// startup path reads a single coherent set of values.
-class HeadlessAuthConfig {
-  final String? token;
+/// How the remote access server is to be started: the daemon's from its
+/// command line and environment, the GUI's from the Remote Access settings and
+/// its stored token.
+class HostServerConfig {
+  const HostServerConfig({
+    required this.hostMode,
+    this.port = kDefaultHeadlessPort,
+    this.bindLocalOnly = true,
+    this.authToken,
+    this.scopedAuthTokens = const {},
+    this.fineGrainedAuthTokens = const {},
+    this.requireAuth = false,
+    this.allowUnauthenticated = false,
+    this.corsAllowedOrigins = const [],
+    this.pairingPrintCodes = false,
+    this.pairingMode = PairingMode.lanOpen,
+    this.tlsEnabled = false,
+    this.tlsCertPath,
+    this.tlsKeyPath,
+    this.showApiCapturesInPreview = false,
+    this.relayArgs = const [],
+  });
+
+  /// The daemon's server, from [args] and the environment. The environment is
+  /// read first (the systemd/docker idiom); flags override or extend it.
+  /// Without any credential the server binds to this computer only.
+  factory HostServerConfig.fromCommandLine(
+    List<String> args, [
+    Map<String, String>? environment,
+  ]) => _fromCommandLine(args, environment);
+
+  /// The GUI host's server. Turning Remote Access on is the operator opting
+  /// in to the LAN; pairing and scoped tokens still gate every write.
+  factory HostServerConfig.remoteAccess({
+    required int port,
+    required String? token,
+    required List<String> launchArgs,
+  }) => HostServerConfig(
+    port: port,
+    hostMode: SkotiqHostMode.gui,
+    bindLocalOnly: false,
+    showApiCapturesInPreview: true,
+    authToken: token,
+    requireAuth: true,
+    relayArgs: launchArgs,
+  );
+
+  final int port;
+  final SkotiqHostMode hostMode;
+  final bool bindLocalOnly;
+  final String? authToken;
+  final Map<String, ApiScope> scopedAuthTokens;
+
+  /// Per-resource grants ("control camera but not mount"), from
+  /// `SKOTIQ_SCOPED_TOKEN` / repeated `--scoped-token=`.
+  final Map<String, HeadlessAuthGrant> fineGrainedAuthTokens;
   final bool requireAuth;
 
-  /// Explicit opt-in to the legacy fully-open behaviour. When true, every
-  /// endpoint is served without a bearer token even if configured or persisted
-  /// pairing tokens exist (the server logs a prominent warning). Default false
-  /// = FAIL CLOSED: an unconfigured server serves only the
-  /// pairing/dashboard bootstrap surface.
-  ///
-  /// Distinct from [bindLocalOnly]: this governs whether requests are
-  /// *authenticated*, not which interface the socket binds to.
+  /// Every endpoint is served without a token, even when tokens are
+  /// configured or paired (logged as a warning). Off by default: an
+  /// unconfigured server serves only the pairing and dashboard bootstrap.
+  /// Distinct from [bindLocalOnly], which decides the interface.
   final bool allowUnauthenticated;
-  final bool bindLocalOnly;
-  final int port;
-  final Map<String, ApiScope> scopedTokens;
-
-  /// Fine-grained tokens, each carrying a per-resource [HeadlessAuthGrant]
-  /// (e.g. "control camera but not mount"). Sourced from
-  /// `SKOTIQ_SCOPED_TOKEN` / repeated `--scoped-token=`.
-  final Map<String, HeadlessAuthGrant> fineGrainedTokens;
   final List<String> corsAllowedOrigins;
   final bool pairingPrintCodes;
   final PairingMode pairingMode;
@@ -36,78 +75,75 @@ class HeadlessAuthConfig {
   final String? tlsCertPath;
   final String? tlsKeyPath;
 
-  HeadlessAuthConfig({
-    this.token,
-    this.requireAuth = false,
-    this.allowUnauthenticated = false,
-    this.bindLocalOnly = true,
-    this.port = kDefaultHeadlessPort,
-    this.scopedTokens = const {},
-    this.fineGrainedTokens = const {},
-    this.corsAllowedOrigins = const [],
-    this.pairingPrintCodes = false,
-    this.pairingMode = PairingMode.lanOpen,
-    this.tlsEnabled = false,
-    this.tlsCertPath,
-    this.tlsKeyPath,
-  });
+  /// A client's captures also appear in this process's image view (GUI).
+  final bool showApiCapturesInPreview;
+
+  /// The launch arguments, read for `--relay-url` and
+  /// `--relay-allow-insecure-tls` (the environment is read as well).
+  final List<String> relayArgs;
 }
 
-/// Parse the headless server configuration from CLI [args] and environment
-/// variables. Environment is read first (the systemd/docker idiom) and CLI
-/// flags override or extend it. See `main_headless.dart`'s doc comment for the
-/// full flag/variable reference.
-HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
+HostServerConfig _fromCommandLine(
+  List<String> args,
+  Map<String, String>? environment,
+) {
   String? token;
   var requireAuth = false;
   // Serve-open escape hatch (authentication), distinct from the LAN-bind flag
   // below (network exposure). Default off => FAIL CLOSED.
-  var allowUnauthenticated = LaunchOption.allowUnauthenticated
-      .environmentFlag();
+  var allowUnauthenticated = LaunchOption.allowUnauthenticated.environmentFlag(
+    environment,
+  );
   var allowUnauthenticatedLan = LaunchOption.allowUnauthenticatedLan
-      .environmentFlag();
+      .environmentFlag(environment);
   var port = kDefaultHeadlessPort;
   final scopedTokens = <String, ApiScope>{};
   final fineGrainedTokens = <String, HeadlessAuthGrant>{};
   final corsAllowedOrigins = <String>[];
-  var pairingPrintCodes = LaunchOption.pairingPrintCodes.environmentFlag();
+  var pairingPrintCodes = LaunchOption.pairingPrintCodes.environmentFlag(
+    environment,
+  );
   // Default to one-tap LAN pairing; operators can tighten to code-required.
   final pairingMode = PairingMode.fromWire(
-    LaunchVariable.pairingMode.environmentValue(),
+    LaunchVariable.pairingMode.environmentValue(environment),
   );
-  var tlsEnabled = LaunchOption.tls.environmentFlag();
-  String? tlsCertPath = trimToNull(LaunchOption.tlsCert.environmentValue());
-  String? tlsKeyPath = trimToNull(LaunchOption.tlsKey.environmentValue());
+  var tlsEnabled = LaunchOption.tls.environmentFlag(environment);
+  String? tlsCertPath = trimToNull(
+    LaunchOption.tlsCert.environmentValue(environment),
+  );
+  String? tlsKeyPath = trimToNull(
+    LaunchOption.tlsKey.environmentValue(environment),
+  );
 
-  token = LaunchOption.authToken.environmentValue();
+  token = LaunchOption.authToken.environmentValue(environment);
   _addScopedToken(
     scopedTokens,
-    LaunchOption.viewToken.environmentValue(),
+    LaunchOption.viewToken.environmentValue(environment),
     ApiScope.view,
   );
   _addScopedToken(
     scopedTokens,
-    LaunchOption.controlToken.environmentValue(),
+    LaunchOption.controlToken.environmentValue(environment),
     ApiScope.control,
   );
   // Fine-grained tokens: SKOTIQ_SCOPED_TOKEN carries one or more
   // `<token>=<grant-spec>` entries separated by `;`, e.g.
   // `secretA=camera:control,mount:view;secretB=admin`.
-  final envScoped = LaunchOption.scopedToken.environmentValue();
+  final envScoped = LaunchOption.scopedToken.environmentValue(environment);
   if (envScoped != null && envScoped.trim().isNotEmpty) {
     for (final entry in envScoped.split(';')) {
       _addFineGrainedToken(fineGrainedTokens, entry);
     }
   }
-  if (LaunchOption.port.environmentValue() != null) {
+  if (LaunchOption.port.environmentValue(environment) != null) {
     port =
-        int.tryParse(LaunchOption.port.environmentValue()!) ??
+        int.tryParse(LaunchOption.port.environmentValue(environment)!) ??
         kDefaultHeadlessPort;
   }
 
   // Why env-first: SKOTIQ_CORS_ORIGINS is the systemd/docker idiom; CLI
   // overrides allow operators to extend the list at launch time.
-  final envCors = LaunchOption.corsOrigin.environmentValue();
+  final envCors = LaunchOption.corsOrigin.environmentValue(environment);
   if (envCors != null && envCors.trim().isNotEmpty) {
     for (final raw in envCors.split(',')) {
       final trimmed = raw.trim();
@@ -172,20 +208,22 @@ HeadlessAuthConfig parseHeadlessAuthConfig(List<String> args) {
       requireAuth ||
       scopedTokens.isNotEmpty ||
       fineGrainedTokens.isNotEmpty;
-  return HeadlessAuthConfig(
-    token: token,
+  return HostServerConfig(
+    hostMode: SkotiqHostMode.headless,
+    authToken: token,
     requireAuth: requireAuth,
     allowUnauthenticated: allowUnauthenticated,
     bindLocalOnly: !hasAuthentication && !allowUnauthenticatedLan,
     port: port,
-    scopedTokens: Map.unmodifiable(scopedTokens),
-    fineGrainedTokens: Map.unmodifiable(fineGrainedTokens),
+    scopedAuthTokens: Map.unmodifiable(scopedTokens),
+    fineGrainedAuthTokens: Map.unmodifiable(fineGrainedTokens),
     corsAllowedOrigins: List.unmodifiable(corsAllowedOrigins),
     pairingPrintCodes: pairingPrintCodes,
     pairingMode: pairingMode,
     tlsEnabled: tlsEnabled,
     tlsCertPath: tlsCertPath,
     tlsKeyPath: tlsKeyPath,
+    relayArgs: args,
   );
 }
 

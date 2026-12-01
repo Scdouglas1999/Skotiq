@@ -7,7 +7,6 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
-import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:path/path.dart' as path;
 
 import 'host/host_server.dart';
@@ -239,16 +238,10 @@ class GuiRemoteAccess {
         container: container,
         logger: logger,
         logSource: _logSource,
-        config: HostServerConfig(
+        config: HostServerConfig.remoteAccess(
           port: settings.webServerPort,
-          hostMode: SkotiqHostMode.gui,
-          // Turning Remote Access on is the operator opting in to the LAN;
-          // pairing and scoped tokens still gate every write.
-          bindLocalOnly: false,
-          showApiCapturesInPreview: true,
-          authToken: _persistentToken,
-          requireAuth: true,
-          relayArgs: launchArgs,
+          token: _persistentToken,
+          launchArgs: launchArgs,
         ),
       );
     } catch (e) {

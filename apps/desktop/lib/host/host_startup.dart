@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_app/startup/always_on_services.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../headless/headless_auth_config.dart';
 import '../startup_timeline.dart';
 import 'host_server.dart';
 import 'package:skotiq_core/utils.dart';
@@ -88,9 +87,9 @@ class HostStartup {
     required this.logSource,
     required this.appVersion,
     required this.args,
-    this.daemonConfig,
+    this.daemonServer,
     this.forceServe = false,
-  }) : assert((kind == HostKind.daemon) == (daemonConfig != null));
+  }) : assert((kind == HostKind.daemon) == (daemonServer != null));
 
   final HostKind kind;
   final ProviderContainer container;
@@ -100,17 +99,14 @@ class HostStartup {
 
   final List<String> args;
 
-  /// The daemon's command-line server configuration.
-  final HeadlessAuthConfig? daemonConfig;
+  /// The daemon's server, from its command line.
+  final HostServerConfig? daemonServer;
 
   /// GUI: `--serve` turns remote access on for this run only.
   final bool forceServe;
 
   /// Completes when the local backend has replaced the disconnected one.
   Future<void>? backendReady;
-
-  /// The daemon's server, once its step has run.
-  RunningHostServer? daemonServer;
 
   /// The daemon's always-on services, once started.
   AlwaysOnServices? alwaysOn;

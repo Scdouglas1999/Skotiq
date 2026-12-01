@@ -7,7 +7,7 @@ import 'package:skotiq_app/startup/app_overrides.dart';
 
 import 'desktop_logging_init.dart';
 import 'desktop_shutdown_safing.dart';
-import 'headless/headless_auth_config.dart';
+import 'host/host_server_config.dart';
 import 'host/host_session_record.dart';
 import 'host/host_shutdown.dart';
 import 'host/host_pairing.dart';
@@ -117,7 +117,7 @@ void main(List<String> args) async {
       logSource: _headlessLogSource,
       appVersion: appVersion,
       args: args,
-      daemonConfig: parseHeadlessAuthConfig(args),
+      daemonServer: HostServerConfig.fromCommandLine(args),
     );
     await runHostStartup(startup, HostStartupPhase.core, hostStartupSteps);
     await runHostStartup(startup, HostStartupPhase.services, hostStartupSteps);

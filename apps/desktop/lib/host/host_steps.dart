@@ -12,7 +12,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_remote_protocol/host.dart';
-import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
 import 'package:skotiq_app/services/night_session/night_guide_samples.dart';
@@ -403,33 +402,16 @@ Future<void> _announceReplaceOutcome(HostStartup host) async {
 }
 
 Future<void> _startDaemonServer(HostStartup host) async {
-  final config = host.daemonConfig!;
+  final config = host.daemonServer!;
   final running = await startHostServer(
     container: host.container,
     logger: host.logger,
     logSource: host.logSource,
-    config: HostServerConfig(
-      port: config.port,
-      hostMode: SkotiqHostMode.headless,
-      bindLocalOnly: config.bindLocalOnly,
-      authToken: config.token,
-      scopedAuthTokens: config.scopedTokens,
-      fineGrainedAuthTokens: config.fineGrainedTokens,
-      requireAuth: config.requireAuth,
-      allowUnauthenticated: config.allowUnauthenticated,
-      corsAllowedOrigins: config.corsAllowedOrigins,
-      pairingPrintCodes: config.pairingPrintCodes,
-      pairingMode: config.pairingMode,
-      tlsEnabled: config.tlsEnabled,
-      tlsCertPath: config.tlsCertPath,
-      tlsKeyPath: config.tlsKeyPath,
-      relayArgs: host.args,
-    ),
+    config: config,
   );
-  host.daemonServer = running;
   // Teardown runs last-registered first.
   for (final stop in running.stopSteps.reversed) {
-    host.onStop(stop.name, stop.action);
+    host.onStop(stop.name, stop.action, endsRigWork: stop.endsRigWork);
   }
   await _printConnectBanner(
     running,
@@ -578,7 +560,7 @@ Future<void> _startUpdateReceiver(HostStartup host) async {
   );
   bool isReceiving() => receiver.versionInfo['isReceiving'] == true;
 
-  if (host.daemonConfig?.bindLocalOnly ?? false) {
+  if (host.daemonServer?.bindLocalOnly ?? false) {
     // A loopback-only daemon was asked not to announce itself on the LAN.
     return;
   }

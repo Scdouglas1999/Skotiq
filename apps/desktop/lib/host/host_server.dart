@@ -15,59 +15,14 @@ import 'package:skotiq_remote_protocol/client.dart';
 import '../headless/headless_discovery_bootstrap.dart';
 import '../headless/headless_relay_bootstrap.dart';
 import '../headless/headless_security_advisories.dart';
-import '../headless_api/auth_policy.dart';
-import '../headless_api/handlers/pairing_handlers.dart' show PairingMode;
 import '../headless_api/tls_provisioner.dart';
 import '../headless_api_server.dart';
 import '../secret_file.dart';
 import 'host_pairing.dart';
+import 'host_server_config.dart';
 import 'host_startup.dart';
 
-/// How the remote access server is to be started. The daemon fills this from
-/// its command line; the GUI from the Remote Access settings and its stored
-/// token.
-class HostServerConfig {
-  const HostServerConfig({
-    required this.port,
-    required this.hostMode,
-    required this.bindLocalOnly,
-    this.authToken,
-    this.scopedAuthTokens = const {},
-    this.fineGrainedAuthTokens = const {},
-    this.requireAuth = false,
-    this.allowUnauthenticated = false,
-    this.corsAllowedOrigins = const [],
-    this.pairingPrintCodes = false,
-    this.pairingMode = PairingMode.lanOpen,
-    this.tlsEnabled = false,
-    this.tlsCertPath,
-    this.tlsKeyPath,
-    this.showApiCapturesInPreview = false,
-    this.relayArgs = const [],
-  });
-
-  final int port;
-  final SkotiqHostMode hostMode;
-  final bool bindLocalOnly;
-  final String? authToken;
-  final Map<String, ApiScope> scopedAuthTokens;
-  final Map<String, HeadlessAuthGrant> fineGrainedAuthTokens;
-  final bool requireAuth;
-  final bool allowUnauthenticated;
-  final List<String> corsAllowedOrigins;
-  final bool pairingPrintCodes;
-  final PairingMode pairingMode;
-  final bool tlsEnabled;
-  final String? tlsCertPath;
-  final String? tlsKeyPath;
-
-  /// A client's captures also appear in this process's image view (GUI).
-  final bool showApiCapturesInPreview;
-
-  /// The launch arguments, read for `--relay-url` and
-  /// `--relay-allow-insecure-tls` (the environment is read as well).
-  final List<String> relayArgs;
-}
+export 'host_server_config.dart';
 
 /// A started remote access server with everything that hangs off it.
 class RunningHostServer {
