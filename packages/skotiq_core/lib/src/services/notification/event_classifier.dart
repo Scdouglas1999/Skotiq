@@ -18,6 +18,7 @@ import '../../models/backend/event_types.dart';
 import '../../errors/error_text.dart';
 import '../../models/notification/notification_categories.dart';
 import '../../models/sequence/run_stop_classification.dart';
+import '../../models/sequencer/recovery_status.dart';
 import '../../utils/device_id.dart';
 import '../../utils/logging_service.dart';
 import 'notification_template.dart';
@@ -239,6 +240,11 @@ class NotificationEventClassifier {
 
   static const Map<String, String> _none = <String, String>{};
 
+  static Map<String, String> _recoveryExitValues(RecoveryExit exit) => {
+    'recovery.title': exit.title,
+    'recovery.summary': exit.summary,
+  };
+
   static (NotificationCategory, Map<String, String>)? _categoryAndContext(
     typed.EventPayload payload,
     EventSeverity severity,
@@ -423,9 +429,19 @@ class NotificationEventClassifier {
             snapshot.phase == 'Recovered'
                 ? (NotificationCategory.recoveryRecovered, _none)
                 : null,
-          typed.RecoveryStage_GaveUp() => (
+          typed.RecoveryStage_GaveUp(:final abortedByUser) => (
             NotificationCategory.recoveryGaveUp,
-            _none,
+            _recoveryExitValues(
+              RecoveryExit(
+                cause: RecoveryCause.fromKind(
+                  snapshot.causeKind,
+                  snapshot.causeCustomLabel,
+                ),
+                attempts: snapshot.attemptCount,
+                recovered: false,
+                abortedByUser: abortedByUser,
+              ),
+            ),
           ),
         };
       // One rejected frame is not news: the run dashboard and the reject

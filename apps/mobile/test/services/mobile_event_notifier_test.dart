@@ -635,7 +635,10 @@ void main() {
         severity: sk.EventSeverity.critical,
       );
       expect(notifications.calls.single.kind, 'sequenceFailed');
-      expect(notifications.calls.single.data['title'], 'Recovery gave up');
+      expect(
+        notifications.calls.single.data['title'],
+        'Recovery failed - Guide star lost',
+      );
     });
 
     test('respects the sequence mute', () async {

@@ -768,8 +768,8 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'hostGui recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
-    'push Recovery gave up [recoveryGaveUp]',
+    'toast error Recovery failed - Unknown (guiding_lost)',
+    'push Recovery failed - Unknown (guiding_lost) [recoveryGaveUp]',
   ],
   'hostGui recoveryGaveUp rowOff': [
     'push Critical · Sequencer [recoveryGaveUp]',
@@ -909,8 +909,8 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'hostDaemon recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
-    'push Recovery gave up [recoveryGaveUp]',
+    'toast error Recovery failed - Unknown (guiding_lost)',
+    'push Recovery failed - Unknown (guiding_lost) [recoveryGaveUp]',
   ],
   'hostDaemon recoveryGaveUp rowOff': [
     'push Critical · Sequencer [recoveryGaveUp]',
@@ -1121,13 +1121,13 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'linkedDesktop recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedDesktop recoveryGaveUp rowOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedDesktop recoveryGaveUp routingOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedDesktop guidingLost defaults': [
     'toast error Guiding lost',
@@ -1403,13 +1403,13 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'linkedPhone recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedPhone recoveryGaveUp rowOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedPhone recoveryGaveUp routingOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedPhone guidingLost defaults': [
     'toast error Guiding lost',

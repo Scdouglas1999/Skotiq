@@ -105,6 +105,13 @@ class CriticalAlertPolicy {
     );
   }
 
+  /// True when the router pages a [category] notice itself under the
+  /// operator's rules, at the category's own severity.
+  static bool routerPagesCategory(
+    NotificationRouter router,
+    NotificationCategory category,
+  ) => router.wouldPush(category, severity: category.defaultSeverity);
+
   /// Page the phone for the critical [event] unless the router pages it
   /// itself; true when it paged. [title] and [body] are the alert's own
   /// words.

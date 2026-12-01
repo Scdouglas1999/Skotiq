@@ -216,8 +216,8 @@ class NotificationPresentation {
       tone: NotificationTone.good,
     ),
     NotificationCategory.recoveryGaveUp => const NotificationPresentation(
-      title: 'Recovery gave up',
-      body: 'Executor exhausted recovery attempts.',
+      title: '\${recovery.title}',
+      body: '\${recovery.summary}',
       eventCategory: EventCategory.sequencer,
       tone: NotificationTone.alert,
       push: PhonePush(_critical),

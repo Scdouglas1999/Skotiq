@@ -289,7 +289,7 @@ const _expected = <String, List<String>>{
     '101 skotiq_sequence Host: Sequence failed -> sequence_failed',
   ],
   'recoveryGaveUp eventFirst': [
-    '101 skotiq_sequence Recovery gave up -> sequence_failed',
+    '101 skotiq_sequence Recovery failed - Unknown (guiding_lost) -> sequence_failed',
     '101 skotiq_sequence Host: Recovery gave up -> sequence_failed',
   ],
   'recoveryGaveUp pushFirst': [

@@ -306,3 +306,41 @@ class RecoveryHistoryEntry extends Equatable {
     pausedForOperator,
   ];
 }
+
+/// How a recovery ended, in the words the operator is paged with.
+class RecoveryExit {
+  const RecoveryExit({
+    required this.cause,
+    required this.attempts,
+    required this.recovered,
+    required this.abortedByUser,
+  });
+
+  final RecoveryCause cause;
+  final int attempts;
+  final bool recovered;
+  final bool abortedByUser;
+
+  /// Leads with the outcome, so a glance at the lock screen tells whether the
+  /// rig is back to imaging or stopped and waiting on the operator.
+  String get title {
+    if (recovered) return 'Recovered - ${cause.displayLabel}';
+    if (abortedByUser) return 'Recovery aborted - ${cause.displayLabel}';
+    return 'Recovery failed - ${cause.displayLabel}';
+  }
+
+  /// The cause, what was done and the attempt count.
+  String get summary {
+    final tries = attempts == 1 ? '1 attempt' : '$attempts attempts';
+    if (recovered) {
+      return '${cause.displayLabel} -> re-acquired after $tries, '
+          'imaging resumed.';
+    }
+    if (abortedByUser) {
+      return '${cause.displayLabel} -> recovery aborted by operator after '
+          '$tries.';
+    }
+    return '${cause.displayLabel} -> gave up after $tries; sequence '
+        'stopped, mount safe.';
+  }
+}
