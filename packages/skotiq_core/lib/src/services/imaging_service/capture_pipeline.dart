@@ -415,7 +415,7 @@ extension _ImagingServiceCapturePipeline on ImagingService {
 
           if (persistFrame &&
               appSettings != null &&
-              appSettings.imageOutputPath.isNotEmpty) {
+              captureFolderIsSet(appSettings.imageOutputPath)) {
             savedFilePath = await _generateImageFilePath(
               basePath: appSettings.imageOutputPath,
               exposureSettings: settings,

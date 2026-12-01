@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as path;
 import 'package:skotiq_remote_protocol/codec.dart';
 import '../errors/error_text.dart';
+import '../models/capture_folder.dart';
 import '../models/equipment/equipment_models.dart';
 import '../models/imaging/imaging_models.dart';
 import '../models/imaging/naming_pattern.dart';
