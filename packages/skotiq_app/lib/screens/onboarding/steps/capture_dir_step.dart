@@ -22,7 +22,7 @@ typedef OnboardingDefaultCaptureDirectory = Future<String?> Function();
 ///
 /// Returns [path] unchanged when there is no tilde to expand or no home to
 /// expand it against — a guess is worse than the honest "does not exist".
-/// Exported so the onboarding tests can pin the behaviour without reaching into
+/// Exported so the onboarding tests can pin the behavior without reaching into
 /// the step's private state.
 String expandCaptureDirHome(String path) {
   if (path != '~' && !path.startsWith('~/')) return path;
