@@ -299,6 +299,106 @@ void main() {
   Future<void> pumpEvents() => Future<void>.delayed(Duration.zero);
 
   group('A. start serialization', () {
+    test('a co-imaged target is sent at this rig\'s tile; a mosaic panel '
+        'and an ordinary target keep their place', () async {
+      final container = buildContainer();
+      _stubBackendForStart(backend);
+      when(() => backend.sequencerStart()).thenAnswer((_) async {});
+      _stubConfirmingStop(backend, eventController);
+      when(() => backend.discardCheckpoint()).thenAnswer((_) async {});
+      // This rig's tile in a session on M81: 90" east and 36" north of its
+      // center.
+      final settings = container.read(settingsDaoProvider);
+      await settings.write(
+        StoreSettings.constellationHubUrl,
+        'https://hub.example.org',
+      );
+      await settings.write(StoreSettings.constellationHubToken, 'tok');
+      await container
+          .read(coImagingSessionsDaoProvider)
+          .upsertMembership(
+            'https://hub.example.org',
+            's1',
+            targetName: 'M81',
+            targetRaDeg: 148.9,
+            targetDecDeg: 60.0,
+            framingOffsetIndex: 3,
+            framingOffsetRaArcsec: 90.0,
+            framingOffsetDecArcsec: 36.0,
+            active: true,
+          );
+      TargetHeaderNode target(
+        String id,
+        double ra,
+        double dec, {
+        MosaicPanelInfo? panel,
+      }) => TargetHeaderNode(
+        id: id,
+        name: id,
+        targetName: id,
+        raHours: ra,
+        decDegrees: dec,
+        parentId: 'root',
+        mosaicPanel: panel,
+      );
+      final m81 = target('m81', 148.9 / 15, 60.0);
+      final panel = target(
+        'panel',
+        148.9 / 15,
+        60.0,
+        panel: const MosaicPanelInfo(
+          mosaicName: 'M81 mosaic',
+          panelIndex: 0,
+          totalPanels: 4,
+          row: 0,
+          column: 0,
+        ),
+      );
+      final m42 = target('m42', 5.5885, -5.39);
+      final root = InstructionSetNode(
+        id: 'root',
+        name: 'Sequence',
+        childIds: const ['m81', 'panel', 'm42'],
+      );
+      container
+          .read(currentSequenceProvider.notifier)
+          .loadSequence(
+            Sequence.create(
+              name: 'co-imaging',
+              nodes: {root.id: root, m81.id: m81, panel.id: panel, m42.id: m42},
+              rootNodeId: root.id,
+            ),
+          );
+      final executor = container.read(sequenceExecutorProvider);
+      await executor.start();
+
+      final sent =
+          verify(() => backend.sequencerLoadJson(captureAny())).captured.single
+              as String;
+      final headers = <String, Map<String, dynamic>>{
+        for (final n
+            in (jsonDecode(sent) as Map<String, dynamic>)['nodes'] as List)
+          if ((n as Map<String, dynamic>)['node_type']['type'] ==
+              'TargetHeader')
+            n['node_type']['target_name'] as String:
+                n['node_type'] as Map<String, dynamic>,
+      };
+      expect(headers['m81']!['ra_hours'], closeTo((148.9 + 0.05) / 15, 1e-9));
+      expect(headers['m81']!['dec_degrees'], closeTo(60.01, 1e-9));
+      expect(headers['panel']!['ra_hours'], closeTo(148.9 / 15, 1e-12));
+      expect(headers['panel']!['dec_degrees'], 60.0);
+      expect(headers['m42']!['ra_hours'], 5.5885);
+      // The plan itself keeps the session's center.
+      expect(
+        (container.read(currentSequenceProvider)!.nodes['m81']!
+                as TargetHeaderNode)
+            .raHours,
+        148.9 / 15,
+      );
+
+      await executor.stop();
+    });
+
     test('two concurrent starts create/start exactly once', () async {
       final container = buildContainer();
       _stubBackendForStart(backend);

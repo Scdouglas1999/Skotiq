@@ -50,6 +50,9 @@ class SequenceSerializer {
   String _sequenceName = 'Sequence';
   DateTime? _sentAt;
 
+  /// Where this rig points for each co-imaged target, by node id.
+  Map<String, ({double raHours, double decDeg})> _framedTargets = const {};
+
   /// Where a capture step saves its frames: the Settings naming pattern, with
   /// the step's own values for the tokens the run does not fill in.
   String _frameSaveTo({
@@ -83,8 +86,14 @@ class SequenceSerializer {
   /// The run's native tree. With [deferShutdownWarmUp], the native
   /// sequencer leaves the Warm Camera steps among the plan's shutdown steps
   /// to end-of-night calibration, so the camera stays at its set-point for
-  /// the darks.
-  String sequenceToJson(Sequence sequence, {bool deferShutdownWarmUp = false}) {
+  /// the darks. A target in [framedTargets] is sent at the point this rig
+  /// frames for it (its co-imaging tile) instead of its own coordinates.
+  String sequenceToJson(
+    Sequence sequence, {
+    bool deferShutdownWarmUp = false,
+    Map<String, ({double raHours, double decDeg})> framedTargets = const {},
+  }) {
+    _framedTargets = framedTargets;
     _sequenceName = sequence.name;
     _sentAt = _ref.read(clockProvider).nowUtc();
     final appSettings = _ref.read(appSettingsProvider).valueOrNull;
@@ -560,11 +569,12 @@ class SequenceSerializer {
           'timeout_secs': n.timeoutSecs,
         };
       case TargetHeaderNode n:
+        final framed = _framedTargets[n.id];
         return {
           'type': 'TargetHeader',
           'target_name': n.targetName,
-          'ra_hours': n.raHours,
-          'dec_degrees': n.decDegrees,
+          'ra_hours': framed?.raHours ?? n.raHours,
+          'dec_degrees': framed?.decDeg ?? n.decDegrees,
           'rotation': n.rotation,
           // The target's own minimum, when its step names one; the run holds
           // every target to the site's altitude floor besides.
