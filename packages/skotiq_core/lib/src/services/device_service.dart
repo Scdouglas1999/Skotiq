@@ -285,7 +285,7 @@ class DeviceService {
       );
     }
     _phd2Launcher = Phd2Launcher(notices: notices);
-    _heartbeat = DeviceHeartbeatRouter(ref: _ref);
+    _heartbeat = DeviceHeartbeatRouter(ports: ports);
     _reconnectCoordinator = DeviceReconnectCoordinator(
       ref: _ref,
       backend: _backend,

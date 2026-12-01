@@ -1,3 +1,5 @@
+import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
+
 import '../../models/backend/backend_types.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../models/equipment_profile_model.dart';
@@ -157,6 +159,35 @@ abstract interface class FilterWheelPorts implements DevicePorts {
   List<String>? get sessionFilterNames;
 }
 
+/// Where each device's heartbeat health is written.
+abstract interface class HeartbeatHealthSink {
+  void applyHeartbeatStarted({required String deviceId});
+  void applyStatusEvent({
+    required String deviceId,
+    required HeartbeatStatus status,
+    int consecutiveFailures = 0,
+    int? lastRttMs,
+  });
+  void applyReconnecting({
+    required String deviceId,
+    required int attempt,
+    required int maxAttempts,
+  });
+  void applyReconnected({required String deviceId, required int afterAttempts});
+  void clearDevice(String deviceId);
+}
+
+/// What `DeviceHeartbeatRouter` reads and writes.
+abstract interface class HeartbeatPorts {
+  void log(void Function(LoggingService logger) emit);
+  HeartbeatHealthSink get heartbeatHealth;
+}
+
 /// Every port the device controllers take.
 abstract interface class DeviceControlPorts
-    implements MountPorts, RotatorPorts, FocuserPorts, FilterWheelPorts {}
+    implements
+        MountPorts,
+        RotatorPorts,
+        FocuserPorts,
+        FilterWheelPorts,
+        HeartbeatPorts {}

@@ -17,6 +17,8 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
+import '../services/device_service/device_ports.dart';
+
 /// Heartbeat health classification for a single device.
 enum HeartbeatHealth {
   /// No heartbeat data has been seen for this device yet (or the
@@ -109,7 +111,8 @@ class DeviceHeartbeatHealthState {
 /// [DeviceHeartbeatHealthNotifier.forDevice] which falls back to
 /// `unknown` for missing entries so the UI renders a stable gray dot.
 class DeviceHeartbeatHealthNotifier
-    extends StateNotifier<Map<String, DeviceHeartbeatHealthState>> {
+    extends StateNotifier<Map<String, DeviceHeartbeatHealthState>>
+    implements HeartbeatHealthSink {
   /// Optional clock so unit tests can pin `lastChange` deterministically.
   /// In production this defaults to `DateTime.now`.
   final DateTime Function() _now;
@@ -128,6 +131,7 @@ class DeviceHeartbeatHealthNotifier
   }
 
   /// Apply a fresh heartbeat status event for [deviceId].
+  @override
   void applyStatusEvent({
     required String deviceId,
     required HeartbeatStatus status,
@@ -151,6 +155,7 @@ class DeviceHeartbeatHealthNotifier
 
   /// Apply a `HeartbeatReconnecting` event. We distinguish this from
   /// `degraded` because the card copy reads differently to the user.
+  @override
   void applyReconnecting({
     required String deviceId,
     required int attempt,
@@ -174,6 +179,7 @@ class DeviceHeartbeatHealthNotifier
   /// Apply a `HeartbeatReconnected` event. The device is healthy again
   /// after [afterAttempts] tries — we surface that on the tooltip for
   /// one transition so the user knows recovery happened.
+  @override
   void applyReconnected({
     required String deviceId,
     required int afterAttempts,
@@ -192,6 +198,7 @@ class DeviceHeartbeatHealthNotifier
   /// Apply a `HeartbeatStarted` event — register the device with a
   /// healthy entry so the indicator turns green as soon as monitoring
   /// begins (rather than waiting for the first periodic event).
+  @override
   void applyHeartbeatStarted({required String deviceId}) {
     if (deviceId.isEmpty) return;
     _update(
@@ -206,6 +213,7 @@ class DeviceHeartbeatHealthNotifier
   /// when the device emits a `Disconnected` event so the
   /// indicator returns to gray "unknown" rather than getting stuck on
   /// the last-known health value.
+  @override
   void clearDevice(String deviceId) {
     if (deviceId.isEmpty) return;
     if (!state.containsKey(deviceId)) return;

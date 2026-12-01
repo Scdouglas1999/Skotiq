@@ -1,10 +1,8 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
-import '../providers/device_heartbeat_health_provider.dart';
-import '../providers/logging_service_provider.dart';
+import 'device_service/device_ports.dart';
 
-/// Routes native heartbeat events to [deviceHeartbeatHealthProvider].
+/// Routes native heartbeat events to the per-device heartbeat health.
 ///
 /// The native device manager starts a device's heartbeat when it connects,
 /// at the per-type policy (`bridge/src/device_manager/policy.rs`), and stops
@@ -15,9 +13,9 @@ import '../providers/logging_service_provider.dart';
 /// events that share the same EventBus, and a mid-disposal provider read
 /// must not propagate up the device-event router.
 class DeviceHeartbeatRouter {
-  DeviceHeartbeatRouter({required Ref ref}) : _ref = ref;
+  DeviceHeartbeatRouter({required HeartbeatPorts ports}) : _ports = ports;
 
-  final Ref _ref;
+  final HeartbeatPorts _ports;
 
   /// Apply a `HeartbeatStarted` event to the provider.
   void onHeartbeatStarted(String deviceId) {
@@ -99,10 +97,9 @@ class DeviceHeartbeatRouter {
   void clearDevice(String deviceId) {
     if (deviceId.isEmpty) return;
     try {
-      _ref.read(deviceHeartbeatHealthProvider.notifier).clearDevice(deviceId);
+      _ports.heartbeatHealth.clearDevice(deviceId);
     } on Object catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning('Heartbeat provider clear failed for $deviceId: $e'),
       );
     }
@@ -110,14 +107,13 @@ class DeviceHeartbeatRouter {
 
   void _safeApply({
     required String contextTag,
-    required void Function(DeviceHeartbeatHealthNotifier notifier) apply,
+    required void Function(HeartbeatHealthSink notifier) apply,
   }) {
     try {
-      final notifier = _ref.read(deviceHeartbeatHealthProvider.notifier);
+      final notifier = _ports.heartbeatHealth;
       apply(notifier);
     } on Object catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) =>
             l.warning('Heartbeat provider dispatch failed ($contextTag): $e'),
       );

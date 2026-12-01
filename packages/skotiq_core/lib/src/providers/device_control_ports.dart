@@ -13,6 +13,7 @@ import 'equipment/device_slots.dart';
 import 'equipment/guider_silent_move.dart';
 import 'equipment/mount_state_provider.dart';
 import 'equipment/rotator_state_provider.dart';
+import 'device_heartbeat_health_provider.dart';
 import 'equipment/filter_wheel_state_provider.dart';
 import 'equipment/focuser_state_provider.dart';
 import 'equipment/focuser_temp_compensation_provider.dart';
@@ -117,4 +118,8 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
 
   @override
   List<String>? get sessionFilterNames => _ref.read(sessionFilterNamesProvider);
+
+  @override
+  HeartbeatHealthSink get heartbeatHealth =>
+      _ref.read(deviceHeartbeatHealthProvider.notifier);
 }
