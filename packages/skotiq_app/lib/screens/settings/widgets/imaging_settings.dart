@@ -88,7 +88,7 @@ class _ImagingSettingsState extends ConsumerState<ImagingSettings> {
     final isXisf = format == kCaptureImageFormatXisf;
     return [
       SettingRow(
-        title: 'Archive format',
+        title: ImagingRows.archiveFormat.title,
         subtitle: isXisf
             ? 'Lossless $kCaptureBitDepth XISF, the format PixInsight works in; '
                 'keywords and sky position land where PixInsight reads them'
@@ -105,10 +105,8 @@ class _ImagingSettingsState extends ConsumerState<ImagingSettings> {
       ),
       if (isXisf) ...[
         SettingRow(
-          title: 'XISF compression',
-          subtitle:
-              'Smaller files at no cost to the pixels. Byte shuffling helps '
-              '16-bit frames compress further',
+          title: ImagingRows.xisfCompression.title,
+          subtitle: ImagingRows.xisfCompression.subtitle,
           trailing: SettingsDropdown(
             key: const Key('imaging.xisfCompression'),
             value: normalizeXisfCompression(settings.xisfCompression),
@@ -121,10 +119,8 @@ class _ImagingSettingsState extends ConsumerState<ImagingSettings> {
           stackWhenNarrow: true,
         ),
         SettingRow(
-          title: 'XISF checksums',
-          subtitle:
-              'Store a SHA-1 checksum with each frame so damage on disk is '
-              'caught when the frame is opened',
+          title: ImagingRows.xisfChecksums.title,
+          subtitle: ImagingRows.xisfChecksums.subtitle,
           trailing: SettingsSwitch(
             key: const Key('imaging.xisfChecksums'),
             value: settings.xisfChecksums,
@@ -149,21 +145,16 @@ class _ImagingSettingsState extends ConsumerState<ImagingSettings> {
         final authority = ref.watch(backendProvider);
 
         return SettingsPage(
-          title: 'Imaging',
+          title: ImagingRows.imaging.title,
           description: 'Default capture settings',
           children: [
             SettingsSection(
-              title: 'File format',
+              title: ImagingRows.fileFormat.title,
               children: [
                 ..._formatRows(settings),
                 SettingRow(
-                  title: 'Camera raw files',
-                  subtitle: 'For DSLR and mirrorless cameras. The raw file is '
-                      'kept exactly as the camera made it; the archive file '
-                      '(the format above) also records the telescope, mount '
-                      'and site. Loop frames you choose to save are always '
-                      'saved as the archive file only, even with "Camera raw '
-                      'only".',
+                  title: ImagingRows.cameraRawFiles.title,
+                  subtitle: ImagingRows.cameraRawFiles.subtitle,
                   trailing: SettingsDropdown(
                     value: settings.cameraFileSaving,
                     items: [
@@ -183,8 +174,8 @@ class _ImagingSettingsState extends ConsumerState<ImagingSettings> {
                   stackWhenNarrow: true,
                 ),
                 SettingRow(
-                  title: 'File naming pattern',
-                  subtitle: 'Folders and file name, separated by /. '
+                  title: ImagingRows.fileNamingPattern.title,
+                  subtitle: '${ImagingRows.fileNamingPattern.subtitle} '
                       'Variables: ${NamingToken.values.map((t) => t.text).join(', ')}',
                   trailing: SettingsTextInput(
                     authoritativeValue: settings.fileNamingPattern,

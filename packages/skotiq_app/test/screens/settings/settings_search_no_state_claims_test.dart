@@ -1,17 +1,11 @@
-// The settings search must not offer a runtime STATE as if it were a row.
+// The settings search must not offer a runtime state as if it were a row.
 //
 // Live on a machine with no solver installed: searching "catalog" listed
 // "ASTAP detected — catalog missing" under Plate Solving, while the Plate
 // Solving page itself said "ASTAP not installed — Skotiq cannot
-// plate-solve". Two Settings surfaces disagreeing about one fact, because the
-// generated index harvests every `title:` literal and `SolverDetectionCard`
-// has five mutually exclusive headlines of which at most one is ever on
-// screen.
-//
-// The generator now honours a `settings-search: ignore` marker on such a
-// widget (see tools/production/settings_search_index_gen.dart); this test is
-// what stops the headlines coming back if the marker is dropped or the card is
-// rewritten.
+// plate-solve". `SolverDetectionCard` has mutually exclusive headlines of
+// which at most one is on screen; they stay out of the settings row catalog,
+// and this test stops them coming back.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/settings_search_index.g.dart';
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show CalibrationRows;
 
 import '../../../utils/darkroom_navigation.dart';
 
@@ -38,7 +39,7 @@ class _CalibrationSettingsRedirectState
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Calibration is in the Darkroom',
+              CalibrationRows.calibrationDarkroom.title,
               style: SkotiqTypography.sectionTitle.copyWith(
                 color: colors.textPrimary,
               ),

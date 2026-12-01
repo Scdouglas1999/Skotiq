@@ -5,6 +5,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show LocationRows;
 
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -45,7 +46,7 @@ class LearnedObstructionsSection extends ConsumerWidget {
 
     if (site == null) {
       return SettingsSection(
-        title: 'Learned obstructions',
+        title: LocationRows.learnedObstructions.title,
         children: [
           intro,
           note('Set the site location to see the obstructions learned here.'),
@@ -55,11 +56,11 @@ class LearnedObstructionsSection extends ConsumerWidget {
 
     return settingsAsync.when(
       loading: () => SettingsSection(
-        title: 'Learned obstructions',
+        title: LocationRows.learnedObstructions.title,
         children: [intro, note('Loading learned obstructions...')],
       ),
       error: (e, _) => SettingsSection(
-        title: 'Learned obstructions',
+        title: LocationRows.learnedObstructions.title,
         children: [
           intro,
           note('Could not read the learned obstructions: ${userFacingError(e)}')
@@ -71,7 +72,7 @@ class LearnedObstructionsSection extends ConsumerWidget {
             .toList()
           ..sort((a, b) => a.azimuthDeg.compareTo(b.azimuthDeg));
         return SettingsSection(
-          title: 'Learned obstructions',
+          title: LocationRows.learnedObstructions.title,
           children: [
             intro,
             if (points.isEmpty)

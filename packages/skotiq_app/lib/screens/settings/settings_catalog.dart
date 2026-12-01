@@ -56,7 +56,8 @@ class SettingsSectionDef {
   /// 'Drivers', 'capture folder' for a row titled 'Image output').
   ///
   /// The rendered row titles are not listed here; they come from
-  /// [kSettingsSearchTerms], which is generated from the section widgets.
+  /// [kSettingsSearchTerms], which is generated from the settings row catalog
+  /// the pages render.
   /// Kept small and deliberate: a synonym that is too generous makes the
   /// search match everything.
   final List<String> keywords;

@@ -12,6 +12,7 @@ import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'settings_widgets.dart';
 import 'package:skotiq_core/utils.dart' show AsyncScope;
+import 'package:skotiq_core/settings.dart' show AutofocusRows;
 
 /// View the connected appliance's temperature-compensation focus model.
 ///
@@ -162,7 +163,7 @@ class _FocusModelSettingsState extends ConsumerState<FocusModelSettings> {
     final m = model?['model'] as Map<String, dynamic>?;
 
     return SettingsPage(
-      title: 'Focus model',
+      title: AutofocusRows.focusModel.title,
       description: 'Temperature-compensation focus model on the connected rig',
       children: [
         if (focusModels == null)

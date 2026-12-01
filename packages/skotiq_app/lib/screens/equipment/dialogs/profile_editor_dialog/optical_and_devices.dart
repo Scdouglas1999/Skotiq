@@ -5,7 +5,7 @@ part of '../profile_editor_dialog.dart';
 extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
   Widget _buildOpticalTrainSection(SkotiqColors colors, ThemeData theme) {
     return _SectionBlock(
-      title: 'Optical train',
+      title: EquipmentProfilesRows.opticalTrain.title,
       icon: LucideIcons.target,
       isExpanded: _expandedSections['optical']!,
       onToggle: () => setState(
@@ -46,7 +46,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
             label: 'Focal length',
             trailing: helpAffordance(
               context,
-              title: 'Focal length (mm)',
+              title: EquipmentProfilesRows.focalLengthMm.title,
               body: "The telescope's NATIVE focal length in millimeters "
                   '— on the OTA label or its spec sheet. Enter any '
                   'reducer or barlow separately below; the profile '
@@ -73,7 +73,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
             label: 'Aperture',
             trailing: helpAffordance(
               context,
-              title: 'Aperture (mm)',
+              title: EquipmentProfilesRows.apertureMm.title,
               body: 'The diameter of the telescope in millimeters. '
                   'Focal length ÷ aperture gives your focal ratio and '
                   'sets how much light you gather.',
@@ -102,7 +102,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
             label: 'Reducer / barlow',
             trailing: helpAffordance(
               context,
-              title: 'Reducer or barlow factor',
+              title: EquipmentProfilesRows.reducerBarlowFactor.title,
               body: 'The multiplier printed on the reducer or barlow. 0.8 '
                   'for a 0.8x reducer, 2 for a 2x barlow. Leave blank (or 1) '
                   'when the camera is at prime focus. Focal length x this factor '
@@ -163,7 +163,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
                   _ComputedValue(
                     label: 'Effective focal length',
                     value: '${_formatOptic(_effectiveFocalLengthMm!)} mm',
-                    subtitle: 'stored in the profile',
+                    subtitle: EquipmentProfilesRows.storedProfile.title,
                     colors: colors,
                   ),
               ],
@@ -242,7 +242,7 @@ extension _ProfileEditorOpticalAndDevices on _ProfileEditorDialogState {
         ref.read(unifiedDiscoveryProvider.notifier).discoverAll();
 
     return _SectionBlock(
-      title: 'Devices',
+      title: EquipmentProfilesRows.devices.title,
       icon: LucideIcons.plugZap,
       isExpanded: _expandedSections['devices']!,
       onToggle: () => setState(

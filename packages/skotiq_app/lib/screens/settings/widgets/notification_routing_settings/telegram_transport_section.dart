@@ -32,7 +32,7 @@ class _TelegramTransportSectionState
       error: (e, _) {
         _initialized = false;
         return _transportErrorSection(
-          title: 'Telegram',
+          title: NotificationsRows.telegram.title,
           error: e,
           onRetry: () => ref.invalidate(telegramTransportConfigProvider),
         );
@@ -67,10 +67,10 @@ class _TelegramTransportSectionState
         }
 
         return SettingsSection(
-          title: 'Telegram',
+          title: NotificationsRows.telegram.title,
           children: [
             _SecretFieldRow(
-              title: 'Bot token',
+              title: NotificationsRows.botToken.title,
               controller: _bot,
               hasStoredValue: cfg.botToken.isNotEmpty,
               hint: '1234:abcd…',
@@ -78,7 +78,7 @@ class _TelegramTransportSectionState
               onClear: () => setState(() => _clearBotToken = true),
             ),
             SettingRow(
-              title: 'Chat ID',
+              title: NotificationsRows.chatId.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _chat,
@@ -86,21 +86,21 @@ class _TelegramTransportSectionState
               ),
             ),
             SettingRow(
-              title: 'Silent notification',
+              title: NotificationsRows.silentNotification.title,
               trailing: SettingsSwitch(
                 value: _silent,
                 onChanged: (v) => setState(() => _silent = v),
               ),
             ),
             SettingRow(
-              title: 'Save Telegram config',
+              title: NotificationsRows.saveTelegramConfig.title,
               trailing: _SaveButton(
                 successMessage: 'Telegram config saved',
                 onSave: saveConfig,
               ),
             ),
             SettingRow(
-              title: 'Test Telegram',
+              title: NotificationsRows.testTelegram.title,
               trailing: _TestSendButton(
                 kind: NotificationTransportKind.telegram,
                 onBeforeSend: saveConfig,

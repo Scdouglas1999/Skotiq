@@ -32,14 +32,10 @@ class SettingsSearchResult {
 
 /// Does [term] look like the NAME of a setting, rather than prose about one?
 ///
-/// The generated index is not a list of row titles. Its `title:` rule has no
-/// left word boundary, so every `subtitle:` in the settings tree is indexed as
-/// well — that is how "Where rejected frames go. Leave blank for the default
-/// `<save_path>/Reject/…`" (164 characters) ends up in it. That was harmless
-/// while the index only decided which SECTIONS matched, but a result list that
-/// offers those strings as tappable rows offers dead ends: nothing on the page
-/// is titled that, so opening it reveals and marks nothing — exactly the
-/// complaint the row results were added to fix.
+/// The index holds row descriptions beside row titles, such as "Where
+/// rejected frames go. Leave blank for the default `<save_path>/Reject/…`".
+/// Those decide which sections match, but offered as tappable rows they would
+/// be dead ends, so the row list keeps only title-shaped terms.
 ///
 /// Measured over the 508 `title:` and 222 `subtitle:` literals under
 /// `screens/settings/`: 99% of titles are <= 39 characters and <= 6 words,

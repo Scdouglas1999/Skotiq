@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show GeneralRows;
 
 import '../../../localization/skotiq_localizations.dart';
 import 'settings_widgets.dart';
@@ -22,18 +23,18 @@ class GeneralSettings extends ConsumerWidget {
         onRetry: () => ref.invalidate(appSettingsProvider),
       ),
       data: (settings) => SettingsPage(
-        title: l10n.text('generalTitle'),
+        title: l10n.text(GeneralRows.pageTitle.title),
         description: l10n.text('generalDescription'),
         children: [
           SettingsSection(
-            title: l10n.text('generalStartup'),
+            title: l10n.text(GeneralRows.startup.title),
             children: [
               // `start_minimized` is intentionally non-remotable (host-only);
               // hide the row over a remote session so it can't throw.
               if (!isRemoteMode)
                 SettingRow(
-                  title: l10n.text('generalStartMinimized'),
-                  subtitle: l10n.text('generalStartMinimizedDesc'),
+                  title: l10n.text(GeneralRows.startMinimized.title),
+                  subtitle: l10n.text(GeneralRows.startMinimized.subtitle!),
                   trailing: SettingsSwitch(
                     value: settings.startMinimized,
                     onChanged: (value) {
@@ -44,8 +45,8 @@ class GeneralSettings extends ConsumerWidget {
                   ),
                 ),
               SettingRow(
-                title: l10n.text('generalAutoConnect'),
-                subtitle: l10n.text('generalAutoConnectDesc'),
+                title: l10n.text(GeneralRows.autoConnect.title),
+                subtitle: l10n.text(GeneralRows.autoConnect.subtitle!),
                 trailing: SettingsSwitch(
                   value: settings.autoConnectEquipment,
                   onChanged: (value) {
@@ -62,11 +63,12 @@ class GeneralSettings extends ConsumerWidget {
           // Appearance page: each device keeps its own.
           if (!isRemoteMode)
             SettingsSection(
-              title: l10n.text('generalBehavior'),
+              title: l10n.text(GeneralRows.behavior.title),
               children: [
                 SettingRow(
-                  title: l10n.text('generalConfirmBeforeClosing'),
-                  subtitle: l10n.text('generalConfirmBeforeClosingDesc'),
+                  title: l10n.text(GeneralRows.confirmBeforeClosing.title),
+                  subtitle:
+                      l10n.text(GeneralRows.confirmBeforeClosing.subtitle!),
                   trailing: SettingsSwitch(
                     value: settings.confirmBeforeClosing,
                     onChanged: (value) {

@@ -60,17 +60,17 @@ class _AdaptiveConditionsSettingsState
         );
 
         return SettingsPage(
-          title: 'Adaptive conditions',
+          title: AdaptiveConditionsRows.adaptiveConditions.title,
           description:
               'Defaults for sky-conditions target swapping in new scheduler nodes',
           children: [
             SettingsSection(
-              title: 'Swap defaults',
+              title: AdaptiveConditionsRows.swapDefaults.title,
               children: [
                 SettingRow(
-                  title: 'Enabled for new schedulers',
+                  title: AdaptiveConditionsRows.enabledNewSchedulers.title,
                   subtitle:
-                      'New TargetScheduler nodes start with adaptive swap enabled and use the score floor below. Existing nodes are not changed.',
+                      AdaptiveConditionsRows.enabledNewSchedulers.subtitle,
                   trailing: KeyedSubtree(
                     key: const ValueKey('adaptiveSwapEnabledToggle'),
                     child: SettingsSwitch(
@@ -82,9 +82,8 @@ class _AdaptiveConditionsSettingsState
                   ),
                 ),
                 SettingRow(
-                  title: 'Score floor',
-                  subtitle:
-                      'When the live conditions score falls below this 0-100 floor, the scheduler can swap to a better target.',
+                  title: AdaptiveConditionsRows.scoreFloor.title,
+                  subtitle: AdaptiveConditionsRows.scoreFloor.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.adaptiveSwapDefaultThreshold,
                     key: const ValueKey('adaptiveSwapThresholdInput'),
@@ -94,9 +93,8 @@ class _AdaptiveConditionsSettingsState
                   stackWhenNarrow: true,
                 ),
                 SettingRow(
-                  title: 'Swap hysteresis',
-                  subtitle:
-                      'Minimum seconds between adaptive target swaps. Range 0-3600.',
+                  title: AdaptiveConditionsRows.swapHysteresis.title,
+                  subtitle: AdaptiveConditionsRows.swapHysteresis.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.adaptiveSwapDefaultHysteresisSecs,
                     key: const ValueKey('adaptiveSwapHysteresisInput'),
@@ -110,13 +108,12 @@ class _AdaptiveConditionsSettingsState
             ),
             const SizedBox(height: 28),
             SettingsSection(
-              title: 'Score weights',
+              title: AdaptiveConditionsRows.scoreWeights.title,
               children: [
                 _WeightRow(
                   key: const ValueKey('adaptiveSwapTransparencyWeightRow'),
-                  title: 'Transparency weight',
-                  subtitle:
-                      'Influence of cloudless, clear-sky transparency in the composed conditions score.',
+                  title: AdaptiveConditionsRows.transparencyWeight.title,
+                  subtitle: AdaptiveConditionsRows.transparencyWeight.subtitle!,
                   controller: _weightControllers['transparency']!,
                   inputKey:
                       const ValueKey('adaptiveSwapTransparencyWeightInput'),
@@ -127,9 +124,8 @@ class _AdaptiveConditionsSettingsState
                       _setWeight(notifier, settings, 'transparency', value),
                 ),
                 _WeightRow(
-                  title: 'Seeing weight',
-                  subtitle:
-                      'Influence of star sharpness and atmospheric steadiness.',
+                  title: AdaptiveConditionsRows.seeingWeight.title,
+                  subtitle: AdaptiveConditionsRows.seeingWeight.subtitle!,
                   controller: _weightControllers['seeing']!,
                   inputKey: const ValueKey('adaptiveSwapSeeingWeightInput'),
                   authoritativeValue:
@@ -139,8 +135,8 @@ class _AdaptiveConditionsSettingsState
                       _setWeight(notifier, settings, 'seeing', value),
                 ),
                 _WeightRow(
-                  title: 'Cloud weight',
-                  subtitle: 'Influence of cloud cover and opacity estimates.',
+                  title: AdaptiveConditionsRows.cloudWeight.title,
+                  subtitle: AdaptiveConditionsRows.cloudWeight.subtitle!,
                   controller: _weightControllers['cloud']!,
                   inputKey: const ValueKey('adaptiveSwapCloudWeightInput'),
                   authoritativeValue:
@@ -150,9 +146,8 @@ class _AdaptiveConditionsSettingsState
                       _setWeight(notifier, settings, 'cloud', value),
                 ),
                 _WeightRow(
-                  title: 'Wind weight',
-                  subtitle:
-                      'Influence of wind speed when choosing whether to stay on target.',
+                  title: AdaptiveConditionsRows.windWeight.title,
+                  subtitle: AdaptiveConditionsRows.windWeight.subtitle!,
                   controller: _weightControllers['wind']!,
                   inputKey: const ValueKey('adaptiveSwapWindWeightInput'),
                   authoritativeValue:

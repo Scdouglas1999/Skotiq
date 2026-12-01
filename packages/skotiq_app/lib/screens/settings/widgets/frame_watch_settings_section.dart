@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart' show ObstructionAction;
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show ImageGradingRows;
 
 import '../../../utils/snackbar_helper.dart';
 import 'settings_widgets.dart';
@@ -46,11 +47,8 @@ class _FrameWatchSettingsSectionState
           : 'Recenter after drift',
       children: [
         SettingRow(
-          title: 'Recenter after drift trigger',
-          subtitle:
-              'Plate solve every saved light frame and recenter between exposures '
-              'when the target drifts too far. Applies to the next run; '
-              'saved for all sequences.',
+          title: ImageGradingRows.recenterAfterDriftTrigger.title,
+          subtitle: ImageGradingRows.recenterAfterDriftTrigger.subtitle,
           trailing: SettingsSwitch(
             key: const ValueKey('frame-watch-recenter-enabled'),
             value: settings.recenterEnabled,
@@ -59,12 +57,8 @@ class _FrameWatchSettingsSectionState
           ),
         ),
         SettingRow(
-          title: 'Maximum drift',
-          subtitle:
-              'Default: 30 arcseconds. Measured from the first successfully solved '
-              'light frame after initial centering, separately for each target. '
-              'The reference stays fixed for the run. Frames beyond the limit '
-              'are marked Off target while automatic recentering is enabled.',
+          title: ImageGradingRows.maximumDrift.title,
+          subtitle: ImageGradingRows.maximumDrift.subtitle,
           trailing: SettingsNumberInput(
             key: const ValueKey('frame-watch-drift-limit'),
             authoritativeValue: settings.driftLimitArcsec,
@@ -79,13 +73,8 @@ class _FrameWatchSettingsSectionState
         ),
         if (widget.showObstructionDetection) ...[
           SettingRow(
-            title: 'Detect obstructions',
-            subtitle:
-                'Off by default. Watch for trees or a roof entering the field: '
-                'stars fade while the sky background stays the same, and a '
-                'frame higher in the sky still has stars. Clouds can look the '
-                'same, so a confirmed obstruction only notifies unless you '
-                'choose Move on below.',
+            title: ImageGradingRows.detectObstructions.title,
+            subtitle: ImageGradingRows.detectObstructions.subtitle,
             trailing: SettingsSwitch(
               key: const ValueKey('frame-watch-obstruction-detection'),
               value: settings.obstructionDetection,
@@ -95,13 +84,8 @@ class _FrameWatchSettingsSectionState
           ),
           if (settings.obstructionDetection)
             SettingRow(
-              title: 'When an obstruction is confirmed',
-              subtitle:
-                  'Notify: tell you and keep imaging the target. Move on: '
-                  'mark its frames Obstructed, save the spot to this site\'s '
-                  'horizon and go to the next target that is up and clear; '
-                  'with none left, the night ends and the plan\'s end steps '
-                  'run.',
+              title: ImageGradingRows.whenObstructionConfirmed.title,
+              subtitle: ImageGradingRows.whenObstructionConfirmed.subtitle,
               trailing: settingsTrailingChoice<ObstructionAction>(
                 value: settings.obstructionAction,
                 values: ObstructionAction.values,

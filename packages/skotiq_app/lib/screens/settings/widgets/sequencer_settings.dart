@@ -8,11 +8,6 @@ import '../../../widgets/help/field_help_copy.dart';
 import '../../../utils/safety_fail_mode_labels.dart';
 import 'settings_widgets.dart';
 
-/// The heading of the meridian-flip settings, which links point at with
-/// `AppRoutes.settingsRow`. The section below spells its title out because
-/// the settings search index is generated from title literals.
-const String kMeridianFlipSettingsHeading = 'Meridian flip';
-
 class SequencerSettings extends ConsumerStatefulWidget {
   const SequencerSettings({super.key});
 
@@ -24,13 +19,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
   Widget _buildBroadcastSection(SequencerDefaults defaults, Object authority) {
     final notifier = ref.read(sequencerDefaultsProvider.notifier);
     return SettingsSection(
-      title: 'Live stacking & broadcast',
+      title: SequencerRows.liveStackingBroadcast.title,
       children: [
         SettingRow(
-          title: 'Disable broadcast everywhere',
-          subtitle: 'Master kill switch: every LiveStacking node will '
-              'build the stack in memory but refuse public requests. '
-              'Useful when you want to test without exposing imagery.',
+          title: SequencerRows.disableBroadcastEverywhere.title,
+          subtitle: SequencerRows.disableBroadcastEverywhere.subtitle,
           trailing: SettingsSwitch(
             value: defaults.livestackingDisableEverywhere,
             onChanged: (value) {
@@ -41,9 +34,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
           ),
         ),
         SettingRow(
-          title: 'Default stack method',
-          subtitle: 'Average is fastest; Median + Rejection and Sigma '
-              'reject outliers but are slower.',
+          title: SequencerRows.defaultStackMethod.title,
+          subtitle: SequencerRows.defaultStackMethod.subtitle,
           trailing: settingsTrailingChoice<LiveStackingMethod>(
             value: defaults.livestackingDefaultStackMethod,
             values: LiveStackingMethod.values,
@@ -55,8 +47,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
           ),
         ),
         SettingRow(
-          title: 'Default watermark template',
-          subtitle: 'Rendered on the broadcast JPEG. Variable interpolation '
+          title: SequencerRows.defaultWatermarkTemplate.title,
+          subtitle: '${SequencerRows.defaultWatermarkTemplate.subtitle} '
               r'(e.g. "${target.name}: L ${integration.hms}") applied at '
               'render time. Leave empty for no watermark.',
           trailing: settingsTrailingTextInput(
@@ -77,9 +69,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
           ),
         ),
         SettingRow(
-          title: 'Public by default',
-          subtitle: 'Off → new nodes start with auth required. Turn on '
-              'only if you routinely run public outreach events.',
+          title: SequencerRows.publicDefault.title,
+          subtitle: SequencerRows.publicDefault.subtitle,
           trailing: SettingsSwitch(
             value: defaults.livestackingPublicByDefault,
             onChanged: (value) {
@@ -90,9 +81,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
           ),
         ),
         SettingRow(
-          title: 'Default thumbnail size',
-          subtitle: 'Output dimensions for the broadcast JPEG. Smaller '
-              'is phone-friendly; larger preserves more detail.',
+          title: SequencerRows.defaultThumbnailSize.title,
+          subtitle: SequencerRows.defaultThumbnailSize.subtitle,
           trailing: settingsTrailingChoice<LiveStackingThumbnailSize>(
             value: defaults.livestackingDefaultThumbnailSize,
             values: LiveStackingThumbnailSize.values,
@@ -116,11 +106,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         flipSettings.triggerMethod.supportsStandaloneMonitoring;
 
     return SettingsSection(
-      title: 'Meridian flip',
+      title: SequencerRows.meridianFlip.title,
       children: [
         // Standalone monitoring
         SettingRow(
-          title: 'Standalone monitoring',
+          title: SequencerRows.standaloneMonitoring.title,
           subtitle: standaloneSupported
               ? 'Monitor meridian even when no sequence is running'
               : '${flipSettings.triggerMethod.standaloneMonitoringLimitation} '
@@ -136,7 +126,7 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Trigger method
         SettingRow(
-          title: 'Trigger method',
+          title: SequencerRows.triggerMethod.title,
           subtitle: flipSettings.triggerMethod.description,
           trailing: settingsTrailingChoice<MeridianTriggerMethod>(
             value: flipSettings.triggerMethod,
@@ -150,9 +140,9 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         if (flipSettings.triggerMethod ==
             MeridianTriggerMethod.minutesPastMeridian)
           SettingRow(
-            title: 'Minutes past meridian',
+            title: SequencerRows.minutesPastMeridian.title,
             helpId: FieldHelpId.meridianFlipTrigger,
-            subtitle: 'Flip after target crosses meridian by this amount',
+            subtitle: SequencerRows.minutesPastMeridian.subtitle,
             trailing: SettingsNumberInput(
               authoritativeValue: flipSettings.minutesPastMeridian,
               authorityKey: authority,
@@ -169,8 +159,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         if (flipSettings.triggerMethod ==
             MeridianTriggerMethod.minutesBeforeLimit)
           SettingRow(
-            title: 'Minutes before limit',
-            subtitle: 'Flip before mount reaches tracking limit',
+            title: SequencerRows.minutesBeforeLimit.title,
+            subtitle: SequencerRows.minutesBeforeLimit.subtitle,
             trailing: SettingsNumberInput(
               authoritativeValue: flipSettings.minutesBeforeLimit,
               authorityKey: authority,
@@ -187,8 +177,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         if (flipSettings.triggerMethod ==
             MeridianTriggerMethod.hourAngleThreshold)
           SettingRow(
-            title: 'Hour angle threshold',
-            subtitle: 'Flip when hour angle exceeds this value',
+            title: SequencerRows.hourAngleThreshold.title,
+            subtitle: SequencerRows.hourAngleThreshold.subtitle,
             trailing: SettingsNumberInput(
               authoritativeValue: flipSettings.hourAngleThreshold,
               authorityKey: authority,
@@ -208,9 +198,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
             flipSettings.triggerMethod ==
                 MeridianTriggerMethod.hourAngleThreshold)
           SettingRow(
-            title: 'Stop tracking before meridian',
-            subtitle: '0 = off. Tracking stops this many minutes before the '
-                'meridian, and the flip runs when it is due.',
+            title: SequencerRows.stopTrackingBeforeMeridian.title,
+            subtitle: SequencerRows.stopTrackingBeforeMeridian.subtitle,
             trailing: SettingsNumberInput(
               authoritativeValue: flipSettings.pauseBeforeMeridianMinutes,
               authorityKey: authority,
@@ -227,9 +216,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         if (flipSettings.triggerMethod ==
             MeridianTriggerMethod.onTrackingLimitHit)
           SettingRow(
-            title: 'Wait before flip',
-            subtitle:
-                'Delay after tracking limit detected (0 = flip immediately)',
+            title: SequencerRows.waitBeforeFlip.title,
+            subtitle: SequencerRows.waitBeforeFlip.subtitle,
             trailing: SettingsNumberInput(
               authoritativeValue: flipSettings.trackingLimitWaitMinutes,
               authorityKey: authority,
@@ -244,7 +232,7 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
           ),
         // What a stop at the mount's own tracking limit does
         SettingRow(
-          title: 'When the mount stops at its limit',
+          title: SequencerRows.whenMountStopsIts.title,
           subtitle: flipSettings.trackingLimitPolicy.description,
           trailing: settingsTrailingChoice<TrackingLimitPolicy>(
             value: flipSettings.trackingLimitPolicy,
@@ -256,8 +244,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Flip sequence - pause guiding
         SettingRow(
-          title: 'Pause guiding before flip',
-          subtitle: 'Temporarily stop autoguider during flip',
+          title: SequencerRows.pauseGuidingBeforeFlip.title,
+          subtitle: SequencerRows.pauseGuidingBeforeFlip.subtitle,
           trailing: SettingsSwitch(
             value: flipSettings.pauseGuidingBeforeFlip,
             onChanged: (value) {
@@ -267,8 +255,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Flip sequence - recenter
         SettingRow(
-          title: 'Recenter after flip',
-          subtitle: 'Plate solve and re-center target after flip',
+          title: SequencerRows.recenterAfterFlip.title,
+          subtitle: SequencerRows.recenterAfterFlip.subtitle,
           trailing: SettingsSwitch(
             value: flipSettings.recenterAfterFlip,
             onChanged: (value) {
@@ -278,8 +266,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Flip sequence - refocus
         SettingRow(
-          title: 'Refocus after flip',
-          subtitle: 'Run autofocus after flip completes',
+          title: SequencerRows.refocusAfterFlip.title,
+          subtitle: SequencerRows.refocusAfterFlip.subtitle,
           trailing: SettingsSwitch(
             value: flipSettings.refocusAfterFlip,
             onChanged: (value) {
@@ -289,8 +277,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Flip sequence - resume guiding
         SettingRow(
-          title: 'Resume guiding after flip',
-          subtitle: 'Restart autoguider if it was running',
+          title: SequencerRows.resumeGuidingAfterFlip.title,
+          subtitle: SequencerRows.resumeGuidingAfterFlip.subtitle,
           trailing: SettingsSwitch(
             value: flipSettings.resumeGuidingAfterFlip,
             onChanged: (value) {
@@ -300,8 +288,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Settle time
         SettingRow(
-          title: 'Settle time',
-          subtitle: 'Wait time after flip before resuming',
+          title: SequencerRows.settleTime.title,
+          subtitle: SequencerRows.settleTime.subtitle,
           trailing: SettingsNumberInput(
             authoritativeValue: flipSettings.settleTimeSeconds,
             authorityKey: authority,
@@ -316,8 +304,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Error handling - max retries
         SettingRow(
-          title: 'Max retries',
-          subtitle: 'Number of retry attempts if flip fails',
+          title: SequencerRows.maxRetries.title,
+          subtitle: SequencerRows.maxRetries.subtitle,
           trailing: SettingsNumberInput(
             authoritativeValue: flipSettings.maxRetries.toDouble(),
             authorityKey: authority,
@@ -332,7 +320,7 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Error handling - failure action
         SettingRow(
-          title: 'On failure',
+          title: SequencerRows.failure.title,
           subtitle: flipSettings.failureAction.description,
           trailing: settingsTrailingChoice<FlipFailureAction>(
             value: flipSettings.failureAction,
@@ -344,8 +332,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Notifications - sound
         SettingRow(
-          title: 'Sound alert',
-          subtitle: 'Play sound when flip starts/completes/fails',
+          title: SequencerRows.soundAlert.title,
+          subtitle: SequencerRows.soundAlert.subtitle,
           trailing: SettingsSwitch(
             value: flipSettings.soundAlertOnFlip,
             onChanged: (value) {
@@ -355,8 +343,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
         ),
         // Notifications - push
         SettingRow(
-          title: 'Push notification',
-          subtitle: 'Send notification to mobile app',
+          title: SequencerRows.pushNotification.title,
+          subtitle: SequencerRows.pushNotification.subtitle,
           trailing: SettingsSwitch(
             value: flipSettings.pushNotificationOnFlip,
             onChanged: (value) {
@@ -406,20 +394,15 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
 
         return SettingsPage(
           hideHeader: false,
-          title: 'Sequencer',
+          title: SequencerRows.sequencer.title,
           description: 'Automation and sequence settings',
           children: [
             SettingsSection(
-              title: 'Safety',
+              title: SequencerRows.safety.title,
               children: [
                 SettingRow(
-                  title: 'Park on unsafe weather',
-                  subtitle: 'Park the mount and close the cover and dome when '
-                      'weather turns unsafe. That ends the run; start it '
-                      'again once the sky clears. When off, the run stops exposing '
-                      'and waits for safe weather; nothing is parked or '
-                      'closed. Same setting as Weather Safety > Auto-park '
-                      'mount.',
+                  title: SequencerRows.parkUnsafeWeather.title,
+                  subtitle: SequencerRows.parkUnsafeWeather.subtitle,
                   trailing: SettingsSwitch(
                     value: autoParkOnUnsafe,
                     onChanged: (value) {
@@ -430,11 +413,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Park before dawn',
-                  subtitle:
-                      'Park the mount and close the cover and dome 30 minutes '
-                      'before astronomical dawn. When off, the run still ends '
-                      'then, and nothing is parked or closed.',
+                  title: SequencerRows.parkBeforeDawn.title,
+                  subtitle: SequencerRows.parkBeforeDawn.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.parkBeforeDawn,
                     onChanged: (value) {
@@ -445,15 +425,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Stop the run for quality problems',
-                  subtitle: 'Off: when guiding RMS goes over its limit, a '
-                      'centering or recenter cannot solve, a dither does not '
-                      'settle, a post-flip check fails, the guide star cannot '
-                      'be re-acquired (imaging goes on unguided) or the camera '
-                      'cooler falls short of its set-point, you are notified '
-                      'and the run keeps imaging. On: each of these pauses or '
-                      'ends the run. Weather, dawn, a cooler fault and the '
-                      'other safety rules act either way.',
+                  title: SequencerRows.stopRunQualityProblems.title,
+                  subtitle: SequencerRows.stopRunQualityProblems.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.stopRunOnQualityProblems,
                     onChanged: (value) {
@@ -464,14 +437,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Recover the mount on its own after a mount fault',
-                  subtitle: 'When the mount moves on its own or loses its '
-                      'position, the run pauses and Skotiq stops moving the '
-                      'mount. Off: you recover the position (re-home it, or '
-                      'plate solve and sync) and resume. On: once the mount '
-                      'has been still for 30 s, Skotiq takes a frame, plate '
-                      'solves it, syncs the mount and resumes the run, which '
-                      'centers on its target first.',
+                  title: SequencerRows.recoverMountItsOwn.title,
+                  subtitle: SequencerRows.recoverMountItsOwn.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.mountGuardAutoSyncResume,
                     onChanged: (value) {
@@ -482,7 +449,7 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Safety fail mode',
+                  title: SequencerRows.safetyFailMode.title,
                   subtitle: settings.safetyFailMode.description,
                   trailing: settingsTrailingChoice<SafetyFailMode>(
                     value: settings.safetyFailMode,
@@ -497,16 +464,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
               ],
             ),
             SettingsSection(
-              title: 'Device retries',
+              title: SequencerRows.deviceRetries.title,
               children: [
                 SettingRow(
-                  title: 'Camera retries',
-                  subtitle: 'Times a failed exposure or image download is '
-                      'tried again, after a short wait, before the run '
-                      'treats it as a failure. Each retry is listed under '
-                      'Session warnings. A camera that reports it is '
-                      'disconnected goes to reconnect recovery instead. '
-                      '0 tries once.',
+                  title: SequencerRows.cameraRetries.title,
+                  subtitle: SequencerRows.cameraRetries.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.cameraRetries,
                     settings: settings,
@@ -515,10 +477,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Filter wheel retries',
-                  subtitle: 'Times a failed filter change, or one where the '
-                      'wheel never reaches the filter, is tried again before '
-                      'the run treats it as a failure. 0 tries once.',
+                  title: SequencerRows.filterWheelRetries.title,
+                  subtitle: SequencerRows.filterWheelRetries.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.filterWheelRetries,
                     settings: settings,
@@ -530,11 +490,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
             ),
             _buildMeridianFlipSection(flipSettings, authority),
             SettingsSection(
-              title: 'Auto focus',
+              title: SequencerRows.autoFocus.title,
               children: [
                 SettingRow(
-                  title: 'Auto focus on filter change',
-                  subtitle: 'Run auto focus when switching filters',
+                  title: SequencerRows.autoFocusFilterChange.title,
+                  subtitle: SequencerRows.autoFocusFilterChange.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.autoFocusOnFilterChange,
                     onChanged: (value) {
@@ -545,8 +505,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Auto focus interval',
-                  subtitle: 'Run auto focus periodically',
+                  title: SequencerRows.autoFocusInterval.title,
+                  subtitle: SequencerRows.autoFocusInterval.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.autoFocusEveryMinutes,
                     settings: settings,
@@ -558,9 +518,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                 // depends on the sub length. The run configuration follows
                 // the saved value, so a running sequence takes the change.
                 SettingRow(
-                  title: 'Auto focus every N frames',
-                  subtitle:
-                      'Run autofocus every N completed exposures (frames-based)',
+                  title: SequencerRows.autoFocusEveryN.title,
+                  subtitle: SequencerRows.autoFocusEveryN.subtitle,
                   trailing: SettingsNumberInput(
                     authoritativeValue:
                         seqDefaults.autofocusIntervalFrames.toDouble(),
@@ -581,11 +540,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
               ],
             ),
             SettingsSection(
-              title: 'Dithering',
+              title: SequencerRows.dithering.title,
               children: [
                 SettingRow(
-                  title: 'Enable dithering',
-                  subtitle: 'Move mount slightly between exposures',
+                  title: SequencerRows.enableDithering.title,
+                  subtitle: SequencerRows.enableDithering.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.ditherEnabled,
                     onChanged: (value) {
@@ -596,8 +555,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Dither every',
-                  subtitle: 'Number of frames between dithers',
+                  title: SequencerRows.ditherEvery.title,
+                  subtitle: SequencerRows.ditherEvery.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.ditherEveryFrames,
                     settings: settings,
@@ -620,12 +579,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
             // Placed before Development so the user always sees the
             // toggle (Development section is hidden in release builds).
             SettingsSection(
-              title: 'Notes & journal',
+              title: SequencerRows.notesJournal.title,
               children: [
                 SettingRow(
-                  title: 'Prompt for notes after run',
-                  subtitle: 'Show a quick journal-entry dialog when a sequence '
-                      'finishes so you can capture seeing, dew, anomalies.',
+                  title: SequencerRows.promptNotesAfterRun.title,
+                  subtitle: SequencerRows.promptNotesAfterRun.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.promptForNotesAfterRun,
                     onChanged: (value) {
@@ -643,12 +601,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
             // them back on next launch so preferences persist across
             // restarts.
             SettingsSection(
-              title: 'Smart night defaults',
+              title: SequencerRows.smartNightDefaults.title,
               children: [
                 SettingRow(
-                  title: 'Autofocus cadence (frames)',
-                  subtitle: 'How many exposures between autofocus runs '
-                      'when the wizard picks frame-based cadence.',
+                  title: SequencerRows.autofocusCadenceFrames.title,
+                  subtitle: SequencerRows.autofocusCadenceFrames.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.smartNightDefaultAfCadenceFrames,
                     settings: settings,
@@ -657,9 +614,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Integration budget per target',
-                  subtitle:
-                      'Default per-target imaging budget the wizard uses.',
+                  title: SequencerRows.integrationBudgetPerTarget.title,
+                  subtitle: SequencerRows.integrationBudgetPerTarget.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs
                         .smartNightDefaultIntegrationBudgetMinsPerTarget,
@@ -669,9 +625,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Include flats at end',
-                  subtitle: 'Append per-filter flats when the active '
-                      'profile has a cover calibrator.',
+                  title: SequencerRows.includeFlatsEnd.title,
+                  subtitle: SequencerRows.includeFlatsEnd.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.smartNightIncludeFlatsAtEnd,
                     onChanged: (value) {
@@ -682,9 +637,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Scheduler for multi-target nights',
-                  subtitle: 'Wrap multi-target plans in a TargetScheduler so '
-                      'the executor can swap between them by altitude.',
+                  title: SequencerRows.schedulerMultiTargetNights.title,
+                  subtitle: SequencerRows.schedulerMultiTargetNights.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.smartNightUseSchedulerForMultiTarget,
                     onChanged: (value) {
@@ -695,9 +649,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Scheduler threshold (targets)',
-                  subtitle: 'Use the scheduler when target count reaches this '
-                      'number; otherwise chain them linearly.',
+                  title: SequencerRows.schedulerThresholdTargets.title,
+                  subtitle: SequencerRows.schedulerThresholdTargets.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.smartNightSchedulerTargetThreshold,
                     settings: settings,
@@ -705,9 +658,8 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Polar alignment stale after',
-                  subtitle: 'If the last polar alignment is older than '
-                      'this, the wizard prepends a fresh alignment node.',
+                  title: SequencerRows.polarAlignmentStaleAfter.title,
+                  subtitle: SequencerRows.polarAlignmentStaleAfter.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.smartNightPolarAlignmentStaleAfterDays,
                     settings: settings,

@@ -9,6 +9,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:skotiq_core/settings.dart' show AboutRows;
 
 import '../../../utils/snackbar_helper.dart';
 import 'settings_widgets.dart';
@@ -102,7 +103,7 @@ class AboutSettings extends ConsumerWidget {
     final narrow = SettingsFormScope.narrowOf(context);
 
     return SettingsPage(
-      title: 'About',
+      title: AboutRows.about.title,
       description: 'Application information',
       children: [
         Center(
@@ -266,7 +267,7 @@ class _SystemInformationCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'System information',
+                  AboutRows.systemInformation.title,
                   style: SkotiqTypography.bodyStrong
                       .copyWith(color: colors.textPrimary),
                 ),
@@ -320,7 +321,7 @@ class _LicenseCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'License',
+            AboutRows.license.title,
             style:
                 SkotiqTypography.bodyStrong.copyWith(color: colors.textPrimary),
           ),

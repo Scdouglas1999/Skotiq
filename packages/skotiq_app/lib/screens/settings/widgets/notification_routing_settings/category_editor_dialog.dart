@@ -98,13 +98,13 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
             ],
             SkotiqSwitchRow(
               label: 'Send this event',
-              subtitle: 'Off, it is not sent anywhere.',
+              subtitle: NotificationsRows.offNotSentAnywhere.title,
               value: _enabled,
               onChanged: (v) => setState(() => _enabled = v),
             ),
             const SizedBox(height: SkotiqTokens.spaceLg),
             Text(
-              'SEND TO',
+              NotificationsRows.send.title,
               style: SkotiqTypography.eyebrow.copyWith(color: c.textMuted),
             ),
             const SizedBox(height: SkotiqTokens.spaceSm),
@@ -225,7 +225,7 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
   Future<void> _save() async {
     final maxPerHour = _parseNonNegativeIntField(
       _maxPerHourController.text,
-      label: 'At most per hour',
+      label: NotificationsRows.mostPerHour.title,
     );
     if (maxPerHour.error != null) {
       setState(() => _validationError = maxPerHour.error);
@@ -233,7 +233,7 @@ class _CategoryEditorDialogState extends State<_CategoryEditorDialog> {
     }
     final debounce = _parseNonNegativeIntField(
       _debounceController.text,
-      label: 'Wait',
+      label: NotificationsRows.wait.title,
     );
     if (debounce.error != null) {
       setState(() => _validationError = debounce.error);

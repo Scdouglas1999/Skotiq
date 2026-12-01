@@ -123,13 +123,13 @@ class _HomeAssistantConfigDialogState
                 ),
                 const SizedBox(height: SkotiqTokens.spaceLg),
                 SkotiqTextField(
-                  label: 'Base URL',
+                  label: IntegrationsRows.baseUrl.title,
                   hint: 'http://homeassistant.local:8123',
                   controller: _baseUrlController,
                 ),
                 const SizedBox(height: SkotiqTokens.spaceLg),
                 SkotiqTextField(
-                  label: 'Long-lived access token',
+                  label: IntegrationsRows.longLivedAccessToken.title,
                   hint: 'eyJ0eXAiOiJKV1QiLCJhbGc…',
                   controller: _tokenController,
                   obscureText: true,

@@ -13,14 +13,13 @@ extension _AutofocusFilterSettingsBuilders on _AutofocusSettingsState {
         filterWheelState.connectionState == DeviceConnectionState.connected;
 
     if (!isConnected || filterNames.isEmpty) {
-      return const SettingsSection(
-        title: 'Autofocus filter settings',
+      return SettingsSection(
+        title: AutofocusRows.autofocusFilterSettings.title,
         children: [
           SettingRow(
-            title: 'No filter wheel connected',
-            subtitle:
-                'Connect a filter wheel to configure per-filter autofocus settings.',
-            trailing: SizedBox.shrink(),
+            title: AutofocusRows.noFilterWheelConnected.title,
+            subtitle: AutofocusRows.noFilterWheelConnected.subtitle,
+            trailing: const SizedBox.shrink(),
           ),
         ],
       );
@@ -32,7 +31,7 @@ extension _AutofocusFilterSettingsBuilders on _AutofocusSettingsState {
     );
 
     return SettingsSection(
-      title: 'Autofocus filter settings',
+      title: AutofocusRows.autofocusFilterSettings.title,
       children: [
         if (SettingsFormScope.narrowOf(context))
           ..._buildFilterSettingsMobile(
@@ -157,8 +156,8 @@ extension _AutofocusFilterSettingsBuilders on _AutofocusSettingsState {
     // Autofocus filter selector
     widgets.add(
       SettingRow(
-        title: 'Designated autofocus filter',
-        subtitle: 'Filter to switch to for AF runs',
+        title: AutofocusRows.designatedAutofocusFilter.title,
+        subtitle: AutofocusRows.designatedAutofocusFilter.subtitle,
         trailing: SettingsDropdown(
           value: settings.afAutofocusFilterName.isEmpty
               ? 'Current filter'

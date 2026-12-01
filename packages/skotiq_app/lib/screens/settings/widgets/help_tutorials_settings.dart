@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show HelpRows;
 
 import '../../first_light/first_light_flow_dialog.dart';
 import 'settings_widgets.dart';
@@ -29,7 +30,7 @@ class HelpTutorialsSettings extends ConsumerWidget {
 
     return SettingsPage(
       key: TourTarget.settingsHelp.key,
-      title: 'Help & tutorials',
+      title: HelpRows.helpTutorials.title,
       description: 'Guided tours and learning resources',
       children: [
         // The single replay hub for the guided first-run flows: each
@@ -40,16 +41,13 @@ class HelpTutorialsSettings extends ConsumerWidget {
         // all wear ONE verb and ONE button treatment; a filled primary among
         // outlines reads as if the rows differed in kind. Row titles are
         // sentence case, the register the rest of Settings uses; section
-        // HEADERS stay Title Case, as they are app-wide. The titles are
-        // mirrored into settings_search_index.g.dart, regenerated with
-        // `dart run tools/production/settings_search_index_gen.dart`.
+        // HEADERS stay Title Case, as they are app-wide.
         SettingsSection(
-          title: 'Guided flows',
+          title: HelpRows.guidedFlows.title,
           children: [
             SettingRow(
-              title: 'First night walkthrough',
-              subtitle: '7-step guided wizard for your first imaging session. '
-                  'Connect, polar align, focus, frame, guide, sequence.',
+              title: HelpRows.firstNightWalkthrough.title,
+              subtitle: HelpRows.firstNightWalkthrough.subtitle,
               trailing: _AsyncActionButton(
                 label: startOrResume(Tour.firstNight),
                 variant: ButtonVariant.secondary,
@@ -61,11 +59,8 @@ class HelpTutorialsSettings extends ConsumerWidget {
               ),
             ),
             SettingRow(
-              title: 'Capture your first light',
-              subtitle:
-                  'Run the one-click first-light flow again. Short exposure, '
-                  'auto-stretch, plate-solve, and label the field. Make sure a '
-                  'camera is connected first.',
+              title: HelpRows.captureFirstLight.title,
+              subtitle: HelpRows.captureFirstLight.subtitle,
               trailing: SkotiqButton(
                 label: 'Start',
                 variant: ButtonVariant.secondary,
@@ -79,10 +74,8 @@ class HelpTutorialsSettings extends ConsumerWidget {
               ),
             ),
             SettingRow(
-              title: 'Re-run equipment setup',
-              subtitle:
-                  'Walk back through the equipment onboarding wizard to scan '
-                  'for gear, pick devices, and rebuild a profile from scratch.',
+              title: HelpRows.reRunEquipmentSetup.title,
+              subtitle: HelpRows.reRunEquipmentSetup.subtitle,
               trailing: _AsyncActionButton(
                 label: 'Start',
                 variant: ButtonVariant.secondary,
@@ -105,11 +98,8 @@ class HelpTutorialsSettings extends ConsumerWidget {
               ),
             ),
             SettingRow(
-              title: 'Re-run onboarding tour',
-              subtitle:
-                  'Replay the first-launch spotlight tour that highlights '
-                  'where Equipment, the Sequencer, Plan and plate solving '
-                  'live in the app.',
+              title: HelpRows.reRunOnboardingTour.title,
+              subtitle: HelpRows.reRunOnboardingTour.subtitle,
               trailing: _AsyncActionButton(
                 label: startOrResume(Tour.firstLaunch),
                 variant: ButtonVariant.secondary,
@@ -121,9 +111,8 @@ class HelpTutorialsSettings extends ConsumerWidget {
               ),
             ),
             SettingRow(
-              title: 'Generate diagnostic dump',
-              subtitle:
-                  'Package logs, settings, profile metadata, and system details for support.',
+              title: HelpRows.generateDiagnosticDump.title,
+              subtitle: HelpRows.generateDiagnosticDump.subtitle,
               trailing: SkotiqButton(
                 label: 'Start',
                 variant: ButtonVariant.secondary,
@@ -135,7 +124,7 @@ class HelpTutorialsSettings extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: 'Tutorial tours',
+          title: HelpRows.tutorialTours.title,
           children: [
             for (final tour in Tour.workflows)
               _TutorialRow(
@@ -151,11 +140,11 @@ class HelpTutorialsSettings extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: 'Reset progress',
+          title: HelpRows.resetProgress.title,
           children: [
             SettingRow(
-              title: 'Reset all progress',
-              subtitle: 'Clear all tutorial progress and start fresh',
+              title: HelpRows.resetAllProgress.title,
+              subtitle: HelpRows.resetAllProgress.subtitle,
               trailing: SkotiqButton(
                 label: 'Reset',
                 variant: ButtonVariant.destructive,

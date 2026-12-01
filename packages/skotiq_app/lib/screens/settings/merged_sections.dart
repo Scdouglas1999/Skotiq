@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show AutofocusRows, FilesStorageRows;
 
 import 'widgets/auto_save_settings.dart';
 import 'widgets/autofocus_settings.dart';
@@ -7,7 +8,7 @@ import 'widgets/file_path_settings.dart';
 import 'widgets/focus_model_settings.dart';
 import 'widgets/predictive_af_settings.dart';
 import 'widgets/settings_widgets.dart'
-    show SettingsFormScope, settingsPagePadding;
+    show SettingsFormScope, SettingsSearchTarget, settingsPagePadding;
 
 /// Stacks two existing settings widgets into one continuously-scrolling section.
 ///
@@ -99,7 +100,8 @@ class _MergedSection extends StatelessWidget {
   }
 }
 
-/// A labelled band that introduces one of the two stacked pages.
+/// A labelled band that introduces one of the stacked pages; a search for
+/// the page's title marks it.
 class _SubHeader extends StatelessWidget {
   const _SubHeader({
     required this.label,
@@ -112,28 +114,34 @@ class _SubHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        horizontal:
-            SettingsFormScope.narrowOf(context) ? SkotiqTokens.space2xl : 32,
-        vertical: SkotiqTokens.spaceMd,
-      ),
-      decoration: BoxDecoration(
-        color: colors.well,
-        border: Border(
-          top: withTopBorder
-              ? BorderSide(color: colors.border)
-              : BorderSide.none,
-          bottom: BorderSide(color: colors.border),
-        ),
-      ),
-      child: Text(
-        label,
-        style: SkotiqTypography.overline.copyWith(
-          color: colors.textSecondary,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.6,
+    return ColoredBox(
+      color: colors.well,
+      child: SettingsSearchTarget(
+        title: label,
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(
+            horizontal: SettingsFormScope.narrowOf(context)
+                ? SkotiqTokens.space2xl
+                : 32,
+            vertical: SkotiqTokens.spaceMd,
+          ),
+          decoration: BoxDecoration(
+            border: Border(
+              top: withTopBorder
+                  ? BorderSide(color: colors.border)
+                  : BorderSide.none,
+              bottom: BorderSide(color: colors.border),
+            ),
+          ),
+          child: Text(
+            label.toUpperCase(),
+            style: SkotiqTypography.overline.copyWith(
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.6,
+            ),
+          ),
         ),
       ),
     );
@@ -146,14 +154,14 @@ class FilesAndStorageSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _MergedSection(
-      title: 'Files & storage',
+    return _MergedSection(
+      title: FilesStorageRows.filesStorage.title,
       description:
           'Where Skotiq writes captures, and how it backs your settings up.',
-      firstLabel: 'FILE PATHS',
-      first: FilePathSettings(),
-      secondLabel: 'AUTO-SAVE & BACKUPS',
-      second: AutoSaveSettings(),
+      firstLabel: FilesStorageRows.filePaths.title,
+      first: const FilePathSettings(),
+      secondLabel: 'Auto-save & backups',
+      second: const AutoSaveSettings(),
     );
   }
 }
@@ -173,17 +181,17 @@ class AutofocusMergedSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _MergedSection(
-      title: 'Autofocus',
+    return _MergedSection(
+      title: AutofocusRows.autofocus.title,
       description:
           'When Skotiq refocuses, how it predicts drift, and the focus '
           'model it learns.',
-      firstLabel: 'AUTOFOCUS',
-      first: AutofocusSettingsPage(),
-      secondLabel: 'PREDICTIVE AUTOFOCUS',
-      second: PredictiveAfSettingsPage(),
-      thirdLabel: 'FOCUS MODEL',
-      third: FocusModelSettings(),
+      firstLabel: AutofocusRows.autofocus.title,
+      first: const AutofocusSettingsPage(),
+      secondLabel: AutofocusRows.predictiveAutofocus.title,
+      second: const PredictiveAfSettingsPage(),
+      thirdLabel: AutofocusRows.focusModel.title,
+      third: const FocusModelSettings(),
     );
   }
 }

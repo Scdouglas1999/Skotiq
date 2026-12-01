@@ -7,6 +7,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_core/settings.dart' show NotificationsRows;
 
 import '../push_delivery_targets_provider.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -171,17 +172,15 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
         return SettingsPage(
           hideHeader: false,
           key: TourTarget.settingsNotifications.key,
-          title: 'Notifications',
+          title: NotificationsRows.notifications.title,
           description: 'What Skotiq tells you about, and where it sends it.',
           children: [
             SettingsSection(
-              title: "Skotiq's own alerts",
+              title: NotificationsRows.skotiqSOwnAlerts.title,
               children: [
                 SettingRow(
-                  title: 'Send these alerts',
-                  subtitle: 'The end of the night, errors and meridian flips, '
-                      'below. Off sends none of them. Run events further '
-                      'down are not affected.',
+                  title: NotificationsRows.sendTheseAlerts.title,
+                  subtitle: NotificationsRows.sendTheseAlerts.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.notificationsEnabled,
                     onChanged: (value) {
@@ -192,8 +191,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Sound',
-                  subtitle: 'Play a short sound in the app with each of them.',
+                  title: NotificationsRows.sound.title,
+                  subtitle: NotificationsRows.sound.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.soundEnabled,
                     onChanged: (value) {
@@ -204,7 +203,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'End of the night',
+                  title: NotificationsRows.endNight.title,
                   subtitle: builtInEventAlertSubtitle(
                     'The morning message, finished masters and the '
                     'end-of-night calibration.',
@@ -220,7 +219,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Errors',
+                  title: NotificationsRows.errors.title,
                   subtitle: builtInEventAlertSubtitle(
                     'A capture that failed, or a device that would not '
                     'reconnect.',
@@ -236,7 +235,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Meridian flip',
+                  title: NotificationsRows.meridianFlip.title,
                   subtitle: builtInEventAlertSubtitle(
                     'When the mount starts and finishes a flip.',
                     enabled: settings.notifyOnMeridianFlip,
@@ -256,12 +255,11 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
             // A critical problem reaches the owner who has walked away from
             // the computer: a sound in the room and a push to the phone.
             SettingsSection(
-              title: 'Critical problems during a run',
+              title: NotificationsRows.criticalProblemsDuringRun.title,
               children: [
                 SettingRow(
-                  title: 'Ring on this computer',
-                  subtitle: 'Sound an alarm here when a run hits a critical '
-                      'problem, such as a mount fault or a failed recovery.',
+                  title: NotificationsRows.ringComputer.title,
+                  subtitle: NotificationsRows.ringComputer.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.audibleAlertsOnCritical,
                     onChanged: (value) {
@@ -272,8 +270,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Alarm sound',
-                  subtitle: 'What rings.',
+                  title: NotificationsRows.alarmSound.title,
+                  subtitle: NotificationsRows.alarmSound.subtitle,
                   trailing: SettingsDropdown(
                     value: settings.criticalAlertSound,
                     items: const ['systemBell', 'none'],
@@ -292,7 +290,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                 // subtitle therefore reports the host's ACTUAL delivery state
                 // rather than the intent.
                 SettingRow(
-                  title: 'Send to paired phones',
+                  title: NotificationsRows.sendPairedPhones.title,
                   subtitle: pushDeliverySubtitleFor(pushTargetsAsync),
                   trailing: SettingsSwitch(
                     value: settings.pushCriticalAlerts,
@@ -306,25 +304,23 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
               ],
             ),
             if (!pushConfigEditable)
-              const SettingsSection(
-                title: 'Push to phones',
+              SettingsSection(
+                title: NotificationsRows.pushPhones.title,
                 children: [
                   SettingRow(
-                    title: 'Set on the imaging computer',
-                    subtitle: 'Which events reach phones is set on the '
-                        'computer that runs the rig.',
-                    trailing: SizedBox.shrink(),
+                    title: NotificationsRows.setImagingComputer.title,
+                    subtitle: NotificationsRows.setImagingComputer.subtitle,
+                    trailing: const SizedBox.shrink(),
                   ),
                 ],
               )
             else if (pushConfigAsync!.isLoading)
               SettingsSection(
-                title: 'Push to phones',
+                title: NotificationsRows.pushPhones.title,
                 children: [
                   SettingRow(
-                    title: 'Loading',
-                    subtitle: 'The phone settings appear once they have '
-                        'loaded.',
+                    title: NotificationsRows.loading.title,
+                    subtitle: NotificationsRows.loading.subtitle,
                     trailing: SizedBox(
                       width: 18,
                       height: 18,
@@ -336,10 +332,10 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
               )
             else if (pushConfigAsync.hasError)
               SettingsSection(
-                title: 'Push to phones',
+                title: NotificationsRows.pushPhones.title,
                 children: [
                   SettingRow(
-                    title: 'Could not load the phone settings',
+                    title: NotificationsRows.couldNotLoadPhone.title,
                     subtitle: userFacingError(pushConfigAsync.error),
                     trailing: SkotiqButton(
                       label: 'Retry',
@@ -353,20 +349,19 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
               ),
             if (pushConfigReady)
               SettingsSection(
-                title: 'Push to phones',
+                title: NotificationsRows.pushPhones.title,
                 children: [
                   if (pushReadOnly)
-                    const SettingRow(
-                      title: 'Shared by every phone',
-                      subtitle: 'These settings apply to every phone linked '
-                          'to the imaging computer.',
-                      trailing: AdminOnlyNotice(
+                    SettingRow(
+                      title: NotificationsRows.sharedEveryPhone.title,
+                      subtitle: NotificationsRows.sharedEveryPhone.subtitle,
+                      trailing: const AdminOnlyNotice(
                         text: 'Which events reach every phone is changed on '
                             'the imaging computer, or link with admin access.',
                       ),
                     ),
                   SettingRow(
-                    title: 'Push to phones',
+                    title: NotificationsRows.pushPhones.title,
                     subtitle: isRemoteController
                         ? 'Send these events to phones paired with the '
                             'imaging computer. Each one can be turned off '
@@ -384,8 +379,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Sequence completed',
-                    subtitle: 'When a run finishes.',
+                    title: NotificationsRows.sequenceCompleted.title,
+                    subtitle: NotificationsRows.sequenceCompleted.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifySequenceCompleted,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -397,8 +392,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Sequence failed',
-                    subtitle: 'When a run fails or is stopped.',
+                    title: NotificationsRows.sequenceFailed.title,
+                    subtitle: NotificationsRows.sequenceFailed.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifySequenceFailed,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -410,8 +405,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Meridian flip',
-                    subtitle: 'When the mount flips.',
+                    title: NotificationsRows.meridianFlipWhenMount.title,
+                    subtitle: NotificationsRows.meridianFlipWhenMount.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifyMeridianFlip,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -423,8 +418,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Weather unsafe',
-                    subtitle: 'When the weather turns unsafe.',
+                    title: NotificationsRows.weatherUnsafe.title,
+                    subtitle: NotificationsRows.weatherUnsafe.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifyWeatherUnsafe,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -436,8 +431,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Guiding lost',
-                    subtitle: 'When the guide star stays lost.',
+                    title: NotificationsRows.guidingLost.title,
+                    subtitle: NotificationsRows.guidingLost.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifyGuidingLost,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -449,8 +444,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Exposure failed',
-                    subtitle: 'When an exposure fails.',
+                    title: NotificationsRows.exposureFailed.title,
+                    subtitle: NotificationsRows.exposureFailed.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifyExposureFailed,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -462,8 +457,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Autofocus failed',
-                    subtitle: 'When autofocus fails.',
+                    title: NotificationsRows.autofocusFailed.title,
+                    subtitle: NotificationsRows.autofocusFailed.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifyAutofocusFailed,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -475,8 +470,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                     ),
                   ),
                   SettingRow(
-                    title: 'Equipment disconnected',
-                    subtitle: 'When a device drops.',
+                    title: NotificationsRows.equipmentDisconnected.title,
+                    subtitle: NotificationsRows.equipmentDisconnected.subtitle,
                     trailing: SettingsSwitch(
                       value: pushConfig.notifyEquipmentDisconnected,
                       enabled: pushConfig.enabled && !pushReadOnly,
@@ -490,9 +485,8 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
                   // Sent by the imaging host's broadcaster, from here or
                   // from a linked client.
                   SettingRow(
-                    title: 'Send a test',
-                    subtitle: 'Sends a test to paired phones. If it does not '
-                        'arrive, the log says why.',
+                    title: NotificationsRows.sendTest.title,
+                    subtitle: NotificationsRows.sendTest.subtitle,
                     trailing: SkotiqButton(
                       label: 'Send test',
                       variant: ButtonVariant.secondary,

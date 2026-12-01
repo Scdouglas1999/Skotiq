@@ -47,6 +47,7 @@ import 'package:skotiq_core/providers.dart'
         hostSettingsStoreProvider,
         linkedHostPluginsProvider;
 import 'package:skotiq_remote_protocol/wire.dart' show RemotePluginManifest;
+import 'package:skotiq_core/settings.dart' show IntegrationsRows;
 import 'widgets/admin_only.dart';
 
 import '../../router/settings_sections.dart';
@@ -104,24 +105,22 @@ class IntegrationsSettings extends ConsumerWidget {
     if (ref.watch(settingsAuthorityProvider).isClient) {
       final linked = ref.watch(hostSettingsStoreProvider) != null;
       return SettingsPage(
-        title: 'Integrations',
+        title: IntegrationsRows.integrations.title,
         description:
             'Plugin integrations execute on the connected imaging host.',
         children: [
-          const _NotificationCrossLinkSection(
-            title: 'Discord, Pushover and Home Assistant',
-            subtitle: 'Set on the Notifications page, which saves them on '
-                'the imaging computer.',
+          _NotificationCrossLinkSection(
+            title: IntegrationsRows.discordPushoverHomeAssistant.title,
+            subtitle: IntegrationsRows.discordPushoverHomeAssistant.subtitle!,
           ),
           if (!linked)
-            const SettingsSection(
-              title: 'Imaging host',
+            SettingsSection(
+              title: IntegrationsRows.imagingHost.title,
               children: [
                 SettingRow(
-                  title: 'Managed on the imaging host',
-                  subtitle: 'The plugins of the imaging computer show here '
-                      'once this app is linked to it.',
-                  trailing: Icon(LucideIcons.lock, size: 16),
+                  title: IntegrationsRows.managedImagingHost.title,
+                  subtitle: IntegrationsRows.managedImagingHost.subtitle,
+                  trailing: const Icon(LucideIcons.lock, size: 16),
                   stackWhenNarrow: true,
                 ),
               ],
@@ -129,23 +128,23 @@ class IntegrationsSettings extends ConsumerWidget {
           else
             switch (ref.watch(hostAdminAccessProvider).valueOrNull) {
               true => const _HostPluginsSection(),
-              false => const SettingsSection(
-                  title: 'Plugins on the imaging computer',
+              false => SettingsSection(
+                  title: IntegrationsRows.pluginsImagingComputer.title,
                   children: [
                     SettingRow(
-                      title: 'Turning plugins on or off',
-                      trailing: AdminOnlyNotice(),
+                      title: IntegrationsRows.turningPluginsOff.title,
+                      trailing: const AdminOnlyNotice(),
                       stackWhenNarrow: true,
                     ),
                   ],
                 ),
               // The host has not said yet whether this link may change them.
-              null => const SettingsSection(
-                  title: 'Plugins on the imaging computer',
+              null => SettingsSection(
+                  title: IntegrationsRows.pluginsImagingComputer.title,
                   children: [
                     SettingRow(
-                      title: 'Reading the imaging computer…',
-                      trailing: SizedBox.shrink(),
+                      title: IntegrationsRows.readingImagingComputer.title,
+                      trailing: const SizedBox.shrink(),
                     ),
                   ],
                 ),
@@ -189,15 +188,15 @@ class _IntegrationsBody extends ConsumerWidget {
     final lastFired = ref.watch(pluginLastFiredProvider);
 
     return SettingsPage(
-      title: 'Integrations',
+      title: IntegrationsRows.integrations.title,
       description:
           'Connect Skotiq to outside services. Route observatory events to '
           'chat and push, and manage the bundled plugins that add sequence '
           'nodes for Discord, Pushover, and Home Assistant.',
       children: [
-        const _NotificationCrossLinkSection(
-          title: 'Send run events to Discord, Pushover or email',
-          subtitle: 'Which events go where is set on the Notifications page.',
+        _NotificationCrossLinkSection(
+          title: IntegrationsRows.sendRunEventsDiscord.title,
+          subtitle: IntegrationsRows.sendRunEventsDiscord.subtitle!,
         ),
         _PluginsSection(
           plugins: plugins,

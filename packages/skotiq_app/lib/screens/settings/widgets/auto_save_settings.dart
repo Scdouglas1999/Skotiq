@@ -5,6 +5,7 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show FilesStorageRows;
 
 import '../../../router/app_routes.dart';
 import '../../../router/settings_sections.dart';
@@ -119,7 +120,7 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
       // host follows. Its backups are made and restored in Backup & restore.
       final linked = ref.watch(hostSettingsStoreProvider) != null;
       return SettingsPage(
-        title: 'Automatic backups',
+        title: FilesStorageRows.automaticBackups.title,
         description: 'Backups run on the imaging host',
         children: [
           if (linked) const _HostBackupSchedule(),
@@ -183,15 +184,15 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
         ref.watch(autoSaveStatusProvider).valueOrNull ?? service.status;
 
     return SettingsPage(
-      title: 'Automatic backups',
+      title: FilesStorageRows.automaticBackups.title,
       description: 'Schedule recurring backups of Skotiq data',
       children: [
         SettingsSection(
-          title: 'Sequence auto-save',
+          title: FilesStorageRows.sequenceAutoSave.title,
           children: [
             SettingRow(
-              title: 'Enable sequence auto-save',
-              subtitle: 'Persist local sequence edits in the background',
+              title: FilesStorageRows.enableSequenceAutoSave.title,
+              subtitle: FilesStorageRows.enableSequenceAutoSave.subtitle,
               trailing: SettingsSwitch(
                 value: config.sequenceEnabled,
                 onChanged: (value) =>
@@ -199,8 +200,8 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
               ),
             ),
             SettingRow(
-              title: 'Sequence save interval',
-              subtitle: 'How often to save pending sequence edits',
+              title: FilesStorageRows.sequenceSaveInterval.title,
+              subtitle: FilesStorageRows.sequenceSaveInterval.subtitle,
               trailing: SettingsNumberInput(
                 // The persisted config is the authority for these fields; the
                 // input seeds itself from it and re-seeds when the service
@@ -224,11 +225,11 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
 
         // Backup section
         SettingsSection(
-          title: 'Automatic backups',
+          title: FilesStorageRows.automaticBackups.title,
           children: [
             SettingRow(
-              title: 'Enable automatic backups',
-              subtitle: 'Periodically create full database backups',
+              title: FilesStorageRows.enableAutomaticBackups.title,
+              subtitle: FilesStorageRows.enableAutomaticBackups.subtitle,
               trailing: SettingsSwitch(
                 value: config.backupEnabled,
                 onChanged: (value) =>
@@ -236,8 +237,8 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
               ),
             ),
             SettingRow(
-              title: 'Backup interval',
-              subtitle: 'How often to create backups (hours)',
+              title: FilesStorageRows.backupInterval.title,
+              subtitle: FilesStorageRows.backupInterval.subtitle,
               trailing: SettingsNumberInput(
                 authoritativeValue: config.backupInterval.inHours.toDouble(),
                 authorityKey: service,
@@ -252,8 +253,8 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
               ),
             ),
             SettingRow(
-              title: 'Maximum backups',
-              subtitle: 'Number of auto-save backups to retain',
+              title: FilesStorageRows.maximumBackups.title,
+              subtitle: FilesStorageRows.maximumBackups.subtitle,
               trailing: SettingsNumberInput(
                 authoritativeValue: config.maxBackups.toDouble(),
                 authorityKey: service,
@@ -272,10 +273,10 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
 
         // Status section
         SettingsSection(
-          title: 'Status',
+          title: FilesStorageRows.status.title,
           children: [
             SettingRow(
-              title: 'Last backup',
+              title: FilesStorageRows.lastBackup.title,
               subtitle: _formatDateTime(status.lastBackup),
               trailing: status.isBackingUp
                   ? SizedBox(
@@ -295,7 +296,7 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
             ),
             if (status.lastError != null)
               SettingRow(
-                title: 'Last error',
+                title: FilesStorageRows.lastError.title,
                 subtitle: status.lastError,
                 trailing: const SizedBox.shrink(),
               ),
@@ -367,7 +368,7 @@ class _HostBackupScheduleState extends ConsumerState<_HostBackupSchedule> {
     final config = async.valueOrNull;
     if (config == null) {
       return SettingsSection(
-        title: 'Automatic backups',
+        title: FilesStorageRows.automaticBackups.title,
         children: [
           SettingRow(
             title: async.hasError
@@ -388,11 +389,12 @@ class _HostBackupScheduleState extends ConsumerState<_HostBackupSchedule> {
       );
     }
     return SettingsSection(
-      title: 'Automatic backups',
+      title: FilesStorageRows.automaticBackups.title,
       children: [
         SettingRow(
-          title: 'Enable automatic backups',
-          subtitle: 'The imaging computer backs up its database on a schedule',
+          title: FilesStorageRows.enableAutomaticBackupsImagingComputer.title,
+          subtitle:
+              FilesStorageRows.enableAutomaticBackupsImagingComputer.subtitle,
           trailing: AdminOnlyControl(
             child: SettingsSwitch(
               value: config.backupEnabled,
@@ -401,8 +403,8 @@ class _HostBackupScheduleState extends ConsumerState<_HostBackupSchedule> {
           ),
         ),
         SettingRow(
-          title: 'Backup interval',
-          subtitle: 'How often to create backups (hours)',
+          title: FilesStorageRows.backupInterval.title,
+          subtitle: FilesStorageRows.backupInterval.subtitle,
           trailing: AdminOnlyControl(
             child: SettingsNumberInput(
               authoritativeValue: config.backupInterval.inHours.toDouble(),
@@ -417,8 +419,8 @@ class _HostBackupScheduleState extends ConsumerState<_HostBackupSchedule> {
           ),
         ),
         SettingRow(
-          title: 'Maximum backups',
-          subtitle: 'Number of auto-save backups to retain',
+          title: FilesStorageRows.maximumBackups.title,
+          subtitle: FilesStorageRows.maximumBackups.subtitle,
           trailing: AdminOnlyControl(
             child: SettingsNumberInput(
               authoritativeValue: config.maxBackups.toDouble(),
@@ -431,9 +433,9 @@ class _HostBackupScheduleState extends ConsumerState<_HostBackupSchedule> {
           ),
         ),
         if (readOnly)
-          const SettingRow(
-            title: 'Kept by the imaging computer',
-            trailing: AdminOnlyNotice(),
+          SettingRow(
+            title: FilesStorageRows.keptImagingComputer.title,
+            trailing: const AdminOnlyNotice(),
             stackWhenNarrow: true,
           ),
       ],

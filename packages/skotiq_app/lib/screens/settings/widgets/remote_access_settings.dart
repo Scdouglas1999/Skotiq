@@ -210,7 +210,7 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
             settings.webServerEnabled || webState.lastError.isNotEmpty;
 
         return SettingsPage(
-          title: l10n.text('remoteAccessTitle'),
+          title: l10n.text(RemoteAccessRows.pageTitle.title),
           description: l10n.text('remoteAccessDescription'),
           children: [
             // Which computer runs the rig comes first: on a linked desktop
@@ -218,11 +218,11 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
             const LinkedRigPanel(),
             const SizedBox(height: SkotiqTokens.spaceSm),
             SettingsSection(
-              title: l10n.text('remoteAccessWebServer'),
+              title: l10n.text(RemoteAccessRows.webServer.title),
               children: [
                 SettingRow(
-                  title: l10n.text('remoteAccessEnableTitle'),
-                  subtitle: l10n.text('remoteAccessEnableDesc'),
+                  title: l10n.text(RemoteAccessRows.enableTitle.title),
+                  subtitle: l10n.text(RemoteAccessRows.enableTitle.subtitle!),
                   trailing: AdminOnlyControl(
                     child: SettingsSwitch(
                       value: settings.webServerEnabled,
@@ -235,8 +235,8 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: l10n.text('remoteAccessPortTitle'),
-                  subtitle: l10n.text('remoteAccessPortDesc'),
+                  title: l10n.text(RemoteAccessRows.portTitle.title),
+                  subtitle: l10n.text(RemoteAccessRows.portTitle.subtitle!),
                   trailing: AdminOnlyControl(
                     text: 'Port ${settings.webServerPort}. $adminOnlyAdvice',
                     child: SizedBox(
@@ -293,12 +293,13 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
               ],
             ),
             SettingsSection(
-              title: 'Open the dashboard',
+              title: RemoteAccessRows.openDashboard.title,
               children: [
                 if (isRemote)
                   SettingRow(
-                    title: l10n.text('remoteAccessHostActiveTitle'),
-                    subtitle: l10n.text('remoteAccessHostActiveBody'),
+                    title: l10n.text(RemoteAccessRows.hostActiveTitle.title),
+                    subtitle:
+                        l10n.text(RemoteAccessRows.hostActiveTitle.subtitle!),
                     trailing: const SizedBox.shrink(),
                   )
                 else if (webState.lastError.isNotEmpty)
@@ -316,7 +317,7 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
                   )
                 else if (webState.isRunning) ...[
                   _DashboardLinkRow(
-                    title: l10n.text('remoteAccessLocalActionTitle'),
+                    title: l10n.text(RemoteAccessRows.localActionTitle.title),
                     description: describeLocalDashboardAction(
                       requiresAuthentication: webState.requiresAuthentication,
                     ),
@@ -340,7 +341,7 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
                   ),
                   if (webState.networkUrl.isNotEmpty)
                     _DashboardLinkRow(
-                      title: l10n.text('remoteAccessLanActionTitle'),
+                      title: l10n.text(RemoteAccessRows.lanActionTitle.title),
                       description: l10n.text(
                         webState.requiresAuthentication
                             ? 'remoteAccessLanActionBodyPaired'
@@ -377,7 +378,7 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
                         : const SizedBox.shrink(),
                   ),
                 SettingRow(
-                  title: 'Who can connect',
+                  title: RemoteAccessRows.whoCanConnect.title,
                   subtitle: describeRemoteAccessPairing(
                     requiresAuthentication: webState.requiresAuthentication,
                     linkedHost: hostLink?.serverHost,
@@ -403,7 +404,7 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
             ],
             if (showDetails)
               SettingsSection(
-                title: l10n.text('remoteAccessDetailsTitle'),
+                title: l10n.text(RemoteAccessRows.detailsTitle.title),
                 children: [
                   _StatusRow(
                     icon: webState.isRunning

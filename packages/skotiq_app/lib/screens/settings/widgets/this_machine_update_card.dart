@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
+import 'package:skotiq_core/settings.dart' show UpdatesRows;
 
 import '../../../services/app_update.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -143,7 +144,7 @@ class _ThisMachineUpdateCardState extends ConsumerState<ThisMachineUpdateCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Software update',
+            UpdatesRows.softwareUpdate.title,
             style:
                 SkotiqTypography.bodyStrong.copyWith(color: colors.textPrimary),
           ),

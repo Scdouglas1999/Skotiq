@@ -31,7 +31,7 @@ class _DiscordRoutingSectionState
       error: (e, _) {
         _initialized = false;
         return _transportErrorSection(
-          title: 'Discord',
+          title: NotificationsRows.discord.title,
           error: e,
           onRetry: () => ref.invalidate(discordTransportConfigProvider),
         );
@@ -61,12 +61,11 @@ class _DiscordRoutingSectionState
         }
 
         return SettingsSection(
-          title: 'Discord',
+          title: NotificationsRows.discord.title,
           children: [
             _SecretFieldRow(
-              title: 'Webhook URL',
-              subtitle:
-                  'The URL itself authenticates the request, so it is stored securely.',
+              title: NotificationsRows.webhookUrl.title,
+              subtitle: NotificationsRows.webhookUrl.subtitle,
               controller: _url,
               hasStoredValue: cfg.webhookUrl.isNotEmpty,
               hint: 'https://discord.com/api/webhooks/…',
@@ -74,7 +73,7 @@ class _DiscordRoutingSectionState
               onClear: () => setState(() => _clearWebhook = true),
             ),
             SettingRow(
-              title: 'Username override',
+              title: NotificationsRows.usernameOverride.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _user,
@@ -82,14 +81,14 @@ class _DiscordRoutingSectionState
               ),
             ),
             SettingRow(
-              title: 'Save Discord config',
+              title: NotificationsRows.saveDiscordConfig.title,
               trailing: _SaveButton(
                 successMessage: 'Discord settings saved',
                 onSave: saveConfig,
               ),
             ),
             SettingRow(
-              title: 'Test Discord',
+              title: NotificationsRows.testDiscord.title,
               trailing: _TestSendButton(
                 kind: NotificationTransportKind.discord,
                 onBeforeSend: saveConfig,

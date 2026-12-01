@@ -221,7 +221,7 @@ class _DiscordConfigDialogState extends State<_DiscordConfigDialog> {
                 ),
                 const SizedBox(height: SkotiqTokens.spaceLg),
                 SkotiqTextField(
-                  label: 'Default / test webhook URL',
+                  label: IntegrationsRows.defaultTestWebhookUrl.title,
                   hint: 'https://discord.com/api/webhooks/…',
                   controller: _webhookController,
                 ),

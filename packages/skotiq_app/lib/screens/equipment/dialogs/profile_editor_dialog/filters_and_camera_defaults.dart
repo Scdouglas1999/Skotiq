@@ -125,7 +125,7 @@ extension _ProfileEditorFiltersAndCameraDefaults on _ProfileEditorDialogState {
   Widget _buildCameraDefaultsSection(SkotiqColors colors, ThemeData theme) {
     final sensitivity = _profileCameraSensitivity();
     return _SectionBlock(
-      title: 'Camera defaults',
+      title: EquipmentProfilesRows.cameraDefaults.title,
       icon: LucideIcons.settings2,
       isExpanded: _expandedSections['camera']!,
       onToggle: () => setState(

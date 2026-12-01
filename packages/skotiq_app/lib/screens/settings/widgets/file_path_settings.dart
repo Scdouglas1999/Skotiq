@@ -10,6 +10,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:skotiq_core/settings.dart' show FilesStorageRows;
 
 import '../../../services/host_folders.dart';
 import '../../../utils/confirm_dialog.dart';
@@ -250,13 +251,13 @@ class FilePathSettings extends ConsumerWidget {
         final hostHint = isRemoteMode ? ' (on imaging host)' : '';
         return SettingsPage(
           key: TourTarget.settingsFilePaths.key,
-          title: 'File paths',
+          title: FilesStorageRows.filePaths.title,
           description: isRemoteMode
               ? 'Storage locations on the connected imaging host'
               : 'Configure storage locations',
           children: [
             SettingsSection(
-              title: 'Storage',
+              title: FilesStorageRows.storage.title,
               children: [
                 SettingRow(
                   // A path is long and the input is a fixed-width control, so
@@ -303,9 +304,9 @@ class FilePathSettings extends ConsumerWidget {
               ],
             ),
             if (!isRemoteMode)
-              const SettingsSection(
-                title: 'Application data',
-                children: [
+              SettingsSection(
+                title: FilesStorageRows.applicationData.title,
+                children: const [
                   _AppDataFolderRow(),
                   _BackupFolderRow(),
                 ],
@@ -360,7 +361,7 @@ class _AppDataFolderRow extends ConsumerWidget {
         DeviceTraits.current.touchOs ? 'Copy logs path' : 'Open logs';
 
     return SettingRow(
-      title: 'Database and logs',
+      title: FilesStorageRows.databaseLogs.title,
       subtitle: subtitle,
       stackWhenNarrow: true,
       trailing: Wrap(
@@ -470,7 +471,7 @@ class _BackupFolderRow extends ConsumerWidget {
     };
 
     return SettingRow(
-      title: 'Backups',
+      title: FilesStorageRows.backups.title,
       subtitle: subtitle,
       stackWhenNarrow: true,
       trailing: Wrap(
@@ -488,7 +489,7 @@ class _BackupFolderRow extends ConsumerWidget {
             onPressed: () async {
               final picked = await ref.read(localFoldersProvider).pickUsable(
                     context,
-                    title: 'Select backup folder',
+                    title: FilesStorageRows.selectBackupFolder.title,
                     initialPath: resolved,
                   );
               if (picked == null || !context.mounted) return;

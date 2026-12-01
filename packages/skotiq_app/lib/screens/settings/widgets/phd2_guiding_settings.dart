@@ -239,15 +239,15 @@ class _Phd2GuidingSettingsState extends ConsumerState<Phd2GuidingSettings> {
 
         return SettingsPage(
           hideHeader: false,
-          title: 'PHD2 guiding',
+          title: Phd2GuidingRows.phd2Guiding.title,
           description: 'Configure PHD2 guiding software connection',
           children: [
             SettingsSection(
-              title: 'PHD2 connection',
+              title: Phd2GuidingRows.phd2Connection.title,
               children: [
                 SettingRow(
-                  title: 'Host',
-                  subtitle: 'PHD2 server hostname or IP address',
+                  title: Phd2GuidingRows.host.title,
+                  subtitle: Phd2GuidingRows.host.subtitle,
                   trailing: SettingsTextInput(
                     authoritativeValue: settings.phd2Host,
                     authorityKey: authority,
@@ -261,8 +261,8 @@ class _Phd2GuidingSettingsState extends ConsumerState<Phd2GuidingSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Port',
-                  subtitle: 'PHD2 server port (default: 4400)',
+                  title: Phd2GuidingRows.port.title,
+                  subtitle: Phd2GuidingRows.port.subtitle,
                   trailing: SettingsNumberInput(
                     authoritativeValue: settings.phd2Port.toDouble(),
                     authorityKey: authority,
@@ -279,7 +279,7 @@ class _Phd2GuidingSettingsState extends ConsumerState<Phd2GuidingSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'PHD2 executable path',
+                  title: Phd2GuidingRows.phd2ExecutablePath.title,
                   subtitle: settings.phd2Path.isEmpty
                       ? 'Auto-detect (optional)'
                       : settings.phd2Path,
@@ -293,7 +293,7 @@ class _Phd2GuidingSettingsState extends ConsumerState<Phd2GuidingSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Test connection',
+                  title: Phd2GuidingRows.testConnection.title,
                   subtitle: _testSubtitle(settings),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -325,7 +325,7 @@ class _Phd2GuidingSettingsState extends ConsumerState<Phd2GuidingSettings> {
               ],
             ),
             SettingsSection(
-              title: 'Information',
+              title: Phd2GuidingRows.information.title,
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16),

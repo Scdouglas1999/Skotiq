@@ -205,7 +205,7 @@ Widget _transportErrorSection({
     title: title,
     children: [
       SettingRow(
-        title: 'Could not load configuration',
+        title: NotificationsRows.couldNotLoadConfiguration.title,
         subtitle: userFacingError(error),
         trailing: SkotiqButton(
           label: 'Retry',

@@ -122,12 +122,12 @@ extension _LogViewerActions on _LogViewerState {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 option(
-                  title: 'Entries on screen',
+                  title: LogsRows.entriesScreen.title,
                   subtitle: '$visibleEntries entries, exactly as filtered',
                   scope: LogExportScope.visible,
                 ),
                 option(
-                  title: 'Full history',
+                  title: LogsRows.fullHistory.title,
                   subtitle: historyBytes == null
                       ? 'Every retained log file. Size could not be read'
                       : 'Every retained log file. About '
@@ -476,12 +476,12 @@ extension _LogViewerActions on _LogViewerState {
       if (hostLogs != null) {
         context.showInfoSnackBar(
           'Server log files cleared',
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         );
       } else {
         context.showInfoSnackBar(
           'Old log files cleared',
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         );
       }
     } catch (e) {

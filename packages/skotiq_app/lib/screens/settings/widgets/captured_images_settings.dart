@@ -8,6 +8,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show CapturedImagesRows;
 
 import '../../../utils/snackbar_helper.dart';
 import 'settings_widgets.dart';
@@ -155,7 +156,7 @@ class _CapturedImagesSettingsState
     final records = ref.watch(linkedHostImagingRecordsProvider);
 
     return SettingsPage(
-      title: 'Captured images',
+      title: CapturedImagesRows.capturedImages.title,
       description: 'Browse frames captured on the connected appliance',
       children: [
         if (records == null)

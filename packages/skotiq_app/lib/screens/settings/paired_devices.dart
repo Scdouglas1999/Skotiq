@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
+import 'package:skotiq_core/settings.dart' show RemoteAccessRows;
 
 import '../../localization/skotiq_localizations.dart';
 import '../../utils/snackbar_helper.dart';
@@ -34,7 +35,7 @@ class PairingSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSection(
-          title: 'Pair a device',
+          title: RemoteAccessRows.pairDevice.title,
           children: [
             if (state.error case final error?)
               SettingsItem(
@@ -64,8 +65,9 @@ class PairingSettings extends ConsumerWidget {
               )
             else
               SettingRow(
-                title: 'Pair a phone, tablet or browser',
-                subtitle: l10n.text('pairingStartDesc'),
+                title: RemoteAccessRows.pairPhoneTabletBrowser.title,
+                subtitle: l10n
+                    .text(RemoteAccessRows.pairPhoneTabletBrowser.subtitle!),
                 trailing: SkotiqButton(
                   label: l10n.text('pairingStartButton'),
                   icon: SkotiqIcons.link,
@@ -77,9 +79,8 @@ class PairingSettings extends ConsumerWidget {
               ),
             if (fingerprint.isNotEmpty)
               SettingRow(
-                title: l10n.text('remoteAccessFingerprint'),
-                subtitle: 'The phone shows it too. Check that they match '
-                    'before you connect.',
+                title: l10n.text(RemoteAccessRows.fingerprint.title),
+                subtitle: RemoteAccessRows.fingerprint.subtitle,
                 trailing: SelectableText(
                   shortServerFingerprint(fingerprint),
                   style: SkotiqTypography.readoutSm.copyWith(
@@ -263,7 +264,7 @@ class _PairedDevicesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     return SettingsSection(
-      title: l10n.text('pairingDevicesTitle'),
+      title: l10n.text(RemoteAccessRows.pairingDevicesTitle.title),
       trailing: [
         // Only offered when there is something to revoke.
         if (state.pairedDevices.isNotEmpty)

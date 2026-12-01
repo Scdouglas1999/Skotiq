@@ -23,21 +23,21 @@ class _HostPluginsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plugins = ref.watch(_hostPluginsProvider);
     return SettingsSection(
-      title: 'Plugins on the imaging computer',
+      title: IntegrationsRows.pluginsImagingComputer.title,
       children: [
         ...switch (plugins) {
           AsyncValue(:final List<RemotePluginManifest> value) => [
               if (value.isEmpty)
-                const SettingRow(
-                  title: 'No plugins',
-                  subtitle: 'The imaging computer has no plugins built in.',
-                  trailing: SizedBox.shrink(),
+                SettingRow(
+                  title: IntegrationsRows.noPlugins.title,
+                  subtitle: IntegrationsRows.noPlugins.subtitle,
+                  trailing: const SizedBox.shrink(),
                 ),
               for (final plugin in value) _HostPluginRow(plugin: plugin),
             ],
           AsyncValue(:final Object error) => [
               SettingRow(
-                title: 'Could not read the plugins',
+                title: IntegrationsRows.couldNotReadPlugins.title,
                 subtitle: '$error',
                 trailing: SkotiqButton(
                   label: 'Retry',
@@ -48,10 +48,10 @@ class _HostPluginsSection extends ConsumerWidget {
                 stackWhenNarrow: true,
               ),
             ],
-          _ => const [
+          _ => [
               SettingRow(
-                title: 'Reading the plugins…',
-                trailing: SizedBox.shrink(),
+                title: IntegrationsRows.readingPlugins.title,
+                trailing: const SizedBox.shrink(),
               ),
             ],
         },

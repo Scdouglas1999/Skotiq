@@ -41,7 +41,7 @@ class _MqttTransportSectionState extends ConsumerState<_MqttTransportSection> {
       error: (e, _) {
         _initialized = false;
         return _transportErrorSection(
-          title: 'MQTT broker',
+          title: NotificationsRows.mqttBroker.title,
           error: e,
           onRetry: () => ref.invalidate(mqttTransportConfigProvider),
         );
@@ -102,13 +102,13 @@ class _MqttTransportSectionState extends ConsumerState<_MqttTransportSection> {
         }
 
         return SettingsSection(
-          title: 'MQTT broker',
+          title: NotificationsRows.mqttBroker.title,
           children: [
             _row('Broker host', _host, 'mqtt.example.com'),
             _row('Port', _port, '1883', isNumber: true),
             _row('Username (optional)', _user, ''),
             _SecretFieldRow(
-              title: 'Password (optional)',
+              title: NotificationsRows.passwordOptional.title,
               controller: _pass,
               hasStoredValue: (cfg.password ?? '').isNotEmpty,
               hint: 'broker password',
@@ -118,14 +118,14 @@ class _MqttTransportSectionState extends ConsumerState<_MqttTransportSection> {
             _row('Topic', _topic, 'skotiq/notifications'),
             _row('Client ID', _clientId, 'skotiq'),
             SettingRow(
-              title: 'Use TLS',
+              title: NotificationsRows.useTls.title,
               trailing: SettingsSwitch(
                 value: _tls,
                 onChanged: (v) => setState(() => _tls = v),
               ),
             ),
             SettingRow(
-              title: 'QoS',
+              title: NotificationsRows.qos.title,
               trailing: SkotiqDropdown.of<int>(
                 value: _qos,
                 options: const [0, 1],
@@ -135,21 +135,21 @@ class _MqttTransportSectionState extends ConsumerState<_MqttTransportSection> {
               ),
             ),
             SettingRow(
-              title: 'Retain',
+              title: NotificationsRows.retain.title,
               trailing: SettingsSwitch(
                 value: _retain,
                 onChanged: (v) => setState(() => _retain = v),
               ),
             ),
             SettingRow(
-              title: 'Save MQTT config',
+              title: NotificationsRows.saveMqttConfig.title,
               trailing: _SaveButton(
                 successMessage: 'MQTT config saved',
                 onSave: saveConfig,
               ),
             ),
             SettingRow(
-              title: 'Test MQTT publish',
+              title: NotificationsRows.testMqttPublish.title,
               trailing: _TestSendButton(
                 kind: NotificationTransportKind.mqtt,
                 onBeforeSend: saveConfig,

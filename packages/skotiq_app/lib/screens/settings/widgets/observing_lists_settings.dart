@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show ObservingListsRows;
 
 import '../../../utils/authority_bound_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -26,7 +27,7 @@ class ObservingListsSettings extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Observing lists',
+                ObservingListsRows.observingLists.title,
                 style: SkotiqTypography.sectionTitle.copyWith(
                   color: colors.textPrimary,
                 ),
@@ -94,7 +95,7 @@ class ObservingListsSettings extends ConsumerWidget {
             Icon(LucideIcons.list, size: 48, color: colors.textMuted),
             const SizedBox(height: 16),
             Text(
-              'No observing lists yet',
+              ObservingListsRows.noObservingListsYet.title,
               style: SkotiqTypography.sectionTitle
                   .copyWith(color: colors.textPrimary),
             ),

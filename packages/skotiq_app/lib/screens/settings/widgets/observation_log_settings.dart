@@ -10,6 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as p;
+import 'package:skotiq_core/settings.dart' show ObservationLogRows;
 
 import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -47,7 +48,7 @@ class _ObservationLogSettingsState
               Icon(LucideIcons.bookOpen, color: colors.primary, size: 24),
               const SizedBox(width: 12),
               Text(
-                'Observation log',
+                ObservationLogRows.observationLog.title,
                 style: SkotiqTypography.sectionTitle.copyWith(
                   color: colors.textPrimary,
                 ),

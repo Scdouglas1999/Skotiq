@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/settings.dart' show FontSize, UiScale;
+import 'package:skotiq_core/settings.dart'
+    show AppearanceRows, FontSize, UiScale;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
@@ -41,19 +42,18 @@ class AppearanceSettings extends ConsumerWidget {
         };
         return SettingsPage(
           key: TourTarget.settingsAppearance.key,
-          title: 'Appearance',
+          title: AppearanceRows.appearance.title,
           // The one lead line a settings page may carry, and it earns it: red
           // night is the mode nobody guesses the reason for.
           description: 'Theme, accent and density. Red night keeps every pixel '
               'on the red axis so your dark adaptation survives.',
           children: [
             SettingsSection(
-              title: 'Theme',
+              title: AppearanceRows.theme.title,
               children: [
                 SettingRow(
-                  title: 'Theme',
-                  subtitle: 'Dark is the default at the telescope. Light suits '
-                      'daytime planning. Red night for the field.',
+                  title: AppearanceRows.themeDarkDefault.title,
+                  subtitle: AppearanceRows.themeDarkDefault.subtitle,
                   trailing: _ThemePicker(
                     selected: settings.theme,
                     onSelected: (value) =>
@@ -74,18 +74,15 @@ class AppearanceSettings extends ConsumerWidget {
                 // was the thing that ruined your dark adaptation. State the
                 // scope instead of rendering a control that does nothing.
                 if (mode == AppThemeMode.redNight)
-                  const SettingRow(
-                    title: 'Accent',
-                    subtitle: 'Red night is monochrome red, so the accent has '
-                        'no effect while it is selected. Your accent applies '
-                        'again on the Dark and Light themes.',
-                    trailing: SizedBox.shrink(),
+                  SettingRow(
+                    title: AppearanceRows.accent.title,
+                    subtitle: AppearanceRows.accent.subtitle,
+                    trailing: const SizedBox.shrink(),
                   )
                 else
                   SettingRow(
-                    title: 'Accent',
-                    subtitle: 'Used for the primary action, selection and '
-                        'links. Nothing else.',
+                    title: AppearanceRows.accentUsedPrimary.title,
+                    subtitle: AppearanceRows.accentUsedPrimary.subtitle,
                     trailing: SettingsColorPicker(
                       selectedColor: settings.accentColor,
                       // Per theme: a dark-safe accent is not light-safe
@@ -100,13 +97,15 @@ class AppearanceSettings extends ConsumerWidget {
               ],
             ),
             SettingsSection(
-              title: 'Display',
+              title: AppearanceRows.display.title,
               children: [
                 SettingRow(
-                  title: context.l10n.text('generalLanguage'),
+                  title:
+                      context.l10n.text(AppearanceRows.generalLanguage.title),
                   // The app chrome: menus, the navigation rail, the status
                   // bar and Settings. Both locales state that scope.
-                  subtitle: context.l10n.text('generalLanguageDesc'),
+                  subtitle: context.l10n
+                      .text(AppearanceRows.generalLanguage.subtitle!),
                   trailing: SettingsDropdown(
                     key: const ValueKey('appearance.language'),
                     value: settings.language == 'es' ? 'es' : 'en',
@@ -124,8 +123,8 @@ class AppearanceSettings extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Text size',
-                  subtitle: 'Scales every label and readout.',
+                  title: AppearanceRows.textSize.title,
+                  subtitle: AppearanceRows.textSize.subtitle,
                   trailing: SettingsDropdown(
                     value: settings.fontSize,
                     items: [for (final size in FontSize.values) size.token],
@@ -135,10 +134,8 @@ class AppearanceSettings extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'UI scale',
-                  subtitle: 'Auto follows the display. Compact (0.8×) for a '
-                      'laptop at the scope, Large (1.2×) or Extra large (1.4×) '
-                      'for a wall display.',
+                  title: AppearanceRows.uiScale.title,
+                  subtitle: AppearanceRows.uiScale.subtitle,
                   trailing: SettingsDropdown(
                     value: settings.uiScale,
                     items: [for (final scale in UiScale.values) scale.token],
@@ -154,7 +151,7 @@ class AppearanceSettings extends ConsumerWidget {
                 // hide the row over a remote session so it can't throw.
                 if (!isRemoteMode)
                   SettingRow(
-                    title: 'Start with the navigation rail collapsed',
+                    title: AppearanceRows.startNavigationRailCollapsed.title,
                     trailing: SettingsSwitch(
                       value: settings.sidebarCollapsed,
                       onChanged: (value) => ref
@@ -166,10 +163,8 @@ class AppearanceSettings extends ConsumerWidget {
                 // preference, and it applied to the sequencer run panels too,
                 // so a toggle living on one screen was already the wrong home.
                 SettingRow(
-                  title: 'Glance mode',
-                  subtitle:
-                      'Enlarges status readouts so they read from across the '
-                      'room.',
+                  title: AppearanceRows.glanceMode.title,
+                  subtitle: AppearanceRows.glanceMode.subtitle,
                   trailing: SettingsSwitch(
                     value: glanceMode,
                     onChanged: (value) =>

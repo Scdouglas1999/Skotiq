@@ -8,6 +8,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show ConnectionRows;
 
 import '../../../localization/skotiq_localizations.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -79,17 +80,17 @@ class ConnectionSettings extends ConsumerWidget {
 
     return SettingsPage(
       key: TourTarget.settingsConnection.key,
-      title: l10n.text('settingsConnection'),
+      title: l10n.text(ConnectionRows.settingsConnection.title),
       description: l10n.text('connectionDescription'),
       children: [
         // This page keeps groups in both places: the link is this
         // computer's, discovery is the imaging host's.
         const SettingsScopeNotice(onHost: false, padding: _groupNoticePadding),
         SettingsSection(
-          title: l10n.text('connectionServerStatus'),
+          title: l10n.text(ConnectionRows.serverStatus.title),
           children: [
             SettingRow(
-              title: l10n.text('connectionStatusRow'),
+              title: l10n.text(ConnectionRows.statusRow.title),
               subtitle: serverAddress,
               trailing: Container(
                 padding:
@@ -108,8 +109,8 @@ class ConnectionSettings extends ConsumerWidget {
             ),
             if (isNetwork)
               SettingRow(
-                title: l10n.text('connectionServerAddress'),
-                subtitle: l10n.text('connectionServerAddressDesc'),
+                title: l10n.text(ConnectionRows.serverAddress.title),
+                subtitle: l10n.text(ConnectionRows.serverAddress.subtitle!),
                 trailing: SelectableText(
                   serverAddress,
                   style: SkotiqTypography.readoutXs.copyWith(
@@ -119,8 +120,8 @@ class ConnectionSettings extends ConsumerWidget {
               ),
             if (fullControl != null)
               SettingRow(
-                title: l10n.text('connectionFullControl'),
-                subtitle: l10n.text('connectionFullControlDesc'),
+                title: l10n.text(ConnectionRows.fullControl.title),
+                subtitle: l10n.text(ConnectionRows.fullControl.subtitle!),
                 stackWhenNarrow: true,
                 trailing: SkotiqButton(
                   key: const ValueKey('connection.askFullControl'),
@@ -160,8 +161,8 @@ class ConnectionSettings extends ConsumerWidget {
             // the rig locally — a phone has no local hardware to fall back to.
             if (isDisconnected && canWorkLocally)
               SettingRow(
-                title: l10n.text('connectionWorkLocally'),
-                subtitle: l10n.text('connectionWorkLocallyDesc'),
+                title: l10n.text(ConnectionRows.workLocally.title),
+                subtitle: l10n.text(ConnectionRows.workLocally.subtitle!),
                 trailing: const WorkLocallyButton(),
               ),
           ],
@@ -170,13 +171,13 @@ class ConnectionSettings extends ConsumerWidget {
           const SettingsScopeNotice(onHost: true, padding: _groupNoticePadding),
         if (settings != null)
           SettingsSection(
-            title: l10n.text('connectionDiscovery'),
+            title: l10n.text(ConnectionRows.discovery.title),
             children: [
               // INDI is a Linux/macOS device-protocol server; on Windows the
               // host/port knob is not applicable, so only offer it off-Windows.
               if (!Platform.isWindows)
                 SettingRow(
-                  title: l10n.text('connectionIndiAddress'),
+                  title: l10n.text(ConnectionRows.indiAddress.title),
                   subtitle:
                       '${settings.indiServerHost}:${settings.indiServerPort}'
                       ' • ${l10n.text('connectionIndiAddressDesc')}',
@@ -191,8 +192,8 @@ class ConnectionSettings extends ConsumerWidget {
                   ),
                 ),
               SettingRow(
-                title: l10n.text('connectionIndiOnStartup'),
-                subtitle: l10n.text('connectionIndiOnStartupDesc'),
+                title: l10n.text(ConnectionRows.indiOnStartup.title),
+                subtitle: l10n.text(ConnectionRows.indiOnStartup.subtitle!),
                 trailing: SettingsSwitch(
                   value: settings.indiAutoConnect,
                   onChanged: settingsNotifier.setIndiAutoConnect,
@@ -203,7 +204,7 @@ class ConnectionSettings extends ConsumerWidget {
               // default (localhost:11111) even though the common Alpaca
               // deployment is an ASCOM Remote host elsewhere on the LAN.
               SettingRow(
-                title: l10n.text('connectionAlpacaAddress'),
+                title: l10n.text(ConnectionRows.alpacaAddress.title),
                 subtitle:
                     '${settings.alpacaServerHost}:${settings.alpacaServerPort}'
                     ' • ${l10n.text('connectionAlpacaAddressDesc')}',
@@ -218,15 +219,15 @@ class ConnectionSettings extends ConsumerWidget {
                 ),
               ),
               SettingRow(
-                title: l10n.text('connectionAlpacaOnStartup'),
-                subtitle: l10n.text('connectionAlpacaOnStartupDesc'),
+                title: l10n.text(ConnectionRows.alpacaOnStartup.title),
+                subtitle: l10n.text(ConnectionRows.alpacaOnStartup.subtitle!),
                 trailing: SettingsSwitch(
                   value: settings.alpacaAutoDiscover,
                   onChanged: settingsNotifier.setAlpacaAutoDiscover,
                 ),
               ),
               SettingRow(
-                title: l10n.text('connectionQhy'),
+                title: l10n.text(ConnectionRows.qhy.title),
                 subtitle: _qhyDiscoverySubtitle(
                   l10n,
                   linked: isNetwork,
@@ -241,11 +242,11 @@ class ConnectionSettings extends ConsumerWidget {
           ),
         if (isConnected)
           SettingsSection(
-            title: l10n.text('connectionRemoteFeatures'),
+            title: l10n.text(ConnectionRows.remoteFeatures.title),
             children: [
               SettingRow(
-                title: l10n.text('connectionRefreshHost'),
-                subtitle: l10n.text('connectionRefreshHostDesc'),
+                title: l10n.text(ConnectionRows.refreshHost.title),
+                subtitle: l10n.text(ConnectionRows.refreshHost.subtitle!),
                 trailing: const _HostSettingsRefreshButton(),
               ),
             ],
