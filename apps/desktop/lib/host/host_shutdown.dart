@@ -154,8 +154,9 @@ class HostShutdown {
   }
 
   /// End an accepted window close: [flushPlacement], hand Darkroom work back,
-  /// run the stop steps that end no rig work, [closeDatabase], then exit 0. A second call while the first is running
-  /// does nothing. If the database close throws, the process stays up.
+  /// run the stop steps that end no rig work, [closeDatabase], then exit 0.
+  /// A second call while the first is running does nothing. If the database
+  /// close throws, the process stays up.
   Future<void> quit({
     required Future<void> Function() flushPlacement,
     required Future<void> Function() closeDatabase,
