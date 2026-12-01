@@ -6,63 +6,25 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-// Phd2GuidingState (and its displayName extension) are owned by skotiq_core.
-// This UI-only extension layers on the icon mapping that's specific to widgets.
-extension Phd2GuidingStateIcon on Phd2GuidingState {
-  IconData get icon {
-    switch (this) {
-      case Phd2GuidingState.disconnected:
-        return LucideIcons.cloudOff;
-      case Phd2GuidingState.stopped:
-        return LucideIcons.square;
-      case Phd2GuidingState.looping:
-        return LucideIcons.refreshCw;
-      case Phd2GuidingState.calibrating:
-        return LucideIcons.settings;
-      case Phd2GuidingState.guiding:
-        return LucideIcons.crosshair;
-      case Phd2GuidingState.paused:
-        return LucideIcons.pause;
-      case Phd2GuidingState.settling:
-        return LucideIcons.timer;
-      case Phd2GuidingState.lostLock:
-        return LucideIcons.alertTriangle;
-      case Phd2GuidingState.unknown:
-        return LucideIcons.helpCircle;
-    }
-  }
-}
-
 class GuideControlsPanel extends StatefulWidget {
   /// Key of the inline "why that control is unavailable" banner, raised when
   /// the operator presses a control that cannot act.
   static const Key noticeBannerKey = ValueKey('guideControlsNotice');
 
-  final Phd2GuidingState state;
+  final Phd2State state;
 
   final bool isConnected;
 
-  /// Callbacks for main controls.
-  ///
-  /// These are async on purpose: each issues a real hardware command. The panel
-  /// awaits them with its own busy/error handling (see
-  /// [_runReportingAction]) so a tap
-  /// stays busy until the command is accepted or fails, a second tap cannot
-  /// duplicate the native call, and a thrown error is surfaced instead of
-  /// escaping as an unhandled Future.
+  /// Each issues a hardware command; the panel stays busy until it is
+  /// accepted or fails, so a second tap cannot duplicate the native call.
   final Future<void> Function()? onStartGuiding;
   final Future<void> Function()? onStopGuiding;
   final Future<void> Function()? onPauseGuiding;
   final Future<void> Function()? onResumeGuiding;
   final Future<void> Function()? onLoop;
 
-  /// Auto Select. Unlike the others this one RETURNS what happened, and the
-  /// panel puts it in its own notice banner.
-  ///
-  /// A snackbar is not enough: it renders on the app shell's messenger, sits
-  /// for four seconds and is gone, so an operator who reads the screen a moment
-  /// later finds nothing and takes the control for dead. The banner stays until
-  /// it is dismissed, in the panel the operator just clicked.
+  /// Auto Select. It returns what happened, and the panel keeps that in its
+  /// own notice banner until dismissed.
   final Future<String?> Function()? onFindStar;
   final Future<void> Function()? onDeselectStar;
 
@@ -203,18 +165,11 @@ class _GuideControlsPanelState extends State<GuideControlsPanel> {
   static const double _gridGap = SkotiqTokens.spaceSm;
 
   Widget _buildMainControls(SkotiqColors colors) {
-    // All enable/label decisions flow from the shared capability layer so the
-    // desktop and mobile controls (which share this widget) can never disagree
-    // about what is legal. In particular: paused / calibrating / settling /
-    // lost-lock / unknown are all "busy" phases whose primary action is Stop —
-    // an enabled Start is NEVER offered there.
     final state = widget.state;
     final connected = widget.isConnected;
     final canStart = connected && state.canStart;
     final canStop = connected && state.canStop;
 
-    // Primary button: Stop whenever the session is live/uncertain, Start only
-    // from a genuinely idle-but-connected state, disabled otherwise.
     final primaryIsStop = canStop;
     final String primaryId = primaryIsStop ? 'stop' : 'start';
     final Future<void> Function()? primaryAction = primaryIsStop
@@ -254,7 +209,7 @@ class _GuideControlsPanelState extends State<GuideControlsPanel> {
           // label keep the full name.
           // While looping, Stop owns the first slot, so this one starts
           // guiding from the loop.
-          if (connected && state == Phd2GuidingState.looping)
+          if (connected && state == Phd2State.looping)
             _buildControlButton(
               id: 'guide',
               icon: LucideIcons.play,
@@ -303,9 +258,6 @@ class _GuideControlsPanelState extends State<GuideControlsPanel> {
             ),
           ),
           const SizedBox(width: 4),
-          // The tap lived on a bare gesture wrapper, which publishes an action
-          // and no role, so assistive tech read a live control as an inert
-          // disabled panel. The flags are only published when given.
           Semantics(
               button: true,
               enabled: true,
@@ -457,9 +409,6 @@ class _GuideControlsPanelState extends State<GuideControlsPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The tap lived on a bare gesture wrapper, which publishes an action
-        // and no role, so assistive tech read a live control as an inert
-        // disabled panel. The flags are only published when given.
         Semantics(
             button: true,
             enabled: true,
@@ -580,10 +529,6 @@ class _GuideControlsPanelState extends State<GuideControlsPanel> {
     final laneBusy = isStop ? _stopInFlight : _positiveBusy;
     final isDisabled = action == null || laneBusy;
 
-    // These are the controls that start and stop guiding, so they must publish
-    // a button role and their enabled state. The tap
-    // action is republished here because excludeSemantics drops the InkWell's
-    // own gesture semantics along with the duplicate label node.
     final button = Semantics(
       container: true,
       button: true,
@@ -605,8 +550,6 @@ class _GuideControlsPanelState extends State<GuideControlsPanel> {
                 desktopExtent: SkotiqTokens.buttonHeight,
               ),
             ),
-            // Disabled is the design system's one opacity over the resting
-            // face, so an unavailable Pause no longer looks like a live one.
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 150),
               opacity:

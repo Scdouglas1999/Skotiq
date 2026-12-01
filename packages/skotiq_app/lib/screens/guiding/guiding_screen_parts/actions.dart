@@ -101,30 +101,6 @@ mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
     return isConnected ? '$name connected' : '$name disconnected';
   }
 
-  Phd2GuidingState _mapPhd2State(Phd2State state) {
-    switch (state) {
-      case Phd2State.stopped:
-      // "Selected" is connected + a star chosen but not yet guiding — the same
-      // idle-but-ready surface as Stopped (Start is legal), NOT disconnected.
-      case Phd2State.selected:
-        return Phd2GuidingState.stopped;
-      case Phd2State.looping:
-        return Phd2GuidingState.looping;
-      case Phd2State.calibrating:
-        return Phd2GuidingState.calibrating;
-      case Phd2State.guiding:
-        return Phd2GuidingState.guiding;
-      case Phd2State.paused:
-        return Phd2GuidingState.paused;
-      case Phd2State.settling:
-        return Phd2GuidingState.settling;
-      case Phd2State.lostLock:
-        return Phd2GuidingState.lostLock;
-      case Phd2State.unknown:
-        return Phd2GuidingState.unknown;
-    }
-  }
-
   void _showConnectionDialog() {
     Phd2ConnectionDialog.show(context, ref);
   }

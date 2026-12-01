@@ -15,7 +15,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 Future<void> _pumpPanel(
   WidgetTester tester, {
-  required Phd2GuidingState state,
+  required Phd2State state,
   bool isConnected = true,
   Future<void> Function()? onStartGuiding,
   Future<void> Function()? onStopGuiding,
@@ -56,18 +56,18 @@ Future<void> _pumpPanel(
 void main() {
   group('truthful primary control', () {
     testWidgets('Stopped shows an enabled Start', (tester) async {
-      await _pumpPanel(tester, state: Phd2GuidingState.stopped);
+      await _pumpPanel(tester, state: Phd2State.stopped);
       expect(find.text('Start'), findsOneWidget);
       expect(find.text('Stop'), findsNothing);
     });
 
     for (final state in const [
-      Phd2GuidingState.paused,
-      Phd2GuidingState.lostLock,
-      Phd2GuidingState.calibrating,
-      Phd2GuidingState.settling,
-      Phd2GuidingState.looping,
-      Phd2GuidingState.unknown,
+      Phd2State.paused,
+      Phd2State.lostLock,
+      Phd2State.calibrating,
+      Phd2State.settling,
+      Phd2State.looping,
+      Phd2State.unknown,
     ]) {
       testWidgets('$state shows Stop and never Start', (tester) async {
         await _pumpPanel(tester, state: state);
@@ -78,7 +78,7 @@ void main() {
     }
 
     testWidgets('paused offers a Resume affordance', (tester) async {
-      await _pumpPanel(tester, state: Phd2GuidingState.paused);
+      await _pumpPanel(tester, state: Phd2State.paused);
       expect(find.text('Resume'), findsOneWidget);
     });
   });
@@ -88,7 +88,7 @@ void main() {
       var stops = 0;
       await _pumpPanel(
         tester,
-        state: Phd2GuidingState.paused,
+        state: Phd2State.paused,
         onStopGuiding: () async => stops++,
       );
       await tester.tap(find.text('Stop'));
@@ -100,7 +100,7 @@ void main() {
       var starts = 0;
       await _pumpPanel(
         tester,
-        state: Phd2GuidingState.looping,
+        state: Phd2State.looping,
         onStartGuiding: () async => starts++,
       );
       expect(find.text('Stop'), findsOneWidget);
@@ -114,7 +114,7 @@ void main() {
       final gate = Completer<void>();
       await _pumpPanel(
         tester,
-        state: Phd2GuidingState.stopped,
+        state: Phd2State.stopped,
         onStartGuiding: () {
           starts++;
           return gate.future;
@@ -136,7 +136,7 @@ void main() {
       var starts = 0;
       await _pumpPanel(
         tester,
-        state: Phd2GuidingState.disconnected,
+        state: Phd2State.stopped,
         isConnected: false,
         onStartGuiding: () async => starts++,
       );
@@ -149,7 +149,7 @@ void main() {
     testWidgets('an async command failure surfaces inline', (tester) async {
       await _pumpPanel(
         tester,
-        state: Phd2GuidingState.guiding,
+        state: Phd2State.guiding,
         onStopGuiding: () async => throw StateError('driver said no'),
       );
       await tester.tap(find.text('Stop'));

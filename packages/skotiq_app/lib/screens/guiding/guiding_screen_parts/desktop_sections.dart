@@ -358,7 +358,7 @@ mixin _GuidingDesktopSections
 
     return GuideControlsPanel(
       key: TourTarget.guidingControls.key,
-      state: _mapPhd2State(phd2State),
+      state: phd2State,
       isConnected: isConnected,
       onStartGuiding: controller.startGuiding,
       onStopGuiding: () => ref.read(phd2ControllerProvider).stopGuiding(),
