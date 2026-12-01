@@ -38,7 +38,6 @@
 // `delivery_targets` table is one no dawn job reads.
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -53,7 +52,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show PairedDeviceRecord;
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:path/path.dart' as p;
 import 'package:skotiq_core/settings.dart' show PortRange;
 
 import '../../utils/confirm_dialog.dart';

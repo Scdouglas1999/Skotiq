@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,6 +15,7 @@ import '../database_provider.dart';
 import '../notification_router_provider.dart' show secretsStoreProvider;
 import '../../services/darkroom_delivery/delivery_retry_sweeper.dart';
 import '../../services/darkroom_delivery/delivery_service.dart';
+import '../../services/darkroom_delivery/delivery_settings_store.dart';
 import '../../services/darkroom_delivery/delivery_transport_factory.dart';
 import '../../services/darkroom_delivery/peer_manifest_service.dart';
 import '../logging_service_provider.dart';
@@ -65,5 +67,24 @@ final peerManifestServiceProvider = Provider<PeerManifestService>((ref) {
   return PeerManifestService(
     targets: ref.watch(deliveryTargetsDaoProvider),
     journal: ref.watch(deliveryJournalDaoProvider),
+  );
+});
+
+/// Asks the filesystem whether a watched folder's directory is there.
+///
+/// A `Provider` so a widget test overrides it rather than reaching for whatever
+/// is mounted on the machine running the suite. Production is one `stat`.
+final watchedFolderExistsProvider = Provider<WatchedFolderExists>(
+  (ref) =>
+      (path) => Directory(path).exists(),
+);
+
+/// The store the delivery settings page reads and writes through.
+final deliverySettingsStoreProvider = Provider<DeliverySettingsStore>((ref) {
+  return DaoDeliverySettingsStore(
+    targets: ref.watch(deliveryTargetsDaoProvider),
+    journal: ref.watch(deliveryJournalDaoProvider),
+    secrets: ref.watch(secretsStoreProvider),
+    folderExists: ref.watch(watchedFolderExistsProvider),
   );
 });
