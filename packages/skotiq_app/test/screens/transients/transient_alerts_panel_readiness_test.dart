@@ -202,6 +202,13 @@ void main() {
       ),
     );
     expect(find.text('Setup needed for live TNS alerts'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Expand alerts'));
+    await tester.pump();
+    expect(
+      find.textContaining('the imaging computer has no TNS bot credentials'),
+      findsOneWidget,
+    );
   });
 
   // "No active alerts" is indistinguishable from "we never asked" on the app's

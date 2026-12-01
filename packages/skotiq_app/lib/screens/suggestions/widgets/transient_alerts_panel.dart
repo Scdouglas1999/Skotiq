@@ -166,9 +166,15 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'TNS alerts are enabled but not configured. Add '
-                              'your bot credentials in Science settings to fetch '
-                              'live alerts; manual alerts remain available.',
+                              ref.watch(linkedHostTransientsProvider) == null
+                                  ? 'TNS alerts are enabled but not configured. '
+                                      'Add your bot credentials in Science '
+                                      'settings to fetch live alerts; manual '
+                                      'alerts remain available.'
+                                  : 'TNS alerts are enabled but the imaging '
+                                      'computer has no TNS bot credentials. Add '
+                                      'them in Science settings there; manual '
+                                      'alerts remain available.',
                               style: TextStyle(
                                 fontSize: SkotiqTypography.fontSize12,
                                 color: colors.textSecondary,
