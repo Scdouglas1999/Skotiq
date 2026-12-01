@@ -25,17 +25,16 @@ import '../../../router/app_routes.dart';
 import '../../polar_alignment/polar_alignment_error_format.dart';
 import '../../polar_alignment/polar_last_alignment.dart';
 import '../../../utils/watch_while_shown.dart';
+import '../../../localization/skotiq_localizations.dart';
+import '../../../widgets/mount/mount_move_pad.dart';
+import '../../night_control/panel/mount/night_mount_tab.dart'
+    show watchNightMountFacts;
 
 /// The trailing half of [SlewDropdownButton]: a 4px gap and the popup that
 /// opens the slew alternatives, which is an `IconButton` at Material's minimum
 /// interactive size. It is not part of the label measurement, so a cell that
 /// holds one has to reserve it or "Slew" is the label that ellipsises.
 const double _slewMenuAffordance = 4 + kMinInteractiveDimension;
-
-/// Side of one pulse-guide pad, and the resting gap between the west and east
-/// pads (the cross's empty centre).
-const double _pulsePadSize = 48;
-const double _pulseCentreGap = 48;
 
 /// Polar alignment's door on the Mount section, first because it is set up
 /// before anything else here is used, with the profile's last result.
@@ -212,26 +211,6 @@ class _MountTabState extends ConsumerState<MountTab> {
       (c) => c.canFindHome,
       loadingDefault: false,
     );
-    final canPulseGuide = gateCapability<MountCapabilities>(
-      mountCapsAsync,
-      (c) => c.canPulseGuide,
-      loadingDefault: false,
-    );
-    final mountCaps = mountCapsAsync.valueOrNull;
-    final minimumPulseMs = mountCaps?.minPulseGuideMs?.ceil() ?? 1;
-    final maximumPulseMs = mountCaps?.maxPulseGuideMs?.floor();
-    final hasValidPulseRange = minimumPulseMs > 0 &&
-        (maximumPulseMs == null || maximumPulseMs >= minimumPulseMs);
-    var pulseDurationMs = 500;
-    if (pulseDurationMs < minimumPulseMs) pulseDurationMs = minimumPulseMs;
-    if (maximumPulseMs != null && pulseDurationMs > maximumPulseMs) {
-      pulseDurationMs = maximumPulseMs;
-    }
-    final pulseControlsEnabled = isConnected &&
-        canPulseGuide &&
-        hasValidPulseRange &&
-        !mountState.isParked &&
-        !mountState.isSlewing;
 
     final parkLabel = mountState.isParked ? 'Unpark' : 'Park';
     final mountMoving = mountState.isSlewing || mountState.isHoming;
@@ -454,40 +433,9 @@ class _MountTabState extends ConsumerState<MountTab> {
           ),
           const SizedBox(height: SkotiqTokens.spaceLg),
           PanelSection(
-            title: 'Pulse guide',
+            title: context.l10n.text('nightScopeMove'),
             colors: colors,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  !isConnected
-                      ? 'Connect a mount to send guide corrections.'
-                      : !canPulseGuide
-                          ? 'Pulse guiding is unavailable for this mount.'
-                          : !hasValidPulseRange
-                              ? 'The mount reported an invalid pulse-duration range.'
-                              : mountState.isParked
-                                  ? 'Unpark the mount before pulse guiding.'
-                                  : mountState.isSlewing
-                                      ? 'Pulse guiding is disabled during a slew.'
-                                      : '$pulseDurationMs ms correction pulses',
-                  style: SkotiqTypography.caption
-                      .copyWith(color: colors.textSecondary),
-                ),
-                const SizedBox(height: SkotiqTokens.spaceLg),
-                _PulseCross(
-                  enabled: pulseControlsEnabled,
-                  onPulse: (direction) => ref
-                      .read(mountCommandServiceProvider)
-                      .pulseGuide(direction, durationMs: pulseDurationMs)
-                      .then((result) {
-                    if (context.mounted) {
-                      context.showCommandActionResult(result);
-                    }
-                  }),
-                ),
-              ],
-            ),
+            child: const _MovePad(),
           ),
         ],
       ),
@@ -764,88 +712,20 @@ class _ReadoutPair extends StatelessWidget {
   }
 }
 
-/// The four pulse-guide pads, laid out as the compass cross they are.
-class _PulseCross extends StatelessWidget {
-  const _PulseCross({required this.enabled, required this.onPulse});
-
-  final bool enabled;
-  final ValueChanged<String> onPulse;
+/// The shared move pad, gated as on Tonight's Mount tab.
+class _MovePad extends ConsumerWidget {
+  const _MovePad();
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        _PulseButton(
-          icon: SkotiqIcons.chevronUp,
-          label: 'N',
-          onPressed: enabled ? () => onPulse('north') : null,
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            _PulseButton(
-              icon: SkotiqIcons.chevronLeft,
-              label: 'W',
-              onPressed: enabled ? () => onPulse('west') : null,
-            ),
-            // The cross's centre is the one part of this cluster that may
-            // shrink: the pads themselves are touch targets. Flexible lets the
-            // gap close before anything overflows the card.
-            const Flexible(child: SizedBox(width: _pulseCentreGap)),
-            _PulseButton(
-              icon: SkotiqIcons.chevronRight,
-              label: 'E',
-              onPressed: enabled ? () => onPulse('east') : null,
-            ),
-          ],
-        ),
-        _PulseButton(
-          icon: SkotiqIcons.chevronDown,
-          label: 'S',
-          onPressed: enabled ? () => onPulse('south') : null,
-        ),
-      ],
-    );
-  }
-}
-
-class _PulseButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback? onPressed;
-
-  const _PulseButton(
-      {required this.icon, required this.label, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).extension<SkotiqColors>()!;
-    final enabled = onPressed != null;
-    return Column(
-      children: [
-        Material(
-          color: colors.well,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
-          child: InkWell(
-            onTap: onPressed,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusInline8),
-            child: Container(
-              width: _pulsePadSize,
-              height: _pulsePadSize,
-              alignment: Alignment.center,
-              child: Icon(
-                icon,
-                color: enabled ? colors.primary : colors.textMuted,
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(label,
-            style:
-                SkotiqTypography.caption.copyWith(color: colors.textSecondary)),
-      ],
+  Widget build(BuildContext context, WidgetRef ref) {
+    final facts = watchNightMountFacts(ref, context);
+    final reason = facts.baseReason(context.l10n, allowWhileGuarded: true);
+    return MountMovePad(
+      isEnabled: reason == null,
+      disabledReason: reason,
+      deviceId: facts.connected ? facts.mount.deviceId : null,
+      capabilities: facts.capabilities,
+      capabilitiesLoading: facts.capabilitiesLoading,
     );
   }
 }
