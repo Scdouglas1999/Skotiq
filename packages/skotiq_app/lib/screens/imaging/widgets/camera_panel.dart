@@ -270,21 +270,7 @@ class _CameraPanelState extends ConsumerState<CameraPanel> {
                           final service = ref.read(deviceServiceProvider);
                           setState(() => _isCooling = true);
                           try {
-                            await service.setCameraCooling(
-                              enabled: true,
-                              targetTemp: targetTemp,
-                            );
-
-                            if (host.isCurrent) {
-                              ref.read(coolingSettingsProvider.notifier).state =
-                                  coolingSettings.copyWith(
-                                enabled: true,
-                                targetTemp: targetTemp,
-                              );
-                              ref
-                                  .read(cameraStateProvider.notifier)
-                                  .setCooling(true);
-                            }
+                            await service.coolCamera(targetTemp);
                           } catch (e) {
                             if (context.mounted && host.isCurrent) {
                               context.showErrorSnackBar(

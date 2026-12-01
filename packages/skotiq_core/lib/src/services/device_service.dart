@@ -491,6 +491,10 @@ class DeviceService {
   /// cooling settings and camera state record the setpoint. Returns the
   /// setpoint sent.
   Future<double> coolCamera(double target) => _coolCamera(target);
+
+  /// Turn the cooler off at once; a warm-up in progress stops first, so its
+  /// next step does not turn the cooler back on.
+  Future<void> coolerOff() => _coolerOff();
   Future<CameraWarmupOutcome> warmCamera({double ratePerMin = 2.0}) =>
       _warmCamera(ratePerMin: ratePerMin);
 

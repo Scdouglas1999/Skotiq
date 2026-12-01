@@ -61,11 +61,13 @@ class _PanelDevices extends Fake implements DeviceService {
   final FakePanelOps _ops;
 
   @override
-  Future<void> setCameraCooling({required bool enabled, double? targetTemp}) =>
-      _ops.record(enabled ? 'setpoint $targetTemp' : 'coolerOff');
+  Future<double> coolCamera(double target) async {
+    await _ops.record('setpoint $target');
+    return target;
+  }
 
   @override
-  void cancelWarmCamera({bool restorePriorSetting = true}) {}
+  Future<void> coolerOff() => _ops.record('coolerOff');
 
   @override
   Future<CameraWarmupOutcome> warmCamera({double ratePerMin = 2.0}) async {

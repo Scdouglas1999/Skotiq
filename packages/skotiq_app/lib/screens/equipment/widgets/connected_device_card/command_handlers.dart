@@ -44,13 +44,11 @@ extension _ConnectedDeviceCommandHandlers on _ConnectedDeviceCardState {
     if (command == null) return;
     final deviceService = ref.read(deviceServiceProvider);
     final deviceId = ref.read(cameraStateProvider).deviceId;
-    deviceService.cancelWarmCamera(restorePriorSetting: false);
     try {
-      await deviceService.setCameraCooling(
-          enabled: true, targetTemp: targetTemp);
+      final sent = await deviceService.coolCamera(targetTemp);
       if (mounted && _isCurrentDevice(command, deviceId)) {
         context.showSuccessSnackBar(
-            'Cooling to ${formatCelsius(targetTemp, decimals: 0)}');
+            'Cooling to ${formatCelsius(sent, decimals: 0)}');
       }
     } catch (e) {
       if (mounted && _isCurrentDevice(command, deviceId)) {
@@ -62,19 +60,15 @@ extension _ConnectedDeviceCommandHandlers on _ConnectedDeviceCardState {
     }
   }
 
-  /// Set the camera's cooling setpoint and start cooling to it.
-  ///
-  /// The dialog validates a finite target (rejecting blank/`NaN`/`±∞` input
-  /// with inline feedback and zero hardware work), then stays open and busy
-  /// while [DeviceService.setCameraCooling] is awaited. It closes only once the
-  /// driver confirms; a hardware failure keeps the dialog open with the typed
-  /// value intact and re-enables Set for a retry. The Set button is guarded
-  /// against double submission so a rapid double-tap issues a single cooling
-  /// command. No capability temperature range is imposed because the camera
-  /// state does not expose min/max setpoint bounds — only finiteness is
-  /// enforced here (with defense-in-depth in DeviceService).
+  /// Set the camera's cooling setpoint and start cooling to it. The dialog
+  /// stays open until the driver confirms; a failure keeps the typed value
+  /// for a retry.
   Future<void> _showCoolingTempDialog(double currentTemp) async {
     var targetText = currentTemp.isFinite ? currentTemp.toStringAsFixed(0) : '';
+    final cameraId = ref.read(cameraStateProvider).deviceId;
+    final range = coolerSetpointRange(
+      ref.read(equipmentCameraCapabilitiesProvider(cameraId ?? '')).valueOrNull,
+    );
     final pageContext = context;
     bool isSaving = false;
     String? errorText;
@@ -112,19 +106,14 @@ extension _ConnectedDeviceCommandHandlers on _ConnectedDeviceCardState {
                           isSaving = true;
                         });
                         try {
-                          final deviceService = ref.read(deviceServiceProvider);
-                          deviceService.cancelWarmCamera(
-                              restorePriorSetting: false);
-                          await deviceService.setCameraCooling(
-                              enabled: true, targetTemp: temp);
+                          final sent = await ref
+                              .read(deviceServiceProvider)
+                              .coolCamera(temp);
                           if (!context.mounted || host.isStale) return;
-                          ref
-                              .read(cameraStateProvider.notifier)
-                              .setTargetTemp(temp);
                           Navigator.pop(context);
                           if (pageContext.mounted) {
                             pageContext.showSuccessSnackBar(
-                                'Cooling to ${formatCelsius(temp, decimals: 0)}');
+                                'Cooling to ${formatCelsius(sent, decimals: 0)}');
                           }
                         } catch (e) {
                           if (!context.mounted || host.isStale) return;
@@ -165,6 +154,15 @@ extension _ConnectedDeviceCommandHandlers on _ConnectedDeviceCardState {
                   style:
                       SkotiqTypography.body.copyWith(color: colors.textPrimary),
                 ),
+                if (range != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'The cooler takes ${formatCelsius(range.min, decimals: 0)} '
+                    'to ${formatCelsius(range.max, decimals: 0)}.',
+                    style: SkotiqTypography.bodySm
+                        .copyWith(color: colors.textSecondary),
+                  ),
+                ],
                 if (errorText != null) ...[
                   const SizedBox(height: 8),
                   Text(

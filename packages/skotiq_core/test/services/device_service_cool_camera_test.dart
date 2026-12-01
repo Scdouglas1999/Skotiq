@@ -79,6 +79,21 @@ void main() {
     expect(container.read(cameraStateProvider).isWarming, isFalse);
   });
 
+  test('cooler off stops a warm-up and records the cooler off', () async {
+    container.read(cameraStateProvider.notifier)
+      ..setCooling(true)
+      ..updateTemperature(-10, 80);
+    final devices = container.read(deviceServiceProvider);
+    await devices.warmCamera();
+    backend.calls.clear();
+    await devices.coolerOff();
+    expect(backend.calls, [(enabled: false, targetTemp: null)]);
+    final camera = container.read(cameraStateProvider);
+    expect(camera.isWarming, isFalse);
+    expect(camera.coolerOn, isFalse);
+    expect(container.read(coolingSettingsProvider).enabled, isFalse);
+  });
+
   test('a non-finite target is refused before anything is sent', () async {
     await expectLater(
       container.read(deviceServiceProvider).coolCamera(double.nan),

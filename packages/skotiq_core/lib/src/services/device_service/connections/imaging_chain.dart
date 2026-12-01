@@ -131,6 +131,14 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
     return setpoint;
   }
 
+  Future<void> _coolerOff() async {
+    _cancelWarmCamera(restorePriorSetting: false);
+    await _setCameraCooling(enabled: false);
+    if (_disposed) return;
+    _ports.coolingSettings = _ports.coolingSettings.copyWith(enabled: false);
+    _ports.cameraSink.setCooling(false);
+  }
+
   /// The setpoint range the connected camera's cooler reports, or null when
   /// it reports none or cannot be asked.
   Future<({double min, double max})?> _coolerSetpointRange() async {

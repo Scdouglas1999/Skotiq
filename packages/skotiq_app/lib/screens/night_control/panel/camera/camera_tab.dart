@@ -150,9 +150,7 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
     await nightPanelAttempt(
       context,
       'nightPanelErrCooler',
-      () => ref
-          .read(deviceServiceProvider)
-          .setCameraCooling(enabled: true, targetTemp: value),
+      () => ref.read(deviceServiceProvider).coolCamera(value),
     );
   }
 
@@ -273,13 +271,7 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
                     ? () => nightPanelAttempt(
                           context,
                           'nightPanelErrCooler',
-                          () {
-                            final devices = ref.read(deviceServiceProvider);
-                            devices.cancelWarmCamera(
-                              restorePriorSetting: false,
-                            );
-                            return devices.setCameraCooling(enabled: false);
-                          },
+                          () => ref.read(deviceServiceProvider).coolerOff(),
                         )
                     : null,
               ),
