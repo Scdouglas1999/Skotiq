@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -6,7 +8,11 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import '../view_controls.dart'
-    show ProjectionSelectorButton, QualitySettingsButton;
+    show
+        ProjectionSelectorButton,
+        pickProjection,
+        pickRenderQuality,
+        renderQualityName;
 import '../mobile_widgets.dart' show CompassCalibrationDialog;
 import '../../providers/device_orientation_provider.dart';
 import '../../../../services/mount_command_service.dart';
@@ -100,7 +106,7 @@ class PlanetariumCommandBar extends ConsumerWidget {
                 );
               },
             ),
-            _BarHostedButton(child: ProjectionSelectorButton(colors: colors)),
+            const ProjectionSelectorButton(),
           ],
           const _BarDivider(),
           CommandBarIconButton(
@@ -112,7 +118,6 @@ class PlanetariumCommandBar extends ConsumerWidget {
           ),
           const _BarDivider(),
           _ToolsMenu(
-            colors: colors,
             compact: compact,
             showFov: showFov,
             viewState: viewState,
@@ -252,7 +257,6 @@ class _MountControls extends ConsumerWidget {
 /// quality / export popups (hosted as live widgets so they keep their own menus).
 class _ToolsMenu extends ConsumerWidget {
   const _ToolsMenu({
-    required this.colors,
     required this.compact,
     required this.showFov,
     required this.viewState,
@@ -260,7 +264,6 @@ class _ToolsMenu extends ConsumerWidget {
     required this.onExportChart,
   });
 
-  final SkotiqColors colors;
   final bool compact;
   final bool showFov;
   final SkyViewState viewState;
@@ -318,172 +321,128 @@ class _ToolsMenu extends ConsumerWidget {
         DeviceConnectionState.connected;
     final isMobilePlatform = ShellLayout.of(context).touchDevice;
 
-    PopupMenuItem<String> item(
+    SkotiqMenuChoice<String> item(
       String value,
       IconData icon,
       String label, {
       bool active = false,
-    }) {
-      return PopupMenuItem<String>(
-        value: value,
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: active ? colors.accent : colors.textSecondary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.normal,
-                ),
-              ),
-            ),
-            if (active)
-              Icon(SkotiqIcons.success, size: 14, color: colors.accent),
-          ],
+    }) =>
+        SkotiqMenuChoice<String>(value, label, icon: icon, checked: active);
+
+    final projection = ref.watch(skyViewStateProvider).projection;
+    final quality = ref.watch(renderQualityProvider).quality;
+    final entries = <SkotiqMenuEntry<String>>[
+      // On phone the View segment collapses into here.
+      if (compact)
+        item(
+          'altaz',
+          SkotiqIcons.layers,
+          viewState.viewMode == SkyViewMode.horizontal
+              ? 'Alt/Az view'
+              : 'Equatorial view',
+          active: viewState.viewMode == SkyViewMode.horizontal,
         ),
-      );
+      if (compact)
+        item(
+          'projection',
+          SkotiqIcons.globe,
+          'Projection: ${ProjectionSelectorButton.projectionName(projection)}',
+        ),
+      item('measurement', SkotiqIcons.ruler, 'Measure (separation / PA)',
+          active: measurement),
+      item('fov', SkotiqIcons.frame, 'FOV indicator', active: showFov),
+      item('fovRings', SkotiqIcons.target, 'FOV rings (Telrad / finder)',
+          active: fovRings),
+      item('nightVision', SkotiqIcons.moon, 'Night vision (red)',
+          active: nightVision),
+      item('compass', SkotiqIcons.compass, 'Compass HUD', active: compass),
+      if (isMobilePlatform)
+        item('gyroAim', LucideIcons.move3d, 'Gyro sky aiming',
+            active: gyroAiming),
+      if (isMobilePlatform && gyroAiming && mountConnected)
+        item('gyroMountSync', SkotiqIcons.star, 'Sync mount to aim',
+            active: gyroMountSync),
+      item('minimap', SkotiqIcons.map, 'Minimap', active: minimap),
+      const SkotiqMenuDivider(),
+      // Projection and render quality open their own choices in a second
+      // menu at the same place.
+      item(
+        'quality',
+        SkotiqIcons.settings2,
+        'Render quality: ${renderQualityName(quality)}',
+      ),
+      item('export', SkotiqIcons.download, 'Export finder chart'),
+      const SkotiqMenuDivider(),
+      item('perfHud', SkotiqIcons.activity, 'Performance overlay (debug)',
+          active: perfHud),
+    ];
+
+    void onSelected(BuildContext anchor, String value) {
+      switch (value) {
+        case 'measurement':
+          _toggle(ref, measurementModeProvider);
+          break;
+        case 'fov':
+          onToggleFov();
+          break;
+        case 'fovRings':
+          _toggle(ref, showFovRingsProvider);
+          break;
+        case 'nightVision':
+          _toggle(ref, nightVisionModeProvider);
+          break;
+        case 'compass':
+          _toggle(ref, showCompassHudProvider);
+          break;
+        case 'gyroAim':
+          _handleGyroscopeToggle(anchor, ref);
+          break;
+        case 'gyroMountSync':
+          _toggle(ref, gyroscopeMountSyncProvider);
+          break;
+        case 'minimap':
+          _toggle(ref, showMinimapProvider);
+          break;
+        case 'perfHud':
+          _toggle(ref, showPerfHudProvider);
+          break;
+        case 'projection':
+          unawaited(pickProjection(anchor, ref));
+          break;
+        case 'quality':
+          unawaited(pickRenderQuality(anchor, ref));
+          break;
+        case 'export':
+          onExportChart();
+          break;
+        case 'altaz':
+          final n = ref.read(skyViewStateProvider.notifier);
+          n.setViewMode(
+            viewState.viewMode == SkyViewMode.horizontal
+                ? SkyViewMode.equatorial
+                : SkyViewMode.horizontal,
+            observer: ref.read(observerLocationProvider),
+            instant: ref.read(observationTimeProvider).time,
+          );
+          break;
+      }
     }
 
-    // A `PopupMenuButton`'s icon carries no accessible name of its own, so
-    // without this the control dumps as a bare `button: ` beside its named
-    // siblings and the whole Tools overflow is anonymous to the keyboard and
-    // to a screen reader. The tooltip is the name here, exactly as in
-    // [CommandBarIconButton].
-    return SkotiqTooltip(
-      key: TourTarget.planetariumFovToggle.key,
-      message: 'Tools',
-      position: SkotiqTooltipPosition.bottom,
-      child: PopupMenuButton<String>(
-        tooltip: '',
-        color: colors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-          side: BorderSide(color: colors.border),
-        ),
-        // The name lives on the icon: `PopupMenuButton` builds an
-        // `IconButton` whose semantics node a parent annotation cannot get
-        // onto, so this bar's Tools control would dump as a bare `button: `
-        // beside its named siblings.
-        icon: Icon(SkotiqIcons.settings2,
-            size: 18, color: colors.textSecondary, semanticLabel: 'Tools'),
-        onSelected: (value) {
-          switch (value) {
-            case 'measurement':
-              _toggle(ref, measurementModeProvider);
-              break;
-            case 'fov':
-              onToggleFov();
-              break;
-            case 'fovRings':
-              _toggle(ref, showFovRingsProvider);
-              break;
-            case 'nightVision':
-              _toggle(ref, nightVisionModeProvider);
-              break;
-            case 'compass':
-              _toggle(ref, showCompassHudProvider);
-              break;
-            case 'gyroAim':
-              _handleGyroscopeToggle(context, ref);
-              break;
-            case 'gyroMountSync':
-              _toggle(ref, gyroscopeMountSyncProvider);
-              break;
-            case 'minimap':
-              _toggle(ref, showMinimapProvider);
-              break;
-            case 'perfHud':
-              _toggle(ref, showPerfHudProvider);
-              break;
-            case 'export':
-              onExportChart();
-              break;
-            case 'altaz':
-              final n = ref.read(skyViewStateProvider.notifier);
-              n.setViewMode(
-                viewState.viewMode == SkyViewMode.horizontal
-                    ? SkyViewMode.equatorial
-                    : SkyViewMode.horizontal,
-                observer: ref.read(observerLocationProvider),
-                instant: ref.read(observationTimeProvider).time,
-              );
-              break;
-          }
-        },
-        itemBuilder: (context) => [
-          // On phone the View segment collapses into here.
-          if (compact)
-            item(
-              'altaz',
-              SkotiqIcons.layers,
-              viewState.viewMode == SkyViewMode.horizontal
-                  ? 'Alt/Az view'
-                  : 'Equatorial view',
-              active: viewState.viewMode == SkyViewMode.horizontal,
-            ),
-          if (compact)
-            PopupMenuItem<String>(
-              value: 'projection_host',
-              enabled: false,
-              child: Row(
-                children: [
-                  Icon(SkotiqIcons.globe,
-                      size: 16, color: colors.textSecondary),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text('Projection',
-                        style: TextStyle(color: colors.textPrimary)),
-                  ),
-                  ProjectionSelectorButton(colors: colors),
-                ],
-              ),
-            ),
-          item('measurement', SkotiqIcons.ruler, 'Measure (separation / PA)',
-              active: measurement),
-          item('fov', SkotiqIcons.frame, 'FOV indicator', active: showFov),
-          item('fovRings', SkotiqIcons.target, 'FOV rings (Telrad / finder)',
-              active: fovRings),
-          item('nightVision', SkotiqIcons.moon, 'Night vision (red)',
-              active: nightVision),
-          item('compass', SkotiqIcons.compass, 'Compass HUD', active: compass),
-          if (isMobilePlatform)
-            item('gyroAim', LucideIcons.move3d, 'Gyro sky aiming',
-                active: gyroAiming),
-          if (isMobilePlatform && gyroAiming && mountConnected)
-            item('gyroMountSync', SkotiqIcons.star, 'Sync mount to aim',
-                active: gyroMountSync),
-          item('minimap', SkotiqIcons.map, 'Minimap', active: minimap),
-          const PopupMenuDivider(),
-          // Render quality + export are hosted live so they keep their own
-          // submenus; tapping the row delegates into them.
-          PopupMenuItem<String>(
-            value: 'quality_host',
-            enabled: false,
-            child: Row(
-              children: [
-                Icon(SkotiqIcons.settings2,
-                    size: 16, color: colors.textSecondary),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text('Render quality',
-                      style: TextStyle(color: colors.textPrimary)),
-                ),
-                QualitySettingsButton(colors: colors),
-              ],
-            ),
-          ),
-          item('export', SkotiqIcons.download, 'Export finder chart'),
-          const PopupMenuDivider(),
-          item('perfHud', SkotiqIcons.activity, 'Performance overlay (debug)',
-              active: perfHud),
-        ],
-      ),
+    return Builder(
+      builder: (anchor) {
+        Future<void> open() async {
+          final picked = await showSkotiqMenu<String>(anchor, entries);
+          if (picked == null || !anchor.mounted) return;
+          onSelected(anchor, picked.$1);
+        }
+
+        return CommandBarIconButton(
+          key: TourTarget.planetariumFovToggle.key,
+          icon: SkotiqIcons.settings2,
+          tooltip: 'Tools',
+          onTap: open,
+        );
+      },
     );
   }
 }
@@ -589,23 +548,6 @@ class _BarDivider extends StatelessWidget {
       height: 22,
       margin: const EdgeInsets.symmetric(horizontal: 6),
       color: colors.border.withValues(alpha: 0.5),
-    );
-  }
-}
-
-/// Wraps a legacy HUD popup button (white-on-dark) so it sits comfortably in the
-/// themed command bar at the right size.
-class _BarHostedButton extends StatelessWidget {
-  const _BarHostedButton({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 34,
-      height: 34,
-      child: Center(child: child),
     );
   }
 }
