@@ -1827,8 +1827,6 @@ packages/skotiq_app/lib/services/host_folders.dart	notWritableReason	literal_nul
 packages/skotiq_app/lib/services/observation_report_service.dart	_buildHeaderSection	guessed_now_timestamp	1	V0009	(session.endTime ?? DateTime.now())
 packages/skotiq_app/lib/services/observation_report_service.dart	_buildPhotometricCalibrationSection	literal_null_coalesce	1	V0009	calibrated.map<double>((c) => c.zeroPoint ?? 0.0).toList();
 packages/skotiq_app/lib/services/run_dashboard_providers.dart	-	guessed_now_timestamp	1	V0088	final now = tickAsync.valueOrNull ?? DateTime.now();
-packages/skotiq_app/lib/services/run_dashboard_providers.dart	-	literal_null_coalesce	1	V0088	if (!(settings?.audibleAlertsOnCritical ?? false)) return;
-packages/skotiq_app/lib/services/run_dashboard_providers.dart	_computeGoalSecs	literal_null_coalesce	1	V0088	out[filter] = (out[filter] ?? 0.0) + node.totalDurationSecs;
 packages/skotiq_app/lib/services/site_detection.dart	detectSite	literal_null_coalesce	1	V0493	final googleKey = ref.read(googleGeolocationKeyProvider).value ?? '';
 packages/skotiq_app/lib/startup/mount_site_reconciliation_card.dart	build	literal_null_coalesce	1	V0746	: (v) => setState(() => _remember = v ?? false),
 packages/skotiq_app/lib/startup/quick_start_checker.dart	_continuableCheckpoint	empty_catch	1	V0901	} catch (_) {
