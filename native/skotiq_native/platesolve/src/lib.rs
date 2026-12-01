@@ -2,13 +2,6 @@
 //! catalogs, running them on a frame, and reading their output into a
 //! [`PlateSolveResult`] referenced at the frame center.
 //!
-//! # `as`-cast policy
-//!
-//! This module's numeric casts are all **SIP-coefficient index widening**
-//! (`u32 as usize` over an order that `sip_layout` has already bounded), which
-//! is lossless on every >=32-bit target. Sites with their own `Why:` comment
-//! override the module-level reasoning.
-//!
 //! # `unwrap_or` policy
 //!
 //! Each `unwrap_or` site below maps to a specific external-solver edge case:
