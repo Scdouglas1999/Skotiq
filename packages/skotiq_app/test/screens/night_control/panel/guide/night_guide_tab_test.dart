@@ -85,6 +85,20 @@ class _Samples extends NightGuideSamplesNotifier {
   }
 }
 
+/// PHD2's numbers for [_Samples]: RA ±0.3 and Dec ∓0.4 px around zero.
+class _Stats extends GuideStatsNotifier {
+  _Stats(super.ref) {
+    applyHostStats(
+      const Phd2GuideStats(
+        rmsRa: 0.3,
+        rmsDec: 0.4,
+        rmsTotal: 0.5,
+        frameCount: 40,
+      ),
+    );
+  }
+}
+
 List<Override> _connected({
   NightActionInputs? inputs,
   RecordingActionApi? api,
@@ -95,6 +109,7 @@ List<Override> _connected({
       // Stopped, so the guide-star poll does not start in a widget test.
       phd2StateProvider.overrideWith((ref) => Phd2State.stopped),
       nightGuideSamplesProvider.overrideWith(_Samples.new),
+      guideStatsProvider.overrideWith(_Stats.new),
     ];
 
 void main() {

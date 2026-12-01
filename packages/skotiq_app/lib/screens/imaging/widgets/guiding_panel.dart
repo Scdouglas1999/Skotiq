@@ -11,6 +11,7 @@ import '../../../widgets/builtin_guider_config_form.dart';
 import 'panel_widgets.dart';
 import '../../guiding/widgets/guide_settle_settings.dart';
 import '../../../utils/guide_distance.dart';
+import '../../../localization/skotiq_localizations.dart';
 
 part 'guiding_panel_parts/_builtin_guider_config.dart';
 part 'guiding_panel_parts/_guide_graph_and_stars.dart';
@@ -134,15 +135,9 @@ class _GuidingPanelState extends ConsumerState<GuidingPanel> {
     final isGuiding = guiderState.isGuiding;
     final isBuiltinGuider = ref.watch(isBuiltinGuiderProvider);
 
-    // All six error readouts below come from ONE source, the rolling guide
-    // stats, so RMS and Peak cannot disagree about the same window. `guiderState`
-    // carries a copy of the three RMS values (controller.dart mirrors them via
-    // `updateRms`) but not the peaks, and the copy is not cleared on
-    // `GuidingStopped` the way `GuideStatsNotifier.reset()` clears the source.
-    //
-    // Peak is the worst single-frame excursion over the window — a useful
-    // complement to RMS for spotting transient seeing spikes or a flexing /
-    // bumped axis that an averaged figure would smooth away.
+    // All six error readouts come from the guide stats, so RMS and Peak
+    // describe the same window: PHD2's RMS, and the largest offset from the
+    // lock position in that window.
     final guideStats = ref.watch(guideStatsProvider);
     final hasGuideSamples = guideStats.frameCount > 0;
     final pixelScale = ref.watch(guideScaleProvider);
@@ -231,12 +226,20 @@ class _GuidingPanelState extends ConsumerState<GuidingPanel> {
           ),
           const SizedBox(height: 16),
 
-          Row(
-            children: [
-              GuideStat(label: 'RA RMS', value: rmsRa, colors: widget.colors),
-              GuideStat(label: 'Dec RMS', value: rmsDec, colors: widget.colors),
-              GuideStat(label: 'Total', value: rmsTotal, colors: widget.colors),
-            ],
+          Tooltip(
+            message: context.l10n.text('guideRmsWindowHint'),
+            child: Row(
+              children: [
+                GuideStat(label: 'RA RMS', value: rmsRa, colors: widget.colors),
+                GuideStat(
+                  label: 'Dec RMS',
+                  value: rmsDec,
+                  colors: widget.colors,
+                ),
+                GuideStat(
+                    label: 'Total', value: rmsTotal, colors: widget.colors),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
 

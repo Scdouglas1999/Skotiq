@@ -285,6 +285,8 @@ void main() {
       final h = await sessionHarness();
       final keep = h.container.listen(nightGuideSamplesProvider, (_, __) {});
       addTearDown(keep.close);
+      final keepStats = h.container.listen(guideStatsProvider, (_, __) {});
+      addTearDown(keepStats.close);
       final t0 = DateTime(2026, 10, 19, 23, 40);
       h.backend
         ..emitEvent(
@@ -344,6 +346,8 @@ void main() {
       ]);
       final keep = h.container.listen(nightGuideSamplesProvider, (_, __) {});
       addTearDown(keep.close);
+      final keepStats = h.container.listen(guideStatsProvider, (_, __) {});
+      addTearDown(keepStats.close);
       final t0 = DateTime(2026, 10, 19, 23, 40);
       h.backend
         ..emitEvent(

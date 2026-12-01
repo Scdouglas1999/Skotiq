@@ -695,11 +695,10 @@ class _GuideChart extends ConsumerWidget {
     final span = nightGuideSpan(<double>[...ra, ...dec]);
     final scale = nightGuideChartLines(vm, span);
 
-    double rms(List<double> values) => values.isEmpty
-        ? 0
-        : math.sqrt(
-            values.fold<double>(0, (sum, v) => sum + v * v) / values.length,
-          );
+    final stats = ref.watch(guideStatsProvider);
+    final guideScale = ref.watch(guideScaleProvider);
+    String rms(double px) =>
+        guideDistance(px, guideScale).value.toStringAsFixed(2);
     final from = vm.from;
     final to = vm.to;
     final minutes = from == null || to == null
@@ -725,7 +724,7 @@ class _GuideChart extends ConsumerWidget {
                 unit('nightCtrSemRms'),
                 params: <String, String>{
                   'axis': l10n.text('nightSessionGuideRa'),
-                  'value': rms(ra).toStringAsFixed(2),
+                  'value': rms(stats.rmsRa),
                 },
               ),
             if (dec.isNotEmpty)
@@ -733,7 +732,7 @@ class _GuideChart extends ConsumerWidget {
                 unit('nightCtrSemRms'),
                 params: <String, String>{
                   'axis': l10n.text('nightSessionGuideDec'),
-                  'value': rms(dec).toStringAsFixed(2),
+                  'value': rms(stats.rmsDec),
                 },
               ),
             if (dithers > 0)

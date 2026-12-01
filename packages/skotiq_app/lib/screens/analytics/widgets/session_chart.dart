@@ -411,7 +411,7 @@ class GuidingRmsChart extends StatelessWidget {
 
     return SessionChart(
       title: 'Guiding performance',
-      yAxisLabel: 'RMS (arcsec)',
+      yAxisLabel: 'RMS (px)',
       measurementName: 'guiding RMS',
       dataPoints: dataPoints,
       reading: _twoDecimals,

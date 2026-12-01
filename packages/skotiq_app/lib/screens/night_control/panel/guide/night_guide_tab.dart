@@ -319,12 +319,15 @@ class _GuiderSectionState extends ConsumerState<_GuiderSection> {
       trailing: l10n.text(stateKey),
       trailingTone: tone,
       children: [
-        NightPanelValues(
-          items: metrics,
-          semanticLabel: l10n.text(
-            scale == null
-                ? 'nightScopeGuideMetricsLabel'
-                : 'nightScopeGuideMetricsLabelArcsec',
+        Tooltip(
+          message: l10n.text('guideRmsWindowHint'),
+          child: NightPanelValues(
+            items: metrics,
+            semanticLabel: l10n.text(
+              scale == null
+                  ? 'nightScopeGuideMetricsLabel'
+                  : 'nightScopeGuideMetricsLabelArcsec',
+            ),
           ),
         ),
         NightPanelButtonGrid(

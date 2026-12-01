@@ -1532,6 +1532,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeGuideRaRms': 'RA RMS',
     'nightScopeGuideDecRms': 'Dec RMS',
     'nightScopeGuideTotalRms': 'Total RMS',
+    'guideRmsWindowHint':
+        'RMS as PHD2 shows it: the standard deviation of the last 100 guide steps (PHD2\'s default graph length), without the step after a dither or the steps while guiding settles.',
     'nightScopeGuideSnr': 'SNR',
     'nightScopeGuideMass': 'Mass',
     'nightScopeGuidePeak': 'Peak',
@@ -3397,6 +3399,8 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeGuideRaRms': 'RMS AR',
     'nightScopeGuideDecRms': 'RMS Dec',
     'nightScopeGuideTotalRms': 'RMS total',
+    'guideRmsWindowHint':
+        'RMS como lo muestra PHD2: la desviación estándar de los últimos 100 pasos de guiado (la longitud de gráfico predeterminada de PHD2), sin el paso tras un dither ni los pasos mientras el guiado se asienta.',
     'nightScopeGuideSnr': 'SNR',
     'nightScopeGuideMass': 'Masa',
     'nightScopeGuidePeak': 'Pico',
