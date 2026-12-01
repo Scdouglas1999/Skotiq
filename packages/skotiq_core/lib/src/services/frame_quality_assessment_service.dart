@@ -46,8 +46,8 @@ class FrameQualityAssessment {
 
   /// Heuristic score in [0, 1] computed by [FrameQualityAssessmentService].
   ///
-  /// This is a hand-tuned logistic over HFR, guiding RMS, star count and
-  /// the existing quality score. It is NOT a trained model; see
+  /// This is a hand-tuned logistic over HFR, guiding RMS and star count
+  /// against the night, and the recorded quality score. It is NOT a trained model; see
   /// [FrameQualityAssessmentService.computeHeuristicScore] for the exact
   /// coefficients and weighting.
   final double heuristicScore;
@@ -229,6 +229,7 @@ class FrameQualityAssessmentService {
       image,
       referenceHfr: referenceHfr,
       referenceGuidingRms: referenceGuidingRms,
+      referenceStarCount: referenceStarCount,
     );
 
     final level = severeIssue || advisoryScore < 45 || heuristicScore >= 0.82
@@ -386,10 +387,11 @@ class FrameQualityAssessmentService {
   /// behind the coefficients — they were picked by hand to roughly track "this
   /// frame looks bad".
   ///
-  /// Inputs (with fallbacks when the metric is missing):
-  ///   - HFR ratio       = hfr / referenceHfr (or hfr / 2.6 px baseline)
-  ///   - guiding ratio   = guidingRms / referenceGuidingRms (or / 1.4")
-  ///   - star penalty    = 1 - (clamp(starCount, 20, 160) - 20) / 140
+  /// Each term compares the frame with its night; a term whose measurement or
+  /// session reference is missing is left out, never filled in:
+  ///   - HFR ratio       = hfr / referenceHfr
+  ///   - guiding ratio   = guidingRms / referenceGuidingRms
+  ///   - star penalty    = clamp(1 - starCount / referenceStarCount, 0, 1)
   ///   - quality penalty = 1 - clamp(qualityScore, 0, 100) / 100
   ///
   /// Formula:
@@ -407,27 +409,24 @@ class FrameQualityAssessmentService {
     DbCapturedImage image, {
     double? referenceHfr,
     double? referenceGuidingRms,
+    int? referenceStarCount,
   }) {
-    final hfr = image.hfr ?? 2.6;
-    final starCount = (image.starCount ?? 80).clamp(1, 10000).toDouble();
-    final guidingRms = image.guidingRmsTotal ?? 1.4;
-    final qualityScore = image.qualityScore ?? 75.0;
+    double? ratio(num? value, num? reference) =>
+        value != null && reference != null && reference > 0
+        ? value / reference
+        : null;
+    final hfrRatio = ratio(image.hfr, referenceHfr);
+    final guidingRatio = ratio(image.guidingRmsTotal, referenceGuidingRms);
+    final starRatio = ratio(image.starCount, referenceStarCount);
+    final qualityScore = image.qualityScore;
 
-    final hfrRatio = referenceHfr != null && referenceHfr > 0
-        ? hfr / referenceHfr
-        : hfr / 2.6;
-    final guidingRatio = referenceGuidingRms != null && referenceGuidingRms > 0
-        ? guidingRms / referenceGuidingRms
-        : guidingRms / 1.4;
-    final starPenalty = 1.0 - (starCount.clamp(20.0, 160.0) - 20.0) / 140.0;
-    final qualityPenalty = 1.0 - (qualityScore.clamp(0.0, 100.0) / 100.0);
-
-    final logit =
-        -2.9 +
-        (hfrRatio - 1.0) * 2.2 +
-        (guidingRatio - 1.0) * 1.6 +
-        starPenalty * 1.8 +
-        qualityPenalty * 2.4;
+    var logit = -2.9;
+    if (hfrRatio != null) logit += (hfrRatio - 1.0) * 2.2;
+    if (guidingRatio != null) logit += (guidingRatio - 1.0) * 1.6;
+    if (starRatio != null) logit += (1.0 - starRatio).clamp(0.0, 1.0) * 1.8;
+    if (qualityScore != null) {
+      logit += (1.0 - qualityScore.clamp(0.0, 100.0) / 100.0) * 2.4;
+    }
     return 1.0 / (1.0 + math.exp(-logit));
   }
 }
