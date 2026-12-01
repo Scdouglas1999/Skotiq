@@ -49,7 +49,7 @@ class _WireSequenceSummary {
   ///
   /// Never throws: this runs on the load path, and a summary that cannot be
   /// built must degrade to a less-labelled session row rather than refuse a
-  /// sequence the executor itself accepted. `validateSequenceWireJson` has
+  /// sequence the executor itself accepted. The native wire check has
   /// already run by here and rejects anything structurally unusable, so a
   /// failure here means the LABELLING could not be derived, not that the
   /// sequence is bad.
@@ -182,8 +182,7 @@ class _WireSequenceSummary {
   }
 
   /// Rust's serde defaults `enabled` to true when the key is absent, so an
-  /// absent key must read as enabled here too — the same reasoning as in
-  /// `validateSequenceWireJson`.
+  /// absent key reads as enabled.
   static bool _isEnabled(Map<String, Object?> node) =>
       node['enabled'] is bool ? node['enabled'] as bool : true;
 

@@ -153,12 +153,15 @@ extension _SequencerStartPreflight on SequencerHandlers {
               'connected.',
       };
 
-  /// Run the wire pre-flight and turn any blocking finding into the same 400
-  /// body `SequenceValidationException` produces, so both start paths answer a
-  /// remote dashboard identically. Returns null when the sequence may proceed;
-  /// warnings are logged, never blocking.
+  /// Run the native wire pre-flight and turn any blocking finding into the
+  /// same 400 body `SequenceValidationException` produces, so both start paths
+  /// answer a remote dashboard identically. Returns null when the sequence may
+  /// proceed; warnings are logged, never blocking.
   Response? _rejectInvalidWireSequence(String json) {
-    final issues = validateSequenceWireJson(json);
+    final issues = [
+      for (final issue in container.read(sequenceWireCheckProvider)(json))
+        SequenceWireIssue.fromNative(issue),
+    ];
     if (issues.isEmpty) return null;
     final errors = issues.where((i) => i.isError).toList(growable: false);
     for (final issue in issues.where((i) => !i.isError)) {

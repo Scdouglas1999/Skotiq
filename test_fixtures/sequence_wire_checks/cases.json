@@ -557,5 +557,154 @@
         "resolutionHint": "`revision` must be a non-negative integer."
       }
     ]
+  },
+  {
+    "json": "{\"id\":\"seq-1\",\"name\":\"Remote run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M31\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M31\",\"ra_hours\":0.712,\"dec_degrees\":41.27,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"expose\"]},{\"id\":\"expose\",\"name\":\"Take Exposure\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1,\"frame_type\":\"Light\",\"filter\":null,\"filter_index\":null,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"dither_pixels\":5.0,\"dither_settle_pixels\":1.5,\"dither_settle_time\":10.0,\"dither_settle_timeout\":60.0,\"dither_ra_only\":false,\"save_to\":null,\"triggers\":[],\"adaptive_exposure\":null},\"enabled\":true,\"children\":[]}]}",
+    "issues": []
+  },
+  {
+    "json": "{\"id\":\"seq-1\",\"name\":\"Remote run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M31\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M31\",\"ra_hours\":0.0,\"dec_degrees\":0.0,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"expose\"]},{\"id\":\"expose\",\"name\":\"Take Exposure\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1,\"frame_type\":\"Light\",\"filter\":null,\"filter_index\":null,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"dither_pixels\":5.0,\"dither_settle_pixels\":1.5,\"dither_settle_time\":10.0,\"dither_settle_timeout\":60.0,\"dither_ra_only\":false,\"save_to\":null,\"triggers\":[],\"adaptive_exposure\":null},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"M31\" is still at the RA 0h / Dec +0° placeholder. Running this sequence would point the mount at that spot in Pisces and record every frame under it as \"M31\".",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "target",
+        "resolutionHint": "Set \"M31\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"id\":\"seq-1\",\"name\":\"Remote run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M31\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M31\",\"ra_hours\":0.0,\"dec_degrees\":0.0,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"expose\"]},{\"id\":\"expose\",\"name\":\"Take Exposure\",\"node_type\":{\"type\":\"TakeExposure\",\"duration_secs\":60.0,\"count\":1,\"frame_type\":\"Light\",\"filter\":null,\"filter_index\":null,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"dither_pixels\":5.0,\"dither_settle_pixels\":1.5,\"dither_settle_time\":10.0,\"dither_settle_timeout\":60.0,\"dither_ra_only\":false,\"save_to\":null,\"triggers\":[],\"adaptive_exposure\":null},\"enabled\":false,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "warning",
+        "title": "Target Coordinates Not Set",
+        "description": "Target \"M31\" is still at the RA 0h / Dec +0° placeholder. Nothing enabled under it points there yet, so the run is not affected — but the target does not know where it is.",
+        "code": "target_coordinates_unset",
+        "affectedNodeId": "target",
+        "resolutionHint": "Set \"M31\"'s RA/Dec before sending the sequence to the rig."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"T\",\"priority\":0,\"ra_hours\":25.0,\"dec_degrees\":41.0},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid RA",
+        "description": "Target \"T\" has invalid RA: 25.0h",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "target",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"T\",\"priority\":0,\"ra_hours\":-1.0,\"dec_degrees\":41.0},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid RA",
+        "description": "Target \"T\" has invalid RA: -1.0h",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "target",
+        "resolutionHint": "RA must be between 0 and 24 hours."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"T\",\"priority\":0,\"ra_hours\":3.0,\"dec_degrees\":91.0},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Dec",
+        "description": "Target \"T\" has invalid Dec: 91.0°",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "target",
+        "resolutionHint": "Declination must be between -90 and +90 degrees."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"T\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"T\",\"priority\":0,\"ra_hours\":3.0},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Dec",
+        "description": "Target \"T\" has invalid Dec: missing°",
+        "code": "target_coordinates_invalid",
+        "affectedNodeId": "target",
+        "resolutionHint": "Declination must be between -90 and +90 degrees."
+      }
+    ]
+  },
+  {
+    "json": "{\"root_node_id\":\"root\",\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"condition\":\"Count\"},\"enabled\":true,\"children\":[\"ghost\"]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Dangling Child Reference",
+        "description": "Node \"Sequence\" lists a child \"ghost\" that is not in the sequence.",
+        "code": "sequence_wire_dangling_child",
+        "affectedNodeId": "root"
+      }
+    ]
+  },
+  {
+    "json": "{\"id\":\"seq-depth\",\"name\":\"Depth run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"ra_hours\":5.588,\"dec_degrees\":-5.39,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart Exposure\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"filter_index\":2,\"count\":30,\"duration_secs\":300.0,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"depth_goal\":{\"goal_id\":\"m42-ha\",\"revision\":3}}],\"rotate_filters\":true,\"dither_on_filter_change\":false,\"integration_budget_secs\":0.0,\"batch_size\":1,\"loop_until_stopped\":false},\"enabled\":true,\"children\":[]}]}",
+    "issues": []
+  },
+  {
+    "json": "{\"id\":\"seq-depth\",\"name\":\"Depth run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"ra_hours\":5.588,\"dec_degrees\":-5.39,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart Exposure\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"filter_index\":2,\"count\":30,\"duration_secs\":300.0,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null}],\"rotate_filters\":true,\"dither_on_filter_change\":false,\"integration_budget_secs\":0.0,\"batch_size\":1,\"loop_until_stopped\":false},\"enabled\":true,\"children\":[]}]}",
+    "issues": []
+  },
+  {
+    "json": "{\"id\":\"seq-depth\",\"name\":\"Depth run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"ra_hours\":5.588,\"dec_degrees\":-5.39,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart Exposure\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"filter_index\":2,\"count\":30,\"duration_secs\":300.0,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"depth_goal\":{\"revision\":3}}],\"rotate_filters\":true,\"dither_on_filter_change\":false,\"integration_budget_secs\":0.0,\"batch_size\":1,\"loop_until_stopped\":false},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Depth Goal Without an Id",
+        "description": "Smart Exposure \"Smart Exposure\" binds Ha to a depth goal with no `goal_id`, so the executor cannot find the goal the plan is supposed to stop on.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`goal_id` must be a non-empty string."
+      }
+    ]
+  },
+  {
+    "json": "{\"id\":\"seq-depth\",\"name\":\"Depth run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"ra_hours\":5.588,\"dec_degrees\":-5.39,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart Exposure\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"filter_index\":2,\"count\":30,\"duration_secs\":300.0,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"depth_goal\":{\"goal_id\":\"m42-ha\",\"revision\":-1}}],\"rotate_filters\":true,\"dither_on_filter_change\":false,\"integration_budget_secs\":0.0,\"batch_size\":1,\"loop_until_stopped\":false},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Revision",
+        "description": "Smart Exposure \"Smart Exposure\" binds Ha to depth goal revision -1. The revision is how the executor tells the goal it was bound to from one that has since been redefined.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "`revision` must be a non-negative integer."
+      }
+    ]
+  },
+  {
+    "json": "{\"id\":\"seq-depth\",\"name\":\"Depth run\",\"description\":\"\",\"root_node_id\":\"root\",\"metadata\":{},\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"ra_hours\":5.588,\"dec_degrees\":-5.39,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart Exposure\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"filter_index\":2,\"count\":30,\"duration_secs\":300.0,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"depth_goal\":\"m42-ha\"}],\"rotate_filters\":true,\"dither_on_filter_change\":false,\"integration_budget_secs\":0.0,\"batch_size\":1,\"loop_until_stopped\":false},\"enabled\":true,\"children\":[]}]}",
+    "issues": [
+      {
+        "severity": "error",
+        "title": "Invalid Depth Goal Binding",
+        "description": "Smart Exposure \"Smart Exposure\" binds Ha to a `depth_goal` that is not an object.",
+        "code": "depth_goal_binding_invalid",
+        "affectedNodeId": "smart",
+        "resolutionHint": "A depth goal binding is {\"goal_id\": \"<id>\", \"revision\": <n>}."
+      }
+    ]
+  },
+  {
+    "json": "{\"id\":\"depth-run\",\"name\":\"Depth run\",\"description\":\"\",\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"ra_hours\":5.588,\"dec_degrees\":-5.39,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart Exposure\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"filter_index\":2,\"count\":30,\"duration_secs\":300.0,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"save_to\":\"${target.name}_${filter}_${time.date}_${frame:04}\",\"depth_goal\":{\"goal_id\":\"m42-ha\",\"revision\":3}}],\"rotate_filters\":true,\"dither_on_filter_change\":false,\"integration_budget_secs\":0.0,\"batch_size\":1,\"loop_until_stopped\":false},\"enabled\":true,\"children\":[]}],\"root_node_id\":\"root\",\"metadata\":{}}",
+    "issues": []
+  },
+  {
+    "json": "{\"id\":\"depth-run\",\"name\":\"Depth run\",\"description\":\"\",\"nodes\":[{\"id\":\"root\",\"name\":\"Sequence\",\"node_type\":{\"type\":\"Loop\",\"iterations\":1,\"condition\":\"Count\",\"condition_value\":1},\"enabled\":true,\"children\":[\"target\"]},{\"id\":\"target\",\"name\":\"M42\",\"node_type\":{\"type\":\"TargetHeader\",\"target_name\":\"M42\",\"ra_hours\":5.588,\"dec_degrees\":-5.39,\"rotation\":null,\"min_altitude\":null,\"max_altitude\":null,\"priority\":0,\"start_after\":null,\"end_before\":null,\"mosaic_panel\":null,\"brightness_tier_hint\":null,\"start_when\":null,\"end_when\":null,\"trigger_poll_interval_secs\":30,\"integration_budget\":null},\"enabled\":true,\"children\":[\"smart\"]},{\"id\":\"smart\",\"name\":\"Smart Exposure\",\"node_type\":{\"type\":\"SmartExposure\",\"plans\":[{\"filter_name\":\"Ha\",\"filter_index\":2,\"count\":30,\"duration_secs\":300.0,\"gain\":null,\"offset\":null,\"binning\":\"One\",\"dither_every\":null,\"save_to\":\"${target.name}_${filter}_${time.date}_${frame:04}\"}],\"rotate_filters\":true,\"dither_on_filter_change\":false,\"integration_budget_secs\":0.0,\"batch_size\":1,\"loop_until_stopped\":false},\"enabled\":true,\"children\":[]}],\"root_node_id\":\"root\",\"metadata\":{}}",
+    "issues": []
   }
 ]
