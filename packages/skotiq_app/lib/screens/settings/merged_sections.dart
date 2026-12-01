@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show AutofocusRows, FilesStorageRows;
 
 import 'widgets/auto_save_settings.dart';
 import 'widgets/autofocus_settings.dart';
@@ -146,14 +147,14 @@ class FilesAndStorageSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _MergedSection(
-      title: 'Files & storage',
+    return _MergedSection(
+      title: FilesStorageRows.filesStorage.title,
       description:
           'Where Skotiq writes captures, and how it backs your settings up.',
       firstLabel: 'FILE PATHS',
-      first: FilePathSettings(),
+      first: const FilePathSettings(),
       secondLabel: 'AUTO-SAVE & BACKUPS',
-      second: AutoSaveSettings(),
+      second: const AutoSaveSettings(),
     );
   }
 }
@@ -173,17 +174,17 @@ class AutofocusMergedSettings extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const _MergedSection(
-      title: 'Autofocus',
+    return _MergedSection(
+      title: AutofocusRows.autofocus.title,
       description:
           'When Skotiq refocuses, how it predicts drift, and the focus '
           'model it learns.',
       firstLabel: 'AUTOFOCUS',
-      first: AutofocusSettingsPage(),
+      first: const AutofocusSettingsPage(),
       secondLabel: 'PREDICTIVE AUTOFOCUS',
-      second: PredictiveAfSettingsPage(),
+      second: const PredictiveAfSettingsPage(),
       thirdLabel: 'FOCUS MODEL',
-      third: FocusModelSettings(),
+      third: const FocusModelSettings(),
     );
   }
 }

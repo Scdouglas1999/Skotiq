@@ -14,7 +14,7 @@ class _NotificationCrossLinkSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SettingsSection(
-      title: 'Notifications & events',
+      title: IntegrationsRows.notificationsEvents.title,
       children: [
         SettingRow(
           title: title,
@@ -67,7 +67,7 @@ class _PluginsSection extends ConsumerWidget {
     }
 
     return SettingsSection(
-      title: 'Plugins',
+      title: IntegrationsRows.plugins.title,
       children: [
         for (var i = 0; i < plugins.length; i++)
           _PluginRow(

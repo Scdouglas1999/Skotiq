@@ -62,10 +62,10 @@ class _HomeAssistantSectionState extends ConsumerState<_HomeAssistantSection> {
           _initialized = true;
         }
         return SettingsSection(
-          title: 'Home Assistant',
+          title: NotificationsRows.homeAssistant.title,
           children: [
             SettingRow(
-              title: 'Publish to Home Assistant',
+              title: NotificationsRows.publishHomeAssistant.title,
               subtitle: brokerConfigured
                   ? 'Auto-discover this observatory as a Home Assistant '
                       'device (uses the MQTT broker above)'
@@ -87,8 +87,8 @@ class _HomeAssistantSectionState extends ConsumerState<_HomeAssistantSection> {
               ),
             ),
             SettingRow(
-              title: 'Device name',
-              subtitle: 'Blank = "Skotiq Observatory <profile>"',
+              title: NotificationsRows.deviceName.title,
+              subtitle: NotificationsRows.deviceName.subtitle,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _deviceName,
@@ -96,16 +96,15 @@ class _HomeAssistantSectionState extends ConsumerState<_HomeAssistantSection> {
               ),
             ),
             SettingRow(
-              title: 'Allow control from Home Assistant',
-              subtitle: 'Lets HA pause/resume and abort the running sequence. '
-                  'Off = read-only sensors.',
+              title: NotificationsRows.allowControlHomeAssistant.title,
+              subtitle: NotificationsRows.allowControlHomeAssistant.subtitle,
               trailing: SettingsSwitch(
                 value: cfg.allowControl,
                 onChanged: (v) => _save((c) => c.copyWith(allowControl: v)),
               ),
             ),
             SettingRow(
-              title: 'Save Home Assistant config',
+              title: NotificationsRows.saveHomeAssistantConfig.title,
               trailing: SkotiqButton(
                 label: 'Save',
                 variant: ButtonVariant.secondary,
@@ -138,13 +137,14 @@ class _RemoteHomeAssistantSection extends ConsumerWidget {
     // The section edits the host's MQTT broker, whose password the host
     // keeps, so the host serves it only to a link with admin access.
     if (hostRefusesAdminOnly(ref)) {
-      return const SettingsSection(
-        title: 'Home Assistant (imaging host)',
+      return SettingsSection(
+        title: NotificationsRows.homeAssistantImagingHost.title,
         children: [
           SettingRow(
-            title: 'Publish to Home Assistant',
-            subtitle: 'Uses the imaging host\'s MQTT broker and its password.',
-            trailing: AdminOnlyNotice(),
+            title: NotificationsRows.publishHomeAssistantUsesImaging.title,
+            subtitle:
+                NotificationsRows.publishHomeAssistantUsesImaging.subtitle,
+            trailing: const AdminOnlyNotice(),
             stackWhenNarrow: true,
           ),
         ],
@@ -153,21 +153,21 @@ class _RemoteHomeAssistantSection extends ConsumerWidget {
     final hostAsync = ref.watch(remoteHomeAssistantHostSettingsProvider);
     return hostAsync.when(
       skipLoadingOnReload: true,
-      loading: () => const SettingsSection(
-        title: 'Home Assistant (imaging host)',
+      loading: () => SettingsSection(
+        title: NotificationsRows.homeAssistantImagingHost.title,
         children: [
           SettingRow(
-            title: 'Loading host configuration…',
-            trailing: SizedBox.shrink(),
+            title: NotificationsRows.loadingHostConfiguration.title,
+            trailing: const SizedBox.shrink(),
           ),
         ],
       ),
       error: (_, __) => SettingsSection(
-        title: 'Home Assistant (imaging host)',
+        title: NotificationsRows.homeAssistantImagingHost.title,
         children: [
           SettingRow(
-            title: 'Host configuration unavailable',
-            subtitle: 'Reconnect to the imaging host and try again.',
+            title: NotificationsRows.hostConfigurationUnavailable.title,
+            subtitle: NotificationsRows.hostConfigurationUnavailable.subtitle,
             trailing: SkotiqButton(
               label: 'Retry',
               variant: ButtonVariant.secondary,
@@ -365,17 +365,17 @@ class _RemoteHomeAssistantFormState
             ),
           ),
         SettingsSection(
-          title: 'Home Assistant (imaging host)',
+          title: NotificationsRows.homeAssistantImagingHost.title,
           children: [
-            const SettingRow(
-              title: 'Runs on the imaging host',
-              subtitle: 'This broker is separate from notification MQTT on '
-                  'this phone and remains active after the phone disconnects.',
-              trailing: SizedBox.shrink(),
+            SettingRow(
+              title: NotificationsRows.runsImagingHost.title,
+              subtitle: NotificationsRows.runsImagingHost.subtitle,
+              trailing: const SizedBox.shrink(),
             ),
             SettingRow(
-              title: 'Publish to Home Assistant',
-              subtitle: 'Auto-discover this observatory over host-side MQTT',
+              title: NotificationsRows.publishHomeAssistantAutoDiscover.title,
+              subtitle:
+                  NotificationsRows.publishHomeAssistantAutoDiscover.subtitle,
               trailing: SettingsSwitch(
                 value: _enabled,
                 onChanged: (value) {
@@ -387,8 +387,8 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'Device name',
-              subtitle: 'Blank = Skotiq Observatory and active profile',
+              title: NotificationsRows.deviceNameBlankSkotiq.title,
+              subtitle: NotificationsRows.deviceNameBlankSkotiq.subtitle,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _deviceName,
@@ -397,8 +397,10 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'Allow control from Home Assistant',
-              subtitle: 'Permit pause, resume, and abort commands',
+              title:
+                  NotificationsRows.allowControlHomeAssistantPermitPause.title,
+              subtitle: NotificationsRows
+                  .allowControlHomeAssistantPermitPause.subtitle,
               trailing: SettingsSwitch(
                 value: _allowControl,
                 onChanged: (value) {
@@ -410,7 +412,7 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'Host MQTT broker',
+              title: NotificationsRows.hostMqttBroker.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _host,
@@ -419,7 +421,7 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'Broker port',
+              title: NotificationsRows.brokerPort.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _port,
@@ -428,7 +430,7 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'Broker username',
+              title: NotificationsRows.brokerUsername.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _username,
@@ -437,15 +439,15 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             _SecretFieldRow(
-              title: 'Broker password',
-              subtitle: 'Write-only secret stored on the imaging host.',
+              title: NotificationsRows.brokerPassword.title,
+              subtitle: NotificationsRows.brokerPassword.subtitle,
               controller: _password,
               hasStoredValue: _passwordConfigured,
               hint: 'Enter a replacement password',
               onChanged: _markPasswordChanged,
             ),
             SettingRow(
-              title: 'State topic',
+              title: NotificationsRows.stateTopic.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _topic,
@@ -454,7 +456,7 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'MQTT client ID',
+              title: NotificationsRows.mqttClientId.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _clientId,
@@ -463,7 +465,7 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'Use TLS',
+              title: NotificationsRows.useTls.title,
               trailing: SettingsSwitch(
                 value: _useTls,
                 onChanged: (value) {
@@ -475,7 +477,7 @@ class _RemoteHomeAssistantFormState
               ),
             ),
             SettingRow(
-              title: 'Discovery prefix',
+              title: NotificationsRows.discoveryPrefix.title,
               trailing: settingsTrailingTextInput(
                 context: context,
                 controller: _discoveryPrefix,

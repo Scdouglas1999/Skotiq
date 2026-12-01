@@ -5,6 +5,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show AnnotationsRows;
 
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -19,7 +20,7 @@ class AnnotationSettingsPage extends ConsumerWidget {
     Object? error,
   }) {
     return SettingsPage(
-      title: 'Annotations',
+      title: AnnotationsRows.annotations.title,
       description: 'Configure object annotations on captured images',
       children: [
         Padding(
@@ -124,40 +125,40 @@ class AnnotationSettingsPage extends ConsumerWidget {
     final markerStyle = markerStyleAsync.requireValue;
 
     return SettingsPage(
-      title: 'Annotations',
+      title: AnnotationsRows.annotations.title,
       description: 'Configure object annotations on captured images',
       children: [
         // Display Settings
         SettingsSection(
-          title: 'Display',
+          title: AnnotationsRows.display.title,
           children: [
             SettingRow(
-              title: 'Enable annotations',
-              subtitle: 'Show object annotations on images',
+              title: AnnotationsRows.enableAnnotations.title,
+              subtitle: AnnotationsRows.enableAnnotations.subtitle,
               trailing: SettingsSwitch(
                 value: settings.enabled,
                 onChanged: (value) => settingsNotifier.setEnabled(value),
               ),
             ),
             SettingRow(
-              title: 'Show labels',
-              subtitle: 'Display object names next to markers',
+              title: AnnotationsRows.showLabels.title,
+              subtitle: AnnotationsRows.showLabels.subtitle,
               trailing: SettingsSwitch(
                 value: settings.showLabels,
                 onChanged: (value) => settingsNotifier.setShowLabels(value),
               ),
             ),
             SettingRow(
-              title: 'Show magnitudes',
-              subtitle: 'Display magnitude values with labels',
+              title: AnnotationsRows.showMagnitudes.title,
+              subtitle: AnnotationsRows.showMagnitudes.subtitle,
               trailing: SettingsSwitch(
                 value: settings.showMagnitudes,
                 onChanged: (value) => settingsNotifier.setShowMagnitudes(value),
               ),
             ),
             SettingRow(
-              title: 'Max objects to display',
-              subtitle: 'Limit number of annotations for performance',
+              title: AnnotationsRows.maxObjectsDisplay.title,
+              subtitle: AnnotationsRows.maxObjectsDisplay.subtitle,
               trailing: SettingsCompactSlider(
                 value: settings.maxObjectsToDisplay.toDouble(),
                 min: 50,
@@ -170,8 +171,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Grid overlay',
-              subtitle: 'Grid type: pixel, celestial RA/Dec, or off',
+              title: AnnotationsRows.gridOverlay.title,
+              subtitle: AnnotationsRows.gridOverlay.subtitle,
               trailing: SettingsChoice<GridType>(
                 value: settings.gridType,
                 values: const [
@@ -193,11 +194,11 @@ class AnnotationSettingsPage extends ConsumerWidget {
 
         // Magnitude Filtering
         SettingsSection(
-          title: 'Magnitude filter',
+          title: AnnotationsRows.magnitudeFilter.title,
           children: [
             SettingRow(
-              title: 'Minimum magnitude',
-              subtitle: 'Brightest objects to show (lower = brighter)',
+              title: AnnotationsRows.minimumMagnitude.title,
+              subtitle: AnnotationsRows.minimumMagnitude.subtitle,
               trailing: SettingsCompactSlider(
                 value: settings.minMagnitude,
                 min: -5,
@@ -209,8 +210,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Maximum magnitude',
-              subtitle: 'Faintest objects to show (higher = fainter)',
+              title: AnnotationsRows.maximumMagnitude.title,
+              subtitle: AnnotationsRows.maximumMagnitude.subtitle,
               trailing: SettingsCompactSlider(
                 value: settings.magnitudeCutoff,
                 min: 8,
@@ -228,45 +229,45 @@ class AnnotationSettingsPage extends ConsumerWidget {
 
         // Object Types
         SettingsSection(
-          title: 'Object types',
+          title: AnnotationsRows.objectTypes.title,
           children: [
             ObjectTypeToggle(
-              title: 'Galaxies',
+              title: AnnotationsRows.galaxies.title,
               isEnabled: settings.visibleTypes
                   .contains(AnnotationObjectFilter.galaxies),
               onChanged: (value) => settingsNotifier
                   .toggleObjectType(AnnotationObjectFilter.galaxies),
             ),
             ObjectTypeToggle(
-              title: 'Nebulae',
+              title: AnnotationsRows.nebulae.title,
               isEnabled: settings.visibleTypes
                   .contains(AnnotationObjectFilter.nebulae),
               onChanged: (value) => settingsNotifier
                   .toggleObjectType(AnnotationObjectFilter.nebulae),
             ),
             ObjectTypeToggle(
-              title: 'Star clusters',
+              title: AnnotationsRows.starClusters.title,
               isEnabled: settings.visibleTypes
                   .contains(AnnotationObjectFilter.starClusters),
               onChanged: (value) => settingsNotifier
                   .toggleObjectType(AnnotationObjectFilter.starClusters),
             ),
             ObjectTypeToggle(
-              title: 'Planetary nebulae',
+              title: AnnotationsRows.planetaryNebulae.title,
               isEnabled: settings.visibleTypes
                   .contains(AnnotationObjectFilter.planetaryNebulae),
               onChanged: (value) => settingsNotifier
                   .toggleObjectType(AnnotationObjectFilter.planetaryNebulae),
             ),
             ObjectTypeToggle(
-              title: 'Stars',
+              title: AnnotationsRows.stars.title,
               isEnabled:
                   settings.visibleTypes.contains(AnnotationObjectFilter.stars),
               onChanged: (value) => settingsNotifier
                   .toggleObjectType(AnnotationObjectFilter.stars),
             ),
             ObjectTypeToggle(
-              title: 'Other objects',
+              title: AnnotationsRows.otherObjects.title,
               isEnabled:
                   settings.visibleTypes.contains(AnnotationObjectFilter.other),
               onChanged: (value) => settingsNotifier
@@ -278,11 +279,11 @@ class AnnotationSettingsPage extends ConsumerWidget {
 
         // Fade Effects
         SettingsSection(
-          title: 'Fade effects',
+          title: AnnotationsRows.fadeEffects.title,
           children: [
             SettingRow(
-              title: 'Fade when not hovering',
-              subtitle: 'Dim annotations when mouse leaves image',
+              title: AnnotationsRows.fadeWhenNotHovering.title,
+              subtitle: AnnotationsRows.fadeWhenNotHovering.subtitle,
               trailing: SettingsSwitch(
                 value: settings.fadeWhenNotHovering,
                 onChanged: (value) =>
@@ -290,8 +291,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               ),
             ),
             SettingRow(
-              title: 'Hover opacity',
-              subtitle: 'Brightness when mouse is over image',
+              title: AnnotationsRows.hoverOpacity.title,
+              subtitle: AnnotationsRows.hoverOpacity.subtitle,
               trailing: SettingsCompactSlider(
                 value: settings.hoverOpacity,
                 min: 0.3,
@@ -303,8 +304,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Idle opacity',
-              subtitle: 'Brightness when mouse leaves image',
+              title: AnnotationsRows.idleOpacity.title,
+              subtitle: AnnotationsRows.idleOpacity.subtitle,
               trailing: SettingsCompactSlider(
                 value: settings.idleOpacity,
                 min: 0.0,
@@ -316,8 +317,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Fade duration',
-              subtitle: 'Animation speed in milliseconds',
+              title: AnnotationsRows.fadeDuration.title,
+              subtitle: AnnotationsRows.fadeDuration.subtitle,
               trailing: SettingsCompactSlider(
                 value: settings.fadeAnimationMs.toDouble(),
                 min: 100,
@@ -335,11 +336,11 @@ class AnnotationSettingsPage extends ConsumerWidget {
 
         // Click to Identify
         SettingsSection(
-          title: 'Click to identify',
+          title: AnnotationsRows.clickIdentify.title,
           children: [
             SettingRow(
-              title: 'Enable click to identify',
-              subtitle: 'Click on image to identify objects',
+              title: AnnotationsRows.enableClickIdentify.title,
+              subtitle: AnnotationsRows.enableClickIdentify.subtitle,
               trailing: SettingsSwitch(
                 value: settings.clickToIdentify,
                 onChanged: (value) =>
@@ -347,8 +348,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               ),
             ),
             SettingRow(
-              title: 'Search radius',
-              subtitle: 'Distance to search for objects (arcseconds)',
+              title: AnnotationsRows.searchRadius.title,
+              subtitle: AnnotationsRows.searchRadius.subtitle,
               trailing: SettingsCompactSlider(
                 value: settings.clickSearchRadiusArcsec,
                 min: 5,
@@ -366,11 +367,11 @@ class AnnotationSettingsPage extends ConsumerWidget {
 
         // Marker Styles
         SettingsSection(
-          title: 'Marker styles',
+          title: AnnotationsRows.markerStyles.title,
           children: [
             SettingRow(
-              title: 'Stroke width',
-              subtitle: 'Thickness of marker outlines',
+              title: AnnotationsRows.strokeWidth.title,
+              subtitle: AnnotationsRows.strokeWidth.subtitle,
               trailing: SettingsCompactSlider(
                 value: markerStyle.strokeWidth,
                 min: 0.5,
@@ -382,8 +383,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Label font size',
-              subtitle: 'Size of text labels',
+              title: AnnotationsRows.labelFontSize.title,
+              subtitle: AnnotationsRows.labelFontSize.subtitle,
               trailing: SettingsCompactSlider(
                 value: markerStyle.labelFontSize,
                 min: 8,
@@ -395,8 +396,8 @@ class AnnotationSettingsPage extends ConsumerWidget {
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Scale by object size',
-              subtitle: 'Larger objects get larger markers',
+              title: AnnotationsRows.scaleObjectSize.title,
+              subtitle: AnnotationsRows.scaleObjectSize.subtitle,
               trailing: SettingsSwitch(
                 value: markerStyle.scaleBySize,
                 onChanged: (value) => markerNotifier.setScaleBySize(value),
@@ -408,11 +409,11 @@ class AnnotationSettingsPage extends ConsumerWidget {
 
         // Automation
         SettingsSection(
-          title: 'Automation',
+          title: AnnotationsRows.automation.title,
           children: [
             SettingRow(
-              title: 'Auto-annotate images',
-              subtitle: 'Automatically annotate plate-solved images',
+              title: AnnotationsRows.autoAnnotateImages.title,
+              subtitle: AnnotationsRows.autoAnnotateImages.subtitle,
               trailing: SettingsSwitch(
                 value: settings.autoAnnotate,
                 onChanged: (value) => settingsNotifier.setAutoAnnotate(value),

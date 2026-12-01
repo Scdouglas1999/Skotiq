@@ -182,7 +182,7 @@ class _DestinationEditorDialogState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SkotiqTextField(
-            label: 'Name',
+            label: DeliveryRows.nameRow.title,
             hint: 'nas',
             controller: _nameController,
             enabled: !_isPeer,
@@ -254,7 +254,7 @@ class _DestinationEditorDialogState
   List<Widget> _rigIdField(SkotiqColors colors) {
     return [
       SkotiqTextField(
-        label: 'Rig name in delivered files',
+        label: DeliveryRows.rigNameDeliveredFiles.title,
         hint: _rigIdIsSet
             ? 'no prefix: the rig\'s own file names'
             : 'this computer\'s name',
@@ -300,7 +300,7 @@ class _DestinationEditorDialogState
     final probe = _probe;
     return [
       SkotiqTextField(
-        label: 'Folder',
+        label: DeliveryRows.folder.title,
         hint: '/mnt/nas/skotiq',
         controller: _pathController,
         onChanged: (_) => setState(() => _probe = null),
@@ -351,13 +351,13 @@ class _DestinationEditorDialogState
     final pinned = config is SftpConfig ? config.hostKeyFingerprint.trim() : '';
     return [
       SkotiqTextField(
-        label: 'Host',
+        label: DeliveryRows.host.title,
         hint: 'office.local',
         controller: _hostController,
       ),
       const SizedBox(height: SkotiqTokens.spaceMd),
       SkotiqTextField(
-        label: 'Port',
+        label: DeliveryRows.port.title,
         hint: '22',
         controller: _portController,
         keyboardType: TextInputType.number,
@@ -365,19 +365,19 @@ class _DestinationEditorDialogState
       ),
       const SizedBox(height: SkotiqTokens.spaceMd),
       SkotiqTextField(
-        label: 'User',
+        label: DeliveryRows.user.title,
         hint: 'sean',
         controller: _userController,
       ),
       const SizedBox(height: SkotiqTokens.spaceMd),
       SkotiqTextField(
-        label: 'Remote directory',
+        label: DeliveryRows.remoteDirectory.title,
         hint: '/srv/astro/incoming',
         controller: _remoteDirController,
       ),
       const SizedBox(height: SkotiqTokens.spaceLg),
       SkotiqTextField(
-        label: 'Private key',
+        label: DeliveryRows.privateKey.title,
         hint: _keyHint(),
         controller: _keyController,
         obscureText: true,
@@ -437,7 +437,7 @@ class _DestinationEditorDialogState
   List<Widget> _peerFields(SkotiqColors colors) {
     return [
       SkotiqTextField(
-        label: 'Peer id',
+        label: DeliveryRows.peerId.title,
         initialValue: switch (_config) {
           PeerConfig(:final peerId) => peerId,
           _ => '',

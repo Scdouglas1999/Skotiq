@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show WeatherSafetyRows;
 
 import '../../../localization/skotiq_localizations.dart';
 import '../../../utils/safety_fail_mode_labels.dart';
@@ -60,7 +61,7 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
 
     if (settings == null) {
       return SettingsPage(
-        title: l10n.text('weatherSafetyTitle'),
+        title: l10n.text(WeatherSafetyRows.pageTitle.title),
         description: l10n.text('weatherSafetyDescription'),
         children: [
           Padding(
@@ -88,15 +89,15 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
     final policy = ref.watch(weatherDecisionPolicyProvider).valueOrNull;
 
     return SettingsPage(
-      title: l10n.text('weatherSafetyTitle'),
+      title: l10n.text(WeatherSafetyRows.pageTitle.title),
       description: l10n.text('weatherSafetyDescription'),
       children: [
         SettingsSection(
-          title: l10n.text('weatherSafetyActions'),
+          title: l10n.text(WeatherSafetyRows.actions.title),
           children: [
             SettingRow(
-              title: l10n.text('weatherSafetyEnable'),
-              subtitle: l10n.text('weatherSafetyEnableDesc'),
+              title: l10n.text(WeatherSafetyRows.enable.title),
+              subtitle: l10n.text(WeatherSafetyRows.enable.subtitle!),
               trailing: SettingsSwitch(
                 value: settings.weatherSafetyEnabled,
                 onChanged: (value) =>
@@ -107,7 +108,7 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
               masterEnabled: settings.weatherSafetyEnabled,
             ),
             SettingRow(
-              title: l10n.text('weatherSafetyAutoPark'),
+              title: l10n.text(WeatherSafetyRows.autoPark.title),
               subtitle: _withPrerequisite(
                 l10n.text('weatherSafetyAutoParkDesc'),
                 settings.weatherSafetyEnabled,
@@ -123,7 +124,7 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
               ),
             ),
             SettingRow(
-              title: l10n.text('weatherSafetyForecastHolds'),
+              title: l10n.text(WeatherSafetyRows.forecastHolds.title),
               subtitle: _withPrerequisite(
                 l10n.text('weatherSafetyForecastHoldsDesc'),
                 settings.weatherSafetyEnabled,
@@ -137,7 +138,7 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
               ),
             ),
             SettingRow(
-              title: l10n.text('weatherSafetyStarEvidence'),
+              title: l10n.text(WeatherSafetyRows.starEvidence.title),
               subtitle: _withPrerequisite(
                 l10n.text('weatherSafetyStarEvidenceDesc'),
                 settings.weatherSafetyEnabled,
@@ -151,7 +152,7 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
               ),
             ),
             SettingRow(
-              title: l10n.text('weatherSafetyAutoResume'),
+              title: l10n.text(WeatherSafetyRows.autoResume.title),
               subtitle: _withPrerequisite(
                 l10n.text('weatherSafetyAutoResumeDesc'),
                 settings.weatherSafetyEnabled,
@@ -164,11 +165,11 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
           ],
         ),
         SettingsSection(
-          title: l10n.text('weatherSafetyHardware'),
+          title: l10n.text(WeatherSafetyRows.hardware.title),
           children: [
             SettingRow(
-              title: l10n.text('weatherSafetyMaxHumidity'),
-              subtitle: l10n.text('weatherSafetyMaxHumidityDesc'),
+              title: l10n.text(WeatherSafetyRows.maxHumidity.title),
+              subtitle: l10n.text(WeatherSafetyRows.maxHumidity.subtitle!),
               trailing: SettingsNumberInput(
                 authoritativeValue: settings.maxHumidityPercent,
                 suffix: '%',
@@ -180,8 +181,8 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
               ),
             ),
             SettingRow(
-              title: l10n.text('weatherSafetyMaxWind'),
-              subtitle: l10n.text('weatherSafetyMaxWindDesc'),
+              title: l10n.text(WeatherSafetyRows.maxWind.title),
+              subtitle: l10n.text(WeatherSafetyRows.maxWind.subtitle!),
               trailing: SettingsNumberInput(
                 authoritativeValue: settings.maxWindSpeedKph,
                 suffix: 'km/h',
@@ -192,8 +193,8 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
               ),
             ),
             SettingRow(
-              title: l10n.text('weatherSafetyMaxCloud'),
-              subtitle: l10n.text('weatherSafetyMaxCloudDesc'),
+              title: l10n.text(WeatherSafetyRows.maxCloud.title),
+              subtitle: l10n.text(WeatherSafetyRows.maxCloud.subtitle!),
               trailing: SettingsNumberInput(
                 authoritativeValue: settings.maxCloudCoverPercent,
                 suffix: '%',
@@ -207,11 +208,11 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
           ],
         ),
         SettingsSection(
-          title: l10n.text('weatherSafetyAlertTiming'),
+          title: l10n.text(WeatherSafetyRows.alertTiming.title),
           children: [
             SettingRow(
-              title: l10n.text('weatherSafetyAlertDistance'),
-              subtitle: l10n.text('weatherSafetyAlertDistanceDesc'),
+              title: l10n.text(WeatherSafetyRows.alertDistance.title),
+              subtitle: l10n.text(WeatherSafetyRows.alertDistance.subtitle!),
               trailing: SettingsNumberInput(
                 authoritativeValue: settings.triggerDistanceKm,
                 suffix: 'km',
@@ -222,8 +223,8 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
               ),
             ),
             SettingRow(
-              title: l10n.text('weatherSafetyLeadTime'),
-              subtitle: l10n.text('weatherSafetyLeadTimeDesc'),
+              title: l10n.text(WeatherSafetyRows.leadTime.title),
+              subtitle: l10n.text(WeatherSafetyRows.leadTime.subtitle!),
               trailing: SettingsNumberInput(
                 authoritativeValue: settings.leadTimeMinutes.toDouble(),
                 suffix: 'min',
@@ -295,7 +296,7 @@ class WeatherSafetyPolicyRows extends ConsumerWidget {
     return Column(
       children: [
         SettingRow(
-          title: 'Safety sources',
+          title: WeatherSafetyRows.safetySources.title,
           subtitle: _withPrerequisite(
             sourceSummary(sources, failMode),
             masterEnabled,
@@ -303,7 +304,7 @@ class WeatherSafetyPolicyRows extends ConsumerWidget {
           trailing: const SizedBox.shrink(),
         ),
         SettingRow(
-          title: 'Safety fail mode',
+          title: WeatherSafetyRows.safetyFailMode.title,
           subtitle: failMode.description,
           trailing: settingsTrailingChoice<SafetyFailMode>(
             value: failMode,

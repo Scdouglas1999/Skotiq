@@ -24,7 +24,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:skotiq_core/settings.dart' show PortRange;
+import 'package:skotiq_core/settings.dart' show NotificationsRows, PortRange;
 
 import 'admin_only.dart';
 import 'settings_widgets.dart';
@@ -53,39 +53,38 @@ class NotificationRoutingSettings extends ConsumerWidget {
     if (ref.watch(settingsAuthorityProvider).isClient) {
       final where = ref.watch(hostSettingsStoreProvider) == null
           // Not linked: there is no host to ask yet.
-          ? const SettingRow(
-              title: 'Set up on the imaging computer',
-              subtitle: 'Email, webhook, Telegram, Discord and Pushover, '
-                  'and which events go to each, are set here once this app '
-                  'is linked to the imaging computer. The MQTT broker is '
-                  'under Home Assistant below.',
-              trailing: SizedBox.shrink(),
+          ? SettingRow(
+              title: NotificationsRows.setUpImagingComputer.title,
+              subtitle: NotificationsRows.setUpImagingComputer.subtitle,
+              trailing: const SizedBox.shrink(),
             )
           : switch (ref.watch(hostAdminAccessProvider)) {
               // The transports hold the host's credentials.
-              AsyncValue(valueOrNull: false) => const SettingRow(
-                  title: 'Email, webhook, Telegram, Discord and Pushover',
-                  subtitle: 'Where the imaging computer sends alerts, and '
-                      'which events go to each.',
-                  trailing: AdminOnlyNotice(),
+              AsyncValue(valueOrNull: false) => SettingRow(
+                  title: NotificationsRows.emailWebhookTelegramDiscord.title,
+                  subtitle:
+                      NotificationsRows.emailWebhookTelegramDiscord.subtitle,
+                  trailing: const AdminOnlyNotice(),
                   stackWhenNarrow: true,
                 ),
               AsyncValue(valueOrNull: true) => null,
-              AsyncValue(hasError: true) => const SettingRow(
-                  title: 'Could not read the imaging computer',
-                  subtitle: 'Its alert settings show here once it answers.',
-                  trailing: SizedBox.shrink(),
+              AsyncValue(hasError: true) => SettingRow(
+                  title: NotificationsRows.couldNotReadImaging.title,
+                  subtitle: NotificationsRows.couldNotReadImaging.subtitle,
+                  trailing: const SizedBox.shrink(),
                 ),
               // The host has not said yet whether this link may read them.
-              _ => const SettingRow(
-                  title: 'Reading the imaging computer…',
-                  trailing: SizedBox.shrink(),
+              _ => SettingRow(
+                  title: NotificationsRows.readingImagingComputer.title,
+                  trailing: const SizedBox.shrink(),
                 ),
             };
       if (where != null) {
         return Column(
           children: [
-            SettingsSection(title: 'Where alerts go', children: [where]),
+            SettingsSection(
+                title: NotificationsRows.whereAlertsGo.title,
+                children: [where]),
             // The host serves Home Assistant and its MQTT broker over its own
             // route, so a controller edits them here.
             const _HomeAssistantSection(),
@@ -151,12 +150,11 @@ class NotificationRoutingSettings extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SettingsSection(
-          title: 'Where alerts go',
+          title: NotificationsRows.whereAlertsGo.title,
           children: [
             SettingRow(
-              title: 'Send alerts',
-              subtitle: 'Off, no alert goes anywhere: not to the app, phones, '
-                  'email or chat. Each event below says where it goes.',
+              title: NotificationsRows.sendAlerts.title,
+              subtitle: NotificationsRows.sendAlerts.subtitle,
               trailing: SettingsSwitch(
                 value: matrix.enabled,
                 onChanged: (v) {
@@ -169,7 +167,7 @@ class NotificationRoutingSettings extends ConsumerWidget {
           ],
         ),
         SettingsSection(
-          title: 'Events',
+          title: NotificationsRows.events.title,
           children: [
             for (var i = 0; i < NotificationCategory.values.length; i++)
               _categoryRow(

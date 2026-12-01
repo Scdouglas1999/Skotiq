@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show ImageGradingRows;
 
 import 'frame_watch_settings_section.dart';
 import 'settings_widgets.dart';
@@ -103,17 +104,16 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
         final enabled = settings.enableImageGrading;
 
         return SettingsPage(
-          title: 'Image grading',
+          title: ImageGradingRows.imageGrading.title,
           description:
               'Auto-reject blurry / trailed / clouded frames at capture time',
           children: [
             SettingsSection(
-              title: 'Master toggle',
+              title: ImageGradingRows.masterToggle.title,
               children: [
                 SettingRow(
-                  title: 'Enable image grading',
-                  subtitle:
-                      'When on, every captured frame is scored against the thresholds below. Bad frames are moved to the reject folder.',
+                  title: ImageGradingRows.enableImageGrading.title,
+                  subtitle: ImageGradingRows.enableImageGrading.subtitle,
                   trailing: SettingsSwitch(
                     value: enabled,
                     onChanged: (value) async {
@@ -124,12 +124,11 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
               ],
             ),
             SettingsSection(
-              title: 'Against the night',
+              title: ImageGradingRows.againstNight.title,
               children: [
                 SettingRow(
-                  title: 'HFR above baseline',
-                  subtitle:
-                      'Reject if HFR is more than this percent above the baseline: the median of the recent accepted frames of the same target and filter. Leave blank to disable.',
+                  title: ImageGradingRows.hfrAboveBaseline.title,
+                  subtitle: ImageGradingRows.hfrAboveBaseline.subtitle,
                   trailing: _gradingField<double?>(
                     inputKey:
                         const ValueKey('image-grading-hfr-baseline-percent'),
@@ -148,9 +147,8 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Eccentricity above baseline',
-                  subtitle:
-                      'Reject if star eccentricity is more than this percent above the baseline of the same target and filter. Trailed or elongated stars trip it; also turns on the trail check. Leave blank to disable.',
+                  title: ImageGradingRows.eccentricityAboveBaseline.title,
+                  subtitle: ImageGradingRows.eccentricityAboveBaseline.subtitle,
                   trailing: _gradingField<double?>(
                     inputKey: const ValueKey(
                       'image-grading-eccentricity-baseline-percent',
@@ -171,9 +169,8 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Star count below baseline',
-                  subtitle:
-                      'Reject if the star count falls more than this percent below the baseline of the same target and filter, scaled to the frame\'s altitude. Trips when clouds roll in, stars trail, or the slew misses the target. Leave blank to disable.',
+                  title: ImageGradingRows.starCountBelowBaseline.title,
+                  subtitle: ImageGradingRows.starCountBelowBaseline.subtitle,
                   trailing: _gradingField<double?>(
                     inputKey: const ValueKey(
                       'image-grading-star-count-drop-percent',
@@ -195,10 +192,10 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
               ],
             ),
             SettingsSection(
-              title: 'Absolute limits',
+              title: ImageGradingRows.absoluteLimits.title,
               children: [
                 SettingRow(
-                  title: 'HFR max (pixels)',
+                  title: ImageGradingRows.hfrMaxPixels.title,
                   subtitle: _withNote(
                     'Off by default. Reject if the median HFR exceeds this many pixels, whatever the night\'s seeing. A sharp frame at 0.8 arcsec/px measures about 2.5 px. Leave blank to grade against the night only.',
                     _hfrInertNote(settings.imageGradingHfrThresholdPx),
@@ -223,7 +220,7 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Eccentricity max',
+                  title: ImageGradingRows.eccentricityMax.title,
                   subtitle: _withNote(
                     'Off by default. Reject if median star eccentricity exceeds this value. 0.8 is a 1.7:1 smear: in-focus frames on a fast Newtonian can measure 0.7 or a little more. The field stops at 0.94 because the detector reads anything past 0.95 as a satellite trail. Leave blank to grade against the night only.',
                     _eccentricityInertNote(
@@ -248,9 +245,8 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Star count min',
-                  subtitle:
-                      'Off by default. Reject if fewer stars than this are detected. Leave blank to grade against the night only.',
+                  title: ImageGradingRows.starCountMin.title,
+                  subtitle: ImageGradingRows.starCountMin.subtitle,
                   trailing: _gradingField<int?>(
                     inputKey:
                         const ValueKey('image-grading-star-count-minimum'),
@@ -265,12 +261,12 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
               ],
             ),
             SettingsSection(
-              title: 'Reject streaks',
+              title: ImageGradingRows.rejectStreaks.title,
               children: [
                 SettingRow(
-                  title: 'Notify after consecutive rejects',
+                  title: ImageGradingRows.notifyAfterConsecutiveRejects.title,
                   subtitle:
-                      'Send one notification when this many frames in a row are rejected: something is probably wrong (drifted focus, clouds, dome misalignment). The run keeps going and every frame is kept; rejects go to the Reject folder.',
+                      ImageGradingRows.notifyAfterConsecutiveRejects.subtitle,
                   trailing: _gradingField<int>(
                     inputKey: const ValueKey('image-grading-max-rejects'),
                     codec: const IntCodec(min: 1, max: 100, unit: 'frames'),
@@ -283,12 +279,11 @@ class _ImageGradingSettingsState extends ConsumerState<ImageGradingSettings> {
             ),
             const FrameWatchSettingsSection(),
             SettingsSection(
-              title: 'Reject folder',
+              title: ImageGradingRows.rejectFolder.title,
               children: [
                 SettingRow(
-                  title: 'Reject folder path',
-                  subtitle:
-                      'Where rejected frames go. Leave blank for a Reject folder beside the frames, <save_path>/<target>/Reject/. A relative path is taken from the frames\' folder; an absolute path is used as it is.',
+                  title: ImageGradingRows.rejectFolderPath.title,
+                  subtitle: ImageGradingRows.rejectFolderPath.subtitle,
                   trailing: SettingsTextInput(
                     authoritativeValue:
                         settings.imageGradingRejectFolderPath ?? '',

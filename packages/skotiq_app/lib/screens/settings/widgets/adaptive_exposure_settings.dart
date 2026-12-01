@@ -101,7 +101,7 @@ class _AdaptiveExposureSettingsState
         final notifier = ref.read(appSettingsProvider.notifier);
         final enabled = settings.adaptiveExposureEnabled;
         return SettingsPage(
-          title: 'Adaptive exposure',
+          title: AdaptiveExposureRows.adaptiveExposure.title,
           description:
               'Lengthens or shortens each frame automatically when the sky is '
               'brighter or darker than your reference, so signal-to-noise stays '
@@ -110,13 +110,11 @@ class _AdaptiveExposureSettingsState
               'default for steps that do not.',
           children: [
             SettingsSection(
-              title: 'Global default',
+              title: AdaptiveExposureRows.globalDefault.title,
               children: [
                 SettingRow(
-                  title: 'Enable global default',
-                  subtitle:
-                      'Apply adaptive exposure to capture steps that have no '
-                      'settings of their own',
+                  title: AdaptiveExposureRows.enableGlobalDefault.title,
+                  subtitle: AdaptiveExposureRows.enableGlobalDefault.subtitle,
                   trailing: SettingsSwitch(
                     value: enabled,
                     onChanged: (v) async {
@@ -128,10 +126,9 @@ class _AdaptiveExposureSettingsState
                 // target_snr; compute_adaptive_exposure ignores it today.
                 if (enabled) ...[
                   SettingRow(
-                    title: 'Reference sky brightness',
+                    title: AdaptiveExposureRows.referenceSkyBrightness.title,
                     subtitle:
-                        'The darkness your planned exposures were chosen for, '
-                        'in mag/arcsec²',
+                        AdaptiveExposureRows.referenceSkyBrightness.subtitle,
                     trailing: SettingsNumberInput.of(
                       AppSettingDefs.adaptiveExposureReferenceMag,
                       key: const ValueKey('adaptive-reference-mag'),
@@ -142,8 +139,8 @@ class _AdaptiveExposureSettingsState
                     ),
                   ),
                   SettingRow(
-                    title: 'Shortest exposure',
-                    subtitle: 'Adaptive exposure never goes below this',
+                    title: AdaptiveExposureRows.shortestExposure.title,
+                    subtitle: AdaptiveExposureRows.shortestExposure.subtitle,
                     trailing: SettingsNumberInput(
                       key: const ValueKey('adaptive-global-min-secs'),
                       controller: _minSecsController,
@@ -157,8 +154,8 @@ class _AdaptiveExposureSettingsState
                     ),
                   ),
                   SettingRow(
-                    title: 'Longest exposure',
-                    subtitle: 'Adaptive exposure never goes above this',
+                    title: AdaptiveExposureRows.longestExposure.title,
+                    subtitle: AdaptiveExposureRows.longestExposure.subtitle,
                     trailing: SettingsNumberInput(
                       key: const ValueKey('adaptive-global-max-secs'),
                       controller: _maxSecsController,
@@ -189,7 +186,7 @@ class _AdaptiveExposureSettingsState
             ],
             if (enabled) ...[
               SettingsSection(
-                title: 'Per-filter overrides',
+                title: AdaptiveExposureRows.perFilterOverrides.title,
                 children: [
                   Padding(
                     padding: EdgeInsets.all(
@@ -395,7 +392,7 @@ class _PerFilterEditorState extends ConsumerState<_PerFilterEditor> {
           Expanded(
             child: _OverrideField(
               key: ValueKey('adaptiveExposure.$filter.min'),
-              label: 'min s',
+              label: AdaptiveExposureRows.minS.title,
               value: minMap[filter],
               onChanged: (v) {
                 if (v == null) {
@@ -411,7 +408,7 @@ class _PerFilterEditorState extends ConsumerState<_PerFilterEditor> {
           Expanded(
             child: _OverrideField(
               key: ValueKey('adaptiveExposure.$filter.max'),
-              label: 'max s',
+              label: AdaptiveExposureRows.maxS.title,
               value: maxMap[filter],
               onChanged: (v) {
                 if (v == null) {

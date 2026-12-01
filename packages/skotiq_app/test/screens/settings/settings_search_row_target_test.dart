@@ -9,7 +9,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/screens/settings/settings_screen.dart';
-import 'package:skotiq_app/screens/settings/widgets/sequencer_settings.dart';
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
@@ -157,9 +156,9 @@ void main() {
     _swallowKnownOverflows();
     await pumpAppScreen(
       tester,
-      const SettingsScreen(
+      SettingsScreen(
         initialSection: SettingsSectionId.sequencer,
-        initialRow: kMeridianFlipSettingsHeading,
+        initialRow: SequencerRows.meridianFlip.title,
       ),
       size: _windowSize,
       settle: false,
@@ -172,13 +171,13 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    final heading = _detailRow(kMeridianFlipSettingsHeading.toUpperCase());
+    final heading = _detailRow(SequencerRows.meridianFlip.title.toUpperCase());
     expect(heading, findsOneWidget,
         reason: 'the Sequencer section has a Meridian flip heading');
     final rect = tester.getRect(heading);
     expect(rect.top, greaterThanOrEqualTo(0));
     expect(rect.bottom, lessThanOrEqualTo(_windowSize.height));
-    expect(_highlighted(tester, kMeridianFlipSettingsHeading.toUpperCase()),
+    expect(_highlighted(tester, SequencerRows.meridianFlip.title.toUpperCase()),
         isTrue);
   });
 
@@ -186,7 +185,7 @@ void main() {
     final uri = Uri.parse(
       AppRoutes.settingsRow(
         SettingsSectionId.sequencer,
-        kMeridianFlipSettingsHeading,
+        SequencerRows.meridianFlip.title,
       ),
     );
     expect(uri.path, AppRoute.settings.path);

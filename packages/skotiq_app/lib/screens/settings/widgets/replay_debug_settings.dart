@@ -27,6 +27,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show ReplayDebugRows;
 
 import '../../../localization/skotiq_localizations.dart';
 import '../../../utils/confirm_dialog.dart';
@@ -110,7 +111,7 @@ class _ReplayDebugSettingsState extends ConsumerState<ReplayDebugSettings> {
         isRemote ? ref.watch(backendProvider) : ref.watch(databaseProvider);
 
     return SettingsPage(
-      title: 'Replay & debug',
+      title: ReplayDebugRows.replayDebug.title,
       description: isRemote
           ? 'How long the imaging host keeps the record of every decision a '
               'run made, so you can replay a night afterwards. Older entries '
@@ -120,16 +121,11 @@ class _ReplayDebugSettingsState extends ConsumerState<ReplayDebugSettings> {
               'removed automatically, once a day.',
       children: [
         SettingsSection(
-          title: 'Logging',
+          title: ReplayDebugRows.logging.title,
           children: [
             _row(
-              title: 'Replay decision logging',
-              subtitle: 'When enabled, every adaptive-exposure swap, trigger '
-                  'firing, frame accept or reject, and recovery step is '
-                  'recorded so the Replay screen can rebuild the night '
-                  'afterwards. Turning this off leaves past runs with almost '
-                  'no timeline. Only a stop you command yourself is always '
-                  'recorded.',
+              title: ReplayDebugRows.replayDecisionLogging.title,
+              subtitle: ReplayDebugRows.replayDecisionLogging.subtitle,
               trailing: SettingsSwitch(
                 value: enabled,
                 onChanged: (value) async {
@@ -146,8 +142,8 @@ class _ReplayDebugSettingsState extends ConsumerState<ReplayDebugSettings> {
               isLast: false,
             ),
             _row(
-              title: 'Retention (days)',
-              subtitle: 'Decisions older than this are pruned daily. Range '
+              title: ReplayDebugRows.retentionDays.title,
+              subtitle: '${ReplayDebugRows.retentionDays.subtitle} '
                   '1..3650. Default $replayDebugDefaultRetentionDays.',
               trailing: SizedBox(
                 width: 96,
@@ -176,7 +172,7 @@ class _ReplayDebugSettingsState extends ConsumerState<ReplayDebugSettings> {
           ],
         ),
         SettingsSection(
-          title: 'Maintenance',
+          title: ReplayDebugRows.maintenance.title,
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -323,11 +319,11 @@ class _DemoRigSection extends ConsumerWidget {
     final linked = ref.watch(settingsAuthorityProvider).isLinked;
     final l10n = context.l10n;
     return SettingsSection(
-      title: l10n.text('settingsTesting'),
+      title: l10n.text(ReplayDebugRows.settingsTesting.title),
       children: [
         SettingRow(
           key: const ValueKey('settings.demoRig'),
-          title: l10n.text('demoRigTitle'),
+          title: l10n.text(ReplayDebugRows.demoRigTitle.title),
           subtitle: l10n.text(linked ? 'demoRigLinkedDesc' : 'demoRigDesc'),
           trailing: SettingsSwitch(
             value: settings.demoRig,

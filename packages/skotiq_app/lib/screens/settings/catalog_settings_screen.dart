@@ -22,6 +22,7 @@ import 'widgets/machine_section.dart';
 import 'widgets/settings_widgets.dart'
     show SettingsFormScope, settingsPagePadding;
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_core/settings.dart' show CatalogsRows;
 
 part 'catalog_settings_screen/card_builders.dart';
 
@@ -320,7 +321,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   Future<void> _deleteCatalogs() async {
     if (_isDownloading || _deleteConfirmationOpen) return;
     final confirm = await _confirmDeletion(
-      title: 'Delete catalogs',
+      title: CatalogsRows.deleteCatalogs.title,
       message: 'Are you sure you want to delete the downloaded star and '
           'deep-sky catalogs? You will need to download them again to use '
           'the affected planetarium features.',
@@ -488,7 +489,7 @@ class _CatalogSettingsScreenState extends ConsumerState<CatalogSettingsScreen>
   Future<void> _deleteAnnotationCatalog() async {
     if (_isDownloading || _deleteConfirmationOpen) return;
     final confirm = await _confirmDeletion(
-      title: 'Delete annotation catalog',
+      title: CatalogsRows.deleteAnnotationCatalog.title,
       message: 'Are you sure you want to delete the annotation catalog? '
           'You will need to download it again to use image annotation features.',
     );

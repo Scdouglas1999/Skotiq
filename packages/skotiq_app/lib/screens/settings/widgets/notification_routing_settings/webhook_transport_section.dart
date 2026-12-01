@@ -34,7 +34,7 @@ class _WebhookTransportSectionState
       error: (e, _) {
         _initialized = false;
         return _transportErrorSection(
-          title: 'Generic webhook',
+          title: NotificationsRows.genericWebhook.title,
           error: e,
           onRetry: () => ref.invalidate(webhookTransportConfigProvider),
         );
@@ -92,12 +92,12 @@ class _WebhookTransportSectionState
         }
 
         return SettingsSection(
-          title: 'Generic webhook',
+          title: NotificationsRows.genericWebhook.title,
           children: [
             if (hidden)
               _SecretFieldRow(
-                title: 'URL',
-                subtitle: 'POST target (Home Assistant, n8n, etc.)',
+                title: NotificationsRows.url.title,
+                subtitle: NotificationsRows.url.subtitle,
                 controller: _url,
                 hasStoredValue: cfg.url.isNotEmpty,
                 hint: 'https://example.com/webhook',
@@ -106,8 +106,8 @@ class _WebhookTransportSectionState
               )
             else
               SettingRow(
-                title: 'URL',
-                subtitle: 'POST target (Home Assistant, n8n, etc.)',
+                title: NotificationsRows.url.title,
+                subtitle: NotificationsRows.url.subtitle,
                 trailing: settingsTrailingTextInput(
                   context: context,
                   controller: _url,
@@ -115,7 +115,7 @@ class _WebhookTransportSectionState
                 ),
               ),
             SettingRow(
-              title: 'Body template',
+              title: NotificationsRows.bodyTemplate.title,
               subtitle: r'Variables: ${title} ${body} ${category} ${timestamp}',
               trailing: settingsTrailingTextInput(
                 context: context,
@@ -125,8 +125,8 @@ class _WebhookTransportSectionState
             ),
             if (hidden)
               _SecretFieldRow(
-                title: 'Headers',
-                subtitle: 'One per line, format: Name: value',
+                title: NotificationsRows.headers.title,
+                subtitle: NotificationsRows.headers.subtitle,
                 controller: _headers,
                 hasStoredValue: cfg.headers.isNotEmpty,
                 hint: 'Authorization: Bearer …',
@@ -135,8 +135,8 @@ class _WebhookTransportSectionState
               )
             else
               SettingRow(
-                title: 'Headers',
-                subtitle: 'One per line, format: Name: value',
+                title: NotificationsRows.headers.title,
+                subtitle: NotificationsRows.headers.subtitle,
                 trailing: settingsTrailingTextInput(
                   context: context,
                   controller: _headers,
@@ -144,14 +144,14 @@ class _WebhookTransportSectionState
                 ),
               ),
             SettingRow(
-              title: 'Save webhook config',
+              title: NotificationsRows.saveWebhookConfig.title,
               trailing: _SaveButton(
                 successMessage: 'Webhook config saved',
                 onSave: saveConfig,
               ),
             ),
             SettingRow(
-              title: 'Test webhook',
+              title: NotificationsRows.testWebhook.title,
               trailing: _TestSendButton(
                 kind: NotificationTransportKind.webhookGeneric,
                 onBeforeSend: saveConfig,

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show SequencerRows;
 import 'package:skotiq_planetarium/skotiq_planetarium.dart'
     show loadedDsosProvider, loadedStarsProvider;
 import 'package:skotiq_ui/skotiq_ui.dart' show SkotiqIcons;
@@ -14,8 +15,6 @@ import 'package:skotiq_astro/skotiq_astro.dart'
 import '../../../localization/skotiq_localizations.dart';
 import '../../../router/show_in_sky.dart';
 import '../../settings/settings_catalog.dart';
-import '../../settings/widgets/sequencer_settings.dart'
-    show kMeridianFlipSettingsHeading;
 import '../../equipment/utils/connect_all_action.dart';
 import '../../settings/settings_search_index.g.dart';
 import '../../../router/app_routes.dart';
@@ -96,7 +95,7 @@ List<CommandEntry> buildScreenEntries(BuildContext context) {
       invoke: (context, ref) => openSettingsRow(
         context,
         SettingsSectionId.sequencer,
-        kMeridianFlipSettingsHeading,
+        SequencerRows.meridianFlip.title,
       ),
     ),
   );
@@ -193,8 +192,8 @@ void _openTonight(BuildContext context, WidgetRef ref, NightPanelTab tab) {
 /// Only entries that MATCH are built, and only once the operator has typed:
 /// the index holds several hundred row titles, and listing them unfiltered
 /// would bury the nine screens the palette exists to reach. The rows come from
-/// `settings_search_index.g.dart`, which is generated from what each section
-/// actually renders, so typing a setting's visible name finds it.
+/// `settings_search_index.g.dart`, which is generated from the settings row
+/// catalog the pages render, so typing a setting's visible name finds it.
 List<CommandEntry> buildSettingEntries(BuildContext context, String query) {
   if (query.isEmpty) return const [];
   final entries = <CommandEntry>[];

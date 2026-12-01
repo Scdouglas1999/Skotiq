@@ -20,6 +20,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show AutofocusRows;
 
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -157,7 +158,7 @@ class _PredictiveAfSettingsPageState
     final controller = ref.watch(predictiveAfSettingsControllerProvider);
 
     return SettingsPage(
-      title: 'Predictive autofocus',
+      title: AutofocusRows.predictiveAutofocus.title,
       description:
           'Learn per-filter focus/temperature slope across sessions and skip '
           'manual autofocus when the model is confident.',
@@ -214,13 +215,11 @@ class _PredictiveAfSettingsPageState
     final config = _requestedConfig ?? snapshot.config;
     return [
       SettingsSection(
-        title: 'Gates',
+        title: AutofocusRows.gates.title,
         children: [
           _settingRow(
-            title: 'Auto-learn focus models',
-            subtitle: 'When enabled, each successful AF run appends a sample '
-                'to the matching (camera, filter) model and re-fits the '
-                'regression on every insert.',
+            title: AutofocusRows.autoLearnFocusModels.title,
+            subtitle: AutofocusRows.autoLearnFocusModels.subtitle,
             trailing: SettingsSwitch(
               value: config.enabled,
               onChanged: (value) => _updateConfig(
@@ -230,10 +229,8 @@ class _PredictiveAfSettingsPageState
             ),
           ),
           _settingRow(
-            title: 'Minimum samples for trust',
-            subtitle: 'Below this count, even a high-R² model still forces a '
-                'real AF sweep so the predictor cannot lock onto a tiny '
-                'sample window by coincidence.',
+            title: AutofocusRows.minimumSamplesTrust.title,
+            subtitle: AutofocusRows.minimumSamplesTrust.subtitle,
             trailing: SettingsNumberInput(
               suffix: '',
               authoritativeValue: config.minSamplesForTrust.toDouble(),
@@ -249,8 +246,8 @@ class _PredictiveAfSettingsPageState
             ),
           ),
           _settingRow(
-            title: 'High-confidence threshold (R²)',
-            subtitle: 'R² ≥ this → apply prediction directly.',
+            title: AutofocusRows.highConfidenceThresholdR2.title,
+            subtitle: AutofocusRows.highConfidenceThresholdR2.subtitle,
             trailing: SettingsNumberInput(
               suffix: '',
               authoritativeValue: config.highConfidenceThreshold,
@@ -266,8 +263,8 @@ class _PredictiveAfSettingsPageState
             ),
           ),
           _settingRow(
-            title: 'Low-confidence threshold (R²)',
-            subtitle: 'R² < this → force a real AF sweep.',
+            title: AutofocusRows.lowConfidenceThresholdR2.title,
+            subtitle: AutofocusRows.lowConfidenceThresholdR2.subtitle,
             trailing: SettingsNumberInput(
               suffix: '',
               authoritativeValue: config.lowConfidenceThreshold,
@@ -283,9 +280,8 @@ class _PredictiveAfSettingsPageState
             ),
           ),
           _settingRow(
-            title: 'Drift threshold (steps)',
-            subtitle: 'How many focuser steps a prediction can be off before '
-                'counting as a "bad" run for drift tracking.',
+            title: AutofocusRows.driftThresholdSteps.title,
+            subtitle: AutofocusRows.driftThresholdSteps.subtitle,
             trailing: SettingsNumberInput(
               suffix: '',
               authoritativeValue: config.driftThresholdSteps.toDouble(),
@@ -301,9 +297,8 @@ class _PredictiveAfSettingsPageState
             ),
           ),
           _settingRow(
-            title: 'Bad runs before warning',
-            subtitle: 'Consecutive bad predictions required before the app '
-                'surfaces a re-train notification.',
+            title: AutofocusRows.badRunsBeforeWarning.title,
+            subtitle: AutofocusRows.badRunsBeforeWarning.subtitle,
             trailing: SettingsNumberInput(
               suffix: '',
               authoritativeValue: config.driftRunsBeforeWarn.toDouble(),
@@ -322,7 +317,7 @@ class _PredictiveAfSettingsPageState
         ],
       ),
       SettingsSection(
-        title: 'Learned models',
+        title: AutofocusRows.learnedModels.title,
         children: [
           _ModelViewer(
             controller: controller,

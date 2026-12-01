@@ -1,6 +1,6 @@
-// Guards the staleness check plus the three parsing traps that each silently
-// emptied part of the index while the generator still exited 0 — the failure
-// mode that matters here is a generator that looks like it worked.
+// Guards the staleness check and terms that once went missing from the index
+// while the generator still exited 0: the failure mode that matters here is a
+// generator that looks like it worked.
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -44,11 +44,8 @@ void main() {
       _check('indexes "$term"', index.contains(term));
     }
 
-    // 3. Nested-call lookback. `_OverrideField(key: ValueKey('x'),
-    //    label: '...')` closes an inner call before the label, so a naive
-    //    "nearest preceding constructor" read answers ValueKey and rejects the
-    //    label. That dropped the whole Adaptive Exposure page. Checked inside
-    //    that page's own list: "min s" is its per-filter override field.
+    // 3. Input labels are indexed: "min s" is Adaptive Exposure's per-filter
+    //    override field.
     final adaptive = RegExp(
       r"'adaptive-exposure': \[(.*?)\],",
       dotAll: true,
@@ -58,16 +55,14 @@ void main() {
       adaptive != null && adaptive.contains("'min s'"),
     );
 
-    // 4. Composition following. Files & Storage and Autofocus render no rows of
-    //    their own; they stack other settings pages inside a shared shell.
+    // 4. Files & Storage and Autofocus stack other settings pages inside a
+    //    shared shell; their rows are indexed under them.
     for (final key in const ['files-storage', 'autofocus']) {
       _check("indexes composed page '$key'", index.contains("'$key': ["));
     }
 
-    // 4b. A page outside screens/settings/ is followed through its own feature
-    //     folder. Equipment profiles is the profile manager under
-    //     screens/equipment/ and its settings are the profile editor's rows;
-    //     not followed, the section indexed nothing at all.
+    // 4b. Equipment profiles is the profile manager under screens/equipment/;
+    //     its settings are the profile editor's rows.
     final profiles = RegExp(
       r"'equipment-profiles': \[(.*?)\],",
       dotAll: true,
@@ -79,8 +74,8 @@ void main() {
       );
     }
 
-    // 4c. Help lists the workflow tours from the tour data, not from literal
-    //     titles; each is read from packages/skotiq_app/lib/tours/tour.dart.
+    // 4c. Help lists the workflow tours from the tour data; each title is read
+    //     from packages/skotiq_app/lib/tours/tour.dart.
     final help = RegExp(
       r"'help': \[(.*?)\],",
       dotAll: true,

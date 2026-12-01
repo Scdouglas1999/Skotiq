@@ -8,6 +8,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show UpdatesRows;
 
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -25,7 +26,7 @@ class UpdateSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final linked = ref.watch(linkedHostUpdatesProvider) != null;
     return SettingsPage(
-      title: 'Updates',
+      title: UpdatesRows.updates.title,
       description: linked
           ? 'Update Skotiq on the imaging computer and on '
               '${thisMachineName()}'

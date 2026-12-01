@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/settings.dart' show AppSettingDefs;
+import 'package:skotiq_core/settings.dart'
+    show AppSettingDefs, PlateSolvingRows;
 
 import '../../../widgets/help/field_help_copy.dart';
 import 'settings_widgets.dart';
@@ -32,21 +33,21 @@ class _PlateSolveParametersSectionState
     final settingsAsync = ref.watch(appSettingsProvider);
 
     return settingsAsync.when(
-      loading: () => const SettingsSection(
-        title: 'Solve parameters',
+      loading: () => SettingsSection(
+        title: PlateSolvingRows.solveParameters.title,
         children: [
           SettingRow(
-            title: 'Loading…',
-            subtitle: 'Reading saved solve parameters',
-            trailing: SizedBox.shrink(),
+            title: PlateSolvingRows.loading.title,
+            subtitle: PlateSolvingRows.loading.subtitle,
+            trailing: const SizedBox.shrink(),
           ),
         ],
       ),
       error: (error, _) => SettingsSection(
-        title: 'Solve parameters',
+        title: PlateSolvingRows.solveParameters.title,
         children: [
           SettingRow(
-            title: 'Failed to load solve parameters',
+            title: PlateSolvingRows.failedLoadSolveParameters.title,
             subtitle: userFacingError(error),
             trailing: const SizedBox.shrink(),
           ),
@@ -55,11 +56,11 @@ class _PlateSolveParametersSectionState
       data: (settings) {
         final authority = ref.watch(backendProvider);
         return SettingsSection(
-          title: 'Solve parameters',
+          title: PlateSolvingRows.solveParameters.title,
           children: [
             SettingRow(
-              title: 'Timeout',
-              subtitle: 'Maximum time to attempt a solve before giving up',
+              title: PlateSolvingRows.timeout.title,
+              subtitle: PlateSolvingRows.timeout.subtitle,
               trailing: SettingsNumberInput.of(
                 AppSettingDefs.plateSolveTimeout,
                 settings: settings,
@@ -68,9 +69,9 @@ class _PlateSolveParametersSectionState
               ),
             ),
             SettingRow(
-              title: 'Search radius',
+              title: PlateSolvingRows.searchRadius.title,
               helpId: FieldHelpId.plateSolverSearchRadius,
-              subtitle: 'How far around the expected position to search',
+              subtitle: PlateSolvingRows.searchRadius.subtitle,
               trailing: SettingsNumberInput.of(
                 AppSettingDefs.plateSolveSearchRadius,
                 settings: settings,
@@ -80,9 +81,8 @@ class _PlateSolveParametersSectionState
               ),
             ),
             SettingRow(
-              title: 'Blind solve',
-              subtitle: 'Always ignore position hints (slower, but useful '
-                  'when the mount reports the wrong position)',
+              title: PlateSolvingRows.blindSolve.title,
+              subtitle: PlateSolvingRows.blindSolve.subtitle,
               trailing: SettingsSwitch(
                 value: settings.blindSolve,
                 onChanged: (value) {
@@ -93,10 +93,8 @@ class _PlateSolveParametersSectionState
               ),
             ),
             SettingRow(
-              title: 'Sync mount when centering',
-              subtitle: 'Sync the mount to each solved position so Slew & '
-                  'Center converges. Turn off only for mounts that build a '
-                  'pointing model from syncs',
+              title: PlateSolvingRows.syncMountWhenCentering.title,
+              subtitle: PlateSolvingRows.syncMountWhenCentering.subtitle,
               trailing: SettingsSwitch(
                 value: settings.centeringSyncMount,
                 onChanged: (value) {
@@ -107,11 +105,8 @@ class _PlateSolveParametersSectionState
               ),
             ),
             SettingRow(
-              title: 'Centering tolerance',
-              subtitle: 'Default: 5 arcseconds. How close to the target a '
-                  'centering must land. The Center step, the recenters during '
-                  'a run and centering started by hand all use it; the solve '
-                  'exposure is the equipment profile\'s centering exposure.',
+              title: PlateSolvingRows.centeringTolerance.title,
+              subtitle: PlateSolvingRows.centeringTolerance.subtitle,
               trailing: SettingsNumberInput.of(
                 AppSettingDefs.centeringToleranceArcsec,
                 key: const ValueKey('centering-tolerance'),

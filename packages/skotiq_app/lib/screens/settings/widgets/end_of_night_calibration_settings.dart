@@ -14,6 +14,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show EndOfNightCalibrationRows;
 
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -101,23 +102,19 @@ class _EndOfNightCalibrationSettingsState
       children: [
         const _EndOfNightStatusCard(),
         SettingsSection(
-          title: 'When imaging ends',
+          title: EndOfNightCalibrationRows.whenImagingEnds.title,
           children: [
             SettingRow(
-              title: 'Take darks and bias when imaging ends',
-              subtitle:
-                  'Starts when a run that took light frames completes, is '
-                  'ended by dawn, or the scheduler ends the night. An '
-                  'operator stop does not start it.',
+              title: EndOfNightCalibrationRows.takeDarksBiasWhen.title,
+              subtitle: EndOfNightCalibrationRows.takeDarksBiasWhen.subtitle,
               trailing: SettingsSwitch(
                 value: s.enabled,
                 onChanged: (v) => _save(s.copyWith(enabled: v)),
               ),
             ),
             SettingRow(
-              title: 'Mount before the darks',
-              subtitle: 'Guiding is stopped first. A mount the night already '
-                  'parked is left parked.',
+              title: EndOfNightCalibrationRows.mountBeforeDarks.title,
+              subtitle: EndOfNightCalibrationRows.mountBeforeDarks.subtitle,
               trailing: SettingsDropdown(
                 value: s.mountAction.name,
                 items: const ['home', 'park', 'leave'],
@@ -128,9 +125,9 @@ class _EndOfNightCalibrationSettingsState
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Warm the camera up afterwards',
-              subtitle: 'Raises the set-point gradually once the frames are '
-                  'taken, then switches the cooler off.',
+              title: EndOfNightCalibrationRows.warmCameraUpAfterwards.title,
+              subtitle:
+                  EndOfNightCalibrationRows.warmCameraUpAfterwards.subtitle,
               trailing: SettingsSwitch(
                 value: s.warmUp,
                 onChanged: (v) => _save(s.copyWith(warmUp: v)),
@@ -139,12 +136,11 @@ class _EndOfNightCalibrationSettingsState
           ],
         ),
         SettingsSection(
-          title: 'Frames',
+          title: EndOfNightCalibrationRows.frames.title,
           children: [
             SettingRow(
-              title: 'Darks per light setting',
-              subtitle: 'One set for each exposure, gain, offset, binning and '
-                  'set-point used tonight, at that set-point.',
+              title: EndOfNightCalibrationRows.darksPerLightSetting.title,
+              subtitle: EndOfNightCalibrationRows.darksPerLightSetting.subtitle,
               trailing: SettingsNumberInput(
                 controller: _darkCount,
                 authoritativeValue: s.darkCount.toDouble(),
@@ -157,9 +153,8 @@ class _EndOfNightCalibrationSettingsState
               ),
             ),
             SettingRow(
-              title: 'Bias frames',
-              subtitle: 'One set for each gain, offset, binning and '
-                  'set-point.',
+              title: EndOfNightCalibrationRows.biasFrames.title,
+              subtitle: EndOfNightCalibrationRows.biasFrames.subtitle,
               trailing: SettingsNumberInput(
                 controller: _biasCount,
                 authoritativeValue: s.biasCount.toDouble(),
@@ -174,14 +169,11 @@ class _EndOfNightCalibrationSettingsState
           ],
         ),
         SettingsSection(
-          title: 'Reusing the library',
+          title: EndOfNightCalibrationRows.reusingLibrary.title,
           children: [
             SettingRow(
-              title: 'Keep library darks for',
-              subtitle: 'A set the dark library already holds at the same '
-                  'gain, offset, binning, read mode and set-point is not '
-                  'retaken. Bias masters stay valid for good; dark masters '
-                  'for this many days, then they are taken again.',
+              title: EndOfNightCalibrationRows.keepLibraryDarks.title,
+              subtitle: EndOfNightCalibrationRows.keepLibraryDarks.subtitle,
               trailing: SettingsNumberInput(
                 controller: _darkValidDays,
                 authoritativeValue: s.darkValidDays.toDouble(),
@@ -196,14 +188,12 @@ class _EndOfNightCalibrationSettingsState
           ],
         ),
         SettingsSection(
-          title: 'Blocking the light',
+          title: EndOfNightCalibrationRows.blockingLight.title,
           children: [
             SettingRow(
-              title: 'Without a dark slot in the filter wheel',
-              subtitle: 'The frames are taken through a wheel slot named Dark, '
-                  'Blank, Opaque, Closed, Shutter, Cap or Blocked. Without '
-                  'one, Skotiq can ask you to cap the telescope or skip the '
-                  'darks and bias.',
+              title: EndOfNightCalibrationRows.withoutDarkSlotFilter.title,
+              subtitle:
+                  EndOfNightCalibrationRows.withoutDarkSlotFilter.subtitle,
               trailing: SettingsDropdown(
                 value: s.noDarkSlot.wireValue,
                 items: const ['ask', 'skip'],
@@ -215,9 +205,8 @@ class _EndOfNightCalibrationSettingsState
               stackWhenNarrow: true,
             ),
             SettingRow(
-              title: 'Wait for the cap',
-              subtitle: 'How long to wait for you to confirm the telescope is '
-                  'capped before skipping the darks and bias.',
+              title: EndOfNightCalibrationRows.waitCap.title,
+              subtitle: EndOfNightCalibrationRows.waitCap.subtitle,
               trailing: SettingsNumberInput(
                 controller: _capWait,
                 authoritativeValue: s.capWaitMinutes.toDouble(),

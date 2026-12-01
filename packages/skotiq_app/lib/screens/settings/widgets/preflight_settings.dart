@@ -55,7 +55,7 @@ class _PreflightSettingsState extends ConsumerState<PreflightSettings> {
         final authority = ref.watch(backendProvider);
         final notifier = ref.read(appSettingsProvider.notifier);
         return SettingsPage(
-          title: 'Pre-flight checks',
+          title: PreflightRows.preFlightChecks.title,
           description:
               'How strict should Skotiq be about issues raised before a sequence starts?',
           children: [
@@ -67,12 +67,12 @@ class _PreflightSettingsState extends ConsumerState<PreflightSettings> {
                 }
               },
               child: SettingsSection(
-                title: 'Strictness',
+                title: PreflightRows.strictness.title,
                 children: [
                   _StrictnessOption(
                     value: PreflightStrictness.lax,
                     current: settings.preflightStrictness,
-                    title: 'Lax',
+                    title: PreflightRows.lax.title,
                     description:
                         'Missing darks render as info. Only critical equipment failures block the run.',
                     onSelected: () async {
@@ -83,7 +83,7 @@ class _PreflightSettingsState extends ConsumerState<PreflightSettings> {
                   _StrictnessOption(
                     value: PreflightStrictness.normal,
                     current: settings.preflightStrictness,
-                    title: 'Normal',
+                    title: PreflightRows.normal.title,
                     description:
                         'Missing darks render as warnings. Sequence starts after the user confirms the warnings list.',
                     onSelected: () async {
@@ -94,7 +94,7 @@ class _PreflightSettingsState extends ConsumerState<PreflightSettings> {
                   _StrictnessOption(
                     value: PreflightStrictness.strict,
                     current: settings.preflightStrictness,
-                    title: 'Strict',
+                    title: PreflightRows.strict.title,
                     description:
                         'Missing darks render as errors. Sequence refuses to start until every flagged issue is resolved or acknowledged.',
                     onSelected: () async {
@@ -106,12 +106,11 @@ class _PreflightSettingsState extends ConsumerState<PreflightSettings> {
               ),
             ),
             SettingsSection(
-              title: 'Polar alignment',
+              title: PreflightRows.polarAlignment.title,
               children: [
                 SettingRow(
-                  title: 'Polar alignment max age',
-                  subtitle:
-                      'Sequence pre-flight flags the polar alignment if the last recorded run is older than this. Set to 0 to disable the check.',
+                  title: PreflightRows.polarAlignmentMaxAge.title,
+                  subtitle: PreflightRows.polarAlignmentMaxAge.subtitle,
                   trailing: SettingsNumberInput.of(
                     AppSettingDefs.polarAlignmentMaxAgeDays,
                     settings: settings,

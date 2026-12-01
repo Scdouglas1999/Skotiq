@@ -34,7 +34,7 @@ class _PushoverRoutingSectionState
       error: (e, _) {
         _initialized = false;
         return _transportErrorSection(
-          title: 'Pushover',
+          title: NotificationsRows.pushover.title,
           error: e,
           onRetry: () => ref.invalidate(pushoverTransportConfigProvider),
         );
@@ -77,10 +77,10 @@ class _PushoverRoutingSectionState
         }
 
         return SettingsSection(
-          title: 'Pushover',
+          title: NotificationsRows.pushover.title,
           children: [
             _SecretFieldRow(
-              title: 'API token',
+              title: NotificationsRows.apiToken.title,
               controller: _token,
               hasStoredValue: cfg.apiToken.isNotEmpty,
               hint: 'Pushover application token',
@@ -88,7 +88,7 @@ class _PushoverRoutingSectionState
               onClear: () => setState(() => _clearToken = true),
             ),
             _SecretFieldRow(
-              title: 'User key',
+              title: NotificationsRows.userKey.title,
               controller: _user,
               hasStoredValue: cfg.userKey.isNotEmpty,
               hint: 'Pushover user / group key',
@@ -97,14 +97,14 @@ class _PushoverRoutingSectionState
             ),
             _row('Device (optional)', _device),
             SettingRow(
-              title: 'Save Pushover config',
+              title: NotificationsRows.savePushoverConfig.title,
               trailing: _SaveButton(
                 successMessage: 'Pushover settings saved',
                 onSave: saveConfig,
               ),
             ),
             SettingRow(
-              title: 'Test Pushover',
+              title: NotificationsRows.testPushover.title,
               trailing: _TestSendButton(
                 kind: NotificationTransportKind.pushover,
                 onBeforeSend: saveConfig,

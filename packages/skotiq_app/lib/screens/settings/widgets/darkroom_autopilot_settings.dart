@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show DarkroomRows;
 
 import '../../../utils/darkroom_navigation.dart'
     show DarkroomTab, darkroomTabLocation;
@@ -37,7 +38,7 @@ class _DarkroomAutopilotSettingsState extends State<DarkroomAutopilotSettings> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Night-end automation is in the Darkroom',
+              DarkroomRows.nightEndAutomationDarkroom.title,
               textAlign: TextAlign.center,
               style: SkotiqTypography.sectionTitle.copyWith(
                 color: colors.textPrimary,

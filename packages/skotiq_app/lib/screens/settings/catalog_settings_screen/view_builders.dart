@@ -12,7 +12,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         // The narrow layout's own header already says "Catalogs".
         if (!_narrow) ...[
           Text(
-            'Catalogs',
+            CatalogsRows.catalogs.title,
             style: SkotiqTypography.sectionTitle.copyWith(
               color: colors.textPrimary,
             ),
@@ -53,7 +53,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         // Star catalog card
         _buildCatalogCard(
           context: context,
-          title: 'HYG star database',
+          title: CatalogsRows.hygStarDatabase.title,
           description:
               'Combined Hipparcos, Yale, and Gliese star catalogs with ~120000 stars',
           sourceUrl: 'github.com/astronexus/HYG-Database',
@@ -72,7 +72,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         // DSO catalog card
         _buildCatalogCard(
           context: context,
-          title: 'OpenNGC',
+          title: CatalogsRows.openngc.title,
           description:
               'Open source NGC/IC deep sky catalog with ~13000 objects',
           sourceUrl: 'github.com/mattiaverga/OpenNGC',
@@ -108,7 +108,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         const SizedBox(height: 32),
 
         Text(
-          'Advanced',
+          CatalogsRows.advanced.title,
           style: SkotiqTypography.sectionTitle.copyWith(
             color: colors.textPrimary,
           ),
@@ -191,7 +191,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Download catalogs',
+            CatalogsRows.downloadCatalogs.title,
             style: SkotiqTypography.sectionTitle
                 .copyWith(color: colors.textPrimary),
           ),
@@ -261,7 +261,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Actions',
+          CatalogsRows.actions.title,
           style:
               SkotiqTypography.sectionTitle.copyWith(color: colors.textPrimary),
         ),
@@ -334,7 +334,7 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
-                          'GLADE+ galaxy catalog',
+                          CatalogsRows.gladeGalaxyCatalog.title,
                           style: SkotiqTypography.sectionTitle
                               .copyWith(color: colors.textPrimary),
                         ),

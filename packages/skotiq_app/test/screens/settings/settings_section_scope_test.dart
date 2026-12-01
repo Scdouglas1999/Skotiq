@@ -1,6 +1,6 @@
 // A section's scope says where its values live on a linked client. These
 // tests check it against the settings table, reading each section's page
-// the way the search index does: from the catalog to the widget's source.
+// from the catalog to the widget's source.
 
 import 'dart:io';
 

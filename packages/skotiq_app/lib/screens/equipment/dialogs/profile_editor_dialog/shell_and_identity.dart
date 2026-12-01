@@ -115,7 +115,7 @@ extension _ProfileEditorShellAndIdentity on _ProfileEditorDialogState {
 
   Widget _buildIdentitySection(SkotiqColors colors, ThemeData theme) {
     return _SectionBlock(
-      title: 'Profile identity',
+      title: EquipmentProfilesRows.profileIdentity.title,
       icon: LucideIcons.user,
       isExpanded: _expandedSections['identity']!,
       onToggle: () => setState(() =>
@@ -200,7 +200,7 @@ extension _ProfileEditorShellAndIdentity on _ProfileEditorDialogState {
           _EditorSwitchRow(
             child: SkotiqSwitchRow(
               label: 'Default profile',
-              subtitle: 'Set as the active profile on startup',
+              subtitle: EquipmentProfilesRows.setAsActiveProfile.title,
               value: _isDefault,
               onChanged: (v) => setState(() {
                 _isDefault = v;

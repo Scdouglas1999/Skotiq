@@ -51,7 +51,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_remote_protocol/wire.dart' show PairedDeviceRecord;
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:skotiq_core/settings.dart' show PortRange;
+import 'package:skotiq_core/settings.dart' show DeliveryRows, PortRange;
 
 import '../../utils/confirm_dialog.dart';
 import '../../utils/snackbar_helper.dart';
@@ -108,13 +108,13 @@ class _DeliveryPageBody extends ConsumerWidget {
 
     return SettingsPage(
       hideHeader: false,
-      title: 'Delivery',
+      title: DeliveryRows.delivery.title,
       description:
           'Where the night\'s masters, renders and reports are copied once the '
           'dawn run finishes. Delivery copies: it never moves or deletes.',
       children: [
         SettingsSection(
-          title: 'Delivery destinations',
+          title: DeliveryRows.deliveryDestinations.title,
           children: [
             if (pushed.isEmpty && unreadable.isEmpty)
               const _NoDestinationsRow()
@@ -142,7 +142,7 @@ class _DeliveryPageBody extends ConsumerWidget {
         // install has not been given.
         if (peers.isNotEmpty)
           SettingsSection(
-            title: 'Paired desktop pulls',
+            title: DeliveryRows.pairedDesktopPulls.title,
             children: [
               for (var i = 0; i < peers.length; i++)
                 _DestinationRow(
@@ -164,13 +164,13 @@ class _DeliveryRemoteModeNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SettingsPage(
+    return SettingsPage(
       hideHeader: false,
-      title: 'Delivery',
+      title: DeliveryRows.delivery.title,
       description:
           'Where the night\'s masters, renders and reports are copied once the '
           'dawn run finishes.',
-      children: [
+      children: const [
         EmptyState(
           icon: LucideIcons.server,
           title: 'Delivery destinations live on the imaging host',

@@ -5,6 +5,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show CatalogsRows;
 
 import '../../../utils/snackbar_helper.dart';
 import 'admin_only.dart';
@@ -142,7 +143,7 @@ class _CatalogDownloadSourceCardState
             const SizedBox(height: SkotiqTokens.spaceMd),
             SkotiqTextField(
               controller: _controller,
-              label: 'Mirror address',
+              label: CatalogsRows.mirrorAddress.title,
               hint: kCatalogReleaseBaseUrl,
               keyboardType: TextInputType.url,
               autocorrect: false,

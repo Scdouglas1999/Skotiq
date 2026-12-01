@@ -42,7 +42,7 @@ class _EmailTransportSectionState
         // brings back a changed config.
         _initialized = false;
         return _transportErrorSection(
-          title: 'Email (SMTP)',
+          title: NotificationsRows.emailSmtp.title,
           error: e,
           onRetry: () => ref.invalidate(emailTransportConfigProvider),
         );
@@ -99,14 +99,14 @@ class _EmailTransportSectionState
         }
 
         return SettingsSection(
-          title: 'Email (SMTP)',
+          title: NotificationsRows.emailSmtp.title,
           children: [
             _textRow('SMTP host', _host, hint: 'smtp.gmail.com'),
             _textRow('SMTP port', _port, hint: '587', isNumber: true),
             _textRow('Username', _user, hint: 'optional'),
             _SecretFieldRow(
-              title: 'Password',
-              subtitle: 'Stored securely in the OS keyring.',
+              title: NotificationsRows.password.title,
+              subtitle: NotificationsRows.password.subtitle,
               controller: _pass,
               hasStoredValue: cfg.password.isNotEmpty,
               hint: 'app password / SMTP password',
@@ -114,8 +114,8 @@ class _EmailTransportSectionState
               onClear: () => setState(() => _clearPassword = true),
             ),
             SettingRow(
-              title: 'Use STARTTLS',
-              subtitle: 'Recommended for ports 25/587',
+              title: NotificationsRows.useStarttls.title,
+              subtitle: NotificationsRows.useStarttls.subtitle,
               trailing: SettingsSwitch(
                 value: _useTls,
                 onChanged: (v) => setState(() => _useTls = v),
@@ -124,15 +124,15 @@ class _EmailTransportSectionState
             _textRow('From address', _from, hint: 'you@example.com'),
             _textRow('To address', _to, hint: 'you@example.com'),
             SettingRow(
-              title: 'Save SMTP settings',
+              title: NotificationsRows.saveSmtpSettings.title,
               trailing: _SaveButton(
                 successMessage: 'Email config saved',
                 onSave: saveConfig,
               ),
             ),
             SettingRow(
-              title: 'Test email',
-              subtitle: 'Send a test email through the configured SMTP server',
+              title: NotificationsRows.testEmail.title,
+              subtitle: NotificationsRows.testEmail.subtitle,
               trailing: _TestSendButton(
                 kind: NotificationTransportKind.email,
                 onBeforeSend: saveConfig,

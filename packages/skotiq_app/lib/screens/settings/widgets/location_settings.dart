@@ -151,11 +151,11 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
 
         return SettingsPage(
           key: TourTarget.settingsLocation.key,
-          title: 'Location',
+          title: LocationRows.location.title,
           description: 'Observatory location for calculations',
           children: [
             SettingsSection(
-              title: 'Coordinates',
+              title: LocationRows.coordinates.title,
               children: [
                 // A fresh profile seeds observer_latitude/longitude/elevation
                 // at 0.0 before the user has been asked anything, so these
@@ -188,7 +188,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                 // before typing coordinates.
                 if (onPhone) detectRow,
                 SettingRow(
-                  title: 'Search place',
+                  title: LocationRows.searchPlace.title,
                   subtitle: onPhone
                       ? 'Town or observatory by name'
                       : 'Town or observatory by name. Accurate on a desktop '
@@ -231,9 +231,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                   // so there is deliberately no regression test here rather
                   // than one that would pass either way.
                   key: const ValueKey('site-latitude-row'),
-                  title: 'Latitude',
-                  subtitle: 'Decimal degrees or DMS (44 3 29 N). Positive is '
-                      'North, negative is South',
+                  title: LocationRows.latitude.title,
+                  subtitle: LocationRows.latitude.subtitle,
                   trailing: SettingsNumberInput(
                     authoritativeValue: settings.latitude,
                     authorityKey: authority,
@@ -247,9 +246,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                 ),
                 SettingRow(
                   key: const ValueKey('site-longitude-row'),
-                  title: 'Longitude',
-                  subtitle: 'Decimal degrees or DMS (121 18 55 W). Positive is '
-                      'East, negative is West',
+                  title: LocationRows.longitude.title,
+                  subtitle: LocationRows.longitude.subtitle,
                   trailing: SettingsNumberInput(
                     authoritativeValue: settings.longitude,
                     authorityKey: authority,
@@ -264,8 +262,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                 ),
                 SettingRow(
                   key: const ValueKey('site-elevation-row'),
-                  title: 'Elevation',
-                  subtitle: 'Height above sea level',
+                  title: LocationRows.elevation.title,
+                  subtitle: LocationRows.elevation.subtitle,
                   trailing: SettingsNumberInput(
                     authoritativeValue: settings.elevation,
                     authorityKey: authority,
@@ -283,8 +281,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                 // and still reported "Location synced from server".
                 if (isRemoteMode)
                   SettingRow(
-                    title: 'Sync from server',
-                    subtitle: 'Fetch location from the connected imaging host',
+                    title: LocationRows.syncServer.title,
+                    subtitle: LocationRows.syncServer.subtitle,
                     trailing: SkotiqIconButton(
                       icon: LucideIcons.downloadCloud,
                       tooltip: 'Fetch the site from the imaging host',
@@ -335,10 +333,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                 if (!onPhone) detectRow,
                 if (_editor.wifiRadioOffersPrecision)
                   SettingRow(
-                    title: 'Turn Wi-Fi on for a precise fix',
-                    subtitle: 'Wi-Fi is switched off, so the precise scan was '
-                        'skipped. Skotiq will switch it on, scan for '
-                        'nearby networks, and switch it back off.',
+                    title: LocationRows.turnWiFiPrecise.title,
+                    subtitle: LocationRows.turnWiFiPrecise.subtitle,
                     trailing: SkotiqButton(
                       label: 'Scan',
                       variant: ButtonVariant.secondary,
@@ -355,16 +351,11 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
             // a computer without one falls back to.
             if (!onPhone)
               SettingsSection(
-                title: 'Advanced',
+                title: LocationRows.advanced.title,
                 children: [
                   SettingRow(
-                    title: 'Google Geolocation API key',
-                    subtitle: 'Optional. beaconDB, the key-free service Detect '
-                        'location uses, is mapped by volunteers and has no '
-                        'coverage in plenty of places; with a key from Google '
-                        'Cloud’s Geolocation API the same list of nearby '
-                        'networks goes to a far larger map first. The key is '
-                        'stored on this machine and sent only to Google.',
+                    title: LocationRows.googleGeolocationApiKey.title,
+                    subtitle: LocationRows.googleGeolocationApiKey.subtitle,
                     trailing: SettingsControlBox(
                       width: 240,
                       narrowWidth: 180,
@@ -384,10 +375,10 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                 ],
               ),
             SettingsSection(
-              title: 'Observing environment',
+              title: LocationRows.observingEnvironment.title,
               children: [
                 SettingRow(
-                  title: 'Bortle class',
+                  title: LocationRows.bortleClass.title,
                   subtitle: BortleScale.description(settings.bortleClass),
                   trailing: SettingsDropdown(
                     value: settings.bortleClass.toString(),
@@ -406,7 +397,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Limiting magnitude',
+                  title: LocationRows.limitingMagnitude.title,
                   subtitle:
                       'Estimated naked-eye limit for Bortle ${settings.bortleClass}',
                   trailing: Text(
@@ -418,7 +409,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
               ],
             ),
             SettingsSection(
-              title: 'Local horizon mask',
+              title: LocationRows.localHorizonMask.title,
               children: [
                 if (!SiteHorizonProfile.storedJsonIsReadable(
                   settings.horizonProfileJson,
@@ -515,10 +506,10 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
             ),
             const LearnedObstructionsSection(),
             SettingsSection(
-              title: 'Time',
+              title: LocationRows.time.title,
               children: [
                 SettingRow(
-                  title: 'Timezone',
+                  title: LocationRows.timezone.title,
                   subtitle: _timezoneSubtitle(settings),
                   trailing: SettingsDropdown(
                     value: utcOffsetForTimezone(settings.timezone),
@@ -533,8 +524,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                   ),
                 ),
                 SettingRow(
-                  title: 'Use system time',
-                  subtitle: 'Sync time from operating system',
+                  title: LocationRows.useSystemTime.title,
+                  subtitle: LocationRows.useSystemTime.subtitle,
                   trailing: SettingsSwitch(
                     value: settings.useSystemTime,
                     onChanged: (value) {

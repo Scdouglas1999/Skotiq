@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show SequencerRows;
 
 import '../../../../localization/skotiq_localizations.dart';
 import '../../../../services/command_action_result.dart';
@@ -23,13 +24,11 @@ import '../panel_widgets.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
 import '../../../../widgets/mount/flip_now.dart';
-import '../../../settings/widgets/sequencer_settings.dart'
-    show kMeridianFlipSettingsHeading;
 
 /// Where Limits… goes: the meridian flip in the sequencer settings.
 final String kNightMountLimitsRoute = AppRoutes.settingsRow(
   SettingsSectionId.sequencer,
-  kMeridianFlipSettingsHeading,
+  SequencerRows.meridianFlip.title,
 );
 
 /// Why Home is refused now, or null. [busy] is the refusal of a command

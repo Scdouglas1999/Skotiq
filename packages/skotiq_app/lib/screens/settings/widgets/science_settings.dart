@@ -90,17 +90,16 @@ class ScienceSettingsPage extends ConsumerWidget {
       ),
       data: (science) {
         return SettingsPage(
-          title: 'Science',
+          title: ScienceRows.science.title,
           description:
               'Advanced, informational-only scientific analysis. No frames are auto-deleted.',
           children: [
             SettingsSection(
-              title: 'Mode',
+              title: ScienceRows.mode.title,
               children: [
                 SettingRow(
-                  title: 'Show advanced overlay controls',
-                  subtitle:
-                      'Adds PSF, residual, and tile-map layers to the Imaging overlays menu.',
+                  title: ScienceRows.showAdvancedOverlayControls.title,
+                  subtitle: ScienceRows.showAdvancedOverlayControls.subtitle,
                   trailing: SettingsSwitch(
                     value: science.advancedModeEnabled,
                     onChanged: (value) =>
@@ -108,9 +107,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Science overlays',
-                  subtitle:
-                      'Enable overlays such as PSF map, residual vectors, and tracks',
+                  title: ScienceRows.scienceOverlays.title,
+                  subtitle: ScienceRows.scienceOverlays.subtitle,
                   trailing: SettingsSwitch(
                     value: science.overlayEnabled,
                     onChanged: (value) =>
@@ -120,11 +118,11 @@ class ScienceSettingsPage extends ConsumerWidget {
               ],
             ),
             SettingsSection(
-              title: 'Features',
+              title: ScienceRows.features.title,
               children: [
                 SettingRow(
-                  title: 'Live differential photometry',
-                  subtitle: 'Target/comparison tracking and live light curves',
+                  title: ScienceRows.liveDifferentialPhotometry.title,
+                  subtitle: ScienceRows.liveDifferentialPhotometry.subtitle,
                   trailing: SettingsSwitch(
                     value: science.photometryEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -134,8 +132,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Per-frame photometric calibration',
-                  subtitle: 'Compute zeropoint and limiting magnitude',
+                  title: ScienceRows.perFramePhotometricCalibration.title,
+                  subtitle: ScienceRows.perFramePhotometricCalibration.subtitle,
                   trailing: SettingsSwitch(
                     value: science.photometricCalibrationEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -145,8 +143,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Transparency and extinction',
-                  subtitle: 'Track atmospheric transparency over time',
+                  title: ScienceRows.transparencyExtinction.title,
+                  subtitle: ScienceRows.transparencyExtinction.subtitle,
                   trailing: SettingsSwitch(
                     value: science.transparencyEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -156,8 +154,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'PSF field map',
-                  subtitle: 'Analyze field-wide seeing and tilt patterns',
+                  title: ScienceRows.psfFieldMap.title,
+                  subtitle: ScienceRows.psfFieldMap.subtitle,
                   trailing: SettingsSwitch(
                     value: science.psfMapEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -167,8 +165,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Astrometric residuals',
-                  subtitle: 'Map catalog offsets across each solved frame',
+                  title: ScienceRows.astrometricResiduals.title,
+                  subtitle: ScienceRows.astrometricResiduals.subtitle,
                   trailing: SettingsSwitch(
                     value: science.astrometricResidualsEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -178,9 +176,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Your Sky atlas',
-                  subtitle: 'Off unless you turn it on. Stacks each accepted, '
-                      'solved light into your sky atlas: about 1.5 '
+                  title: ScienceRows.skyAtlas.title,
+                  subtitle: '${ScienceRows.skyAtlas.subtitle} '
                       '${ByteFormat.gigaUnit} per '
                       'target per night. First Light and shared imaging '
                       'need it.',
@@ -197,8 +194,7 @@ class ScienceSettingsPage extends ConsumerWidget {
                 ),
                 _ScienceTextRow(
                   title: 'Your Sky size limit (${ByteFormat.gigaUnit})',
-                  subtitle: 'New frames stop being added to the atlas when it '
-                      'reaches this size. Nothing is deleted. 0 means no limit.',
+                  subtitle: ScienceRows.newFramesStopBeing.title,
                   hint: '$defaultSkyAtlasLimitGb',
                   width: 80,
                   numeric: true,
@@ -213,8 +209,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   limitGb: science.skyAtlasLimitGb,
                 ),
                 SettingRow(
-                  title: 'Moving object mode',
-                  subtitle: 'Detect and track moving candidates',
+                  title: ScienceRows.movingObjectMode.title,
+                  subtitle: ScienceRows.movingObjectMode.subtitle,
                   trailing: SettingsSwitch(
                     value: science.movingObjectsEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -224,8 +220,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Narrowband line ratios',
-                  subtitle: 'Generate SII/Ha, OIII/Ha, and SII/OIII products',
+                  title: ScienceRows.narrowbandLineRatios.title,
+                  subtitle: ScienceRows.narrowbandLineRatios.subtitle,
                   trailing: SettingsSwitch(
                     value: science.narrowbandRatiosEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -235,9 +231,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Frame quality maps',
-                  subtitle:
-                      'Compute clipping, uniformity, background and SNR tile maps',
+                  title: ScienceRows.frameQualityMaps.title,
+                  subtitle: ScienceRows.frameQualityMaps.subtitle,
                   trailing: SettingsSwitch(
                     value: science.frameQualityMapsEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -247,9 +242,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: '3D science surfaces',
-                  subtitle:
-                      'Enable surface explorer and interactive mesh rendering',
+                  title: ScienceRows.n3dScienceSurfaces.title,
+                  subtitle: ScienceRows.n3dScienceSurfaces.subtitle,
                   trailing: SettingsSwitch(
                     value: science.surface3dEnabled,
                     onChanged: (value) => scienceNotifier.setFeatureEnabled(
@@ -259,12 +253,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 SettingRow(
-                  title: 'Write science keywords to FITS',
-                  subtitle:
-                      'Stamp MAGZP / MAGZPERR / TRANSPAR back into the FITS '
-                      'header so PixInsight, AstroPixelProcessor, and Siril '
-                      'can read Skotiq\'s photometric measurements '
-                      'directly from the captured frame.',
+                  title: ScienceRows.writeScienceKeywordsFits.title,
+                  subtitle: ScienceRows.writeScienceKeywordsFits.subtitle,
                   trailing: SettingsSwitch(
                     value: science.fitsHeaderWritebackEnabled,
                     onChanged: scienceNotifier.setFitsHeaderWritebackEnabled,
@@ -272,19 +262,18 @@ class ScienceSettingsPage extends ConsumerWidget {
                 ),
               ],
             ),
-            const SettingsSection(
-              title: 'Photometric catalog',
-              children: [
+            SettingsSection(
+              title: ScienceRows.photometricCatalog.title,
+              children: const [
                 _ScienceOnlineCatalogRow(),
               ],
             ),
             SettingsSection(
-              title: 'AAVSO',
+              title: ScienceRows.aavso.title,
               children: [
                 _ScienceTextRow(
-                  title: 'AAVSO observer code',
-                  subtitle: 'Your assigned AAVSO observer initials (1-5 chars, '
-                      'e.g., "XYZ")',
+                  title: ScienceRows.aavsoObserverCode.title,
+                  subtitle: ScienceRows.aavsoObserverCode.subtitle!,
                   hint: 'e.g. XYZ',
                   width: 100,
                   uppercase: true,
@@ -296,12 +285,11 @@ class ScienceSettingsPage extends ConsumerWidget {
               ],
             ),
             SettingsSection(
-              title: 'Minor Planet Center (MPC)',
+              title: ScienceRows.minorPlanetCenterMpc.title,
               children: [
                 _ScienceTextRow(
-                  title: 'MPC observatory code',
-                  subtitle: 'Your 3-character MPC observatory code (e.g., '
-                      '"G40"). Required for MPC report export.',
+                  title: ScienceRows.mpcObservatoryCode.title,
+                  subtitle: ScienceRows.mpcObservatoryCode.subtitle!,
                   hint: 'e.g. G40',
                   width: 80,
                   uppercase: true,
@@ -311,10 +299,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   onCommit: scienceNotifier.setMpcObservatoryCode,
                 ),
                 _ScienceTextRow(
-                  title: 'Astrometric catalog',
-                  subtitle:
-                      'Reference catalog your solver uses (ADES astCat, e.g. '
-                      '"Gaia2"). Blank reports as UNK.',
+                  title: ScienceRows.astrometricCatalog.title,
+                  subtitle: ScienceRows.astrometricCatalog.subtitle!,
                   hint: 'e.g. Gaia2',
                   width: 110,
                   value: science.mpcAstrometricCatalog,
@@ -323,13 +309,11 @@ class ScienceSettingsPage extends ConsumerWidget {
               ],
             ),
             SettingsSection(
-              title: 'Observer identity',
+              title: ScienceRows.observerIdentity.title,
               children: [
                 _ScienceTextRow(
-                  title: 'Observer name',
-                  subtitle:
-                      'Written into MPC ADES headers and the TNS reporter '
-                      'field.',
+                  title: ScienceRows.observerName.title,
+                  subtitle: ScienceRows.observerName.subtitle!,
                   hint: 'e.g. Jane Doe',
                   width: 160,
                   value: science.observerName,
@@ -338,11 +322,11 @@ class ScienceSettingsPage extends ConsumerWidget {
               ],
             ),
             SettingsSection(
-              title: 'Transient Name Server (TNS)',
+              title: ScienceRows.transientNameServerTns.title,
               children: [
                 _ScienceTextRow(
-                  title: 'Bot id',
-                  subtitle: 'Your TNS bot id (tns_marker tns_id).',
+                  title: ScienceRows.botId.title,
+                  subtitle: ScienceRows.botId.subtitle!,
                   hint: 'e.g. 12345',
                   width: 100,
                   numeric: true,
@@ -354,16 +338,16 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 _ScienceTextRow(
-                  title: 'Bot name',
-                  subtitle: 'Your TNS bot name (tns_marker name).',
+                  title: ScienceRows.botName.title,
+                  subtitle: ScienceRows.botName.subtitle!,
                   hint: 'e.g. SkotiqBot',
                   width: 160,
                   value: science.tnsBotName,
                   onCommit: scienceNotifier.setTnsBotName,
                 ),
                 _ScienceTextRow(
-                  title: 'Reporting group id',
-                  subtitle: 'Your TNS reporting_group_id.',
+                  title: ScienceRows.reportingGroupId.title,
+                  subtitle: ScienceRows.reportingGroupId.subtitle!,
                   hint: 'e.g. 42',
                   width: 100,
                   numeric: true,
@@ -376,8 +360,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 _ScienceTextRow(
-                  title: 'Data source id',
-                  subtitle: 'Your TNS discovery_data_source_id.',
+                  title: ScienceRows.dataSourceId.title,
+                  subtitle: ScienceRows.dataSourceId.subtitle!,
                   hint: 'e.g. 7',
                   width: 100,
                   numeric: true,
@@ -390,9 +374,8 @@ class ScienceSettingsPage extends ConsumerWidget {
                   ),
                 ),
                 _ScienceTextRow(
-                  title: 'Reporter name',
-                  subtitle: 'Reporter shown on TNS (falls back to observer '
-                      'name).',
+                  title: ScienceRows.reporterName.title,
+                  subtitle: ScienceRows.reporterName.subtitle!,
                   hint: 'e.g. Jane Doe',
                   width: 160,
                   value: science.tnsReporterName,
@@ -402,35 +385,30 @@ class ScienceSettingsPage extends ConsumerWidget {
                 const _TnsSandboxRow(),
               ],
             ),
-            const SettingsSection(
-              title: 'Camera',
+            SettingsSection(
+              title: ScienceRows.camera.title,
               children: [
-                _ScienceCameraAutoRow(),
+                const _ScienceCameraAutoRow(),
                 _ScienceCameraValueRow(
                   settingKey: ScienceCameraAutoConfig.readNoiseKey,
-                  title: 'Camera read noise (e⁻)',
-                  subtitle: 'At the camera gain you image at. Used for '
-                      'limiting magnitude (default 3.5)',
+                  title: ScienceRows.cameraReadNoiseE.title,
+                  subtitle: ScienceRows.cameraReadNoiseE.subtitle!,
                   defaultText: '3.5',
                   min: 0.5,
                   max: 30.0,
                 ),
                 _ScienceCameraValueRow(
                   settingKey: ScienceCameraAutoConfig.gainKey,
-                  title: 'Camera gain (e⁻/ADU)',
-                  subtitle: 'Electrons per ADU at the camera gain you image '
-                      'at; it changes with that gain. Used for limiting '
-                      'magnitude (assumes 1.0 when unset)',
+                  title: ScienceRows.cameraGainEAdu.title,
+                  subtitle: ScienceRows.cameraGainEAdu.subtitle!,
                   defaultText: '1.0',
                   min: 0.01,
                   max: 50.0,
                 ),
                 _ScienceCameraValueRow(
                   settingKey: ScienceCameraAutoConfig.saturationKey,
-                  title: 'Saturation level (ADU)',
-                  subtitle: 'Stars peaking above this are left out of '
-                      'photometry. Set it a little below the highest value '
-                      'your frames reach',
+                  title: ScienceRows.saturationLevelAdu.title,
+                  subtitle: ScienceRows.saturationLevelAdu.subtitle!,
                   defaultText: '65535',
                   min: 255,
                   max: 65535,
@@ -614,7 +592,7 @@ class _TnsApiKeyRowState extends ConsumerState<_TnsApiKeyRow> {
                 : 'Your TNS bot API key. Stored securely in $keyring, never '
                     'in backups.');
     return SettingRow(
-      title: 'Bot API key',
+      title: ScienceRows.botApiKey.title,
       subtitle: subtitle,
       trailing: AdminOnlyControl(
         text: adminOnlyCredentialAdvice(hasKey ? 'set' : ''),
@@ -641,9 +619,8 @@ class _TnsSandboxRow extends ConsumerWidget {
     final science = ref.watch(scienceSettingsProvider).valueOrNull ??
         const ScienceSettings();
     return SettingRow(
-      title: 'Use TNS sandbox',
-      subtitle:
-          'Submit to the TNS sandbox instead of production (no public record).',
+      title: ScienceRows.useTnsSandbox.title,
+      subtitle: ScienceRows.useTnsSandbox.subtitle,
       trailing: SettingsSwitch(
         value: science.tnsUseSandbox,
         onChanged: (value) =>
@@ -695,11 +672,8 @@ class _ScienceOnlineCatalogRowState
     final enabled =
         _pendingValue ?? (stored == null || stored.toLowerCase() != 'false');
     return SettingRow(
-      title: 'Deep catalog lookups (APASS DR9)',
-      subtitle: 'Fetch B/V photometry to ~mag 16 from VizieR for zero-point '
-          'calibration and the transform wizard. Cached per field for '
-          'offline reuse; falls back to the bundled star catalog when off '
-          'or unreachable.',
+      title: ScienceRows.deepCatalogLookupsApass.title,
+      subtitle: ScienceRows.deepCatalogLookupsApass.subtitle,
       trailing: SettingsSwitch(
         value: enabled,
         onChanged: _setEnabled,
@@ -755,7 +729,7 @@ class _ScienceCameraAutoRowState extends ConsumerState<_ScienceCameraAutoRow> {
             : 'Following: $source')
         : 'Manual: values below are user-set and will not be overwritten';
     return SettingRow(
-      title: 'Auto-configure from camera',
+      title: ScienceRows.autoConfigureCamera.title,
       subtitle: subtitle,
       trailing: SettingsSwitch(
         value: autoManaged,
@@ -931,7 +905,7 @@ class _SkyAtlasStorageRowState extends ConsumerState<_SkyAtlasStorageRow> {
               'versions at a fraction of the size.';
     }
     return SettingRow(
-      title: 'Your Sky storage',
+      title: ScienceRows.skyStorage.title,
       subtitle: subtitle,
       trailing: SkotiqButton(
         label: _compacting ? 'Compressing…' : 'Compress tiles',

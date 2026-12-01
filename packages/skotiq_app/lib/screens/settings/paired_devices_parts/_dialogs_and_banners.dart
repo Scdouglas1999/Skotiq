@@ -79,7 +79,7 @@ class _RenameDeviceDialogState extends State<_RenameDeviceDialog> {
             const SizedBox(height: SkotiqTokens.spaceLg),
             SkotiqTextField(
               controller: _controller,
-              label: l10n.text('pairingRenameLabel'),
+              label: l10n.text(RemoteAccessRows.pairingRenameLabel.title),
               autofocus: true,
               enabled: !_busy,
               textInputAction: TextInputAction.done,

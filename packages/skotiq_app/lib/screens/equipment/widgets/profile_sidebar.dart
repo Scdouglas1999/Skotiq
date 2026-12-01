@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show EquipmentProfilesRows;
 
 import '../../../tours/tour_target.dart';
 import 'profile_glyph.dart';
@@ -149,7 +150,7 @@ class ProfileSidebar extends ConsumerWidget {
       ),
       child: SectionTitle(
         icon: LucideIcons.layers,
-        title: 'Profiles',
+        title: EquipmentProfilesRows.profiles.title,
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

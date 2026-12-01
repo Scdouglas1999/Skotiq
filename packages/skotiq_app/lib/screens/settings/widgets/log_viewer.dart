@@ -12,6 +12,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show LogsRows;
 
 import '../../../services/file_download_service.dart';
 import '../../../services/path_picker_port.dart';
@@ -214,7 +215,7 @@ class _LogViewerState extends ConsumerState<LogViewer>
         children: [
           if (!narrow) ...[
             Text(
-              'Logs',
+              LogsRows.logs.title,
               style: SkotiqTypography.sectionTitle.copyWith(
                 color: colors.textPrimary,
               ),

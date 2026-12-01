@@ -23,6 +23,7 @@ import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_core/settings.dart' show BackupRows;
 
 part 'cloud_sync_settings_parts/_remote_sync.dart';
 
@@ -367,7 +368,7 @@ class _CloudSyncCardState extends ConsumerState<CloudSyncCard> {
                       Icon(LucideIcons.cloud, size: 20, color: colors.primary),
                       const SizedBox(width: 8),
                       Text(
-                        'Backup & sync',
+                        BackupRows.backupSync.title,
                         style: SkotiqTypography.sectionTitle
                             .copyWith(color: colors.textPrimary),
                       ),

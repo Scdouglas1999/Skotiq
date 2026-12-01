@@ -145,7 +145,7 @@ class _RemoteCloudSyncCardState extends ConsumerState<RemoteCloudSyncCard> {
                 Icon(LucideIcons.cloud, size: 20, color: colors.primary),
                 const SizedBox(width: 8),
                 Text(
-                  'Backup & Sync (imaging host)',
+                  BackupRows.backupSyncImagingHost.title,
                   style: SkotiqTypography.sectionTitle.copyWith(
                     color: colors.textPrimary,
                   ),

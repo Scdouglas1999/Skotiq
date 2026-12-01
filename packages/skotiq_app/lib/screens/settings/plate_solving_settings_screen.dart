@@ -18,6 +18,7 @@ import 'widgets/settings_widgets.dart';
 import 'widgets/solver_detection_card.dart';
 import '../../tours/tour_target.dart';
 import 'package:skotiq_core/utils.dart' show AsyncScope;
+import 'package:skotiq_core/settings.dart' show PlateSolvingRows;
 import 'settings_authority.dart';
 
 enum PlateSolverPathKind {
@@ -305,7 +306,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
     return SettingsPage(
       key: TourTarget.settingsPlateSolving.key,
       hideHeader: false,
-      title: 'Plate solving',
+      title: PlateSolvingRows.plateSolving.title,
       description:
           'Configure ASTAP / Astrometry.net for centering, framing, and '
           'polar alignment.',
@@ -351,10 +352,10 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
         ),
         const SizedBox(height: 16),
         SettingsSection(
-          title: 'ASTAP',
+          title: PlateSolvingRows.astap.title,
           children: [
             SettingRow(
-              title: 'ASTAP executable',
+              title: PlateSolvingRows.astapExecutable.title,
               stackWhenNarrow: true,
               subtitle: preference.astapPath.isEmpty
                   ? (detection.astapPath ?? 'Auto-detect: not found')
@@ -371,7 +372,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
               ),
             ),
             SettingRow(
-              title: 'ASTAP catalog directory',
+              title: PlateSolvingRows.astapCatalogDirectory.title,
               stackWhenNarrow: true,
               subtitle: preference.catalogPath.isEmpty
                   ? (detection.catalogPath ?? 'Auto-detect: not found')
@@ -386,7 +387,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
               ),
             ),
             SettingRow(
-              title: 'Verify ASTAP',
+              title: PlateSolvingRows.verifyAstap.title,
               subtitle: _verifyAstapSubtitle(
                   detection: detection,
                   preference: preference,
@@ -407,10 +408,10 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
         ),
         const SizedBox(height: 16),
         SettingsSection(
-          title: 'Astrometry.net',
+          title: PlateSolvingRows.astrometryNet.title,
           children: [
             SettingRow(
-              title: 'solve-field executable',
+              title: PlateSolvingRows.solveFieldExecutable.title,
               stackWhenNarrow: true,
               subtitle: preference.astrometryPath.isEmpty
                   ? (detection.astrometryPath ?? 'Auto-detect: not found')
@@ -427,7 +428,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
               ),
             ),
             SettingRow(
-              title: 'Verify Astrometry.net',
+              title: PlateSolvingRows.verifyAstrometryNet.title,
               subtitle: _verifyAstrometrySubtitle(
                   detection: detection,
                   preference: preference,
@@ -449,12 +450,11 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
         ),
         const SizedBox(height: 16),
         SettingsSection(
-          title: 'Active solver',
+          title: PlateSolvingRows.activeSolver.title,
           children: [
             _ChoiceRow(
               label: 'ASTAP',
-              subtitle:
-                  'Fast offline solver: recommended for almost all setups.',
+              subtitle: PlateSolvingRows.fastOfflineSolverRecommended.title,
               value: PlateSolverChoice.astap,
               groupValue: preference.choice,
               onChanged: (next) async {
@@ -464,7 +464,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
             ),
             _ChoiceRow(
               label: 'Astrometry.net',
-              subtitle: 'Local solve-field. Slower but useful on Linux/macOS.',
+              subtitle: PlateSolvingRows.localSolveFieldSlower.title,
               value: PlateSolverChoice.astrometry,
               groupValue: preference.choice,
               onChanged: (next) async {
@@ -474,8 +474,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
             ),
             _ChoiceRow(
               label: 'Auto-fallback',
-              subtitle: 'Try ASTAP first; fall back to Astrometry.net if ASTAP '
-                  'fails or is missing.',
+              subtitle: PlateSolvingRows.tryAstapFirstFall.title,
               value: PlateSolverChoice.auto,
               groupValue: preference.choice,
               onChanged: (next) async {
@@ -618,7 +617,7 @@ class _NoSolverQuickStart extends StatelessWidget {
           const SizedBox(height: 14),
           _QuickStartStep(
             stepNumber: 1,
-            title: 'Install ASTAP',
+            title: PlateSolvingRows.installAstap.title,
             body: linked
                 ? 'Install it on the imaging computer, not this device. '
                     'ASTAP is fast, free, and works fully offline. The page '
@@ -638,7 +637,7 @@ class _NoSolverQuickStart extends StatelessWidget {
           const SizedBox(height: 10),
           _QuickStartStep(
             stepNumber: 2,
-            title: 'Download a star catalog',
+            title: PlateSolvingRows.downloadStarCatalog.title,
             body: 'Grab a catalog from the same page. V17 is recommended '
                 'for almost all setups. It covers stars down to mag 17 '
                 'and works across the full sky. Drop the catalog next to '
@@ -657,7 +656,7 @@ class _NoSolverQuickStart extends StatelessWidget {
           const SizedBox(height: 10),
           _QuickStartStep(
             stepNumber: 3,
-            title: 'Click re-scan',
+            title: PlateSolvingRows.clickReScan.title,
             body: 'Once ASTAP and the catalog are installed, click Re-scan '
                 'so Skotiq picks them up.',
             icon: LucideIcons.refreshCw,

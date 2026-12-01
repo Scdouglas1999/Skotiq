@@ -3,9 +3,8 @@
 // Regenerate with:
 //   dart run tools/production/settings_search_index_gen.dart
 //
-// Source of truth is the `title:` of every row each settings section
-// actually renders, so typing a setting's visible name finds it. See
-// tools/production/settings_search_index_gen.dart for why.
+// Source of truth is the settings row catalog in skotiq_core
+// (lib/src/settings/settings_rows.dart), which the pages render.
 
 /// Settings section key -> the row titles that section renders.
 const Map<String, List<String>> kSettingsSearchTerms = {

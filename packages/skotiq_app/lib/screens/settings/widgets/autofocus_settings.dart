@@ -130,27 +130,27 @@ final List<_AfRow<Object?>> _afBehaviorRows = [
   _AfRow<bool>(
     LucideIcons.filter,
     _afToggle(
-      title: 'Use filter offsets',
+      title: AutofocusRows.useFilterOffsets.title,
       read: (s) => s.useFilterFocusOffsets,
       write: (n, v) => n.setUseFilterFocusOffsets(v),
     ),
-    subtitle: 'Apply focus offsets when changing filters',
+    subtitle: AutofocusRows.useFilterOffsets.subtitle,
   ),
   _AfRow<int>(
     LucideIcons.arrowUpDown,
     _afInt(
-      title: 'Initial offset steps',
+      title: AutofocusRows.initialOffsetSteps.title,
       read: (s) => s.afInitialOffsetSteps,
       write: (n, v) => n.setAfInitialOffsetSteps(v),
       min: 1,
       max: 20,
     ),
-    subtitle: 'Steps out from center for V-curve',
+    subtitle: AutofocusRows.initialOffsetSteps.subtitle,
   ),
   _AfRow<String>(
     LucideIcons.activity,
     _afChoice(
-      title: 'Autofocus method',
+      title: AutofocusRows.autofocusMethod.title,
       read: (s) => s.afMethod,
       write: (n, v) => n.setAfMethod(v),
       choices: const ['Star HFR'],
@@ -159,7 +159,7 @@ final List<_AfRow<Object?>> _afBehaviorRows = [
   _AfRow<String>(
     LucideIcons.trendingUp,
     _afChoice(
-      title: 'Curve fitting strategy',
+      title: AutofocusRows.curveFittingStrategy.title,
       read: (s) => s.afCurveFitting,
       write: (n, v) => n.setAfCurveFitting(v),
       choices: AutofocusSettings.curveFittingOptions,
@@ -169,19 +169,19 @@ final List<_AfRow<Object?>> _afBehaviorRows = [
   _AfRow<int>(
     LucideIcons.moveVertical,
     _afInt(
-      title: 'Step size',
+      title: AutofocusRows.stepSize.title,
       read: (s) => s.afStepSize,
       write: (n, v) => n.setAfStepSize(v),
       min: 1,
       max: 10000,
     ),
-    subtitle: 'Focuser steps between measurement points',
+    subtitle: AutofocusRows.stepSize.subtitle,
     rightColumn: true,
   ),
   _AfRow<double>(
     LucideIcons.timer,
     _afNumber(
-      title: 'Exposure time',
+      title: AutofocusRows.exposureTime.title,
       read: (s) => s.afExposureTime,
       write: (n, v) => n.setAfExposureTime(v),
       min: 0.1,
@@ -189,70 +189,70 @@ final List<_AfRow<Object?>> _afBehaviorRows = [
       decimals: 1,
       unit: 's',
     ),
-    subtitle: 'Default AF frame exposure',
+    subtitle: AutofocusRows.exposureTime.subtitle,
     rightColumn: true,
   ),
   _AfRow<bool>(
     LucideIcons.pause,
     _afToggle(
-      title: 'Disable guiding during AF',
+      title: AutofocusRows.disableGuidingDuringAf.title,
       read: (s) => s.afDisableGuidingDuringAf,
       write: (n, v) => n.setAfDisableGuidingDuringAf(v),
     ),
-    subtitle: 'Stop autoguider while focusing',
+    subtitle: AutofocusRows.disableGuidingDuringAf.subtitle,
     rightColumn: true,
   ),
   _AfRow<int>(
     LucideIcons.repeat,
     _afInt(
-      title: 'Number of attempts',
+      title: AutofocusRows.numberAttempts.title,
       read: (s) => s.afNumberOfAttempts,
       write: (n, v) => n.setAfNumberOfAttempts(v),
       min: 1,
       max: 10,
     ),
-    subtitle: 'Retry count on failure',
+    subtitle: AutofocusRows.numberAttempts.subtitle,
   ),
   _AfRow<int>(
     LucideIcons.sparkles,
     _afInt(
-      title: 'Use brightest n stars',
+      title: AutofocusRows.useBrightestNStars.title,
       read: (s) => s.afUseBrightestNStars,
       write: (n, v) => n.setAfUseBrightestNStars(v),
       min: 0,
       max: 500,
     ),
-    subtitle: 'Default 10. 0 uses every detected star; faint ones skew the HFR',
+    subtitle: AutofocusRows.useBrightestNStars.subtitle,
   ),
   _AfRow<double>(
     LucideIcons.maximize2,
     _afNumber(
-      title: 'Outer crop ratio',
+      title: AutofocusRows.outerCropRatio.title,
       read: (s) => s.afOuterCropRatio,
       write: (n, v) => n.setAfOuterCropRatio(v),
       min: 0.01,
       max: 1.0,
       decimals: 2,
     ),
-    subtitle: 'Must be greater than the inner crop ratio',
+    subtitle: AutofocusRows.outerCropRatio.subtitle,
   ),
   _AfRow<double>(
     LucideIcons.minimize2,
     _afNumber(
-      title: 'Inner crop ratio',
+      title: AutofocusRows.innerCropRatio.title,
       read: (s) => s.afInnerCropRatio,
       write: (n, v) => n.setAfInnerCropRatio(v),
       min: 0.0,
       max: 1.0,
       decimals: 2,
     ),
-    subtitle: 'Central exclusion; must be smaller than outer',
+    subtitle: AutofocusRows.innerCropRatio.subtitle,
     rightColumn: true,
   ),
   _AfRow<int>(
     LucideIcons.grid,
     _afInt(
-      title: 'Binning',
+      title: AutofocusRows.binning.title,
       read: (s) => s.afBinning,
       write: (n, v) => n.setAfBinning(v),
       min: 1,
@@ -262,19 +262,19 @@ final List<_AfRow<Object?>> _afBehaviorRows = [
   _AfRow<double>(
     LucideIcons.checkCircle,
     _afNumber(
-      title: 'R\u00B2 threshold',
+      title: AutofocusRows.r2Threshold.title,
       read: (s) => s.afRSquaredThreshold,
       write: (n, v) => n.setAfRSquaredThreshold(v),
       min: 0.0,
       max: 1.0,
       decimals: 2,
     ),
-    subtitle: 'Minimum acceptable curve fit quality',
+    subtitle: AutofocusRows.r2Threshold.subtitle,
   ),
   _AfRow<double>(
     LucideIcons.alertTriangle,
     _afNumber(
-      title: 'HFR tolerance on failure',
+      title: AutofocusRows.hfrToleranceFailure.title,
       read: (s) => s.afFailureHfrToleranceRatio,
       write: (n, v) => n.setAfFailureHfrToleranceRatio(v),
       min: 0.0,
@@ -287,32 +287,32 @@ final List<_AfRow<Object?>> _afBehaviorRows = [
   _AfRow<int>(
     LucideIcons.clock,
     _afInt(
-      title: 'Focuser settle time',
+      title: AutofocusRows.focuserSettleTime.title,
       read: (s) => s.afFocuserSettleTimeMs,
       write: (n, v) => n.setAfFocuserSettleTimeMs(v),
       min: 0,
       max: 10000,
       unit: 'ms',
     ),
-    subtitle: 'Wait after focuser move',
+    subtitle: AutofocusRows.focuserSettleTime.subtitle,
     rightColumn: true,
   ),
   _AfRow<int>(
     LucideIcons.layers,
     _afInt(
-      title: 'Exposures per point',
+      title: AutofocusRows.exposuresPerPoint.title,
       read: (s) => s.afExposuresPerPoint,
       write: (n, v) => n.setAfExposuresPerPoint(v),
       min: 1,
       max: 20,
     ),
-    subtitle: 'Frames to average per focus position',
+    subtitle: AutofocusRows.exposuresPerPoint.subtitle,
     rightColumn: true,
   ),
   _AfRow<String>(
     LucideIcons.arrowLeftRight,
     _afChoice(
-      title: 'Backlash compensation',
+      title: AutofocusRows.backlashCompensation.title,
       read: (s) => s.afBacklashCompMethod,
       write: (n, v) => n.setAfBacklashCompMethod(v),
       choices: const ['None', 'Overshoot', 'Absolute'],
@@ -358,7 +358,7 @@ class _AutofocusSettingsState extends ConsumerState<AutofocusSettingsPage> {
         final notifier = ref.read(appSettingsProvider.notifier);
 
         return SettingsPage(
-          title: 'Autofocus',
+          title: AutofocusRows.autofocus.title,
           description:
               'Configure autofocus behavior, curve fitting, and per-filter settings',
           children: [
@@ -366,7 +366,7 @@ class _AutofocusSettingsState extends ConsumerState<AutofocusSettingsPage> {
               // Not 'Autofocus': the merged page already bands this pane
               // AUTOFOCUS, and an eyebrow repeating it printed the word twice
               // in a row once section labels became uppercase.
-              title: 'Behavior',
+              title: AutofocusRows.behavior.title,
               children: [
                 if (!SettingsFormScope.narrowOf(context))
                   _buildDesktopTwoColumnLayout(settings)

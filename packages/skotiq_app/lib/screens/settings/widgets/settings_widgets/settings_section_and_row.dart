@@ -29,12 +29,9 @@ class SettingsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // A search result can name this HEADING as well as a row: the
-        // generated index cannot tell a `SettingsSection(title:)` from a
-        // `SettingRow(title:)`, so "Dithering", "Meridian Flip" and
-        // "Notification Events" are all offered as tappable results. Without
-        // this the heading results opened the page at the top and marked
-        // nothing — the dead end the row results exist to end.
+        // A search result can name this heading as well as a row: the
+        // catalog lists section headings beside row titles, so "Dithering"
+        // and "Meridian flip" are offered as results and must mark something.
         _HighlightedRow(
           active: SettingsRowHighlight.targets(context, title: title),
           child: Row(
@@ -104,11 +101,9 @@ class SettingsRowHighlight extends InheritedWidget {
 
   /// Is the row described by [title]/[subtitle] the one being sought?
   ///
-  /// The subtitle counts because the generated search index cannot tell a
-  /// `title:` from a `subtitle:` (its pattern has no left word boundary), so a
-  /// short subtitle can legitimately be the term the operator recognised and
-  /// tapped. Matching only on the title would open the page and then mark
-  /// nothing, which is the state this whole mechanism exists to end.
+  /// The subtitle counts because the search index holds each row's
+  /// description beside its title, so a short description can be the term
+  /// the operator recognized and tapped.
   static bool targets(
     BuildContext context, {
     required String title,

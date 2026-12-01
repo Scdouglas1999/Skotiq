@@ -14,6 +14,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as path;
+import 'package:skotiq_core/settings.dart' show BackupRows;
 
 import '../../services/path_picker_port.dart';
 import '../../utils/confirm_dialog.dart';
@@ -491,7 +492,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
           // muted context line.
           PageHeader(
             icon: LucideIcons.save,
-            title: 'Backup & restore',
+            title: BackupRows.backupRestore.title,
             context: isRemoteMode ? 'On the connected host' : null,
           ),
           Expanded(
@@ -632,7 +633,7 @@ class _AutoSaveStatusCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Auto-save status',
+                BackupRows.autoSaveStatus.title,
                 style: SkotiqTypography.sectionTitle
                     .copyWith(color: colors.textPrimary),
               ),
@@ -703,7 +704,7 @@ class _QuickActionsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Quick actions',
+              BackupRows.quickActions.title,
               style: SkotiqTypography.sectionTitle
                   .copyWith(color: colors.textPrimary),
             ),
@@ -776,7 +777,7 @@ class _RecentBackupsCard extends StatelessWidget {
             Row(
               children: [
                 Text(
-                  'Recent backups',
+                  BackupRows.recentBackups.title,
                   style: SkotiqTypography.sectionTitle
                       .copyWith(color: colors.textPrimary),
                 ),

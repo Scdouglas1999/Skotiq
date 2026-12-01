@@ -5,6 +5,7 @@ import 'package:skotiq_core/errors.dart' show userFacingError;
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import 'package:skotiq_core/settings.dart' show CatalogsRows;
 
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
@@ -214,7 +215,7 @@ class _DeepStarCatalogCardState extends ConsumerState<DeepStarCatalogCard> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Deep-Star Tier (Tycho-2 / Gaia)',
+                  CatalogsRows.deepStarTierTycho.title,
                   style: SkotiqTypography.sectionTitle
                       .copyWith(color: colors.textPrimary),
                 ),
