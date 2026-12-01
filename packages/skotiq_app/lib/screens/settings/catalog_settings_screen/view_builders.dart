@@ -5,7 +5,7 @@ part of '../catalog_settings_screen.dart';
 extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
   Widget _buildContent(BuildContext context) {
     final colors = context.skotiqColors;
-    final isRemote = ref.watch(isRemoteModeProvider);
+    final linked = ref.watch(linkedHostCatalogsProvider) != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -33,12 +33,21 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           const SizedBox(height: 32),
         ],
 
-        // Whose catalogs these are. Reading the local filesystem while driving
-        // a rig told the operator a capability was installed on the machine
-        // that did not have it.
-        if (isRemote) ...[
-          _buildRigScopeNotice(context),
-          const SizedBox(height: 24),
+        // A linked client keeps catalogs of its own for name lookups; the
+        // imaging computer keeps the ones its solving and annotation read.
+        if (linked) ...[
+          const MachineSectionHeader(
+            SettingsMachine.imagingComputer,
+            note: 'Plate solving, framing and annotation of the rig\'s '
+                'frames use these.',
+          ),
+          const HostCatalogsSection(),
+          const SizedBox(height: 32),
+          MachineSectionHeader(
+            SettingsMachine.here,
+            note: 'The planetarium and name lookups on '
+                '${thisMachineName()} (Go to, search) use these.',
+          ),
         ],
 
         // Star catalog card
@@ -57,7 +66,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           // here outlived the move to hyg_v44 and made the newest fetchable
           // catalog advertise an update to a version the app cannot get.
           latestVersion: SkyCatalog.stars.version,
-          rigStatus: isRemote ? _rigStatusFor(SkyCatalog.stars) : null,
         ),
         const SizedBox(height: 16),
 
@@ -76,12 +84,11 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           usedFor:
               'Powers deep-sky target search, framing, and on-image NGC/IC labels.',
           latestVersion: SkyCatalog.dso.version,
-          rigStatus: isRemote ? _rigStatusFor(SkyCatalog.dso) : null,
         ),
         const SizedBox(height: 32),
 
         // Annotation catalog section
-        _buildAnnotationCatalogSection(context, isRemote),
+        _buildAnnotationCatalogSection(context),
         const SizedBox(height: 32),
 
         // Deep-star tier (downloadable Tycho-2 / Gaia subset).
@@ -304,10 +311,9 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
     );
   }
 
-  Widget _buildAnnotationCatalogSection(BuildContext context, bool isRemote) {
+  Widget _buildAnnotationCatalogSection(BuildContext context) {
     final colors = context.skotiqColors;
     final isInstalled = _annotationStatus?.isInstalled ?? false;
-    final rigStatus = isRemote ? _rigStatusFor(SkyCatalog.annotation) : null;
 
     return SkotiqPanel(
       child: Column(
@@ -335,22 +341,8 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                         if (isInstalled)
                           _buildBadge(
                             context: context,
-                            label: rigStatus == null
-                                ? 'Installed'
-                                : 'On this device',
+                            label: 'Installed',
                             color: colors.success,
-                          ),
-                        if (rigStatus != null)
-                          _buildBadge(
-                            context: context,
-                            label:
-                                _CatalogCardBuilders._rigHasCatalog(rigStatus)
-                                    ? 'On the rig'
-                                    : 'Not on the rig',
-                            color:
-                                _CatalogCardBuilders._rigHasCatalog(rigStatus)
-                                    ? colors.success
-                                    : colors.warning,
                           ),
                       ],
                     ),
@@ -433,11 +425,12 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
                 onChanged: _isDownloading
                     ? null
                     : (value) {
-                        if (value != null)
+                        if (value != null) {
                           setState(() {
                             _selectedAnnotationPackage =
                                 AnnotationPackage.values.byName(value);
                           });
+                        }
                       },
               ),
             ),

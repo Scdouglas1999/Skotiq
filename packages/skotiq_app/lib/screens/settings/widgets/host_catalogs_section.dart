@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/backend.dart';
@@ -13,34 +12,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'admin_only.dart';
-import 'settings_widgets.dart';
-import '../../../router/settings_sections.dart';
-import '../../../router/app_routes.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart' show AsyncScope;
-
-/// The Settings page for the connected appliance's catalogs: the host's
-/// section, or the way to connect one.
-class RigCatalogSettings extends ConsumerWidget {
-  const RigCatalogSettings({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = SkotiqColors.of(context);
-    final catalogs = ref.watch(linkedHostCatalogsProvider);
-    return SettingsPage(
-      title: 'Appliance catalogs',
-      description: 'Download and verify the rig\'s plate-solve / star catalogs',
-      children: [
-        if (catalogs == null)
-          // Give the disconnected state a direct path to connection setup.
-          _NotConnected(colors: colors)
-        else
-          const HostCatalogsSection(),
-      ],
-    );
-  }
-}
 
 /// The linked imaging host's catalogs over the network (`/api/catalog/*`):
 /// what is installed there, and download, verify, reload and remove for a
@@ -196,12 +169,12 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
     }
   }
 
-  /// Mutating catalog routes are admin-scope on the appliance; a device
+  /// Mutating catalog routes are admin-scope on the imaging host; a device
   /// paired with less needs to be paired again, not a bug report.
   static String _describeFailure(Object error) {
     if (isAccessLevelRefusal(error)) {
       return 'this device is paired without admin access. Re-pair it with '
-          'Admin access on the rig to manage appliance catalogs.';
+          'Admin access on the imaging computer to manage its catalogs.';
     }
     return userFacingError(error);
   }
@@ -242,7 +215,8 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
         final results = await catalogs.verifyCatalog(name: catalog.name);
         final result = results[catalog.name];
         if (result == null) {
-          throw StateError('the appliance returned no verification result');
+          throw StateError(
+              'the imaging computer returned no verification result');
         }
         if (result.ok) return;
         // "No recorded checksum" is NOT a failed verification, and reporting
@@ -261,16 +235,17 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
     );
   }
 
-  /// Plain-English rendering of the verify error codes the appliance returns.
+  /// Plain-English rendering of the verify error codes the host returns.
   static String _describeVerifyErrors(List<String> errors) {
     if (errors.isEmpty) return 'hash verification did not match';
     return errors
         .map(
           (code) => switch (code) {
             'hash_mismatch' =>
-              'the file on the appliance does not match its recorded '
+              'the file on the imaging computer does not match its recorded '
                   'checksum. Re-download it',
-            'not_installed' => 'the catalog is not installed on the appliance',
+            'not_installed' =>
+              'the catalog is not installed on the imaging computer',
             'no_expected_hash' =>
               'no checksum was recorded when this catalog was installed',
             _ => code,
@@ -290,7 +265,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
         context: context,
         title: 'Remove ${_catalogPhrase(_displayNameFor(catalog))}?',
         message: 'Features that depend on this catalog will stop working on '
-            'the appliance until it is downloaded again.',
+            'the imaging computer until it is downloaded again.',
         confirmLabel: 'Remove',
         isDestructive: true,
       );
@@ -357,7 +332,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
         ],
         Row(
           children: [
-            Text('Installed on appliance',
+            Text('Installed',
                 style: SkotiqTypography.buttonSm.copyWith(
                   color: colors.textSecondary,
                   fontWeight: FontWeight.w600,
@@ -396,7 +371,8 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
           _Info(
               colors: colors,
               icon: LucideIcons.alertTriangle,
-              text: 'No catalogs installed on the appliance. Plate-solving '
+              text:
+                  'No catalogs installed on the imaging computer. Plate-solving '
                   'needs at least one.'
                   '${_adminOnlyRefused ? '' : ' Install from the list below.'}')
         else
@@ -414,7 +390,7 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
               icon: LucideIcons.info,
               text: _loading
                   ? 'Loading…'
-                  : 'No catalog manifest available (the appliance has no '
+                  : 'No catalog manifest available (the imaging computer has no '
                       'download source configured).')
         else
           for (final a in _available) _availableTile(colors, a),
@@ -534,68 +510,6 @@ class _HostCatalogsSectionState extends ConsumerState<HostCatalogsSection> {
               isLoading: _busyAction == 'Download' && _busyCatalog == a.name,
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Shown when no appliance is connected: says what this page needs in
-/// platform-neutral terms and offers the one action that can satisfy it.
-class _NotConnected extends StatelessWidget {
-  final SkotiqColors colors;
-  const _NotConnected({required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    final router = GoRouter.maybeOf(context);
-    return SkotiqPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(LucideIcons.info, size: 18, color: colors.textMuted),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'This page manages the catalogs on a remote appliance, and '
-                  'no appliance is connected. It is separate from this '
-                  "device's own planetarium catalogs, which live under "
-                  'Catalogs.',
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              SkotiqButton(
-                label: 'Connect an appliance',
-                icon: LucideIcons.globe,
-                variant: ButtonVariant.primary,
-                size: ButtonSize.small,
-                onPressed: router == null
-                    ? null
-                    : () => router.goToSettings(SettingsSectionId.remoteAccess),
-              ),
-              SkotiqButton(
-                label: "This device's catalogs",
-                icon: LucideIcons.library,
-                variant: ButtonVariant.secondary,
-                size: ButtonSize.small,
-                onPressed: router == null
-                    ? null
-                    : () => router.goToSettings(SettingsSectionId.catalogs),
-              ),
-            ],
-          ),
         ],
       ),
     );

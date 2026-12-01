@@ -645,9 +645,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Testing',
     'When enabled, every adaptive-exposure swap, trigger',
   ],
-  'rig-catalogs': [
-    'Appliance catalogs',
-  ],
   'science': [
     '3D science surfaces',
     'AAVSO',

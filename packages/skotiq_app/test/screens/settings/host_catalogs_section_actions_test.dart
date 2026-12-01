@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
-import 'package:skotiq_app/screens/settings/widgets/rig_catalog_settings.dart';
+import 'package:skotiq_app/screens/settings/widgets/host_catalogs_section.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -74,7 +74,9 @@ Future<_SwappableBackendNotifier> _pump(
       child: MaterialApp(
         theme: SkotiqTheme.dark,
         home: const Scaffold(
-            body: SettingsFormScope(narrow: true, child: RigCatalogSettings())),
+            body: SettingsFormScope(
+                narrow: true,
+                child: SingleChildScrollView(child: HostCatalogsSection()))),
       ),
     ),
   );

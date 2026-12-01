@@ -9,7 +9,7 @@ import 'package:skotiq_app/screens/darkroom/calibration/calibration_library_pane
 import 'package:skotiq_app/screens/settings/widgets/focus_model_settings.dart';
 import 'package:skotiq_app/screens/settings/widgets/imaging_settings.dart';
 import 'package:skotiq_app/screens/settings/widgets/log_viewer.dart';
-import 'package:skotiq_app/screens/settings/widgets/rig_catalog_settings.dart';
+import 'package:skotiq_app/screens/settings/widgets/host_catalogs_section.dart';
 import 'package:skotiq_app/screens/settings/widgets/settings_widgets.dart';
 import 'package:skotiq_app/screens/settings/widgets/update_settings.dart';
 import 'package:skotiq_core/backend.dart';
@@ -317,8 +317,9 @@ void main() {
       _app(
         initialBackend: hostA,
         receiveNotifier: (value) => notifier = value,
-        child:
-            const SettingsFormScope(narrow: true, child: RigCatalogSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostCatalogsSection())),
       ),
     );
     await tester.pump();

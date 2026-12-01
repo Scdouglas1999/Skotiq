@@ -158,6 +158,7 @@ enum SettingsSectionId {
     SettingsGroupId.imaging,
     icon: LucideIcons.database,
     titleKey: 'settingsCatalogs',
+    scope: SettingsScope.eachGroup,
   ),
 
   sequencer(
@@ -264,12 +265,6 @@ enum SettingsSectionId {
     icon: LucideIcons.downloadCloud,
     title: 'Appliance updates',
   ),
-  rigCatalogs(
-    'rig-catalogs',
-    SettingsGroupId.advanced,
-    icon: LucideIcons.library,
-    title: 'Appliance catalogs',
-  ),
   capturedImages(
     'captured-images',
     SettingsGroupId.advanced,
@@ -330,6 +325,8 @@ enum SettingsSectionId {
     // points there.
     'dark-library': SettingsSectionId.calibration,
     'calibration-library': SettingsSectionId.calibration,
+    // Catalogs shows the imaging computer's catalogs beside this machine's.
+    'rig-catalogs': SettingsSectionId.catalogs,
   };
 
   /// The section [key] names, directly or through [aliases]; null for null or
