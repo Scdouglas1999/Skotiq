@@ -14,10 +14,6 @@
       "reason": "Headless appliance layer: its camera_handlers part catches bridge_error.SkotiqError to shape HTTP error responses on the local hardware owner; error type is the bridge's contract."
     },
     {
-      "id": "guiding_handlers",
-      "reason": "Headless appliance layer: catches bridge.SkotiqError to shape HTTP error responses on the local hardware owner. Matches the exception already granted to device_handlers.dart and validation.dart for the same purpose. The typed match replaced string-sniffing the error text, which the fail-closed handlers_e_tostring rule forbids."
-    },
-    {
       "id": "run_watch_handlers",
       "reason": "Headless appliance layer: catches bridge_error.SkotiqError to distinguish an empty capture buffer from a real camera fault when shaping the live-preview HTTP response. Same reviewed exception already granted to device_handlers.dart, guiding_handlers.dart and validation.dart; the typed match replaced string-sniffing the error text, which the fail-closed handlers_e_tostring rule forbids."
     },
