@@ -80,6 +80,13 @@ const _staticFileSecurityHeaders = {
 
 final String _routesScript = apiRoutesJavaScript();
 
+/// The directory of the scripts both pages load from disk.
+const _commonDirName = 'web_common';
+
+/// The page path of each `web_common/` script, served under both prefixes:
+/// the browser client both pages and `/pair` make their requests with.
+const _commonScripts = {'js/client.js': 'client.js'};
+
 /// Resolve the MIME type for [filePath] by extension lookup, or null when the
 /// extension is not one these pages serve. Null is a refusal, not a fallback:
 /// see [_mimeTypes] for why an unknown extension may not be handed out as
@@ -134,6 +141,10 @@ class StaticFileHandlers implements RouteSource {
   /// [findDashboardDir]; kept separate so each SPA can be relocated
   /// independently for ad-hoc deployments.
   Directory? findRunWatchDir() => _findStaticDir('web_run_watch');
+
+  /// Locate the `web_common/` directory: the scripts both pages load from
+  /// disk ([_commonScripts]).
+  Directory? findCommonDir() => _findStaticDir(_commonDirName);
 
   /// Whether the dashboard SPA is available. Used by `/api/info` and
   /// `/api/self-test` to advertise the bundled UI option.
@@ -191,6 +202,15 @@ class StaticFileHandlers implements RouteSource {
     }
     final shared = _sharedScript(normalized);
     if (shared != null) return shared;
+    final common = _commonScripts[normalized];
+    if (common != null) {
+      return _serveFile(
+        findCommonDir(),
+        common,
+        surface: 'dashboard',
+        directory: _commonDirName,
+      );
+    }
     return _serveFile(findDashboardDir(), normalized, surface: 'dashboard');
   }
 
@@ -247,6 +267,15 @@ class StaticFileHandlers implements RouteSource {
     }
     final shared = _sharedScript(normalized);
     if (shared != null) return shared;
+    final common = _commonScripts[normalized];
+    if (common != null) {
+      return _serveFile(
+        findCommonDir(),
+        common,
+        surface: 'run-watch',
+        directory: _commonDirName,
+      );
+    }
     return _serveFile(findRunWatchDir(), normalized, surface: 'run-watch');
   }
 
@@ -258,6 +287,7 @@ class StaticFileHandlers implements RouteSource {
     Directory? rootDir,
     String relativePath, {
     required String surface,
+    String? directory,
   }) async {
     // The allowlist is checked FIRST, before anything touches the disk, so the
     // answer for a path outside the page's asset kinds does not depend on
@@ -280,7 +310,7 @@ class StaticFileHandlers implements RouteSource {
             '${surface == 'dashboard' ? 'Dashboard' : 'Run-watch SPA'} '
             'not found',
         'message':
-            'The ${surface == 'dashboard' ? 'web_dashboard' : 'web_run_watch'} '
+            'The ${directory ?? (surface == 'dashboard' ? 'web_dashboard' : 'web_run_watch')} '
             'directory could not be located. Ensure it is deployed '
             'alongside the application.',
       });

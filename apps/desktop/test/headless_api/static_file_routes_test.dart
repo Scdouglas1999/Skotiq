@@ -105,6 +105,23 @@ void main() {
     }
   });
 
+  test('both pages load the shared browser client from web_common', () async {
+    final onDisk = File('web_common/client.js').readAsStringSync();
+    for (final page in ['dashboard', 'run-watch']) {
+      final response = await router(
+        Request('GET', Uri.parse('http://localhost/$page/js/client.js')),
+      );
+      expect(response.statusCode, HttpStatus.ok, reason: page);
+      expect(
+        response.headers['content-type'],
+        startsWith('application/javascript'),
+      );
+      expect(await response.readAsString(), onDisk);
+    }
+    final pubspec = File('pubspec.yaml').readAsLinesSync().map((l) => l.trim());
+    expect(pubspec, contains('- web_common/'));
+  });
+
   // The pages also have kinds of their own ('version_mismatch' for a refusal
   // they classified); only a comparison against a body field reads a code.
   test('the pages compare body codes against the table', () {

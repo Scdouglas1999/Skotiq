@@ -11,13 +11,17 @@ const path = require('node:path');
 const test = require('node:test');
 require('./load_wire_errors');
 require('./load_run_state');
+const { ROUTES_SOURCE } = require('./load_routes');
 const vm = require('node:vm');
 
 const { makeDocument } = require('./dom_shim');
 
 const ROOT = path.join(__dirname, '..');
 const APP = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
-const API = fs.readFileSync(path.join(ROOT, 'js', 'api.js'), 'utf8');
+// The page loads the route table and the shared client before api.js.
+const API = ROUTES_SOURCE +
+  fs.readFileSync(path.join(ROOT, '..', 'web_common', 'client.js'), 'utf8') +
+  fs.readFileSync(path.join(ROOT, 'js', 'api.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 /** Lift `function <name>(...) { … }` out of the IIFE by its 2-space indent. */
@@ -2869,7 +2873,8 @@ test('a park that went ahead with the guider silent shows the host\u2019s notice
 test('the client tells a scope refusal from a credential the rig will not take', () => {
   const context = vm.createContext({
     WIRE_ERROR_CODES: globalThis.WIRE_ERROR_CODES, JSON: globalThis.JSON, SKOTIQ_RELEASE: '8.2.1', console });
-  vm.runInContext(API + '\n;globalThis.__cls = SkotiqApi._scopeRefusalFrom;', context);
+  vm.runInContext(API + '\n;globalThis.__cls = (status, text) =>'
+    + ' SkotiqClient.scopeRefusal(status, SkotiqClient.parseJson(text));', context);
   const classify = context.__cls;
 
   // Field by field: the classifier's object comes out of the vm realm, so a
