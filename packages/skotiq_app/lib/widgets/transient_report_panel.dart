@@ -1,4 +1,4 @@
-import '../../../services/transient_reports.dart';
+import '../services/transient_reports.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -11,8 +11,8 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../../utils/snackbar_helper.dart';
-import '../../../utils/exported_file_reveal.dart';
+import '../utils/snackbar_helper.dart';
+import '../utils/exported_file_reveal.dart';
 
 /// The API key the readiness gate and the TNS preview carry. The real key is
 /// read from the secrets store and checked at submit time, so it never sits
