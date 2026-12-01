@@ -145,7 +145,6 @@ class _CompactStretchControls extends StatelessWidget {
             position: SkotiqTooltipPosition.bottom,
             child: _MethodDropdown(
               value: settings.method,
-              colors: colors,
               onChanged: (method) {
                 if (method != null) {
                   unawaited(
@@ -209,7 +208,6 @@ class _ExpandedStretchControls extends StatelessWidget {
           colors: colors,
           child: _MethodDropdown(
             value: settings.method,
-            colors: colors,
             isExpanded: true,
             onChanged: settings.enabled
                 ? (method) {
@@ -446,44 +444,27 @@ class _StretchSettingsDialogState extends State<_StretchSettingsDialog> {
   }
 }
 
-/// Method dropdown with custom styling.
+/// The stretch method select.
 class _MethodDropdown extends StatelessWidget {
   final AutoStretchMethod value;
-  final SkotiqColors colors;
   final ValueChanged<AutoStretchMethod?>? onChanged;
   final bool isExpanded;
 
   const _MethodDropdown({
     required this.value,
-    required this.colors,
     this.onChanged,
     this.isExpanded = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isEnabled = onChanged != null;
-
-    return Opacity(
-      opacity: isEnabled ? 1.0 : 0.5,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-        decoration: BoxDecoration(
-          color: colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-          border: Border.all(color: colors.border),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: SkotiqDropdown.of<AutoStretchMethod>(
-            value: value,
-            options: AutoStretchMethod.values,
-            labelOf: (method) => _methodNames[method] ?? method.name,
-            onChanged: isEnabled ? onChanged : null,
-            isExpanded: isExpanded,
-            dense: true,
-          ),
-        ),
-      ),
+    return SkotiqDropdown.of<AutoStretchMethod>(
+      value: value,
+      options: AutoStretchMethod.values,
+      labelOf: (method) => _methodNames[method] ?? method.name,
+      onChanged: onChanged,
+      isExpanded: isExpanded,
+      dense: true,
     );
   }
 }
