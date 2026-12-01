@@ -328,8 +328,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
   /// load-into-sequencer path is untouched and still available.
   Future<void> _createMosaicProject() async {
     _logWizardAction('create-project requested');
-    final backend = ref.read(backendProvider);
-    if (!backend.hostPlace.rigIsHere) {
+    if (!_canCreateProjectHere()) {
       _logWizardAction('create-project refused: not the imaging host');
       _showMosaicProjectHostOnlyMessage();
       return;
@@ -362,7 +361,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
 
   Future<void> _persistProject() async {
     if (_isCreatingProject) return;
-    if (!host.value.hostPlace.rigIsHere) {
+    if (!_canCreateProjectHere() || !host.value.hostPlace.rigIsHere) {
       _showMosaicProjectHostOnlyMessage();
       return;
     }
@@ -410,8 +409,8 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
   }) {
     if (_isBusy) return null;
     if (isRemote) {
-      return 'Durable mosaic projects are created on the imaging host, not '
-          'from a remote client. "Load into Sequencer" still works from here.';
+      return '${HostOnlyFeature.mosaics.refusal} "Load into Sequencer" still '
+          'works from here.';
     }
     if (isDisconnected) {
       return 'Connect to an imaging host before creating a durable project.';
@@ -424,10 +423,15 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
     return null;
   }
 
+  /// This process is the imaging host and its rig backend is up.
+  bool _canCreateProjectHere() =>
+      hostOnlyRefusal(ref, HostOnlyFeature.mosaics) == null &&
+      ref.read(backendProvider).hostPlace.rigIsHere;
+
   void _showMosaicProjectHostOnlyMessage() {
     context.showInfoSnackBar(
-      'Create durable mosaic projects on the imaging host. You can still load '
-      'this mosaic into the host sequencer from here.',
+      hostOnlyRefusal(ref, HostOnlyFeature.mosaics) ??
+          'Connect to an imaging host before creating a durable project.',
     );
   }
 

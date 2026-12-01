@@ -20,64 +20,75 @@ class _FixedBackendNotifier extends BackendNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('remote client never joins into a client-local mosaic project',
-      (tester) async {
-    const mosaic = CollabMosaic(
-      mosaicId: 'mos-remote',
-      ownerAccountId: 'owner',
-      ownerDisplayName: 'Ada',
-      name: 'Remote Veil',
-      rows: 1,
-      cols: 2,
-      overlapPct: 10,
-      positionAngleDeg: 0,
-      centerRaDeg: 311,
-      centerDecDeg: 30,
-      status: 'open',
-      outputPresent: false,
-    );
+  final clients = <String, List<Override>>{
+    'a linked client': [
+      backendProvider.overrideWith(
+        (ref) => _FixedBackendNotifier(ref, _MockNetworkBackend()),
+      ),
+    ],
+    'a client before its link': [
+      launchRoleProvider.overrideWithValue(LaunchRole.linkedClient),
+    ],
+  };
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          backendProvider.overrideWith(
-            (ref) => _FixedBackendNotifier(ref, _MockNetworkBackend()),
-          ),
-          collaborativeMosaicDetailProvider('mos-remote').overrideWith(
-            (ref) async => mosaic,
-          ),
-          collaborativeMosaicAttributionProvider('mos-remote').overrideWith(
-            (ref) async => const ArtifactAttribution(
-              artifactType: 'mosaic',
-              artifactRef: 'mos-remote',
+  for (final client in clients.entries) {
+    testWidgets('${client.key} never joins into a client-local mosaic project',
+        (tester) async {
+      const mosaic = CollabMosaic(
+        mosaicId: 'mos-remote',
+        ownerAccountId: 'owner',
+        ownerDisplayName: 'Ada',
+        name: 'Remote Veil',
+        rows: 1,
+        cols: 2,
+        overlapPct: 10,
+        positionAngleDeg: 0,
+        centerRaDeg: 311,
+        centerDecDeg: 30,
+        status: 'open',
+        outputPresent: false,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...client.value,
+            collaborativeMosaicDetailProvider('mos-remote').overrideWith(
+              (ref) async => mosaic,
             ),
-          ),
-          collaborativeMosaicServiceProvider.overrideWith(
-            (ref) => throw StateError(
-              'The client-local collaborative mosaic service must not join',
+            collaborativeMosaicAttributionProvider('mos-remote').overrideWith(
+              (ref) async => const ArtifactAttribution(
+                artifactType: 'mosaic',
+                artifactRef: 'mos-remote',
+              ),
             ),
-          ),
-        ],
-        child: MaterialApp(
-          theme: SkotiqTheme.dark,
-          home: const CollabMosaicDetailScreen(
-            mosaicId: 'mos-remote',
-            mosaicName: 'Remote Veil',
+            collaborativeMosaicServiceProvider.overrideWith(
+              (ref) => throw StateError(
+                'The client-local collaborative mosaic service must not join',
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: const CollabMosaicDetailScreen(
+              mosaicId: 'mos-remote',
+              mosaicName: 'Remote Veil',
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Join from imaging host'), findsOneWidget);
-    expect(find.text('Join mosaic'), findsNothing);
-    expect(
-      tester
-          .widget<SkotiqButton>(
-            find.widgetWithText(SkotiqButton, 'Join from imaging host'),
-          )
-          .onPressed,
-      isNull,
-    );
-  });
+      expect(find.text('Join from imaging host'), findsOneWidget);
+      expect(find.text('Join mosaic'), findsNothing);
+      expect(
+        tester
+            .widget<SkotiqButton>(
+              find.widgetWithText(SkotiqButton, 'Join from imaging host'),
+            )
+            .onPressed,
+        isNull,
+      );
+    });
+  }
 }

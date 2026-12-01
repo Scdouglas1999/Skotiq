@@ -35,6 +35,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../utils/snackbar_helper.dart';
+import '../../../utils/host_only.dart';
 import '../../../widgets/gated_action.dart';
 import '../../../utils/authority_bound_dialog.dart';
 import 'mosaic_wizard_dialog/mosaic_project_creation_controller.dart';
@@ -186,8 +187,8 @@ class _MosaicWizardDialogState extends ConsumerState<MosaicWizardDialog>
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
     final backend = ref.watch(backendProvider);
-    final isRemote = ref.watch(isRemoteModeProvider);
-    final isDisconnected = backend.hostPlace == HostPlace.none;
+    final isRemote = watchHostOnlyRefusal(ref, HostOnlyFeature.mosaics) != null;
+    final isDisconnected = !isRemote && backend.hostPlace == HostPlace.none;
     final canCreateProject = !isRemote && !isDisconnected;
     final panels = _calculatePanels();
     final smartExposure = mosaicWizardExposureSettingsForContext(

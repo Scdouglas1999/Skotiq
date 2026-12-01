@@ -487,9 +487,10 @@ class _TargetListColumn extends ConsumerWidget {
             icon: LucideIcons.plus,
             size: ButtonSize.small,
             variant: ButtonVariant.secondary,
-            onPressed: ref.watch(isRemoteModeProvider)
-                ? null
-                : () => _newMosaic(context, ref),
+            onPressed:
+                watchHostOnlyRefusal(ref, HostOnlyFeature.mosaics) != null
+                    ? null
+                    : () => _newMosaic(context, ref),
           )
         : SkotiqButton(
             key: const ValueKey('plan-targets-add'),

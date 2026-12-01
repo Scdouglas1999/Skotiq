@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_astro/skotiq_astro.dart'
     show meanRaHours, mosaicPanelName;
@@ -20,6 +19,7 @@ import 'mosaic_format.dart';
 import 'mosaic_project_controller.dart';
 import 'widgets/mosaic_panel_grid.dart';
 import '../../../router/app_routes.dart';
+import '../../../utils/host_only.dart';
 
 /// Present the consent sheet (license + anonymity opt-in) and, if the user
 /// confirms, upload either one panel ([panelIndex] set) or every
@@ -143,16 +143,15 @@ class _MosaicProjectScreenState extends ConsumerState<MosaicProjectScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    if (ref.watch(isRemoteModeProvider)) {
+    if (watchHostOnlyRefusal(ref, HostOnlyFeature.mosaics)
+        case final refusal?) {
       return _chrome(
         context,
         colors,
-        child: const EmptyState(
+        child: EmptyState(
           icon: SkotiqIcons.device,
           title: 'Open this mosaic project on the imaging host',
-          body: 'Mosaic project records, panel masters, and stitched '
-              'artifacts live on the imaging computer. Remote project '
-              'control is unavailable in this release.',
+          body: refusal,
         ),
       );
     }

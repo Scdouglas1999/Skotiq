@@ -17,6 +17,7 @@ import 'collaborative_sky_providers.dart';
 import '../../../router/app_routes.dart';
 import '../../../router/planner_route.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../../../utils/host_only.dart';
 
 /// The per-panel detail for one collaborative mosaic: the claimable panel
 /// grid, who has claimed/uploaded each panel (the attribution that credits every
@@ -292,8 +293,8 @@ class _JoinMosaicButtonState extends ConsumerState<_JoinMosaicButton> {
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
     final backend = ref.watch(backendProvider);
-    final isRemote = ref.watch(isRemoteModeProvider);
-    final canJoin = backend.hostPlace.rigIsHere;
+    final isRemote = watchHostOnlyRefusal(ref, HostOnlyFeature.mosaics) != null;
+    final canJoin = !isRemote && backend.hostPlace.rigIsHere;
     // A mosaic this rig already published or joined has a local project behind
     // it. Telling its OWNER to "Join this mosaic" — and describing their own
     // project as something to be mirrored in — reads as a different mosaic than
@@ -373,7 +374,8 @@ class _JoinMosaicButtonState extends ConsumerState<_JoinMosaicButton> {
 
   Future<void> _join() async {
     final authority = ref.read(backendProvider);
-    if (!authority.hostPlace.rigIsHere) {
+    if (hostOnlyRefusal(ref, HostOnlyFeature.mosaics) != null ||
+        !authority.hostPlace.rigIsHere) {
       return;
     }
     setState(() => _joining = true);

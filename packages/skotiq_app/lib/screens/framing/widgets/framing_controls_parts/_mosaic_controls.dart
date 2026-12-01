@@ -73,10 +73,8 @@ class _FramingExportMosaicButtonState
 
   Future<void> _createProject() async {
     if (_isExporting || widget.panels.isEmpty) return;
-    if (ref.read(isRemoteModeProvider)) {
-      context.showInfoSnackBar(
-        'Create durable mosaic projects on the imaging host.',
-      );
+    if (hostOnlyRefusal(ref, HostOnlyFeature.mosaics) case final refusal?) {
+      context.showInfoSnackBar(refusal);
       return;
     }
 
@@ -115,7 +113,7 @@ class _FramingExportMosaicButtonState
 
   @override
   Widget build(BuildContext context) {
-    final isRemote = ref.watch(isRemoteModeProvider);
+    final isRemote = watchHostOnlyRefusal(ref, HostOnlyFeature.mosaics) != null;
     return SkotiqButton(
       label: _isExporting
           ? 'Creating project...'
