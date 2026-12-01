@@ -951,7 +951,7 @@ class MobileNotificationService implements MobileNotificationSink {
 /// The body of the phone's low-battery notification at [percentage].
 ///
 /// The phone's battery says nothing about the rig, so nothing is paused for
-/// it (owner decision 2026-10-06): the run keeps running, and the operator is
+/// it (owner rule): the run keeps running, and the operator is
 /// told to charge the phone to keep watching it.
 String lowBatteryMessage(int percentage) {
   if (percentage <= 10) {

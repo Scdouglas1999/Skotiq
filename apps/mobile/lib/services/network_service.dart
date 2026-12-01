@@ -22,7 +22,7 @@ class NetworkServiceState {
 
 /// Reports the phone's network link. Which rig the phone is linked to, and
 /// whether that link is alive, are the connect flow's and the backend's
-/// WebSocket heartbeat's (see `rig_connection.dart`).
+/// WebSocket heartbeat's (see `rig_connection_service.dart`).
 class NetworkService {
   static final NetworkService _instance = NetworkService._internal();
   factory NetworkService() => _instance;
