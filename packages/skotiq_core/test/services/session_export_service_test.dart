@@ -424,6 +424,9 @@ void main() {
       ).readAsString();
       expect(html, contains('<strong>0.17 h</strong>'));
       expect(html, contains('<strong>2.50 px</strong>'));
+      // The tables under the summary list the same kept light frames.
+      expect(html, contains('light0.fits'));
+      expect(html, isNot(contains('dark2.fits')));
     });
 
     test('the grading verdict counts light frames only', () async {

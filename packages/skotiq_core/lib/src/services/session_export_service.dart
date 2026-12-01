@@ -8,6 +8,7 @@ import '../database/daos/sessions_dao.dart';
 import '../database/daos/images_dao.dart';
 import '../database/database.dart';
 import '../database/rows/session_summary.dart';
+import '../database/rows/frame_type_record.dart';
 import '../utils/skotiq_data_directory.dart';
 
 class SessionExportService {
@@ -256,7 +257,9 @@ class SessionExportService {
     }
 
     final images = await _imagesDao.getImagesForSession(sessionId);
-    final acceptedImages = images.where((image) => image.isAccepted).toList();
+    final acceptedImages = images
+        .where((image) => image.isAcceptedLight)
+        .toList();
     final grading = SessionSummary.of(images);
     final totalIntegrationHours = grading.integrationSecs / 3600.0;
     final keptPercent = grading.keptPercent;
