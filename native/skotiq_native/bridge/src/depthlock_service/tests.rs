@@ -921,7 +921,7 @@ async fn saved_frames_reach_only_the_goals_for_their_filter() {
     // answers only after the frame is done, however long the frame waits for
     // the CPU and the rayon pool the other tests in this process share.
     service.replay("lum").await.unwrap();
-    // The frame and the replay; the dark was never queued.
+    // Only the frame and the replay reached this service's queue.
     assert_eq!(service.stats().queued, 2);
     assert_eq!(service.store().get("lum").unwrap().evidence.len(), 1);
     assert_eq!(service.store().get("ha").unwrap().evidence.len(), 0);
