@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../backend/bridge_event_codec.dart';
 import '../backend/bridge_events.dart' show EquipmentEvent_PropertyChanged;
+import '../backend/remote_host.dart';
 import '../backend/roles/diagnostics_backend.dart';
 import '../services/focus_temperature_fit.dart';
 import '../services/predictive_af_service.dart';
@@ -140,6 +141,9 @@ Future<void> _record(
   ({String filterName, int position, double hfr, double? temperatureCelsius})
   outcome,
 ) async {
+  // A linked window's backend is another machine's rig; that host records
+  // its own outcomes.
+  if (ref.read(backendProvider).hostPlace.isLinked) return;
   final logger = ref.read(loggingServiceProvider);
   final temperature =
       outcome.temperatureCelsius ?? ref.read(focuserStateProvider).temperature;

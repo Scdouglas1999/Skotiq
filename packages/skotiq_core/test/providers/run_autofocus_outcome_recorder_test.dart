@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_core/src/backend/host_place.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/models/equipment_profile_model.dart';
@@ -16,6 +17,11 @@ import 'package:skotiq_core/src/providers/temperature_focus_model_provider.dart'
 
 import '../harness/in_memory_database.dart';
 import '../mocks/mock_backend.dart';
+
+class _LinkedBackend extends MockBackend implements PlacedBackend {
+  @override
+  HostPlace get place => HostPlace.linked;
+}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend initial) : super() {
@@ -62,10 +68,11 @@ void main() {
   late StreamController<SkotiqEvent> events;
   late ProviderContainer container;
   late int profileId;
+  var linked = false;
 
   setUp(() async {
     events = StreamController<SkotiqEvent>.broadcast();
-    final backend = MockBackend();
+    final backend = linked ? _LinkedBackend() : MockBackend();
     when(() => backend.eventStream).thenAnswer((_) => events.stream);
     container = ProviderContainer(
       overrides: [
@@ -122,5 +129,21 @@ void main() {
         .listModels(equipmentProfileId: profileId);
     expect(models, isEmpty);
     expect(container.read(autofocusOutcomesRecordedProvider), 0);
+  });
+
+  group('in a window linked to another rig', () {
+    setUpAll(() => linked = true);
+    tearDownAll(() => linked = false);
+
+    test('records nothing: the host records its own', () async {
+      await _settle();
+      events.add(_finished(_found()));
+      await _settle();
+
+      final models = await container
+          .read(predictiveAfServiceProvider)
+          .listModels(equipmentProfileId: profileId);
+      expect(models, isEmpty);
+    });
   });
 }
