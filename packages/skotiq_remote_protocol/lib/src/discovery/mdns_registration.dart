@@ -9,47 +9,17 @@ import 'package:nsd/nsd.dart';
 final _mdnsRegistrationLog = Logger('skotiq.MdnsRegistration');
 final _mdnsServiceRegistrationLog = Logger('skotiq.MdnsServiceRegistration');
 
-/// mDNS / Bonjour / DNS-SD advertisement for a Skotiq headless server.
+/// The `_skotiq._tcp` mDNS / DNS-SD advertisement of a host, alongside the UDP
+/// beacon in `discovery.dart`: many Wi-Fi access points drop client-to-client
+/// broadcast, and a VPN segment has no broadcast domain.
 ///
-/// The UDP-broadcast beacon in `discovery.dart` is the legacy zero-conf channel
-/// and is still emitted. mDNS is additive — it works on modern Wi-Fi APs where
-/// client-to-client broadcast is blocked (most enterprise / Eero / mesh setups)
-/// and on Tailscale / VPN segments where there's no broadcast domain at all.
+/// The TXT record is `HostAdvert.toTxt()`; it is the only TXT set any host
+/// advertises. On Linux it goes through avahi-daemon with
+/// `avahi-publish-service` (package avahi-utils), elsewhere through the
+/// system responder with the `nsd` plugin, which has no Linux implementation.
 ///
-/// The service is registered as `_skotiq._tcp` so the existing client-side
-/// `discoverViaMdns` (which already calls `startDiscovery('_skotiq._tcp')`)
-/// finds us without any extra wiring.
-///
-/// ### TXT record contract
-///
-/// The advertisement carries these keys so a mobile client can decide whether
-/// to connect, which protocol to use, and which fingerprint to confirm against
-/// the QR — all without an extra HTTP roundtrip:
-///
-/// - `version`           — server app version (e.g. `2.5.0`)
-/// - `scheme`            — `http` or `https`; tells the client whether the
-///                         server was started with `--tls` so the mDNS-only
-///                         flow (no QR) still hits the right transport
-/// - `fingerprint`       — same SHA-256 the server returns from `GET /api/info`
-///                         (TLS-SPKI when TLS is active, token-derived
-///                         otherwise). Lets a QR-paired client cross-check
-///                         the discovered host before sending its bearer.
-/// - `pairingSupported`  — `true` / `false`; gates whether the unpaired-client
-///                         UX shows the "Pair this server" CTA
-/// - `name`              — human-readable display name shown next to the host
-///                         in the server picker. Duplicated in the Service
-///                         `name` field for platforms that show it in the OS
-///                         picker (iOS, macOS).
-///
-/// ### Failure model
-///
-/// `start()` is best-effort. If `nsd.register(...)` throws (no entitlement on
-/// iOS, Avahi daemon not running on a stripped-down Linux box, Bonjour service
-/// missing on a fresh Windows install), the registration is silently disabled
-/// for this run after a warning callback to the caller's logger. The HTTP
-/// server continues — UDP broadcast and manual entry remain available. This
-/// matches the audit's "log a warning and continue, not fail to start" rule
-/// for ancillary background services.
+/// [start] never throws: when the responder or its tool is missing it warns
+/// and the host stays reachable by the UDP beacon and by address.
 class MdnsServiceRegistration {
   static const String _serviceType = '_skotiq._tcp';
 
@@ -59,14 +29,11 @@ class MdnsServiceRegistration {
   /// TCP port the HTTP / WebSocket server is bound to.
   final int port;
 
-  /// Pre-built TXT records. Keys MUST be ASCII printable, values are UTF-8
-  /// encoded on the wire. See class docs for the canonical key list.
+  /// TXT records. Keys must be printable ASCII without `=` (RFC 6763 6.4);
+  /// values are UTF-8.
   final Map<String, String> txt;
 
-  /// Optional warning sink. Invoked with a single-line human-readable message
-  /// when registration cannot proceed. Lets the caller route the message
-  /// through a structured logger without this package depending on
-  /// skotiq_core.
+  /// Receives a one-line message when the advertisement cannot start.
   final void Function(String message)? onWarning;
 
   Registration? _registration;
@@ -87,10 +54,8 @@ class MdnsServiceRegistration {
   /// implementation. Held so [stop] can end it.
   Process? _avahiPublisher;
 
-  /// Register the service with the local DNS-SD responder.
-  ///
-  /// Idempotent — repeated calls are a no-op. Logs and swallows
-  /// platform-level errors (see class docs).
+  /// Registers the service with the local responder; a repeated call does
+  /// nothing.
   Future<void> start() async {
     if (_started) return;
     _started = true;
@@ -99,9 +64,6 @@ class MdnsServiceRegistration {
     for (final entry in txt.entries) {
       final key = entry.key.trim();
       if (key.isEmpty) continue;
-      // Why: the TXT-record spec (RFC 6763 §6.4) requires printable ASCII for
-      // keys and forbids `=`. Drop anything that violates these so we never
-      // hand the platform a payload it will reject as illegalArgument.
       if (key.contains('=') || _hasNonPrintableAscii(key)) {
         _emitWarning(
           'mDNS: dropping invalid TXT key "${entry.key}" (must be printable ASCII, no `=`)',
@@ -129,11 +91,6 @@ class MdnsServiceRegistration {
         'Registered mDNS service "$name" on port $port',
       );
     } on NsdError catch (e, stackTrace) {
-      // Why distinguished: NsdError carries an ErrorCause we can include in
-      // the operator-facing warning so they know whether to install Bonjour /
-      // enable Avahi (operationNotSupported, securityIssue) versus retry
-      // (alreadyActive). We don't rethrow because mDNS is additive — UDP
-      // broadcast and manual entry are still available.
       _emitWarning(
         'mDNS registration failed (${e.cause.name}): ${e.message} — '
         'falling back to UDP broadcast / manual entry. mDNS will be retried '
@@ -170,10 +127,8 @@ class MdnsServiceRegistration {
           'closing the avahi publisher stdin failed: $e',
         );
       }
-      // Let the shell run its own `kill` first: a SIGTERM straight after
-      // the close landed while `cat` was still reading, the shell died
-      // without reaching it, and the publisher outlived the host,
-      // advertising an address nobody answered on.
+      // The shell runs its own `kill` once `cat` sees the close; a SIGTERM
+      // before that ends the shell and leaves the publisher advertising.
       await publisher.exitCode.timeout(
         const Duration(seconds: 2),
         onTimeout: () {
@@ -194,9 +149,6 @@ class MdnsServiceRegistration {
       await unregister(reg);
       _mdnsServiceRegistrationLog.info('Unregistered mDNS service');
     } on NsdError catch (e, stackTrace) {
-      // Why: shutdown path. The operator already issued SIGINT / closed the
-      // GUI; surfacing an unregister failure to the exit code would mask the
-      // intended outcome. Log loudly so a leak-pattern bug is still visible.
       _mdnsServiceRegistrationLog.severe(
         'NsdError during unregister: $e\n$stackTrace',
       );
@@ -210,11 +162,6 @@ class MdnsServiceRegistration {
   }
 
   /// Linux: advertise through avahi-daemon with `avahi-publish-service`.
-  ///
-  /// The `nsd` plugin has no Linux implementation, so a Linux host was never
-  /// visible over mDNS: every registration failed with MissingPluginException.
-  /// Avahi runs on nearly every Linux desktop; when it or its tools are
-  /// missing this logs once and the UDP beacon remains.
   ///
   /// The publisher runs under a shell that exits when its stdin closes, which
   /// happens when this process exits for any reason, so a crashed host never
@@ -249,8 +196,9 @@ class MdnsServiceRegistration {
       if (early != -1) {
         _emitWarning(
           early == 127
-              ? 'mDNS: avahi-publish-service is not installed, so this host '
-                    'is advertised by UDP broadcast only.'
+              ? 'mDNS: avahi-publish-service (package avahi-utils) is not '
+                    'installed, so this host is advertised by UDP broadcast '
+                    'only.'
               : 'mDNS: avahi-publish-service exited ($early); this host is '
                     'advertised by UDP broadcast only.',
         );

@@ -12,7 +12,6 @@ import 'package:skotiq_remote_protocol/host.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:skotiq_remote_protocol/client.dart';
 
-import '../headless/headless_discovery_bootstrap.dart';
 import '../headless/headless_relay_bootstrap.dart';
 import '../headless/headless_security_advisories.dart';
 import '../headless_api/tls_provisioner.dart';
@@ -269,15 +268,6 @@ Future<RunningHostServer> startHostServer({
 
     // Additive to the UDP beacons: most Wi-Fi access points block
     // client-to-client broadcast, and a VPN segment has no broadcast domain.
-    if (config.hostMode == SkotiqHostMode.headless) {
-      // The appliance installs a static Avahi service file with port 8080 and
-      // http; keep it in step with what was actually bound.
-      refreshAvahiServiceFile(
-        logger: logger,
-        port: server.actualPort,
-        advert: advert,
-      );
-    }
     try {
       final registration = MdnsServiceRegistration(
         name: 'Skotiq on $hostName',

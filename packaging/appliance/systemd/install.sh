@@ -61,6 +61,14 @@ if ! command -v xvfb-run >/dev/null 2>&1 || ! command -v xauth >/dev/null 2>&1; 
   echo "                             Arch:          pacman -S xorg-server-xvfb xorg-xauth" >&2
 fi
 
+if ! command -v avahi-publish-service >/dev/null 2>&1; then
+  echo "WARNING: avahi-publish-service not found. The daemon advertises itself" >&2
+  echo "         over mDNS with it; without it phones find this host only by" >&2
+  echo "         UDP broadcast or by address. Install avahi-daemon and avahi-utils:" >&2
+  echo "         Debian/RPi OS: apt install avahi-daemon avahi-utils" >&2
+  echo "         Arch:          pacman -S avahi" >&2
+fi
+
 echo "== [1/5] service user =="
 if ! getent group "$SERVICE_GROUP" >/dev/null 2>&1; then
   groupadd --system "$SERVICE_GROUP"
@@ -129,30 +137,14 @@ install -m 0644 "$SCRIPT_DIR/skotiq-headless.service" \
   "/etc/systemd/system/$UNIT_NAME"
 install -m 0644 "$SCRIPT_DIR/$UDEV_RULE_NAME" \
   "/etc/udev/rules.d/$UDEV_RULE_NAME"
-# Static Avahi advertisement. The in-app `nsd` mDNS registration has no Linux
-# implementation, so without this the appliance is only discoverable over the
-# fragile UDP broadcast beacon. Drop the service file into Avahi's pickup dir;
-# avahi-daemon advertises `_skotiq._tcp` for us. Best-effort: only if Avahi
-# is present (RPi OS ships it; minimal hosts may not).
-AVAHI_SRC="$SCRIPT_DIR/../avahi/skotiq.service"
-if [ -d /etc/avahi/services ] || command -v avahi-daemon >/dev/null 2>&1; then
-  install -d -m 0755 /etc/avahi/services
-  install -m 0644 "$AVAHI_SRC" /etc/avahi/services/skotiq.service
-  # The template carries a @PORT@ placeholder. Substitute the configured
-  # SKOTIQ_PORT (default 8080) so the seed advertisement is correct before
-  # the first daemon start; the daemon then rewrites this file on every boot to
-  # track the live bound port + scheme (see main_headless.dart).
-  AVAHI_PORT="$( (grep -E '^SKOTIQ_PORT=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2) || true )"
-  AVAHI_PORT="${AVAHI_PORT:-8080}"
-  sed -i "s/@PORT@/$AVAHI_PORT/" /etc/avahi/services/skotiq.service
-  echo "Installed Avahi mDNS advertisement (/etc/avahi/services/skotiq.service, port $AVAHI_PORT)."
-  if command -v systemctl >/dev/null 2>&1; then
-    systemctl reload avahi-daemon 2>/dev/null \
-      || systemctl restart avahi-daemon 2>/dev/null || true
-  fi
-else
-  echo "NOTE: Avahi not detected — mDNS discovery will be unavailable; the UDP"
-  echo "      broadcast beacon (45679) remains. Install avahi-daemon for mDNS."
+# The daemon advertises `_skotiq._tcp` through avahi-publish-service while it
+# runs. A static service file from an older install would advertise a second,
+# stale record, so it goes.
+if [ -f /etc/avahi/services/skotiq.service ]; then
+  rm -f /etc/avahi/services/skotiq.service
+  echo "Removed the old static Avahi service file."
+  systemctl reload avahi-daemon 2>/dev/null \
+    || systemctl restart avahi-daemon 2>/dev/null || true
 fi
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload-rules || true
@@ -176,4 +168,4 @@ echo
 echo "Done. Useful commands:"
 echo "  journalctl -fu $UNIT_NAME        # live logs (pairing codes print here)"
 echo "  sudo systemctl restart $UNIT_NAME"
-echo "  curl http://127.0.0.1:\${SKOTIQ_PORT:-8080}/api/status"
+echo "  curl http://127.0.0.1:\${SKOTIQ_PORT:-8080}/api/info    # answers once the server is up"

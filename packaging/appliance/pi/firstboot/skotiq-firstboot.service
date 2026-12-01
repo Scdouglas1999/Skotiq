@@ -1,10 +1,10 @@
 # One-shot first-boot setup for the Skotiq Pi appliance.
 # Installed + enabled by build_pi_image.sh. skotiq-headless.service
 # orders itself After= this unit via a drop-in, so the daemon never starts
-# before xvfb exists.
+# before xvfb and avahi-utils exist.
 
 [Unit]
-Description=Skotiq appliance first-boot setup (xvfb install)
+Description=Skotiq appliance first-boot setup (xvfb and avahi-utils install)
 ConditionPathExists=!/var/lib/skotiq-firstboot.done
 # apt needs working DNS + routes; the provisioning service (hotspot
 # fallback) is what gets us there on a box with no known Wi-Fi.

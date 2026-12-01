@@ -22,11 +22,11 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
+import hostapi  # noqa: E402
 import night_plan  # noqa: E402
 import invariants  # noqa: E402
 from scenarios import SCENARIOS  # noqa: E402
@@ -47,7 +47,7 @@ class Soak:
         self.data_dir = os.path.join(self.root, "data")
         self.out_dir = os.path.join(self.root, "captures")
         self.tmp_dir = os.path.join(self.root, "tmp")
-        self.base = f"http://127.0.0.1:{args.port}"
+        self.host = hostapi.Host(f"http://127.0.0.1:{args.port}", TOKEN)
         self.app = None
         self.phd2 = None
         self.events = open(os.path.join(self.root, "timeline.jsonl"), "a", buffering=1) \
@@ -65,34 +65,8 @@ class Soak:
         print(f"[soak {time.strftime('%H:%M:%S')}] {what} "
               + (json.dumps(extra) if extra else ""), flush=True)
 
-    def release(self):
-        """The host's Skotiq release. Every API request names it in
-        x-skotiq-version; a host refuses a request that does not."""
-        if getattr(self, "_release", None) is None:
-            with urllib.request.urlopen(self.base + "/api/info", timeout=10) as resp:
-                self._release = json.load(resp)["version"]
-        return self._release
-
     def api(self, method, path, body=None, timeout=20, ok_statuses=(200,)):
-        data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(self.base + path, data=data, method=method,
-                                     headers={"Authorization": "Bearer " + TOKEN,
-                                              "x-skotiq-version": self.release(),
-                                              "Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw = resp.read().decode("utf-8", "replace")
-                status = resp.status
-        except urllib.error.HTTPError as exc:
-            raw = exc.read().decode("utf-8", "replace")
-            status = exc.code
-        try:
-            parsed = json.loads(raw) if raw else None
-        except ValueError:
-            parsed = raw
-        if status not in ok_statuses:
-            raise RuntimeError(f"{method} {path} -> {status}: {raw[:400]}")
-        return parsed
+        return self.host.call(method, path, body, timeout=timeout, ok=ok_statuses)
 
     def launch(self, extra_env=None):
         env = dict(os.environ)
@@ -114,12 +88,9 @@ class Soak:
             time.sleep(1)
             if self.app.poll() is not None:
                 raise RuntimeError(f"app exited during launch with {self.app.returncode}")
-            try:
-                urllib.request.urlopen(self.base + "/api/info", timeout=2).read()
+            if self.host.send("GET", hostapi.INFO_PATH, timeout=2).status == 200:
                 self.note("app_up", pid=self.app.pid)
                 return
-            except (urllib.error.URLError, OSError):
-                continue
         raise RuntimeError("API never came up")
 
     def stop_app(self, grace=30):

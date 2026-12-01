@@ -9,7 +9,7 @@
 #   3. install the hardened systemd unit from ../systemd/, an env file with
 #      a freshly generated auth token, astronomy USB udev rules,
 #      sysusers/tmpfiles fragments that create the `skotiq` user on first boot,
-#   4. install the first-boot setup service (installs xvfb/xauth if missing) and
+#   4. install the first-boot setup service (installs xvfb/xauth/avahi-utils if missing) and
 #      the Wi-Fi hotspot fallback provisioning service (provisioning/),
 #   5. enable everything via wants-symlinks (no systemctl needed offline).
 #
@@ -168,23 +168,16 @@ rsync -a "$WORK/bundle/" "$ROOT_MNT/opt/skotiq/bundle/"
 chown -R 0:0 "$ROOT_MNT/opt/skotiq"
 
 # systemd unit (shared with the bare-metal install) + a Pi drop-in that
-# orders it after the first-boot setup (which installs xvfb/xauth on first boot
+# orders it after the first-boot setup (which installs xvfb/xauth/avahi-utils on first boot
 # when it was not baked in below).
 install -m 0644 "$SYSTEMD_SRC_DIR/skotiq-headless.service" \
   "$ROOT_MNT/etc/systemd/system/skotiq-headless.service"
 install -d "$ROOT_MNT/etc/udev/rules.d"
 install -m 0644 "$SYSTEMD_SRC_DIR/99-skotiq-astro.rules" \
   "$ROOT_MNT/etc/udev/rules.d/99-skotiq-astro.rules"
-# Static Avahi advertisement so the appliance is discoverable over real mDNS,
-# not just the UDP broadcast beacon. RPi OS Lite ships avahi-daemon, so the
-# service file is picked up at boot with no extra package. (The in-app `nsd`
-# mDNS path has no Linux implementation — see ../avahi/skotiq.service.)
-install -d -m 0755 "$ROOT_MNT/etc/avahi/services"
-install -m 0644 "$SCRIPT_DIR/../avahi/skotiq.service" \
-  "$ROOT_MNT/etc/avahi/services/skotiq.service"
 install -d "$ROOT_MNT/etc/systemd/system/skotiq-headless.service.d"
 cat > "$ROOT_MNT/etc/systemd/system/skotiq-headless.service.d/pi.conf" <<'EOF'
-# Pi appliance ordering: first boot must finish (xvfb/xauth install, user
+# Pi appliance ordering: first boot must finish (xvfb/xauth/avahi-utils install, user
 # creation via sysusers) before the daemon starts.
 [Unit]
 Wants=skotiq-firstboot.service
@@ -241,25 +234,26 @@ ln -sf /etc/systemd/system/skotiq-headless.service "$WANTS/"
 ln -sf /etc/systemd/system/skotiq-firstboot.service "$WANTS/"
 ln -sf /etc/systemd/system/skotiq-netprovision.service "$WANTS/"
 
-# Optional: bake xvfb/xauth into the image now via qemu-user-static chroot, so
-# first boot does not need to apt-get it. Best-effort — skipped (with a
+# Optional: bake xvfb/xauth and avahi-utils (the daemon's mDNS advertiser,
+# avahi-publish-service) into the image now via qemu-user-static chroot, so
+# first boot does not need to apt-get them. Best-effort — skipped (with a
 # clear message) when binfmt/qemu is not set up on this build host.
 if chroot "$ROOT_MNT" /usr/bin/true 2>/dev/null; then
-  echo "qemu binfmt works — installing xvfb/xauth into the image now"
+  echo "qemu binfmt works — installing xvfb/xauth/avahi-utils into the image now"
   mount -t proc proc "$ROOT_MNT/proc"
   mount -t sysfs sys "$ROOT_MNT/sys"
   mount --bind /dev "$ROOT_MNT/dev"
   if chroot "$ROOT_MNT" sh -c \
-      'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb xauth'; then
-    echo "xvfb/xauth baked in — first boot will skip the package install."
+      'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq xvfb xauth avahi-utils'; then
+    echo "xvfb/xauth/avahi-utils baked in — first boot will skip the package install."
   else
-    echo "WARNING: chroot apt install failed (no network?); first boot will install xvfb/xauth instead."
+    echo "WARNING: chroot apt install failed (no network?); first boot will install xvfb/xauth/avahi-utils instead."
   fi
   umount "$ROOT_MNT/proc" "$ROOT_MNT/sys" "$ROOT_MNT/dev"
 else
   echo "NOTE: arm64 chroot not runnable on this host (install qemu-user-static"
   echo "      + qemu-user-static-binfmt to bake xvfb in). The first-boot service"
-  echo "      will apt-get install xvfb/xauth once the Pi is online."
+  echo "      will apt-get install xvfb/xauth/avahi-utils once the Pi is online."
 fi
 
 # ── 6. Hostname / ssh / first-user (RPi OS specifics) ───────────────────────

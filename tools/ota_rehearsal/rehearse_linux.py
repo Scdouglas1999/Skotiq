@@ -29,10 +29,11 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import hostapi  # noqa: E402
+
 TOKEN = "ota-rehearsal-admin-token-0123456789abcdef"
 OWNER, REPO = "Scdouglas1999", "Skotiq"
 
@@ -66,35 +67,20 @@ def tree_digest(root):
 
 
 class Api:
-    def __init__(self, port):
-        self.base = f"http://127.0.0.1:{port}"
+    """The rehearsal host. The release is read before every request because
+    the rehearsal changes it."""
 
-    def release(self):
-        """The host's Skotiq release, read each time because the rehearsal
-        changes it. Every API request names it in x-skotiq-version."""
-        with urllib.request.urlopen(self.base + "/api/info", timeout=10) as resp:
-            return json.load(resp)["version"]
+    def __init__(self, port):
+        self.host = hostapi.Host(f"http://127.0.0.1:{port}", TOKEN,
+                                 reread_release=True)
 
     def call(self, method, path, body=None, timeout=15):
-        data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(self.base + path, data=data, method=method)
-        req.add_header("Authorization", f"Bearer {TOKEN}")
-        if path != "/api/info":
-            req.add_header("x-skotiq-version", self.release())
-        if data is not None:
-            req.add_header("Content-Type", "application/json")
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw = resp.read()
-                return resp.status, (json.loads(raw) if raw else None)
-        except urllib.error.HTTPError as e:
-            raw = e.read()
-            try:
-                return e.code, json.loads(raw)
-            except ValueError:
-                return e.code, raw.decode(errors="replace")
-        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
-            return None, str(e)
+        """(status, body); status None and the failure text when no answer
+        came."""
+        reply = self.host.send(method, path, body, timeout)
+        if reply.status is None:
+            return None, reply.error
+        return reply.status, reply.body
 
     def up(self):
         status, _ = self.call("GET", "/api/info", timeout=2)
