@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/app.dart';
-import 'package:skotiq_app/screens/sequencer/widgets/session_report_dialog.dart';
+import 'package:skotiq_app/screens/analytics/widgets/session_report_dialog.dart';
 import 'package:skotiq_app/startup/run_end_reports.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';

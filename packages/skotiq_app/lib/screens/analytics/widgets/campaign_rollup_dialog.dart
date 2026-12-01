@@ -7,7 +7,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../sequencer/widgets/session_report_dialog.dart';
+import 'session_report_dialog.dart';
 import '../../../widgets/adaptive_chart_container.dart';
 import '../../../utils/run_status_presentation.dart';
 

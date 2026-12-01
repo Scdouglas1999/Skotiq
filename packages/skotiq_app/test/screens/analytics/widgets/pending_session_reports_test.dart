@@ -15,15 +15,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/app.dart';
 import 'package:skotiq_app/screens/sequencer/sequencer_screen.dart';
-import 'package:skotiq_app/screens/sequencer/widgets/pending_session_reports_card.dart';
+import 'package:skotiq_app/screens/analytics/widgets/pending_session_reports_card.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/sequence_tree/ledger_columns.dart';
-import 'package:skotiq_app/screens/sequencer/widgets/session_report_dialog.dart';
+import 'package:skotiq_app/screens/analytics/widgets/session_report_dialog.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
-import '../../harness/pump_app_screen.dart';
+import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../harness/pump_app_screen.dart';
 
 Future<void> _pump(WidgetTester tester, ProviderContainer container) async {
   await tester.pumpWidget(

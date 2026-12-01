@@ -14,7 +14,7 @@ import '../../../router/app_routes.dart';
 import '../../../utils/count_label.dart';
 import '../../../utils/run_status_presentation.dart';
 import '../../../widgets/notes_panel.dart';
-import '../../sequencer/widgets/pending_session_reports_card.dart';
+import '../widgets/pending_session_reports_card.dart';
 import '../analytics_providers.dart';
 import '../quick_capture_selection.dart';
 import '../session_history_facts.dart';

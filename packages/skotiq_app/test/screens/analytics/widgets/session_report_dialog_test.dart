@@ -11,7 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/widgets/notes_panel.dart';
-import 'package:skotiq_app/screens/sequencer/widgets/session_report_dialog.dart';
+import 'package:skotiq_app/screens/analytics/widgets/session_report_dialog.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';

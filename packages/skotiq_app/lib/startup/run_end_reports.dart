@@ -6,7 +6,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 
 import '../widgets/notes_panel.dart';
-import '../screens/sequencer/widgets/session_report_dialog.dart';
+import '../screens/analytics/widgets/session_report_dialog.dart';
 import 'app_ui_context.dart';
 
 /// The title the post-run journal prompt starts with: the time on the

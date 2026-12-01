@@ -11,14 +11,14 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/sequencer/widgets/run_dashboard/forensics_panel.dart';
+import 'package:skotiq_app/screens/analytics/widgets/forensics_panel.dart';
 import 'package:skotiq_app/screens/analytics/widgets/frame_detail_dialog.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
-import '../../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 SkotiqDatabase _newDb() => SkotiqDatabase.forTesting(NativeDatabase.memory());
 

@@ -25,7 +25,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../../analytics/widgets/frame_detail_dialog.dart';
+import 'frame_detail_dialog.dart';
 
 class RunDashboardForensicsPanel extends ConsumerWidget {
   /// Active session id (drives the backfill provider). When `null` the
