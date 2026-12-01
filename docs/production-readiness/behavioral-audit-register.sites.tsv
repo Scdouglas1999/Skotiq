@@ -84,9 +84,6 @@ apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionR
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionReprocess	literal_null_coalesce	1	V0036	final wasRunning = service.progress(sid)?.isRunning ?? false;
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	narrowbandEnabled: optionalBool(configJson, 'narrowbandEnabled') ?? false,
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleUpdateSessionConfig	literal_null_coalesce	1	V0036	optionalBool(configJson, 'movingObjectsEnabled') ?? false,
-apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleCreateNode	literal_null_coalesce	1	V0036	orderIndex: Value(optionalInt(payload, 'orderIndex') ?? 0),
-apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleCreateSequence	literal_null_coalesce	1	V0036	isTemplate: Value(optionalBool(payload, 'isTemplate') ?? false),
-apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleCreateSequence	literal_null_coalesce	1	V0036	isTemplate: optionalBool(payload, 'isTemplate') ?? false,
 apps/desktop/lib/headless_api/handlers/sequence_management_handlers.dart	handleSaveFullSequence	literal_null_coalesce	1	V0036	final isTemplate = optionalBool(payload, 'isTemplate') ?? false;
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_checkpoint_handlers.dart	_handlePerformMeridianFlip	literal_null_coalesce	1	V0282	refocusAfter: optionalBool(payload, 'refocusAfter') ?? false,
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_conditions_handlers.dart	_handleSequencerUpdateWeatherVerdict	literal_null_coalesce	1	V0428	advisory: optionalBool(payload, 'advisory') ?? false,
@@ -1677,7 +1674,6 @@ packages/skotiq_app/lib/screens/settings/paired_devices_parts/_notifier.dart	sta
 packages/skotiq_app/lib/screens/settings/plate_solving_settings_screen.dart	_openUrl	empty_catch	1	V0209	} catch (_) {
 packages/skotiq_app/lib/screens/settings/widgets/about_settings.dart	-	empty_catch	3	V0210	} catch (_) {
 packages/skotiq_app/lib/screens/settings/widgets/about_settings.dart	_launchUrl	empty_catch	1	V0210	} catch (_) {
-packages/skotiq_app/lib/screens/settings/widgets/about_settings.dart	_openLink	empty_catch	1	V0210	} catch (_) {
 packages/skotiq_app/lib/screens/settings/widgets/adaptive_conditions_settings.dart	build	literal_null_coalesce	1	V0086	settings.conditionsScoreWeights['cloud'] ?? 0,
 packages/skotiq_app/lib/screens/settings/widgets/adaptive_conditions_settings.dart	build	literal_null_coalesce	1	V0086	settings.conditionsScoreWeights['seeing'] ?? 0,
 packages/skotiq_app/lib/screens/settings/widgets/adaptive_conditions_settings.dart	build	literal_null_coalesce	1	V0086	settings.conditionsScoreWeights['transparency'] ?? 0,
@@ -1728,6 +1724,7 @@ packages/skotiq_app/lib/screens/settings/widgets/settings_widgets/settings_field
 packages/skotiq_app/lib/screens/settings/widgets/settings_widgets/settings_field_binding.dart	embeddedOf	literal_null_coalesce	1	U2-05	maybeOf(context)?.embedded ?? false;
 packages/skotiq_app/lib/screens/settings/widgets/settings_widgets/settings_field_binding.dart	narrowOf	literal_null_coalesce	1	U2-24	maybeOf(context)?.narrow ?? false;
 packages/skotiq_app/lib/screens/settings/widgets/solver_detection_card.dart	_buildReady	literal_null_coalesce	1	V0002	final catalogName = detection.catalogName ?? '';
+packages/skotiq_app/lib/screens/settings/widgets/this_machine_update_card.dart	_openLink	empty_catch	1	V0210	} catch (_) {
 packages/skotiq_app/lib/screens/settings/widgets/update_settings.dart	_buildActions	literal_null_coalesce	1	V0143	(status?.hasAvailableUpdate ?? false) || legacyAvailable;
 packages/skotiq_app/lib/screens/settings/widgets/update_settings.dart	_buildActions	literal_null_coalesce	1	V0143	(status?.message?.toLowerCase().contains('available') ?? false);
 packages/skotiq_app/lib/screens/settings/widgets/update_settings.dart	_buildActions	literal_null_coalesce	1	V0143	(status?.message?.toLowerCase().contains('update') ?? false) &&
@@ -1876,7 +1873,6 @@ packages/skotiq_core/lib/src/backend/network_backend/remote_calibration_catalog_
 packages/skotiq_core/lib/src/backend/network_backend/remote_live_view_operations.dart	subscribeLiveView	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/network_backend/remote_log_operations.dart	scheduleReconnect	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/network_backend/remote_log_operations.dart	tailServerLogs	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/backend/network_backend/remote_operations.dart	awaitJobCompletion	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	elevation: (response['elevation'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	latitude: (response['latitude'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/sequencer_operations.dart	getLocationFromInternet	literal_null_coalesce	1	V0121	longitude: (response['longitude'] as num?)?.toDouble() ?? 0.0,

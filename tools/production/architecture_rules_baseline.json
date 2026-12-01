@@ -115,7 +115,7 @@
   "remoteModeRead": {
     "allowed": {
       "skotiq_core/providers": {
-        "count": 51,
+        "count": 50,
         "reason": "isRemoteModeProvider reads in core providers. Most are yes/no questions that are not about data (what this process runs: device discovery, notifications, weather enforcement, flip and guiding control; what a client may edit). The ones that pick a store give a client that is not linked its own machine's data and are to become host roles: target progress (target_progress_provider), the Stack & Share result preview file, the session products' camera auto-config, and the Your Sky off-notice and storage size (sky_atlas_provider). The open-plan restore read moved here from services/open_plan_service.dart (52 = 51 + 1, the core total unchanged). The count only goes down."
       }
     }
