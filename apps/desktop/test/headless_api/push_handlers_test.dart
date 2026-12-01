@@ -218,6 +218,10 @@ void main() {
         expect(get.body['muteSequenceFailed'], isFalse);
         expect(get.body['muteGuidingLost'], isFalse);
         expect(get.body['muteEquipmentDisconnected'], isFalse);
+        final read = DevicePushPreferencesBody.fromJson(get.body);
+        expect(read.deviceId, deviceId);
+        expect(read.preferences.allows('weatherUnsafe'), isFalse);
+        expect(read.preferences.allows('guidingLost'), isTrue);
       },
     );
 
