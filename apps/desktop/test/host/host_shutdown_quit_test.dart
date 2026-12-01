@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_desktop/host/host_shutdown.dart';
+import 'package:skotiq_desktop/host/host_startup.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -11,9 +12,11 @@ void main() {
     required void Function(int code) exitProcess,
     Future<void> Function()? releaseDarkroomJobs,
     Future<void> Function()? safeRig,
+    List<HostStop> Function()? stops,
   }) => HostShutdown(
     safeRig: safeRig ?? () async => fail('a window close safed the rig'),
     exitProcess: exitProcess,
+    stops: stops,
     releaseDarkroomJobs: releaseDarkroomJobs,
     hardDeadline: null,
   );
@@ -76,5 +79,27 @@ void main() {
     await first;
     expect(exits, 1);
     expect(closes, 1);
+  });
+
+  test('a window close withdraws the host before the database closes, and '
+      'leaves the stops that can command a device to the exit', () async {
+    final order = <String>[];
+    await build(
+      exitProcess: (code) => order.add('exit:$code'),
+      stops: () => [
+        HostStop('mDNS advertisement', () async => order.add('mDNS')),
+        HostStop(
+          'API server',
+          () async => order.add('API server'),
+          endsRigWork: true,
+        ),
+        HostStop('auto-save service', () async => order.add('auto-save')),
+      ],
+    ).quit(
+      flushPlacement: () async {},
+      closeDatabase: () async => order.add('close'),
+    );
+
+    expect(order, ['mDNS', 'auto-save', 'close', 'exit:0']);
   });
 }

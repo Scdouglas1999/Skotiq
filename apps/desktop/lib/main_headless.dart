@@ -163,17 +163,19 @@ void main(List<String> args) async {
 
   // Every start-up step registered how it stops; they are undone last
   // started first, and the container goes last of all. That order withdraws
-  // discovery, mDNS and the relay before the server's socket closes, detaches
-  // the update controller before the server stops, and hands a running
-  // Darkroom pass back while the database is still up.
+  // discovery, mDNS and the relay before the server's socket closes and
+  // detaches the update controller before the server stops.
   List<HostStop> buildTeardownSteps() => [
     ...?host?.teardownSteps,
-    (name: 'provider container', action: () async => container?.dispose()),
+    HostStop('provider container', () async => container?.dispose()),
   ];
 
   HostShutdown buildShutdown() => HostShutdown(
     safeRig: safeRigForShutdown,
     stops: buildTeardownSteps,
+    releaseDarkroomJobs: () async => container
+        ?.read(dawnAutopilotServiceProvider)
+        .releaseRunningJobsForShutdown(),
     exitProcess: exit,
     onInfo: (message, {error}) => logger?.info(
       error == null ? message : '$message: $error',

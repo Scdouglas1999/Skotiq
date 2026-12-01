@@ -13,8 +13,8 @@ import 'host_startup.dart';
 ///   immediate exit, and an optional hard deadline force-exits a sequence that
 ///   overruns anyway.
 /// * [quit]: the operator closed the window and the shell accepted it. No
-///   device is commanded; the database is closed before the exit so the next
-///   open reads it cleanly.
+///   device is commanded: the stop steps that end no rig work run, then the
+///   database is closed before the exit so the next open reads it cleanly.
 ///
 /// When there is a [HostSessionLog], the record is on disk before a single
 /// device command is sent and is rewritten once safing settles: it is the only
@@ -154,7 +154,7 @@ class HostShutdown {
   }
 
   /// End an accepted window close: [flushPlacement], hand Darkroom work back,
-  /// [closeDatabase], then exit 0. A second call while the first is running
+  /// run the stop steps that end no rig work, [closeDatabase], then exit 0. A second call while the first is running
   /// does nothing. If the database close throws, the process stays up.
   Future<void> quit({
     required Future<void> Function() flushPlacement,
@@ -165,6 +165,10 @@ class HostShutdown {
     try {
       await flushPlacement();
       await handOffDarkroomWork();
+      await _runStops([
+        for (final step in _stops())
+          if (!step.endsRigWork) step,
+      ]);
       await closeDatabase();
     } catch (error) {
       _quitting = false;

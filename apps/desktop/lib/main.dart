@@ -293,8 +293,12 @@ void main(List<String> args) async {
     pid: pid,
     ownsRig: remoteTarget == null,
   );
+  // The host start-up's stop steps; a linked client has none. Read at
+  // shutdown, when every step has registered its own.
+  HostStartup? startedHost;
   final shutdown = HostShutdown(
     session: session,
+    stops: () => startedHost?.teardownSteps ?? const [],
     safeRig: () async {
       final safed = await safeRigForHostShutdown(
         container,
@@ -322,7 +326,6 @@ void main(List<String> args) async {
       fields: {if (error != null) 'error': '$error'},
     ),
     safingTimeout: const Duration(seconds: 45),
-    hardDeadline: null,
   );
   final previousSession = session.readPreviousSession();
   final previousReport = previousSessionShutdownReport(
@@ -397,7 +400,7 @@ void main(List<String> args) async {
 
   // A host runs the shared host start-up; a linked client owns no hardware
   // and needs only its catalogs.
-  final host = remoteTarget != null
+  final host = startedHost = remoteTarget != null
       ? null
       : HostStartup(
           kind: HostKind.gui,

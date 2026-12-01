@@ -153,7 +153,14 @@ final List<HostStartupStep> hostStartupSteps = [
             launchArgs: host.args,
             forceServe: host.forceServe,
           );
-          host.onStop('remote access server', remoteAccess.stop);
+          host.onStop(
+            'remote access server',
+            remoteAccess.stop,
+            endsRigWork: true,
+          );
+          // Undone first: peers stop being told about the server before
+          // anything else stops.
+          host.onStop('remote access withdrawal', remoteAccess.withdraw);
           await remoteAccess.start();
       }
     },
@@ -241,16 +248,8 @@ final List<HostStartupStep> hostStartupSteps = [
     name: 'Darkroom work',
     phase: _services,
     needs: ['database'],
+    // The shutdown hands a running pass back (HostShutdown).
     run: (host) async {
-      // Registered last so it is the first thing undone, while the database
-      // is still up: a pass left `running` by an orderly stop is read at the
-      // next open as a dead process and charged one of its three starts.
-      host.onStop(
-        'Darkroom pass hand-back',
-        () => host.container
-            .read(dawnAutopilotServiceProvider)
-            .releaseRunningJobsForShutdown(),
-      );
       resumeDarkroomWork(
         container: host.container,
         logger: host.logger,

@@ -92,9 +92,30 @@ class RunningHostServer {
   /// is detached before the server stops.
   final List<HostStop> stopSteps;
 
-  /// Runs every stop step; one that throws does not skip the rest.
-  Future<void> stop(LoggingService logger, String logSource) async {
-    for (final step in stopSteps) {
+  final Set<HostStop> _done = {};
+
+  /// Runs every stop step not yet run; one that throws does not skip the rest.
+  Future<void> stop(LoggingService logger, String logSource) =>
+      _run(stopSteps, logger, logSource);
+
+  /// Tells peers the server is going away (discovery, mDNS, relay) without
+  /// stopping anything that can command a device. [stop] runs the rest.
+  Future<void> withdraw(LoggingService logger, String logSource) => _run(
+    [
+      for (final step in stopSteps)
+        if (!step.endsRigWork) step,
+    ],
+    logger,
+    logSource,
+  );
+
+  Future<void> _run(
+    List<HostStop> steps,
+    LoggingService logger,
+    String logSource,
+  ) async {
+    for (final step in steps) {
+      if (!_done.add(step)) continue;
       try {
         await step.action();
       } catch (e) {
@@ -244,7 +265,9 @@ Future<RunningHostServer> startHostServer({
   );
 
   // Registered in start order; the stop order is assembled below.
-  final serverStops = <HostStop>[(name: 'API server', action: server.stop)];
+  final serverStops = <HostStop>[
+    HostStop('API server', server.stop, endsRigWork: true),
+  ];
 
   // No authentication, and credentials sent in cleartext, are the two ways an
   // operator exposes a rig by accident.
@@ -275,7 +298,7 @@ Future<RunningHostServer> startHostServer({
         webPort: server.actualPort,
         signalingPort: server.actualPort,
       );
-      stops.add((name: 'discovery socket', action: () async => beacons.stop()));
+      stops.add(HostStop('discovery socket', () async => beacons.stop()));
       logger.info(
         'UDP discovery broadcasting on port ${SkotiqDiscovery.discoveryPort} '
         '(advertising ${server.actualPort})',
@@ -308,7 +331,7 @@ Future<RunningHostServer> startHostServer({
         onWarning: (msg) => logger.warning(msg, source: logSource),
       );
       await registration.start();
-      stops.add((name: 'mDNS advertisement', action: registration.stop));
+      stops.add(HostStop('mDNS advertisement', registration.stop));
       if (registration.isRegistered) {
         logger.info(
           'mDNS advertisement active',
@@ -456,7 +479,7 @@ Future<RunningHostServer> startHostServer({
       onApplianceId: server.setRelayApplianceId,
     );
     if (uplink != null) {
-      stops.add((name: 'relay uplink', action: uplink.stop));
+      stops.add(HostStop('relay uplink', uplink.stop));
     }
   } catch (e, st) {
     logger.warning('Relay uplink failed to start: $e\n$st', source: logSource);
@@ -469,9 +492,9 @@ Future<RunningHostServer> startHostServer({
     securityAdvisories: securityAdvisories,
     stopSteps: [
       ...stops,
-      (
-        name: 'update controller detach',
-        action: () async => server.setUpdateController(null),
+      HostStop(
+        'update controller detach',
+        () async => server.setUpdateController(null),
       ),
       ...serverStops,
     ],

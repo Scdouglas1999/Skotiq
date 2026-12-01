@@ -28,8 +28,8 @@ void main() {
         stops:
             teardownSteps ??
             () => [
-              (name: 'a', action: () async => events.add('a')),
-              (name: 'b', action: () async => events.add('b')),
+              HostStop('a', () async => events.add('a')),
+              HostStop('b', () async => events.add('b')),
             ],
         exitProcess: (code) {
           exitCodes.add(code);
@@ -96,9 +96,9 @@ void main() {
       () async {
         final coordinator = build(
           teardownSteps: () => [
-            (name: 'first', action: () async => events.add('first')),
-            (name: 'boom', action: () async => throw Exception('stop failed')),
-            (name: 'third', action: () async => events.add('third')),
+            HostStop('first', () async => events.add('first')),
+            HostStop('boom', () async => throw Exception('stop failed')),
+            HostStop('third', () async => events.add('third')),
           ],
         );
         await coordinator.stop('Received SIGINT', exitCode: 0);
@@ -123,8 +123,8 @@ void main() {
       final coordinator = build(
         stepTimeout: const Duration(milliseconds: 40),
         teardownSteps: () => [
-          (name: 'wedged', action: () => hang.future), // never completes
-          (name: 'after', action: () async => events.add('after')),
+          HostStop('wedged', () => hang.future), // never completes
+          HostStop('after', () async => events.add('after')),
         ],
       );
 
@@ -184,7 +184,7 @@ void main() {
           // rescue a wedged step.
           stepTimeout: const Duration(seconds: 30),
           hardDeadline: const Duration(milliseconds: 40),
-          teardownSteps: () => [(name: 'wedged', action: () => hang.future)],
+          teardownSteps: () => [HostStop('wedged', () => hang.future)],
         );
 
         unawaited(coordinator.stop('Received SIGINT', exitCode: 0));

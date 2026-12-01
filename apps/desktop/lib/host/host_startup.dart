@@ -29,7 +29,17 @@ enum HostStartupPhase {
 }
 
 /// One thing to undo at shutdown.
-typedef HostStop = ({String name, Future<void> Function() action});
+final class HostStop {
+  const HostStop(this.name, this.action, {this.endsRigWork = false});
+
+  final String name;
+  final Future<void> Function() action;
+
+  /// Stopping this can command a device: the API server cancels the jobs it
+  /// runs, and a cancelled centering aborts the slew, a cancelled autofocus
+  /// halts the focuser. A window close leaves these to the process exit.
+  final bool endsRigWork;
+}
 
 class HostStartupStep {
   const HostStartupStep({
@@ -109,8 +119,12 @@ class HostStartup {
   final Map<String, Duration> _timings = {};
 
   /// Registers how something a step started is stopped.
-  void onStop(String name, Future<void> Function() action) {
-    _stops.add((name: name, action: action));
+  void onStop(
+    String name,
+    Future<void> Function() action, {
+    bool endsRigWork = false,
+  }) {
+    _stops.add(HostStop(name, action, endsRigWork: endsRigWork));
   }
 
   /// Everything registered so far, last started first.

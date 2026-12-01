@@ -172,6 +172,12 @@ class GuiRemoteAccess {
     );
   }
 
+  /// Withdraws the server from discovery, mDNS and the relay, leaving the
+  /// server itself and its jobs to [stop].
+  Future<void> withdraw() async {
+    await _running?.withdraw(logger, _logSource);
+  }
+
   /// Stops following the settings and stops the server.
   Future<void> stop() async {
     _settingsSubscription?.close();
