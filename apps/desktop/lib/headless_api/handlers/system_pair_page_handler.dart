@@ -16,9 +16,11 @@ extension SystemPairPageHandler on SystemHandlers {
   /// `GET /pair` — a self-contained browser pairing page.
   ///
   /// Lets an operator pair from ANY browser on the LAN without the mobile app
-  /// and without reading the appliance terminal. The page is pure vanilla JS
-  /// (no build pipeline, kept inline like `/broadcast`) and does all its work
-  /// client-side against the already-public pairing endpoints.
+  /// and without reading the appliance terminal. The page's own script is
+  /// inline (no build pipeline, like `/broadcast`); its requests go through
+  /// the shared browser client the dashboard serves (`js/routes.js`,
+  /// `js/client.js`, both public) against the already-public pairing
+  /// endpoints.
   ///
   /// Security note: this page never surfaces the pairing code itself. The
   /// code is the out-of-band trust factor and is intentionally kept to the
@@ -31,11 +33,12 @@ extension SystemPairPageHandler on SystemHandlers {
       contentType: 'text/html; charset=utf-8',
       headers: {
         'cache-control': 'no-cache, no-store, must-revalidate',
-        // Same-origin only; the page uses inline <style>/<script> and fetches
-        // its own /api/* endpoints, nothing external.
+        // Same-origin only; the page uses inline <style>/<script>, loads the
+        // shared client scripts from this host and fetches its own /api/*
+        // endpoints, nothing external.
         'content-security-policy':
             "default-src 'self'; img-src 'self'; "
-            "style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+            "style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
             "connect-src 'self'",
       },
     );
@@ -45,8 +48,8 @@ extension SystemPairPageHandler on SystemHandlers {
 /// Inline HTML for `GET /pair` (see [SystemPairPageHandler.handlePairPage]).
 ///
 /// A raw Dart string so the embedded JavaScript can use `$`, `${}`, and
-/// backslashes without Dart interpolation getting in the way. The page is
-/// fully self-contained: no external CSS/JS/images, no build pipeline.
+/// backslashes without Dart interpolation getting in the way. Nothing
+/// external: its only scripts beyond its own are the host's shared client.
 const String _pairPageHtml = r'''
 <!doctype html>
 <html lang="en">
@@ -187,7 +190,13 @@ const String _pairPageHtml = r'''
     <div id="result" class="banner hidden"></div>
   </div>
 
+  <script src="/dashboard/js/routes.js"></script>
+  <script src="/dashboard/js/client.js"></script>
   <script>
+    var client = new SkotiqClient({
+      credentials: 'same-origin',
+      jsonContentType: 'withBody',
+    });
     var modeBadge = document.getElementById('mode-badge');
     var rigName = document.getElementById('rig-name');
     var lanOpenEl = document.getElementById('lan-open');
@@ -201,6 +210,15 @@ const String _pairPageHtml = r'''
       resultEl.className = 'banner ' + kind;
       resultEl.innerHTML = html;
       show(resultEl);
+    }
+
+    // POST route [name] and read its answer as {ok, body}. A bare exchange:
+    // this page states every refusal and lost link itself.
+    function exchange(name, body) {
+      return client.send(name, { plain: true, body: body })
+        .then(function (r) {
+          return r.json().then(function (b) { return { ok: r.ok, body: b }; });
+        });
     }
 
     function escapeHtml(s) {
@@ -217,20 +235,12 @@ const String _pairPageHtml = r'''
       }
       // A pairing token alone does not authenticate normal browser navigation.
       // Exchange it immediately for the HttpOnly session cookie used by the
-      // dashboard and WebSocket ticket endpoint.
-      return fetch('/api/auth/cookie', {
-        method: 'POST',
-        headers: {
-          'authorization': 'Bearer ' + token,
-          'content-type': 'application/json'
-        },
-        body: '{}'
-      })
-        .then(function (r) {
-          return r.json().then(function (b) {
-            return { ok: r.ok, body: b };
-          });
-        })
+      // dashboard and WebSocket ticket endpoint. The bearer is sent on this
+      // one request only.
+      client.useBearer(token);
+      var cookie = exchange('AuthApi.cookieIssue', {});
+      client.useBearer('');
+      return cookie
         .then(function (res) {
           if (!res.ok || !res.body || !res.body.csrfToken) {
             var msg = (res.body && (res.body.message || res.body.error))
@@ -252,7 +262,7 @@ const String _pairPageHtml = r'''
     }
 
     // Discover this rig: name + pairing mode.
-    fetch('/api/info', { cache: 'no-store' })
+    client.send('SystemApi.info', { plain: true, cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (info) {
         rigName.textContent = (info.name || 'Skotiq')
@@ -276,12 +286,7 @@ const String _pairPageHtml = r'''
     lanBtn.addEventListener('click', function () {
       lanBtn.disabled = true;
       lanBtn.textContent = 'Pairing…';
-      fetch('/api/pairing/lan-claim', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ deviceName: 'Browser', deviceType: 'browser' })
-      })
-        .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+      exchange('PairingApi.lanClaim', { deviceName: 'Browser', deviceType: 'browser' })
         .then(function (res) {
           if (res.ok && res.body && res.body.token) {
             showPaired(res.body.token);
@@ -314,8 +319,7 @@ const String _pairPageHtml = r'''
     startBtn.addEventListener('click', function () {
       startBtn.disabled = true;
       startBtn.textContent = 'Starting…';
-      fetch('/api/pairing/start', { method: 'POST' })
-        .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+      exchange('PairingApi.start')
         .then(function (res) {
           if (res.ok) {
             show(codeEntry);
@@ -351,12 +355,7 @@ const String _pairPageHtml = r'''
       if (!code) { showResult('err', 'Enter the code first.'); return; }
       verifyBtn.disabled = true;
       verifyBtn.textContent = 'Verifying…';
-      fetch('/api/pairing/verify', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code: code, deviceName: 'Browser', deviceType: 'browser' })
-      })
-        .then(function (r) { return r.json().then(function (b) { return { ok: r.ok, body: b }; }); })
+      exchange('PairingApi.verify', SkotiqClient.pairingVerifyBody(code, 'Browser'))
         .then(function (res) {
           verifyBtn.disabled = false;
           verifyBtn.textContent = 'Complete pairing';
