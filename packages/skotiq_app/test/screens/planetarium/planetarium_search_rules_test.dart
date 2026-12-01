@@ -89,4 +89,42 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(container.read(objectSearchProvider).query, isEmpty);
   });
+
+  testWidgets('moving the caret in a one-letter query keeps its results',
+      (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => Consumer(
+                builder: (context, ref, _) => SearchHeader(
+                  colors: SkotiqColors.of(context),
+                  controller: controller,
+                  showResultSuggestions: false,
+                  onSearch: (query) =>
+                      ref.read(objectSearchProvider.notifier).search(query),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(SearchHeader)),
+    );
+
+    await tester.enterText(find.byType(TextField), 'M');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(container.read(objectSearchProvider).query, 'M');
+
+    controller.selection = const TextSelection.collapsed(offset: 0);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(container.read(objectSearchProvider).query, 'M');
+  });
 }

@@ -35,13 +35,17 @@ class PlanetariumSearchController {
 
   Timer? _pending;
   CelestialCoordinate? _coordinate;
+  String _text = '';
 
   /// The coordinates the current text names, if it names any.
   CelestialCoordinate? get coordinate => _coordinate;
 
-  /// Takes the field's new [text]. [onSearched] runs after a debounced search
-  /// was sent.
+  /// Takes the field's [text]. Text equal to the last call's (a caret or
+  /// selection move) changes nothing. [onSearched] runs after a debounced
+  /// search was sent.
   void textChanged(String text, {void Function()? onSearched}) {
+    if (text == _text) return;
+    _text = text;
     _pending?.cancel();
     _coordinate = parsePlanetariumSearchCoordinates(text);
     if (_coordinate != null) return;
@@ -55,8 +59,13 @@ class PlanetariumSearchController {
     }
   }
 
-  /// Drops a search that has not been sent yet.
-  void cancel() => _pending?.cancel();
+  /// Drops a search that has not been sent yet and forgets the text, for a
+  /// field its owner emptied.
+  void reset() {
+    _pending?.cancel();
+    _text = '';
+    _coordinate = null;
+  }
 
-  void dispose() => cancel();
+  void dispose() => _pending?.cancel();
 }

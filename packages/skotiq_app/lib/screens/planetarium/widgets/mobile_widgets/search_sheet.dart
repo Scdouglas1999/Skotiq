@@ -40,7 +40,7 @@ class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
   }
 
   void _clearSearch() {
-    _search.cancel();
+    _search.reset();
     _searchController.clear();
     ref.read(objectSearchProvider.notifier).clear();
     if (mounted) setState(() {});
