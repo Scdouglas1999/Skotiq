@@ -50,14 +50,6 @@ final updateProvider = StateNotifierProvider<UpdateNotifier, UpdateState>((
   );
 });
 
-/// A sequence that an update prompt or apply must not cut across.
-bool isSequenceActiveForUpdate(SequenceExecutionState state) {
-  return state == SequenceExecutionState.running ||
-      state == SequenceExecutionState.paused ||
-      state == SequenceExecutionState.stopping ||
-      state == SequenceExecutionState.recovering;
-}
-
 /// One thing the rig is doing that an update waits for.
 class UpdateHold {
   const UpdateHold({
@@ -93,14 +85,7 @@ List<UpdateHold> updateHolds(UpdateApplySafetyReader read) {
   final mountConnected =
       mount.connectionState == DeviceConnectionState.connected;
   return [
-    if (isSequenceActiveForUpdate(sequenceState))
-      UpdateHold(
-        promptReason: 'a sequence is ${sequenceState.name}',
-        applyRefusal:
-            'Cannot apply an update while a sequence is ${sequenceState.name}. '
-            'Stop the sequence before applying the update.',
-        isRun: true,
-      ),
+    if (_runHold(sequenceState) case final hold?) hold,
     if (cameraConnected && camera.isExposing)
       const UpdateHold(
         promptReason: 'the camera is exposing',
@@ -127,6 +112,45 @@ List<UpdateHold> updateHolds(UpdateApplySafetyReader read) {
       ),
   ];
 }
+
+/// What a run in [state] holds an update for, or null once the run has
+/// settled. A run holds it until it has settled: a failed stop may leave the
+/// hardware imaging, and finalization is still writing the run's records.
+UpdateHold? _runHold(SequenceExecutionState state) {
+  UpdateHold under(String doing, String apply) => UpdateHold(
+        promptReason: 'a sequence $doing',
+        applyRefusal: 'Cannot apply an update while a sequence $doing. $apply',
+        isRun: true,
+      );
+  const stopFirst = 'Stop the sequence before applying the update.';
+  return switch (state) {
+    SequenceExecutionState.idle ||
+    SequenceExecutionState.completed ||
+    SequenceExecutionState.failed =>
+      null,
+    SequenceExecutionState.running => under('is running', stopFirst),
+    SequenceExecutionState.paused => under('is paused', stopFirst),
+    SequenceExecutionState.recovering => under('is recovering', stopFirst),
+    SequenceExecutionState.stopping => under('is stopping', stopFirst),
+    SequenceExecutionState.finalizing => under(
+        'is finishing',
+        'Apply it once the run has ended.',
+      ),
+    SequenceExecutionState.stopFailed => under(
+        'could not be stopped',
+        'The camera or mount may still be working: stop the sequence again '
+            'before applying the update.',
+      ),
+    SequenceExecutionState.cleanupFailed => under(
+        'did not finish its cleanup',
+        'Stop the sequence again to finish it before applying the update.',
+      ),
+  };
+}
+
+/// Whether the run itself holds an update now.
+bool updateRunHolds(UpdateApplySafetyReader read) =>
+    _runHold(read(sequenceExecutionStateProvider)) != null;
 
 Future<void> _checkpointIfSessionLoaded(UpdateApplySafetyReader read) async {
   final sequenceState = read(sequenceExecutionStateProvider);

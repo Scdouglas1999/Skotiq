@@ -112,4 +112,63 @@ void main() {
     );
     verifyNever(() => backend.saveCheckpoint());
   });
+
+  group('a run that has not settled holds an update', () {
+    for (final state in [
+      SequenceExecutionState.stopFailed,
+      SequenceExecutionState.cleanupFailed,
+      SequenceExecutionState.finalizing,
+    ]) {
+      test('${state.name}: the apply is refused after a checkpoint', () async {
+        final backend = MockSkotiqBackend();
+        when(() => backend.saveCheckpoint()).thenAnswer((_) async {});
+        final container = ProviderContainer(
+          overrides: [
+            backendProvider.overrideWith(
+              (ref) => TestBackendNotifier(ref, backend),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        container.read(runRecordProvider.notifier).setLifecycle(state);
+
+        await expectLater(
+          container.read(updateSafetyProbeProvider.future),
+          throwsA(
+            isA<UpdateException>().having(
+              (e) => e.message,
+              'message',
+              allOf(contains('sequence'), isNot(contains(state.name))),
+            ),
+          ),
+        );
+        verify(() => backend.saveCheckpoint()).called(1);
+      });
+
+      test('${state.name}: the prompt is held and the run named', () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(runRecordProvider.notifier).setLifecycle(state);
+
+        expect(
+            updatePromptHeldBackReason(container.read), contains('sequence'));
+        expect(updateRunHolds(container.read), isTrue);
+      });
+    }
+
+    for (final state in [
+      SequenceExecutionState.idle,
+      SequenceExecutionState.completed,
+      SequenceExecutionState.failed,
+    ]) {
+      test('${state.name}: a settled run holds nothing', () {
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        container.read(runRecordProvider.notifier).setLifecycle(state);
+
+        expect(updatePromptHeldBackReason(container.read), isNull);
+        expect(updateRunHolds(container.read), isFalse);
+      });
+    }
+  });
 }
