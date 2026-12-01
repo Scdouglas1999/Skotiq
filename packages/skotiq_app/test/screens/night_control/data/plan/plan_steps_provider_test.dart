@@ -102,7 +102,8 @@ void main() {
 
   // The run gives a Smart Exposure looping until stopped no total and ignores
   // its per-filter counts, so the step's frames have no planned number.
-  test('an active Smart Exposure looping until stopped shows its frames, no '
+  test(
+      'an active Smart Exposure looping until stopped shows its frames, no '
       'total', () {
     final smart = SmartExposureNode(
       id: 'smart',
