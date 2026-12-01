@@ -42,7 +42,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api/auth/pairing_service.dart';
 import 'package:skotiq_desktop/headless_api_server.dart';
 import 'package:skotiq_mobile/services/mobile_event_notifier.dart';
-import 'package:skotiq_mobile/services/mobile_preferences.dart';
 import 'package:skotiq_mobile/services/notification_service.dart';
 import 'package:skotiq_remote_protocol/host.dart' show PairingDatabase;
 import 'package:skotiq_remote_protocol/wire.dart' show skotiqRelease;
@@ -248,8 +247,6 @@ Future<bool> _waitUntil(
 }
 
 void main() {
-  // SharedPreferences is the storage for mobile category-mute toggles. Default
-  // values: all categories notify-enabled (see MobilePreferences setters).
   SharedPreferences.setMockInitialValues(<String, Object>{});
 
   group('Mobile remote E2E (HeadlessApiServer ↔ NetworkBackend)', () {
@@ -316,11 +313,9 @@ void main() {
       );
       addTearDown(mobileBackend.dispose);
 
-      final prefs = MobilePreferences(await SharedPreferences.getInstance());
       final sink = _RecordingNotificationSink();
       final notifier = MobileEventNotifier(
         eventStream: mobileBackend.eventStream,
-        preferences: prefs,
         notificationService: sink,
       );
       notifier.start();
@@ -406,7 +401,6 @@ void main() {
       final sink = _RecordingNotificationSink();
       final notifier = MobileEventNotifier(
         eventStream: mobileBackend.eventStream,
-        preferences: MobilePreferences(await SharedPreferences.getInstance()),
         notificationService: sink,
       );
       notifier.start();
@@ -502,13 +496,9 @@ void main() {
           );
           addTearDown(mobileBackend.dispose);
 
-          final prefs = MobilePreferences(
-            await SharedPreferences.getInstance(),
-          );
           final sink = _RecordingNotificationSink();
           final notifier = MobileEventNotifier(
             eventStream: mobileBackend.eventStream,
-            preferences: prefs,
             notificationService: sink,
           );
           notifier.start();

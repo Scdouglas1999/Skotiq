@@ -1,10 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/backend.dart' show SkotiqBackend;
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
 // The typed bridge event union (`SkotiqEvent` / `EventCategory` /
 // `EventSeverity`) collides by name with the wire/JSON event model that the
@@ -16,7 +12,6 @@ import 'package:skotiq_core/utils.dart';
 // one place.)
 import 'package:skotiq_core/bridge_events.dart' as sk_events;
 import 'package:skotiq_astro/skotiq_astro.dart';
-import 'package:skotiq_core/database.dart';
 
 /// The active target during execution.
 ///
@@ -122,138 +117,6 @@ final runDashboardSkyStatsProvider = Provider<RunDashboardSkyStats?>((ref) {
     timeToSet: timeToSet,
     timeToTransit: timeToTransit,
     horizonDeg: horizonDeg,
-  );
-});
-
-/// Per-filter integration data for the active session, in seconds.
-///
-/// Combines:
-///   * In-flight session progress (from `sequenceProgressProvider`,
-///     which gives the *current* filter only) — kept zero for non-current
-///     filters because the executor doesn't yet maintain a per-filter map.
-///   * Persisted accepted-frame totals from the database for the active
-///     `dbSessionId` (most-accurate "what's already on disk").
-///
-/// We sum the two so the bar reads as "total acquired so far this run."
-class RunDashboardFilterTotals {
-  /// Filter name -> seconds of *accepted* integration acquired this session.
-  /// This is the integration that actually counts toward the goal — rejected
-  /// subs are excluded so the bar never over-reports usable signal.
-  final Map<String, double> integrationSecs;
-
-  /// Filter name -> seconds of *total acquired* integration this session,
-  /// i.e. accepted + rejected. Surfaced separately so the operator can see
-  /// how much time was spent versus how much produced usable data (a large
-  /// gap means a lot of subs are being thrown away — clouds, wind, focus).
-  final Map<String, double> totalAcquiredSecs;
-
-  /// Filter name -> goal seconds taken from each `ExposureNode` in the
-  /// loaded sequence (count * durationSecs). When the same filter is
-  /// reused across multiple exposure nodes the values accumulate.
-  final Map<String, double> goalSecs;
-
-  /// The filter the executor is currently exposing, or null when idle.
-  final String? inFlightFilter;
-
-  /// Elapsed seconds of the in-flight exposure (0 when idle). Kept separate
-  /// from [integrationSecs] because the current sub hasn't been written to
-  /// disk or accepted yet — folding it into the accepted total would lie.
-  final double inFlightElapsedSecs;
-
-  const RunDashboardFilterTotals({
-    required this.integrationSecs,
-    required this.totalAcquiredSecs,
-    required this.goalSecs,
-    this.inFlightFilter,
-    this.inFlightElapsedSecs = 0.0,
-  });
-
-  static const empty = RunDashboardFilterTotals(
-    integrationSecs: {},
-    totalAcquiredSecs: {},
-    goalSecs: {},
-  );
-
-  bool get isEmpty => integrationSecs.isEmpty && goalSecs.isEmpty;
-}
-
-Map<String, double> _computeGoalSecs(Sequence? sequence) {
-  if (sequence == null) return const {};
-  final out = <String, double>{};
-  for (final node in sequence.nodes.values.whereType<ExposureNode>()) {
-    if (node.frameType != FrameType.light) continue;
-    if (!node.isEnabled) continue;
-    final filter = (node.filter == null || node.filter!.isEmpty)
-        ? IntegrationByFilter.unfiltered
-        : node.filter!;
-    out[filter] = (out[filter] ?? 0.0) + node.totalDurationSecs;
-  }
-  return out;
-}
-
-/// Pulls light-frame integration totals from the database for the session id
-/// provided, split into accepted-only and total-acquired (accepted +
-/// rejected). A single DB scan produces both so the dashboard can show "usable
-/// vs spent" without a second query.
-final runDashboardSessionIntegrationProvider =
-    FutureProvider.family<IntegrationByFilter, int>((ref, sessionId) async {
-  // A linked client's session rows are the host's; the dashboard's refresh
-  // ticks re-read this provider so the totals stay current.
-  return IntegrationByFilter.of(
-      await ref.watch(imagingRecordsProvider).getImagesForSession(sessionId));
-});
-
-/// Combined per-filter totals + goals for the active sequence/session.
-///
-/// Surfaces three honest quantities per filter:
-///   * accepted integration (counts toward the goal),
-///   * total acquired integration (accepted + rejected; what was spent),
-///   * the in-flight exposure's elapsed seconds against the current filter,
-///     so the operator sees integration tick up live rather than jumping a
-///     whole sub at a time once a frame is written.
-final runDashboardFilterTotalsProvider =
-    Provider<RunDashboardFilterTotals>((ref) {
-  final sequence = ref.watch(currentSequenceProvider);
-  final goals = _computeGoalSecs(sequence);
-
-  final progress = ref.watch(sequenceProgressProvider);
-  final exposure = ref.watch(exposureProgressProvider);
-  final executionState = ref.watch(sequenceExecutionStateProvider);
-  final isActive = executionState == SequenceExecutionState.running ||
-      executionState == SequenceExecutionState.paused ||
-      executionState == SequenceExecutionState.stopping;
-  // Only treat the current exposure's elapsed time as "in flight" while the
-  // executor is actually running a frame — not during downloads or when idle.
-  final inFlightFilter = isActive ? progress.currentFilter : null;
-  final inFlightElapsed = (isActive &&
-          !exposure.isDownloading &&
-          exposure.frameNumber > 0 &&
-          exposure.elapsed > 0)
-      ? exposure.elapsed
-      : 0.0;
-
-  final sessionId = ref.watch(sessionStateProvider).dbSessionId;
-  if (sessionId == null) {
-    return RunDashboardFilterTotals(
-      integrationSecs: const {},
-      totalAcquiredSecs: const {},
-      goalSecs: goals,
-      inFlightFilter: inFlightFilter,
-      inFlightElapsedSecs: inFlightElapsed,
-    );
-  }
-
-  final integration = ref
-          .watch(runDashboardSessionIntegrationProvider(sessionId))
-          .valueOrNull ??
-      IntegrationByFilter.empty;
-
-  return RunDashboardFilterTotals(
-    integrationSecs: integration.acceptedSecs,
-    totalAcquiredSecs: integration.totalSecs,
-    goalSecs: goals,
-    inFlightFilter: inFlightFilter,
-    inFlightElapsedSecs: inFlightElapsed,
   );
 });
 
@@ -620,7 +483,7 @@ List<RunDashboardEvent> _foldStopFamilyRows(
     final evidence =
         _isOperatorStopEvidence(event) || _isAutopilotStopEvidence(event);
     final family = evidence || _isNeutralStopFamilyEvent(event);
-    final row = _toDashboardEvent(event);
+    final row = runDashboardEventOf(event);
     if (!family && row.kind != RunDashboardRowKind.stop) {
       final payload = event.payload;
       if (payload is sk_events.EventPayload_Sequencer &&
@@ -696,7 +559,7 @@ List<RunDashboardEvent> _foldStopFamilyRows(
 /// Uses the exhaustive switch helpers in `event_display.dart` so a new
 /// payload variant becomes a compile error here instead of a silent
 /// "Unknown event" row on the live rig.
-RunDashboardEvent _toDashboardEvent(sk_events.SkotiqEvent event) {
+RunDashboardEvent runDashboardEventOf(sk_events.SkotiqEvent event) {
   final ms = event.timestamp.toInt();
   // A stop is still worth a row in the feed — it is how the operator
   // reconstructs the night — but it is an INFO row that says what happened,
@@ -803,20 +666,20 @@ bool _saysWhyGuidingStopped(String reason) =>
 /// The banner key of a meridian flip outcome. One flip is one thing to know
 /// about: its newest failure replaces the older one, and a flip that
 /// succeeds clears it.
-const String _meridianFlipFaultKey = 'meridian_flip';
+const String meridianFlipFaultKey = 'meridian_flip';
 
 /// The banner key of a recovery. Its newest event replaces the older one,
 /// and the recovery's end clears it.
-const String _recoveryFaultKey = 'recovery';
+const String recoveryFaultKey = 'recovery';
 
 /// The banner key of a camera's failed exposures. A camera that reopens
 /// fails a frame or two and then images on; its newest failure replaces the
 /// older ones, and its next good frame clears them.
-const String _exposureFaultPrefix = 'exposure_failed:';
+const String exposureFaultPrefix = 'exposure_failed:';
 
 /// A failure no camera was named on has the bare prefix as its key.
-String _exposureFaultKey(String? deviceId) =>
-    deviceId == null ? _exposureFaultPrefix : '$_exposureFaultPrefix$deviceId';
+String exposureFaultKeyOf(String? deviceId) =>
+    deviceId == null ? exposureFaultPrefix : '$exposureFaultPrefix$deviceId';
 
 String? _faultKey(sk_events.SkotiqEvent event) {
   final payload = event.payload;
@@ -824,25 +687,25 @@ String? _faultKey(sk_events.SkotiqEvent event) {
     return switch (payload.field0) {
       sk_events.ImagingEvent_ExposureFailed() ||
       sk_events.ImagingEvent_ExposureFailedOld() =>
-        _exposureFaultKey(event.deviceId),
+        exposureFaultKeyOf(event.deviceId),
       _ => null,
     };
   }
   if (payload is! sk_events.EventPayload_Sequencer) return null;
   return switch (payload.field0) {
-    sk_events.SequencerEvent_MeridianFlipOutcome() => _meridianFlipFaultKey,
+    sk_events.SequencerEvent_MeridianFlipOutcome() => meridianFlipFaultKey,
     sk_events.SequencerEvent_Recovery(
       stage: sk_events.RecoveryStage_Started() ||
           sk_events.RecoveryStage_Progress() ||
           sk_events.RecoveryStage_GaveUp(),
     ) =>
-      _recoveryFaultKey,
+      recoveryFaultKey,
     _ => null,
   };
 }
 
 /// True for the event that says a recovery ended with the run going on.
-bool _isRecoveryEnd(sk_events.SkotiqEvent event) {
+bool isRecoveryEndEvent(sk_events.SkotiqEvent event) {
   final payload = event.payload;
   return payload is sk_events.EventPayload_Sequencer &&
       payload.field0 is sk_events.SequencerEvent_Recovery &&
@@ -852,7 +715,7 @@ bool _isRecoveryEnd(sk_events.SkotiqEvent event) {
 
 /// True for an event that says a frame came off the camera: the camera
 /// images again, whatever failed before.
-bool _isGoodFrame(sk_events.SkotiqEvent event) {
+bool isGoodFrameEvent(sk_events.SkotiqEvent event) {
   final payload = event.payload;
   return switch (payload) {
     sk_events.EventPayload_Imaging(field0: final v) => switch (v) {
@@ -881,7 +744,7 @@ bool _isRunFault(sk_events.SkotiqEvent event) {
   };
 }
 
-bool _isSuccessfulFlip(sk_events.SkotiqEvent event) {
+bool isSuccessfulFlipEvent(sk_events.SkotiqEvent event) {
   final payload = event.payload;
   if (payload is! sk_events.EventPayload_Sequencer) return false;
   final sequencerEvent = payload.field0;
@@ -890,7 +753,7 @@ bool _isSuccessfulFlip(sk_events.SkotiqEvent event) {
 }
 
 /// True for the events that say the run goes on: a resume, or a new run.
-bool _isRunContinuing(sk_events.SkotiqEvent event) {
+bool isRunContinuingEvent(sk_events.SkotiqEvent event) {
   final payload = event.payload;
   if (payload is! sk_events.EventPayload_Sequencer) return false;
   return payload.field0 is sk_events.SequencerEvent_Resumed ||
@@ -967,473 +830,3 @@ List<RunDashboardEvent> runDashboardFeedRows(
         _foldStopFamilyRows(events.where(isUserFacingRunEvent)),
       ),
     );
-
-/// State of critical events that the user has *not* dismissed yet.
-///
-/// A user who walks away from the laptop for an hour and comes back needs
-/// to be able to see at-a-glance whether anything critical happened. The
-/// trigger feed alone is not enough — it only holds 5 rows and they
-/// scroll off. This notifier holds them until the user dismisses them or
-/// clears them all; Tonight's banner (`critical_event_banner.dart`) shows
-/// them. [runCriticalAlertsProvider] fills it.
-class RunDashboardCriticalEventsNotifier
-    extends StateNotifier<List<RunDashboardEvent>> {
-  RunDashboardCriticalEventsNotifier(this._ref) : super(const []) {
-    // One rig's faults say nothing about another: linking to a different
-    // host (or back to this computer) clears them. A phone that moved to a
-    // fresh rig kept "Run paused - the mount is parked" from the last one.
-    _ref.listen<SkotiqBackend>(backendProvider, (previous, next) {
-      if (identical(previous, next)) return;
-      scheduleMicrotask(() {
-        if (!mounted) return;
-        state = const [];
-        _ref.read(runDashboardDroppedCriticalCountProvider.notifier).state = 0;
-      });
-    });
-  }
-
-  final Ref _ref;
-
-  /// Maximum number of unsigned events to retain. If the user is
-  /// genuinely racking up dozens of unresolved critical events something
-  /// is very wrong, but we still want to bound memory.
-  static const int _maxRetained = 50;
-
-  void add(RunDashboardEvent event) {
-    if (!mounted) return;
-    // Skip exact duplicates — the bridge emits the same event to multiple
-    // subscribers and we may receive it twice.
-    if (state.any(event.sameAs)) return;
-    // A newer event about the same thing replaces the older one.
-    final key = event.faultKey;
-    final next = [
-      event,
-      for (final e in state)
-        if (key == null || e.faultKey != key) e,
-    ];
-    if (next.length > _maxRetained) {
-      // Truncating drops the oldest unresolved critical events. Surface the
-      // overflow count so the banner can render a "+N earlier critical
-      // events not shown" marker instead of silently losing them.
-      final dropped = next.length - _maxRetained;
-      next.removeRange(_maxRetained, next.length);
-      _ref.read(runDashboardDroppedCriticalCountProvider.notifier).state +=
-          dropped;
-    }
-    state = next;
-  }
-
-  void dismiss(RunDashboardEvent event) {
-    if (!mounted) return;
-    state = state.where((e) => !e.sameAs(event)).toList();
-  }
-
-  /// Drop the faults of the run once it goes on (resumed, or a new run
-  /// started). What paused it has been dealt with; a red banner that still
-  /// says "FAILED" over a Running header reads as a run in trouble.
-  void clearRunFaults() {
-    if (!mounted) return;
-    if (!state.any((e) => e.isRunFault)) return;
-    state = [
-      for (final e in state)
-        if (!e.isRunFault) e,
-    ];
-  }
-
-  /// Drop the exposure failures a good frame answers: that camera's, and
-  /// those no camera was named on. A good frame named on no camera answers
-  /// them all.
-  void clearExposureFaults(String? deviceId) {
-    if (!mounted) return;
-    bool answered(RunDashboardEvent e) {
-      final key = e.faultKey;
-      if (key == null || !key.startsWith(_exposureFaultPrefix)) return false;
-      return deviceId == null ||
-          key == _exposureFaultKey(null) ||
-          key == _exposureFaultKey(deviceId);
-    }
-
-    if (!state.any(answered)) return;
-    state = [
-      for (final e in state)
-        if (!answered(e)) e,
-    ];
-  }
-
-  /// Drop the entries about [faultKey], once that condition recovered.
-  void clearFault(String faultKey) {
-    if (!mounted) return;
-    if (!state.any((e) => e.faultKey == faultKey)) return;
-    state = [
-      for (final e in state)
-        if (e.faultKey != faultKey) e,
-    ];
-  }
-
-  void clearAll() {
-    if (!mounted) return;
-    state = const [];
-    // A full clear also resets the overflow marker — there is nothing left
-    // for the dropped count to refer to.
-    _ref.read(runDashboardDroppedCriticalCountProvider.notifier).state = 0;
-  }
-}
-
-final runDashboardCriticalEventsProvider = StateNotifierProvider<
-    RunDashboardCriticalEventsNotifier, List<RunDashboardEvent>>((ref) {
-  return RunDashboardCriticalEventsNotifier(ref);
-});
-
-/// Count of oldest critical events dropped from
-/// [runDashboardCriticalEventsProvider] once the retention cap is exceeded.
-/// The banner renders a "+N earlier critical events not shown" marker so the
-/// truncation is honest rather than silent. Reset on "Dismiss all".
-final runDashboardDroppedCriticalCountProvider = StateProvider<int>((ref) => 0);
-
-/// Cooldown between consecutive audible alerts so a storm of critical
-/// events (e.g. a power loss that cascades into mount + camera + guider
-/// disconnects in the same second) doesn't machine-gun-beep at the user.
-const Duration _audibleAlertCooldown = Duration(seconds: 5);
-
-/// Map the typed event category (`sk_events.EventCategory`) to the
-/// `EventCategory` enum that [PushNotificationService] expects on its
-/// synthetic-injection API.
-/// Why two enums: the typed event category is generated from FRB (surfaced
-/// through `bridge_events.dart`); `skotiq_core` also has its
-/// own wire/JSON copy used by services (`PushNotification.category` is the
-/// unprefixed core enum).
-EventCategory _bridgeCategoryToCore(sk_events.EventCategory cat) {
-  switch (cat) {
-    case sk_events.EventCategory.equipment:
-      return EventCategory.equipment;
-    case sk_events.EventCategory.imaging:
-      return EventCategory.imaging;
-    case sk_events.EventCategory.guiding:
-      return EventCategory.guiding;
-    case sk_events.EventCategory.sequencer:
-      return EventCategory.sequencer;
-    case sk_events.EventCategory.safety:
-      return EventCategory.safety;
-    case sk_events.EventCategory.system:
-      return EventCategory.system;
-    case sk_events.EventCategory.polarAlignment:
-      return EventCategory.polarAlignment;
-  }
-}
-
-/// The category under which the notification router tells [event] on its
-/// own from the event stream, for the critical events it tells; null for the
-/// ones it has no notice for (a generic system error, a FITS save failure),
-/// which this bridge pages itself.
-///
-/// A failed step is told by the router as the run's failure, if the run
-/// fails.
-NotificationCategory? _routerCategoryOf(sk_events.SkotiqEvent event) =>
-    switch (event.payload) {
-      sk_events.EventPayload_Imaging(field0: final v) => switch (v) {
-          sk_events.ImagingEvent_ExposureFailed() ||
-          sk_events.ImagingEvent_ExposureFailedOld() =>
-            NotificationCategory.exposureFailed,
-          _ => null,
-        },
-      sk_events.EventPayload_Safety(field0: final v) => switch (v) {
-          sk_events.SafetyEvent_WeatherUnsafe() ||
-          sk_events.SafetyEvent_EmergencyStop() =>
-            NotificationCategory.weatherUnsafe,
-          sk_events.SafetyEvent_MountMotionFault() ||
-          sk_events.SafetyEvent_MountPositionUnknown() =>
-            NotificationCategory.mountFault,
-          _ => null,
-        },
-      sk_events.EventPayload_System(field0: final v) => switch (v) {
-          sk_events.SystemEvent_DiskSpaceLow() =>
-            NotificationCategory.diskSpaceLow,
-          _ => null,
-        },
-      sk_events.EventPayload_Sequencer(field0: final v) => switch (v) {
-          sk_events.SequencerEvent_Error(kind: final kind)
-              when kind == sk_events.SequencerErrorKind.stepFailed =>
-            NotificationCategory.sequenceFailed,
-          sk_events.SequencerEvent_Failed() =>
-            NotificationCategory.sequenceFailed,
-          sk_events.SequencerEvent_Stopped() =>
-            NotificationCategory.sequenceStopped,
-          sk_events.SequencerEvent_Recovery(
-            stage: sk_events.RecoveryStage_GaveUp(),
-          ) =>
-            NotificationCategory.recoveryGaveUp,
-          _ => null,
-        },
-      // A critical guiding or equipment event the router tells only for some
-      // event types; the bridge pages it and the router's content dedup
-      // folds a matching copy, since a duplicate page is safer than none.
-      _ => null,
-    };
-
-/// True when the router pages [event] itself, so this bridge must not page
-/// it a second time. The router is asked with the operator's own rules: with
-/// the phone push turned off for the category, the bridge pages instead, so
-/// a critical event is paged by someone.
-///
-/// A stop is always left to the router: only its stop arbiter knows who
-/// stopped the run, and the operator's own stop pages nobody.
-bool _routerPagesItself(
-  NotificationRouter router,
-  sk_events.SkotiqEvent event,
-) {
-  final category = _routerCategoryOf(event);
-  if (category == null) return false;
-  if (category == NotificationCategory.sequenceStopped) return true;
-  // A failed step is told by the run's failure, at that notice's own level.
-  final told = event.payload is sk_events.EventPayload_Sequencer &&
-      (event.payload as sk_events.EventPayload_Sequencer).field0
-          is sk_events.SequencerEvent_Error;
-  return router.wouldPush(
-    category,
-    severity: told
-        ? category.defaultSeverity
-        : EventSeverity.values.byName(event.severity.name),
-  );
-}
-
-/// True for the mount motion guard's faults, which the mount guard banner
-/// shows.
-bool _isMountGuardFault(sk_events.SkotiqEvent event) => switch (event.payload) {
-      sk_events.EventPayload_Safety(field0: final v) =>
-        v is sk_events.SafetyEvent_MountMotionFault ||
-            v is sk_events.SafetyEvent_MountPositionUnknown,
-      _ => false,
-    };
-
-/// True for the event that opens a run, which resets the per-run ledger of
-/// already-escalated failure reasons.
-bool _isSequencerRunStart(sk_events.SkotiqEvent event) {
-  final payload = event.payload;
-  return payload is sk_events.EventPayload_Sequencer &&
-      payload.field0 is sk_events.SequencerEvent_Started;
-}
-
-/// True when [event] is the terminal `SequenceFailed` merely RESTATING a
-/// reason this run already escalated, in which case the caller must not
-/// escalate it a second time.
-///
-/// The native executor derives `SequenceFailed.error` by draining the
-/// broadcast buffer for the last `InstructionFailed` and re-formatting it as
-/// `"<node>: <message>"` (`executor/mod.rs: last_instruction_failure`) — the
-/// byte-identical string the bridge already delivered as a mid-run
-/// `SequencerEvent.Error`, and both payload variants are on the
-/// `isCriticalEvent` allow-list. Matching on the reason text (rather than a
-/// time window) is what
-/// keeps this from swallowing a genuinely new failure: a terminal error the
-/// run never announced mid-flight is still escalated, and the ledger is
-/// per-run.
-///
-/// Recording happens here too, so the mid-run Error that IS escalated is
-/// remembered for its own terminal restatement.
-bool _isRestatedFailureReason(
-  sk_events.SkotiqEvent event,
-  Set<String> escalatedReasons,
-) {
-  final payload = event.payload;
-  if (payload is! sk_events.EventPayload_Sequencer) return false;
-  final sequencerEvent = payload.field0;
-  final reason = sk_events.skotiqEventDisplayDetail(event);
-  if (reason.isEmpty) return false;
-
-  if (sequencerEvent is sk_events.SequencerEvent_Error) {
-    escalatedReasons.add(reason);
-    return false;
-  }
-  if (sequencerEvent is sk_events.SequencerEvent_Failed) {
-    return escalatedReasons.contains(reason);
-  }
-  return false;
-}
-
-/// One critical event the operator must not miss, escalated once.
-class RunCriticalAlert {
-  const RunCriticalAlert({required this.event, required this.row});
-
-  final sk_events.SkotiqEvent event;
-
-  final RunDashboardEvent row;
-
-  String get detail => row.message.isNotEmpty ? row.message : row.title;
-
-  String get title => 'Critical · ${row.category}';
-}
-
-/// The critical events of the run, each once, as they arrive.
-///
-/// Reads the event history, decides which events are critical alerts (not
-/// the operator's own Stop, not a terminal failure restating a reason the
-/// run already raised) and keeps Tonight's banner
-/// ([runDashboardCriticalEventsProvider]) up to date, including clearing a
-/// run's faults once the run goes on. The alert sound
-/// ([runCriticalAlertSoundProvider]) and the phone push
-/// ([runCriticalAlertPushProvider]) listen to the stream it returns. Toasts
-/// are not raised here: the error toast bridge already shows every backend
-/// error on every screen.
-///
-/// An always-on service (`startup/always_on_services.dart`), so an alert
-/// reaches the operator whichever screen is open.
-final runCriticalAlertsProvider = Provider<Stream<RunCriticalAlert>>((ref) {
-  final alerts = StreamController<RunCriticalAlert>.broadcast(sync: true);
-  ref.onDispose(alerts.close);
-  // Use ref.listen on the history so we react to new entries without
-  // depending on the order or count of rebuilds.
-  //
-  // New entries are the ones at the front of the history that the previous
-  // list did not hold, by identity. An id watermark would drop events on a
-  // linked client, where the id is the host's millisecond timestamp.
-  List<sk_events.SkotiqEvent> seen = const [];
-  // Mid-run failure reasons this run has already escalated, so the terminal
-  // event that restates one is not escalated a second time. See
-  // [_isRestatedFailureReason].
-  final escalatedSequencerFailureReasons = <String>{};
-
-  ref.listen<List<sk_events.SkotiqEvent>>(
-    eventHistoryProvider,
-    (previous, next) {
-      final known = Set<sk_events.SkotiqEvent>.identity()..addAll(seen);
-      seen = next;
-      if (next.isEmpty) return;
-      // The history list is newest-first and only gains events at its front.
-      final fresh = next.takeWhile((event) => !known.contains(event)).toList();
-      if (fresh.isEmpty) return;
-
-      // Process oldest-first so the most recent ends up at the head of
-      // the notifier's state list.
-      for (final event in fresh.reversed) {
-        // An Info-severity event is never a critical alert, regardless of its
-        // payload type. The Rust executor deliberately surfaces benign
-        // runtime-config updates (e.g. `conditions_score`) with Info severity
-        // but reuses the `SequencerEvent::Error` payload to avoid an FRB regen
-        // (see native `RuntimeConfigUpdated`); isCriticalEvent keys off that
-        // Error payload, so without this guard every 30s config tick would
-        // raise a false "Sequencer error" banner and alerts.
-        // A fresh run starts a fresh ledger of reasons. Checked ahead of the
-        // severity/criticality gates because a run start is Info-severity and
-        // is not itself a critical event.
-        if (_isSequencerRunStart(event)) {
-          escalatedSequencerFailureReasons.clear();
-        }
-        if (_isRunContinuing(event)) {
-          ref
-              .read(runDashboardCriticalEventsProvider.notifier)
-              .clearRunFaults();
-        }
-        if (_isGoodFrame(event)) {
-          ref
-              .read(runDashboardCriticalEventsProvider.notifier)
-              .clearExposureFaults(event.deviceId);
-        }
-        if (_isSuccessfulFlip(event)) {
-          ref
-              .read(runDashboardCriticalEventsProvider.notifier)
-              .clearFault(_meridianFlipFaultKey);
-        }
-        if (_isRecoveryEnd(event)) {
-          ref
-              .read(runDashboardCriticalEventsProvider.notifier)
-              .clearFault(_recoveryFaultKey);
-        }
-        if (event.severity == sk_events.EventSeverity.info) continue;
-        if (!sk_events.isCriticalEvent(event)) continue;
-        if (_isRestatedFailureReason(event, escalatedSequencerFailureReasons)) {
-          continue;
-        }
-        final row = _toDashboardEvent(event);
-        // A mount guard fault has its own banner above this one, with the
-        // operator's actions, until the mount is checked: listed here as
-        // well it read twice. It still sounds below.
-        if (!_isMountGuardFault(event)) {
-          ref.read(runDashboardCriticalEventsProvider.notifier).add(row);
-        }
-        // An alert the host raised before this window linked to it is shown
-        // with the night so far. It has already sounded and paged where it
-        // was raised.
-        if (ref.read(eventHistoryProvider.notifier).happenedEarlier(event)) {
-          continue;
-        }
-        alerts.add(RunCriticalAlert(event: event, row: row));
-      }
-    },
-    fireImmediately: true,
-  );
-
-  // A run seen to go from paused to running has been resumed, whether or not
-  // this window saw the Resumed event: a linked client that joined while the
-  // run was paused learns of the resume from the host's status.
-  ref.listen<SequenceExecutionState>(sequenceExecutionStateProvider,
-      (previous, next) {
-    if (previous == SequenceExecutionState.paused &&
-        next == SequenceExecutionState.running) {
-      ref.read(runDashboardCriticalEventsProvider.notifier).clearRunFaults();
-    }
-    if (previous == SequenceExecutionState.recovering &&
-        next == SequenceExecutionState.running) {
-      ref
-          .read(runDashboardCriticalEventsProvider.notifier)
-          .clearFault(_recoveryFaultKey);
-    }
-  });
-  return alerts.stream;
-});
-
-/// Plays the alert sound for each critical alert (Settings: audible alerts),
-/// at most once per [_audibleAlertCooldown].
-final runCriticalAlertSoundProvider = Provider<void>((ref) {
-  DateTime? lastAlertAt;
-  final subscription = ref.watch(runCriticalAlertsProvider).listen((alert) {
-    final settings = ref.read(appSettingsProvider).valueOrNull;
-    if (!(settings?.audibleAlertsOnCritical ?? false)) return;
-    final sound = settings?.criticalAlertSound ?? 'systemBell';
-    if (sound == 'none') return;
-    final now = DateTime.now();
-    final last = lastAlertAt;
-    if (last != null && now.difference(last) < _audibleAlertCooldown) return;
-    lastAlertAt = now;
-    ref.read(loggingServiceProvider).info(
-      'Critical alert sounded',
-      source: 'RunCriticalAlerts',
-      fields: {'sound': sound, 'alert': alert.row.title},
-    );
-    unawaited(
-      ref.read(criticalAlertPlayerProvider).play(sound: sound).catchError(
-            (Object error) => Log.debug(
-              'Critical alert sound failed: $error',
-              source: 'RunCriticalAlertSound',
-            ),
-          ),
-    );
-  });
-  ref.onDispose(subscription.cancel);
-});
-
-/// Pages paired phones for each critical alert (Settings: push critical
-/// alerts) that the notification router does not already push from the
-/// event stream on its own; see [_routerPagesItself].
-final runCriticalAlertPushProvider = Provider<void>((ref) {
-  final subscription = ref.watch(runCriticalAlertsProvider).listen((alert) {
-    final settings = ref.read(appSettingsProvider).valueOrNull;
-    if (!(settings?.pushCriticalAlerts ?? true)) return;
-    final router = ref.read(notificationRouterProvider);
-    if (_routerPagesItself(router, alert.event)) return;
-    router.routeCriticalPush(
-      title: alert.title,
-      body: alert.detail,
-      eventType: (_routerCategoryOf(alert.event) ??
-                  NotificationEventClassifier.categoryOf(alert.event))
-              ?.storageKey ??
-          sk_events.skotiqEventDisplayTitle(alert.event),
-      eventCategory: _bridgeCategoryToCore(alert.event.category),
-    );
-    ref.read(loggingServiceProvider).info(
-      'Critical alert sent to the phone push',
-      source: 'RunCriticalAlerts',
-      fields: {'title': alert.title, 'body': alert.detail},
-    );
-  });
-  ref.onDispose(subscription.cancel);
-});

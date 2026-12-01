@@ -4,6 +4,7 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../services/run_critical_alerts.dart';
 import '../../services/run_dashboard_providers.dart';
 
 /// Persistent banner above the Run Dashboard for **critical** executor

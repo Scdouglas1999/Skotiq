@@ -13,7 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_app/services/run_dashboard_providers.dart';
+import 'package:skotiq_app/services/run_critical_alerts.dart';
 import 'package:skotiq_app/startup/always_on_services.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/bridge_events.dart' as sk;
@@ -740,10 +740,6 @@ const _expected = <String, List<String>>{
     'toast success Target complete: M31',
     'push Target complete: M31 [targetCompleted]',
   ],
-  'hostGui meridianFlipPerformed defaults': [
-    'toast info Meridian flip performed',
-    'push Meridian flip performed [meridianFlipPerformed]',
-  ],
   'hostGui autofocusCompleted defaults': [
     'toast success Autofocus complete',
   ],
@@ -772,8 +768,8 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'hostGui recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
-    'push Recovery gave up [recoveryGaveUp]',
+    'toast error Recovery failed - Unknown (guiding_lost)',
+    'push Recovery failed - Unknown (guiding_lost) [recoveryGaveUp]',
   ],
   'hostGui recoveryGaveUp rowOff': [
     'push Critical · Sequencer [recoveryGaveUp]',
@@ -885,10 +881,6 @@ const _expected = <String, List<String>>{
     'toast success Target complete: M31',
     'push Target complete: M31 [targetCompleted]',
   ],
-  'hostDaemon meridianFlipPerformed defaults': [
-    'toast info Meridian flip performed',
-    'push Meridian flip performed [meridianFlipPerformed]',
-  ],
   'hostDaemon autofocusCompleted defaults': [
     'toast success Autofocus complete',
   ],
@@ -917,8 +909,8 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'hostDaemon recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
-    'push Recovery gave up [recoveryGaveUp]',
+    'toast error Recovery failed - Unknown (guiding_lost)',
+    'push Recovery failed - Unknown (guiding_lost) [recoveryGaveUp]',
   ],
   'hostDaemon recoveryGaveUp rowOff': [
     'push Critical · Sequencer [recoveryGaveUp]',
@@ -1129,13 +1121,13 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'linkedDesktop recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedDesktop recoveryGaveUp rowOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedDesktop recoveryGaveUp routingOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedDesktop guidingLost defaults': [
     'toast error Guiding lost',
@@ -1411,13 +1403,13 @@ const _expected = <String, List<String>>{
     'toast success Recovery succeeded',
   ],
   'linkedPhone recoveryGaveUp defaults': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedPhone recoveryGaveUp rowOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedPhone recoveryGaveUp routingOff': [
-    'toast error Recovery gave up',
+    'toast error Recovery failed - Unknown (guiding_lost)',
   ],
   'linkedPhone guidingLost defaults': [
     'toast error Guiding lost',

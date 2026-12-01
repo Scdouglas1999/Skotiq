@@ -12,17 +12,33 @@ import 'package:skotiq_app/skotiq_app.dart'
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart'
+    show NotificationPresentation, PushNotificationConfig;
+import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_remote_protocol/client.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'foreground_service.dart';
 import 'lan_push_notification_receiver.dart';
 import 'mobile_event_notifier.dart';
-import 'mobile_preferences.dart';
 import 'notification_service.dart';
 import 'power_service.dart';
 import 'saved_servers_service.dart';
 import 'package:skotiq_core/utils.dart';
+
+/// Whether the host's Settings → Notifications let [category] reach this
+/// phone. [pushConfig] and [settings] count only while [readsHostStore]: until
+/// then they are the phone's own store, which no screen edits. A store that
+/// has not loaded lets it through.
+@visibleForTesting
+bool phoneAlertAllowed(
+  NotificationCategory category, {
+  required bool readsHostStore,
+  PushNotificationConfig? pushConfig,
+  AppSettingsState? settings,
+}) => NotificationPresentation.of(category).reachesPhone(
+  pushConfig: readsHostStore ? pushConfig : null,
+  settings: readsHostStore ? settings : null,
+);
 
 /// Mobile-specific hooks for sequence execution
 /// This class listens to sequence state changes and manages foreground service,
@@ -39,6 +55,9 @@ class MobileSequenceHooks {
   ProviderSubscription<SkotiqBackend>? _backendSubscription;
   ProviderSubscription<HostNotifications?>? _hostNotificationsSubscription;
   ProviderSubscription<DiscoveredServer?>? _connectedRigSubscription;
+  // Held so the host's notification switches stay loaded for [_allows].
+  ProviderSubscription<AsyncValue<PushNotificationConfig>>? _pushConfig;
+  ProviderSubscription<AsyncValue<AppSettingsState>>? _settings;
 
   // LAN UDP push notification receiver. Lifecycle is tied to the
   // backend — created when the mobile pairs (NetworkBackend with a saved
@@ -122,6 +141,8 @@ class MobileSequenceHooks {
     // backend changes — the FfiBackend stream and the NetworkBackend stream
     // are different controllers, so a reconnect (or a `disconnect` followed
     // by `connect`) needs a fresh subscription.
+    _pushConfig = _ref.listen(pushNotificationConfigProvider, (_, _) {});
+    _settings = _ref.listen(appSettingsProvider, (_, _) {});
     await _setupEventNotifier();
     _backendSubscription = _ref.listen<SkotiqBackend>(backendProvider, (
       previous,
@@ -165,11 +186,7 @@ class MobileSequenceHooks {
   /// (Re)build the mobile-direct critical-event subscriber.
   ///
   /// The notifier reads the current backend's `eventStream` so it must be
-  /// rebuilt whenever the backend instance changes. We load the user's
-  /// per-category mute preferences synchronously from SharedPreferences;
-  /// this completes in microseconds because SharedPreferences is cached
-  /// in-process after the first access (which the app's main() already
-  /// performed for the immersive-mode toggle).
+  /// rebuilt whenever the backend instance changes.
   Future<void> _setupEventNotifier() async {
     await _eventNotifier?.stop();
     final backend = _ref.read(backendProvider);
@@ -178,15 +195,21 @@ class MobileSequenceHooks {
       _eventNotifier = null;
       return;
     }
-    final prefs = await SharedPreferences.getInstance();
     final notifier = MobileEventNotifier(
       eventStream: backend.eventStream,
-      preferences: MobilePreferences(prefs),
+      allows: _allows,
       notificationService: _notificationService,
     );
     notifier.start();
     _eventNotifier = notifier;
   }
+
+  bool _allows(NotificationCategory category) => phoneAlertAllowed(
+    category,
+    readsHostStore: _ref.read(hostSettingsStoreProvider) != null,
+    pushConfig: _pushConfig?.read().valueOrNull,
+    settings: _settings?.read().valueOrNull,
+  );
 
   /// Subscribe to push notifications from the desktop server.
   ///
@@ -569,6 +592,10 @@ class MobileSequenceHooks {
     _connectedRigSubscription = null;
     _hostNotificationsSubscription?.close();
     _hostNotificationsSubscription = null;
+    _pushConfig?.close();
+    _pushConfig = null;
+    _settings?.close();
+    _settings = null;
     await _eventNotifier?.stop();
     _eventNotifier = null;
     // tear down the LAN UDP receiver. dispose() closes the

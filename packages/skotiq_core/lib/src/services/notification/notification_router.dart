@@ -32,6 +32,8 @@ import '../../models/app_screen.dart';
 import '../../models/backend/event_types.dart';
 import '../../models/notification/notification_categories.dart';
 import '../../models/sequence/run_stop_classification.dart';
+import '../../settings/app_settings_state.g.dart';
+import 'built_in_alerts.dart';
 import 'event_classifier.dart';
 import 'notification_presentation.dart';
 import 'notification_signature.dart';
@@ -141,21 +143,37 @@ class NotificationRouter {
   /// router that never sees a stop arms no timer.
   StopPushArbiter? _stopPushes;
 
+  /// The Settings → Notifications switches; null until they have loaded, when
+  /// no category is silenced by its switch.
+  final AppSettingsState? Function() _readSettings;
+
   NotificationRouter({
     required List<NotificationTransport> transports,
     NotificationRoutingMatrix matrix = const NotificationRoutingMatrix(
       enabled: true,
     ),
     DateTime Function()? clock,
+    AppSettingsState? Function()? readSettings,
   }) : _transports = {for (final t in transports) t.kind: t},
        _now = clock ?? DateTime.now,
+       _readSettings = readSettings ?? _noSettings,
        _matrix = matrix.rules.isEmpty
            ? NotificationRoutingMatrix.defaults().copyWith(
                enabled: matrix.enabled,
              )
            : matrix;
 
+  static AppSettingsState? _noSettings() => null;
+
   NotificationRoutingMatrix get matrix => _matrix;
+
+  /// Whether the Settings switch of [category], if it has one, is off.
+  bool _switchedOff(NotificationCategory category) {
+    final family = NotificationPresentation.of(category).builtInSwitch;
+    if (family == null) return false;
+    final settings = _readSettings();
+    return settings != null && !builtInAlertOn(family, settings);
+  }
 
   Map<NotificationTransportKind, NotificationResult> get lastResults =>
       Map.unmodifiable(_lastResults);
@@ -205,6 +223,7 @@ class NotificationRouter {
     final rule = _ruleFor(category);
     final ruled =
         _matrix.enabled &&
+        !_switchedOff(category) &&
         rule.enabled &&
         severity.index >= rule.minSeverity.index;
     if (!ruled && !category.alwaysShownInApp) return;
@@ -245,7 +264,7 @@ class NotificationRouter {
     NotificationCategory category, {
     EventSeverity severity = EventSeverity.critical,
   }) {
-    if (!_matrix.enabled) return false;
+    if (!_matrix.enabled || _switchedOff(category)) return false;
     final rule = _ruleFor(category);
     if (!rule.enabled || severity.index < rule.minSeverity.index) return false;
     if (!rule.transports.contains(NotificationTransportKind.systemPush)) {
@@ -446,6 +465,12 @@ class NotificationRouter {
     if (!_matrix.enabled) {
       return const NotificationRouteOutcome.dropped(
         'Notification routing is switched off in Settings',
+      );
+    }
+    if (_switchedOff(category)) {
+      return NotificationRouteOutcome.dropped(
+        'The ${NotificationPresentation.of(category).builtInSwitch!.name} '
+        'event alert is switched off in Settings',
       );
     }
     final baseRule = _ruleFor(category);

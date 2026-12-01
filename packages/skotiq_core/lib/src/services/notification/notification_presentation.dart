@@ -3,9 +3,13 @@
 // A new [NotificationCategory] is one entry in [NotificationPresentation.of]:
 // the switch is exhaustive, so the compiler names the missing entry.
 
+import 'package:skotiq_remote_protocol/wire.dart' show NotificationPayloadType;
+
 import '../../models/backend/event_types.dart';
 import '../../models/notification/notification_categories.dart';
+import '../../settings/app_settings_state.g.dart';
 import '../push_notification_service.dart';
+import 'built_in_alerts.dart';
 
 /// The color family a message is shown in.
 enum NotificationTone {
@@ -36,6 +40,46 @@ class PhonePush {
   const PhonePush(this.priority, [this.toggle]);
 }
 
+/// The phone's own notification slot for a category. A later notice in the
+/// same slot replaces the earlier one, whether it came from the host's push or
+/// from the phone's own reading of the event.
+enum PhoneAlertSlot {
+  sequenceComplete(100),
+  sequenceFailed(101),
+  meridianFlip(102),
+  lowDiskSpace(103),
+  safety(105),
+  guidingLost(106),
+  exposureFailed(107),
+  autofocusFailed(108),
+  equipmentDisconnected(109),
+  targetCompleted(110),
+  mountFault(117),
+  recovery(119);
+
+  /// The phone's notification id.
+  final int id;
+  const PhoneAlertSlot(this.id);
+}
+
+/// How loudly the phone shows a category: its notification channel.
+enum PhoneAlertTier { info, warning, sequence, critical, criticalAlarm }
+
+/// How the phone shows a category in its own slot.
+class PhoneAlert {
+  final PhoneAlertSlot slot;
+  final PhoneAlertTier tier;
+
+  /// Where a tap lands.
+  final NotificationPayloadType tap;
+
+  /// The phone tells it from the host's event itself as well as from the
+  /// host's push, so a host whose push is off still reaches the phone.
+  final bool direct;
+
+  const PhoneAlert(this.slot, this.tier, this.tap, {this.direct = false});
+}
+
 class NotificationPresentation {
   /// Default title and body templates, used when the routing rule carries no
   /// template of its own.
@@ -58,6 +102,13 @@ class NotificationPresentation {
   /// How long the in-app banner stays up; null for the banner's default.
   final Duration? inAppDuration;
 
+  /// The Settings → Notifications switch that silences this category, or null
+  /// when its routing row is its only switch.
+  final NotificationEvent? builtInSwitch;
+
+  /// How the phone shows it in a slot of its own; null for a plain push.
+  final PhoneAlert? phone;
+
   const NotificationPresentation({
     required this.title,
     required this.body,
@@ -66,6 +117,8 @@ class NotificationPresentation {
     bool? inAppSuccess,
     this.push,
     this.inAppDuration,
+    this.builtInSwitch,
+    this.phone,
   }) : inAppSuccess = inAppSuccess ?? identical(tone, NotificationTone.good);
 
   NotificationTone toneAt(EventSeverity severity) =>
@@ -73,6 +126,24 @@ class NotificationPresentation {
 
   static const _critical = PushNotificationPriority.critical;
   static const _normal = PushNotificationPriority.normal;
+
+  /// Whether Settings → Notifications lets this notice reach a phone: its
+  /// phone-push row and its built-in alert switch. A switch whose store has
+  /// not loaded lets it through. The master push switch is not consulted:
+  /// it stops the host's sending, not the phone's own reading of the event.
+  bool reachesPhone({
+    PushNotificationConfig? pushConfig,
+    AppSettingsState? settings,
+  }) {
+    final toggle = push?.toggle;
+    if (toggle != null && pushConfig != null && !pushConfig.allows(toggle)) {
+      return false;
+    }
+    final family = builtInSwitch;
+    return family == null ||
+        settings == null ||
+        builtInAlertOn(family, settings);
+  }
 
   static NotificationPresentation of(
     NotificationCategory category,
@@ -86,6 +157,11 @@ class NotificationPresentation {
       title: 'Sequence complete',
       body: 'Sequence completed successfully at \${time.local_clock}.',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.sequenceComplete,
+        PhoneAlertTier.sequence,
+        NotificationPayloadType.sequenceComplete,
+      ),
       tone: NotificationTone.good,
       push: PhonePush(_normal, PushToggle.sequenceCompleted),
     ),
@@ -93,6 +169,12 @@ class NotificationPresentation {
       title: 'Sequence failed',
       body: 'Sequence aborted at \${time.local_clock}. \${failure.reason}',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.sequenceFailed,
+        PhoneAlertTier.sequence,
+        NotificationPayloadType.sequenceFailed,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical, PushToggle.sequenceFailed),
     ),
@@ -131,6 +213,12 @@ class NotificationPresentation {
       title: 'Target complete: \${target.name}',
       body: 'Finished imaging \${target.name} at \${time.local_clock}.',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.targetCompleted,
+        PhoneAlertTier.info,
+        NotificationPayloadType.targetCompleted,
+        direct: true,
+      ),
       tone: NotificationTone.good,
       push: PhonePush(
         PushNotificationPriority.low,
@@ -142,7 +230,14 @@ class NotificationPresentation {
         title: 'Meridian flip performed',
         body: 'Meridian flip completed for \${flip.target}\${flip.attempts}.',
         eventCategory: EventCategory.sequencer,
+        phone: PhoneAlert(
+          PhoneAlertSlot.meridianFlip,
+          PhoneAlertTier.info,
+          NotificationPayloadType.meridianFlip,
+          direct: true,
+        ),
         push: PhonePush(_normal, PushToggle.meridianFlip),
+        builtInSwitch: NotificationEvent.meridianFlip,
       ),
     NotificationCategory.autofocusCompleted => const NotificationPresentation(
       title: 'Autofocus complete',
@@ -159,12 +254,24 @@ class NotificationPresentation {
           'Autofocus could not converge; the sequence continues on the '
           'restored last-good focus.',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.autofocusFailed,
+        PhoneAlertTier.warning,
+        NotificationPayloadType.autofocusFailed,
+        direct: true,
+      ),
       push: PhonePush(_normal, PushToggle.autofocusFailed),
     ),
     NotificationCategory.autofocusFailed => const NotificationPresentation(
       title: 'Autofocus failed',
       body: 'Autofocus run failed.',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.autofocusFailed,
+        PhoneAlertTier.warning,
+        NotificationPayloadType.autofocusFailed,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical, PushToggle.autofocusFailed),
     ),
@@ -193,6 +300,12 @@ class NotificationPresentation {
       title: 'Exposure failed',
       body: 'Exposure failed: \${frame.reason}.',
       eventCategory: EventCategory.imaging,
+      phone: PhoneAlert(
+        PhoneAlertSlot.exposureFailed,
+        PhoneAlertTier.warning,
+        NotificationPayloadType.exposureFailed,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical, PushToggle.exposureFailed),
     ),
@@ -200,18 +313,34 @@ class NotificationPresentation {
       title: 'Recovery started',
       body: 'Executor entered recovery at \${time.local_clock}.',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.recovery,
+        PhoneAlertTier.warning,
+        NotificationPayloadType.push,
+      ),
       tone: NotificationTone.caution,
     ),
     NotificationCategory.recoveryRecovered => const NotificationPresentation(
       title: 'Recovery succeeded',
       body: 'Executor recovered at \${time.local_clock}.',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.recovery,
+        PhoneAlertTier.warning,
+        NotificationPayloadType.push,
+      ),
       tone: NotificationTone.good,
     ),
     NotificationCategory.recoveryGaveUp => const NotificationPresentation(
-      title: 'Recovery gave up',
-      body: 'Executor exhausted recovery attempts.',
+      title: '\${recovery.title}',
+      body: '\${recovery.summary}',
       eventCategory: EventCategory.sequencer,
+      phone: PhoneAlert(
+        PhoneAlertSlot.sequenceFailed,
+        PhoneAlertTier.sequence,
+        NotificationPayloadType.sequenceFailed,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical),
     ),
@@ -219,6 +348,12 @@ class NotificationPresentation {
       title: 'Guiding lost',
       body: '\${guide.problem}',
       eventCategory: EventCategory.guiding,
+      phone: PhoneAlert(
+        PhoneAlertSlot.guidingLost,
+        PhoneAlertTier.critical,
+        NotificationPayloadType.guidingLost,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical, PushToggle.guidingLost),
     ),
@@ -226,12 +361,24 @@ class NotificationPresentation {
       title: 'Guiding recovered',
       body: 'The guider found the guide star again and is guiding.',
       eventCategory: EventCategory.guiding,
+      phone: PhoneAlert(
+        PhoneAlertSlot.guidingLost,
+        PhoneAlertTier.info,
+        NotificationPayloadType.guidingLost,
+        direct: true,
+      ),
       tone: NotificationTone.good,
     ),
     NotificationCategory.weatherUnsafe => const NotificationPresentation(
       title: 'Weather unsafe',
       body: '\${weather.reason}.',
       eventCategory: EventCategory.safety,
+      phone: PhoneAlert(
+        PhoneAlertSlot.safety,
+        PhoneAlertTier.criticalAlarm,
+        NotificationPayloadType.safety,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical, PushToggle.weatherUnsafe),
     ),
@@ -247,6 +394,12 @@ class NotificationPresentation {
       title: 'Mount fault',
       body: '\${mount.message}',
       eventCategory: EventCategory.safety,
+      phone: PhoneAlert(
+        PhoneAlertSlot.mountFault,
+        PhoneAlertTier.criticalAlarm,
+        NotificationPayloadType.mountFault,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical),
     ),
@@ -282,11 +435,18 @@ class NotificationPresentation {
           'it did.',
       eventCategory: EventCategory.imaging,
       push: PhonePush(_normal),
+      builtInSwitch: NotificationEvent.sequenceComplete,
     ),
     NotificationCategory.diskSpaceLow => const NotificationPresentation(
       title: 'Disk space low',
       body: '\${disk.message}',
       eventCategory: EventCategory.system,
+      phone: PhoneAlert(
+        PhoneAlertSlot.lowDiskSpace,
+        PhoneAlertTier.warning,
+        NotificationPayloadType.lowDiskSpace,
+        direct: true,
+      ),
       tone: NotificationTone.alert,
       push: PhonePush(_critical),
     ),
@@ -299,6 +459,12 @@ class NotificationPresentation {
         title: 'Equipment disconnected',
         body: '\${equipment.summary}',
         eventCategory: EventCategory.equipment,
+        phone: PhoneAlert(
+          PhoneAlertSlot.equipmentDisconnected,
+          PhoneAlertTier.critical,
+          NotificationPayloadType.equipmentDisconnected,
+          direct: true,
+        ),
         tone: NotificationTone.alert,
         push: PhonePush(_critical, PushToggle.equipmentDisconnected),
       ),

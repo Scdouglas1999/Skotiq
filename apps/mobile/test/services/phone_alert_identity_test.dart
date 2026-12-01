@@ -19,7 +19,6 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart'
     show PushNotification, PushNotificationPriority;
 import 'package:skotiq_mobile/services/mobile_event_notifier.dart';
-import 'package:skotiq_mobile/services/mobile_preferences.dart';
 import 'package:skotiq_mobile/services/notification_service.dart';
 
 const _channel = MethodChannel('dexterous.com/flutter/local_notifications');
@@ -198,13 +197,11 @@ void main() {
     _Order order,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
     final events = StreamController<SkotiqEvent>.broadcast();
     addTearDown(events.close);
     final service = MobileNotificationService();
     final notifier = MobileEventNotifier(
       eventStream: events.stream,
-      preferences: MobilePreferences(prefs),
       notificationService: service,
     )..start();
     addTearDown(notifier.stop);
@@ -289,7 +286,7 @@ const _expected = <String, List<String>>{
     '101 skotiq_sequence Host: Sequence failed -> sequence_failed',
   ],
   'recoveryGaveUp eventFirst': [
-    '101 skotiq_sequence Recovery gave up -> sequence_failed',
+    '101 skotiq_sequence Recovery failed - Unknown (guiding_lost) -> sequence_failed',
     '101 skotiq_sequence Host: Recovery gave up -> sequence_failed',
   ],
   'recoveryGaveUp pushFirst': [

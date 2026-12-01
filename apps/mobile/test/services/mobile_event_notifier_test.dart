@@ -5,10 +5,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/backend.dart' show wireEventFromTyped;
 import 'package:skotiq_core/bridge_events.dart' as sk;
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/services.dart'
+    show NotificationPresentation, PushNotificationConfig;
+import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_mobile/services/mobile_event_notifier.dart';
-import 'package:skotiq_mobile/services/mobile_preferences.dart';
 import 'package:skotiq_mobile/services/notification_service.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 /// A test double that records every notify call instead of touching the
 /// flutter_local_notifications plugin (which has no host-side
@@ -201,17 +202,21 @@ void main() {
   late StreamController<SkotiqEvent> eventStream;
   late _RecordingNotificationService notifications;
   late MobileEventNotifier notifier;
-  late MobilePreferences prefs;
+  // The host's Settings → Notifications phone-push rows; null until loaded.
+  PushNotificationConfig? hostPush;
+  // The host's app settings (built-in alert switches); null until loaded.
+  AppSettingsState? hostSettings;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    final raw = await SharedPreferences.getInstance();
-    prefs = MobilePreferences(raw);
+    hostPush = null;
+    hostSettings = null;
     eventStream = StreamController<SkotiqEvent>.broadcast();
     notifications = _RecordingNotificationService();
     notifier = MobileEventNotifier(
       eventStream: eventStream.stream,
-      preferences: prefs,
+      allows: (category) => NotificationPresentation.of(
+        category,
+      ).reachesPhone(pushConfig: hostPush, settings: hostSettings),
       notificationService: notifications,
     );
     notifier.start();
@@ -279,8 +284,8 @@ void main() {
       expect(notifications.calls, isEmpty);
     });
 
-    test('respects the safety mute', () async {
-      await prefs.setNotifySafety(false);
+    test("follows the host's weather row", () async {
+      hostPush = const PushNotificationConfig(notifyWeatherUnsafe: false);
       await emitTyped(
         sk.EventCategory.safety,
         const sk.EventPayload.safety(
@@ -351,8 +356,8 @@ void main() {
       expect(notifications.calls, isEmpty);
     });
 
-    test('respects the guiding mute', () async {
-      await prefs.setNotifyGuiding(false);
+    test("follows the host's guiding row", () async {
+      hostPush = const PushNotificationConfig(notifyGuidingLost: false);
       await emitTyped(
         sk.EventCategory.guiding,
         const sk.EventPayload.guiding(sk.GuidingEvent.lostStar()),
@@ -373,8 +378,8 @@ void main() {
       expect(notifications.calls.single.data['error'], contains('Readout'));
     });
 
-    test('respects the exposure-failed mute', () async {
-      await prefs.setNotifyExposureFailed(false);
+    test("follows the host's exposure-failed row", () async {
+      hostPush = const PushNotificationConfig(notifyExposureFailed: false);
       await emitTyped(
         sk.EventCategory.imaging,
         const sk.EventPayload.imaging(
@@ -477,8 +482,8 @@ void main() {
       expect(notifications.calls, isEmpty);
     });
 
-    test('respects the equipment mute', () async {
-      await prefs.setNotifyEquipmentDisconnected(false);
+    test("follows the host's equipment row", () async {
+      hostPush = const PushNotificationConfig();
       await emitEquipment(
         const sk.EquipmentEvent.disconnected(
           deviceType: 'camera',
@@ -522,8 +527,8 @@ void main() {
       expect(notifications.calls, isEmpty);
     });
 
-    test('respects the autofocus mute', () async {
-      await prefs.setNotifyAutofocusFailed(false);
+    test("follows the host's autofocus row", () async {
+      hostPush = const PushNotificationConfig(notifyAutofocusFailed: false);
       await emitTyped(
         sk.EventCategory.sequencer,
         decision(notice: const sk.SequencerNotice.autofocusContinued()),
@@ -592,6 +597,44 @@ void main() {
       expect(notifications.calls.single.data['target'], 'M31');
     });
 
+    test("a flip follows the host's Meridian flip switch", () async {
+      hostSettings = const AppSettingsState(notifyOnMeridianFlip: false);
+      await emitTyped(
+        sk.EventCategory.sequencer,
+        flip(sk.FlipOutcome.success),
+        severity: sk.EventSeverity.info,
+      );
+      expect(notifications.calls, isEmpty);
+
+      hostSettings = const AppSettingsState(notifyOnMeridianFlip: true);
+      await emitTyped(
+        sk.EventCategory.sequencer,
+        flip(sk.FlipOutcome.success),
+        severity: sk.EventSeverity.info,
+      );
+      expect(notifications.calls.single.kind, 'meridianFlip');
+    });
+
+    test("a flip follows the host's meridian-flip push row", () async {
+      hostPush = const PushNotificationConfig(notifyMeridianFlip: false);
+      await emitTyped(
+        sk.EventCategory.sequencer,
+        flip(sk.FlipOutcome.success),
+        severity: sk.EventSeverity.info,
+      );
+      expect(notifications.calls, isEmpty);
+    });
+
+    test('the host sending no pushes does not silence the phone', () async {
+      hostPush = const PushNotificationConfig(enabled: false);
+      await emitTyped(
+        sk.EventCategory.sequencer,
+        const sk.EventPayload.sequencer(sk.SequencerEvent.failed(error: 'x')),
+        severity: sk.EventSeverity.error,
+      );
+      expect(notifications.calls.single.kind, 'sequenceFailed');
+    });
+
     test('a flip that failed is not told as performed', () async {
       await emitTyped(
         sk.EventCategory.sequencer,
@@ -635,11 +678,14 @@ void main() {
         severity: sk.EventSeverity.critical,
       );
       expect(notifications.calls.single.kind, 'sequenceFailed');
-      expect(notifications.calls.single.data['title'], 'Recovery gave up');
+      expect(
+        notifications.calls.single.data['title'],
+        'Recovery failed - Guide star lost',
+      );
     });
 
-    test('respects the sequence mute', () async {
-      await prefs.setNotifySequence(false);
+    test("follows the host's sequence-failed row", () async {
+      hostPush = const PushNotificationConfig(notifySequenceFailed: false);
       await emitTyped(
         sk.EventCategory.sequencer,
         const sk.EventPayload.sequencer(sk.SequencerEvent.failed(error: 'x')),
@@ -693,17 +739,6 @@ void main() {
         ),
       );
       expect(notifications.calls.single.kind, 'lowDiskSpace');
-    });
-
-    test('respects the disk mute', () async {
-      await prefs.setNotifyDiskLow(false);
-      await emitTyped(
-        sk.EventCategory.system,
-        const sk.EventPayload.system(
-          sk.SystemEvent.diskSpaceLow(availableGb: 1.5),
-        ),
-      );
-      expect(notifications.calls, isEmpty);
     });
   });
 
@@ -784,9 +819,9 @@ void main() {
     });
 
     test(
-      'a failed polar alignment respects notifyExposureFailed mute',
+      "a failed polar alignment follows the host's exposure-failed row",
       () async {
-        await prefs.setNotifyExposureFailed(false);
+        hostPush = const PushNotificationConfig(notifyExposureFailed: false);
         await emit(
           _fromHost(
             sk.EventCategory.polarAlignment,
@@ -974,8 +1009,8 @@ void main() {
       });
     }
 
-    test('a failed host job respects notifyExposureFailed mute', () async {
-      await prefs.setNotifyExposureFailed(false);
+    test("a failed host job follows the host's exposure-failed row", () async {
+      hostPush = const PushNotificationConfig(notifyExposureFailed: false);
       await emit(
         _ev(
           EventCategory.job,
@@ -1011,9 +1046,9 @@ void main() {
     });
 
     test(
-      'JobFailed for plate-solve respects notifyExposureFailed mute',
+      "JobFailed for plate-solve follows the host's exposure-failed row",
       () async {
-        await prefs.setNotifyExposureFailed(false);
+        hostPush = const PushNotificationConfig(notifyExposureFailed: false);
         await emit(
           _ev(
             EventCategory.job,

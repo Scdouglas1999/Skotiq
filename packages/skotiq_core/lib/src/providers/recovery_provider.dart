@@ -36,6 +36,7 @@ import 'critical_alert_provider.dart';
 import 'event_provider.dart';
 import 'notification_router_provider.dart';
 import 'sequence_provider.dart';
+import '../services/notification/critical_alert_policy.dart';
 import 'settings_provider.dart';
 import 'logging_service_provider.dart';
 import '../utils/logging_service.dart';
@@ -367,21 +368,19 @@ final recoveryAudibleBridgeProvider = Provider<void>((ref) {
     final settings = ref.read(appSettingsProvider).valueOrNull;
     if (settings == null) return;
     if (!settings.recoveryAudibleAlertWhenEntered) return;
-    if (!settings.audibleAlertsOnCritical) return;
+    final sound = CriticalAlertPolicy(settings).sound;
+    if (sound == null) return;
     final player = ref.read(criticalAlertPlayerProvider);
     ref
         .read(loggingServiceProvider)
         .info(
           'Recovery alert sounded',
           source: 'Recovery',
-          fields: {
-            'cause': next.cause.wireKey,
-            'sound': settings.criticalAlertSound,
-          },
+          fields: {'cause': next.cause.wireKey, 'sound': sound},
         );
     // Fire-and-forget; a platform failure goes to the app log.
     // ignore: discarded_futures
-    player.play(sound: settings.criticalAlertSound).catchError((Object e) {
+    player.play(sound: sound).catchError((Object e) {
       Log.debug(
         'Recovery audible alert failed: $e',
         source: 'recovery_provider',
@@ -409,9 +408,10 @@ final recoveryPushBridgeProvider = Provider<void>((ref) {
     required String body,
     required String eventType,
   }) {
-    final settings = ref.read(appSettingsProvider).valueOrNull;
-    if (settings == null) return;
-    if (!settings.pushCriticalAlerts) return;
+    final policy = CriticalAlertPolicy(
+      ref.read(appSettingsProvider).valueOrNull,
+    );
+    if (!policy.pages(whenUnloaded: false)) return;
     try {
       ref
           .read(notificationRouterProvider)
@@ -465,9 +465,24 @@ final recoveryPushBridgeProvider = Provider<void>((ref) {
       // alert, which already carries what to do; a second push with the
       // same words is noise on a lock screen.
       if (entry.pausedForOperator) continue;
+      // A recovery that ended without the run going on is paged by the
+      // router from the run's own event, in these words, when its row pushes.
+      if (!entry.recovered &&
+          CriticalAlertPolicy.routerPagesCategory(
+            ref.read(notificationRouterProvider),
+            NotificationCategory.recoveryGaveUp,
+          )) {
+        continue;
+      }
+      final exit = RecoveryExit(
+        cause: entry.cause,
+        attempts: entry.attempts,
+        recovered: entry.recovered,
+        abortedByUser: entry.abortedByUser,
+      );
       enqueue(
-        title: _recoveryExitTitle(entry),
-        body: _recoveryExitBody(entry),
+        title: exit.title,
+        body: exit.summary,
         eventType: entry.recovered
             ? NotificationCategory.recoveryRecovered.storageKey
             : NotificationCategory.recoveryGaveUp.storageKey,
@@ -475,38 +490,6 @@ final recoveryPushBridgeProvider = Provider<void>((ref) {
     }
   });
 });
-
-/// Notification primary line for a recovery exit. Leads with the outcome so a
-/// glance at the lock screen tells the operator whether the rig is back to
-/// imaging or stopped and waiting on them.
-String _recoveryExitTitle(RecoveryHistoryEntry entry) {
-  if (entry.recovered) {
-    return 'Recovered - ${entry.cause.displayLabel}';
-  }
-  if (entry.abortedByUser) {
-    return 'Recovery aborted - ${entry.cause.displayLabel}';
-  }
-  return 'Recovery failed - ${entry.cause.displayLabel}';
-}
-
-/// "Here's what I did" body for a recovery exit — the cause, the action taken,
-/// and the attempt count, so the alert closes the loop the entry push opened.
-String _recoveryExitBody(RecoveryHistoryEntry entry) {
-  final attempts = entry.attempts == 1
-      ? '1 attempt'
-      : '${entry.attempts} attempts';
-  if (entry.recovered) {
-    return '${entry.cause.displayLabel} -> re-acquired after $attempts, '
-        'imaging resumed.';
-  }
-  if (entry.abortedByUser) {
-    return '${entry.cause.displayLabel} -> recovery aborted by operator after '
-        '$attempts.';
-  }
-  // Exhausted attempts/time budget - the rig has stopped and needs a human.
-  return '${entry.cause.displayLabel} -> gave up after $attempts; sequence '
-      'stopped, mount safe.';
-}
 
 /// Visibility shim so widget tests can drive the bridge from a synthetic
 /// event without reaching into the private helper. The shim is the same
