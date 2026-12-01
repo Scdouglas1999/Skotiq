@@ -4,10 +4,11 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show TargetMatch;
 import 'package:skotiq_core/utils.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../services/target_resolver_provider.dart';
 import '../../../widgets/altitude_floor_rule.dart';
 import '../../../widgets/step_time_picker.dart';
 import 'framing_assistant_inline.dart';

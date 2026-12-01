@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/providers.dart';
+
+import '../../services/target_resolver_provider.dart';
 
 class TargetSearchState {
   final String query;
@@ -37,7 +38,7 @@ class TargetSearchState {
 class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
   final Ref _ref;
   int _requestRevision = 0;
-  List<RankedTarget> _ranked = const [];
+  List<TargetMatch> _ranked = const [];
   String? _rankedQuery;
 
   TargetSearchNotifier(this._ref) : super(const TargetSearchState());
@@ -52,21 +53,10 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
 
     state = TargetSearchState(query: trimmedQuery, isSearching: true);
 
-    try {
-      final loadedDsos = await _ref.read(loadedDsosProvider.future);
-      if (revision != _requestRevision || !mounted) return;
-
-      _ranked = TargetNameResolver.rank(trimmedQuery, loadedDsos);
-      _rankedQuery = trimmedQuery;
-      final results = [for (final r in _ranked) framingTargetFromDso(r.object)];
-
-      state = TargetSearchState(
-        query: trimmedQuery,
-        results: results,
-        isSearching: false,
-      );
-    } catch (error, stackTrace) {
-      if (revision != _requestRevision || !mounted) return;
+    final ranked = await _ref.read(targetResolverProvider).ranked(trimmedQuery);
+    if (revision != _requestRevision || !mounted) return;
+    if (ranked.error case final error?) {
+      final stackTrace = ranked.stackTrace;
       _ref.read(loggingServiceProvider).error(
         '[Framing] Local catalog search failed: $error',
         source: 'TargetSearchNotifier',
@@ -78,7 +68,17 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
         isSearching: false,
         errorMessage: 'Local catalog search is unavailable.',
       );
+      return;
     }
+    _ranked = ranked.matches;
+    _rankedQuery = trimmedQuery;
+    state = TargetSearchState(
+      query: trimmedQuery,
+      results: [
+        for (final match in _ranked) framingTargetFromDso(match.object!)
+      ],
+      isSearching: false,
+    );
   }
 
   Future<void> retry() => search(state.query);
@@ -102,21 +102,23 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
       return const TargetSubmitOutcome.none();
     }
     if (state.errorMessage == null && _rankedQuery == trimmed) {
-      switch (TargetNameResolver.decide(_ranked)) {
-        case SelectTarget(:final object):
-          return TargetSubmitOutcome.select(framingTargetFromDso(object));
-        case ChooseTarget():
-          return const TargetSubmitOutcome.choose();
-        case ResolveTargetOnline():
-          break;
+      // Distinct objects the query names outright.
+      final exact = {
+        for (final m in _ranked)
+          if (m.exact) m.object!.id: m.object!,
+      };
+      if (exact.length == 1) {
+        return TargetSubmitOutcome.select(
+          framingTargetFromDso(exact.values.single),
+        );
       }
+      if (exact.isNotEmpty) return const TargetSubmitOutcome.choose();
     }
 
     final revision = _requestRevision;
     state = state.copyWith(isSearching: true);
     try {
-      final resolved =
-          await _ref.read(sesameNameResolverProvider).resolve(trimmed);
+      final resolved = await _ref.read(targetResolverProvider).online(trimmed);
       if (!mounted || revision != _requestRevision) {
         return const TargetSubmitOutcome.none();
       }
@@ -124,8 +126,8 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
       if (resolved != null) {
         return TargetSubmitOutcome.select(
           FramingTarget(
-            name: resolved.mainId,
-            catalogId: resolved.mainId,
+            name: resolved.name,
+            catalogId: resolved.catalogId,
             raHours: resolved.raHours,
             decDegrees: resolved.decDegrees,
             objectType: resolved.objectType,

@@ -48,54 +48,31 @@ final targetCoordinateLookupProvider = FutureProvider.autoDispose
   Object? sourceFailure;
   StackTrace? sourceStackTrace;
 
-  void add(TargetCoordinateMatch match) {
+  void add(TargetMatch match) {
     final key = _lookupKey(match.catalogId ?? match.name);
     if (!seen.add(key)) return;
-    matches.add(match);
+    matches.add(TargetCoordinateMatch(
+      name: match.name,
+      catalogId: match.catalogId,
+      raHours: match.raHours,
+      decDegrees: match.decDegrees,
+      objectType: match.objectType,
+      libraryTargetId: match.libraryTargetId,
+    ));
   }
 
-  try {
-    final rows =
-        await ref.read(targetLibraryServiceProvider).searchTargets(trimmed);
-    for (final row in rows) {
-      add(TargetCoordinateMatch(
-        name: row.name,
-        catalogId: row.catalogId,
-        raHours: row.ra,
-        decDegrees: row.dec,
-        objectType: row.objectType,
-        libraryTargetId: row.id,
-      ));
-    }
-  } catch (error, stackTrace) {
-    // A library search failure must not swallow the catalog fallback below —
-    // an offline remote client should still resolve from local catalogs.
-    sourceFailure = error;
-    sourceStackTrace = stackTrace;
-    debugPrint('Target-library coordinate lookup failed: $error');
-  }
-
-  final manager = CatalogManager.instance;
-  if (manager.isInitialized) {
-    try {
-      final results = await manager.search(trimmed);
-      for (final result in results.take(12)) {
-        add(TargetCoordinateMatch(
-          name: result.name,
-          catalogId: result.catalogId,
-          // CatalogSearchResult carries RA in DEGREES; the sequence model
-          // stores hours.
-          raHours: result.ra / 15.0,
-          decDegrees: result.dec,
-          objectType: result.type,
-        ));
-      }
-    } catch (error, stackTrace) {
-      // Catalog files can be mid-download or corrupt; an empty result set is
-      // reported honestly unless another source produced usable matches.
+  final resolver = ref.read(targetResolverProvider);
+  // A library search failure must not swallow the catalog fallback: an
+  // offline remote client still resolves from local catalogs.
+  for (final (label, result) in [
+    ('Target-library', await resolver.library(trimmed)),
+    ('Installed-catalog', await resolver.catalogSearch(trimmed)),
+  ]) {
+    result.matches.forEach(add);
+    if (result.error case final error?) {
       sourceFailure ??= error;
-      sourceStackTrace ??= stackTrace;
-      debugPrint('Installed-catalog coordinate lookup failed: $error');
+      sourceStackTrace ??= result.stackTrace;
+      debugPrint('$label coordinate lookup failed: $error');
     }
   }
 

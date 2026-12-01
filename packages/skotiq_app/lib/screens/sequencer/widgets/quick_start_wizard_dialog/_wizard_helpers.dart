@@ -211,30 +211,18 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
   ) async {
     bool current() => revision == _searchRevision && host.isCurrent;
 
-    Object? failure;
-    var catalog = const <RankedTarget>[];
-    try {
-      final dsos = await ref.read(loadedDsosProvider.future);
-      catalog = TargetNameResolver.rank(query, dsos, limit: 20);
-    } catch (e) {
-      failure = e;
-    }
-
-    var library = const <DbTarget>[];
-    try {
-      library =
-          await ref.read(targetLibraryServiceProvider).searchTargets(query);
-    } catch (e) {
-      failure ??= e;
-    }
+    final resolver = ref.read(targetResolverProvider);
+    final catalog = await resolver.ranked(query, limit: 20);
+    final library = await resolver.library(query);
     if (!current()) return null;
+    final failure = catalog.error ?? library.error;
 
     // Objects the query names outright come first, then saved targets, then
     // catalog objects that only contain the text.
-    final catalogCandidates = catalog.map(_TargetCandidate.fromCatalog);
+    final catalogCandidates = catalog.matches.map(_TargetCandidate.fromMatch);
     final results = <_TargetCandidate>[
       ...catalogCandidates.where((c) => c.exact),
-      ...library.map((t) => _TargetCandidate.fromLibrary(t, query)),
+      ...library.matches.map(_TargetCandidate.fromMatch),
       ...catalogCandidates.where((c) => !c.exact),
     ];
     setState(() {
@@ -282,21 +270,12 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     String? message;
     _TargetCandidate? found;
     try {
-      final resolved = await ref.read(sesameNameResolverProvider).resolve(
-            query,
-          );
+      final resolved = await ref.read(targetResolverProvider).online(query);
       if (resolved == null) {
         message = 'SIMBAD has no object named "$query". Check the spelling, '
             'or enter RA/Dec below.';
       } else {
-        found = _TargetCandidate(
-          name: resolved.mainId,
-          ra: resolved.raHours,
-          dec: resolved.decDegrees,
-          objectType: resolved.objectType,
-          source: _TargetSource.simbad,
-          exact: true,
-        );
+        found = _TargetCandidate.fromMatch(resolved);
       }
     } on TargetNameLookupUnavailable catch (e) {
       message = '"$query" is not in the installed catalog or your library, '
