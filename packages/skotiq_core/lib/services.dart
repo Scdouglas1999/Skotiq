@@ -25,6 +25,8 @@ export 'src/services/catalog_lookup/gaia_provider.dart';
 export 'src/services/catalog_lookup/tap_client.dart';
 export 'src/services/device_commands.dart';
 export 'src/services/device_service.dart';
+export 'src/services/device_service/device_ports.dart';
+export 'src/services/device_service/mount_controller.dart';
 export 'src/services/mount_home_watcher.dart';
 export 'src/services/mount_slew_watcher.dart';
 export 'src/services/device_exceptions.dart';

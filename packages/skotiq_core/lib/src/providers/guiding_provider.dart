@@ -22,6 +22,7 @@ import '../utils/rolling_rms_calculator.dart';
 import 'backend_provider.dart';
 import 'database_provider.dart' show activeProfileProvider;
 import 'equipment_provider.dart';
+import '../models/operation_type.dart';
 import 'operation_progress_provider.dart';
 import 'sequence/sequencer_defaults.dart' show guideSettleProvider;
 import 'ui_notification_provider.dart';

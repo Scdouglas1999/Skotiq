@@ -19,7 +19,6 @@ import '../models/sequence/sequence_models.dart';
 import '../providers/session_provider.dart';
 import '../providers/settings_provider.dart';
 import '../settings/app_settings_state.g.dart' show AppSettingsState;
-import '../providers/ui_notification_provider.dart';
 import '../providers/operation_progress_provider.dart';
 import '../providers/filter_offset_provider.dart';
 import '../models/app_screen.dart';
@@ -35,9 +34,9 @@ import '../errors/skotiq_exception.dart' show ConnectionException;
 import '../errors/skotiq_error.dart' show saysCanceled;
 import '../models/equipment/equipment_models.dart';
 import '../models/imaging/autofocus_request.dart';
+import '../models/operation_type.dart';
 import '../models/imaging/imaging_models.dart'
     show AutofocusSettings, FilterAutofocusConfig;
-import 'package:skotiq_astro/format.dart';
 import '../utils/device_id.dart';
 import 'camera_temperature_poller.dart';
 import 'camera_warmup_controller.dart';
@@ -54,6 +53,8 @@ import 'predictive_af_service.dart';
 import 'switch_channel_service.dart';
 import 'device_service_lifecycle.dart';
 import 'device_service/profile_device_resolution.dart';
+import 'device_service/device_ports.dart';
+import 'device_service/mount_controller.dart';
 import '../models/focuser_backlash_calibration.dart';
 import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
@@ -62,8 +63,6 @@ import '../backend/roles/host_data/host_link.dart';
 import '../models/backend/backend_types.dart';
 import '../providers/logging_service_provider.dart';
 import '../utils/logging_service.dart' show LogLevel;
-import '../providers/mount_home_watcher_provider.dart';
-import '../providers/mount_slew_watcher_providers.dart';
 import '../providers/predictive_af_service_providers.dart';
 import '../providers/profile_service_provider.dart';
 import '../models/notification/notification_categories.dart'
@@ -79,7 +78,6 @@ part 'device_service/connections/environment_codes.dart';
 part 'device_service/connections/switch_device.dart';
 part 'device_service/device_slots.dart';
 part 'device_service/profile_connections.dart';
-part 'device_service/mount_controls.dart';
 part 'device_service/focuser_rotator_controls.dart';
 part 'device_service/autofocus_controls.dart';
 part 'device_service/focuser_backlash_calibration.dart';
@@ -118,6 +116,8 @@ class DeviceService {
   final ConnectingDevices _connecting = ConnectingDevices();
   late final DeviceHeartbeatRouter _heartbeat;
   late final SwitchChannelService _switchChannels;
+
+  final MountController mount;
 
   static const Duration _filterWheelVerifyTimeout = Duration(seconds: 60);
 
@@ -194,14 +194,6 @@ class DeviceService {
   /// Tracks the last applied filter focus offset per filter wheel so that
   /// multiple wheels do not clobber each other's delta calculations.
   final Map<String, int> _lastAppliedFilterOffsetByWheel = {};
-
-  /// Bumped by Abort slew and by a backend swap; a slew watch started under an
-  /// older value stops watching.
-  int _slewWatchGeneration = 0;
-
-  /// Why the device service stopped watching a slew it did not abort, or null
-  /// when Abort slew ended it.
-  String? _slewWatchReleasedReason;
 
   /// In-flight guarded operations — backend swap waits for zero.
   int _inFlightOperations = 0;
@@ -281,6 +273,7 @@ class DeviceService {
   DeviceService(
     this._ref,
     this._backend, {
+    required DeviceControlPorts ports,
     ConnectAttempts? attempts,
     HostDeviceControl? hostDevices,
     HostLink? hostLink,
@@ -289,7 +282,8 @@ class DeviceService {
   }) : _attempts = attempts ?? ConnectAttempts(),
        _hostDevices = hostDevices,
        _notices = notices,
-       _autofocusSucceeded = autofocusSucceeded {
+       _autofocusSucceeded = autofocusSucceeded,
+       mount = MountController(backend: _backend, ports: ports) {
     _temperaturePoller = CameraTemperaturePoller(
       ref: _ref,
       backend: _backend,
@@ -402,8 +396,7 @@ class DeviceService {
     }
     _focuserVerifyGeneration++;
     _rotatorVerifyGeneration++;
-    _slewWatchReleasedReason = slewWatchReleasedMessage;
-    _slewWatchGeneration++;
+    mount.releaseSlewWatch();
     _filterWheelVerifyGeneration++;
     _lastAppliedFilterOffsetByWheel.clear();
     await quiesce();
@@ -429,6 +422,7 @@ class DeviceService {
 
   void dispose() {
     _disposed = true;
+    mount.dispose();
     DeviceServiceLifecycle.unregister(this);
     _eventSubscription?.cancel();
     _environmentPollTimer?.cancel();
@@ -569,8 +563,7 @@ class DeviceService {
 
   /// Why a slew command fails when the backend is swapped while it waits.
   static const String slewWatchReleasedMessage =
-      'Stopped following the slew because the connection to the mount '
-      'changed. The mount may still be moving.';
+      MountController.slewWatchReleasedMessage;
 
   /// Slew to J2000 [ra] hours / [dec] degrees and complete once the mount
   /// has arrived (see [MountSlewWatcher]); throws [MountSlewException] when
@@ -584,24 +577,24 @@ class DeviceService {
     double dec, {
     bool guiderSilentOk = false,
   }) => _trackInFlight(
-    () => _slewMountToCoordinates(ra, dec, guiderSilentOk: guiderSilentOk),
+    () => mount.slewToCoordinates(ra, dec, guiderSilentOk: guiderSilentOk),
   );
   Future<void> syncMountToCoordinates(double ra, double dec) =>
-      _trackInFlight(() => _syncMountToCoordinates(ra, dec));
-  Future<void> parkMount() => _trackInFlight(_parkMount);
-  Future<void> unparkMount() => _trackInFlight(_unparkMount);
+      _trackInFlight(() => mount.syncToCoordinates(ra, dec));
+  Future<void> parkMount() => _trackInFlight(mount.park);
+  Future<void> unparkMount() => _trackInFlight(mount.unpark);
   Future<void> setMountTracking(bool enabled) =>
-      _trackInFlight(() => _setMountTracking(enabled));
+      _trackInFlight(() => mount.setTracking(enabled));
   Future<void> setMountTrackingRate(int rate) =>
-      _trackInFlight(() => _setMountTrackingRate(rate));
-  Future<void> abortMountSlew() => _trackInFlight(_abortMountSlew);
-  Future<MountHomeOutcome> findMountHome() => _trackInFlight(_findMountHome);
-  Future<void> setMountParkHere() => _trackInFlight(_setMountParkHere);
+      _trackInFlight(() => mount.setTrackingRate(rate));
+  Future<void> abortMountSlew() => _trackInFlight(mount.abortSlew);
+  Future<MountHomeOutcome> findMountHome() => _trackInFlight(mount.findHome);
+  Future<void> setMountParkHere() => _trackInFlight(mount.setParkHere);
   Future<void> pulseGuidMount({
     required String direction,
     required int durationMs,
   }) => _trackInFlight(
-    () => _pulseGuidMount(direction: direction, durationMs: durationMs),
+    () => mount.pulseGuide(direction: direction, durationMs: durationMs),
   );
 
   Future<void> moveFocuserTo(int position) =>

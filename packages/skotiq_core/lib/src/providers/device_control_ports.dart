@@ -1,0 +1,73 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/backend/backend_types.dart';
+import '../models/equipment/equipment_models.dart';
+import '../models/operation_type.dart';
+import '../services/device_service/device_ports.dart';
+import '../services/mount_home_watcher.dart';
+import '../services/mount_slew_watcher.dart';
+import '../utils/logging_service.dart';
+import 'equipment/device_slots.dart';
+import 'equipment/guider_silent_move.dart';
+import 'equipment/mount_state_provider.dart';
+import 'logging_service_provider.dart';
+import 'mount_home_watcher_provider.dart';
+import 'mount_slew_watcher_providers.dart';
+import 'operation_progress_provider.dart';
+import 'ui_notification_provider.dart';
+
+/// The device controllers' ports over [ref], each read from the app's
+/// providers at the moment the controller asks.
+DeviceControlPorts deviceControlPortsOf(Ref ref) => _RefDeviceControlPorts(ref);
+
+class _RefDeviceControlPorts implements DeviceControlPorts {
+  _RefDeviceControlPorts(this._ref);
+
+  final Ref _ref;
+
+  @override
+  void log(void Function(LoggingService logger) emit) => logSafely(_ref, emit);
+
+  @override
+  LoggingService get logger => _ref.read(loggingServiceProvider);
+
+  @override
+  DeviceSlotState<Object?> slot(DeviceType type) =>
+      readDeviceSlot(_ref.container, type);
+
+  @override
+  OperationsSink get operations => _ref.read(activeOperationsProvider.notifier);
+
+  @override
+  MountState get mount => _ref.read(mountStateProvider);
+
+  @override
+  MountStateSink get mountSink => _ref.read(mountStateProvider.notifier);
+
+  @override
+  void Function(MountSlewProgress? progress) get slewProgress {
+    final controller = _ref.read(mountSlewProgressProvider.notifier);
+    return (progress) => controller.state = progress;
+  }
+
+  @override
+  bool get guiderSilentMoveAccepted =>
+      _ref.read(guiderSilentMoveAcceptedProvider);
+
+  @override
+  set guiderSilentMoveAccepted(bool accepted) =>
+      _ref.read(guiderSilentMoveAcceptedProvider.notifier).state = accepted;
+
+  @override
+  void warnOperator({required String title, required String message}) => _ref
+      .read(uiNotificationProvider.notifier)
+      .show(title: title, message: message, level: UiNotificationLevel.warning);
+
+  @override
+  MountSlewWatcherFactory get slewWatchers =>
+      _ref.read(mountSlewWatcherFactoryProvider);
+
+  @override
+  MountHomeWatcherFactory get homeWatchers =>
+      _ref.read(mountHomeWatcherFactoryProvider);
+}

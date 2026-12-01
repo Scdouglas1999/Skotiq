@@ -6,6 +6,7 @@ import 'device_read_health_provider.dart';
 import 'device_connection_notifier.dart';
 import '../backend_provider.dart';
 import '../../utils/logging_service.dart';
+import '../../services/device_service/device_ports.dart';
 
 // Note: All async callbacks and stream listeners check `mounted`
 // before updating state to prevent updates after disposal.
@@ -15,7 +16,8 @@ final mountStateProvider =
       return MountStateNotifier(ref);
     });
 
-class MountStateNotifier extends DeviceSlotNotifier<MountState> {
+class MountStateNotifier extends DeviceSlotNotifier<MountState>
+    implements MountStateSink {
   Timer? _positionPollTimer;
   bool _isPolling = false;
 
@@ -73,6 +75,7 @@ class MountStateNotifier extends DeviceSlotNotifier<MountState> {
   /// no observing site, or a driver that does not expose alt/az. That is a
   /// different fact from "0°", which is the horizon, so it is stored as null
   /// and the panels render `--`.
+  @override
   void updatePosition(double ra, double dec, double? alt, double? az) {
     state = state.copyWith(
       ra: ra,
@@ -83,10 +86,12 @@ class MountStateNotifier extends DeviceSlotNotifier<MountState> {
     );
   }
 
+  @override
   void setTracking(bool tracking) {
     state = state.copyWith(isTracking: tracking);
   }
 
+  @override
   void setSlewing(bool slewing) {
     final wasSlewing = state.isSlewing;
     state = state.copyWith(isSlewing: slewing);
@@ -96,12 +101,14 @@ class MountStateNotifier extends DeviceSlotNotifier<MountState> {
     }
   }
 
+  @override
   void setParked(bool parked) {
     state = state.copyWith(isParked: parked);
   }
 
   /// Mark a Home command as in progress (or over). Starting one clears the
   /// previous home's unconfirmed flag; it is about to be superseded.
+  @override
   void setHoming(bool homing) {
     state = state.copyWith(
       isHoming: homing,
@@ -111,10 +118,12 @@ class MountStateNotifier extends DeviceSlotNotifier<MountState> {
 
   /// Record how the last home ended: [unconfirmed] when the mount stopped but
   /// its driver cannot report `AtHome`.
+  @override
   void setHomeUnconfirmed(bool unconfirmed) {
     state = state.copyWith(homeUnconfirmed: unconfirmed);
   }
 
+  @override
   void setTrackingRate(TrackingRate rate) {
     state = state.copyWith(trackingRate: rate);
   }
