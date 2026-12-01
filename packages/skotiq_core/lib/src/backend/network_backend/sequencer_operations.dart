@@ -350,15 +350,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<AdaptiveSwapSnapshot?> sequencerGetAdaptiveSwapSnapshot() async {
-    final response = await _get(SequencerApi.getAdaptiveSwap);
-    final value = response['adaptiveSwap'];
-    if (value == null) return null;
-    if (value is Map<String, dynamic>) {
-      return AdaptiveSwapSnapshot.fromJson(value);
-    }
-    throw const FormatException(
-      'adaptive swap answer.adaptiveSwap must be an object or null',
-    );
+    return adaptiveSwapFromWire(await _get(SequencerApi.getAdaptiveSwap));
   }
 
   @override

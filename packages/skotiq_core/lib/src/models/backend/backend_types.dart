@@ -16,6 +16,7 @@ export 'device_types.dart';
 export 'event_types.dart';
 export 'fits_header.dart';
 export 'guiding_route_bodies.dart';
+export 'sequencer_route_bodies.dart';
 export 'image_result.dart';
 export 'platform_capabilities.dart';
 export 'phd2_status.dart';

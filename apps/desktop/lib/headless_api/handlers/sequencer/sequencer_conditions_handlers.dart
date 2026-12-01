@@ -134,12 +134,10 @@ extension _SequencerConditions on SequencerHandlers {
   }
 
   /// GET /api/sequencer/adaptive-swap.
-  ///
-  /// Returns a structured snapshot so remote dashboards do not have to parse
-  /// the native JSON string format.
   Future<Response> _handleSequencerGetAdaptiveSwap(Request request) async {
     final backend = container.read(sequencerBackendProvider);
-    final snapshot = await backend.sequencerGetAdaptiveSwapSnapshot();
-    return jsonOk({'adaptiveSwap': snapshot?.toJson()});
+    return jsonOk(
+      adaptiveSwapAnswer(await backend.sequencerGetAdaptiveSwapSnapshot()),
+    );
   }
 }
