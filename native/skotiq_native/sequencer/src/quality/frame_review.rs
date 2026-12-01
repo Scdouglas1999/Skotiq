@@ -3,10 +3,12 @@
 //! that fails one or more of them with the reason the frame is rejected with.
 //!
 //! A limit left unset grades nothing. A metric the frame never had skips its
-//! limit; a measured star count of zero rejects the frame outright, as the
-//! capture grader does.
+//! limit; a measured star count of zero rejects the frame outright, with the
+//! capture grader's reason.
 
 use serde::{Deserialize, Serialize};
+
+use super::image_grading::RejectReason;
 
 /// The limits of one review. `None` checks nothing.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -42,9 +44,6 @@ pub struct ReviewedFrame {
     pub guiding_rms_total: Option<f64>,
 }
 
-const NO_STARS_REASON: &str = "no stars detected: frame quality is unmeasurable \
-    (clouds, trailing, off-target slew, or an obstructed aperture)";
-
 /// Why `frame` fails `limits`, naming every limit it fails, or `None` when it
 /// passes them all.
 pub fn review_frame(limits: &ReviewLimits, frame: &ReviewedFrame) -> Option<String> {
@@ -52,7 +51,7 @@ pub fn review_frame(limits: &ReviewLimits, frame: &ReviewedFrame) -> Option<Stri
         return None;
     }
     if frame.star_count == Some(0) {
-        return Some(format!("Auto-grade: {NO_STARS_REASON}"));
+        return Some(format!("Auto-grade: {}", RejectReason::NoStars));
     }
     let mut reasons = Vec::new();
     let above = |value: Option<f64>, limit: Option<f64>| match (value, limit) {
@@ -98,6 +97,24 @@ fn fixed2(value: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A frame with no stars reads the same whether the capture grader or
+    /// this review rejected it.
+    #[test]
+    fn no_stars_is_the_capture_grader_reason() {
+        let limits = ReviewLimits {
+            max_hfr: Some(2.0),
+            ..ReviewLimits::default()
+        };
+        let frame = ReviewedFrame {
+            star_count: Some(0),
+            ..ReviewedFrame::default()
+        };
+        assert_eq!(
+            review_frame(&limits, &frame),
+            Some(format!("Auto-grade: {}", RejectReason::NoStars))
+        );
+    }
 
     #[test]
     fn halfway_values_round_away_from_zero() {
