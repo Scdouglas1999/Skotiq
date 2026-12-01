@@ -55,16 +55,15 @@ Write-Host "Staging native DLLs for Windows $Profile -> $OutputDir" -ForegroundC
 # ---------------------------------------------------------------------------
 # skotiq_bridge.dll (Rust)
 # ---------------------------------------------------------------------------
-$bridgeSource = Join-Path $NativeDir "target\$($Profile.ToLower())\skotiq_bridge.dll"
+# The bridge is always the release build: the Flutter runner bundles
+# target\release whatever its own mode is (apps/desktop/windows/CMakeLists.txt).
+$bridgeSource = Join-Path $NativeDir 'target\release\skotiq_bridge.dll'
 if (-not (Test-Path $bridgeSource)) {
-    Write-Host "Bridge DLL missing; building cargo release..." -ForegroundColor Yellow
-    Push-Location $NativeDir
-    if ($Profile -eq 'Release') {
-        cargo build --release --package skotiq_bridge
-    } else {
-        cargo build --package skotiq_bridge
+    Write-Host "Bridge DLL missing; building it..." -ForegroundColor Yellow
+    dart (Join-Path $PSScriptRoot 'build.dart') bridge
+    if ($LASTEXITCODE -ne 0) {
+        throw "Bridge build failed (exit $LASTEXITCODE)"
     }
-    Pop-Location
 }
 
 $bridgeDest = Join-Path $OutputDir 'skotiq_bridge.dll'
