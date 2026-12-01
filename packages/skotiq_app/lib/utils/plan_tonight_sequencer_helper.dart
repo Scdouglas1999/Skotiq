@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/database.dart' show DbTarget;
@@ -230,28 +231,43 @@ Future<TargetSuggestion> catalogTargetSuggestion({
             catalogId: catalogId,
           );
 
+  final target = switch (libraryTarget) {
+    // The library keeps the row's identity and progress; the object is the
+    // one asked about.
+    final row? => row.copyWith(
+        name: targetName,
+        catalogId: Value(catalogId),
+        ra: raHours,
+        dec: decDegrees,
+        objectType: Value(objectType),
+        magnitude: Value(magnitude),
+        sizeArcmin: Value(sizeArcmin),
+        constellation: Value(constellation),
+      ),
+    null => DbTarget(
+        id: 0,
+        name: targetName,
+        catalogId: catalogId,
+        ra: raHours,
+        dec: decDegrees,
+        objectType: objectType,
+        magnitude: magnitude,
+        sizeArcmin: sizeArcmin,
+        constellation: constellation,
+        minAltitude: 30,
+        priority: 5,
+        totalPlannedSubs: 0,
+        capturedSubs: 0,
+        totalIntegrationSecs: 0,
+        goalIntegrationSecs: 0,
+        createdAt: now,
+        updatedAt: now,
+        isFavorite: false,
+      ),
+  };
   final suggestion =
       await ref.read(targetSuggestionServiceProvider).forCatalogObject(
-            target: DbTarget(
-              id: libraryTarget?.id ?? 0,
-              name: targetName,
-              catalogId: catalogId,
-              ra: raHours,
-              dec: decDegrees,
-              objectType: objectType,
-              magnitude: magnitude,
-              sizeArcmin: sizeArcmin,
-              constellation: constellation,
-              minAltitude: libraryTarget?.minAltitude ?? 30,
-              priority: libraryTarget?.priority ?? 5,
-              totalPlannedSubs: libraryTarget?.totalPlannedSubs ?? 0,
-              capturedSubs: libraryTarget?.capturedSubs ?? 0,
-              totalIntegrationSecs: libraryTarget?.totalIntegrationSecs ?? 0,
-              goalIntegrationSecs: libraryTarget?.goalIntegrationSecs ?? 0,
-              createdAt: libraryTarget?.createdAt ?? now,
-              updatedAt: libraryTarget?.updatedAt ?? now,
-              isFavorite: libraryTarget?.isFavorite ?? false,
-            ),
+            target: target,
             latitude: settings.latitude,
             longitude: settings.longitude,
             observationTime: now,
