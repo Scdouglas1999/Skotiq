@@ -102,17 +102,9 @@ class _ScienceAnalyticsTabState extends ConsumerState<ScienceAnalyticsTab> {
       return _buildSessionIndexState(sessionsAsync);
     }
     final allSessions = sessionsAsync.valueOrNull ?? const <ImagingSession>[];
-    // Hoisted out of the chain so the watch is unconditional.
-    final defaultSessionId =
-        ref.watch(scienceDefaultSessionProvider).valueOrNull;
-    final quickCapturesPinned =
-        _selectedSessionId == kQuickCaptureSessionSelection;
-    final activeSessionId = analyticsSessionInView(
-      pick: _selectedSessionId,
-      sessions: allSessions,
-      liveSessionId: liveSessionId,
-      defaultSessionId: defaultSessionId,
-    );
+    final inView = ref.watch(analyticsSessionInViewProvider);
+    final quickCapturesPinned = inView.quickCapturesPinned;
+    final activeSessionId = inView.sessionId;
 
     final scienceErrors = <Object>[];
     var scienceLoading = false;
@@ -280,8 +272,7 @@ class _ScienceAnalyticsTabState extends ConsumerState<ScienceAnalyticsTab> {
     final standaloneAsync = ref.watch(standaloneImagesProvider);
     final offerQuickCaptures = quickCapturesPinned ||
         (standaloneAsync.valueOrNull?.isNotEmpty ?? false);
-    final sessionBarSelection =
-        quickCapturesPinned ? kQuickCaptureSessionSelection : activeSessionId;
+    final sessionBarSelection = inView.selectionId;
     final imagesAsync = activeSessionId == null
         ? standaloneAsync
         : ref.watch(dbSessionImagesProvider(activeSessionId));
