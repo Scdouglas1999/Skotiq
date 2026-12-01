@@ -429,6 +429,12 @@ pub trait MountDriver: DeviceDriver {
         Err(DriverError::NotSupported)
     }
 
+    /// The rates [`MountDriver::move_axis`] takes, slowest first; empty when
+    /// the mount cannot move an axis by hand.
+    async fn move_rates(&self) -> Vec<MoveRate> {
+        Vec::new()
+    }
+
     async fn set_tracking(&mut self, enabled: bool) -> Result<(), DriverError>;
 
     async fn get_tracking(&self) -> Result<bool, DriverError>;
@@ -506,11 +512,13 @@ pub trait MountDriver: DeviceDriver {
     /// What the mount can do, in one operation. The default asks the single
     /// questions a serial mount answers: whether it can park is whether it
     /// reports a park state, whether tracking can be switched is whether it
-    /// reports tracking, and whether a goto can be stopped is whether it
-    /// reports slewing.
+    /// reports tracking, whether a goto can be stopped is whether it reports
+    /// slewing, and whether an axis can be moved is whether it lists move
+    /// rates.
     async fn describe(&self) -> MountDescription {
         let can_park = self.can_park().await.unwrap_or(false);
         let can_slew = self.can_slew().await;
+        let move_rates = self.move_rates().await;
         MountDescription {
             can_slew,
             can_slew_async: can_slew,
@@ -525,6 +533,8 @@ pub trait MountDriver: DeviceDriver {
             can_abort_slew: self.is_slewing().await.is_ok(),
             is_equatorial: true,
             axis_count: 2,
+            can_move_axis: !move_rates.is_empty(),
+            move_rates,
             ..MountDescription::default()
         }
     }
