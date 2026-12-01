@@ -26,7 +26,9 @@ import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 import 'package:skotiq_core/src/providers/capture_preview_loader_provider.dart';
 import 'package:skotiq_core/src/providers/imaging_service_providers.dart';
 import 'package:skotiq_core/src/providers/science/science_processing_service_provider.dart';
+import 'package:skotiq_core/src/providers/async_scope.dart';
 import 'package:skotiq_core/src/providers/calibration_service_providers.dart';
+import 'package:skotiq_core/src/providers/logging_service_provider.dart';
 import 'package:skotiq_core/src/providers/notification_service_provider.dart';
 import 'package:skotiq_core/src/services/calibration_service.dart';
 import 'package:skotiq_core/src/services/notification_service.dart';
@@ -58,7 +60,12 @@ class _NoOpCapturePreviewPublisher implements CapturePreviewPublisher {
 
 /// Calibration that fails with [failure] while it is set, else succeeds.
 class _ScriptedCalibration extends CalibrationService {
-  _ScriptedCalibration(super.ref);
+  _ScriptedCalibration(Ref ref)
+    : super(
+        host: ref.providerBackendScope(),
+        logger: ref.read(loggingServiceProvider),
+        tools: ref.read(calibrationToolsProvider),
+      );
 
   static String? failure;
 

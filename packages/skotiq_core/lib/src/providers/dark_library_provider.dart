@@ -11,7 +11,6 @@ import 'package:skotiq_remote_protocol/wire.dart' show parseWireTime;
 import 'package:skotiq_remote_protocol/wire_models.dart';
 import 'host_role.dart';
 import '../errors/error_text.dart';
-import '../services/calibration_service.dart';
 import '../services/dark_library_service.dart';
 import '../settings/store_settings.dart';
 import '../utils/resilient_poll_stream.dart';

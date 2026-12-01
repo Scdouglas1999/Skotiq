@@ -41,10 +41,6 @@
         "count": 6,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads backendProvider, currentImageProvider, lastImageStatsProvider, loggingServiceProvider. Remains: Other services import it (annotation_pipeline.dart, annotation_snr_tracker.dart, click_identify_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/calibration_service.dart": {
-        "count": 4,
-        "reason": "Holds a Riverpod Ref; reads allSettingsProvider, darkLibraryMatchTolerancesProvider, darkLibraryServiceProvider, loggingServiceProvider, settingsDaoProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (stack_and_share_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
       "services/camera_temperature_poller.dart": {
         "count": 4,
         "reason": "Holds a Riverpod Ref; reads cameraStateProvider, coolingStatusProvider, deviceReadHealthProvider, loggingServiceProvider, sequenceExecutionStateProvider, temperatureHistoryProvider. Remains: Other services import it (device_service.dart), so it stays in services/; its provider reads become arguments in a later round."
@@ -93,10 +89,6 @@
       "services/annotation_service.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads backendProvider, currentImageProvider, lastImageStatsProvider, loggingServiceProvider. Remains: Other services import it (annotation_pipeline.dart, annotation_snr_tracker.dart, click_identify_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/calibration_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads allSettingsProvider, darkLibraryMatchTolerancesProvider, darkLibraryServiceProvider, loggingServiceProvider, settingsDaoProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (stack_and_share_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/camera_temperature_poller.dart": {
         "count": 1,
