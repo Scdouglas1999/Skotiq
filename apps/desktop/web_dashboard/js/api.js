@@ -736,10 +736,6 @@ class SkotiqApi extends SkotiqClient {
   // Checkpoint resume — ops panels
   // =========================================================================
 
-  async sequencerHasCheckpoint() {
-    return this._call('SequencerApi.hasCheckpoint');
-  }
-
   async sequencerGetCheckpointInfo() {
     return this._call('SequencerApi.getCheckpointInfo');
   }

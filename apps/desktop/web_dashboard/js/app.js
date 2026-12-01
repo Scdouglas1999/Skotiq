@@ -5361,14 +5361,10 @@
   async function fetchOpsCheckpoints() {
     try {
       // The sequencer keeps one checkpoint; the picker lists it while it
-      // can be resumed.
-      const has = await api.sequencerHasCheckpoint();
-      let checkpoints = [];
-      if (has && has.hasCheckpoint) {
-        const answer = await api.sequencerGetCheckpointInfo();
-        if (answer && answer.info) checkpoints = [answer.info];
-      }
-      state.ops.checkpoints = checkpoints;
+      // can be resumed. A checkpoint the host cannot read is an error here.
+      const answer = await api.sequencerGetCheckpointInfo();
+      const info = answer && answer.info;
+      state.ops.checkpoints = info && info.canResume === true ? [info] : [];
       renderOpsCheckpointPanel();
     } catch (e) {
       reportRefreshFailure(null, e, 'Checkpoint fetch');

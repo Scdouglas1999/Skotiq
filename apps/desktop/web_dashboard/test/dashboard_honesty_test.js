@@ -1993,7 +1993,7 @@ function refreshScheduler() {
     fakeSetTimeout,
     fakeClearTimeout,
     () => { refreshes.push(now); gets.push('GET /api/sequencer/status'); },
-    () => gets.push('GET /api/sequencer/checkpoint/has'),
+    () => gets.push('GET /api/sequencer/checkpoint/info'),
     () => gets.push('GET /api/analytics/session-summary'),
   );
 
@@ -2024,7 +2024,7 @@ test('an event burst collapses into one refresh', () => {
     'twenty events in one tick are one thing happening, not twenty');
   assert.deepEqual(h.gets, [
     'GET /api/sequencer/status',
-    'GET /api/sequencer/checkpoint/has',
+    'GET /api/sequencer/checkpoint/info',
     'GET /api/analytics/session-summary',
   ], 'the trio still goes out — coalesced, not dropped');
 });
@@ -2071,6 +2071,63 @@ test('a scheduled refresh is dropped when polling stops', () => {
   h.scheduler.cancel();
   h.advance(5000);
   assert.deepEqual(h.refreshes, [], 'a torn-down page asks for nothing');
+});
+
+// The sequencer keeps one checkpoint. `checkpoint/has` is that checkpoint
+// read and found resumable, except that it answers false for a checkpoint
+// file the host cannot read; `checkpoint/info` answers an error for one.
+async function checkpointPicker({ has, info }) {
+  const state = { ops: { checkpoints: ['stale'] } };
+  const failures = [];
+  const calls = [];
+  const fetchOpsCheckpoints = build(
+    ['api', 'state', 'renderOpsCheckpointPanel', 'reportRefreshFailure'],
+    [fn('fetchOpsCheckpoints')],
+    'fetchOpsCheckpoints',
+  )(
+    {
+      sequencerHasCheckpoint: async () => { calls.push('has'); return has; },
+      sequencerGetCheckpointInfo: async () => {
+        calls.push('info');
+        if (info instanceof Error) throw info;
+        return info;
+      },
+    },
+    state,
+    () => {},
+    (panel, e, what) => failures.push(what + ': ' + e.message),
+  );
+  await fetchOpsCheckpoints();
+  return { checkpoints: state.ops.checkpoints, failures, calls };
+}
+
+test('the checkpoint picker lists the checkpoint while it can be resumed', async () => {
+  const resumable = { sequenceName: 'M31', canResume: true };
+  const listed = await checkpointPicker(
+    { has: { hasCheckpoint: true }, info: { info: resumable } });
+  assert.deepEqual(listed.checkpoints, [resumable]);
+
+  const spent = await checkpointPicker({
+    has: { hasCheckpoint: false },
+    info: { info: { sequenceName: 'M31', canResume: false } },
+  });
+  assert.deepEqual(spent.checkpoints, []);
+
+  const none = await checkpointPicker(
+    { has: { hasCheckpoint: false }, info: { info: null } });
+  assert.deepEqual(none.checkpoints, []);
+  assert.deepEqual(none.failures, []);
+});
+
+test('a checkpoint the host cannot read is reported, not listed as none', async () => {
+  const unreadable = await checkpointPicker({
+    has: { hasCheckpoint: false },
+    info: new Error('checkpoint file is not valid JSON'),
+  });
+  assert.deepEqual(unreadable.failures,
+    ['Checkpoint fetch: checkpoint file is not valid JSON']);
+  assert.deepEqual(unreadable.checkpoints, ['stale'],
+    'the picker keeps what it last read; the refresh failure marks it');
 });
 
 test('a sequencer event schedules the refresh, never a per-event fan-out', () => {
