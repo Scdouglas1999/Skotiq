@@ -264,7 +264,7 @@ final nightActivityProvider = Provider<NightActivityVm>((ref) {
           mount.connectionState != DeviceConnectionState.connected ||
                   mount.dec == null
               ? null
-              : CoordinateFormat.decDense(mount.dec!)),
+              : nightDec(mount.dec!)),
       metric(
           'nightActivityAltitude',
           fixed(

@@ -194,6 +194,32 @@ void main() {
     expect(find.textContaining('24.0" off'), findsOneWidget);
   });
 
+  testWidgets('a southern solve reads its Dec with a true minus',
+      (tester) async {
+    final image = testFrame(
+      filePath: '/captures/liveview_ZWO_ASI1600MM.fits',
+      filter: 'L',
+      exposure: 5,
+    );
+    await pumpCenter(
+      tester,
+      centerOverrides(
+        NightFixtures.ready(),
+        image: image,
+        solve: NightStageSolveVm(
+          frameCapturedAt: image.capturedAt,
+          raDegrees: (1 + 36 / 60 + 40 / 3600) * 15,
+          decDegrees: -5.385,
+          rotationDeg: 0.4,
+          pixelScaleArcsec: 1.2,
+          offTargetArcmin: 0.4,
+        ),
+      ),
+      child: const FrameStage(),
+    );
+    expect(find.textContaining("−05°23'06\""), findsOneWidget);
+  });
+
   testWidgets('view buttons sit over a frame and toggle the shared viewer',
       (tester) async {
     final container = await pumpCenter(

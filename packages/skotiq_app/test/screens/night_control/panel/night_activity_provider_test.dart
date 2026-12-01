@@ -11,6 +11,7 @@ import 'package:skotiq_app/screens/night_control/panel/overview/night_activity_p
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'scope_panel_test_support.dart' show PanelMountNotifier, kTrackingMount;
 import 'package:skotiq_bridge/events.dart'
     show
         InstructionProgressDetail,
@@ -261,6 +262,30 @@ void main() {
     expect(
         container.read(nightActivityProvider).kind, NightActivityKind.waiting);
   });
+  test('a centering card reads a southern Dec with a true minus', () {
+    final container = ProviderContainer(overrides: [
+      activeEquipmentProfileProvider.overrideWithValue(null),
+      nightRunPhaseProvider.overrideWithValue(NightRunPhase.running),
+      nightActiveStepProvider.overrideWithValue(NightPlanEntry(
+          node: CenterNode(id: 'center'),
+          depth: 0,
+          multiplier: 1,
+          openEnded: false)),
+      mountStateProvider.overrideWith((ref) =>
+          PanelMountNotifier(ref, kTrackingMount.copyWith(dec: -5.385))),
+    ]);
+    addTearDown(container.dispose);
+    container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.running);
+    container
+        .read(runRecordProvider.notifier)
+        .updateProgress(currentNodeId: 'center');
+    final vm = container.read(nightActivityProvider);
+    expect(vm.kind, NightActivityKind.center);
+    expect(vm.metrics.map((m) => m.value), contains("−05°23'06\""));
+  });
+
   test('native trigger flip uses structured progress outside the plan tree',
       () {
     final container = ProviderContainer(overrides: [
