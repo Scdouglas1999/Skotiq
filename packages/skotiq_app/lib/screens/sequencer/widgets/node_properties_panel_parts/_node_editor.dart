@@ -101,10 +101,11 @@ class _NodeEditor extends ConsumerWidget {
                 // helper handles both the prompt and the selection cleanup.
                 SizedBox(
                   width: double.infinity,
-                  child: NodeDangerButton(
-                    colors: colors,
+                  child: SkotiqButton(
                     label: 'Delete node',
                     icon: LucideIcons.trash2,
+                    variant: ButtonVariant.destructive,
+                    size: ButtonSize.small,
                     onPressed: () async {
                       await confirmAndDeleteSequenceNode(
                         context: context,
