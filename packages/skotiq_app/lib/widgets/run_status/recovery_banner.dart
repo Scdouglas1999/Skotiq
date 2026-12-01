@@ -70,7 +70,7 @@ class _RunDashboardRecoveryBannerState
   }
 
   /// Start/stop the countdown ticker to match whether a recovery is
-  /// actively waiting for its next retry. Mirrors the `_syncPulse` pattern
+  /// actively waiting for its next retry. Mirrors `_syncElapsedTicker`
   /// in `sequence_progress_bar.dart` so the 500ms rebuild loop is idle when
   /// there is nothing to count down (no recovery, or recovery attempting /
   /// recovered / gave-up).

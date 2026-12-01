@@ -109,13 +109,11 @@ class _GuideStarViewState extends State<GuideStarView> {
               borderRadius: BorderRadius.circular(SkotiqTokens.radiusSm),
               child: Stack(
                 children: [
-                  // Star image or empty state
                   if (widget.hasValidImage)
                     _buildStarImage(constraints, colors)
                   else
                     _buildEmptyState(constraints, colors),
 
-                  // Crosshairs overlay (only if we have valid image)
                   if (widget.showCrosshairs && widget.hasValidImage)
                     CustomPaint(
                       size: Size(constraints.maxWidth, constraints.maxHeight),
@@ -350,11 +348,9 @@ class _CrosshairsPainter extends CustomPainter {
     final x = (starX / imageWidth) * size.width;
     final y = (starY / imageHeight) * size.height;
 
-    // Draw crosshairs
     canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
 
-    // Draw small circle at intersection
     canvas.drawCircle(Offset(x, y), 4, paint..style = PaintingStyle.stroke);
   }
 

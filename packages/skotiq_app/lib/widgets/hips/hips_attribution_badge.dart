@@ -1,4 +1,4 @@
-// Component C8 (attribution half) — the HiPS survey attribution badge.
+// The HiPS survey attribution badge.
 //
 // CDS and the survey publishers ask HiPS clients to display the survey's
 // `obs_copyright` credit whenever its imagery is shown (it is part of the data
