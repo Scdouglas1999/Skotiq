@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_app/screens/transients/transient_alert_settings_dialog.dart';
 import 'package:skotiq_app/screens/transients/transients_screen.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';

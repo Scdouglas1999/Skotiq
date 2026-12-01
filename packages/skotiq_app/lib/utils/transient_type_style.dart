@@ -65,3 +65,24 @@ abstract final class TransientTypeStyle {
         _ => label(type),
       };
 }
+
+/// The single naming of a [TransientSource].
+abstract final class TransientSourceStyle {
+  /// The full name, for detail rows.
+  static String label(TransientSource source) => switch (source) {
+        TransientSource.aavso => 'AAVSO',
+        TransientSource.tns => 'Transient Name Server',
+        TransientSource.mpec => 'Minor Planet Electronic Circulars',
+        TransientSource.cbat => 'Central Bureau for Astronomical Telegrams',
+        TransientSource.manual => 'Manual Entry',
+      };
+
+  /// The abbreviated name, for status lines and source chips.
+  static String shortLabel(TransientSource source) => switch (source) {
+        TransientSource.aavso => 'AAVSO',
+        TransientSource.tns => 'TNS',
+        TransientSource.mpec => 'MPEC',
+        TransientSource.cbat => 'CBAT',
+        TransientSource.manual => 'Manual',
+      };
+}
