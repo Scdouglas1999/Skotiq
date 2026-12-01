@@ -14,6 +14,8 @@ import 'palette_category_color.dart';
 import 'sequence_tree/fold_group_actions.dart';
 import 'tree_insert.dart';
 import 'node_appearance.dart';
+import '../../../localization/skotiq_localizations.dart';
+import '../../../services/run_control/run_control.dart';
 import '../../../utils/snackbar_helper.dart';
 
 /// Right-click / long-press context menu for nodes in the sequencer tree.
@@ -79,7 +81,12 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     }
 
     final canEdit = ref.read(canEditSequenceProvider);
-    final canSkip = ref.read(sequenceExecutionStateProvider).canSkip;
+    // Skip to here follows the run's own Skip: offered while it is, and
+    // refused for the same reason.
+    final skip = ref.read(sequencerRunTransportProvider).skip;
+    final skipBlocked = skip == null
+        ? 'Start the sequence to skip ahead to a specific node.'
+        : skip.disabledReason?.resolve(SkotiqLocalizations.of(context));
 
     if (group != null) {
       await _openFoldMenu(
@@ -89,7 +96,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         group: group,
         position: position,
         canEdit: canEdit,
-        canSkip: canSkip,
+        skipBlocked: skipBlocked,
       );
       return;
     }
@@ -115,7 +122,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         sequence: sequence,
         selectedIds: ref.read(multiSelectedNodeIdsProvider),
         canEdit: canEdit,
-        canSkip: canSkip,
+        skipBlocked: skipBlocked,
       ),
     );
 
@@ -129,7 +136,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     required Sequence sequence,
     required Set<String> selectedIds,
     required bool canEdit,
-    required bool canSkip,
+    required String? skipBlocked,
   }) {
     // Same compact style as the existing more-actions menu in _NodeItem.
     // When `canEdit` is false (sequence is running/paused/stopping) we
@@ -193,9 +200,8 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         LucideIcons.skipForward,
         'Skip to here',
         mutating: false,
-        disabledReason: canSkip
-            ? (isRoot ? 'Cannot skip to the root sequence node.' : null)
-            : 'Start the sequence to skip ahead to a specific node.',
+        disabledReason: skipBlocked ??
+            (isRoot ? 'Cannot skip to the root sequence node.' : null),
         canEdit: canEdit,
       ),
       const PopupMenuDivider(height: 8),
@@ -348,7 +354,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     required FoldGroup group,
     required Offset position,
     required bool canEdit,
-    required bool canSkip,
+    required String? skipBlocked,
   }) async {
     final parent = sequence.nodes[group.parentId];
     final siblingCount = parent?.childIds.length ?? 0;
@@ -372,9 +378,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
           'Skip to here',
           mutating: false,
           canEdit: canEdit,
-          disabledReason: canSkip
-              ? null
-              : 'Start the sequence to skip ahead to a specific node.',
+          disabledReason: skipBlocked,
         ),
         const PopupMenuDivider(height: 8),
         _entry(
