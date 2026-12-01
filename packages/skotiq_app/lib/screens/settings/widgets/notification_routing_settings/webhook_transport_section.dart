@@ -42,7 +42,7 @@ class _WebhookTransportSectionState
       data: (cfg) {
         // A linked client never reads the address or the headers, which can
         // carry a token: each is a secret it can replace or clear.
-        final hidden = ref.watch(isRemoteClientProvider);
+        final hidden = ref.watch(settingsAuthorityProvider).isClient;
         if (!_initialized) {
           _url.text = hidden ? '' : cfg.url;
           _body.text = cfg.bodyTemplate ?? '';

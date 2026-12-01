@@ -17,6 +17,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../settings_authority.dart';
 
 final endOfNightSettingsProvider = FutureProvider.autoDispose<EonSettings>(
   (ref) => EonSettings.load(ref.watch(settingsDaoProvider)),
@@ -65,7 +66,7 @@ class _EndOfNightCalibrationSettingsState
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(isRemoteClientProvider)) {
+    if (ref.watch(settingsAuthorityProvider).isClient) {
       return const SettingsPage(
         hideHeader: false,
         title: EndOfNightCalibrationSettings.title,

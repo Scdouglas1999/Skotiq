@@ -29,6 +29,7 @@ import 'package:skotiq_core/settings.dart' show PortRange;
 import 'admin_only.dart';
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../settings_authority.dart';
 
 part 'notification_routing_settings/category_editor_dialog.dart';
 part 'notification_routing_settings/transport_controls.dart';
@@ -49,7 +50,7 @@ class NotificationRoutingSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = SkotiqColors.of(context);
 
-    if (ref.watch(isRemoteClientProvider)) {
+    if (ref.watch(settingsAuthorityProvider).isClient) {
       final where = ref.watch(hostSettingsStoreProvider) == null
           // Not linked: there is no host to ask yet.
           ? const SettingRow(

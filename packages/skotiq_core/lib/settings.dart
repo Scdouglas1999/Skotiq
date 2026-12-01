@@ -4,6 +4,7 @@
 library;
 
 export 'src/settings/app_settings_state.g.dart';
+export 'src/settings/app_settings_table.dart' show kAppSettingsTable;
 export 'src/settings/capture_format.dart';
 export 'src/settings/device_retries.dart';
 export 'src/settings/dither_cadence.dart';

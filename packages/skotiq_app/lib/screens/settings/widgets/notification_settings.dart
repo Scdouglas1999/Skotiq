@@ -14,6 +14,7 @@ import '../../../tours/tour_target.dart';
 import 'admin_only.dart';
 import 'notification_routing_settings.dart';
 import 'settings_widgets.dart';
+import '../settings_authority.dart';
 
 /// Subtitle for the "Push critical alerts to mobile" row.
 ///
@@ -137,7 +138,7 @@ class _NotificationSettingsState extends ConsumerState<NotificationSettings> {
   @override
   Widget build(BuildContext context) {
     final settingsAsync = ref.watch(appSettingsProvider);
-    final isRemoteController = ref.watch(isRemoteClientProvider);
+    final isRemoteController = ref.watch(settingsAuthorityProvider).isClient;
     final credentialsHidden = hostRefusesAdminOnly(ref);
     // The push config is a row of the imaging host's store. A client edits
     // it only while its settings store is the host's; before that it would

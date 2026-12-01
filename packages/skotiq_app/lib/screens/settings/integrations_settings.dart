@@ -45,7 +45,6 @@ import 'package:skotiq_core/providers.dart'
     show
         hostAdminAccessProvider,
         hostSettingsStoreProvider,
-        isRemoteClientProvider,
         linkedHostPluginsProvider;
 import 'package:skotiq_remote_protocol/wire.dart' show RemotePluginManifest;
 import 'widgets/admin_only.dart';
@@ -54,6 +53,7 @@ import '../../router/settings_sections.dart';
 import 'widgets/settings_widgets.dart';
 import '../../router/app_routes.dart';
 import '../../utils/snackbar_helper.dart';
+import 'settings_authority.dart';
 
 part 'integrations_settings/plugin_rows.dart';
 part 'integrations_settings/plugin_enable_switch.dart';
@@ -101,7 +101,7 @@ class IntegrationsSettings extends ConsumerWidget {
     // Discord, Pushover and Home Assistant reach the host through the
     // Notifications page; an admin link turns the host's plugins on or off
     // here.
-    if (ref.watch(isRemoteClientProvider)) {
+    if (ref.watch(settingsAuthorityProvider).isClient) {
       final linked = ref.watch(hostSettingsStoreProvider) != null;
       return SettingsPage(
         title: 'Integrations',

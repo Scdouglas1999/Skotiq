@@ -22,6 +22,7 @@ import 'backup_list_entry.dart';
 import 'backup_store.dart';
 import 'widgets/admin_only.dart';
 import 'widgets/cloud_sync_settings.dart';
+import 'settings_authority.dart';
 
 part 'backup_screen/restore_widgets.dart';
 
@@ -475,7 +476,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isRemoteMode = ref.watch(isRemoteModeProvider);
+    final isRemoteMode = ref.watch(settingsAuthorityProvider).isLinked;
     final backend = ref.watch(backendProvider);
     final autoSaveStatus =
         isRemoteMode ? null : ref.watch(autoSaveStatusProvider);

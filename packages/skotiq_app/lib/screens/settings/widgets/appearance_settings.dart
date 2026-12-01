@@ -9,6 +9,7 @@ import '../../../localization/skotiq_localizations.dart';
 import '../../../widgets/red_night_filter.dart';
 import '../../../tours/tour_target.dart';
 import 'settings_widgets.dart';
+import '../settings_authority.dart';
 
 /// The stored value of each theme, and how it is offered.
 const List<(String value, String label)> _themeChoices = [
@@ -23,7 +24,7 @@ class AppearanceSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(appSettingsProvider);
-    final isRemoteMode = ref.watch(isRemoteModeProvider);
+    final isRemoteMode = ref.watch(settingsAuthorityProvider).isLinked;
     final glanceMode = ref.watch(glanceModeProvider);
 
     return settingsAsync.when(

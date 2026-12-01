@@ -32,12 +32,10 @@
 // page refuses to render the list and says where the destinations actually
 // live rather than showing plausible-looking rows for the wrong machine.
 //
-// That refusal is gated on the client ROLE, not on the connection. A desktop
-// launched with `--remote-host` that has not reached its rig yet is still that
-// rig's client: its own `delivery_targets` table is one no dawn job will ever
-// read, so a destination added there would sit forever in a database with no
-// captures behind it. Gating on `isRemoteModeProvider` alone offered exactly
-// that editor for the whole of the pre-handshake window and after every drop.
+// That refusal is gated on the client ROLE, not on the connection
+// (`SettingsAuthority.isClient`): a desktop launched with `--remote-host` that
+// has not reached its rig yet is still that rig's client, and its own
+// `delivery_targets` table is one no dawn job reads.
 
 import 'dart:async';
 import 'dart:io';
@@ -62,6 +60,7 @@ import '../../utils/confirm_dialog.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../services/host_pairing_store.dart';
 import 'widgets/settings_widgets.dart';
+import 'settings_authority.dart';
 
 part 'delivery_settings/delivery_settings_store.dart';
 part 'delivery_settings/delivery_status_line.dart';
@@ -74,7 +73,7 @@ class DeliverySettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(isRemoteClientProvider)) {
+    if (ref.watch(settingsAuthorityProvider).isClient) {
       return const _DeliveryRemoteModeNotice();
     }
 

@@ -11,6 +11,7 @@ import '../../../router/settings_sections.dart';
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'admin_only.dart';
+import '../settings_authority.dart';
 
 /// Auto-save configuration settings page.
 class AutoSaveSettings extends ConsumerStatefulWidget {
@@ -111,7 +112,7 @@ class _AutoSaveSettingsState extends ConsumerState<AutoSaveSettings> {
     // the whole pre-handshake window and after every drop, writing `autosave.*`
     // into the client's own database and starting, from the settings screen, a
     // service the entry point deliberately declined to start for this role.
-    final isRemoteClient = ref.watch(isRemoteClientProvider);
+    final isRemoteClient = ref.watch(settingsAuthorityProvider).isClient;
 
     if (isRemoteClient) {
       // Linked, the schedule is the imaging host's rows, which the running

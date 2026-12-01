@@ -8,6 +8,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/snackbar_helper.dart';
 import 'admin_only.dart';
+import '../settings_authority.dart';
 
 /// Where catalog downloads come from, for self-hosters: a mirror of the
 /// catalog release asked before each catalog's own site. The editor stays
@@ -75,7 +76,7 @@ class _CatalogDownloadSourceCardState
     final colors = SkotiqColors.of(context);
     final settings = ref.watch(appSettingsProvider);
     final saved = settings.valueOrNull?.catalogBaseUrl ?? '';
-    final linked = ref.watch(isRemoteModeProvider);
+    final linked = ref.watch(settingsAuthorityProvider).isLinked;
     final adminOnlyRefused = hostRefusesAdminOnly(ref);
     final bodyStyle = SkotiqTypography.bodySm.copyWith(
       color: colors.textSecondary,

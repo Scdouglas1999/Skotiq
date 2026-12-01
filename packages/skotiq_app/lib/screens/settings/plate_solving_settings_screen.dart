@@ -18,6 +18,7 @@ import 'widgets/settings_widgets.dart';
 import 'widgets/solver_detection_card.dart';
 import '../../tours/tour_target.dart';
 import 'package:skotiq_core/utils.dart' show AsyncScope;
+import 'settings_authority.dart';
 
 enum PlateSolverPathKind {
   astapExecutable,
@@ -334,7 +335,7 @@ class _PlateSolvingSettingsState extends ConsumerState<PlateSolvingSettings> {
           _NoSolverQuickStart(
             onRescan: uiState.rescanning ? null : _rescan,
             isRescanning: uiState.rescanning,
-            linked: ref.watch(isRemoteModeProvider),
+            linked: ref.watch(settingsAuthorityProvider).isLinked,
           ),
         ],
         const SizedBox(height: 16),

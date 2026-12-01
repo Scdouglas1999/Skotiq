@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:skotiq_core/backend.dart' show HostDataDispatch, HostPlace;
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
@@ -17,6 +16,7 @@ import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../tours/tour_target.dart';
 import 'settings_widgets.dart';
+import '../settings_authority.dart';
 
 /// The imaging host's folders the Files & Storage page edits. The host's
 /// settings carry both, so a linked client changes them on the host.
@@ -108,13 +108,8 @@ class FilePathSettings extends ConsumerWidget {
   /// host's: a client launch changes them only while linked (before that
   /// they would be saved where nothing reads them). The phone's demo rig
   /// captures in this process, so its paths are this database's.
-  bool _refusedHere(WidgetRef ref) {
-    if (!ref.read(isRemoteClientProvider) ||
-        ref.read(backendProvider).hostPlace == HostPlace.demo) {
-      return false;
-    }
-    return !ref.read(isRemoteModeProvider);
-  }
+  bool _refusedHere(WidgetRef ref) =>
+      ref.read(settingsAuthorityProvider) == SettingsAuthority.unreachable;
 
   Future<void> _selectPath(
     BuildContext context,
@@ -123,7 +118,7 @@ class FilePathSettings extends ConsumerWidget {
     String currentPath,
   ) async {
     final host = ref.backendScope();
-    final isRemoteMode = ref.read(isRemoteModeProvider);
+    final isRemoteMode = ref.read(settingsAuthorityProvider).isLinked;
     if (_refusedHere(ref)) {
       context.showWarningSnackBar(
           'This path can only be changed on the host machine.');
@@ -180,7 +175,7 @@ class FilePathSettings extends ConsumerWidget {
     String typed,
   ) async {
     final host = ref.backendScope();
-    final isRemoteMode = ref.read(isRemoteModeProvider);
+    final isRemoteMode = ref.read(settingsAuthorityProvider).isLinked;
     final path = typed.trim();
 
     if (path.isEmpty) {
@@ -251,7 +246,7 @@ class FilePathSettings extends ConsumerWidget {
       ),
       data: (settings) {
         final authority = ref.watch(backendProvider);
-        final isRemoteMode = ref.watch(isRemoteModeProvider);
+        final isRemoteMode = ref.watch(settingsAuthorityProvider).isLinked;
         final hostHint = isRemoteMode ? ' (on imaging host)' : '';
         return SettingsPage(
           key: TourTarget.settingsFilePaths.key,

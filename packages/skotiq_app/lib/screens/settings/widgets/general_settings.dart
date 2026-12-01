@@ -4,6 +4,7 @@ import 'package:skotiq_core/providers.dart';
 
 import '../../../localization/skotiq_localizations.dart';
 import 'settings_widgets.dart';
+import '../settings_authority.dart';
 
 class GeneralSettings extends ConsumerWidget {
   const GeneralSettings({super.key});
@@ -11,7 +12,7 @@ class GeneralSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settingsAsync = ref.watch(appSettingsProvider);
-    final isRemoteMode = ref.watch(isRemoteModeProvider);
+    final isRemoteMode = ref.watch(settingsAuthorityProvider).isLinked;
     final l10n = context.l10n;
 
     return settingsAsync.when(

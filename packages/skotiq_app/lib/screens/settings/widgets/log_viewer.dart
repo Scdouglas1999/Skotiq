@@ -19,6 +19,7 @@ import 'admin_only.dart';
 import 'settings_widgets.dart'
     show SettingsControlBox, SettingsFormScope, settingsPagePaddingOf;
 import '../../../utils/snackbar_helper.dart';
+import '../settings_authority.dart';
 
 part 'log_viewer_parts/_export_seams.dart';
 part 'log_viewer_parts/_actions.dart';
@@ -405,7 +406,7 @@ class _LogViewerState extends ConsumerState<LogViewer>
   }
 
   Widget _buildActionBar(SkotiqColors colors) {
-    final isRemote = ref.watch(isRemoteModeProvider);
+    final isRemote = ref.watch(settingsAuthorityProvider).isLinked;
     return Wrap(
       spacing: 8,
       runSpacing: 8,

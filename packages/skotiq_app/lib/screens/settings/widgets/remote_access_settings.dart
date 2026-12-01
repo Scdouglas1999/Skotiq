@@ -18,6 +18,7 @@ import '../paired_devices.dart' show PairingSettings, pairingProvider;
 import 'admin_only.dart';
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../settings_authority.dart';
 
 part 'remote_access_settings/shared_controls.dart';
 part 'remote_access_settings/tailscale_panel.dart';
@@ -187,7 +188,7 @@ class _RemoteAccessSettingsState extends ConsumerState<RemoteAccessSettings> {
     // webServerStateProvider never runs, while `webServerEnabled` mirrors the
     // HOST's setting — without this the pane shows "Starting remote access"
     // forever. Being connected at all proves the host's server is up.
-    final isRemote = ref.watch(isRemoteModeProvider);
+    final isRemote = ref.watch(settingsAuthorityProvider).isLinked;
     final hostLink = ref.watch(linkedHostLinkProvider);
     final l10n = context.l10n;
 
