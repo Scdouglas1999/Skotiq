@@ -11,7 +11,7 @@ import 'package:skotiq_core/utils.dart';
 /// while naming the sequence in its own header and with a real profile active.
 /// The nulls were real: imaging_sessions rows were written with profile_id and
 /// sequence_id NULL because SessionStateNotifier.startSession (called by the
-/// sequence executor) never carried them, and QuickStartService builds its
+/// sequence executor) never carried them, and the Continue Session context builds its
 /// context out of that row.
 void main() {
   late SkotiqDatabase db;
@@ -89,14 +89,17 @@ void main() {
       cause: kInterruptedBySessionShutdownCause,
     );
 
-    final quickStart = QuickStartService(
+    final quickStart = LocalQuickStartRecords(
       sessionsDao: sessionsDao,
       profilesDao: profilesDao,
       targetsDao: TargetsDao(db),
       sequencesDao: sequencesDao,
       checkpointsDao: checkpointsDao,
     );
-    final context = await quickStart.getQuickStartContext();
+    final context = await loadQuickStartContext(
+      quickStart,
+      now: DateTime.now(),
+    );
 
     expect(context, isNotNull);
     expect(

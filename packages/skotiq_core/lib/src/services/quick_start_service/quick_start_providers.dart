@@ -112,43 +112,18 @@ Future<List<QuickStartContext>> _remoteQuickStartContexts(
   return contexts;
 }
 
-final quickStartServiceProvider = Provider<QuickStartService>((ref) {
-  return QuickStartService(
+/// The Continue Session rows of this process's database.
+final quickStartRecordsProvider = Provider<QuickStartRecords>(
+  (ref) => LocalQuickStartRecords(
     sessionsDao: ref.watch(sessionsDaoProvider),
     profilesDao: ref.watch(equipmentProfilesDaoProvider),
     targetsDao: ref.watch(targetsDaoProvider),
     sequencesDao: ref.watch(sequencesDaoProvider),
     checkpointsDao: ref.watch(sequenceCheckpointsDaoProvider),
-    resolveProfileName: (profileId) async {
-      final backend = ref.read(backendProvider);
-      if (ref.read(isRemoteModeProvider)) {
-        final profiles = await backend.getProfiles();
-        for (final profile in profiles) {
-          if (int.tryParse(profile.id) == profileId) {
-            return profile.name;
-          }
-        }
-        return null;
-      }
+  ),
+);
 
-      final state = ref.read(equipmentProfilesProvider).valueOrNull;
-      if (state != null) {
-        for (final profile in state.profiles) {
-          if (profile.id == profileId) {
-            return profile.name;
-          }
-        }
-      }
-
-      final profile = await ref
-          .read(equipmentProfilesDaoProvider)
-          .getProfileById(profileId);
-      return profile?.name;
-    },
-  );
-});
-
-/// Provider for the quick start context (most recent session)
+/// The run the Continue Session prompt offers, with the backend's checkpoint.
 final quickStartContextProvider = FutureProvider<QuickStartContext?>((
   ref,
 ) async {
@@ -157,33 +132,11 @@ final quickStartContextProvider = FutureProvider<QuickStartContext?>((
     final contexts = await _remoteQuickStartContexts(ref, backend, limit: 1);
     return contexts.isEmpty ? null : contexts.first;
   }
-  final service = ref.watch(quickStartServiceProvider);
-  final context = await service.getQuickStartContext();
+  final context = await loadQuickStartContext(
+    ref.watch(quickStartRecordsProvider),
+    now: DateTime.now(),
+  );
   if (context == null) return null;
   final checkpoint = await _safeCheckpointInfo(backend);
   return context.withCheckpointInfo(checkpoint);
 });
-
-final quickStartAvailableProvider = FutureProvider<bool>((ref) async {
-  final backend = ref.watch(backendProvider);
-  if (ref.watch(isRemoteModeProvider)) {
-    return (await _remoteQuickStartContexts(ref, backend, limit: 1)).isNotEmpty;
-  }
-  final service = ref.watch(quickStartServiceProvider);
-  return service.isQuickStartAvailable();
-});
-
-/// Provider for multiple quick start contexts (for session list display)
-final quickStartContextsProvider =
-    FutureProvider.family<List<QuickStartContext>, int>((ref, limit) async {
-      final backend = ref.watch(backendProvider);
-      if (ref.watch(isRemoteModeProvider)) {
-        return _remoteQuickStartContexts(ref, backend, limit: limit);
-      }
-      final service = ref.watch(quickStartServiceProvider);
-      final contexts = await service.getQuickStartContexts(limit: limit);
-      final checkpoint = await _safeCheckpointInfo(backend);
-      return contexts
-          .map((context) => context.withCheckpointInfo(checkpoint))
-          .toList(growable: false);
-    });

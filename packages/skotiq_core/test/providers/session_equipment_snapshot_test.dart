@@ -2,7 +2,7 @@
 // "Load Previous Setup" re-applies: cooler setpoint, gain/offset, binning,
 // filter slot, focuser position.
 //
-// It had a schema column, a reader (QuickStartService) and a restore path
+// It had a schema column, a reader (the Continue Session context) and a restore path
 // (QuickStartChecker._applyEquipmentSnapshot) — and no writer anywhere in the
 // app. `captureEquipmentSnapshot` / `saveEquipmentSnapshot` existed with zero
 // production callers, so every session row carried NULL, the dialog described
@@ -92,14 +92,17 @@ void main() {
       cause: kInterruptedBySessionShutdownCause,
     );
 
-    final quickStart = QuickStartService(
+    final quickStart = LocalQuickStartRecords(
       sessionsDao: sessionsDao,
       profilesDao: EquipmentProfilesDao(db),
       targetsDao: TargetsDao(db),
       sequencesDao: SequencesDao(db),
       checkpointsDao: SequenceCheckpointsDao(db),
     );
-    final context = await quickStart.getQuickStartContext();
+    final context = await loadQuickStartContext(
+      quickStart,
+      now: DateTime.now(),
+    );
 
     expect(context, isNotNull);
     expect(
@@ -115,18 +118,11 @@ void main() {
   // The walk-through's Continue Session offered "-10°C" for a run taken at
   // 20 °C with the cooler off, and "Filter 1" for the L filter.
   test('a snapshot records what was in use, by name', () {
-    final quickStart = QuickStartService(
-      sessionsDao: sessionsDao,
-      profilesDao: EquipmentProfilesDao(db),
-      targetsDao: TargetsDao(db),
-      sequencesDao: SequencesDao(db),
-      checkpointsDao: SequenceCheckpointsDao(db),
-    );
     const wheel = FilterWheelState(
       currentPosition: 0,
       filterNames: ['L', 'R', 'G', 'B'],
     );
-    final atAmbient = quickStart.captureEquipmentSnapshot(
+    final atAmbient = captureEquipmentSnapshot(
       cameraState: const CameraStateSnapshot(temperature: 20),
       filterWheelState: wheel,
       focuserState: const FocuserState(),
@@ -138,7 +134,7 @@ void main() {
       'L',
     );
 
-    final cooled = quickStart.captureEquipmentSnapshot(
+    final cooled = captureEquipmentSnapshot(
       cameraState: const CameraStateSnapshot(
         temperature: -9.8,
         targetTemp: -10,
@@ -158,14 +154,17 @@ void main() {
       ),
     );
     await sessionsDao.endSession(id, status: SessionStatus.stoppedResumable);
-    final quickStart = QuickStartService(
+    final quickStart = LocalQuickStartRecords(
       sessionsDao: sessionsDao,
       profilesDao: EquipmentProfilesDao(db),
       targetsDao: TargetsDao(db),
       sequencesDao: SequencesDao(db),
       checkpointsDao: SequenceCheckpointsDao(db),
     );
-    final context = await quickStart.getQuickStartContext();
+    final context = await loadQuickStartContext(
+      quickStart,
+      now: DateTime.now(),
+    );
     expect(context?.stoppedByOperator, isTrue);
   });
 }

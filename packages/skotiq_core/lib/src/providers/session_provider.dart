@@ -13,7 +13,7 @@ import 'equipment/focuser_state_provider.dart';
 import 'imaging_provider.dart'
     show exposureSettingsProvider, sessionImagesProvider;
 import '../services/local_imaging_records.dart';
-import '../services/quick_start_service.dart' show quickStartServiceProvider;
+import '../services/quick_start_service.dart' show captureEquipmentSnapshot;
 import '../services/session_service.dart';
 import '../database/daos/sequence_checkpoints_dao.dart';
 import 'logging_service_provider.dart';
@@ -233,14 +233,12 @@ class SessionStateNotifier extends StateNotifier<SessionState> {
   }) async {
     try {
       final exposure = _ref.read(exposureSettingsProvider);
-      final live = _ref
-          .read(quickStartServiceProvider)
-          .captureEquipmentSnapshot(
-            cameraState: _ref.read(cameraStateProvider),
-            filterWheelState: _ref.read(filterWheelStateProvider),
-            focuserState: _ref.read(focuserStateProvider),
-            exposureTime: capture?.exposureSecs ?? exposure.exposureTime,
-          );
+      final live = captureEquipmentSnapshot(
+        cameraState: _ref.read(cameraStateProvider),
+        filterWheelState: _ref.read(filterWheelStateProvider),
+        focuserState: _ref.read(focuserStateProvider),
+        exposureTime: capture?.exposureSecs ?? exposure.exposureTime,
+      );
       // Saved-frame metadata is sampled by the capture itself. Live telemetry
       // can still describe the manual preset or the next exposure.
       final snapshot = live.copyWith(

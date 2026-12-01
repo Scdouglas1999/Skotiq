@@ -1,7 +1,7 @@
 // A RESUMED run must record the same identity a fresh run records.
 //
 // The Continue Session handoff dialog builds its context out of
-// `imaging_sessions` (QuickStartService._buildQuickStartContext), so a session
+// `imaging_sessions` (quickStartContextOf), so a session
 // row with profile_id / sequence_id NULL is what makes it print "Equipment
 // Profile: Unknown Profile" and "Sequence: No Sequence" — and what leaves its
 // primary action, "Load Previous Setup", with nothing to load.
