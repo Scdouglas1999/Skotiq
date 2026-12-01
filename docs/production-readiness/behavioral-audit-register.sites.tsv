@@ -1308,6 +1308,11 @@ packages/skotiq_app/lib/screens/analytics/analytics_screen/session_tab.dart	buil
 packages/skotiq_app/lib/screens/analytics/session_history_facts.dart	-	literal_null_coalesce	1	V0262	accepted: accepted[id] ?? 0,
 packages/skotiq_app/lib/screens/analytics/session_history_facts.dart	-	literal_null_coalesce	1	V0262	bucket[sessionId] = (bucket[sessionId] ?? 0) + 1;
 packages/skotiq_app/lib/screens/analytics/session_history_facts.dart	-	literal_null_coalesce	1	V0262	rejected: rejected[id] ?? 0,
+packages/skotiq_app/lib/screens/analytics/session_review/session_review_controller.dart	_filterMatches	literal_null_coalesce	1	V0121	final m = (masterFilter ?? '').trim();
+packages/skotiq_app/lib/screens/analytics/session_review/session_review_controller.dart	_filterMatches	literal_null_coalesce	1	V0121	final s = (subFilter ?? '').trim();
+packages/skotiq_app/lib/screens/analytics/session_review/widgets/growth_curve_panel.dart	-	comment_best_effort	1	V0121	/// placeholder.
+packages/skotiq_app/lib/screens/analytics/session_review/widgets/master_library_panel.dart	build	empty_catch	1	V0121	} catch (_) {
+packages/skotiq_app/lib/screens/analytics/session_review/workbench_view.dart	_exists	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/screens/analytics/widgets/campaign_rollup_dialog.dart	build	literal_null_coalesce	1	V0086	// service's `?? 0.0` turns "nothing to measure" into a measured 0%.
 packages/skotiq_app/lib/screens/analytics/widgets/campaign_rollup_dialog.dart	build	literal_null_coalesce	1	V0086	goal: rollup.totalGoalIntegrationSecs ?? 0,
 packages/skotiq_app/lib/screens/analytics/widgets/image_thumbnail_strip_parts/_chips.dart	build	literal_null_coalesce	1	V0800	label ?? '',
@@ -1320,8 +1325,12 @@ packages/skotiq_app/lib/screens/analytics/widgets/science_analytics_tab/navigati
 packages/skotiq_app/lib/screens/analytics/widgets/science_analytics_tab/science_cards.dart	build	literal_null_coalesce	1	V0121	final fwhm = tile?.medianFwhm ?? 0.0;
 packages/skotiq_app/lib/screens/analytics/widgets/science_onboarding/science_empty_onramp.dart	build	literal_null_coalesce	1	O7-06	(s) => s.valueOrNull?.scienceGuideCollapsed ?? false,
 packages/skotiq_app/lib/screens/analytics/widgets/science_onboarding/science_ladder_card.dart	build	literal_null_coalesce	1	V0150	(s) => s.valueOrNull?.scienceGuideCollapsed ?? false,
-packages/skotiq_app/lib/screens/analytics/widgets/transient_report_panel.dart	_buildPreview	literal_null_coalesce	1	V0178	magZeroPoint: _magZeroPoint ?? 0.0,
-packages/skotiq_app/lib/screens/analytics/widgets/transient_report_panel.dart	_export	literal_null_coalesce	1	V0178	magZeroPoint: _magZeroPoint ?? 0.0,
+packages/skotiq_app/lib/screens/analytics/widgets/session_report_dialog.dart	_wasStoppedByOperator	literal_null_coalesce	1	R9-096	bool get _wasStoppedByOperator => _status?.stoppedByOperator ?? false;
+packages/skotiq_app/lib/screens/analytics/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	(baselineAnalysis?.collimationMeasured ?? false);
+packages/skotiq_app/lib/screens/analytics/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	(baselineAnalysis?.tiltMeasured ?? false);
+packages/skotiq_app/lib/screens/analytics/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	analysis?.collimationMeasured ?? false;
+packages/skotiq_app/lib/screens/analytics/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	final currentTiltMeasured = analysis?.tiltMeasured ?? false;
+packages/skotiq_app/lib/screens/analytics/widgets/session_report_dialog/target_conditions.dart	build	literal_null_coalesce	1	V0121	allReasons[entry.key] = (allReasons[entry.key] ?? 0) + entry.value;
 packages/skotiq_app/lib/screens/connection/disconnected_backend_banner.dart	build	literal_null_coalesce	1	R9-089	RemoteLaunchFailure.versionMismatch => status.detail ?? '',
 packages/skotiq_app/lib/screens/connection/link_mismatch_actions.dart	_updateHost	literal_null_coalesce	1	O7-06	await ref.read(hostUpdateOpenerProvider)(context, widget.host, token ?? '');
 packages/skotiq_app/lib/screens/connection/remote_connection_indicator.dart	_description	literal_null_coalesce	1	V0871	'${unansweredSeconds ?? 0} s. What this screen shows may be out '
@@ -1375,29 +1384,6 @@ packages/skotiq_app/lib/screens/discover/your_sky/widgets/atlas_region_card.dart
 packages/skotiq_app/lib/screens/discover/your_sky/widgets/atlas_region_card.dart	_growthPhrase	literal_null_coalesce	1	V0169	if (d != latestDay) byDay[d] ?? 0,
 packages/skotiq_app/lib/screens/discover/your_sky/widgets/name_region_sheet.dart	_buildTargetPicker	literal_null_coalesce	1	V0181	final id = int.tryParse(idStr ?? '');
 packages/skotiq_app/lib/screens/discover/your_sky/widgets/name_region_sheet.dart	_libraryIsEmpty	literal_null_coalesce	1	V0181	(targetsAsync.valueOrNull?.isEmpty ?? false);
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_cameraNameController.text = profile.cameraName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	U2-07	_descriptionController.text = profile.description ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_filterWheelNameController.text = profile.filterWheelName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_focuserNameController.text = profile.focuserName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_guideCameraNameController.text = profile.guideCameraName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_guiderNameController.text = profile.guiderName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_mountNameController.text = profile.mountName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_rotatorNameController.text = profile.rotatorName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_safetyMonitorNameController.text = profile.safetyMonitorName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_switchNameController.text = profile.switchName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_telescopeNameController.text = profile.telescopeName ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	final offset = profile.filterFocusOffsets[profile.filterNames[i]] ?? 0;
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/filters_and_camera_defaults.dart	_buildFiltersSection	literal_null_coalesce	1	V0121	(filterWheelState.deviceId?.isNotEmpty ?? false);
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/optical_and_devices.dart	_usesBuiltinGuider	literal_null_coalesce	1	V0897	_guiderId?.startsWith('native:builtin_guider') ?? false;
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_buildModel	literal_null_coalesce	1	V0121	isActive: widget.profile?.isActive ?? false,
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_buildModel	literal_null_coalesce	1	V0121	sortOrder: widget.profile?.sortOrder ?? 0,
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	cameraState.deviceName ?? cameraState.deviceId ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	filterWheelState.deviceName ?? filterWheelState.deviceId ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	focuserState.deviceName ?? focuserState.deviceId ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	guiderState.deviceName ?? guiderState.deviceId ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	mountState.deviceName ?? mountState.deviceId ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	rotatorState.deviceName ?? rotatorState.deviceId ?? '';
-packages/skotiq_app/lib/screens/equipment/dialogs/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	switchState.deviceName ?? switchState.deviceId ?? '';
 packages/skotiq_app/lib/screens/equipment/equipment_screen/layout_rail.dart	build	literal_null_coalesce	1	V0729	if (model?.isDefault ?? false) 'Default profile',
 packages/skotiq_app/lib/screens/equipment/focuser_backlash/focuser_backlash_calibration_dialog.dart	_optionalCameraField	literal_null_coalesce	1	V0800	authoritativeValue: value?.toString() ?? '',
 packages/skotiq_app/lib/screens/equipment/focuser_backlash/focuser_backlash_calibration_dialog.dart	build	literal_null_coalesce	1	V0800	final parsed = int.tryParse(value ?? '');
@@ -1484,8 +1470,6 @@ packages/skotiq_app/lib/screens/imaging/widgets/imaging_view_prefs.dart	hydrate	
 packages/skotiq_app/lib/screens/imaging/widgets/imaging_view_prefs.dart	hydrate	literal_null_coalesce	1	V0899	if ((prefs.getBool(_starOverlayKey) ?? false) != state.showStarOverlay) {
 packages/skotiq_app/lib/screens/imaging/widgets/live_preview_area.dart	build	literal_null_coalesce	1	V0002	annotationSettingsObj?.showSolveResiduals ?? false;
 packages/skotiq_app/lib/screens/imaging/widgets/live_stack/live_stack_darkroom_panel.dart	build	literal_null_coalesce	1	R91-08	final hasPixels = (activeSnap?.hasPixels ?? false) ||
-packages/skotiq_app/lib/screens/imaging/widgets/live_stack/live_stack_filter_pills.dart	build	literal_null_coalesce	1	R91-08	final frames = snapshot?.stats.stackedFrameCount ?? 0;
-packages/skotiq_app/lib/screens/imaging/widgets/live_stack/live_stack_filter_pills.dart	build	literal_null_coalesce	1	R91-08	final integration = snapshot?.totalIntegrationSecs ?? 0.0;
 packages/skotiq_app/lib/screens/imaging/widgets/live_stack_canvas.dart	_previewChannels	literal_null_coalesce	1	V0767	return (stack.previewData?.length ?? 0) >= pixels * 3 ? 3 : 1;
 packages/skotiq_app/lib/screens/imaging/widgets/panel_widgets.dart	build	literal_null_coalesce	1	V0002	value ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/preview_histogram_visibility.dart	_hydrate	literal_null_coalesce	1	V0804	state = prefs.getBool(previewHistogramVisiblePrefsKey) ?? false;
@@ -1603,10 +1587,6 @@ packages/skotiq_app/lib/screens/sequencer/widgets/node_summary.dart	nodeSummary	
 packages/skotiq_app/lib/screens/sequencer/widgets/node_summary_inline_editors.dart	_filterMatches	literal_null_coalesce	1	V0121	return (nodeFilter ?? '') == optionName;
 packages/skotiq_app/lib/screens/sequencer/widgets/node_summary_inline_editors.dart	build	literal_null_coalesce	1	V0121	initialValue: (node.gain ?? 0).toDouble(),
 packages/skotiq_app/lib/screens/sequencer/widgets/node_summary_inline_editors.dart	build	literal_null_coalesce	1	V0121	initialValue: node.filter ?? '',
-packages/skotiq_app/lib/screens/sequencer/widgets/notes_panel/global_notes_dialog.dart	_filter	literal_null_coalesce	1	V0156	final inTitle = (n.title ?? '').toLowerCase().contains(q);
-packages/skotiq_app/lib/screens/sequencer/widgets/notes_panel/note_editor_dialog.dart	initState	literal_null_coalesce	1	V0121	text: widget.existing?.body ?? widget.initialBody ?? '',
-packages/skotiq_app/lib/screens/sequencer/widgets/notes_panel/note_editor_dialog.dart	initState	literal_null_coalesce	1	V0121	text: widget.existing?.title ?? widget.initialTitle ?? '',
-packages/skotiq_app/lib/screens/sequencer/widgets/notes_panel/target_notes_dialog.dart	build	literal_null_coalesce	1	V0121	(n.title?.toLowerCase().contains(q) ?? false);
 packages/skotiq_app/lib/screens/sequencer/widgets/preflight_validation_dialog.dart	_PreFlightValidationDialogState	guessed_now_timestamp	1	V0002	start: widget.simulationStart ?? DateTime.now(),
 packages/skotiq_app/lib/screens/sequencer/widgets/preflight_validation_dialog/section_builders.dart	_buildActions	literal_null_coalesce	1	V0739	final canStart = (_result?.isValid ?? false) && !hasBlockingSimulationIssue;
 packages/skotiq_app/lib/screens/sequencer/widgets/preflight_validation_dialog/section_builders.dart	_buildActions	literal_null_coalesce	1	V0739	final hasBlockingSimulationIssue = _simulation?.hasBlockingIssues ?? false;
@@ -1628,12 +1608,6 @@ packages/skotiq_app/lib/screens/sequencer/widgets/sequence_tree/ledger_row.dart	
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_tree/node_item.dart	build	literal_null_coalesce	1	V0121	progressPercent: widget.progressPercent ?? lastKnown?.percent ?? 0,
 packages/skotiq_app/lib/screens/sequencer/widgets/sequence_tree_context_menu.dart	_openFoldMenu	literal_null_coalesce	1	V0743	final siblingCount = parent?.childIds.length ?? 0;
 packages/skotiq_app/lib/screens/sequencer/widgets/session_handoff_dialog.dart	_buildCarryOverTile	literal_null_coalesce	1	U2-07	'${DurationFormat.seconds(co.remainingSecs ?? 0)} remaining.',
-packages/skotiq_app/lib/screens/sequencer/widgets/session_report_dialog.dart	_wasStoppedByOperator	literal_null_coalesce	1	R9-096	bool get _wasStoppedByOperator => _status?.stoppedByOperator ?? false;
-packages/skotiq_app/lib/screens/sequencer/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	(baselineAnalysis?.collimationMeasured ?? false);
-packages/skotiq_app/lib/screens/sequencer/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	(baselineAnalysis?.tiltMeasured ?? false);
-packages/skotiq_app/lib/screens/sequencer/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	analysis?.collimationMeasured ?? false;
-packages/skotiq_app/lib/screens/sequencer/widgets/session_report_dialog.dart	build	literal_null_coalesce	1	V0086	final currentTiltMeasured = analysis?.tiltMeasured ?? false;
-packages/skotiq_app/lib/screens/sequencer/widgets/session_report_dialog/target_conditions.dart	build	literal_null_coalesce	1	V0121	allReasons[entry.key] = (allReasons[entry.key] ?? 0) + entry.value;
 packages/skotiq_app/lib/screens/sequencer/widgets/smart_exposure_properties.dart	NodePropertyField	literal_null_coalesce	1	V0086	value: (plan.gain ?? 0).toDouble(),
 packages/skotiq_app/lib/screens/sequencer/widgets/smart_exposure_properties.dart	NodePropertyField	literal_null_coalesce	1	V0086	value: (plan.offset ?? 0).toDouble(),
 packages/skotiq_app/lib/screens/sequencer/widgets/smart_exposure_properties.dart	_apply	literal_null_coalesce	1	V0086	? '#${(plan.filterIndex ?? 0) + 1}'
@@ -1647,11 +1621,6 @@ packages/skotiq_app/lib/screens/sequencer/widgets/target_node_properties.dart	bu
 packages/skotiq_app/lib/screens/sequencer/widgets/target_queue_panel.dart	build	guessed_now_timestamp	1	V0088	final now = tickAsync.valueOrNull ?? DateTime.now();
 packages/skotiq_app/lib/screens/sequencer/widgets/target_queue_panel.dart	_applyFilter	literal_null_coalesce	1	V0088	.where((t) => visibility[t.id]?.aboveHorizon ?? false)
 packages/skotiq_app/lib/screens/sequencer/widgets/target_queue_panel.dart	build	literal_null_coalesce	1	V0088	highlight: v?.aboveHorizon ?? false,
-packages/skotiq_app/lib/screens/session_review/session_review_controller.dart	_filterMatches	literal_null_coalesce	1	V0121	final m = (masterFilter ?? '').trim();
-packages/skotiq_app/lib/screens/session_review/session_review_controller.dart	_filterMatches	literal_null_coalesce	1	V0121	final s = (subFilter ?? '').trim();
-packages/skotiq_app/lib/screens/session_review/widgets/growth_curve_panel.dart	-	comment_best_effort	1	V0121	/// placeholder.
-packages/skotiq_app/lib/screens/session_review/widgets/master_library_panel.dart	build	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_app/lib/screens/session_review/workbench_view.dart	_exists	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/screens/settings/catalog_settings_screen/card_builders.dart	_buildCatalogCard	literal_null_coalesce	1	V0121	final isInstalled = status?.isInstalled ?? false;
 packages/skotiq_app/lib/screens/settings/catalog_settings_screen/view_builders.dart	_buildActionsSection	literal_null_coalesce	1	V0744	(_dsoStatus?.isInstalled ?? false);
 packages/skotiq_app/lib/screens/settings/catalog_settings_screen/view_builders.dart	_buildActionsSection	literal_null_coalesce	1	V0744	final hasInstalledCatalogs = (_starStatus?.isInstalled ?? false) ||
@@ -1786,6 +1755,8 @@ packages/skotiq_app/lib/widgets/image_preview/overlay_painters/science_quality_o
 packages/skotiq_app/lib/widgets/image_preview/overlay_painters/science_quality_overlays.dart	paint	literal_null_coalesce	1	V0121	final low = (lowMap[(row, col)] ?? 0.0).clamp(0.0, 100.0);
 packages/skotiq_app/lib/widgets/indi_server_dialog.dart	build	literal_null_coalesce	1	V0002	icon: (_statusSuccess ?? false)
 packages/skotiq_app/lib/widgets/indi_server_dialog.dart	build	literal_null_coalesce	1	V0002	tone: (_statusSuccess ?? false)
+packages/skotiq_app/lib/widgets/live_stack/live_stack_filter_pills.dart	build	literal_null_coalesce	1	R91-08	final frames = snapshot?.stats.stackedFrameCount ?? 0;
+packages/skotiq_app/lib/widgets/live_stack/live_stack_filter_pills.dart	build	literal_null_coalesce	1	R91-08	final integration = snapshot?.totalIntegrationSecs ?? 0.0;
 packages/skotiq_app/lib/widgets/master_preview/master_overlay_view.dart	_exists	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/widgets/master_preview/master_overlay_view.dart	exists	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/widgets/master_preview/master_preview_view.dart	_exists	empty_catch	1	V0121	} catch (_) {
@@ -1794,9 +1765,38 @@ packages/skotiq_app/lib/widgets/narrator/narrator_card.dart	_scalar	literal_null
 packages/skotiq_app/lib/widgets/narrator/narrator_card.dart	_sparkline	literal_null_coalesce	1	V0121	text: last == null ? '—' : '${_fmt(last)}${evidence.unit ?? ''}',
 packages/skotiq_app/lib/widgets/narrator/narrator_card.dart	_vector	literal_null_coalesce	1	V0121	directionDeg: evidence.directionDeg ?? 0,
 packages/skotiq_app/lib/widgets/narrator/narrator_card.dart	_vector	literal_null_coalesce	1	V0121	magnitude: (evidence.magnitude ?? 0).clamp(0.0, 1.0),
+packages/skotiq_app/lib/widgets/notes_panel/global_notes_dialog.dart	_filter	literal_null_coalesce	1	V0156	final inTitle = (n.title ?? '').toLowerCase().contains(q);
+packages/skotiq_app/lib/widgets/notes_panel/note_editor_dialog.dart	initState	literal_null_coalesce	1	V0121	text: widget.existing?.body ?? widget.initialBody ?? '',
+packages/skotiq_app/lib/widgets/notes_panel/note_editor_dialog.dart	initState	literal_null_coalesce	1	V0121	text: widget.existing?.title ?? widget.initialTitle ?? '',
+packages/skotiq_app/lib/widgets/notes_panel/target_notes_dialog.dart	build	literal_null_coalesce	1	V0121	(n.title?.toLowerCase().contains(q) ?? false);
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_cameraNameController.text = profile.cameraName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	U2-07	_descriptionController.text = profile.description ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_filterWheelNameController.text = profile.filterWheelName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_focuserNameController.text = profile.focuserName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_guideCameraNameController.text = profile.guideCameraName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_guiderNameController.text = profile.guiderName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_mountNameController.text = profile.mountName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_rotatorNameController.text = profile.rotatorName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_safetyMonitorNameController.text = profile.safetyMonitorName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_switchNameController.text = profile.switchName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	_telescopeNameController.text = profile.telescopeName ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog.dart	_initializeFromProfile	literal_null_coalesce	1	V0002	final offset = profile.filterFocusOffsets[profile.filterNames[i]] ?? 0;
+packages/skotiq_app/lib/widgets/profile_editor_dialog/filters_and_camera_defaults.dart	_buildFiltersSection	literal_null_coalesce	1	V0121	(filterWheelState.deviceId?.isNotEmpty ?? false);
+packages/skotiq_app/lib/widgets/profile_editor_dialog/optical_and_devices.dart	_usesBuiltinGuider	literal_null_coalesce	1	V0897	_guiderId?.startsWith('native:builtin_guider') ?? false;
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_buildModel	literal_null_coalesce	1	V0121	isActive: widget.profile?.isActive ?? false,
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_buildModel	literal_null_coalesce	1	V0121	sortOrder: widget.profile?.sortOrder ?? 0,
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	cameraState.deviceName ?? cameraState.deviceId ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	filterWheelState.deviceName ?? filterWheelState.deviceId ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	focuserState.deviceName ?? focuserState.deviceId ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	guiderState.deviceName ?? guiderState.deviceId ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	mountState.deviceName ?? mountState.deviceId ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	rotatorState.deviceName ?? rotatorState.deviceId ?? '';
+packages/skotiq_app/lib/widgets/profile_editor_dialog/profile_data_operations.dart	_populateFromConnected	literal_null_coalesce	1	V0121	switchState.deviceName ?? switchState.deviceId ?? '';
 packages/skotiq_app/lib/widgets/remote_host_path_dialog.dart	show	literal_null_coalesce	1	V0090	initialPath: initialPath ?? '',
 packages/skotiq_app/lib/widgets/saved_frame/saved_frame_view.dart	build	comment_best_effort	1	O10-03	// placeholder stands in until the frame is decoded.
 packages/skotiq_app/lib/widgets/sensitivity_field.dart	build	literal_null_coalesce	1	R9-099	final speed = int.tryParse(picked ?? '');
+packages/skotiq_app/lib/widgets/transient_report_panel.dart	_buildPreview	literal_null_coalesce	1	V0178	magZeroPoint: _magZeroPoint ?? 0.0,
+packages/skotiq_app/lib/widgets/transient_report_panel.dart	_export	literal_null_coalesce	1	V0178	magZeroPoint: _magZeroPoint ?? 0.0,
 packages/skotiq_app/lib/widgets/troubleshooter/connection_troubleshooter_dialog.dart	show	literal_null_coalesce	1	V0121	return result ?? false;
 packages/skotiq_astro/lib/src/astronomy/site_angle.dart	parseSiteAngle	literal_null_coalesce	1	V0522	final negative = explicitlyNegative || (negativeHemisphereSeen ?? false);
 packages/skotiq_astro/lib/src/catalogs/catalog_installer.dart	_transfer	literal_null_coalesce	1	U2-06	final contentLength = response.contentLength ?? 0;
