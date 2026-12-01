@@ -13,6 +13,7 @@ import 'sequence_provider.dart';
 import 'settings_provider.dart';
 import 'logging_service_provider.dart';
 import '../models/disk_space.dart';
+import '../utils/logging_service.dart';
 
 /// Host-OS disk-space query backend.
 ///
@@ -309,4 +310,42 @@ bool diskSampleCoversPath(DiskSpaceInfo sample, String capturePath) {
   if (have == want) return true;
   final root = have.endsWith('/') ? have : '$have/';
   return want.startsWith(root);
+}
+
+/// What a run does with a disk-space event: below the warning threshold log
+/// and tell the operator; below the abort threshold also pause and park
+/// through SafeRig, because an unattended low-disk run will not recover and a
+/// merely paused mount keeps tracking toward the pier.
+class DiskSpaceRunReaction {
+  DiskSpaceRunReaction({
+    required Future<void> Function(String reason) safeTheRig,
+    required void Function(String message) notifyDiskLow,
+    required LoggingService Function() logger,
+  }) : _safeTheRig = safeTheRig,
+       _notifyDiskLow = notifyDiskLow,
+       _logger = logger;
+
+  final Future<void> Function(String reason) _safeTheRig;
+  final void Function(String message) _notifyDiskLow;
+  final LoggingService Function() _logger;
+
+  Future<void> call(DiskSpaceWatchdogEvent event) async {
+    _logger().warning(
+      '[disk-watchdog] ${event.message}',
+      source: 'SequenceExecutor',
+    );
+    // A reading, not a failed query. The guard tells each threshold once
+    // until the space comes back.
+    if (event.snapshot.totalBytes > 0) _notifyDiskLow(event.message);
+    if (event.severity != DiskSpaceSeverity.blocking) return;
+    try {
+      await _safeTheRig('Disk space critically low: ${event.message}');
+    } catch (e, stack) {
+      // SafeRig throws on partial failure; the watchdog keeps running.
+      _logger().error(
+        'Failed to safe the rig on disk-space abort: $e\n$stack',
+        source: 'SequenceExecutor',
+      );
+    }
+  }
 }

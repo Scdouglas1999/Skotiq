@@ -13,12 +13,13 @@ import 'package:skotiq_core/utils.dart';
 
 class _MockGuard extends Mock implements DiskSpaceGuardService {}
 
+class _MockWatch extends Mock implements DiskSpaceWatch {}
+
 void main() {
   late _MockGuard guard;
 
   setUp(() {
     guard = _MockGuard();
-    when(() => guard.stop()).thenReturn(null);
   });
 
   RunTimers build({
@@ -107,17 +108,33 @@ void main() {
         save: () async {},
       );
       timers.start();
-      verifyNever(() => guard.start(capturePath: any(named: 'capturePath')));
+      verifyNever(
+        () => guard.watch(
+          capturePath: any(named: 'capturePath'),
+          onEvent: any(named: 'onEvent'),
+          forRun: any(named: 'forRun'),
+        ),
+      );
       timers.dispose();
-      verify(() => guard.stop()).called(1);
     });
   });
 
   test('a low-disk reading is told, a failed disk query is not', () {
     fakeAsync((async) {
-      final events = StreamController<DiskSpaceWatchdogEvent>.broadcast();
-      when(() => guard.events).thenAnswer((_) => events.stream);
-      when(() => guard.start(capturePath: '/frames')).thenReturn(null);
+      final watch = _MockWatch();
+      late void Function(DiskSpaceWatchdogEvent event) onEvent;
+      when(
+        () => guard.watch(
+          capturePath: '/frames',
+          forRun: true,
+          onEvent: any(named: 'onEvent'),
+        ),
+      ).thenAnswer((invocation) {
+        onEvent =
+            invocation.namedArguments[#onEvent]
+                as void Function(DiskSpaceWatchdogEvent);
+        return watch;
+      });
       final notices = <String>[];
       final timers = build(
         isPaused: () => false,
@@ -134,14 +151,14 @@ void main() {
         freeBytes: free,
         sampledAt: DateTime(2026, 11, 15),
       );
-      events.add(
+      onEvent(
         DiskSpaceWatchdogEvent(
           snapshot: reading(0),
           severity: DiskSpaceSeverity.warning,
           message: 'Disk-space monitoring failed: df exited 1',
         ),
       );
-      events.add(
+      onEvent(
         DiskSpaceWatchdogEvent(
           snapshot: reading(8 << 30),
           severity: DiskSpaceSeverity.warning,
@@ -152,7 +169,7 @@ void main() {
 
       expect(notices, ['Low disk space: 8 GB free on /frames.']);
       timers.dispose();
-      events.close();
+      verify(watch.release).called(1);
     });
   });
 }

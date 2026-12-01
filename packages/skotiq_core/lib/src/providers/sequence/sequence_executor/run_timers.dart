@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../services/disk_space_guard.dart';
+import '../../disk_space_provider.dart' show DiskSpaceRunReaction;
 import '../../../utils/logging_service.dart';
 
 /// The periodic work a run owns: the 1 s elapsed-time ticker, the 30 s
@@ -41,7 +42,7 @@ class RunTimers {
   Timer? _progressTimer;
   DateTime? _startTime;
   Timer? _checkpointTimer;
-  StreamSubscription<DiskSpaceWatchdogEvent>? _diskWatchdog;
+  DiskSpaceWatch? _diskWatch;
 
   /// A slow save can outlive the 30 s cadence; a tick that finds one still
   /// running skips, so two writers never race the same checkpoint file.
@@ -69,13 +70,9 @@ class RunTimers {
   }
 
   void stopDiskWatchdog() {
-    _diskWatchdog?.cancel();
-    _diskWatchdog = null;
-    try {
-      _diskGuard().stop();
-    } catch (_) {
-      // The guard's provider is already disposed.
-    }
+    final watch = _diskWatch;
+    _diskWatch = null;
+    watch?.release();
   }
 
   void dispose() {
@@ -102,14 +99,10 @@ class RunTimers {
     });
   }
 
-  /// Watch the capture directory: below the warning threshold log a warning;
-  /// below the abort threshold pause, park and raise a critical notification
-  /// through SafeRig, because an unattended low-disk run will not recover and
-  /// a merely paused mount keeps tracking toward the pier. Skipped when no
-  /// capture path is configured (preflight already warns about that).
+  /// Watch the capture directory for the run. Skipped when no capture path is
+  /// configured (preflight already warns about that).
   void _startDiskWatchdog() {
-    _diskWatchdog?.cancel();
-    _diskWatchdog = null;
+    stopDiskWatchdog();
 
     final capturePath = _capturePath();
     if (capturePath.isEmpty) {
@@ -120,26 +113,15 @@ class RunTimers {
       return;
     }
 
-    final guard = _diskGuard();
-    guard.start(capturePath: capturePath);
-    _diskWatchdog = guard.events.listen((event) async {
-      _logger().warning(
-        '[disk-watchdog] ${event.message}',
-        source: 'SequenceExecutor',
-      );
-      // A reading, not a failed query. The guard tells each threshold once
-      // until the space comes back.
-      if (event.snapshot.totalBytes > 0) _notifyDiskLow(event.message);
-      if (event.severity != DiskSpaceSeverity.blocking) return;
-      try {
-        await _safeTheRig('Disk space critically low: ${event.message}');
-      } catch (e, stack) {
-        // SafeRig throws on partial failure; the watchdog keeps running.
-        _logger().error(
-          'Failed to safe the rig on disk-space abort: $e\n$stack',
-          source: 'SequenceExecutor',
-        );
-      }
-    });
+    final reaction = DiskSpaceRunReaction(
+      safeTheRig: _safeTheRig,
+      notifyDiskLow: _notifyDiskLow,
+      logger: _logger,
+    );
+    _diskWatch = _diskGuard().watch(
+      capturePath: capturePath,
+      forRun: true,
+      onEvent: (event) => unawaited(reaction(event)),
+    );
   }
 }

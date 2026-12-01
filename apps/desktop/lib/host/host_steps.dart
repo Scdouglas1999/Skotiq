@@ -231,17 +231,12 @@ final List<HostStartupStep> hostStartupSteps = [
         "the GUI's sequencer controller listens to the same watchdog and "
         'pauses the run itself',
     run: (host) async {
-      final guard = host.container.read(diskSpaceGuardProvider);
-      host.onStop('disk guard', () async => guard.stop());
-      final subscription = await startDiskSpaceWatchdog(
+      final stop = await startDiskSpaceWatchdog(
         container: host.container,
-        guard: guard,
+        guard: host.container.read(diskSpaceGuardProvider),
         logger: host.logger,
       );
-      host.onStop(
-        'disk watchdog subscription',
-        () async => subscription?.cancel(),
-      );
+      if (stop != null) host.onStop('disk watchdog', stop);
     },
   ),
   HostStartupStep(
