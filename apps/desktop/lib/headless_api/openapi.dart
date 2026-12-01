@@ -101,8 +101,9 @@ Map<String, dynamic> buildOpenApiSpec({
       'title': 'Skotiq Headless API',
       'version': skotiqRelease,
       'description':
-          'Event envelope now carries `seq`, `serverInstanceId`, and '
-          '`correlatingCommandId`. '
+          'Event envelope carries `seq`, `serverInstanceId`, '
+          '`correlatingCommandId` and, for an event about one device, '
+          '`deviceId`. '
           'GET /api/info exposes `currentEventSeq`, '
           '`eventReplayBufferOldestSeq`, and `eventReplayBufferSize` '
           'so clients can decide between WS `?since=` replay and a '

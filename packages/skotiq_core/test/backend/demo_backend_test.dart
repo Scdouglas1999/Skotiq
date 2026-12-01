@@ -268,7 +268,7 @@ void main() {
       expect(types, contains('ExposureProgress'));
       expect(types.last, 'ExposureComplete');
       final complete = events.last;
-      expect(complete.data['device_id'], DemoDeviceIds.camera);
+      expect(complete.deviceId, DemoDeviceIds.camera);
       expect(imagingEventOf(complete), isNotNull);
 
       CapturedImageResult? image;

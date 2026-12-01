@@ -98,18 +98,14 @@ SkotiqEvent unsentWireEvent(
   data: data,
 );
 
-/// [payload] as a linked client receives it, with the camera named in its
-/// data under `device_id`, the key the event codec writes. The exposure
-/// waits' camera guard reads it, so a second camera's event can never settle
-/// another's wait.
+/// [payload] as a linked client receives it, published for the camera
+/// [deviceId]. The exposure waits' camera guard reads the event's device, so a
+/// second camera's event can never settle another's wait.
 SkotiqEvent cameraTaggedWireEvent(
   bridge.EventPayload payload, {
   required String deviceId,
   int timestamp = 1,
 }) {
   final sent = networkWireEvent(payload, timestamp: timestamp);
-  return SkotiqEvent.fromJson({
-    ...sent.toJson(),
-    'data': {...sent.data, 'device_id': deviceId},
-  });
+  return SkotiqEvent.fromJson({...sent.toJson(), 'deviceId': deviceId});
 }

@@ -139,13 +139,7 @@ abstract class _DemoRigCore {
         deviceId: deviceId,
       ),
     );
-    // Imaging events carry no device id of their own; the capture service
-    // matches a camera's events by this key ([eventMayBeFromCamera]).
-    _eventController.add(
-      deviceId == null || wire.data.containsKey('device_id')
-          ? wire
-          : wire.copyWith(data: {...wire.data, 'device_id': deviceId}),
-    );
+    _eventController.add(wire);
   }
 
   void _emitEquipment(bridge.EquipmentEvent event, {String? deviceId}) => _emit(

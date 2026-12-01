@@ -116,6 +116,11 @@ class SkotiqEvent {
   /// matching command (e.g. background telemetry).
   final String? correlatingCommandId;
 
+  /// The device the native side published this event for; null for an event
+  /// about no one device. Native imaging events name none: the native side
+  /// drives one active camera.
+  final String? deviceId;
+
   const SkotiqEvent({
     required this.timestamp,
     required this.severity,
@@ -125,6 +130,7 @@ class SkotiqEvent {
     this.seq,
     this.serverInstanceId,
     this.correlatingCommandId,
+    this.deviceId,
   });
 
   /// Convert to JSON for wire protocol (WebSocket/HTTP)
@@ -138,6 +144,7 @@ class SkotiqEvent {
     if (serverInstanceId != null) 'serverInstanceId': serverInstanceId,
     if (correlatingCommandId != null)
       'correlatingCommandId': correlatingCommandId,
+    if (deviceId != null) 'deviceId': deviceId,
   };
 
   /// Return a copy of this event with [data], [seq], [serverInstanceId],
@@ -159,6 +166,7 @@ class SkotiqEvent {
       seq: seq ?? this.seq,
       serverInstanceId: serverInstanceId ?? this.serverInstanceId,
       correlatingCommandId: correlatingCommandId ?? this.correlatingCommandId,
+      deviceId: deviceId,
     );
   }
 
@@ -186,6 +194,7 @@ class SkotiqEvent {
     final seq = json['seq'];
     final serverInstanceId = json['serverInstanceId'];
     final correlatingCommandId = json['correlatingCommandId'];
+    final deviceId = json['deviceId'];
     return SkotiqEvent(
       timestamp: timestamp,
       severity: severity,
@@ -197,6 +206,7 @@ class SkotiqEvent {
       correlatingCommandId: correlatingCommandId is String
           ? correlatingCommandId
           : null,
+      deviceId: deviceId is String && deviceId.isNotEmpty ? deviceId : null,
     );
   }
 
