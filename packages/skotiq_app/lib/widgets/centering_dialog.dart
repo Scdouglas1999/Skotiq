@@ -154,7 +154,7 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
     final currentImage = ref.watch(currentImageProvider);
     final theme = Theme.of(context);
     final colors = context.skotiqColors;
-    final sideBySide = MediaQuery.sizeOf(context).width >= 760;
+    final sideBySide = !ShellLayout.of(context).narrowWindow;
 
     // Dismissal must not abandon a running operation; minimizing keeps it mounted.
     final isWideLayout = _isCentering ||
