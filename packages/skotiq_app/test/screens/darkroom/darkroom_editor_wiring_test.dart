@@ -1296,7 +1296,7 @@ void main() {
   // The import refusal on the OTHER entry point
   //
   // Every test above imports from the start offer, which is the layout that
-  // renders `offerError`. `Import .skrecipe` also sits in the branch bar over
+  // renders `newRecipeError`. `Import .skrecipe` also sits in the branch bar over
   // an open recipe, and that layout rendered nothing at all: the chooser
   // closed, the recipe count did not move, and the sentence the controller had
   // already composed went nowhere. These drive the branch-bar control.

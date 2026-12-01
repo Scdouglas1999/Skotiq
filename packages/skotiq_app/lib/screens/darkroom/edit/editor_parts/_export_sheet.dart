@@ -154,7 +154,7 @@ enum _DarkroomExportFormat {
     }
   }
 
-  /// True when the format quantises the engine's `F32` samples into 8/16-bit
+  /// True when the format quantizes the engine's `F32` samples into 8/16-bit
   /// integers, which is what needs a display mapping to be meaningful.
   bool get isRaster =>
       this != _DarkroomExportFormat.fits && this != _DarkroomExportFormat.xisf;
@@ -167,10 +167,10 @@ enum _DarkroomStageDomain {
   linear,
 
   /// A stretched operation has run, so the samples already carry a display
-  /// mapping and a raster is a faithful quantisation of them.
+  /// mapping and a raster is a faithful quantization of them.
   stretched,
 
-  /// This build cannot say which — the operation catalogue is missing, or the
+  /// This build cannot say which — the operation catalog is missing, or the
   /// stack carries an operation whose stage this build does not model. Treated
   /// as linear, because inventing a mapping is the failure this whole path
   /// exists to prevent.
@@ -208,9 +208,9 @@ class _DarkroomExportSheet extends ConsumerStatefulWidget {
   final DarkroomCatalog? catalog;
   final List<DarkroomStepReport> reports;
 
-  /// The catalogue stars the editor lends `color_calibrate` on every render.
-  /// The export lends the same ones, or the colour step would record itself
-  /// skipped for want of a catalogue the editor plainly had.
+  /// The catalog stars the editor lends `color_calibrate` on every render.
+  /// The export lends the same ones, or the color step would record itself
+  /// skipped for want of a catalog the editor plainly had.
   final List<Map<String, dynamic>> catalogStars;
 
   /// Why the base master could not be read, in the sentence the viewport is
@@ -968,8 +968,8 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
   ///
   /// The engine decides this from its own render report — an APPLIED step whose
   /// operation emits stretched pixels. This mirrors that rule from the recipe
-  /// and the catalogue so the sheet can state it BEFORE the export runs. When
-  /// the catalogue is missing, or the stack carries an operation this build does
+  /// and the catalog so the sheet can state it BEFORE the export runs. When
+  /// the catalog is missing, or the stack carries an operation this build does
   /// not register, the answer is [_DarkroomStageDomain.undetermined] rather than
   /// a guess.
   _DarkroomStageDomain _domain() {
@@ -991,7 +991,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
       // A step the last render skipped changed nothing, so it left the pixels
       // where they were. An unreported step is not evidence either way, so it
       // counts as having run — the direction that keeps a linear file from
-      // being quantised as if it had a display mapping.
+      // being quantized as if it had a display mapping.
       final report = _reportFor(i);
       if (report?.outcome == DarkroomStepOutcome.skipped) continue;
       return _DarkroomStageDomain.stretched;
@@ -1038,7 +1038,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
   /// The auto stretch can now be switched back off with a raster still
   /// selected, and a disabled chip renders identically whether or not it is the
   /// chosen one — so the sheet says outright that Export is waiting on that
-  /// choice, rather than leaving a greyed button with no sentence beside it.
+  /// choice, rather than leaving a grayed button with no sentence beside it.
   String _rasterRefusalMessage(_DarkroomStageDomain domain) {
     final refusal = _rasterRefusal(domain);
     if (!_format.isRaster) return refusal;
@@ -1088,7 +1088,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
   /// Why Export is unavailable, or null when it can run.
   ///
   /// The predicates the run path gates on, in the same order, folded into one
-  /// sentence the greyed Export button carries as its accessible name — the
+  /// sentence the grayed Export button carries as its accessible name — the
   /// shape the Compare button and the format chips already use, so a disabled
   /// control is never a bare, reasonless "Export" over a bridge that publishes
   /// only a node's name. The master failure leads, then the chosen stage, then
@@ -1114,7 +1114,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
   ///
   /// The chips for a refused stack are disabled, so this only answers for a
   /// selection that was made before the refusal was known. It is what the
-  /// Export button carries in its accessible name, so a greyed button is never
+  /// Export button carries in its accessible name, so a grayed button is never
   /// a bare "Export".
   String? _stageBlocked() {
     switch (_stageKind) {

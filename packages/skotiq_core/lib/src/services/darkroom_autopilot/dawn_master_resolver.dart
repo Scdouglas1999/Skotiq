@@ -37,7 +37,7 @@ class DawnMaster {
   /// Absolute path of the linear master FITS.
   final String masterFitsPath;
 
-  /// Channel count. Three is the colour case the colour calibration needs; one
+  /// Channel count. Three is the color case the color calibration needs; one
   /// is a per-filter mono master.
   final int channels;
 
@@ -66,7 +66,7 @@ class DawnMaster {
     required this.totalIntegrationSeconds,
   });
 
-  /// True when the base has the three channels the colour calibration fits.
+  /// True when the base has the three channels the color calibration fits.
   bool get isColor => channels == 3;
 
   @override

@@ -197,7 +197,7 @@ class DarkroomOpSpec {
   }
 }
 
-/// The operation catalogue this build renders.
+/// The operation catalog this build renders.
 @immutable
 class DarkroomCatalog {
   /// Every registered `(id, version)` with its stage and parameter table.

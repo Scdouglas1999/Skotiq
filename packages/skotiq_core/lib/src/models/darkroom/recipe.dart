@@ -91,7 +91,7 @@ class DarkroomWireFormatException implements Exception {
 /// `recipes.draft_notes_json` so the account survives the pass that made it.
 /// The reasons an operation was left OUT are the part of a draft the step list
 /// cannot carry — there is no card for a step that is not there — and they are
-/// what turns "this mono master got no colour calibration" into a sentence.
+/// what turns "this mono master got no color calibration" into a sentence.
 class RecipeDraftNote {
   /// The operation the note is about, as the registry names it (`stretch`).
   final String opId;

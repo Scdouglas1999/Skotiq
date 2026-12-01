@@ -1,9 +1,9 @@
-//! The operation catalogue the editor and the autopilot read, and the
+//! The operation catalog the editor and the autopilot read, and the
 //! autopilot's first draft.
 //!
 //! Each operation describes its own parameters
 //! ([`DarkroomOp::params`](skotiq_imaging::recipe::DarkroomOp::params)); the
-//! catalogue publishes those descriptions once, so neither the editor nor the
+//! catalog publishes those descriptions once, so neither the editor nor the
 //! draft carries a second copy of a range or a default.
 
 use std::sync::Arc;
@@ -48,7 +48,7 @@ pub(crate) fn channel_mixes_json() -> Value {
 }
 
 /// A JSON constant from an operation's parameter table. One that does not
-/// parse is a mistake in the operation's declaration, and the catalogue reports
+/// parse is a mistake in the operation's declaration, and the catalog reports
 /// it rather than publishing a null the editor would draw a control from.
 fn spec_json(
     op: &dyn DarkroomOp,
@@ -93,7 +93,7 @@ fn param_json(op: &dyn DarkroomOp, param: &ParamSpec) -> Result<Value, String> {
     Ok(entry)
 }
 
-/// The catalogue as wire JSON: every operation this build registers, in
+/// The catalog as wire JSON: every operation this build registers, in
 /// registration order.
 pub(crate) fn ops_json() -> Result<Value, String> {
     let mut ops = Vec::new();
@@ -153,8 +153,8 @@ const DRAFT_MEASURE_MAX_DIMENSION: u32 = 1024;
 /// A first-draft recipe for `master`, plus the measurements behind it.
 ///
 /// The draft is the autopilot's opening interpretation: trim the registration
-/// edge, flatten the background, shrink the noise, calibrate colour when the
-/// master has colour to calibrate, and lift the background to a viewable level.
+/// edge, flatten the background, shrink the noise, calibrate color when the
+/// master has color to calibrate, and lift the background to a viewable level.
 /// Every step that cannot be drafted is left out and the reason is recorded —
 /// a draft never carries a step whose parameters were guessed.
 pub(crate) fn draft_for_master(
@@ -165,7 +165,7 @@ pub(crate) fn draft_for_master(
     draft(master, recipe_id, base_master_ref, None)
 }
 
-/// A colour composite's first step and the masters it reads beyond the base.
+/// A color composite's first step and the masters it reads beyond the base.
 pub(crate) struct CompositePrefix {
     pub(crate) step: RecipeStep,
     pub(crate) sources: Arc<dyn MasterSource>,
@@ -288,8 +288,8 @@ fn draft(
     }
     if channels == 3 {
         // The PixInsight order: balance and neutralize, smooth the background's
-        // color, remove green, then reduce noise. Colour is calibrated before
-        // any smoothing, which would pull every star's measured colour toward
+        // color, remove green, then reduce noise. Color is calibrated before
+        // any smoothing, which would pull every star's measured color toward
         // the sky's; green is removed after the color smoothing, because SCNR's
         // minimum over a noisy neutral sky takes green below it and tints the
         // sky magenta. The denoiser leaves chroma to the color smoothing, which
@@ -368,7 +368,7 @@ fn draft(
         Ok(params) => {
             let mut payload = params.to_params();
             if measured.channels() == 3 {
-                // Colour is stretched through each pixel's channel mean, so the
+                // Color is stretched through each pixel's channel mean, so the
                 // stretch keeps the hue and saturation the linear image has.
                 payload["colorMode"] = json!("luminance");
             }

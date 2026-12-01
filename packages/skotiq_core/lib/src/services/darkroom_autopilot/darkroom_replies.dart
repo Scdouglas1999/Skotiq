@@ -451,7 +451,7 @@ class DarkroomEncoding {
   String toString() => sentence;
 }
 
-/// Decode the operation catalogue from a `registry` reply.
+/// Decode the operation catalog from a `registry` reply.
 ///
 /// Throws [DarkroomRecipeFormatException] when the reply names no operations:
 /// an editor drawing controls without the ranges behind them would let the
@@ -534,7 +534,7 @@ List<DarkroomParamSpec> _decodeParams(List<dynamic> raw) {
       DarkroomParamSpec(
         name: name,
         // The wire key when the registry publishes no display name: a build
-        // whose catalogue predates the field labels its controls with the key
+        // whose catalog predates the field labels its controls with the key
         // it does have rather than with a name this file made up.
         displayName: displayName is String && displayName.trim().isNotEmpty
             ? displayName.trim()

@@ -16,7 +16,7 @@ String _listItem(String label) =>
 ///    whether its parameters are inside their documented ranges;
 ///  * what the last render DID — applied, off, or skipped with the operation's
 ///    own reason. A skip reason is always on the card, never behind the
-///    expander: `color_calibrate` skipping for want of a catalogue is an
+///    expander: `color_calibrate` skipping for want of a catalog is an
 ///    explanation the operator has to read, not a failure to hunt for.
 class _DarkroomHistoryPanel extends StatefulWidget {
   final DarkroomViewState state;
@@ -738,7 +738,7 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
               : 'Off: nothing has rendered it';
         }
     }
-    // Icon AND words, never colour alone: under the red-night palette success,
+    // Icon AND words, never color alone: under the red-night palette success,
     // warning and error are all reds, so a badge that carried its meaning in
     // its fill would say nothing at the telescope.
     return Row(

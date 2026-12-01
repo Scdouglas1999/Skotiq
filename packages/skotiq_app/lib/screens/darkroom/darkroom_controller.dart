@@ -138,7 +138,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
   /// The step lists a redo re-applies, oldest first.
   final List<List<DarkroomStep>> _redoJournal = [];
 
-  /// The catalogue stars `color_calibrate` regresses against. Empty when the
+  /// The catalog stars `color_calibrate` regresses against. Empty when the
   /// field could not be placed on the sky, which the operation then reports as
   /// its own stated skip reason.
   List<Map<String, dynamic>> _catalogStars = const [];
@@ -164,11 +164,11 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
   String? _lastEditKey;
   DateTime? _lastEditAt;
 
-  /// The catalogue stars every render of this recipe lends `color_calibrate`.
+  /// The catalog stars every render of this recipe lends `color_calibrate`.
   ///
   /// Read by the export, which replays the same stack at full resolution: an
   /// export that dropped the photometry would record the color step as skipped
-  /// for want of a catalogue the editor plainly had, and write a file whose
+  /// for want of a catalog the editor plainly had, and write a file whose
   /// HISTORY says so.
   List<Map<String, dynamic>> get catalogStars =>
       List.unmodifiable(_catalogStars);
@@ -180,7 +180,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       loading: true,
       clearLoadError: true,
       clearOffer: true,
-      clearOfferError: true,
+      clearNewRecipeError: true,
     );
     unawaited(_loadCatalog());
 
@@ -273,7 +273,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
   /// left [DarkroomViewState.hasRecipe] true over a screen with no recipe on it,
   /// and kept the deleted stack's steps in [DarkroomViewState.steps].
   ///
-  /// The operation catalogue survives because it describes this build's
+  /// The operation catalog survives because it describes this build's
   /// registry rather than any one recipe.
   DarkroomViewState _noRecipe({String? loadError, DarkroomStartOffer? offer}) {
     _undoJournal.clear();
@@ -474,7 +474,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
     }
   }
 
-  /// Resolve the catalogue stars `color_calibrate` needs, or state why there
+  /// Resolve the catalog stars `color_calibrate` needs, or state why there
   /// are none.
   ///
   /// The color fit regresses against stars the CALLER supplies; with none
@@ -558,7 +558,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
   Future<void> startFromLinear() async {
     final offer = state.offer;
     if (offer == null || state.offerBusy) return;
-    state = state.copyWith(offerBusy: true, clearOfferError: true);
+    state = state.copyWith(offerBusy: true, clearNewRecipeError: true);
     await _createRecipe(
       masterId: offer.masterId,
       targetId: offer.targetId,
@@ -574,7 +574,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
     final masterId = state.offer?.masterId ?? state.masterId;
     if (masterId == null || state.offerBusy) return;
     late final DarkroomStartOffer offer;
-    state = state.copyWith(offerBusy: true, clearOfferError: true);
+    state = state.copyWith(offerBusy: true, clearNewRecipeError: true);
 
     final List<DarkroomStep> steps;
     final List<RecipeDraftNote> notes;
@@ -633,7 +633,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       if (!mounted) return;
       state = state.copyWith(
         offerBusy: false,
-        offerError:
+        newRecipeError:
             'The draft was stopped during ${cancelled.phase}; no recipe was '
             'created.',
       );
@@ -646,7 +646,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       );
       state = state.copyWith(
         offerBusy: false,
-        offerError:
+        newRecipeError:
             'The registry could not measure a draft from this master, so no '
             'recipe was created: ${error.message}'
             '${nextStep == null ? '' : '. $nextStep'}',
@@ -654,17 +654,17 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       return;
     } on DawnDraftException catch (error) {
       if (!mounted) return;
-      state = state.copyWith(offerBusy: false, offerError: error.message);
+      state = state.copyWith(offerBusy: false, newRecipeError: error.message);
       return;
     } on DarkroomRecipeFormatException catch (error) {
       if (!mounted) return;
-      state = state.copyWith(offerBusy: false, offerError: error.message);
+      state = state.copyWith(offerBusy: false, newRecipeError: error.message);
       return;
     } catch (error) {
       if (!mounted) return;
       state = state.copyWith(
         offerBusy: false,
-        offerError:
+        newRecipeError:
             'The automatic edit could not be created: ${userFacingError(error)}',
       );
       return;
@@ -676,7 +676,8 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       await _commitSteps();
       if (!mounted) return;
       if (state.saveError != null) {
-        state = state.copyWith(offerBusy: false, offerError: state.saveError);
+        state =
+            state.copyWith(offerBusy: false, newRecipeError: state.saveError);
         return;
       }
     }
@@ -740,7 +741,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       if (created == null) {
         state = state.copyWith(
           offerBusy: false,
-          offerError:
+          newRecipeError:
               'The recipe row was written as id $id but could not be read '
               'back, so the editor has nothing to open.',
         );
@@ -763,7 +764,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       if (!mounted) return;
       state = state.copyWith(
         offerBusy: false,
-        offerError:
+        newRecipeError:
             'The recipe could not be created: ${userFacingError(error)}',
       );
     }
@@ -774,9 +775,9 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
   /// The refusal is durable rather than a toast — it names a file the operator
   /// chose and what was wrong with it, which they may want to read twice — so
   /// something has to be able to put it away. This is that something.
-  void dismissOfferError() {
-    if (state.offerError == null) return;
-    state = state.copyWith(clearOfferError: true);
+  void dismissNewRecipeError() {
+    if (state.newRecipeError == null) return;
+    state = state.copyWith(clearNewRecipeError: true);
   }
 
   /// Read a `.skrecipe` sidecar and open it as a new recipe over the master
@@ -804,7 +805,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
     final masterPath = offer?.masterFitsPath ?? state.baseMasterPath;
     if (masterId == null || masterPath.isEmpty) {
       state = state.copyWith(
-        offerError:
+        newRecipeError:
             'This editor is not on a library master, so an imported recipe '
             'would have no pixels to be written over. Open a master from the '
             'Darkroom\'s Targets tab and import there.',
@@ -812,7 +813,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       return;
     }
 
-    state = state.copyWith(offerBusy: true, clearOfferError: true);
+    state = state.copyWith(offerBusy: true, clearNewRecipeError: true);
     final DarkroomSidecarPick? pick;
     try {
       pick = await _sidecars();
@@ -820,7 +821,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       if (!mounted) return;
       state = state.copyWith(
         offerBusy: false,
-        offerError: 'That file could not be read, so nothing was imported. '
+        newRecipeError: 'That file could not be read, so nothing was imported. '
             '$kDarkroomImportNextStep The reader answered: ${userFacingError(error)}',
       );
       return;
@@ -843,7 +844,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
         offerBusy: false,
         // The fault in the file's own terms, then what to do about it, and only
         // then the reader's words — attributed.
-        offerError: '${p.basename(pick.path)} was not imported: '
+        newRecipeError: '${p.basename(pick.path)} was not imported: '
             '${error.message}. $kDarkroomImportNextStep'
             '${detail == null ? '' : ' $detail'}',
       );
@@ -852,7 +853,8 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
     if (imported.steps.isEmpty) {
       state = state.copyWith(
         offerBusy: false,
-        offerError: '${p.basename(pick.path)} carries a recipe with no steps, '
+        newRecipeError:
+            '${p.basename(pick.path)} carries a recipe with no steps, '
             'so importing it would create a recipe that interprets nothing. '
             'Start from linear instead, which is the same thing said out loud.',
       );

@@ -9,7 +9,7 @@ extension _SkotiqDatabaseMigrationV59 on SkotiqDatabase {
   /// account reached the night report on disk and the editor's in-memory state
   /// and nowhere else: the dawn autopilot's own draft opened with no reasons at
   /// all, and the ones a "Draft for me" produced were erased by the first
-  /// Reload. A mono master's four-step stack silently dropped the colour
+  /// Reload. A mono master's four-step stack silently dropped the color
   /// calibration, and nothing in the editor said why.
   ///
   /// The payload is a JSON array of `{opId, outcome, reason}` objects — the

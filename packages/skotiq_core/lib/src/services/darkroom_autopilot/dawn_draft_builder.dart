@@ -19,16 +19,16 @@
 ///    at half the sample spacing, which doubles the lattice density per axis;
 ///    still failing, the step is left out and the operation's own reason is
 ///    recorded.
-///  * **Colour is proved at full resolution, and its answer is pinned.**
+///  * **Color is proved at full resolution, and its answer is pinned.**
 ///    `color_calibrate@1` detects stars in the image it is handed, and a
 ///    downsampled level does not hold enough of them. The draft therefore
-///    renders the colour step once at level 0, keeps it only when it actually
+///    renders the color step once at level 0, keeps it only when it actually
 ///    applied there, and writes the channel scales that render reported into the
 ///    step. Every later render — the editor's coarse preview included — replays
 ///    those numbers instead of re-fitting a field it cannot measure.
 ///  * **The stretch is measured over the stack it actually sits on.** The
 ///    registry measures the auto stretch over the prefix it drafted. When this
-///    composition changes that prefix — a background fit restored, a colour
+///    composition changes that prefix — a background fit restored, a color
 ///    balance pinned where the registry's measurement had skipped it — the black
 ///    and white points are measured again over the final prefix before the draft
 ///    is persisted.
@@ -43,7 +43,7 @@ import 'dawn_photometry.dart';
 import 'darkroom_replies.dart';
 import 'darkroom_seam.dart';
 
-/// The pyramid level the draft's colour step is proved at. Level 0 is the
+/// The pyramid level the draft's color step is proved at. Level 0 is the
 /// master's own pixels.
 const int kColorProofLevel = 0;
 
@@ -94,11 +94,8 @@ const Set<String> kIdentityAtDefaults = {
 /// [width]×[height] master, so the step trims nothing.
 ///
 /// `crop@1`'s auto rectangle is the largest area every registered frame covers.
-/// A stack whose frames all landed on the same pixels — an undithered night,
-/// and every simulated master — leaves that rectangle equal to the frame, and
-/// the draft then carried `{x: 0, y: 0, width: W, height: H}` over a W×H
-/// master: a step card reading "Applied by the last render" over an operation
-/// that moved no pixel.
+/// A stack whose frames all landed on the same pixels (an undithered night, and
+/// every simulated master) leaves that rectangle equal to the frame.
 ///
 /// False for a rectangle this cannot read — a missing corner, a non-numeric
 /// edge, a master whose dimensions are unknown. An unreadable rectangle is not
@@ -252,7 +249,7 @@ class DawnDraftBuilder {
   ///
   /// [renderId] makes every render this issues cancellable under the job's own
   /// id. [photometry] is what `color_calibrate@1` regresses against; a field
-  /// with no colour-indexed star leaves the colour step out with that reason
+  /// with no color-indexed star leaves the color step out with that reason
   /// rather than carrying a step that can only skip.
   ///
   /// Throws [DawnDraftException] when the registry reply does not describe a
@@ -394,7 +391,7 @@ class DawnDraftBuilder {
       notes: notes,
       renderId: renderId,
     );
-    final colour = await _proveColorCalibrate(
+    final color = await _proveColorCalibrate(
       master: master,
       recipeId: recipeId,
       steps: background.steps,
@@ -402,7 +399,7 @@ class DawnDraftBuilder {
       photometry: photometry,
       renderId: renderId,
     );
-    steps = colour.steps;
+    steps = color.steps;
 
     // The registry measured the stretch over the prefix it drafted. Either of
     // the two decisions above can leave a different prefix under it, and a
@@ -410,7 +407,7 @@ class DawnDraftBuilder {
     final causes = <String>[
       if (background.movedThePrefix)
         'the background fit was restored at a denser lattice',
-      if (colour.movedThePrefix)
+      if (color.movedThePrefix)
         'the color balance is now pinned, so it applies at the level the '
             'stretch is measured at instead of skipping there',
     ];
@@ -613,7 +610,7 @@ class DawnDraftBuilder {
     return _DraftStage(steps: probed, movedThePrefix: true);
   }
 
-  /// Prove the colour step at full resolution, keep it only when it applied,
+  /// Prove the color step at full resolution, keep it only when it applied,
   /// and pin the balance that render fitted.
   ///
   /// `color_calibrate@1` needs three channels, a plate solve, and stars it can
@@ -621,14 +618,14 @@ class DawnDraftBuilder {
   /// report, not in the history stack.
   ///
   /// The proof render reports the parameters that replay the balance it fitted,
-  /// and they are written into the step. That is what makes the editor usable: pinned, the step
-  /// applies the same balance at every pyramid level, where an unpinned step
+  /// and they are written into the step. Pinned, the step applies the same
+  /// balance at every pyramid level, where an unpinned step
   /// would try to re-fit a downsampled level that holds too few detectable stars
-  /// and record itself as skipped — a colour-wrong preview of a master the draft
+  /// and record itself as skipped — a color-wrong preview of a master the draft
   /// calibrates correctly.
   ///
   /// `movedThePrefix` is true when the scales were pinned. The registry measured
-  /// the draft with no catalogue attached, so the colour step skipped there;
+  /// the draft with no catalog attached, so the color step skipped there;
   /// pinned, it applies, and the pixels under the stretch are no longer the ones
   /// the stretch was measured over.
   Future<_DraftStage> _proveColorCalibrate({
@@ -767,8 +764,8 @@ class DawnDraftBuilder {
   ) {
     notes.add(RecipeDraftNote(opId: opId, outcome: 'omitted', reason: reason));
     final kept = List<Map<String, dynamic>>.from(steps)..removeAt(index);
-    // Dropping the colour step leaves the pixels the stretch was measured over
-    // exactly as they were: the registry measured with no catalogue attached, so
+    // Dropping the color step leaves the pixels the stretch was measured over
+    // exactly as they were: the registry measured with no catalog attached, so
     // the step was recorded as skipped there and changed nothing.
     return _DraftStage(steps: kept, movedThePrefix: false);
   }

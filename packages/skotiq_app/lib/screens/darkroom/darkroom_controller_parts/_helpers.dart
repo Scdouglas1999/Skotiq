@@ -42,7 +42,7 @@ const double kDarkroomSliderMaxSpan = 10000.0;
 ///
 /// The same account the dawn pass records for its own drafts, built here so the
 /// two paths store one shape. It is what makes "this stack was drafted" a fact
-/// the row carries rather than a guess: a colour master's draft can leave
+/// the row carries rather than a guess: a color master's draft can leave
 /// nothing out, and without the included lines its account would be empty and
 /// indistinguishable from a recipe written by hand.
 List<RecipeDraftNote> darkroomComposedAccount(

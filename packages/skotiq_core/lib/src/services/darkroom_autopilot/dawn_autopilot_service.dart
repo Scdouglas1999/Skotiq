@@ -464,7 +464,7 @@ class DawnAutopilotService {
   ///
   /// Never throws — teardown runs on the way out and one refused row must not
   /// stop the rest of the shutdown. A row that could not be released stays
-  /// `running` for the crash recovery, which is the pre-existing behaviour.
+  /// `running` for the crash recovery, which is the pre-existing behavior.
   Future<List<int>> releaseRunningJobsForShutdown() async {
     // Before the queue is read, so nothing new takes a row behind this pass.
     _stopping = true;
@@ -500,7 +500,7 @@ class DawnAutopilotService {
   /// [runJob]'s post-start check can both reach the same row, and the second
   /// one finds it already `queued`. Only an unexpected refusal is logged as a
   /// warning; the row it could not move stays `running` for the crash
-  /// recovery, which is the pre-existing behaviour.
+  /// recovery, which is the pre-existing behavior.
   Future<DarkroomJob?> _releaseForShutdown(
     int jobId, {
     int? attemptsBefore,
@@ -1396,7 +1396,7 @@ class DawnAutopilotService {
   /// [draftNotes] rides with the row rather than only into the night report.
   /// The report is a file on disk that the editor never opens, so until this
   /// was persisted the dawn draft arrived in the Darkroom with every reason it
-  /// had recorded — including why a mono master got no colour calibration —
+  /// had recorded — including why a mono master got no color calibration —
   /// stripped off.
   Future<int> _persistDraftRecipe({
     required int sessionId,
