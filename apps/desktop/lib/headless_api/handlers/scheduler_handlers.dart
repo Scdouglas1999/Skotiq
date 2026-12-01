@@ -336,39 +336,37 @@ class SchedulerHandlers implements RouteSource {
     });
   }
 
-  /// GET /api/scheduler/rise-set?ra=X&dec=Y
-  /// Get rise and set times for object
+  /// GET /api/scheduler/rise-set?ra=X&dec=Y[&minAltitude=N]
+  /// Tonight's rise, transit and set against the site's altitude floor, or
+  /// against `minAltitude` when the caller names one.
   Future<Response> handleCalculateRiseSet(Request request) async {
-    // Validate the coordinates BEFORE the observer-location DB read so a
-    // malformed request fails closed and does no work. RA is in HOURS for this
-    // endpoint (raDeg = raHours * 15), Dec in degrees. A supplied minAltitude
-    // must be finite and physical (-90..90); a malformed value must NOT silently
-    // become 0 and produce a bogus rise/set time.
+    // Validate the coordinates before the observer-location read. RA is in
+    // HOURS (raDeg = raHours * 15), Dec in degrees. A malformed supplied
+    // minAltitude is refused, never replaced.
     final query = request.url.queryParameters;
     final raHours = requireQueryDouble(query, 'ra', min: 0, max: 24);
     final decDegrees = requireQueryDouble(query, 'dec', min: -90, max: 90);
-    final minAltitude =
-        optionalQueryDouble(query, 'minAltitude', min: -90, max: 90) ?? 0.0;
+    final floor = _floorFor(
+      optionalQueryDouble(query, 'minAltitude', min: -90, max: 90),
+    );
 
     final site = await hostSite(container);
     if (site == null) return noHostSite();
     final latitude = site.latitude;
     final longitude = site.longitude;
 
-    final raDeg = raHours * 15.0;
-    final visibility = AstronomyCalculations.calculateObjectVisibility(
-      raDeg: raDeg,
+    final visibility = _visibilityAgainst(
+      floor,
+      raDeg: raHours * 15.0,
       decDeg: decDegrees,
-      date: _nightUnderWay(longitude),
-      latitudeDeg: latitude,
-      longitudeDeg: longitude,
-      minAltitude: minAltitude,
+      latitude: latitude,
+      longitude: longitude,
     );
 
     return jsonOk({
       'ra': raHours,
       'dec': decDegrees,
-      'minAltitude': minAltitude,
+      ..._floorJson(floor),
       'riseTime': visibility.riseTime?.toWireTime(),
       'riseTimeEpoch': visibility.riseTime?.millisecondsSinceEpoch,
       'transitTime': visibility.transitTime?.toWireTime(),
