@@ -395,7 +395,12 @@ class StackingHandlers implements RouteSource {
     final filterKey = raw == null
         ? null
         : _requiredSlot(requireString(body, 'filterKey'));
-    final stats = await _service.getStats(filterKey: filterKey);
+    // Before the first frame the native stacker is not initialized and
+    // refuses every query, so an untouched stack is empty without asking it.
+    final untouched = !_started && !_service.isActive;
+    final stats = untouched
+        ? const LiveStackingStats()
+        : await _service.getStats(filterKey: filterKey);
     if (stats.stackedFrameCount <= 0) {
       throw HandlerFailure(
         code: 'stack_empty',

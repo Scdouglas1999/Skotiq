@@ -27,13 +27,21 @@ const _stats = LiveStackingStats(
   totalIntegrationSecs: 3840,
 );
 
-/// The host's stacker with 32 frames in it; the native library is not
-/// needed to read its tally.
+/// The host's stacker: with 32 frames in it when [active], and refusing
+/// every query before its first frame like the native stacker otherwise.
 class _HostStacker extends LocalLiveStackingService {
-  _HostStacker(super.logger);
+  _HostStacker(super.logger, {required this.active});
+
+  final bool active;
 
   @override
-  Future<LiveStackingStats> getStats({String? filterKey}) async => _stats;
+  bool get isActive => active;
+
+  @override
+  Future<LiveStackingStats> getStats({String? filterKey}) async {
+    if (!active) throw StateError('Live stacker not initialized');
+    return _stats;
+  }
 
   @override
   Future<LiveStackingResult> getCurrentResult({String? filterKey}) async =>
@@ -45,6 +53,7 @@ void main() {
   late ProviderContainer host;
   late HeadlessApiServer server;
   late NetworkBackend client;
+  var stackerActive = true;
 
   setUp(() async {
     temp = Directory.systemTemp.createTempSync('stack_master_http_');
@@ -54,7 +63,10 @@ void main() {
           const AppVersionInfo(version: skotiqRelease, buildNumber: 1),
         ),
         liveStackingServiceProvider.overrideWith(
-          (ref) => _HostStacker(ref.read(loggingServiceProvider)),
+          (ref) => _HostStacker(
+            ref.read(loggingServiceProvider),
+            active: stackerActive,
+          ),
         ),
         liveStackMastersDirProvider.overrideWith(
           (ref) async => '${temp.path}/host_masters',
@@ -100,6 +112,7 @@ void main() {
     await server.stop();
     host.dispose();
     temp.deleteSync(recursive: true);
+    stackerActive = true;
   });
 
   test('the host files the master and the client gets its copy', () async {
@@ -127,6 +140,22 @@ void main() {
     expect(row.masterFitsPath, startsWith('${temp.path}/host_masters/'));
     expect(row.masterFitsPath, endsWith('.fits'));
   });
+
+  test(
+    'a host with nothing stacked refuses the save as an empty stack',
+    () async {
+      stackerActive = false;
+
+      await expectLater(
+        client.stackingSaveMaster(),
+        throwsA(
+          isA<ServerError>()
+              .having((e) => e.httpStatus, 'status', 409)
+              .having((e) => e.code, 'code', 'stack_empty'),
+        ),
+      );
+    },
+  );
 
   test('a master the host does not have is not served', () async {
     await expectLater(
