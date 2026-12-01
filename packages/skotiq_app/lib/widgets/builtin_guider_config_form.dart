@@ -13,8 +13,8 @@ import 'help/field_help_copy.dart';
 import 'help/field_help_label.dart';
 
 /// The built-in guider's settings under their heading, with whether the
-/// guider is in use. The guider runs inside Skotiq and pulse-guides the
-/// mount; its settings can be set before it is connected.
+/// guider is in use: the one mount on Equipment, Guiding and Imaging. Its
+/// settings can be set before it is connected.
 class BuiltinGuiderSettings extends ConsumerWidget {
   const BuiltinGuiderSettings({super.key});
 
@@ -52,9 +52,10 @@ class BuiltinGuiderSettings extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Multi-star software guider that uses the imaging camera and mount '
-          'pulse-guide. No second guide camera required. These values are '
-          'sent to the guider together when you press Apply.',
+          'Multi-star guider that runs inside Skotiq and pulse-guides the '
+          'mount; no second program is needed. Skotiq calibrates it each '
+          'time guiding starts. These values are sent to the guider together '
+          'when you press Apply.',
           style: SkotiqTypography.caption.copyWith(color: colors.textMuted),
         ),
         const SizedBox(height: 16),

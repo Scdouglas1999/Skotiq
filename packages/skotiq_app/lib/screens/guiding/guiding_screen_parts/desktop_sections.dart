@@ -299,17 +299,22 @@ mixin _GuidingDesktopSections
   ) {
     final kind = ref.watch(guiderKindProvider);
     final isPhd2Guider = kind == GuiderKind.phd2;
+    final hasPanel = isPhd2Guider || kind == GuiderKind.builtin;
+    final panelOpen = hasPanel && _showSettingsPanel;
 
     final brainButton = SkotiqButton(
       key: TourTarget.guidingBrainButton.key,
-      label: isPhd2Guider
-          ? (_showBrainPanel ? 'Hide brain settings' : 'Brain settings')
-          : 'Guider settings',
+      label: switch ((isPhd2Guider, panelOpen)) {
+        (true, true) => 'Hide brain settings',
+        (true, false) => 'Brain settings',
+        (false, true) => 'Hide guider settings',
+        (false, false) => 'Guider settings',
+      },
       icon: isPhd2Guider ? SkotiqIcons.brain : SkotiqIcons.settings,
       variant: ButtonVariant.secondary,
       size: ButtonSize.small,
-      onPressed: isPhd2Guider
-          ? () => setState(() => _showBrainPanel = !_showBrainPanel)
+      onPressed: hasPanel
+          ? () => setState(() => _showSettingsPanel = !_showSettingsPanel)
           : () => context.go(AppRoute.equipment.path),
     );
 
@@ -337,18 +342,23 @@ mixin _GuidingDesktopSections
 
     // Top-aligned: SidePanel hands its content loose constraints inside a
     // Row, which would centre a column shorter than the panel.
-    if (!(isPhd2Guider && _showBrainPanel)) {
+    if (!panelOpen) {
       return Align(alignment: Alignment.topCenter, child: sections);
     }
 
-    // The Brain editor needs a bounded height of its own, so with it open the
-    // column above it shares the panel with it.
+    // The settings need a bounded height of their own, so with them open the
+    // column above shares the panel with them.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Flexible(flex: 2, child: sections),
         const SizedBox(height: SidePanel.sectionGap),
-        Expanded(flex: 3, child: _buildBrainPanel(colors)),
+        Expanded(
+          flex: 3,
+          child: isPhd2Guider
+              ? _buildBrainPanel(colors)
+              : const SingleChildScrollView(child: BuiltinGuiderSettings()),
+        ),
       ],
     );
   }
@@ -515,8 +525,7 @@ mixin _GuidingDesktopSections
               if (!isPhd2Guider) ...[
                 const SizedBox(height: SkotiqTokens.spaceSm),
                 Text(
-                  'Skotiq calibrates this guider each time guiding starts. '
-                  'Pulse and multi-star settings live under Equipment.',
+                  'Skotiq calibrates this guider each time guiding starts.',
                   style: SkotiqTypography.caption.copyWith(
                     color: colors.textMuted,
                   ),

@@ -84,6 +84,16 @@ mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
     Phd2ConnectionDialog.show(context, ref);
   }
 
+  /// The built-in guider's settings: the Settings tab on a narrow viewport,
+  /// the side panel otherwise.
+  void _showBuiltinSettings(bool narrow) {
+    if (narrow) {
+      _tabController.animateTo(_GuidingMobileSections._settingsTab);
+    } else {
+      setState(() => _showSettingsPanel = true);
+    }
+  }
+
   /// Connect the profile's guider when it is not PHD2 (the built-in guider or
   /// a camera guider); PHD2 has its own connect path.
   Future<void> _connectProfileGuider(String guiderId) async {

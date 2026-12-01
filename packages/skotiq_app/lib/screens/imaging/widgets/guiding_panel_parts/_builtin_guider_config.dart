@@ -1,8 +1,8 @@
 // Built-in guider configuration section.
 part of '../guiding_panel.dart';
 
-/// Collapsible configuration panel for the built-in multi-star guider.
-/// Only displayed when the built-in guider is the active guider device.
+/// The built-in guider's settings behind a collapsible header, shown while
+/// the built-in guider is the active guider.
 class _BuiltinGuiderConfigSection extends StatelessWidget {
   final SkotiqColors colors;
   final bool isExpanded;
@@ -38,21 +38,6 @@ class _BuiltinGuiderConfigSection extends StatelessWidget {
                   style:
                       SkotiqTypography.h6.copyWith(color: colors.textPrimary),
                 ),
-                const Spacer(),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: SkotiqDecorations.tintedBadge(
-                    colors.primary,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
-                  ),
-                  child: Text(
-                    'Built-in',
-                    style: SkotiqTypography.caption.copyWith(
-                        fontWeight: FontWeight.w600, color: colors.primary),
-                  ),
-                ),
               ],
             ),
           ),
@@ -62,7 +47,7 @@ class _BuiltinGuiderConfigSection extends StatelessWidget {
           SkotiqCard(
             padding: const EdgeInsets.all(14),
             borderRadius: SkotiqTokens.radiusLg,
-            child: const BuiltinGuiderConfigForm(),
+            child: const BuiltinGuiderSettings(),
           ),
         ],
       ],

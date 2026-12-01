@@ -201,9 +201,13 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
       SkotiqIconButton(
         icon: SkotiqIcons.settings,
         tooltip: isPhd2Guider ? 'PHD2 connection settings' : 'Guider settings',
-        onPressed: () => isPhd2Guider
-            ? _showConnectionDialog()
-            : context.go(AppRoute.equipment.path),
+        onPressed: () => switch (_selectedGuiderKind()) {
+          GuiderKind.phd2 => _showConnectionDialog(),
+          GuiderKind.builtin => _showBuiltinSettings(narrow),
+          GuiderKind.demo ||
+          GuiderKind.external =>
+            context.go(AppRoute.equipment.path),
+        },
       ),
     ];
   }

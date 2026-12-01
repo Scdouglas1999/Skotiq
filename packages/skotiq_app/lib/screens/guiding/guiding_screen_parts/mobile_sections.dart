@@ -44,6 +44,8 @@ mixin _GuidingMobileSections
 
   /// The three narrow-layout tabs. They live in the [PageHeader] (04 §4), not
   /// in a second header row of the screen's own.
+  static const int _settingsTab = 2;
+
   static const List<AdaptiveTab> _narrowTabs = [
     AdaptiveTab(label: 'Star view', icon: SkotiqIcons.star),
     AdaptiveTab(label: 'Controls', icon: SkotiqIcons.sliders),
@@ -251,29 +253,10 @@ mixin _GuidingMobileSections
   Widget _buildNarrowSettingsTab(SkotiqColors colors) {
     final kind = ref.watch(guiderKindProvider);
 
-    // The built-in guider's settings are shown here.
     if (kind == GuiderKind.builtin) {
-      final colors = SkotiqColors.of(context);
-      return SingleChildScrollView(
-        padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Built-in guider',
-              style: SkotiqTypography.sectionTitle
-                  .copyWith(color: colors.textPrimary),
-            ),
-            const SizedBox(height: SkotiqTokens.spaceXs),
-            Text(
-              'Skotiq calibrates this guider each time guiding starts. '
-              'Changes are sent together when you press Apply.',
-              style: SkotiqTypography.caption.copyWith(color: colors.textMuted),
-            ),
-            const SizedBox(height: SkotiqTokens.spaceMd),
-            const BuiltinGuiderConfigForm(),
-          ],
-        ),
+      return const SingleChildScrollView(
+        padding: EdgeInsets.all(SkotiqTokens.spaceMd),
+        child: BuiltinGuiderSettings(),
       );
     }
 
@@ -323,21 +306,21 @@ mixin _GuidingMobileSections
             children: [
               SkotiqButton(
                 key: TourTarget.guidingBrainButton.key,
-                label: _showBrainPanel
+                label: _showSettingsPanel
                     ? 'Hide brain settings'
                     : 'Show brain settings',
                 icon: SkotiqIcons.brain,
-                variant: _showBrainPanel
+                variant: _showSettingsPanel
                     ? ButtonVariant.primary
                     : ButtonVariant.secondary,
                 size: ButtonSize.small,
                 onPressed: () =>
-                    setState(() => _showBrainPanel = !_showBrainPanel),
+                    setState(() => _showSettingsPanel = !_showSettingsPanel),
               ),
               const SizedBox(height: SkotiqTokens.spaceMd),
               SizedBox(
                 height: math.max(available, _settingsTabBodyMinHeight),
-                child: _showBrainPanel
+                child: _showSettingsPanel
                     ? _buildBrainPanel(colors)
                     : const EmptyState(
                         icon: SkotiqIcons.brain,

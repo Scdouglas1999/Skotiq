@@ -4,7 +4,10 @@ part of '../guiding_screen.dart';
 mixin _GuidingStateFields on ConsumerState<GuidingScreen> {
   GraphTimeScale _timeScale = GraphTimeScale.fiveMinutes;
   GraphYScale _yScale = GraphYScale.two;
-  bool _showBrainPanel = false;
+
+  /// The side panel shows the guider's own settings: PHD2's Brain, or the
+  /// built-in guider's settings.
+  bool _showSettingsPanel = false;
 
   late TabController _tabController;
 
