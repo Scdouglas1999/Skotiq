@@ -36,6 +36,7 @@ import '../response_helpers.dart';
 import '../run_state_script.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
+import 'package:skotiq_core/settings.dart' show settingsKeysJavaScript;
 import 'package:skotiq_core/utils.dart';
 
 /// Maps file extensions to the response `content-type` value.
@@ -79,6 +80,7 @@ const _staticFileSecurityHeaders = {
 };
 
 final String _routesScript = apiRoutesJavaScript();
+final String _settingsKeysScript = settingsKeysJavaScript();
 
 /// The directory of the scripts both pages load from disk.
 const _commonDirName = 'web_common';
@@ -216,13 +218,15 @@ class StaticFileHandlers implements RouteSource {
 
   /// The scripts both pages load from the host's own tables: the error codes
   /// they act on ([ApiErrorCodes]), the run state they show
-  /// ([RunStateScript]) and the routes they call ([apiRoutesJavaScript]).
-  /// Null for any other path.
+  /// ([RunStateScript]), the routes they call ([apiRoutesJavaScript]) and the
+  /// settings document's key names ([settingsKeysJavaScript]). Null for any
+  /// other path.
   Response? _sharedScript(String path) {
     final script = switch (path) {
       'js/wire-errors.js' => ApiErrorCodes.javaScript(),
       'js/run-state.js' => RunStateScript.javaScript(),
       'js/routes.js' => _routesScript,
+      'js/settings-keys.js' => _settingsKeysScript,
       _ => null,
     };
     if (script == null) return null;

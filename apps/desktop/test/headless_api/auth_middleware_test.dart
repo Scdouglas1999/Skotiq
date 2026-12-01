@@ -439,6 +439,7 @@ void main() {
         // The shared client, which /pair loads before anyone has paired.
         '/dashboard/js/routes.js': 'application/javascript',
         '/dashboard/js/client.js': 'application/javascript',
+        '/dashboard/js/settings-keys.js': 'application/javascript',
         '/run-watch/js/routes.js': 'application/javascript',
         '/run-watch/js/client.js': 'application/javascript',
         '/pair': 'text/html',

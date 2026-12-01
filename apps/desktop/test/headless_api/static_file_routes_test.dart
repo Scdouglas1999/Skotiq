@@ -7,6 +7,7 @@ import 'package:skotiq_desktop/headless_api/run_state_script.dart';
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_remote_protocol/wire.dart'
     show ApiErrorCodes, apiRoutesJavaScript;
+import 'package:skotiq_core/settings.dart' show settingsKeysJavaScript;
 import 'package:skotiq_core/utils.dart';
 
 /// The run-watch SPA must have exactly one address.
@@ -104,6 +105,24 @@ void main() {
       expect(await response.readAsString(), apiRoutesJavaScript());
     }
   });
+
+  test(
+    'the dashboard reads setting key names from the settings table',
+    () async {
+      final response = await router(
+        Request(
+          'GET',
+          Uri.parse('http://localhost/dashboard/js/settings-keys.js'),
+        ),
+      );
+      expect(response.statusCode, HttpStatus.ok);
+      expect(
+        response.headers['content-type'],
+        startsWith('application/javascript'),
+      );
+      expect(await response.readAsString(), settingsKeysJavaScript());
+    },
+  );
 
   test('both pages load the shared browser client from web_common', () async {
     final onDisk = File('web_common/client.js').readAsStringSync();

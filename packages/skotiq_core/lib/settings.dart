@@ -12,6 +12,7 @@ export 'src/settings/guide_settle.dart';
 export 'src/settings/port_range.dart';
 export 'src/settings/preflight_strictness.dart';
 export 'src/settings/retired_settings.dart';
+export 'src/settings/settings_keys_script.dart';
 export 'src/settings/setting.dart'
     show
         AdminOnly,

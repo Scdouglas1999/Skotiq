@@ -7119,14 +7119,11 @@
       clearSettingsWithheld();
       const settings = settingsResp && settingsResp.settings;
       const loc = locResp && locResp.location;
-      // Key names come from what GET /api/settings and GET
-      // /api/settings/location actually emit.
-      setEl('settings-observer-name',
-        settings && settings.observerName ? settings.observerName : '--');
-      setEl('settings-save-path',
-        settings && settings.imageOutputPath ? settings.imageOutputPath : '--');
-      setEl('settings-plate-solver',
-        settings && settings.plateSolver ? settings.plateSolver : '--');
+      const setting = (field) =>
+        settings && settings[SKOTIQ_SETTINGS[field]] ? settings[SKOTIQ_SETTINGS[field]] : '--';
+      setEl('settings-observer-name', setting('observerName'));
+      setEl('settings-save-path', setting('imageOutputPath'));
+      setEl('settings-plate-solver', setting('plateSolver'));
       if (loc) {
         const latitude = wireNumber(loc.latitude);
         const longitude = wireNumber(loc.longitude);

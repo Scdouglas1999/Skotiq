@@ -6,9 +6,9 @@
 /// (the `///` lines above the entry become the field's documentation), and
 /// the stored row, the install seed, the host/client wire value and, with a
 /// `runConfig` path, its place in the executor's run configuration all follow
-/// from it. A setting a linked client can change also needs a field of the
-/// same wire name on the wire model (`models/settings/app_settings.dart`); a
-/// test fails if one is missing.
+/// from it, and so do its field on the host/client settings document
+/// (`models/settings/app_settings_wire.g.dart`) and its key name in the
+/// browser dashboard's `js/settings-keys.js`.
 library;
 
 import 'package:skotiq_remote_protocol/wire.dart' show kDefaultHeadlessPort;
