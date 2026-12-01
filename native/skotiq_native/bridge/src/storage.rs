@@ -233,11 +233,11 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_save_replaces_the_file_instead_of_writing_into_it() {
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::fs::MetadataExt;
         let temp_dir = TempDir::new().unwrap();
         let path = temp_dir.path().join("settings.json");
         std::fs::write(&path, r#"{"location":null}"#).unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o444)).unwrap();
+        let old_inode = std::fs::metadata(&path).unwrap().ino();
         let storage = SettingsStore::open_in(temp_dir.path()).unwrap();
         storage
             .save_location(Some(ObserverLocation {
@@ -247,6 +247,7 @@ mod tests {
             }))
             .unwrap();
         assert_eq!(storage.load_location().unwrap().unwrap().longitude, 2.0);
+        assert_ne!(std::fs::metadata(&path).unwrap().ino(), old_inode);
         let names: Vec<_> = std::fs::read_dir(temp_dir.path())
             .unwrap()
             .map(|e| e.unwrap().file_name())
