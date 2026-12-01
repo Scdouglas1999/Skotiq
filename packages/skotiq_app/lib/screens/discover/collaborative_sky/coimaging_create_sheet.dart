@@ -453,8 +453,12 @@ class _LookupResults extends ConsumerWidget {
 
     return lookup.when(
       loading: () => message('Searching for "$query"…'),
-      error: (_, __) => message(
-        'Lookup failed. Enter RA/Dec below.',
+      error: (error, _) => message(
+        error is TargetNameLookupUnavailable
+            ? '"$query" is not in your target library or installed catalogs, '
+                'and the SIMBAD lookup failed. ${error.message} Install a '
+                'catalog from Settings > Catalogs, or enter RA/Dec below.'
+            : 'Lookup failed. Enter RA/Dec below.',
         isProblem: true,
       ),
       data: (matches) {

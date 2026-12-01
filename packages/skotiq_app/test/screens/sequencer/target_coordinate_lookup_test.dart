@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/target_node_properties.dart'
-    show targetCoordinateLookupProvider;
+    show TargetCoordinateMatch, targetCoordinateLookupProvider;
 import 'package:skotiq_astro/skotiq_astro.dart'
     show CelestialCoordinate, DeepSkyObject, DsoType;
 import 'package:skotiq_core/database.dart' show DbTarget;
@@ -19,9 +19,10 @@ const _ngc7000 = DeepSkyObject(
   commonNames: 'North America Nebula',
 );
 
-DbTarget _row(String name) => DbTarget(
+DbTarget _row(String name, {String? catalogId}) => DbTarget(
       id: 9,
       name: name,
+      catalogId: catalogId,
       ra: 0.712,
       dec: 41.2,
       minAltitude: 30,
@@ -62,7 +63,7 @@ class _Sesame extends SesameNameResolver {
   }
 }
 
-Future<List<String>> _lookUp(
+Future<List<TargetCoordinateMatch>> _lookUp(
   String query, {
   List<DeepSkyObject> catalog = const [],
   List<DbTarget> library = const [],
@@ -82,7 +83,7 @@ Future<List<String>> _lookUp(
   final matches = await container.read(
     targetCoordinateLookupProvider(query).future,
   );
-  return [for (final m in matches) m.name];
+  return matches;
 }
 
 void main() {
@@ -93,7 +94,7 @@ void main() {
       catalog: [_ngc7000],
       sesame: sesame,
     );
-    expect(names, ['NGC7000']);
+    expect([for (final m in names) m.name], ['NGC7000']);
     expect(sesame.asked, isEmpty);
   });
 
@@ -108,7 +109,7 @@ void main() {
         ),
       ),
     );
-    expect(names, ['SH 2-129']);
+    expect([for (final m in names) m.name], ['SH 2-129']);
   });
 
   test('an unreachable SIMBAD still shows what was found locally', () async {
@@ -119,6 +120,25 @@ void main() {
       sesame: sesame,
     );
     expect(sesame.asked, ['M31']);
-    expect(names, ['M31 mosaic']);
+    expect([for (final m in names) m.name], ['M31 mosaic']);
+  });
+
+  test('a saved target the catalog also knows keeps its library row', () async {
+    final matches = await _lookUp(
+      'NGC7000',
+      catalog: [_ngc7000],
+      library: [_row('North America', catalogId: 'NGC7000')],
+      sesame: _Sesame(),
+    );
+    expect(matches, hasLength(1));
+    expect(matches.single.libraryTargetId, 9);
+  });
+
+  test('offline with nothing local, the lookup says SIMBAD was unreachable',
+      () async {
+    await expectLater(
+      _lookUp('Sh2-129', sesame: _Sesame(unreachable: true)),
+      throwsA(isA<TargetNameLookupUnavailable>()),
+    );
   });
 }

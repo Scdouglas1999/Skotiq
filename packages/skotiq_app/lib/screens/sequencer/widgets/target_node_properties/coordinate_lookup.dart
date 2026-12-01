@@ -30,8 +30,8 @@ class TargetCoordinateMatch {
 ///
 /// Reads [targetResolverProvider]: the loaded catalog ranked by name, the
 /// target library (the host's on a linked client) and the installed catalogs'
-/// text search. Objects the name names outright come first, then saved
-/// targets, then the rest. With no object named outright, SIMBAD is asked by
+/// text search. Objects the name names outright come first, then the rest;
+/// saved targets lead both. With no object named outright, SIMBAD is asked by
 /// exact name; its answer leads the list. A source that fails does not hide
 /// what the others found; the lookup fails only when nothing was found and a
 /// source could not be read.
@@ -55,11 +55,19 @@ final targetCoordinateLookupProvider = FutureProvider.autoDispose
       debugPrint('$label coordinate lookup failed: $error');
     }
   }
-  final local = [for (final (_, result) in sources) ...result.matches];
+  // Saved targets lead each tier, so a library row keeps its id when the
+  // catalogs know the same object.
+  final local = [
+    for (final (_, result) in sources)
+      for (final m in result.matches)
+        if (m.source == TargetMatchSource.library) m,
+    for (final (_, result) in sources)
+      for (final m in result.matches)
+        if (m.source != TargetMatchSource.library) m,
+  ];
   final ordered = [
     ...local.where((m) => m.exact),
-    ...local.where((m) => !m.exact && m.source == TargetMatchSource.library),
-    ...local.where((m) => !m.exact && m.source != TargetMatchSource.library),
+    ...local.where((m) => !m.exact),
   ];
 
   if (!ordered.any((m) => m.exact)) {
@@ -183,9 +191,14 @@ class _CoordinateLookupSectionState
       padding: const EdgeInsets.only(top: 8),
       child: lookup.when(
         loading: () => _message(context, 'Searching for "$query"…'),
-        error: (_, __) => _message(
+        error: (error, _) => _message(
           context,
-          'Lookup failed. Enter RA/Dec manually.',
+          error is TargetNameLookupUnavailable
+              ? '"$query" is not in your target library or installed '
+                  'catalogs, and the SIMBAD lookup failed. ${error.message} '
+                  'Install a catalog from Settings > Catalogs, or enter '
+                  'RA/Dec above.'
+              : 'Lookup failed. Enter RA/Dec manually.',
           isProblem: true,
         ),
         data: (matches) {
