@@ -8,6 +8,7 @@ import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../../utils/snackbar_helper.dart';
@@ -97,11 +98,10 @@ class ObjectInfoPopup extends ConsumerStatefulWidget {
   /// Queue this object in the shared target queue (the sequencer Builder's
   /// Target Queue panel renders the same provider).
   final VoidCallback onAddToQueue;
-  final VoidCallback onSlewToTarget;
-  final VoidCallback onSlewAndCenter;
-  final VoidCallback onSlewCenterRotate;
+
+  /// The screen's slew run, so a slew started here outlives the popup.
+  final SlewMenuRun? slewRun;
   final VoidCallback? onExportChart;
-  final bool hasRotator;
 
   const ObjectInfoPopup({
     super.key,
@@ -113,11 +113,8 @@ class ObjectInfoPopup extends ConsumerStatefulWidget {
     required this.onSendToFraming,
     required this.onAddToSequencer,
     required this.onAddToQueue,
-    required this.onSlewToTarget,
-    required this.onSlewAndCenter,
-    required this.onSlewCenterRotate,
+    this.slewRun,
     this.onExportChart,
-    required this.hasRotator,
   });
 
   @override
@@ -609,18 +606,38 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
     // into ~87 px each inside a 300 px popup, which rendered them as 'Frami…'
     // and 'Sequ…' — and 'Sequ…' at 2am is genuinely ambiguous. Slew keeps its
     // own row because it carries a dropdown caret as well as a label.
+    final mountConnected = ref.watch(mountStateProvider).connectionState ==
+        DeviceConnectionState.connected;
+    final slewRefusal =
+        ref.watch(manualCommandRefusalProvider(RigActivity.slew))?.message;
+    final slewNote = !mountConnected ? 'Connect a mount to slew.' : slewRefusal;
     return Padding(
       padding: const EdgeInsets.all(12),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SlewPopupMenuButton(
-            colors: widget.colors,
-            onSlew: widget.onSlewToTarget,
-            onSlewAndCenter: widget.onSlewAndCenter,
-            onSlewCenterRotate: widget.onSlewCenterRotate,
-            showRotateOption: widget.hasRotator,
+          SizedBox(
+            width: double.infinity,
+            child: SlewDropdownButton(
+              ra: widget.coordinates.ra,
+              dec: widget.coordinates.dec,
+              targetName: widget.object.name,
+              targetRotation: ref.watch(equipmentFOVProvider).rotation,
+              isEnabled: slewRefusal == null,
+              run: widget.slewRun,
+              beforeDialog: widget.onDismiss,
+              afterSlew: widget.onDismiss,
+            ),
           ),
+          if (slewNote != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              slewNote,
+              style: SkotiqTypography.caption.copyWith(
+                color: widget.colors.textMuted,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           Row(
             children: [

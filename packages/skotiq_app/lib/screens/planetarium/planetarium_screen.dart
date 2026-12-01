@@ -24,7 +24,7 @@ import 'widgets/mobile_widgets.dart';
 import 'providers/device_orientation_provider.dart';
 import 'providers/finder_chart_catalog_provider.dart';
 import '../../services/mount_command_service.dart';
-import '../../services/slew_and_center.dart';
+import '../../widgets/slew_dropdown_button.dart';
 import '../../utils/exported_file_reveal.dart';
 import '../../utils/snackbar_helper.dart';
 import '../../tours/tour_target.dart';
@@ -106,6 +106,7 @@ class _PlanetariumScreenState extends ConsumerState<PlanetariumView>
   bool _showPopup = false;
   Offset _popupPosition = Offset.zero;
   CelestialObject? _popupObject;
+  late final SlewMenuRun _popupSlewRun;
   final GlobalKey _skyViewKey = GlobalKey();
 
   // Tap-to-slew. Nothing sets this: its toggle lived in the layouts the
@@ -142,6 +143,7 @@ class _PlanetariumScreenState extends ConsumerState<PlanetariumView>
   @override
   void initState() {
     super.initState();
+    _popupSlewRun = SlewMenuRun(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _performInitialSync();
@@ -162,6 +164,7 @@ class _PlanetariumScreenState extends ConsumerState<PlanetariumView>
     _searchController.dispose();
     _searchFocusNode.dispose();
     _mountSyncDebounce?.cancel();
+    _popupSlewRun.dispose();
     super.dispose();
   }
 

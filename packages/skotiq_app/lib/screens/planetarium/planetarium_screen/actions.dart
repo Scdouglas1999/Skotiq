@@ -31,7 +31,7 @@ extension _PlanetariumScreenActions on _PlanetariumScreenState {
     // sync here — a second writer would race it.
   }
 
-  /// Honour an inbound [SkyTarget] hand-off on the Planetarium tab.
+  /// Honor an inbound [SkyTarget] hand-off on the Planetarium tab.
   ///
   /// Mirrors [FramingView]'s `_applyQueryParamsTarget`. The query rides on the
   /// Plan location, so this reads it from whichever router state is above us.
@@ -161,7 +161,7 @@ extension _PlanetariumScreenActions on _PlanetariumScreenState {
         }
       }
 
-      // Centre the chart on the object it is named for; fall back to where the
+      // Center the chart on the object it is named for; fall back to where the
       // view is actually pointing (never viewState.centerRA/Dec directly — in
       // alt/az mode those hold the stale inactive equatorial pose).
       final (region: chartRegion, pose: chartPose) = finderChartPose(
@@ -329,56 +329,6 @@ extension _PlanetariumScreenActions on _PlanetariumScreenState {
     _dismissPopup();
   }
 
-  Future<void> _handleSlewToTarget() async {
-    if (_popupObject == null) return;
-
-    final obj = _popupObject!;
-    final coords = obj.coordinates;
-
-    final result = await ref
-        .read(mountCommandServiceProvider)
-        .slewTo(coords.ra, coords.dec, targetName: obj.name);
-
-    if (mounted) {
-      context.showCommandActionResult(result);
-    }
-
-    _dismissPopup();
-  }
-
-  Future<void> _handleSlewAndCenter(
-    CelestialCoordinate coords,
-    String objectName,
-  ) =>
-      slewAndCenter(
-        ref,
-        context,
-        ra: coords.ra,
-        dec: coords.dec,
-        targetName: objectName,
-        dialogTitle: objectName,
-        isCurrent: () => mounted,
-        beforeDialog: _dismissPopup,
-      );
-
-  Future<void> _handleSlewCenterRotate(
-    CelestialCoordinate coords,
-    String objectName,
-  ) =>
-      slewCenterAndRotate(
-        ref,
-        context,
-        ra: coords.ra,
-        dec: coords.dec,
-        targetName: objectName,
-        dialogTitle: objectName,
-        isCurrent: () => mounted,
-        beforeDialog: _dismissPopup,
-        rotation: () => ref.read(equipmentFOVProvider).rotation,
-        rotationSkipped: (_) => 'Centering failed - rotation skipped',
-        centeredWithoutRotator: 'Centered on $objectName',
-      );
-
   Future<void> _handleSlewToCoordinates(CelestialCoordinate coords,
       {String? objectName}) async {
     final mountService = ref.read(mountCommandServiceProvider);
@@ -471,13 +421,10 @@ extension _PlanetariumScreenActions on _PlanetariumScreenState {
     if (key == LogicalKeyboardKey.space) {
       final timeState = ref.read(observationTimeProvider);
       if (timeState.isRealTime) {
-        // Pause: switch to frozen time
         ref.read(observationTimeProvider.notifier).setSpeedMultiplier(0);
       } else if (timeState.speedMultiplier == 0) {
-        // Resume: switch back to real-time
         ref.read(observationTimeProvider.notifier).setRealTime(true);
       } else {
-        // Currently fast-forwarding: pause
         ref.read(observationTimeProvider.notifier).setSpeedMultiplier(0);
       }
       return KeyEventResult.handled;
@@ -543,11 +490,10 @@ extension _PlanetariumScreenActions on _PlanetariumScreenState {
 
   void _resetView() {
     // Home is the observer's zenith in whichever frame is active, not the fixed
-    // point RA 0h / Dec 0 — which at the audited site sat 14 deg BELOW the
-    // horizon, so "reset view" pointed the map at the ground.
+    // point RA 0h / Dec 0, which can sit below the horizon.
     final notifier = ref.read(skyViewStateProvider.notifier);
     // The zenith needs an observer. With no site on record only the horizontal
-    // frame has a home, so the equatorial centre is left where it is.
+    // frame has a home, so the equatorial center is left where it is.
     final home = ref.read(skyViewHomeCenterProvider);
     if (home != null) {
       notifier.setCenter(home.$1, home.$2);

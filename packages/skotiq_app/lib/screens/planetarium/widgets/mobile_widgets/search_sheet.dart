@@ -5,11 +5,15 @@ class MobileSearchSheet extends ConsumerStatefulWidget {
   final ScrollController scrollController;
   final ValueChanged<CelestialObject> onObjectSelected;
 
+  /// Runs after typed coordinates flew the sky there.
+  final VoidCallback onCoordinatesChosen;
+
   const MobileSearchSheet({
     super.key,
     required this.colors,
     required this.scrollController,
     required this.onObjectSelected,
+    required this.onCoordinatesChosen,
   });
 
   @override
@@ -18,32 +22,25 @@ class MobileSearchSheet extends ConsumerStatefulWidget {
 
 class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
   final _searchController = TextEditingController();
-  Timer? _debounceTimer;
+  late final PlanetariumSearchController _search = PlanetariumSearchController(
+    search: (query) => ref.read(objectSearchProvider.notifier).search(query),
+    clear: () => ref.read(objectSearchProvider.notifier).clear(),
+  );
 
   @override
   void dispose() {
     _searchController.dispose();
-    _debounceTimer?.cancel();
+    _search.dispose();
     super.dispose();
   }
 
   void _onSearchChanged(String value) {
-    _debounceTimer?.cancel();
+    _search.textChanged(value);
     if (mounted) setState(() {});
-    if (value.length >= 2) {
-      _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-        if (!mounted) return;
-        ref.read(objectSearchProvider.notifier).search(value);
-      });
-    } else {
-      // A one-character query cannot be searched. Drop the previous query's
-      // results instead of displaying them under unrelated input.
-      ref.read(objectSearchProvider.notifier).clear();
-    }
   }
 
   void _clearSearch() {
-    _debounceTimer?.cancel();
+    _search.reset();
     _searchController.clear();
     ref.read(objectSearchProvider.notifier).clear();
     if (mounted) setState(() {});
@@ -108,6 +105,21 @@ class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
   Widget _buildResults(ObjectSearchState searchState) {
     if (_searchController.text.isEmpty) {
       return _buildQuickPicks();
+    }
+
+    final coordinate = _search.coordinate;
+    if (coordinate != null) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: CoordinateSearchResult(
+            coordinate: coordinate,
+            colors: widget.colors,
+            onTap: widget.onCoordinatesChosen,
+          ),
+        ),
+      );
     }
 
     if (searchState.isSearching) {

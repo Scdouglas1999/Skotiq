@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import '../planetarium_screen.dart';
+import 'planetarium_search_controller.dart';
 
 part 'search_header_parts/_filter_controls.dart';
 
@@ -25,11 +25,9 @@ class SearchHeader extends ConsumerStatefulWidget {
 
   /// Whether the floating result list belongs to this header.
   ///
-  /// False when the host already renders the same results underneath it — the
-  /// plan panel's Search tab does. Both drew at once: a narrow overlay painted
-  /// over a wider list, the front one clipped mid-row and the back one's rows
-  /// showing through the edges, with both reported to accessibility. The
-  /// coordinate branch has no equivalent below and still opens.
+  /// False when the host already renders the same results underneath it, as
+  /// the plan panel's Search tab does. The coordinate result has no equivalent
+  /// below and still opens.
   final bool showResultSuggestions;
 
   const SearchHeader({
@@ -54,8 +52,10 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownedFocusNode ??= FocusNode());
 
-  Timer? _debounceTimer;
-  CelestialCoordinate? _parsedCoordinate;
+  late final PlanetariumSearchController _search = PlanetariumSearchController(
+    search: (query) => ref.read(objectSearchProvider.notifier).search(query),
+    clear: () => ref.read(objectSearchProvider.notifier).clear(),
+  );
   bool _showFilters = false;
 
   void _onFocusChanged() {
@@ -80,53 +80,18 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
     // this widget (the plan panel is unmounted whenever it is closed).
     _focusNode.removeListener(_onFocusChanged);
     _ownedFocusNode?.dispose();
-    _debounceTimer?.cancel();
+    _search.dispose();
     widget.controller.removeListener(_onTextChanged);
     super.dispose();
   }
 
-  /// Parse coordinate input like "RA 5h 35m, Dec -5d 23'"
-  CelestialCoordinate? _parseCoordinates(String input) {
-    // Try pattern like "RA 5h 35m, Dec -5d 23'" or "RA 5h 35m Dec -5 23"
-    final pattern = RegExp(
-      r"^\s*RA\s*(\d+)\s*h\s*(\d+)\s*m?\s*,?\s*Dec\s*([+-]?)\s*(\d+)\s*[°d]?\s*(\d+)\s*['m]?\s*$",
-      caseSensitive: false,
-    );
-    final match = pattern.firstMatch(input);
-
-    if (match != null) {
-      final ra = CoordinateParser.parseRa(
-        '${match.group(1)}:${match.group(2)}:0',
-      );
-      final dec = CoordinateParser.parseDec(
-        '${match.group(3)}${match.group(4)}:${match.group(5)}:0',
-      );
-      if (ra == null || dec == null) return null;
-
-      return CelestialCoordinate(ra: ra, dec: dec);
-    }
-    return null;
-  }
-
   void _onTextChanged() {
-    _debounceTimer?.cancel();
-
-    _parsedCoordinate = _parseCoordinates(widget.controller.text);
-    if (_parsedCoordinate != null) {
+    _search.textChanged(widget.controller.text, onSearched: () {
+      if (mounted) _showOverlay();
+    });
+    if (_search.coordinate != null) {
       _showOverlay();
-      return;
-    }
-
-    if (widget.controller.text.length >= 2) {
-      _debounceTimer = Timer(const Duration(milliseconds: 250), () {
-        if (mounted) {
-          ref
-              .read(objectSearchProvider.notifier)
-              .search(widget.controller.text);
-          _showOverlay();
-        }
-      });
-    } else {
+    } else if (widget.controller.text.length < 2) {
       _hideOverlay();
     }
   }
@@ -134,8 +99,8 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
   void _showOverlay() {
     if (_overlayEntry != null) return;
 
-    if (widget.controller.text.length < 2 && _parsedCoordinate == null) return;
-    if (!widget.showResultSuggestions && _parsedCoordinate == null) return;
+    if (widget.controller.text.length < 2 && _search.coordinate == null) return;
+    if (!widget.showResultSuggestions && _search.coordinate == null) return;
 
     final overlay = Overlay.of(context);
     _overlayEntry = OverlayEntry(
@@ -168,60 +133,15 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                 constraints: BoxConstraints(maxHeight: maxOverlayHeight),
                 child: Consumer(
                   builder: (context, ref, child) {
-                    if (_parsedCoordinate != null) {
-                      final coord = _parsedCoordinate!;
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SearchCategoryHeader(
-                            title: 'Coordinates',
-                            icon: SkotiqIcons.compass,
-                            colors: widget.colors,
-                          ),
-                          MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                ref
-                                    .read(flyToRequestProvider.notifier)
-                                    .flyTo(coord);
-                                _hideOverlay();
-                                _focusNode.unfocus();
-                              },
-                              child: ListTile(
-                                dense: true,
-                                leading: Container(
-                                  width: 32,
-                                  height: 32,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: widget.colors.accent
-                                        .withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(
-                                        SkotiqTokens.radiusXs),
-                                  ),
-                                  child: Icon(
-                                    SkotiqIcons.crosshair,
-                                    size: 16,
-                                    color: widget.colors.accent,
-                                  ),
-                                ),
-                                title: Text(
-                                  'Go to coordinates',
-                                  style: TextStyle(
-                                      color: widget.colors.textPrimary),
-                                ),
-                                subtitle: Text(
-                                  'RA ${CoordinateFormat.raCompact(coord.ra)}, Dec ${CoordinateFormat.decCompact(coord.dec)}',
-                                  style: TextStyle(
-                                      color: widget.colors.textMuted,
-                                      fontSize: SkotiqTypography.fontSize11),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                    final coord = _search.coordinate;
+                    if (coord != null) {
+                      return CoordinateSearchResult(
+                        coordinate: coord,
+                        colors: widget.colors,
+                        onTap: () {
+                          _hideOverlay();
+                          _focusNode.unfocus();
+                        },
                       );
                     }
 
@@ -593,7 +513,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
     if (value.trim().isEmpty) return;
     widget.onSearch(value);
 
-    final coord = _parseCoordinates(value);
+    final coord = parsePlanetariumSearchCoordinates(value);
     if (coord != null) {
       ref.read(flyToRequestProvider.notifier).flyTo(coord);
       _hideOverlay();
@@ -697,30 +617,13 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                 ),
               ),
               const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => setState(() => _showFilters = !_showFilters),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: filters.hasActiveFilters
-                        ? widget.colors.accent.withValues(alpha: 0.2)
-                        : widget.colors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                    border: Border.all(
-                      color: filters.hasActiveFilters
-                          ? widget.colors.accent.withValues(alpha: 0.5)
-                          : widget.colors.border,
-                    ),
-                  ),
-                  child: Icon(
-                    LucideIcons.slidersHorizontal,
-                    size: 14,
-                    color: filters.hasActiveFilters
-                        ? widget.colors.accent
-                        : widget.colors.textMuted,
-                  ),
-                ),
+              SkotiqIconButton(
+                icon: LucideIcons.slidersHorizontal,
+                tooltip:
+                    _showFilters ? 'Hide search filters' : 'Search filters',
+                size: IconButtonSize.strip,
+                selected: filters.hasActiveFilters,
+                onPressed: () => setState(() => _showFilters = !_showFilters),
               ),
             ],
           ),
@@ -738,6 +641,74 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// A typed coordinate offered as a search result: tapping it flies the sky
+/// there, then [onTap] runs.
+class CoordinateSearchResult extends ConsumerWidget {
+  const CoordinateSearchResult({
+    super.key,
+    required this.coordinate,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final CelestialCoordinate coordinate;
+  final SkotiqColors colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SearchCategoryHeader(
+          title: 'Coordinates',
+          icon: SkotiqIcons.compass,
+          colors: colors,
+        ),
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              ref.read(flyToRequestProvider.notifier).flyTo(coordinate);
+              onTap();
+            },
+            child: ListTile(
+              dense: true,
+              leading: Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.accent.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+                ),
+                child: Icon(
+                  SkotiqIcons.crosshair,
+                  size: 16,
+                  color: colors.accent,
+                ),
+              ),
+              title: Text(
+                'Go to coordinates',
+                style: TextStyle(color: colors.textPrimary),
+              ),
+              subtitle: Text(
+                'RA ${CoordinateFormat.raCompact(coordinate.ra)}, '
+                'Dec ${CoordinateFormat.decCompact(coordinate.dec)}',
+                style: TextStyle(
+                  color: colors.textMuted,
+                  fontSize: SkotiqTypography.fontSize11,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

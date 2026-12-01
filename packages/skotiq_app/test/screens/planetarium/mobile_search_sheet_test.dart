@@ -23,6 +23,7 @@ void main() {
                   colors: SkotiqColors.of(context),
                   scrollController: scrollController,
                   onObjectSelected: (_) {},
+                  onCoordinatesChosen: () {},
                 ),
               ),
             ),
