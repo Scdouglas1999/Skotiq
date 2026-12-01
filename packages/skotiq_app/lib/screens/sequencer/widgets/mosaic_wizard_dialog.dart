@@ -38,7 +38,6 @@ import '../../../utils/snackbar_helper.dart';
 import '../../../utils/host_only.dart';
 import '../../../widgets/gated_action.dart';
 import '../../../utils/authority_bound_dialog.dart';
-import 'mosaic_wizard_dialog/mosaic_project_creation_controller.dart';
 import '../../../router/app_routes.dart';
 import 'package:skotiq_core/utils.dart';
 part 'mosaic_wizard_dialog/config_controls.dart';

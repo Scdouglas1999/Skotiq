@@ -1,31 +1,7 @@
-// Output-path helpers, controller args, providers and the capture launcher.
+// Controller args, providers and the capture launcher.
 part of '../mosaic_project_controller.dart';
 
-/// Per-panel master FITS base path under the DURABLE [artifactsBaseDir]:
-/// `<base>/project_<id>/panel_<index>.fits`. The integration service derives the
-/// preview `.png` + rejection map from it by extension swap.
-String mosaicPanelOutputPath(
-    String artifactsBaseDir, MosaicProjectPanel panel) {
-  return p.join(
-    artifactsBaseDir,
-    'project_${panel.projectId}',
-    'panel_${panel.panelIndex}.fits',
-  );
-}
-
-/// Per-project stitched-mosaic artifacts directory under the DURABLE
-/// [artifactsBaseDir]: `<base>/project_<id>`.
-String mosaicStitchOutputDirectory(
-  String artifactsBaseDir,
-  MosaicProject project,
-) {
-  return p.join(artifactsBaseDir, 'project_${project.id}');
-}
-
-/// Arguments to construct a [MosaicProjectController] via its family provider —
-/// the project id plus the DURABLE artifacts base directory the on-disk paths
-/// are derived from (the app resolves `<applicationSupport>/skotiq_mosaic`;
-/// tests pass a temp dir).
+/// Arguments to construct a [MosaicProjectController] via its family provider.
 ///
 /// CONTRACT — every field here must be VALUE-comparable. These args are the
 /// family key: Riverpod caches one controller per distinct key, and the screen
@@ -38,14 +14,10 @@ class MosaicProjectControllerArgs {
   /// The `mosaic_projects.id` to review.
   final int projectId;
 
-  /// The durable directory panel masters and stitched artifacts live under.
-  final String artifactsBaseDir;
-
   final IntegrationSettings integrationSettings;
 
   const MosaicProjectControllerArgs({
     required this.projectId,
-    required this.artifactsBaseDir,
     this.integrationSettings = IntegrationSettings.defaults,
   });
 
@@ -53,29 +25,21 @@ class MosaicProjectControllerArgs {
   bool operator ==(Object other) =>
       other is MosaicProjectControllerArgs &&
       other.projectId == projectId &&
-      other.artifactsBaseDir == artifactsBaseDir &&
       other.integrationSettings == integrationSettings;
 
   @override
-  int get hashCode => Object.hash(
-        projectId,
-        artifactsBaseDir,
-        integrationSettings,
-      );
+  int get hashCode => Object.hash(projectId, integrationSettings);
 }
 
 /// Family provider for the per-project controller. Keyed on
 /// [MosaicProjectControllerArgs] so two screens reviewing different projects get
-/// independent controllers; the path builders ride on the args.
+/// independent controllers.
 final mosaicProjectControllerProvider = StateNotifierProvider.family<
     MosaicProjectController, MosaicProjectState, MosaicProjectControllerArgs>(
   (ref, args) {
     return MosaicProjectController(
       projectId: args.projectId,
-      projectsDao: ref.watch(mosaicProjectsDaoProvider),
-      panelsDao: ref.watch(mosaicPanelsDaoProvider),
-      mastersDao: ref.watch(integratedMastersDaoProvider),
-      service: ref.watch(mosaicProjectServiceProvider),
+      workflow: ref.watch(mosaicProjectWorkflowProvider),
       collaborativeService: ref.watch(collaborativeMosaicServiceProvider),
       // The hub-aware service is always wired, so gate the collaborative
       // affordances on whether a hub is actually configured/signed-in. Reuses
@@ -83,12 +47,6 @@ final mosaicProjectControllerProvider = StateNotifierProvider.family<
       // resolves false so the actions fail closed rather than enabled-then-fail.
       hubConfigured:
           ref.watch(constellationConfiguredProvider).valueOrNull ?? false,
-      // Derived from the value-comparable base dir on the args, NOT taken as
-      // closures on the args themselves (see the contract note there).
-      panelOutputPathBuilder: (panel) =>
-          mosaicPanelOutputPath(args.artifactsBaseDir, panel),
-      stitchOutputDirectory: (project) =>
-          mosaicStitchOutputDirectory(args.artifactsBaseDir, project),
       captureLauncher: buildMosaicCaptureLauncher(ref),
       integrationSettings: args.integrationSettings,
       // A hub mutation here invalidates the shared Collaborative Sky listings,
@@ -100,17 +58,15 @@ final mosaicProjectControllerProvider = StateNotifierProvider.family<
   },
 );
 
-/// Lists every durable mosaic project (newest first) for the projects list
-/// screen. An `autoDispose` `FutureProvider` over [MosaicProjectsDao] so it
-/// re-reads whenever the list screen is re-opened (a project created elsewhere
-/// then shows on revisit); the screen also invalidates it on pull-to-refresh.
+/// Every durable mosaic project, newest first. `autoDispose`, so reopening the
+/// list re-reads it.
 final mosaicProjectsListProvider =
     FutureProvider.autoDispose<List<MosaicProject>>((ref) async {
-  return ref.watch(mosaicProjectsDaoProvider).listAll();
+  return ref.watch(mosaicProjectWorkflowProvider).listProjects();
 });
 
 /// Build the real [MosaicCaptureLauncher] that
-/// [MosaicProjectService.startCapture] hands the resolved
+/// [MosaicProjectWorkflow.startCapture] hands the resolved
 /// [MosaicCaptureRequest]: it rebuilds the project's mosaic sequence via the
 /// canonical [MosaicService.createMosaicSequence] (so per-panel FITS provenance
 /// matches the wizard / framing entry points), stamps each panel

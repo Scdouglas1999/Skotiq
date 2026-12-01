@@ -2,12 +2,10 @@ import 'dart:async';
 
 import 'package:skotiq_astro/skotiq_astro.dart' show mosaicPanelName;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:path/path.dart' as p;
 
 import '../../../startup/app_ui_context.dart';
 import '../../../services/sequence_action_service.dart';
@@ -19,28 +17,13 @@ import '../collaborative_sky/collaborative_sky_providers.dart'
 part 'mosaic_project_controller_parts/_state.dart';
 part 'mosaic_project_controller_parts/_providers.dart';
 
-/// Riverpod controller for one mosaic project's review experience.
-///
-/// It is design-system pure: it holds only data (project + panels + masters +
-/// busy/error flags) and drives the two durable actions through the committed
-/// [MosaicProjectService] — it owns no widgets and no native calls of its own.
-///
-///  * [load] reads the project + panels via the DAOs and resolves each panel's
-///    master (and the stitched output) from [IntegratedMastersDao].
-///  * [integratePanels] runs [MosaicProjectService.integratePanels] and reloads.
-///  * [stitchProject] runs [MosaicProjectService.stitchProject] and reloads;
-///    it refuses (without touching the service) when fewer than two panels have
-///    masters, mirroring the service's own >= 2 guard so the UI never makes a
-///    doomed call.
+/// One mosaic project's review screen state: the project, its panels and
+/// masters, and the busy and error flags of the actions the screen runs
+/// through the [MosaicProjectWorkflow].
 class MosaicProjectController extends StateNotifier<MosaicProjectState> {
   MosaicProjectController({
     required int projectId,
-    required MosaicProjectsDao projectsDao,
-    required MosaicPanelsDao panelsDao,
-    required IntegratedMastersDao mastersDao,
-    required MosaicProjectService service,
-    required String Function(MosaicProjectPanel panel) panelOutputPathBuilder,
-    required String Function(MosaicProject project) stitchOutputDirectory,
+    required MosaicProjectWorkflow workflow,
     CollaborativeMosaicService? collaborativeService,
     bool hubConfigured = true,
     MosaicCaptureLauncher? captureLauncher,
@@ -49,14 +32,9 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     this.hubTimeout = defaultHubTimeout,
     this.hubTransferTimeout = defaultHubTransferTimeout,
   })  : _projectId = projectId,
-        _projectsDao = projectsDao,
-        _panelsDao = panelsDao,
-        _mastersDao = mastersDao,
-        _service = service,
+        _workflow = workflow,
         _collaborative = collaborativeService,
         _hubConfigured = hubConfigured,
-        _panelOutputPathBuilder = panelOutputPathBuilder,
-        _stitchOutputDirectory = stitchOutputDirectory,
         _captureLauncher = captureLauncher,
         _integrationSettings = integrationSettings,
         _onHubStateChanged = onHubStateChanged,
@@ -67,10 +45,7 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
   }
 
   final int _projectId;
-  final MosaicProjectsDao _projectsDao;
-  final MosaicPanelsDao _panelsDao;
-  final IntegratedMastersDao _mastersDao;
-  final MosaicProjectService _service;
+  final MosaicProjectWorkflow _workflow;
 
   /// Collaborative-mosaic orchestration. Null on the local-only review path,
   /// where no hub-aware service is wired; the collaborative actions then report
@@ -83,8 +58,6 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
   /// affordances: with no hub the publish/claim/force-release actions would fail
   /// at the tap with an auth error, so they are hidden/disabled up front instead.
   final bool _hubConfigured;
-  final String Function(MosaicProjectPanel panel) _panelOutputPathBuilder;
-  final String Function(MosaicProject project) _stitchOutputDirectory;
 
   /// Builds the per-panel-target mosaic sequence and loads it into the executor.
   /// Null when the screen was constructed without a launcher (capture is then
@@ -144,7 +117,7 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     if (!mounted) return;
     state = state.copyWith(isLoading: state.project == null, clearError: true);
     try {
-      final snapshot = await _readSnapshot().timeout(loadTimeout);
+      final snapshot = await _workflow.load(_projectId).timeout(loadTimeout);
       final project = snapshot.project;
       if (project == null) {
         if (!mounted) return;
@@ -195,48 +168,13 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     }
   }
 
-  /// One consistent read of everything the screen renders, separate from [load]
-  /// so the whole read can be bounded by a single timeout.
-  Future<_MosaicProjectSnapshot> _readSnapshot() async {
-    final project = await _projectsDao.getById(_projectId);
-    if (project == null) return const _MosaicProjectSnapshot();
-
-    final panels = await _panelsDao.getForProject(_projectId);
-
-    // Resolve each panel's per-panel master once, de-duplicated by master id
-    // (several panels never share a master, but the map keeps the lookup
-    // O(1) for the grid and tolerates a missing/deleted master row).
-    final masters = <int, IntegratedMaster>{};
-    for (final panel in panels) {
-      final masterId = panel.integratedMasterId;
-      if (masterId == null || masters.containsKey(masterId)) continue;
-      final master = await _mastersDao.getById(masterId);
-      if (master != null) masters[masterId] = master;
-    }
-
-    final outputMasterId = project.outputMasterId;
-    final stitched = outputMasterId == null
-        ? null
-        : await _mastersDao.getById(outputMasterId);
-
-    return _MosaicProjectSnapshot(
-      project: project,
-      panels: panels,
-      panelMasters: masters,
-      stitchedMaster: stitched,
-    );
-  }
-
   /// Whether this controller can launch capture (a [MosaicCaptureLauncher] was
   /// supplied). The screen hides/disables the "Start capture" action when false.
   bool get canStartCapture => _captureLauncher != null;
 
-  /// LAUNCH capture of the durable project via
-  /// [MosaicProjectService.startCapture]: the service resolves each panel's
-  /// distinct capture target, the injected [MosaicCaptureLauncher] builds the
-  /// per-panel-target mosaic sequence and loads it into the executor, and the
-  /// project + panels move into the capturing state. Then reload so the header
-  /// reflects the new lifecycle.
+  /// Start capturing the project: the workflow resolves each panel's capture
+  /// target, the [MosaicCaptureLauncher] builds and starts the mosaic
+  /// sequence, and the project moves to capturing. Then reload.
   ///
   /// No-op (with a clear error) when no launcher was supplied. Busy/error are
   /// reported on state; a thrown service/launcher error is caught and surfaced,
@@ -254,7 +192,7 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     }
     state = state.copyWith(isStartingCapture: true, clearError: true);
     try {
-      await _service.startCapture(_projectId, launcher: launcher);
+      await _workflow.startCapture(_projectId, launcher: launcher);
       await load();
       if (mounted) state = state.copyWith(isStartingCapture: false);
     } on PlanStartCanceled {
@@ -268,8 +206,8 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     }
   }
 
-  /// Integrate every panel of this project via [MosaicProjectService], then
-  /// reload so the grid reflects the new per-panel masters. Busy/error are
+  /// Integrate every panel of this project, then reload so the grid shows the
+  /// new per-panel masters. Busy/error are
   /// reported on state; a thrown service error is caught and surfaced, never
   /// rethrown into the widget tree.
   Future<void> integratePanels() async {
@@ -277,10 +215,9 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     if (project == null || state.isBusy) return;
     state = state.copyWith(isIntegrating: true, clearError: true);
     try {
-      final outcomes = await _service.integratePanels(
+      final outcomes = await _workflow.integratePanels(
         _projectId,
         settings: _integrationSettings,
-        outputFitsPathBuilder: _panelOutputPathBuilder,
       );
       await load();
       if (!mounted) return;
@@ -310,8 +247,8 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     }
   }
 
-  /// Stitch the integrated panels into one mosaic master via
-  /// [MosaicProjectService], then reload so the stitched hero appears.
+  /// Stitch the integrated panels into one mosaic master, then reload so the
+  /// stitched hero appears.
   ///
   /// Gated on [MosaicProjectState.canStitch] (>= 2 panels with masters): when
   /// fewer than two panels carry a master this records a clear error WITHOUT
@@ -329,10 +266,7 @@ class MosaicProjectController extends StateNotifier<MosaicProjectState> {
     }
     state = state.copyWith(isStitching: true, clearError: true);
     try {
-      await _service.stitchProject(
-        _projectId,
-        outputDirectory: _stitchOutputDirectory(project),
-      );
+      await _workflow.stitchProject(_projectId);
       await load();
       if (mounted) state = state.copyWith(isStitching: false);
     } catch (e) {

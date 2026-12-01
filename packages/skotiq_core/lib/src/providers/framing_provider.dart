@@ -21,6 +21,7 @@ import '../models/framing_plate_scale.dart';
 import '../models/planning/target_suggestion.dart';
 import '../models/target/target_models.dart';
 import '../services/sensor_specs/camera_sensor_specs.dart';
+import '../services/mosaic_project_workflow.dart';
 import '../services/target_library_service.dart';
 import '../utils/coordinate_parser.dart';
 import '../utils/device_display_name.dart';
@@ -676,20 +677,25 @@ class FramingNotifier extends StateNotifier<FramingState> {
     final (fovWidthDeg, fovHeightDeg) = fov;
 
     final config = state.mosaicConfig;
-    final service = _ref.read(mosaicProjectServiceProvider);
-    return service.createProject(
-      name: name?.trim().isNotEmpty == true ? name!.trim() : aimTarget.name,
-      rows: config.rows,
-      cols: config.columns,
-      centerRa: aimTarget.raHours,
-      centerDec: aimTarget.decDegrees,
-      overlapPct: config.overlapPercent,
-      positionAngleDeg: state.rotation,
-      startCorner: config.startCorner,
-      serpentine: config.serpentine,
-      fovWidthDeg: fovWidthDeg,
-      fovHeightDeg: fovHeightDeg,
-    );
+    return _ref
+        .read(mosaicProjectWorkflowProvider)
+        .createProject(
+          MosaicProjectDesign(
+            name: name?.trim().isNotEmpty == true
+                ? name!.trim()
+                : aimTarget.name,
+            rows: config.rows,
+            cols: config.columns,
+            centerRaHours: aimTarget.raHours,
+            centerDecDegrees: aimTarget.decDegrees,
+            overlapPercent: config.overlapPercent,
+            positionAngleDeg: state.rotation,
+            startCorner: config.startCorner,
+            serpentine: config.serpentine,
+            panelWidthArcmin: fovWidthDeg * 60.0,
+            panelHeightArcmin: fovHeightDeg * 60.0,
+          ),
+        );
   }
 
   /// Persists the currently-framed target as the "last framed target" so it can

@@ -206,19 +206,3 @@ class MosaicProjectState {
     );
   }
 }
-
-/// One database read of everything [MosaicProjectController.load] renders. A
-/// null [project] means "no such project" (not an error).
-class _MosaicProjectSnapshot {
-  final MosaicProject? project;
-  final List<MosaicProjectPanel> panels;
-  final Map<int, IntegratedMaster> panelMasters;
-  final IntegratedMaster? stitchedMaster;
-
-  const _MosaicProjectSnapshot({
-    this.project,
-    this.panels = const [],
-    this.panelMasters = const {},
-    this.stitchedMaster,
-  });
-}

@@ -323,8 +323,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
   ///
   /// This is the primary "Create mosaic project" action: it validates the grid
   /// the same way the "Generate Mosaic" (load-into-sequencer) path does, then
-  /// hands the design to [MosaicProjectCreationController] (which forwards it to
-  /// the committed `mosaicProjectServiceProvider.createProject`). The
+  /// hands the design to [MosaicProjectWorkflow.createProject]. The
   /// load-into-sequencer path is untouched and still available.
   Future<void> _createMosaicProject() async {
     _logWizardAction('create-project requested');
@@ -366,11 +365,9 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
       return;
     }
     setState(() => _isCreatingProject = true);
-    final controller = MosaicProjectCreationController(
-      ref.read(mosaicProjectServiceProvider),
-    );
+    final workflow = ref.read(mosaicProjectWorkflowProvider);
     try {
-      final projectId = await controller.createProject(_currentDesign());
+      final projectId = await workflow.createProject(_currentDesign());
       if (!mounted) return;
       if (host.isStale) {
         setState(() => _isCreatingProject = false);

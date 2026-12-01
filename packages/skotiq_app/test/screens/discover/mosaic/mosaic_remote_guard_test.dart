@@ -122,7 +122,6 @@ void main() {
             theme: SkotiqTheme.dark,
             home: const MosaicProjectScreen(
               projectId: 42,
-              artifactsBaseDir: '/client/mosaic',
             ),
           ),
         ),

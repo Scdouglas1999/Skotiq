@@ -144,6 +144,7 @@ export 'src/services/campaign_rollup_service.dart';
 export 'src/services/mosaic_service.dart';
 // Mosaic M2 — durable mosaic project orchestration (plan -> integrate -> stitch).
 export 'src/services/mosaic_project_service.dart';
+export 'src/services/mosaic_project_workflow.dart';
 // Distributed collaborative mosaics (publish/claim/upload/assemble over the
 // hub).
 export 'src/services/mosaic/collaborative_mosaic_service.dart';

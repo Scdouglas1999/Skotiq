@@ -6,11 +6,10 @@ import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_core/providers.dart' show mosaicArtifactsBaseDirProvider;
 import 'package:skotiq_astro/skotiq_astro.dart'
     show meanRaHours, mosaicPanelName;
 import 'package:skotiq_ui/skotiq_ui.dart';
-import 'package:path/path.dart' as p;
 
 import '../../../widgets/master_preview/master_overlay_view.dart';
 import '../../../widgets/master_preview/master_preview_view.dart';
@@ -82,20 +81,6 @@ Future<void> _confirmForceRelease(
   }
 }
 
-/// Resolves the DURABLE per-app base directory for mosaic artifacts —
-/// `<applicationSupport>/skotiq_mosaic`. Panel masters and the stitched
-/// mosaic FITS/PNG land under a per-project subfolder of this so they SURVIVE
-/// reboots and OS temp-dir sweeps — under `Directory.systemTemp` they can
-/// vanish the moment the OS cleans temp.
-///
-/// Bounded: a platform channel that never answers must become a visible error
-/// on the screen, not a spinner that outlives the session.
-final mosaicArtifactsBaseDirProvider = FutureProvider<String>((ref) async {
-  final supportDir =
-      await resolveSkotiqDataDirectory().timeout(const Duration(seconds: 10));
-  return p.join(supportDir.path, 'skotiq_mosaic');
-});
-
 /// The mosaic project review screen at `/mosaic/:id`.
 ///
 /// Shows a header (name, target region, NxM grid, status), the panel grid (each
@@ -111,21 +96,7 @@ class MosaicProjectScreen extends ConsumerStatefulWidget {
   /// The `mosaic_projects.id` to review.
   final int projectId;
 
-  /// Overrides the DURABLE artifacts base directory panel masters and stitched
-  /// output are written under. When omitted the screen resolves
-  /// `<applicationSupport>/skotiq_mosaic` via
-  /// [mosaicArtifactsBaseDirProvider]; tests pass a temp directory.
-  ///
-  /// A plain VALUE (not a builder closure) on purpose — it becomes part of the
-  /// controller's family key, and a closure there re-keys the family on every
-  /// rebuild (see [MosaicProjectControllerArgs]).
-  final String? artifactsBaseDir;
-
-  const MosaicProjectScreen({
-    super.key,
-    required this.projectId,
-    this.artifactsBaseDir,
-  });
+  const MosaicProjectScreen({super.key, required this.projectId});
 
   @override
   ConsumerState<MosaicProjectScreen> createState() =>
@@ -158,14 +129,8 @@ class _MosaicProjectScreenState extends ConsumerState<MosaicProjectScreen> {
       );
     }
 
-    // Resolve the DURABLE artifacts base before constructing the controller, so
-    // panel/stitch FITS never land in (and get swept from) the system temp dir.
-    // An injected base bypasses the async resolution entirely.
-    final injectedBase = widget.artifactsBaseDir;
-    if (injectedBase != null) {
-      return _scaffold(context, ref, colors, injectedBase);
-    }
-
+    // The mosaic data folder is resolved before the controller exists, so a
+    // folder that cannot be resolved is said up front.
     final baseDir = ref.watch(mosaicArtifactsBaseDirProvider);
     return baseDir.when(
       loading: () => _chrome(
@@ -198,7 +163,7 @@ class _MosaicProjectScreenState extends ConsumerState<MosaicProjectScreen> {
           ),
         ),
       ),
-      data: (base) => _scaffold(context, ref, colors, base),
+      data: (_) => _scaffold(context, ref, colors),
     );
   }
 
@@ -228,14 +193,10 @@ class _MosaicProjectScreenState extends ConsumerState<MosaicProjectScreen> {
     BuildContext context,
     WidgetRef ref,
     SkotiqColors colors,
-    String artifactsBase,
   ) {
     // VALUE-comparable family key: the same screen rebuilding must resolve the
     // SAME controller, or every frame spawns a new one (and a new load).
-    final args = MosaicProjectControllerArgs(
-      projectId: projectId,
-      artifactsBaseDir: artifactsBase,
-    );
+    final args = MosaicProjectControllerArgs(projectId: projectId);
     final state = ref.watch(mosaicProjectControllerProvider(args));
     final controller = ref.read(mosaicProjectControllerProvider(args).notifier);
     _refreshOnEntry(args);

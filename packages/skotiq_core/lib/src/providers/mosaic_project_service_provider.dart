@@ -1,6 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+
 import 'database_provider.dart';
 import '../services/mosaic_project_service.dart';
+import '../services/mosaic_project_workflow.dart';
+import '../utils/skotiq_data_directory.dart';
 import 'post_session_integration_service_provider.dart';
 import 'post_session_seam_provider.dart';
 
@@ -18,5 +22,28 @@ final mosaicProjectServiceProvider = Provider<MosaicProjectService>((ref) {
     mastersDao: ref.watch(integratedMastersDaoProvider),
     integrationService: ref.watch(postSessionIntegrationServiceProvider),
     seam: ref.watch(postSessionSeamProvider),
+  );
+});
+
+/// The mosaic data folder, `<data>/skotiq_mosaic`: panel masters and stitched
+/// mosaics live under it, outside the OS temp folder.
+///
+/// Bounded: a platform channel that never answers becomes an error.
+final mosaicArtifactsBaseDirProvider = FutureProvider<String>((ref) async {
+  final supportDir = await resolveSkotiqDataDirectory().timeout(
+    const Duration(seconds: 10),
+  );
+  return p.join(supportDir.path, 'skotiq_mosaic');
+});
+
+/// Durable mosaic project work: create, list, review, capture, integrate and
+/// stitch.
+final mosaicProjectWorkflowProvider = Provider<MosaicProjectWorkflow>((ref) {
+  return LocalMosaicProjectWorkflow(
+    service: ref.watch(mosaicProjectServiceProvider),
+    projectsDao: ref.watch(mosaicProjectsDaoProvider),
+    panelsDao: ref.watch(mosaicPanelsDaoProvider),
+    mastersDao: ref.watch(integratedMastersDaoProvider),
+    artifactsBaseDir: () => ref.read(mosaicArtifactsBaseDirProvider.future),
   );
 });

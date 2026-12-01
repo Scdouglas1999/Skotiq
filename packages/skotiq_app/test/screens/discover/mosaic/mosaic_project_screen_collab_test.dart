@@ -60,6 +60,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          mosaicArtifactsBaseDirProvider
+              .overrideWith((ref) async => '/tmp/mosaic'),
           databaseProvider.overrideWithValue(db),
           // A hub is configured/signed-in so the collaborative section renders;
           // canCollaborate now gates on this signal, not just a wired service.
@@ -70,7 +72,6 @@ void main() {
           debugShowCheckedModeBanner: false,
           home: MosaicProjectScreen(
             projectId: projectId,
-            artifactsBaseDir: '/tmp/mosaic',
           ),
         ),
       ),
@@ -321,6 +322,8 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          mosaicArtifactsBaseDirProvider
+              .overrideWith((ref) async => '/tmp/mosaic'),
           databaseProvider.overrideWithValue(db),
           // Signed out: canCollaborate is false, so the section is not rendered
           // and the buttons cannot be tapped-then-fail.
@@ -331,7 +334,6 @@ void main() {
           debugShowCheckedModeBanner: false,
           home: MosaicProjectScreen(
             projectId: projectId,
-            artifactsBaseDir: '/tmp/mosaic',
           ),
         ),
       ),

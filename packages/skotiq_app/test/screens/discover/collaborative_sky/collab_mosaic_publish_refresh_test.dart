@@ -143,6 +143,8 @@ void main() {
     );
     container = ProviderContainer(
       overrides: [
+        mosaicArtifactsBaseDirProvider
+            .overrideWith((ref) async => '/tmp/skotiq-mosaic-test'),
         databaseProvider.overrideWithValue(db),
         collaborativeMosaicServiceProvider.overrideWithValue(hub),
         constellationConfiguredProvider.overrideWith((ref) async => true),
@@ -180,7 +182,6 @@ void main() {
       mosaicProjectControllerProvider(
         MosaicProjectControllerArgs(
           projectId: projectId,
-          artifactsBaseDir: '/tmp/skotiq-mosaic-test',
         ),
       ).notifier,
     );
