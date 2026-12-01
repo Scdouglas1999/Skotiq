@@ -29,12 +29,12 @@ import struct
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path.insert(0, os.path.join(HERE, "..", "sim_night_soak"))
+sys.path.insert(0, os.path.join(HERE, "..", ".."))
+import hostapi  # noqa: E402
 import night_plan  # noqa: E402
 
 TOKEN = "eon-harness-token"
@@ -52,7 +52,7 @@ class Harness:
         self.data_dir = os.path.join(self.root, "data")
         self.out_dir = os.path.join(self.root, "captures")
         self.tmp_dir = os.path.join(self.root, "tmp")
-        self.base = f"http://127.0.0.1:{args.port}"
+        self.host = hostapi.Host(f"http://127.0.0.1:{args.port}", TOKEN)
         self.app = None
         self.phd2 = None
         self.passed = 0
@@ -73,33 +73,8 @@ class Harness:
             self.say(f"  FAIL: {text}")
         return ok
 
-    def release(self):
-        """The host's Skotiq release. Every API request names it in
-        x-skotiq-version; a host refuses a request that does not."""
-        if getattr(self, "_release", None) is None:
-            with urllib.request.urlopen(self.base + "/api/info", timeout=10) as resp:
-                self._release = json.load(resp)["version"]
-        return self._release
-
     def api(self, method, path, body=None, timeout=30, ok=(200, 202)):
-        data = None if body is None else json.dumps(body).encode()
-        req = urllib.request.Request(
-            self.base + path, data=data, method=method,
-            headers={"Authorization": "Bearer " + TOKEN,
-                     "x-skotiq-version": self.release(),
-                     "Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                raw, status = resp.read().decode("utf-8", "replace"), resp.status
-        except urllib.error.HTTPError as exc:
-            raw, status = exc.read().decode("utf-8", "replace"), exc.code
-        try:
-            parsed = json.loads(raw) if raw else None
-        except ValueError:
-            parsed = raw
-        if status not in ok:
-            raise RuntimeError(f"{method} {path} -> {status}: {raw[:400]}")
-        return parsed
+        return self.host.call(method, path, body, timeout=timeout, ok=ok)
 
     def db(self):
         conn = sqlite3.connect(os.path.join(self.db_dir, "skotiq.db"), timeout=15)
@@ -129,11 +104,8 @@ class Harness:
             time.sleep(1)
             if self.app.poll() is not None:
                 raise RuntimeError(f"app exited during launch with {self.app.returncode}")
-            try:
-                urllib.request.urlopen(self.base + "/api/info", timeout=2).read()
+            if self.host.send("GET", hostapi.INFO_PATH, timeout=2).status == 200:
                 return
-            except (urllib.error.URLError, OSError):
-                continue
         raise RuntimeError("API never came up")
 
     def stop_app(self):

@@ -33,9 +33,10 @@ import os
 import re
 import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import hostapi  # noqa: E402
 
 DEVICE_TYPES = [
     'camera', 'mount', 'focuser', 'filterwheel', 'rotator',
@@ -55,9 +56,7 @@ def route_patterns(spec):
 
 class Rig:
     def __init__(self, host, port, token, timeout=30):
-        self.base = 'http://%s:%d' % (host, port)
-        self.token = token
-        self.timeout = timeout
+        self.host = hostapi.Host('http://%s:%d' % (host, port), token, timeout)
         self.log = []
         self.routes = None
 
@@ -76,49 +75,22 @@ class Rig:
         bare = urllib.parse.urlsplit(path).path
         return any(m == method and regex.match(bare) for m, regex in self.routes)
 
-    def release(self):
-        """The host's Skotiq release. Every API request names it in
-        x-skotiq-version; a host refuses a request that does not."""
-        if getattr(self, "_release", None) is None:
-            with urllib.request.urlopen(self.base + "/api/info", timeout=10) as resp:
-                self._release = json.load(resp)["version"]
-        return self._release
-
     def call(self, method, path, body=None, timeout=None, check_route=True):
         entry = {'method': method, 'path': path, 'body': body}
+        self.log.append(entry)
         if check_route and not self.has_route(method, path):
             entry['status'] = None
             entry['error'] = 'not in the host route table; not sent'
-            self.log.append(entry)
             return entry
-        url = self.base + path
-        data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, method=method)
-        req.add_header('Content-Type', 'application/json')
-        if path != '/api/info':
-            req.add_header('x-skotiq-version', self.release())
-        if self.token:
-            req.add_header('Authorization', 'Bearer ' + self.token)
-        started = time.time()
-        try:
-            with urllib.request.urlopen(req, timeout=timeout or self.timeout) as r:
-                raw = r.read().decode('utf-8', 'replace')
-                entry['status'] = r.status
-        except urllib.error.HTTPError as e:
-            raw = e.read().decode('utf-8', 'replace')
-            entry['status'] = e.code
-        except Exception as e:                       # noqa: BLE001
-            entry['status'] = None
-            entry['error'] = str(e)
-            entry['elapsed_ms'] = int((time.time() - started) * 1000)
-            self.log.append(entry)
-            return entry
-        entry['elapsed_ms'] = int((time.time() - started) * 1000)
-        try:
-            entry['json'] = json.loads(raw)
-        except ValueError:
-            entry['text'] = raw[:2000]
-        self.log.append(entry)
+        reply = self.host.send(method, path, body, timeout)
+        entry['status'] = reply.status
+        entry['elapsed_ms'] = reply.elapsed_ms
+        if reply.status is None:
+            entry['error'] = reply.error
+        elif reply.is_json:
+            entry['json'] = reply.json
+        else:
+            entry['text'] = reply.raw[:2000]
         return entry
 
 

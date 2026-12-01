@@ -30,7 +30,8 @@ read D1_SITE_LAT D1_SITE_LON SKOTIQ_HARNESS_SITE <<< "$(python3 "$HERE/make_sequ
 # different observatory than the one it wrote to the profile.
 export SKOTIQ_HARNESS_SITE
 B="http://127.0.0.1:$P"
-AH="Authorization: Bearer $T"
+. "$HERE/../../hostapi.sh"
+HOSTAPI_BASE=$B HOSTAPI_TOKEN=$T
 DBDIR=$D1/db; OUT=$D1/captures; DROP=$D1/drop; DATA=$D1/data
 DB=$DBDIR/skotiq.db
 LOG=$D1/app.log
@@ -39,9 +40,7 @@ PASS=0; FAIL=0
 say()  { echo "[2n] $*"; }
 ok()   { PASS=$((PASS+1)); echo "[2n]   PASS: $*"; }
 bad()  { FAIL=$((FAIL+1)); echo "[2n]   FAIL: $*"; }
-# Every API request names the host's release, which /api/info reports.
-vh()   { echo "x-skotiq-version: $(curl -s -m 5 "$B/api/info" | sed -n 's/.*"version":"\([^"]*\)".*/\1/p')"; }
-api()  { curl -sf -m 10 -H "$AH" -H "$(vh)" "$@"; }
+api()  { hostapi_curl -sf -m 10 "$@"; }
 # Every read waits out a writer instead of failing on SQLITE_BUSY: the app holds
 # the lock for whole seconds during open-time migration and crash recovery, and
 # on a loaded machine the first query after a relaunch landed inside that window
@@ -118,7 +117,7 @@ sleep 1
 run_night() {
   local N="$1"
   python3 "$HERE/make_sequence.py" "$D1/sequence.json" >/dev/null
-  LOAD=$(curl -s -m 15 -H "$AH" -H "$(vh)" -X POST "$B/api/sequencer/load" -H 'Content-Type: application/json' --data-binary @"$D1/sequence.json")
+  LOAD=$(hostapi_curl -s -m 15 -X POST "$B/api/sequencer/load" -H 'Content-Type: application/json' --data-binary @"$D1/sequence.json")
   echo "$LOAD" | grep -qi '"error"' && { bad "night $N load: $LOAD"; return 1; }
   sleep 1
   api -X POST "$B/api/sequencer/start" >/dev/null || { bad "night $N start failed"; return 1; }

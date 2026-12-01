@@ -10,7 +10,11 @@ import shutil
 import subprocess
 import tempfile
 import time
+import sys
 import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+import hostapi  # noqa: E402
 
 
 def validate_fits(data):
@@ -54,16 +58,13 @@ def verify(args):
     release = []
 
     def api(path, body=None):
-        # Every API request names the host's release; /api/info reports it.
-        if not release:
-            info = run(['docker', 'exec', runtime, 'curl', '-fsS', '--max-time',
-                        '30', 'http://127.0.0.1:8080/api/info'],
-                       capture_output=True, text=True).stdout
-            release.append(json.loads(info)['version'])
-        command = ['docker', 'exec', runtime, 'curl', '-fsS', '--max-time', '30',
-                   '-H', 'Authorization: Bearer package-smoke-admin',
-                   '-H', 'x-skotiq-version: ' + release[0],
-                   '-H', 'Content-Type: application/json']
+        if hostapi.names_release(path) and not release:
+            release.append(hostapi.release_of(api(hostapi.INFO_PATH)))
+        command = ['docker', 'exec', runtime, 'curl', '-fsS', '--max-time', '30']
+        sent = hostapi.headers(path, release[0] if release else None,
+                               'package-smoke-admin')
+        for name, value in sent.items():
+            command += ['-H', f'{name}: {value}']
         if body is not None:
             command += ['-X', 'POST', '--data-binary', json.dumps(body)]
         command += ['http://127.0.0.1:8080' + path]
