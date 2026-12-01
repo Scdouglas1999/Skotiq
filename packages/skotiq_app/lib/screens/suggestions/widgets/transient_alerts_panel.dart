@@ -173,8 +173,8 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
                                       'alerts remain available.'
                                   : 'TNS alerts are enabled but the imaging '
                                       'computer has no TNS bot credentials. Add '
-                                      'them in Science settings there; manual '
-                                      'alerts remain available.',
+                                      'them in Science settings; manual alerts '
+                                      'remain available.',
                               style: TextStyle(
                                 fontSize: SkotiqTypography.fontSize12,
                                 color: colors.textSecondary,

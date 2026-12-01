@@ -231,7 +231,7 @@ void main() {
       await tester.tap(find.byTooltip('Alert settings'));
       await tester.pumpAndSettle();
       expect(
-        find.textContaining('Settings > Science on the imaging computer'),
+        find.textContaining('Settings > Science, kept on the imaging computer'),
         findsOneWidget,
       );
     });

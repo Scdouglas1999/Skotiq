@@ -10,6 +10,7 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../widgets/your_sky_opt_in.dart';
+import 'admin_only.dart';
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
 
@@ -552,8 +553,9 @@ class _ScienceTextRowState extends ConsumerState<_ScienceTextRow> {
   }
 }
 
-/// Secure-entry row for the TNS bot API key — stored in the keyring
-/// (SecretField.tnsApiKey), NEVER in plaintext science settings / backup.
+/// Secure-entry row for the TNS bot API key. The key goes to the imaging
+/// host's keyring (SecretField.tnsApiKey), never into the science settings or
+/// a backup, and is never read back.
 class _TnsApiKeyRow extends ConsumerStatefulWidget {
   const _TnsApiKeyRow();
   @override
@@ -561,7 +563,6 @@ class _TnsApiKeyRow extends ConsumerStatefulWidget {
 }
 
 class _TnsApiKeyRowState extends ConsumerState<_TnsApiKeyRow> {
-  bool _hasKey = false;
   String? _writeError;
 
   /// Bumped after each stored key so [SettingsTextInput] treats the field as
@@ -569,51 +570,28 @@ class _TnsApiKeyRowState extends ConsumerState<_TnsApiKeyRow> {
   /// token is the only "authoritative value" this row can have.
   Object _authority = Object();
 
-  @override
-  void initState() {
-    super.initState();
-    _loadHas();
-  }
-
-  Future<void> _loadHas() async {
-    try {
-      final has =
-          await ref.read(secretsStoreProvider).has(SecretField.tnsApiKey);
-      if (mounted) setState(() => _hasKey = has);
-    } catch (error) {
-      // No unlocked keyring (common on a headless Linux host): say the key
-      // store is unavailable instead of throwing out of initState.
-      if (mounted) {
-        setState(
-          () => _writeError =
-              'The system key store is unavailable: ${userFacingError(error)}',
-        );
-      }
-    }
-  }
-
   Future<void> _commit(String raw) async {
     final trimmed = raw.trim();
     if (trimmed.isEmpty) return;
+    final onHost = ref.read(linkedHostTransientsProvider) != null;
     try {
-      await ref
-          .read(secretsStoreProvider)
-          .write(SecretField.tnsApiKey, trimmed);
+      await ref.read(tnsApiKeyStoreProvider).store(trimmed);
     } catch (error) {
       // A locked keyring or an absent secret service is a real condition on a
       // headless host. Say so and keep the pasted key on screen so it can be
       // retried; clearing the field here would look exactly like success.
       if (mounted) {
+        final where = onHost ? ' on the imaging computer' : '';
         final message =
-            'Could not store the TNS bot key: ${userFacingError(error)}';
+            'Could not store the TNS bot key$where: ${userFacingError(error)}';
         setState(() => _writeError = message);
         ScaffoldMessenger.maybeOf(context)?.showInfoSnackBar(message);
       }
       return;
     }
     if (!mounted) return;
+    ref.invalidate(tnsApiKeyStoredProvider);
     setState(() {
-      _hasKey = true;
       _writeError = null;
       _authority = Object();
     });
@@ -621,20 +599,33 @@ class _TnsApiKeyRowState extends ConsumerState<_TnsApiKeyRow> {
 
   @override
   Widget build(BuildContext context) {
+    final onHost = ref.watch(linkedHostTransientsProvider) != null;
+    final stored = ref.watch(tnsApiKeyStoredProvider);
+    final hasKey = stored.valueOrNull ?? false;
+    final keyring =
+        onHost ? "the imaging computer's keyring" : "this computer's keyring";
+    final subtitle = _writeError ??
+        (stored.hasError
+            ? 'The system key store${onHost ? ' of the imaging computer' : ''} '
+                'is unavailable: ${userFacingError(stored.error!)}'
+            : hasKey
+                ? 'Stored securely in $keyring. Enter a new value to replace '
+                    'it.'
+                : 'Your TNS bot API key. Stored securely in $keyring, never '
+                    'in backups.');
     return SettingRow(
       title: 'Bot API key',
-      subtitle: _writeError ??
-          (_hasKey
-              ? 'Stored securely in the keyring. Enter a new value to replace '
-                  'it.'
-              : 'Your TNS bot API key. Stored securely, never in backups.'),
-      trailing: SettingsTextInput(
-        authoritativeValue: '',
-        authorityKey: _authority,
-        hint: _hasKey ? '•••••• (stored securely)' : 'paste key',
-        width: 180,
-        obscure: true,
-        onChanged: _commit,
+      subtitle: subtitle,
+      trailing: AdminOnlyControl(
+        text: adminOnlyCredentialAdvice(hasKey ? 'set' : ''),
+        child: SettingsTextInput(
+          authoritativeValue: '',
+          authorityKey: _authority,
+          hint: hasKey ? '•••••• (stored securely)' : 'paste key',
+          width: 180,
+          obscure: true,
+          onChanged: _commit,
+        ),
       ),
     );
   }
