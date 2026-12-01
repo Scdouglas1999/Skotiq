@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import 'battery_service.dart';
 import 'mobile_preferences.dart';
 import 'notification_service.dart';
 import 'package:skotiq_core/utils.dart';
@@ -166,7 +167,7 @@ class PowerService {
       return BatteryWarningLevel.critical;
     } else if (percentage <= 15) {
       return BatteryWarningLevel.veryLow;
-    } else if (percentage <= 20) {
+    } else if (percentage <= BatteryService.lowPowerThreshold) {
       return BatteryWarningLevel.low;
     } else {
       return BatteryWarningLevel.normal;

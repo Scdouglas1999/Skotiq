@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:battery_plus/battery_plus.dart' show BatteryState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/utils.dart';
@@ -57,8 +58,12 @@ void main() {
       expect(PhoneBatteryState.unknown.isSaverOn, isFalse);
     });
 
-    test('low battery starts below 20 %', () {
-      expect(BatteryService.lowPowerThreshold, 20);
+    test('a phone at 20 % is low, as the low-battery notice says', () {
+      PhoneBatteryState at(int level, BatteryState state) =>
+          BatteryService.stateFor(level, state, isSaverOn: false);
+      expect(at(20, BatteryState.discharging).isLowPower, isTrue);
+      expect(at(21, BatteryState.discharging).isLowPower, isFalse);
+      expect(at(20, BatteryState.charging).isLowPower, isFalse);
     });
   });
 

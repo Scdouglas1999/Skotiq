@@ -10,6 +10,7 @@
 import 'dart:async';
 
 import 'package:battery_plus/battery_plus.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/utils.dart';
@@ -21,8 +22,8 @@ class PhoneBatteryState {
   /// True when the OS is currently feeding the battery (charging or full).
   final bool isCharging;
 
-  /// True when [level] is below [BatteryService.lowPowerThreshold] and the
-  /// phone is not charging.
+  /// True when [level] is at or below [BatteryService.lowPowerThreshold] and
+  /// the phone is not charging.
   final bool isLowPower;
 
   /// True while the OS battery saver (Android Battery Saver, iOS Low Power
@@ -76,9 +77,8 @@ class BatteryService {
   static final BatteryService _instance = BatteryService._internal();
   factory BatteryService() => _instance;
 
-  /// Percentage threshold below which the device is considered "low power".
-  /// Matches PowerService's notification trigger so the two services agree
-  /// on what "low" means.
+  /// The level at and below which the phone is low on power: the poll pace
+  /// slows and PowerService posts its low-battery notice.
   static const int lowPowerThreshold = 20;
 
   /// How often we recompute the percentage. battery_plus only pushes
@@ -145,13 +145,14 @@ class BatteryService {
     // state unknown at 0 %, which would otherwise read as nearly empty.
     final next = state == BatteryState.unknown || level < 0
         ? PhoneBatteryState.unknown
-        : _stateFor(level, state, isSaverOn: await _saverOn());
+        : stateFor(level, state, isSaverOn: await _saverOn());
     if (next == _last) return;
     _last = next;
     _controller.add(next);
   }
 
-  static PhoneBatteryState _stateFor(
+  @visibleForTesting
+  static PhoneBatteryState stateFor(
     int level,
     BatteryState state, {
     required bool isSaverOn,
@@ -161,7 +162,7 @@ class BatteryService {
     return PhoneBatteryState(
       level: level,
       isCharging: isCharging,
-      isLowPower: !isCharging && level < lowPowerThreshold,
+      isLowPower: !isCharging && level <= lowPowerThreshold,
       isSaverOn: isSaverOn,
     );
   }
