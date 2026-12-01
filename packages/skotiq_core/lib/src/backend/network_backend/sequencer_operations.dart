@@ -356,7 +356,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     if (value is Map<String, dynamic>) {
       return AdaptiveSwapSnapshot.fromJson(value);
     }
-    throw FormatException(
+    throw const FormatException(
       'adaptive swap answer.adaptiveSwap must be an object or null',
     );
   }

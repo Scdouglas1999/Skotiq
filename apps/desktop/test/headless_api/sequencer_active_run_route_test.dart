@@ -6,7 +6,6 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/sequencer_handlers.dart';
-import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:shelf/shelf.dart';
 
 class _MockSequencerBackend extends Mock implements SequencerBackend {}
