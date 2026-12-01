@@ -776,6 +776,17 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                                     ? () => _stackSessionFrames(plan)
                                     : _stackFromChosenFile,
                       ),
+                    if (!isRunning && stacksOnHost && plan != null)
+                      SkotiqButton(
+                        label: _isStarting
+                            ? 'Adding tonight\'s frames…'
+                            : 'Stack tonight\'s frames',
+                        icon: SkotiqIcons.layers,
+                        variant: ButtonVariant.secondary,
+                        onPressed: _isStarting
+                            ? null
+                            : () => _stackSessionFrames(plan),
+                      ),
                     if (!isRunning && !stacksOnHost)
                       SkotiqButton(
                         key: const ValueKey('stacking_panel_arm_btn'),

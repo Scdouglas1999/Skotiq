@@ -2,6 +2,8 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_app/screens/imaging/widgets/session_stack_plan.dart';
 import 'package:skotiq_app/screens/imaging/widgets/stacking_panel.dart';
 import 'package:skotiq_core/models.dart';
@@ -34,6 +36,14 @@ CapturedImage _light(
       targetName: target,
       format: ImageFileFormat.fits,
     );
+
+class _MockNetworkBackend extends Mock implements NetworkBackend {}
+
+class _LinkedBackend extends BackendNotifier {
+  _LinkedBackend(super.ref) : super() {
+    state = _MockNetworkBackend();
+  }
+}
 
 class _RecordingStacker extends LiveStackingNotifier {
   _RecordingStacker(super.ref);
@@ -170,4 +180,66 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  // A linked client stacks the host's own frames on the host: the plan holds
+  // host paths, which the host's stacker reads.
+  testWidgets('a linked client stacks tonight\'s frames on the host',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(420, 1600);
+    addTearDown(tester.view.reset);
+
+    late _RecordingStacker stacker;
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        backendProvider.overrideWith(_LinkedBackend.new),
+        connectedCameraIdProvider.overrideWithValue(null),
+        recentSessionFramesProvider.overrideWithValue([
+          _light(1, hfr: 2.47),
+          _light(2, hfr: 2.42),
+        ]),
+        liveStackingProvider.overrideWith((ref) {
+          stacker = _RecordingStacker(ref);
+          return stacker;
+        }),
+      ],
+    );
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: StackingPanel(colors: SkotiqColors.dark)),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Start stacking'), findsOneWidget,
+        reason: 'arming the host for new frames stays offered');
+    await tester.tap(find.text('Stack tonight\'s frames'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(stacker.fromFrames.single.$1, '/captures/f2.fits');
+    expect(stacker.fromFrames.single.$2, ['/captures/f1.fits']);
+
+    // The linked host's polls run on timers; end them with the container.
+    await tester.pumpWidget(const SizedBox());
+    container.dispose();
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  test('a client with no host has no plan', () {
+    final container = ProviderContainer(
+      overrides: [
+        launchRoleProvider.overrideWithValue(LaunchRole.linkedClient),
+        recentSessionFramesProvider.overrideWithValue([_light(1)]),
+      ],
+    );
+    addTearDown(container.dispose);
+    expect(container.read(sessionStackPlanProvider), isNull);
+  });
 }
