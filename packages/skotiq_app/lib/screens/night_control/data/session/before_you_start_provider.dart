@@ -36,6 +36,7 @@ final String _folderRoute = AppRoutes.settings(SettingsSectionId.filesStorage);
 final String _solverRoute = AppRoute.plateSolvingSettings.path;
 final String _weatherRoute =
     AppRoutes.settings(SettingsSectionId.weatherSafety);
+final String _dawnRoute = AppRoutes.settings(SettingsSectionId.sequencer);
 
 /// The loaded plan's disk projection; null without a plan or while it runs.
 final nightDiskProjectionProvider = Provider<DiskSpaceProjection?>((ref) {
@@ -253,6 +254,8 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
         ChecklistItemId.mount,
         staysParked ? ChecklistItemState.attention : ChecklistItemState.ok,
         'nightSessionCheckMount',
+        // The Mount tab holds Unpark.
+        actionKey: staysParked ? 'nightSessionActionUnpark' : null,
         detail: NightText(
           mount.isParked
               ? switch (planUnparks) {
@@ -460,6 +463,8 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
           ChecklistItemState.attention,
           'nightSessionCheckDawn',
           detail: const NightText('nightSessionCheckDawnOff'),
+          actionKey: 'nightSessionActionSettings',
+          route: _dawnRoute,
         ),
       );
     } else {

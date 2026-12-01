@@ -900,6 +900,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightSessionCheckAlertsOff':
         'off on this phone · it will not say if the run stops',
     'nightSessionActionTurnOn': 'Turn on',
+    'nightSessionActionUnpark': 'Unpark…',
     'nightSessionCheckSiteMissing': 'no observing site set',
     'nightSessionCheckSolver': 'Solver',
     'nightSessionCheckSolverMissing':
@@ -2787,6 +2788,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightSessionCheckAlertsOff':
         'desactivados en este teléfono · no avisará si la sesión se detiene',
     'nightSessionActionTurnOn': 'Activar',
+    'nightSessionActionUnpark': 'Desaparcar…',
     'nightSessionCheckSiteMissing': 'no hay lugar de observación fijado',
     'nightSessionCheckSolver': 'Resolución',
     'nightSessionCheckSolverMissing':
