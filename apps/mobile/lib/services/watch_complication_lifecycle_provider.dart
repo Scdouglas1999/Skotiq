@@ -7,28 +7,13 @@ import 'package:skotiq_core/providers.dart';
 
 import 'watch_complication_service.dart';
 import 'package:skotiq_core/utils.dart';
-import 'run_job_state.dart';
+import 'phone_run_snapshot.dart';
 
-/// bridges Riverpod sequence + weather state to the Apple Watch
-/// complication.
+/// Bridges the run ([phoneRunSnapshotProvider]) and the weather safety
+/// state to the Apple Watch complication.
 ///
-/// Watches:
-///   * [sequenceProgressProvider]  — frame counter, current filter,
-///     current target, current node name.
-///   * [sequenceExecutionStateProvider] — coarse rig state (`running`,
-///     `paused`, `recovering`, etc.).
-///   * [weatherSafetyProvider] — safe/unsafe + current alert level.
-///   * [currentSequenceProvider]    — fallback target name when the
-///     progress payload has not yet surfaced one.
-///
-/// Throttles publishes to at most one per [_minPublishInterval] to keep
-/// WidgetKit's reload-timeline budget well-behaved. Sequence progress
-/// can fire several times per second during dithering / fast download;
-/// the watch face does not need (and the OS does not appreciate) that
-/// cadence.
-///
-/// Non-iOS platforms instantiate the controller as a no-op so the same
-/// `ref.watch(...)` in `main.dart` is safe across desktop / Android.
+/// Publishes at most once per [_minPublishInterval], for WidgetKit's
+/// reload-timeline budget. Elsewhere than iOS the controller does nothing.
 class WatchComplicationLifecycleController {
   WatchComplicationLifecycleController(
     this._ref, {
@@ -43,8 +28,6 @@ class WatchComplicationLifecycleController {
   final WatchComplicationService _service;
   final DateTime Function() _now;
 
-  /// Captured at construction so tests can simulate iOS without
-  /// touching the global `Platform.isIOS`.
   final bool _platformIsIos;
 
   DateTime? _lastPublishAt;
@@ -61,57 +44,31 @@ class WatchComplicationLifecycleController {
   /// operator: exposures run for minutes, dither pauses for tens of seconds.
   static const Duration _minPublishInterval = Duration(seconds: 30);
 
-  /// Install Riverpod listeners. Idempotent — calling twice is a
-  /// programming error and will assert in debug. On non-iOS platforms
-  /// this is a no-op so the provider can be eagerly read everywhere.
   void start() {
     if (!_platformIsIos) {
       return;
     }
 
-    _ref.listen<SequenceProgress>(sequenceProgressProvider, (previous, next) {
+    _ref.listen<PhoneRunSnapshot>(phoneRunSnapshotProvider, (previous, next) {
       _scheduleFromCurrentState();
     }, fireImmediately: true);
-
-    _ref.listen<SequenceExecutionState>(sequenceExecutionStateProvider, (
-      previous,
-      next,
-    ) {
-      _scheduleFromCurrentState();
-    }, fireImmediately: false);
 
     _ref.listen<WeatherSafetyState>(weatherSafetyProvider, (previous, next) {
       _scheduleFromCurrentState();
     }, fireImmediately: false);
   }
 
-  /// Build a snapshot from the *current* Riverpod state (not the value
-  /// captured at listener time) so a publish always reflects the freshest
-  /// state across all four providers. This matters because three
-  /// listeners can fire in close succession — we want the publish that
-  /// eventually flushes to carry the latest snapshot, not the one from
-  /// the listener that scheduled it.
+  /// The complication's view of the run and the weather as they are now,
+  /// not as they were when the listener that scheduled the publish fired.
   WatchComplicationSnapshot _buildSnapshot() {
-    final progress = _ref.read(sequenceProgressProvider);
-    final exec = _ref.read(sequenceExecutionStateProvider);
+    final run = _ref.read(phoneRunSnapshotProvider);
     final safety = _ref.read(weatherSafetyProvider);
-    final sequence = _ref.read(currentSequenceProvider);
-
-    // Target name — prefer the live progress payload, fall back to the
-    // sequence name so the watch face still says something useful when
-    // the sequence is queued but the first target node has not fired.
-    final target =
-        (progress.currentTarget != null &&
-            progress.currentTarget!.trim().isNotEmpty)
-        ? progress.currentTarget!.trim()
-        : (sequence?.name ?? '');
-
     return WatchComplicationSnapshot(
-      targetName: target,
-      framesCompleted: progress.completedExposures,
-      framesTotal: progress.totalExposures,
-      currentFilter: (progress.currentFilter ?? '').trim(),
-      jobState: runJobState(exec, progress: progress),
+      targetName: PhoneRunSnapshot.nativeText(run.target),
+      framesCompleted: run.framesCompleted,
+      framesTotal: run.framesTotal,
+      currentFilter: PhoneRunSnapshot.nativeText(run.filter),
+      jobState: run.jobState,
       weatherSafe: safety.isSafe,
       weatherLabel: _alertLabel(safety.currentAlertLevel),
     );
@@ -130,23 +87,13 @@ class WatchComplicationLifecycleController {
     }
   }
 
-  /// Public for tests — drive a schedule cycle synchronously from a
-  /// listener callback. Production code should not call this directly.
+  /// Runs one schedule cycle, as a listener would.
   void scheduleFromCurrentStateForTest() {
     _scheduleFromCurrentState();
   }
 
-  /// Public for tests — submit a pre-built snapshot through the same
-  /// throttle / equality short-circuit / publish path the production
-  /// listeners use, without requiring the test to spin up the four
-  /// upstream providers (sequenceProgressProvider, weatherSafetyProvider,
-  /// etc). Allows the throttle-policy test to assert that many event
-  /// firings produce at most one publish per [_minPublishInterval]
-  /// without dragging in Drift, FFI, or scheduler fixtures.
-  ///
-  /// Production code MUST NOT use this — it would bypass the
-  /// `_platformIsIos` guard and the snapshot-building logic in
-  /// `_buildSnapshot()`.
+  /// Sends [snapshot] through the throttle and publish path the listeners
+  /// use, bypassing the platform guard and [_buildSnapshot].
   void submitSnapshotForTest(WatchComplicationSnapshot snapshot) {
     if (_disposed) return;
     if (_lastPublishedSnapshot == snapshot && _pendingPublishTimer == null) {
@@ -161,10 +108,7 @@ class WatchComplicationLifecycleController {
     if (!_platformIsIos) return;
 
     final snapshot = _buildSnapshot();
-    // Skip if the snapshot hasn't changed since the last publish. Saves
-    // a host-bridge round-trip and a WidgetKit reload when listeners
-    // fire because of a sibling state change that doesn't actually
-    // affect the complication.
+    // Every publish costs a WidgetKit reload.
     if (_lastPublishedSnapshot == snapshot && _pendingPublishTimer == null) {
       return;
     }
@@ -183,8 +127,6 @@ class WatchComplicationLifecycleController {
       return;
     }
     if (_pendingPublishTimer != null && _pendingPublishTimer!.isActive) {
-      // Already queued — _pendingSnapshot has been updated to the latest
-      // value, so the eventual flush will carry it.
       return;
     }
     final wait = _minPublishInterval - elapsed;
@@ -236,12 +178,7 @@ class WatchComplicationLifecycleController {
       _pendingPublishTimer != null && _pendingPublishTimer!.isActive;
 }
 
-/// Provider for the watch-complication lifecycle controller.
-///
-/// Built eagerly — `main.dart` calls `ref.watch(watchComplicationLifecycleProvider)`
-/// after the connection succeeds, which calls [start] to install the
-/// Riverpod listeners. On non-iOS platforms the controller installs no
-/// listeners and owns no resources.
+/// Started with the app by `mobilePlatformServices`.
 final watchComplicationLifecycleProvider =
     Provider<WatchComplicationLifecycleController>((ref) {
       final controller = WatchComplicationLifecycleController(ref);

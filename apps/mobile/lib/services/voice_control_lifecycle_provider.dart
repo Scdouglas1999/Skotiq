@@ -19,10 +19,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
+import 'phone_run_snapshot.dart';
 import 'voice_control_service.dart';
 import 'package:skotiq_core/utils.dart';
 
-/// Bridges Riverpod sequence state -> native voice cache and back.
+/// Bridges the run ([phoneRunSnapshotProvider]) to the native voice cache,
+/// and the assistants' actions back to the executor.
 class VoiceControlLifecycleController {
   VoiceControlLifecycleController(this._ref, {VoiceControlService? service})
     : _service = service ?? VoiceControlService();
@@ -30,11 +32,7 @@ class VoiceControlLifecycleController {
   final Ref _ref;
   final VoiceControlService _service;
 
-  /// Lower bound between publishes. The voice assistants don't need
-  /// sub-second freshness — they read the cache when the user asks a
-  /// question, not on every executor tick. 1 second is a sensible
-  /// floor that keeps the App Group write rate down for battery
-  /// (UserDefaults sync is cheap but not free).
+  /// The assistants read the cache only when asked.
   static const Duration _minPublishInterval = Duration(seconds: 1);
 
   /// The cache is written again after this long even when it would say the
@@ -51,40 +49,20 @@ class VoiceControlLifecycleController {
   bool _disposed = false;
   bool _started = false;
 
-  /// Install the listeners. Idempotent — repeated calls are no-ops.
-  /// On platforms with no voice integration (anything but iOS/Android)
-  /// we install no listeners and own no resources, so the provider is
-  /// safe to construct unconditionally from shared code.
   void start() {
     if (_started) return;
     _started = true;
 
     if (!Platform.isIOS && !Platform.isAndroid) {
-      // No voice integration on this platform. Don't bind anything; the
-      // service itself would throw if called. Constructing this
-      // controller is still legal so callers can keep their providers
-      // platform-agnostic.
       return;
     }
 
-    // Outbound: react to progress / execution-state changes.
-    _ref.listen<SequenceProgress>(
-      sequenceProgressProvider,
-      (_, __) => _scheduleSync(),
-      fireImmediately: false,
-    );
-    _ref.listen<SequenceExecutionState>(
-      sequenceExecutionStateProvider,
-      (_, __) => _scheduleSync(),
-      fireImmediately: false,
-    );
-    _ref.listen<Sequence?>(
-      currentSequenceProvider,
-      (_, __) => _scheduleSync(),
+    _ref.listen<PhoneRunSnapshot>(
+      phoneRunSnapshotProvider,
+      (_, _) => _scheduleSync(),
       fireImmediately: false,
     );
 
-    // Inbound: handle assistant-triggered actions.
     _actionSubscription = _service.actionStream.listen(
       _handleInboundAction,
       onError: (Object error, StackTrace stack) {
@@ -97,9 +75,7 @@ class VoiceControlLifecycleController {
       },
     );
 
-    // Immediate first publish so the cache is populated even before the
-    // first state-change event — e.g. after a hot restart while a
-    // sequence is already running.
+    // A run already under way changes nothing the listener would hear.
     _scheduleSync();
   }
 
@@ -115,7 +91,7 @@ class VoiceControlLifecycleController {
       return;
     }
     if (_pendingTimer != null && _pendingTimer!.isActive) {
-      return; // Already deferred; the deferred fire will see latest state.
+      return;
     }
     final wait = _minPublishInterval - elapsed;
     _pendingTimer = Timer(wait, () {
@@ -127,32 +103,18 @@ class VoiceControlLifecycleController {
 
   Future<void> _publishNow() async {
     if (_disposed) return;
-    final progress = _ref.read(sequenceProgressProvider);
-    final execState = _ref.read(sequenceExecutionStateProvider);
-    final sequence = _ref.read(currentSequenceProvider);
+    final run = _ref.read(phoneRunSnapshotProvider);
 
-    // If there's no sequence loaded AND we're idle, clear the cache so
-    // Siri / Assistant give the canonical "no sequence" answer instead
-    // of stale state from yesterday's run.
-    if (sequence == null && execState == SequenceExecutionState.idle) {
+    // With no plan and no run the assistant gives its "no sequence" answer,
+    // not yesterday's run.
+    if (run.planId == null && run.exec == SequenceExecutionState.idle) {
       await _publish(null);
       return;
     }
 
     await _publish(
-      SequenceStatusSnapshot(
-        sequenceId: sequence?.id ?? '',
-        sequenceName: sequence?.name ?? '',
-        targetName: progress.currentTarget?.trim().isNotEmpty == true
-            ? progress.currentTarget!
-            : (sequence?.name ?? ''),
-        executionState: _executionStateWireValue(execState),
-        framesCompleted: progress.completedExposures,
-        framesTotal: progress.totalExposures,
-        elapsedSeconds: progress.elapsedSecs.round(),
-        estimatedRemainingSeconds: progress.estimatedRemainingSecs?.round(),
-        currentFilter: progress.currentFilter ?? '',
-        currentNodeName: progress.currentNodeName ?? '',
+      SequenceStatusSnapshot.of(
+        run,
         updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
       ),
     );
@@ -210,9 +172,6 @@ class VoiceControlLifecycleController {
     switch (action) {
       case VoiceControlAction.pauseSequence:
         if (execState != SequenceExecutionState.running) {
-          // Loudly note the no-op. Without this an operator who said
-          // "Hey Siri, pause Skotiq" while paused would have no
-          // feedback about why nothing happened.
           _logInfo(
             'Voice action pauseSequence ignored: execution state is '
             '$execState (need running).',
@@ -244,9 +203,6 @@ class VoiceControlLifecycleController {
         break;
 
       case VoiceControlAction.refreshStatus:
-        // Force a publish so the next Siri / Assistant query sees the
-        // freshest cache. Bypass throttling for this explicit user
-        // request.
         _pendingTimer?.cancel();
         _pendingTimer = null;
         _lastPublishedAt = null;
@@ -268,34 +224,6 @@ class VoiceControlLifecycleController {
           'handle navigation via voiceControlServiceProvider.',
         );
         break;
-    }
-  }
-
-  /// Map [SequenceExecutionState] onto the wire string the native side
-  /// reads. We keep this in lockstep with `SequenceStatusSnapshot.toSpokenSummary`.
-  static String _executionStateWireValue(SequenceExecutionState s) {
-    switch (s) {
-      case SequenceExecutionState.idle:
-        return 'idle';
-      case SequenceExecutionState.running:
-        return 'running';
-      case SequenceExecutionState.paused:
-        return 'paused';
-      case SequenceExecutionState.stopping:
-        return 'stopping';
-      case SequenceExecutionState.completed:
-        return 'completed';
-      case SequenceExecutionState.failed:
-        return 'failed';
-      case SequenceExecutionState.recovering:
-        return 'recovering';
-      case SequenceExecutionState.stopFailed:
-      case SequenceExecutionState.cleanupFailed:
-      case SequenceExecutionState.finalizing:
-        // The run has not settled (the stop / finalization / its cleanup is
-        // still pending); report it on the wire as the transient 'stopping'
-        // vocabulary the native side already understands.
-        return 'stopping';
     }
   }
 
@@ -362,5 +290,5 @@ String _cachedWords(SequenceStatusSnapshot snapshot) => [
   snapshot.targetName,
   snapshot.currentFilter,
   snapshot.currentNodeName,
-  snapshot.toSpokenSummary(),
+  snapshot.spokenSummary,
 ].join('\n');

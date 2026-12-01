@@ -77,31 +77,15 @@ class LiveActivityService {
   Future<String> start({
     required String sequenceId,
     required String targetName,
-    required int framesCompleted,
-    required int framesTotal,
-    required int elapsedSeconds,
-    int? estimatedRemainingSeconds,
-    required String currentFilter,
-    double? currentHfr,
-    required String currentNodeName,
-    required String jobState,
+    required LiveActivityState state,
   }) async {
     _assertIos('start');
     final activityId = await _channel.invokeMethod<String>('start', {
       'sequenceId': sequenceId,
       'targetName': targetName,
-      'framesCompleted': framesCompleted,
-      'framesTotal': framesTotal,
-      'elapsedSeconds': elapsedSeconds,
-      'estimatedRemainingSeconds': estimatedRemainingSeconds,
-      'currentFilter': currentFilter,
-      'currentHfr': currentHfr,
-      'currentNodeName': currentNodeName,
-      'jobState': jobState,
+      ...state.toArgs(),
     });
     if (activityId == null || activityId.isEmpty) {
-      // The host always returns a non-empty id on success; null here means
-      // the channel returned silently, which is a real bug. Don't swallow.
       throw PlatformException(
         code: 'invalid_host_response',
         message:
@@ -112,34 +96,13 @@ class LiveActivityService {
     return activityId;
   }
 
-  /// Push a new content-state snapshot for [activityId].
-  ///
-  /// Every state field is required so the Live Activity layouts never
-  /// render mismatched data (e.g. last run's filter on this run's frame
-  /// counter). Passing the full snapshot also matches Apple's intent that
-  /// `Activity.update(_:)` receives a complete state.
-  Future<void> update(
-    String activityId, {
-    required int framesCompleted,
-    required int framesTotal,
-    required int elapsedSeconds,
-    int? estimatedRemainingSeconds,
-    required String currentFilter,
-    double? currentHfr,
-    required String currentNodeName,
-    required String jobState,
-  }) async {
+  /// Push a new content-state snapshot for [activityId]. Apple's
+  /// `Activity.update(_:)` takes a complete state, so every field is sent.
+  Future<void> update(String activityId, LiveActivityState state) async {
     _assertIos('update');
     await _channel.invokeMethod<void>('update', {
       'activityId': activityId,
-      'framesCompleted': framesCompleted,
-      'framesTotal': framesTotal,
-      'elapsedSeconds': elapsedSeconds,
-      'estimatedRemainingSeconds': estimatedRemainingSeconds,
-      'currentFilter': currentFilter,
-      'currentHfr': currentHfr,
-      'currentNodeName': currentNodeName,
-      'jobState': jobState,
+      ...state.toArgs(),
     });
   }
 
@@ -147,39 +110,21 @@ class LiveActivityService {
   ///
   /// If [dismissDate] is provided, the lock-screen banner stays visible
   /// until that wall-clock time before being removed (Apple caps this at
-  /// ~4 hours from now). The default is immediate dismissal so a completed
-  /// sequence does not leave a stale banner.
-  ///
-  /// Optional terminal fields may be supplied so the final lock-screen
-  /// frame shows the true outcome (e.g. `jobState: 'completed'`,
-  /// `framesCompleted == framesTotal`).
+  /// ~4 hours from now). A final [state] shows the run's outcome on the
+  /// last lock-screen frame; its null fields are left out.
   Future<void> end(
     String activityId, {
     DateTime? dismissDate,
-    int? framesCompleted,
-    int? framesTotal,
-    int? elapsedSeconds,
-    int? estimatedRemainingSeconds,
-    String? currentFilter,
-    double? currentHfr,
-    String? currentNodeName,
-    String? jobState,
+    LiveActivityState? state,
   }) async {
     _assertIos('end');
     final args = <String, dynamic>{'activityId': activityId};
     if (dismissDate != null) {
       args['dismissDate'] = dismissDate.millisecondsSinceEpoch;
     }
-    if (framesCompleted != null) args['framesCompleted'] = framesCompleted;
-    if (framesTotal != null) args['framesTotal'] = framesTotal;
-    if (elapsedSeconds != null) args['elapsedSeconds'] = elapsedSeconds;
-    if (estimatedRemainingSeconds != null) {
-      args['estimatedRemainingSeconds'] = estimatedRemainingSeconds;
+    if (state != null) {
+      args.addAll(state.toArgs()..removeWhere((_, value) => value == null));
     }
-    if (currentFilter != null) args['currentFilter'] = currentFilter;
-    if (currentHfr != null) args['currentHfr'] = currentHfr;
-    if (currentNodeName != null) args['currentNodeName'] = currentNodeName;
-    if (jobState != null) args['jobState'] = jobState;
     await _channel.invokeMethod<void>('end', args);
   }
 
@@ -191,4 +136,39 @@ class LiveActivityService {
       );
     }
   }
+}
+
+/// The Live Activity's content state (`SkotiqLiveActivityAttributes.
+/// ContentState` on the Swift side; the argument keys are its field names).
+class LiveActivityState {
+  const LiveActivityState({
+    required this.framesCompleted,
+    required this.framesTotal,
+    required this.elapsedSeconds,
+    this.estimatedRemainingSeconds,
+    required this.currentFilter,
+    this.currentHfr,
+    required this.currentNodeName,
+    required this.jobState,
+  });
+
+  final int framesCompleted;
+  final int framesTotal;
+  final int elapsedSeconds;
+  final int? estimatedRemainingSeconds;
+  final String currentFilter;
+  final double? currentHfr;
+  final String currentNodeName;
+  final String jobState;
+
+  Map<String, Object?> toArgs() => {
+    'framesCompleted': framesCompleted,
+    'framesTotal': framesTotal,
+    'elapsedSeconds': elapsedSeconds,
+    'estimatedRemainingSeconds': estimatedRemainingSeconds,
+    'currentFilter': currentFilter,
+    'currentHfr': currentHfr,
+    'currentNodeName': currentNodeName,
+    'jobState': jobState,
+  };
 }

@@ -29,6 +29,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:skotiq_core/utils.dart';
 
+import 'phone_run_snapshot.dart';
+
 /// Channel name shared with the iOS AppDelegate and Android MainActivity.
 /// Kept here as the single source of truth.
 const String _voiceControlChannelName = 'skotiq/voice_control';
@@ -113,8 +115,28 @@ class SequenceStatusSnapshot {
     required this.estimatedRemainingSeconds,
     required this.currentFilter,
     required this.currentNodeName,
+    required this.spokenSummary,
     required this.updatedAtMillis,
   });
+
+  /// [run] as the assistants read it, captured at [updatedAtMillis].
+  factory SequenceStatusSnapshot.of(
+    PhoneRunSnapshot run, {
+    required int updatedAtMillis,
+  }) => SequenceStatusSnapshot(
+    sequenceId: PhoneRunSnapshot.nativeText(run.planId),
+    sequenceName: PhoneRunSnapshot.nativeText(run.planName),
+    targetName: PhoneRunSnapshot.nativeText(run.target),
+    executionState: run.stateWord,
+    framesCompleted: run.framesCompleted,
+    framesTotal: run.framesTotal,
+    elapsedSeconds: run.elapsedSeconds,
+    estimatedRemainingSeconds: run.remainingSeconds,
+    currentFilter: PhoneRunSnapshot.nativeText(run.filter),
+    currentNodeName: PhoneRunSnapshot.nativeText(run.nodeName),
+    spokenSummary: run.spokenSummary,
+    updatedAtMillis: updatedAtMillis,
+  );
 
   /// Sequence identifier (matches the row id in the desktop database).
   final String sequenceId;
@@ -148,6 +170,9 @@ class SequenceStatusSnapshot {
   /// Ha", "Autofocus", "Center on target", …).
   final String currentNodeName;
 
+  /// The sentence Siri and Assistant speak ([PhoneRunSnapshot.spokenSummary]).
+  final String spokenSummary;
+
   /// Wall-clock millis at the moment Dart captured this snapshot. Lets
   /// the iOS intent decide whether the cached snapshot is too stale
   /// (e.g. the app hasn't run in days) and ask the user to launch the
@@ -169,55 +194,9 @@ class SequenceStatusSnapshot {
       'estimatedRemainingSeconds': estimatedRemainingSeconds,
       'currentFilter': currentFilter,
       'currentNodeName': currentNodeName,
+      'spokenSummary': spokenSummary,
       'updatedAtMillis': updatedAtMillis,
     };
-  }
-
-  /// Compose a one-line spoken-friendly summary the AppIntents extension
-  /// can use verbatim. We pre-format on the Dart side so the wording
-  /// stays in one place even though it's spoken by both iOS and Android.
-  ///
-  /// Examples:
-  ///   "Currently running. Target M31. 17 of 60 frames complete. About 2
-  ///    hours remaining."
-  ///   "Sequence is paused on target NGC 891."
-  ///   "No sequence is active."
-  String toSpokenSummary() {
-    switch (executionState) {
-      case 'idle':
-      case 'completed':
-        if (executionState == 'completed') {
-          return 'Sequence finished. $framesCompleted of $framesTotal frames captured on $targetName.';
-        }
-        return 'No sequence is active.';
-      case 'failed':
-        return 'Sequence failed on target $targetName.';
-      case 'paused':
-        return 'Sequence is paused on target $targetName. $framesCompleted of $framesTotal frames complete.';
-      case 'stopping':
-        return 'Sequence is stopping. $framesCompleted of $framesTotal frames complete on $targetName.';
-      case 'recovering':
-        return 'Sequence is recovering on target $targetName.';
-      case 'running':
-      default:
-        final etaPart = _formatEta(estimatedRemainingSeconds);
-        return 'Sequence is running on $targetName. '
-            '$framesCompleted of $framesTotal frames complete.$etaPart';
-    }
-  }
-
-  static String _formatEta(int? secs) {
-    if (secs == null || secs <= 0) return '';
-    if (secs < 60) return ' Less than a minute remaining.';
-    final mins = (secs / 60).round();
-    if (mins < 60) return ' About $mins minutes remaining.';
-    final hours = mins ~/ 60;
-    final remMins = mins % 60;
-    if (remMins == 0) {
-      return ' About $hours ${hours == 1 ? "hour" : "hours"} remaining.';
-    }
-    return ' About $hours ${hours == 1 ? "hour" : "hours"} '
-        '$remMins minutes remaining.';
   }
 }
 
