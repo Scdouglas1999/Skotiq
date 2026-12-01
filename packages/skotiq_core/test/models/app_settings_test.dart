@@ -1,13 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/settings/app_settings.dart';
+import 'package:skotiq_core/src/settings/app_settings_codec.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 void main() {
   test('new profiles default to red without replacing saved accents', () {
     expect(kDefaultAccentColorHex, '#E86A6A');
     // An absent preference resolves to the theme's designed red palette.
-    expect(AppSettings.fromJson({}).accentColor, isEmpty);
+    expect(AppSettingsCodec.readDocument(const {})['accentColor'], isEmpty);
     expect(
-      AppSettings.fromJson({'accentColor': '#A48CF2'}).accentColor,
+      AppSettingsCodec.readDocument(const {
+        'accentColor': '#A48CF2',
+      })['accentColor'],
       '#A48CF2',
     );
   });
@@ -69,9 +73,9 @@ void main() {
     });
   });
 
-  group('AppSettings', () {
-    test('has sensible defaults', () {
-      const settings = AppSettings();
+  group('the settings document', () {
+    test('an empty document reads as sensible defaults', () {
+      final settings = AppSettingsCodec.fromWire(const {});
 
       expect(settings.theme, 'dark');
       expect(settings.language, 'en');
@@ -82,24 +86,8 @@ void main() {
       expect(settings.alpacaServerPort, 11111);
     });
 
-    test('creates with custom values', () {
-      const settings = AppSettings(
-        theme: 'light',
-        latitude: 45.5,
-        longitude: -122.6,
-        indiServerHost: '192.168.1.100',
-        indiServerPort: 7625,
-      );
-
-      expect(settings.theme, 'light');
-      expect(settings.latitude, 45.5);
-      expect(settings.longitude, -122.6);
-      expect(settings.indiServerHost, '192.168.1.100');
-      expect(settings.indiServerPort, 7625);
-    });
-
-    test('serializes to JSON', () {
-      const settings = AppSettings(
+    test('carries each setting by wire name', () {
+      const settings = AppSettingsState(
         theme: 'dark',
         latitude: 45.5,
         longitude: -122.6,
@@ -107,7 +95,7 @@ void main() {
         indiServerPort: 7624,
       );
 
-      final json = settings.toJson();
+      final json = AppSettingsCodec.toWire(settings);
       expect(json['theme'], 'dark');
       expect(json['latitude'], 45.5);
       expect(json['longitude'], -122.6);
@@ -115,7 +103,7 @@ void main() {
       expect(json['indiServerPort'], 7624);
     });
 
-    test('deserializes from JSON', () {
+    test('reads each setting by wire name', () {
       final json = {
         'theme': 'light',
         'language': 'en',
@@ -129,23 +117,13 @@ void main() {
         'alpacaServerPort': 11111,
       };
 
-      final settings = AppSettings.fromJson(json);
+      final settings = AppSettingsCodec.fromWire(json);
       expect(settings.theme, 'light');
       expect(settings.autoConnectEquipment, false);
       expect(settings.latitude, 45.5);
       expect(settings.longitude, -122.6);
       expect(settings.indiServerHost, '192.168.1.100');
       expect(settings.indiServerPort, 7625);
-    });
-
-    test('copyWith creates new instance', () {
-      const settings = AppSettings();
-      final updated = settings.copyWith(theme: 'light', latitude: 50.0);
-
-      expect(settings.theme, 'dark'); // Original unchanged
-      expect(updated.theme, 'light'); // New value
-      expect(updated.latitude, 50.0);
-      expect(updated.language, 'en'); // Preserved
     });
   });
 }

@@ -28,7 +28,7 @@ class _UnreadableOnceSettings extends AppSettingsNotifier {
   bool unreadable = true;
 
   @override
-  Future<AppSettings> exportHostSettings() {
+  Future<Map<String, Object?>> exportHostSettings() {
     if (unreadable) {
       unreadable = false;
       throw StateError('settings not readable');
@@ -44,7 +44,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() {
     registerFallbackValue(const EquipmentProfile(id: '0', name: 'fallback'));
-    registerFallbackValue(const AppSettings());
     registerFallbackValue(
       const ObserverLocation(latitude: 0, longitude: 0, elevation: 0),
     );

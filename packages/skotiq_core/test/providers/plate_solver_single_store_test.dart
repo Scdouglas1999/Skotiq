@@ -23,6 +23,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 class _Backend extends Mock implements SkotiqBackend {
   @override
@@ -119,7 +120,7 @@ void main() {
       final served = await container
           .read(appSettingsProvider.notifier)
           .exportHostSettings();
-      expect(served.plateSolver, 'ASTAP');
+      expect(served['plateSolver'], 'ASTAP');
     },
   );
 
@@ -131,18 +132,16 @@ void main() {
     container = build();
     await container.read(appSettingsProvider.future);
 
-    // What the headless host does with POST /api/settings. The wire model
+    // What the headless host does with POST /api/settings. The document
     // defaults plateSolver to 'ASTAP', so a partial post built without a
     // previous snapshot carries a value the operator never chose.
     final notifier = container.read(appSettingsProvider.notifier);
-    await notifier.applyRemoteSettings(
-      const models.AppSettings(theme: 'light'),
-    );
+    await notifier.applyRemoteSettings(const {'theme': 'light'});
 
     // The engine preference is untouched, and the settings document still
     // reports the selection that is actually in force.
     verifyNever(() => backend.setPlateSolverConfig(any()));
-    expect((await notifier.exportHostSettings()).plateSolver, 'Auto');
+    expect((await notifier.exportHostSettings())['plateSolver'], 'Auto');
     // The rest of the snapshot still applies.
     expect(container.read(appSettingsProvider).value!.theme, 'light');
   });
@@ -155,9 +154,9 @@ void main() {
     container = build();
     await container.read(appSettingsProvider.future);
 
-    await container
-        .read(appSettingsProvider.notifier)
-        .applyRemoteSettings(const models.AppSettings(astapPath: '/opt/astap'));
+    await container.read(appSettingsProvider.notifier).applyRemoteSettings(
+      const {'astapPath': '/opt/astap'},
+    );
 
     final written =
         verify(() => backend.setPlateSolverConfig(captureAny())).captured.last
@@ -195,13 +194,17 @@ void main() {
 
       final notifier = container.read(appSettingsProvider.notifier);
       final served = await notifier.exportHostSettings();
-      expect(served.astapPath, '/opt/new/astap');
-      await notifier.applyRemoteSettings(
-        served.copyWith(astapPath: '/opt/old/astap'),
-      );
+      expect(served['astapPath'], '/opt/new/astap');
+      await notifier.applyRemoteSettings({
+        ...served,
+        'astapPath': '/opt/old/astap',
+      });
 
       expect(preference.astapPath, '/opt/old/astap');
-      expect((await notifier.exportHostSettings()).astapPath, '/opt/old/astap');
+      expect(
+        (await notifier.exportHostSettings())['astapPath'],
+        '/opt/old/astap',
+      );
     },
   );
 
@@ -223,9 +226,9 @@ void main() {
 
       final notifier = container.read(appSettingsProvider.notifier);
       final served = await notifier.exportHostSettings();
-      expect(served.plateSolver, 'Auto');
-      expect(served.astapPath, '');
-      expect(served.astrometryPath, '');
+      expect(served['plateSolver'], 'Auto');
+      expect(served['astapPath'], '');
+      expect(served['astrometryPath'], '');
       expect(await notifier.solverPreferenceRows(), {
         'plate_solver': 'Auto',
         'astap_path': '',
@@ -247,7 +250,7 @@ void main() {
     final served = await container
         .read(appSettingsProvider.notifier)
         .exportHostSettings();
-    expect(served.plateSolver, 'Auto');
+    expect(served['plateSolver'], 'Auto');
     expect(
       await container.read(appSettingsProvider.notifier).solverPreferenceRows(),
       {'plate_solver': 'Auto', 'astap_path': '', 'astrometry_path': ''},

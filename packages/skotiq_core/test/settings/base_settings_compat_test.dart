@@ -15,7 +15,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/database.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/settings/app_settings_codec.dart';
@@ -450,13 +449,12 @@ void main() {
   });
 
   test('the wire form matches the base build', () {
-    Map<String, dynamic> plain(models.AppSettings s) =>
-        (jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>)
-          ..removeWhere(
-            (key, _) =>
-                _wireAddedSinceBase.contains(key) ||
-                _movedOutSinceBase.containsValue(key),
-          );
+    Map<String, dynamic> plain(Map<String, Object?> document) =>
+        (jsonDecode(jsonEncode(document)) as Map<String, dynamic>)..removeWhere(
+          (key, _) =>
+              _wireAddedSinceBase.contains(key) ||
+              _movedOutSinceBase.containsValue(key),
+        );
     expect(
       plain(AppSettingsCodec.toWire(const AppSettingsState())),
       fixture['wireDefault'],
@@ -483,20 +481,14 @@ void main() {
       _baseOnly(
         AppSettingsCodec.toRows(
           AppSettingsCodec.fromWire(
-            models.AppSettings.fromJson(
-              Map<String, dynamic>.from(fixture['wireNonDefault'] as Map),
-            ),
+            Map<String, dynamic>.from(fixture['wireNonDefault'] as Map),
           ),
         ),
       ),
       _baseOnly(Map<String, String>.from(fixture['fromWireNonDefault'] as Map)),
     );
     expect(
-      _baseOnly(
-        AppSettingsCodec.toRows(
-          AppSettingsCodec.fromWire(const models.AppSettings()),
-        ),
-      ),
+      _baseOnly(AppSettingsCodec.toRows(AppSettingsCodec.fromWire(const {}))),
       _baseOnly(Map<String, String>.from(fixture['fromWireEmpty'] as Map)),
     );
   });

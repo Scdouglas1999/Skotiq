@@ -17,7 +17,6 @@ import '../models/plate_solver.dart';
 import '../models/site/learned_obstruction.dart';
 import '../models/site/location_settings.dart';
 import '../models/site/site_horizon_profile.dart';
-import '../models/settings/app_settings.dart' as models;
 import '../models/settings/app_settings.dart'
     show ObserverLocation, SafetyFailMode;
 import '../models/imaging/imaging_models.dart'
@@ -78,19 +77,17 @@ part 'settings_sections/app_settings_site.dart';
 /// patch carries all four, so the host never combines half of a new site with
 /// half of the old one.
 Map<String, dynamic> remoteSettingsPatch(
-  models.AppSettings before,
-  models.AppSettings after,
+  Map<String, Object?> before,
+  Map<String, Object?> after,
 ) {
-  final b = jsonDecode(jsonEncode(before.toJson())) as Map<String, dynamic>;
-  final a = jsonDecode(jsonEncode(after.toJson())) as Map<String, dynamic>;
   final patch = <String, dynamic>{
-    for (final key in {...b.keys, ...a.keys})
-      if (jsonEncode(b[key]) != jsonEncode(a[key])) key: a[key],
+    for (final key in {...before.keys, ...after.keys})
+      if (jsonEncode(before[key]) != jsonEncode(after[key])) key: after[key],
   };
   const siteKeys = {'latitude', 'longitude', 'elevation', 'location'};
   if (patch.keys.any(siteKeys.contains)) {
     for (final key in siteKeys) {
-      if (a.containsKey(key)) patch[key] = a[key];
+      if (after.containsKey(key)) patch[key] = after[key];
     }
   }
   return patch;

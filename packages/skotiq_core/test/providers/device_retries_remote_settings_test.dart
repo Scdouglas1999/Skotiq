@@ -14,6 +14,8 @@ import 'package:skotiq_core/src/providers/settings_provider.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/device_retries.dart';
+import 'package:skotiq_core/src/settings/app_settings_codec.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
@@ -24,12 +26,12 @@ class _FixedBackendNotifier extends BackendNotifier {
 }
 
 void main() {
-  setUpAll(() => registerFallbackValue(const models.AppSettings()));
+  setUpAll(() => registerFallbackValue(const AppSettingsState()));
 
   late StreamController<SkotiqEvent> controller;
   late ProviderContainer container;
 
-  Future<void> connect(models.AppSettings hostSettings) async {
+  Future<void> connect(AppSettingsState hostSettings) async {
     controller = StreamController<SkotiqEvent>.broadcast();
     addTearDown(controller.close);
     final backend = _MockNetworkBackend();
@@ -49,7 +51,7 @@ void main() {
 
   test('the host\'s values load and export unchanged', () async {
     await connect(
-      const models.AppSettings(cameraRetries: 5, filterWheelRetries: 0),
+      const AppSettingsState(cameraRetries: 5, filterWheelRetries: 0),
     );
 
     final state = container.read(appSettingsProvider).requireValue;
@@ -58,12 +60,12 @@ void main() {
     final exported = await container
         .read(appSettingsProvider.notifier)
         .exportHostSettings();
-    expect(exported.cameraRetries, 5);
-    expect(exported.filterWheelRetries, 0);
+    expect(exported['cameraRetries'], 5);
+    expect(exported['filterWheelRetries'], 0);
   });
 
   test('a document without them reads the default, 3', () async {
-    await connect(models.AppSettings.fromJson(const {}));
+    await connect(AppSettingsCodec.fromWire(const {}));
 
     final state = container.read(appSettingsProvider).requireValue;
     expect(state.cameraRetries, kDefaultDeviceRetries);
@@ -71,7 +73,7 @@ void main() {
   });
 
   test('a settings.changed push applies, held to the maximum', () async {
-    await connect(const models.AppSettings());
+    await connect(const AppSettingsState());
 
     controller.add(
       SkotiqEvent(

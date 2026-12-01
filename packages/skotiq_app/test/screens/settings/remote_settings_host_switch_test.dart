@@ -16,6 +16,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/models.dart' as models;
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -111,10 +112,10 @@ void main() {
     when(() => hostB.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(hostA.getSettings).thenAnswer(
-      (_) async => const models.AppSettings(fileNamingPattern: 'host-a'),
+      (_) async => const AppSettingsState(fileNamingPattern: 'host-a'),
     );
     when(hostB.getSettings).thenAnswer(
-      (_) async => const models.AppSettings(fileNamingPattern: 'host-b'),
+      (_) async => const AppSettingsState(fileNamingPattern: 'host-b'),
     );
 
     late _SwappableBackendNotifier notifier;

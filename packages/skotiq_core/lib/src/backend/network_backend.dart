@@ -71,6 +71,8 @@ import 'package:skotiq_remote_protocol/codec.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import 'package:path/path.dart' as p;
 import '../models/settings/app_settings.dart' as models;
+import '../settings/app_settings_codec.dart';
+import '../settings/app_settings_state.g.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import 'package:web_socket_channel/io.dart';
 

@@ -61,7 +61,7 @@ void main() {
     registerFallbackValue(
       const remote_profile.EquipmentProfile(id: '0', name: 'fallback'),
     );
-    registerFallbackValue(const remote_settings.AppSettings());
+    registerFallbackValue(const AppSettingsState());
     registerFallbackValue(const Stream<SkotiqEvent>.empty());
   });
 
@@ -741,7 +741,7 @@ void main() {
       when(() => backend.loadProfile(any())).thenAnswer((_) async {});
       when(
         () => backend.getSettings(),
-      ).thenAnswer((_) async => const remote_settings.AppSettings());
+      ).thenAnswer((_) async => const AppSettingsState());
       when(() => backend.updateSettings(any())).thenAnswer((_) async {});
       // A same-name row already exists. Completion must use the id returned by
       // POST /profiles, never rediscover the row by its non-unique name.
@@ -780,7 +780,7 @@ void main() {
         // race the first and drop whichever field it did not carry.
         final settings =
             verify(() => backend.updateSettings(captureAny())).captured.single
-                as remote_settings.AppSettings;
+                as AppSettingsState;
         expect(settings.imageOutputPath, '/srv/skotiq/captures');
         // Driver-step defaults (everything but the simulator) reach the host's
         // startup-discovery flags instead of dying with the draft.

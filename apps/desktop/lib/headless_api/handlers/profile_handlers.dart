@@ -359,7 +359,7 @@ class ProfileHandlers implements RouteSource {
     // truth); the native library keeps only the site.
     final notifier = container.read(appSettingsProvider.notifier);
     await container.read(appSettingsProvider.future);
-    final settings = (await notifier.exportHostSettings()).toJson();
+    final settings = await notifier.exportHostSettings();
 
     // Unset serializes as null on all four keys plus a `locationStatus` that
     // names it: the flat doubles cannot tell "no site" from "a site at 0N 0E".
@@ -772,7 +772,7 @@ class ProfileHandlers implements RouteSource {
     // below and the fine-grained `settings.changed` diff events. If the read
     // fails (first-boot / driver hiccup), fall back to treating the posted
     // map as the full document and emit a single full-snapshot event.
-    settings_models.AppSettings? previous;
+    Map<String, Object?>? previous;
     try {
       await container.read(appSettingsProvider.future);
       previous = await settingsNotifier.exportHostSettings();
@@ -788,20 +788,11 @@ class ProfileHandlers implements RouteSource {
       previous = null;
     }
 
-    // MERGE the posted keys onto the current settings instead of hydrating
-    // the freezed model straight from the posted map. `AppSettings.fromJson`
-    // fills every omitted key with its model DEFAULT, so hydrating from a
-    // partial update (e.g. `{"settings":{"parkOnUnsafeWeather":false}}` from a
-    // script or integrator) would reset the other ~150 persisted settings —
-    // including `webServerEnabled`, tearing down the very server the remote
-    // client is connected through. Full-snapshot writers (the mobile app's
-    // settings sync) are unaffected: their maps cover every key.
-    // The jsonDecode(jsonEncode(...)) round-trip flattens nested freezed
-    // values (e.g. ObserverLocation) into plain maps — freezed `toJson` is
-    // shallow, and `fromJson` requires pure JSON.
-    final previousJson = previous == null
-        ? const <String, dynamic>{}
-        : jsonDecode(jsonEncode(previous.toJson())) as Map<String, dynamic>;
+    // The posted keys go onto the current settings: a document read from a
+    // partial update (e.g. `{"settings":{"parkOnUnsafeWeather":false}}` from
+    // a script) fills every omitted field with its default, which would reset
+    // the other persisted settings, `webServerEnabled` among them.
+    final previousJson = previous ?? const <String, Object?>{};
     bool changes(String key) =>
         settingsJson.containsKey(key) &&
         !(previousJson.containsKey(key) &&
@@ -816,9 +807,7 @@ class ProfileHandlers implements RouteSource {
     // The settings document also carries fields no setting stands behind
     // (the update channel, for one). Sent back as they were read they mean
     // nothing; a changed one would be dropped, so it is refused.
-    final unkeptAsRead = previous == null
-        ? const settings_models.AppSettings().toJson()
-        : previousJson;
+    final unkeptAsRead = previous ?? AppSettingsNotifier.blankDocument;
     final unkept = [
       for (final MapEntry(:key, :value) in settingsJson.entries)
         if (!AppSettingsNotifier.wireFields.contains(key) &&
@@ -852,7 +841,7 @@ class ProfileHandlers implements RouteSource {
     final site = _siteRequestedBy(settingsJson, canonicalSite);
     _writeSiteInto(mergedJson, site.value);
 
-    final settings = settings_models.AppSettings.fromJson(mergedJson);
+    final settings = AppSettingsNotifier.readDocument(mergedJson);
     await settingsNotifier.applyRemoteSettings(settings);
     publishHostMutationFromContainer(
       container,
@@ -870,9 +859,9 @@ class ProfileHandlers implements RouteSource {
 
     // [settings sync] emit live settings-change events so every
     // connected WS client can update its in-memory state without a GET
-    // round-trip. The diff is field-by-field on the freezed `AppSettings`
-    // JSON projection — the same JSON the client sends, so the keys match
-    // what the receiver expects.
+    // round-trip. The diff is field-by-field on the settings document, the
+    // same JSON the client sends, so the keys match what the receiver
+    // expects.
     _emitSettingsChanges(
       previous: previous,
       next: settings,
@@ -1035,8 +1024,8 @@ class ProfileHandlers implements RouteSource {
   /// `commandId` is stamped onto `correlatingCommandId` so the
   /// originating client can filter its own echo.
   void _emitSettingsChanges({
-    required settings_models.AppSettings? previous,
-    required settings_models.AppSettings next,
+    required Map<String, Object?>? previous,
+    required Map<String, Object?> next,
     required String? commandId,
   }) {
     final emit = emitEvent;
@@ -1059,18 +1048,15 @@ class ProfileHandlers implements RouteSource {
     if (previous == null) {
       // First-write or recovery path: emit a full snapshot so the
       // remote applies the entire object at once.
-      emit(buildEvent(key: settingsSnapshotKey, value: next.toJson()));
+      emit(buildEvent(key: settingsSnapshotKey, value: next));
       return;
     }
 
-    final prevJson = previous.toJson();
-    final nextJson = next.toJson();
-
     // Union of both key sets covers additions, removals, and overlaps.
-    final keys = <String>{...prevJson.keys, ...nextJson.keys};
+    final keys = <String>{...previous.keys, ...next.keys};
     for (final key in keys) {
-      final prevValue = prevJson[key];
-      final nextValue = nextJson[key];
+      final prevValue = previous[key];
+      final nextValue = next[key];
       if (_settingsValueEquals(prevValue, nextValue)) continue;
       emit(buildEvent(key: key, value: nextValue));
     }
@@ -1159,7 +1145,5 @@ class ProfileHandlers implements RouteSource {
 
 /// The install defaults as a plain JSON map, without the site: a save with no
 /// readable previous settings takes its site from the canonical store's rule.
-Map<String, dynamic> _installDefaultsWithoutSite() =>
-    (jsonDecode(jsonEncode(AppSettingsNotifier.installDefaults.toJson()))
-          as Map<String, dynamic>)
-      ..remove('location');
+Map<String, Object?> _installDefaultsWithoutSite() =>
+    {...AppSettingsNotifier.installDefaults}..remove('location');

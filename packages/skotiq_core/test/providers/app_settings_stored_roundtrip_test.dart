@@ -26,6 +26,7 @@ import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 import 'package:skotiq_core/src/settings/capture_format.dart';
 import 'package:skotiq_core/src/settings/preflight_strictness.dart';
+import 'package:skotiq_core/src/settings/app_settings_codec.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
@@ -36,7 +37,7 @@ class _FixedBackendNotifier extends BackendNotifier {
 }
 
 void main() {
-  setUpAll(() => registerFallbackValue(const models.AppSettings()));
+  setUpAll(() => registerFallbackValue(const AppSettingsState()));
 
   test('_storedMapFromState is a true inverse of _settingsFromStoredMap', () async {
     final controller = StreamController<SkotiqEvent>.broadcast();
@@ -45,7 +46,7 @@ void main() {
     when(() => backend.eventStream).thenAnswer((_) => controller.stream);
     when(
       () => backend.getSettings(),
-    ).thenAnswer((_) async => const models.AppSettings());
+    ).thenAnswer((_) async => const AppSettingsState());
 
     final container = ProviderContainer(
       overrides: [
@@ -257,7 +258,7 @@ void main() {
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
         () => backend.getSettings(),
-      ).thenAnswer((_) async => const models.AppSettings());
+      ).thenAnswer((_) async => const AppSettingsState());
       final container = ProviderContainer(
         overrides: [
           backendProvider.overrideWith(
@@ -276,12 +277,15 @@ void main() {
         isNot(contains('smart_night.auto_prompt_enabled')),
       );
       // An older peer still sends the field on the wire; it is ignored.
-      final remote = models.AppSettings.fromJson(<String, dynamic>{
+      final remote = AppSettingsCodec.fromWire(<String, dynamic>{
         'smartNightAutoPromptEnabled': false,
         'theme': 'light',
       });
       expect(remote.theme, 'light');
-      expect(remote.toJson(), isNot(contains('smartNightAutoPromptEnabled')));
+      expect(
+        AppSettingsCodec.toWire(remote),
+        isNot(contains('smartNightAutoPromptEnabled')),
+      );
     },
   );
 
@@ -293,7 +297,7 @@ void main() {
     when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
     when(
       () => backend.getSettings(),
-    ).thenAnswer((_) async => const models.AppSettings());
+    ).thenAnswer((_) async => const AppSettingsState());
     final container = ProviderContainer(
       overrides: [
         backendProvider.overrideWith(

@@ -58,8 +58,6 @@ void main() {
   late HttpClient client;
   late _PreferenceBackend solver;
 
-  setUpAll(() => registerFallbackValue(const AppSettings()));
-
   setUp(() async {
     db = SkotiqDatabase.forTesting(NativeDatabase.memory());
     solver = _PreferenceBackend();

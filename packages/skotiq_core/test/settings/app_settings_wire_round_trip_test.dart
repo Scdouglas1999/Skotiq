@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/settings/app_settings_codec.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 import 'package:skotiq_core/src/settings/app_settings_table.dart';
@@ -37,7 +36,7 @@ void main() {
   ];
 
   test('the document has a field for every host setting', () {
-    final keys = const models.AppSettings().toJson().keys.toSet();
+    final keys = AppSettingsCodec.toWire(const AppSettingsState()).keys.toSet();
     expect([
       for (final setting in hostSettings)
         if (!keys.contains(setting.wire)) setting.wire,
@@ -50,17 +49,8 @@ void main() {
       final sent = AppSettingsCodec.toWire(
         const AppSettingsState(),
         heldNatively: {setting.wire: value},
-      ).toJson();
-      expect(sent[setting.wire], value, reason: setting.wire);
-      final previous = models.AppSettings.fromJson({setting.wire: value});
-      expect(
-        AppSettingsCodec.toWire(
-          const AppSettingsState(),
-          previous: previous,
-        ).toJson()[setting.wire],
-        value,
-        reason: '${setting.wire} kept from the host snapshot',
       );
+      expect(sent[setting.wire], value, reason: setting.wire);
     }
   });
 
@@ -75,11 +65,9 @@ void main() {
         continue;
       }
       final sent =
-          jsonDecode(jsonEncode(AppSettingsCodec.toWire(host).toJson()))
+          jsonDecode(jsonEncode(AppSettingsCodec.toWire(host)))
               as Map<String, dynamic>;
-      final client = AppSettingsCodec.fromWire(
-        models.AppSettings.fromJson(sent),
-      );
+      final client = AppSettingsCodec.fromWire(sent);
       if (!setting.valuesEqual(
         client.valueOf(setting),
         host.valueOf(setting),

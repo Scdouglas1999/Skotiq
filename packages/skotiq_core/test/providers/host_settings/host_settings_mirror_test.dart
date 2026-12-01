@@ -19,6 +19,8 @@ import 'package:skotiq_core/src/providers/sequence/sequencer_defaults.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import '../../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
+import 'package:skotiq_core/src/settings/app_settings_codec.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
@@ -33,14 +35,14 @@ class _Host {
   _Host({required this.settings, Map<String, String>? store, this.adminAccess})
     : store = store ?? {};
 
-  models.AppSettings settings;
+  AppSettingsState settings;
   final Map<String, String> store;
   final bool? adminAccess;
   final Map<String, String> science = {};
   final Map<String, String> smartNight = {};
   int storeFetches = 0;
   final List<Map<String, String>> storeWrites = [];
-  final List<models.AppSettings> typedWrites = [];
+  final List<AppSettingsState> typedWrites = [];
   final List<Map<String, dynamic>> typedPatches = [];
   final List<Map<String, Map<String, Object?>>> storeMerges = [];
   final events = StreamController<SkotiqEvent>.broadcast();
@@ -68,8 +70,7 @@ class _Host {
         commandId: any(named: 'commandId'),
       ),
     ).thenAnswer((invocation) async {
-      final written =
-          invocation.positionalArguments.first as models.AppSettings;
+      final written = invocation.positionalArguments.first as AppSettingsState;
       typedWrites.add(written);
       settings = written;
     });
@@ -82,9 +83,8 @@ class _Host {
       final patch =
           invocation.positionalArguments.first as Map<String, dynamic>;
       typedPatches.add(Map.of(patch));
-      final current =
-          jsonDecode(jsonEncode(settings.toJson())) as Map<String, dynamic>;
-      settings = models.AppSettings.fromJson({...current, ...patch});
+      final current = AppSettingsCodec.toWire(settings);
+      settings = AppSettingsCodec.fromWire({...current, ...patch});
       typedWrites.add(settings);
     });
     when(
@@ -136,7 +136,7 @@ Future<void> _settle() =>
     Future<void>.delayed(const Duration(milliseconds: 30));
 
 void main() {
-  setUpAll(() => registerFallbackValue(const models.AppSettings()));
+  setUpAll(() => registerFallbackValue(const AppSettingsState()));
 
   late _Host host;
   late ProviderContainer container;
@@ -168,7 +168,7 @@ void main() {
   test('host-owned rows come from the host, not this computer', () async {
     await connect(
       _Host(
-        settings: const models.AppSettings(),
+        settings: const AppSettingsState(),
         store: {
           'sequencer_dither_pixels': '9.5',
           'sequencer_autofocus_interval_frames': '12',
@@ -192,7 +192,7 @@ void main() {
     () async {
       await connect(
         _Host(
-          settings: const models.AppSettings(),
+          settings: const AppSettingsState(),
           store: {'sequencer_dither_pixels': '9.5'},
         ),
         localRowsBefore: {'sequencer_dither_pixels': '1.0'},
@@ -215,7 +215,7 @@ void main() {
     () async {
       for (final access in const [true, false, null]) {
         await connect(
-          _Host(settings: const models.AppSettings(), adminAccess: access),
+          _Host(settings: const AppSettingsState(), adminAccess: access),
         );
         expect(
           await container.read(hostAdminAccessProvider.future),
@@ -229,7 +229,7 @@ void main() {
   test('presentation preferences stay on this computer', () async {
     await connect(
       _Host(
-        settings: const models.AppSettings(),
+        settings: const AppSettingsState(),
         store: {'sequencer_density_v1': 'spacious'},
       ),
       localRowsBefore: {'sequencer_density_v1': 'compact'},
@@ -251,7 +251,7 @@ void main() {
     'rows of the typed settings model go through the host\'s typed model',
     () async {
       await connect(
-        _Host(settings: const models.AppSettings(ditherEveryFrames: 7)),
+        _Host(settings: const AppSettingsState(ditherEveryFrames: 7)),
         localRowsBefore: {'dither_every_frames': '3'},
       );
 
@@ -275,7 +275,7 @@ void main() {
     () async {
       await connect(
         _Host(
-          settings: const models.AppSettings(),
+          settings: const AppSettingsState(),
           store: {'sequencer_dither_pixels': '9.5'},
         ),
       );
@@ -306,7 +306,7 @@ void main() {
     () async {
       await connect(
         _Host(
-          settings: const models.AppSettings(),
+          settings: const AppSettingsState(),
           store: {
             'mount_site_sync_mode': 'never',
             'focuser_backlash_offer_mode': 'never',
@@ -334,7 +334,7 @@ void main() {
   );
 
   test('refreshes coalesce to one request per interval', () async {
-    await connect(_Host(settings: const models.AppSettings()));
+    await connect(_Host(settings: const AppSettingsState()));
     final store = container.read(hostSettingsStoreProvider)!;
     await store.ensureLoaded();
     final before = host.storeFetches;
@@ -351,7 +351,7 @@ void main() {
       'settings without a re-fetch', () async {
     await connect(
       _Host(
-        settings: const models.AppSettings(autoConnectEquipment: true),
+        settings: const AppSettingsState(autoConnectEquipment: true),
         store: {'auto_connect_equipment': 'true'},
       ),
     );
@@ -374,7 +374,7 @@ void main() {
 
   test('a save sends only the field it changed', () async {
     await connect(
-      _Host(settings: const models.AppSettings(autoConnectEquipment: true)),
+      _Host(settings: const AppSettingsState(autoConnectEquipment: true)),
     );
     // The host's screen turned auto-connect off; this client has not heard.
     host.settings = host.settings.copyWith(autoConnectEquipment: false);
@@ -392,7 +392,7 @@ void main() {
     const key = 'imaging_capture_settings_profile_1';
     await connect(
       _Host(
-        settings: const models.AppSettings(),
+        settings: const AppSettingsState(),
         store: {key: '{"exposureTime":12.0,"gain":100}'},
       ),
     );

@@ -30,8 +30,6 @@ void main() {
   late HeadlessApiServer server;
   late HttpClient client;
 
-  setUpAll(() => registerFallbackValue(const AppSettings()));
-
   setUp(() async {
     db = SkotiqDatabase.forTesting(NativeDatabase.memory());
     await db.settingsDao.setSettings({

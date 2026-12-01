@@ -20,6 +20,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show AppSettingsState;
 import 'package:skotiq_mobile/screens/setup/first_run_setup_screen.dart';
 import 'package:skotiq_mobile/services/mobile_preferences.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -732,9 +733,9 @@ class _SetupBackend extends NetworkBackend {
   int checks = 0;
 
   @override
-  Future<AppSettings> getSettings() async {
+  Future<AppSettingsState> getSettings() async {
     checks++;
-    return AppSettings(imageOutputPath: imageOutputPath);
+    return AppSettingsState(imageOutputPath: imageOutputPath);
   }
 
   @override
@@ -777,7 +778,7 @@ class _PathValidationBackend extends NetworkBackend {
   bool? requiredExistingDirectory;
   bool? requiredWritableDirectory;
   final createdPaths = <String>[];
-  AppSettings? updatedSettings;
+  AppSettingsState? updatedSettings;
 
   @override
   Future<HostDirectoryVerdict> validateRemoteDirectory(
@@ -797,10 +798,10 @@ class _PathValidationBackend extends NetworkBackend {
   }
 
   @override
-  Future<AppSettings> getSettings() async => const AppSettings();
+  Future<AppSettingsState> getSettings() async => const AppSettingsState();
 
   @override
-  Future<void> updateSettings(AppSettings settings) async {
+  Future<void> updateSettings(AppSettingsState settings) async {
     updatedSettings = settings;
   }
 
@@ -832,7 +833,7 @@ class _DetectionFailureBackend extends NetworkBackend {
     : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
 
   @override
-  Future<AppSettings> getSettings() {
+  Future<AppSettingsState> getSettings() {
     throw StateError('settings endpoint unavailable');
   }
 

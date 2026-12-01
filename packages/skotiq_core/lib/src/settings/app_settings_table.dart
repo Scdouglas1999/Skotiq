@@ -4,11 +4,10 @@
 /// `SKOTIQ_REGENERATE=1 flutter test test/settings/app_settings_generated_test.dart`
 /// in `packages/skotiq_core`. The entry gives `AppSettingsState` its field
 /// (the `///` lines above the entry become the field's documentation), and
-/// the stored row, the install seed, the host/client wire value and, with a
-/// `runConfig` path, its place in the executor's run configuration all follow
-/// from it, and so do its field on the host/client settings document
-/// (`models/settings/app_settings_wire.g.dart`) and its key name in the
-/// browser dashboard's `js/settings-keys.js`.
+/// the stored row, the install seed, its field on the host/client settings
+/// document (`AppSettingsCodec`), with a `runConfig` path its place in the
+/// executor's run configuration, and its key name in the browser dashboard's
+/// `js/settings-keys.js` all follow from it.
 library;
 
 import 'package:skotiq_remote_protocol/wire.dart' show kDefaultHeadlessPort;
