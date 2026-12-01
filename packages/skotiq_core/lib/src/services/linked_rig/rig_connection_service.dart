@@ -14,15 +14,9 @@ import 'rig_pairing_service.dart';
 export 'rig_connection_state.dart';
 
 /// Delay before the Nth automatic re-attach attempt after the connection
-/// monitor has declared a session lost (attempt is 0-based).
-///
-/// Ramps 5 s → 10 s → 20 s → 30 s and then holds at 30 s forever. Retrying
-/// without end is the point: without it, losing WiFi for longer than the grace
-/// period is terminal — the app drops to the connection screen and stays
-/// there, so restoring the network minutes later still leaves "Please
-/// reconnect" on screen even though a cold start reconnects instantly from the
-/// same saved server. A 30 s idle poll costs far less than a user who wakes to
-/// an app that quit watching their run hours ago.
+/// monitor has declared a session lost (attempt is 0-based): 5 s, 10 s, 20 s,
+/// then 30 s for as long as the session stays lost, so a phone back on the
+/// network reconnects without the operator.
 Duration lostSessionRetryDelay(int attempt) {
   const schedule = <Duration>[
     Duration(seconds: 5),

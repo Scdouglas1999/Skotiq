@@ -1,16 +1,6 @@
-// Multi-server roaming on the mobile companion.
-//
-// Persists a list of previously-paired Skotiq hosts so an operator
-// who manages multiple rigs (e.g. observatory + travel scope + backyard
-// pier) can roam between them without re-pairing each time.
-//
-// Why a dedicated service (rather than just extending
-// EnhancedSkotiqDiscovery): the existing discovery layer was built
-// around a single "last server" slot — host/port/auth-token/fingerprint
-// pairs all share one SharedPreferences key set. Adding multi-server
-// support there would force every consumer to either accept a list
-// signature or pick an index, breaking the QR/manual-entry seam.
-// Keeping the multi-server list separate means:
+// The rigs this phone paired with, so an operator with several rigs
+// (observatory, travel scope, backyard pier) moves between them without
+// pairing again.
 //
 //   1. `SavedServersService` is a pure data store; it does not
 //      drive backend connections directly.
@@ -56,9 +46,7 @@ import 'package:skotiq_core/utils.dart';
 /// can rebuild only when something actually changed.
 @immutable
 class SavedServer implements PairedHost {
-  /// Stable, opaque identifier. Uniqueness is enforced by the service —
-  /// the random generator below produces 128 bits of entropy, so a
-  /// collision in a list of < ~1e15 entries is statistically impossible.
+  /// Stable, opaque identifier: 128 random bits.
   final String id;
 
   /// Operator-editable label. Defaults to the server's discovery name
@@ -103,13 +91,9 @@ class SavedServer implements PairedHost {
   /// layer so it cannot bloat the JSON blob.
   final String notes;
 
-  /// Transport scheme the host speaks — `'http'` (plain) or `'https'`
-  /// (TLS). A TLS-fronted host (the typical Tailscale remote-observatory
-  /// topology) answers only on `https`; probing it over plain `http`
-  /// reads as unreachable, so we persist the scheme learned at pairing
-  /// time and pass it through to `testServerConnection` /
-  /// `BackendNotifier.connect`. Defaults to `'http'` for entries written
-  /// by pre-2.6 builds that didn't carry a scheme.
+  /// `'http'` or `'https'`, as learned at pairing. A TLS-fronted host (a
+  /// Tailscale remote observatory) answers only on https; a row with no
+  /// scheme reads as `'http'`.
   @override
   final String scheme;
 
@@ -516,10 +500,8 @@ class SavedServersService {
   /// entry first, then alphabetically by [SavedServer.displayName] for
   /// rows that have never been connected.
   ///
-  /// Side effect: on the first call after install, folds the legacy
-  /// `loadLastServer()` record into the list (migration). The
-  /// migration is gated by [SavedServersStorageKeys.migrated] so it
-  /// runs exactly once.
+  /// The first call moves the start-up slot of older releases into this
+  /// store ([_migrateLegacyIfNeeded]).
   Future<List<SavedServer>> loadAll() async {
     final prefs = await _prefsLoader();
     await (_migrationFuture ??= _migrateLegacyIfNeeded(prefs));
