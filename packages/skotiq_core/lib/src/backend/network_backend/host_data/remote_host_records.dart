@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:skotiq_remote_protocol/codec.dart';
 
@@ -85,6 +86,14 @@ final class RemoteHostRecords
 
   @override
   Future<List<db.DbTarget>> getAllTargets() => _fetchTargets();
+
+  @override
+  Future<List<db.DbTarget>> searchTargets(String query) async =>
+      targetsFromHostRows(await _host.searchTargets(query));
+
+  @override
+  Future<int> createTarget(db.TargetsCompanion target) =>
+      _host.createTarget(_targetCreateJson(target));
 
   @override
   Future<int> countUntrackedTargets() => _host.countUntrackedTargets();
@@ -184,6 +193,29 @@ db.DbSequence _sequenceFromJson(Map<String, dynamic> json) {
     tagsJson: json['tagsJson'] as String? ?? '[]',
     isFavorite: json['isFavorite'] as bool? ?? false,
   );
+}
+
+/// The body of `POST /api/targets` for [target]: the fields it sets.
+Map<String, dynamic> _targetCreateJson(db.TargetsCompanion target) {
+  final json = <String, dynamic>{};
+  void put(String key, Value<Object?> value) {
+    if (value.present && value.value != null) json[key] = value.value;
+  }
+
+  put('name', target.name);
+  put('ra', target.ra);
+  put('dec', target.dec);
+  put('catalogId', target.catalogId);
+  put('objectType', target.objectType);
+  put('constellation', target.constellation);
+  put('magnitude', target.magnitude);
+  put('sizeArcmin', target.sizeArcmin);
+  put('positionAngle', target.positionAngle);
+  put('minAltitude', target.minAltitude);
+  put('notes', target.notes);
+  put('isFavorite', target.isFavorite);
+  put('priority', target.priority);
+  return json;
 }
 
 /// The host's target rows as library rows, in the host's order. A row

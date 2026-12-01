@@ -92,7 +92,7 @@ class TargetsDao extends DatabaseAccessor<SkotiqDatabase>
     )..where((t) => t.catalogId.equals(catalogId))).getSingleOrNull();
   }
 
-  /// Search targets by name
+  @override
   Future<List<DbTarget>> searchTargets(String query) {
     return (select(
           targets,
@@ -100,6 +100,7 @@ class TargetsDao extends DatabaseAccessor<SkotiqDatabase>
         .get();
   }
 
+  @override
   Future<int> createTarget(TargetsCompanion target) {
     return into(targets).insert(target);
   }
