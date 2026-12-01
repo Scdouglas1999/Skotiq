@@ -1,18 +1,15 @@
 // The Rust executor emits `SequencerEvent::PluginNodeRequested` when it
-// reaches a `NodeType::PluginNode`. The sequence executor and the host's
-// event fan-out route that event to [pluginNodeDispatcherProvider], which runs
-// the plugin through `PluginNodeExecutor` and posts the verdict back through
+// reaches a `NodeType::PluginNode`. The sequence executor's run event handler
+// routes that event to [pluginNodeDispatcherProvider], which runs the plugin
+// through `PluginNodeExecutor`, and posts the verdict back through
 // `api_sequencer_plugin_node_finished`.
 
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_plugins/skotiq_plugins.dart';
 
-import '../backend/bridge_event_codec.dart';
 import '../errors/error_text.dart';
-import '../models/backend/event_types.dart' as core;
 
 /// Request payload Dart receives when the Rust executor reaches a
 /// plugin node. All fields are stable enough for the dispatcher to look
@@ -56,34 +53,6 @@ class PluginNodeDispatchRequest {
   });
 }
 
-/// The plugin node [event] asks to run, or null for any other event.
-PluginNodeDispatchRequest? pluginNodeRequestOf(core.SkotiqEvent event) {
-  if (event.category != core.EventCategory.sequencer) return null;
-  return switch (typedEventFromWire(event)?.payload) {
-    bridge.EventPayload_Sequencer(
-      field0: bridge.SequencerEvent_PluginNodeRequested(
-        :final nodeId,
-        :final requestId,
-        :final pluginId,
-        :final nodeTypeId,
-        :final configJson,
-        :final displayName,
-        :final timeoutSecs,
-      ),
-    ) =>
-      PluginNodeDispatchRequest(
-        nodeId: nodeId,
-        requestId: requestId,
-        pluginId: pluginId,
-        nodeTypeId: nodeTypeId,
-        configJson: configJson,
-        displayName: displayName,
-        timeoutSecs: timeoutSecs,
-      ),
-    _ => null,
-  };
-}
-
 /// Verdict the dispatcher returns to the executor, with the structured
 /// detail the Rust side forwards on the final plugin-node progress event.
 class PluginNodeDispatchResult {
@@ -115,33 +84,6 @@ typedef PluginNodeDispatcher =
     Future<PluginNodeDispatchResult> Function(
       PluginNodeDispatchRequest request,
     );
-
-/// Best-effort in-process de-duplication for plugin node replies.
-///
-/// The desktop GUI can have both a `SequenceExecutor` and the embedded
-/// headless API server subscribed to the native event stream. A plugin node
-/// only wants one verdict posted back to Rust, so listeners claim the node id
-/// before dispatch and release it after posting the verdict.
-class PluginNodeDispatchCoordinator {
-  final Set<String> _inFlightNodeIds = <String>{};
-
-  bool claim(String nodeId) {
-    if (nodeId.isEmpty || _inFlightNodeIds.contains(nodeId)) {
-      return false;
-    }
-    _inFlightNodeIds.add(nodeId);
-    return true;
-  }
-
-  void release(String nodeId) {
-    _inFlightNodeIds.remove(nodeId);
-  }
-}
-
-final pluginNodeDispatchCoordinatorProvider =
-    Provider<PluginNodeDispatchCoordinator>((ref) {
-      return PluginNodeDispatchCoordinator();
-    });
 
 /// Runs a plugin node through the live plugin host and node registry.
 ///

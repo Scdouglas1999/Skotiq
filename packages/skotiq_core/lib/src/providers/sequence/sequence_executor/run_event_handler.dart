@@ -717,15 +717,6 @@ class RunEventHandler {
       return;
     }
 
-    final coordinator = _ref.read(pluginNodeDispatchCoordinatorProvider);
-    if (!coordinator.claim(nodeId)) {
-      _logger.debug(
-        'PluginNodeRequested ignored because another local listener is '
-        'already dispatching node_id=$nodeId',
-        source: 'SequenceExecutor',
-      );
-      return;
-    }
     final dispatcher = _ref.read(pluginNodeDispatcherProvider);
 
     unawaited(() async {
@@ -763,17 +754,13 @@ class RunEventHandler {
           structuredDetailJson: result.structuredDetailJson,
         );
       } catch (e, st) {
-        // The reply itself failed. The Rust executor will time out
-        // the node at the configured timeout and surface its own
-        // error — but we log loudly here so the operator sees the
-        // cause-of-cause.
+        // The Rust executor times the node out at its configured timeout and
+        // reports that; this names the cause.
         _logger.error(
           'Failed to deliver plugin node verdict for $pluginId/$nodeTypeId '
           '(node_id=$nodeId): $e\n$st',
           source: 'SequenceExecutor',
         );
-      } finally {
-        coordinator.release(nodeId);
       }
     }());
   }

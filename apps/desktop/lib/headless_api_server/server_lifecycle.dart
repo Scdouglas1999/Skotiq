@@ -448,83 +448,10 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
             _logWarning('[run-watch] SSE fan-out add failed: $e');
           }
         }
-        _dispatchPluginNodeIfRequested(event);
       });
     } catch (e) {
       _logError('[API] Failed to subscribe to backend events: $e');
     }
-  }
-
-  void _dispatchPluginNodeIfRequested(SkotiqEvent event) {
-    if (!dispatchPluginNodes) return;
-    final request = pluginNodeRequestOf(event);
-    if (request == null) return;
-
-    final backend = container.read(backendProvider);
-    if (!backend.dispatchPluginNodesLocally) {
-      _logInfo(
-        '[plugin-node] Remote backend event ignored; host-side dispatcher '
-        'owns plugin node execution',
-      );
-      return;
-    }
-
-    final PluginNodeDispatchRequest(
-      :nodeId,
-      :requestId,
-      :pluginId,
-      :nodeTypeId,
-    ) = request;
-    if (nodeId.isEmpty) {
-      _logWarning(
-        '[plugin-node] PluginNodeRequested event missing node_id '
-        '(plugin=$pluginId, node_type=$nodeTypeId)',
-      );
-      return;
-    }
-
-    final coordinator = container.read(pluginNodeDispatchCoordinatorProvider);
-    if (!coordinator.claim(nodeId)) {
-      _logInfo(
-        '[plugin-node] PluginNodeRequested ignored; another local listener '
-        'claimed node_id=$nodeId',
-      );
-      return;
-    }
-
-    final dispatcher = container.read(pluginNodeDispatcherProvider);
-    unawaited(() async {
-      late PluginNodeDispatchResult result;
-      try {
-        result = await dispatcher(request);
-      } catch (e, st) {
-        _logError(
-          '[plugin-node] Dispatcher threw for $pluginId/$nodeTypeId '
-          '(node_id=$nodeId): $e\n$st',
-        );
-        result = PluginNodeDispatchResult(
-          success: false,
-          message: 'dispatcher threw: $e',
-        );
-      }
-
-      try {
-        await backend.sequencerPluginNodeFinished(
-          nodeId: nodeId,
-          requestId: requestId,
-          success: result.success,
-          message: result.message,
-          structuredDetailJson: result.structuredDetailJson,
-        );
-      } catch (e, st) {
-        _logError(
-          '[plugin-node] Failed to deliver verdict for $pluginId/$nodeTypeId '
-          '(node_id=$nodeId): $e\n$st',
-        );
-      } finally {
-        coordinator.release(nodeId);
-      }
-    }());
   }
 
   Future<void> _stopServer() async {
