@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/imaging/widgets/focuser_controls.dart';
+import 'package:skotiq_app/widgets/device_lists.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -165,6 +166,50 @@ void main() {
 
     verify(() => service.haltFocuser()).called(1);
     verifyNever(() => service.cancelAutofocus());
+  });
+
+  testWidgets('a move longer than the focuser takes in one go is not offered',
+      (tester) async {
+    final service = _MockDeviceService();
+    when(() => service.isAutofocusRunning).thenReturn(false);
+    final handle = await pumpAppScreen(
+      tester,
+      const FocuserControls(),
+      extraOverrides: [
+        ..._overrides(service, cameraConnected: true),
+        connectedFocuserCapabilitiesProvider.overrideWithValue(
+          const FocuserCapabilities(
+            maxPosition: 50000,
+            maxIncrement: 500,
+            stepSize: 1,
+          ),
+        ),
+      ],
+    );
+
+    final focus = handle.container.read(focusSettingsProvider.notifier);
+    focus.update(
+      handle.container.read(focusSettingsProvider).copyWith(stepSize: 100),
+    );
+    await tester.pump();
+
+    // One step of 100 moves; ten (1000) the focuser refuses.
+    VoidCallback? onTap(IconData icon) => tester
+        .widget<InkWell>(
+          find.ancestor(of: find.byIcon(icon), matching: find.byType(InkWell)),
+        )
+        .onTap;
+    expect(onTap(LucideIcons.chevronRight), isNotNull);
+    expect(onTap(LucideIcons.chevronsRight), isNull);
+    expect(onTap(LucideIcons.chevronsLeft), isNull);
+    expect(
+        find.bySemanticsLabel('Move out 100 steps (100 µm)'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'Move out 1000 steps (the focuser moves at most 500)',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('stop is disabled when no focuser operation is active',

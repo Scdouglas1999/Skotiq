@@ -10,6 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import '../../../utils/cooled_camera_guard.dart' show warmupOutcomeMessage;
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/help/field_help_copy.dart';
+import '../../../widgets/device_lists.dart';
 import '../../../widgets/sensitivity_field.dart';
 import 'panel_widgets.dart';
 import 'retained_captures_section.dart';
@@ -81,24 +82,11 @@ class _CameraPanelState extends ConsumerState<CameraPanel> {
     // reports is not a cooler.
     final showCoolingSection =
         isConnected && ref.watch(cameraHasCoolerProvider);
-    // Cooler target-temperature slider range. Prefer the camera's reported
-    // operating range; fall back to a conservative -30..20°C window when caps
-    // are unknown or when a driver reports a nonsensical range (min >= max).
-    const double kDefaultCoolerMinTempC = -30;
-    const double kDefaultCoolerMaxTempC = 20;
-    final double? capCoolerMin = capabilities?.coolerMinTempC;
-    final double? capCoolerMax = capabilities?.coolerMaxTempC;
-    // Only honor the reported range when both bounds are present AND sane
-    // (min < max). A nonsensical range from buggy driver data falls back to
-    // the conservative default window rather than feeding the slider an
-    // inverted range.
-    final bool hasValidCoolerRange = capCoolerMin != null &&
-        capCoolerMax != null &&
-        capCoolerMin < capCoolerMax;
-    final double coolerMinTempC =
-        hasValidCoolerRange ? capCoolerMin : kDefaultCoolerMinTempC;
-    final double coolerMaxTempC =
-        hasValidCoolerRange ? capCoolerMax : kDefaultCoolerMaxTempC;
+    // The slider needs ends even when the camera reports none (or reports
+    // them inverted): then a conservative -30..20 °C window.
+    final reportedRange = coolerSetpointRange(capabilities);
+    final double coolerMinTempC = reportedRange?.min ?? -30;
+    final double coolerMaxTempC = reportedRange?.max ?? 20;
 
     // If capabilities are unavailable, infer controls from live camera telemetry
     // to avoid blocking devices that omit explicit capability reporting.

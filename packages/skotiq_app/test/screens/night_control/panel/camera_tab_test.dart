@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
+import 'package:skotiq_app/screens/night_control/panel/camera/camera_panel_vm.dart';
 import 'package:skotiq_app/screens/night_control/panel/camera/camera_tab.dart';
+import 'package:skotiq_app/widgets/device_lists.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -14,6 +16,32 @@ import '../fixtures/night_fixtures.dart';
 import 'panel_test_support.dart';
 
 Finder _button(String label) => find.bySemanticsLabel(label);
+
+CameraCapabilities _bins({required bool canBin, int max = 4}) =>
+    CameraCapabilities(
+      maxWidth: 4656,
+      maxHeight: 3520,
+      bitDepth: 16,
+      canBin: canBin,
+      maxBinX: max,
+      maxBinY: max,
+    );
+
+NightCameraPanelVm _idleBinned(int bin) => NightCameraPanelVm(
+      canCommand: true,
+      runLive: false,
+      connected: true,
+      deviceName: 'ASI1600MM',
+      coolerState: CoolerState.off,
+      manual: ExposureSettings(
+        exposureTime: 5,
+        gain: 139,
+        offset: 21,
+        binningX: bin,
+        binningY: bin,
+      ),
+      filters: const NightFilterSlotsVm(connected: false),
+    );
 
 void main() {
   testWidgets('the cooler block reads the camera and its history',
@@ -94,6 +122,92 @@ void main() {
     await tester.pump();
     expect(ops.lastExposure?.binningX, 2);
     expect(ops.lastExposure?.binningY, 2);
+  });
+
+  testWidgets('binning offers what the camera reports', (tester) async {
+    final ops = FakePanelOps();
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: [
+        ...panelOverrides(
+          board: NightFixtures.ready(),
+          camera: PanelFixtures.cameraIdle,
+          ops: ops,
+        ),
+        connectedCameraCapabilitiesProvider
+            .overrideWith((ref, id) => _bins(canBin: true, max: 2)),
+      ],
+    );
+
+    expect(find.text('1×1'), findsOneWidget);
+    expect(find.text('2×2'), findsOneWidget);
+    expect(find.text('3×3'), findsNothing);
+    expect(find.text('4×4'), findsNothing);
+  });
+
+  testWidgets('a camera that cannot bin shows no binning row', (tester) async {
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: [
+        ...panelOverrides(
+          board: NightFixtures.ready(),
+          camera: PanelFixtures.cameraIdle,
+        ),
+        connectedCameraCapabilitiesProvider
+            .overrideWith((ref, id) => _bins(canBin: false)),
+      ],
+    );
+
+    expect(find.text('Binning'), findsNothing);
+    expect(find.text('1×1'), findsNothing);
+  });
+
+  testWidgets('a camera that cannot bin still shows a saved binning above 1',
+      (tester) async {
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: [
+        ...panelOverrides(board: NightFixtures.ready(), camera: _idleBinned(2)),
+        connectedCameraCapabilitiesProvider
+            .overrideWith((ref, id) => _bins(canBin: false)),
+      ],
+    );
+
+    // The row stays so the saved 2×2 can be seen and set back to 1×1.
+    expect(find.text('1×1'), findsOneWidget);
+    expect(find.text('2×2'), findsOneWidget);
+    expect(find.byTooltip('This camera bins up to 1×1'), findsOneWidget);
+  });
+
+  testWidgets('a saved binning the camera does not offer stays, marked',
+      (tester) async {
+    final ops = FakePanelOps();
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: [
+        ...panelOverrides(
+          board: NightFixtures.ready(),
+          camera: _idleBinned(4),
+          ops: ops,
+        ),
+        connectedCameraCapabilitiesProvider
+            .overrideWith((ref, id) => _bins(canBin: true, max: 2)),
+      ],
+    );
+
+    expect(find.text('3×3'), findsNothing);
+    expect(find.text('4×4'), findsOneWidget,
+        reason: 'the saved value is not silently swapped');
+    await tester.tap(find.text('4×4'));
+    await tester.pump();
+    expect(ops.lastExposure, isNull);
+    await tester.tap(_button('2×2'));
+    await tester.pump();
+    expect(ops.lastExposure?.binningX, 2);
   });
 
   testWidgets('idle: a bad exposure is refused with a reason', (tester) async {
@@ -260,6 +374,62 @@ void main() {
     await tester.tap(_button('Turn the cooler off'));
     await tester.pump();
     expect(ops.calls, <String>['setpoint -15.0', 'warmUp', 'coolerOff']);
+  });
+
+  testWidgets('the setpoint field gives the camera\'s range and keeps to it',
+      (tester) async {
+    final ops = FakePanelOps();
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: [
+        ...panelOverrides(
+          board: NightFixtures.ready(),
+          camera: PanelFixtures.cameraIdle,
+          ops: ops,
+        ),
+        connectedCameraCapabilitiesProvider.overrideWith(
+          (ref, id) => const CameraCapabilities(
+            maxWidth: 4656,
+            maxHeight: 3520,
+            bitDepth: 16,
+            coolerMinTempC: -35,
+            coolerMaxTempC: 20,
+          ),
+        ),
+      ],
+    );
+
+    expect(
+      find.text('This camera takes setpoints from −35 to 20 °C.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.widgetWithText(TextField, '−10'), '−50');
+    await tester.tap(_button('Cool to the setpoint'));
+    await tester.pump();
+    expect(ops.calls, <String>['setpoint -35.0']);
+    expect(find.widgetWithText(TextField, '−35'), findsOneWidget,
+        reason: 'the field shows the setpoint that was sent');
+  });
+
+  testWidgets('without a reported range the setpoint is sent as typed',
+      (tester) async {
+    final ops = FakePanelOps();
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: panelOverrides(
+        board: NightFixtures.ready(),
+        camera: PanelFixtures.cameraIdle,
+        ops: ops,
+      ),
+    );
+
+    expect(find.textContaining('takes setpoints'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, '−10'), '−50');
+    await tester.tap(_button('Cool to the setpoint'));
+    await tester.pump();
+    expect(ops.calls, <String>['setpoint -50.0']);
   });
 
   testWidgets('a disconnected camera shows dashes and disabled controls',

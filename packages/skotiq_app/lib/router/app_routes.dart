@@ -173,7 +173,15 @@ enum AppRoute {
     label: TranslatedLabel('navFlatWizard'),
     icon: LucideIcons.sun,
     palette: true,
-    keywords: ['flat', 'calibration', 'wizard'],
+    keywords: [
+      'flat',
+      'flats',
+      'take flats',
+      'flat frames',
+      'dawn flats',
+      'calibration',
+      'wizard',
+    ],
     screen: AppScreen.flatWizard,
   ),
 
@@ -251,11 +259,17 @@ enum AppRoute {
   planetarium(
     '/planetarium',
     label: TranslatedLabel('plannerTabPlanetarium'),
+    icon: LucideIcons.globe,
+    palette: true,
+    keywords: ['sky', 'chart', 'star map', 'atlas'],
     screen: AppScreen.planetarium,
   ),
   framing(
     '/framing',
     label: TranslatedLabel('plannerTabFraming'),
+    icon: LucideIcons.crop,
+    palette: true,
+    keywords: ['frame', 'fov', 'field of view', 'rotation', 'composition'],
     screen: AppScreen.framing,
   ),
   science('/science', screen: AppScreen.science),
@@ -680,6 +694,17 @@ abstract final class AppRoutes {
         if (section != null) 'section': section.key,
       });
 
+  /// Settings on [section], with the row or heading titled [row] scrolled
+  /// into view and marked for a moment.
+  static String settingsRow(SettingsSectionId section, String row) =>
+      _location(AppRoute.settings.path, {
+        'section': section.key,
+        settingsRowParam: row,
+      });
+
+  /// The query parameter that names the row [settingsRow] points at.
+  static const String settingsRowParam = 'row';
+
   static String darkroom(DarkroomRoute route) =>
       _location(AppRoute.darkroom.path, route.query);
 
@@ -727,3 +752,11 @@ extension SettingsNavigation on GoRouter {
 /// The one way to open Settings from a widget.
 void openSettings(BuildContext context, [SettingsSectionId? section]) =>
     GoRouter.of(context).goToSettings(section);
+
+/// Opens Settings on [section] at the row or heading titled [row].
+void openSettingsRow(
+  BuildContext context,
+  SettingsSectionId section,
+  String row,
+) =>
+    GoRouter.of(context).go(AppRoutes.settingsRow(section, row));

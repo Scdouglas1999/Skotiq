@@ -18,8 +18,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
 
-/// Index of the Filter wheel section on the side-panel strip.
-const int _filterSection = 5;
+/// The Filter wheel section of the side-panel strip.
+const ImagingSection _filterSection = ImagingSection.filterWheel;
 
 class _ConnectedWheel extends FilterWheelStateNotifier {
   _ConnectedWheel(super.ref) {

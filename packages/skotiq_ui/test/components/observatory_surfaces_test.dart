@@ -332,6 +332,61 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('a labeled strip names every section and keeps the content '
+        'width', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(800, 600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      var picked = -1;
+      await tester.pumpWidget(
+        _host(
+          Align(
+            alignment: Alignment.centerRight,
+            child: SidePanel(
+              sections: const <SidePanelSection>[
+                SidePanelSection(
+                  icon: LucideIcons.camera,
+                  tooltip: 'Capture',
+                  label: 'Capture',
+                ),
+                SidePanelSection(
+                  icon: LucideIcons.target,
+                  tooltip: 'DepthLock: goals for faint detail',
+                  label: 'DepthLock',
+                ),
+              ],
+              selectedSection: 0,
+              onSectionSelected: (i) => picked = i,
+              child: const SizedBox.expand(key: ValueKey('content')),
+            ),
+          ),
+          size: const Size(800, 600),
+        ),
+      );
+
+      expect(find.text('Capture'), findsOneWidget);
+      expect(find.text('DepthLock'), findsOneWidget);
+      expect(find.byType(SkotiqIconButton), findsNothing);
+      expect(
+        tester.getSize(find.byType(SidePanel)).width,
+        SidePanel.defaultWidth +
+            SidePanel.labeledStripWidth -
+            SidePanel.stripWidth,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('content'))).width,
+        SidePanel.defaultWidth -
+            SidePanel.stripWidth -
+            SidePanel.contentPadding.horizontal,
+        reason: 'the labels widen the panel, not squeeze its content',
+      );
+      expect(tester.takeException(), isNull, reason: 'labels overflowed');
+
+      await tester.tap(
+        find.bySemanticsLabel('DepthLock: goals for faint detail'),
+      );
+      expect(picked, 1);
+    });
+
     testWidgets('without sections there is no strip', (tester) async {
       await tester.pumpWidget(
         _host(const SidePanel(child: Text('body')), size: const Size(320, 300)),

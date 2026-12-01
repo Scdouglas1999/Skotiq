@@ -23,11 +23,49 @@ import 'night_mount_tab.dart';
 import '../panel_widgets.dart';
 import '../../../../router/settings_sections.dart';
 import '../../../../router/app_routes.dart';
+import '../../../settings/widgets/sequencer_settings.dart'
+    show kMeridianFlipSettingsHeading;
 
-/// Where Limits… goes: the sequencer settings, which hold the meridian flip.
-final String kNightMountLimitsRoute = AppRoutes.settings(
+/// Where Limits… goes: the meridian flip in the sequencer settings.
+final String kNightMountLimitsRoute = AppRoutes.settingsRow(
   SettingsSectionId.sequencer,
+  kMeridianFlipSettingsHeading,
 );
+
+/// Why Home is refused now, or null. [busy] is the refusal of a command
+/// already in flight from the same controls.
+String? nightHomeReason(
+  NightMountFacts facts,
+  SkotiqLocalizations l10n, {
+  String? busy,
+}) {
+  final base = facts.baseReason(l10n) ?? busy;
+  if (base != null) return base;
+  final mount = facts.mount;
+  if (!facts.capabilities!.canFindHome) {
+    return l10n.text('nightScopeWhyNoHome');
+  }
+  if (mount.isHoming) return l10n.text('nightScopeWhyHoming');
+  if (mount.isSlewing) return l10n.text('nightScopeWhySlewing');
+  return null;
+}
+
+/// Why Unpark is refused now, or null. A parked mount needs no run check to
+/// unpark: unparking never moves it.
+String? nightUnparkReason(
+  NightMountFacts facts,
+  SkotiqLocalizations l10n, {
+  String? busy,
+}) {
+  final base =
+      facts.baseReason(l10n, allowParked: true, allowDuringRun: true) ?? busy;
+  if (base != null) return base;
+  if (!facts.mount.isParked) return l10n.text('nightScopeWhyNotParked');
+  if (!facts.capabilities!.canUnpark) {
+    return l10n.text('nightScopeWhyMountCannot');
+  }
+  return null;
+}
 
 class NightMountActionsSection extends ConsumerStatefulWidget {
   const NightMountActionsSection({super.key});
@@ -50,27 +88,8 @@ class _NightMountActionsSectionState
     final caps = facts.capabilities;
     final busy = _busy != null ? l10n.text('nightScopeWhyCommandBusy') : null;
 
-    String? homeReason = facts.baseReason(l10n) ?? busy;
-    if (homeReason == null) {
-      if (!caps!.canFindHome) {
-        homeReason = l10n.text('nightScopeWhyNoHome');
-      } else if (mount.isHoming) {
-        homeReason = l10n.text('nightScopeWhyHoming');
-      } else if (mount.isSlewing) {
-        homeReason = l10n.text('nightScopeWhySlewing');
-      }
-    }
-
-    // A parked mount needs no run check to unpark: unparking never moves it.
-    String? unparkReason =
-        facts.baseReason(l10n, allowParked: true, allowDuringRun: true) ?? busy;
-    if (unparkReason == null) {
-      if (!mount.isParked) {
-        unparkReason = l10n.text('nightScopeWhyNotParked');
-      } else if (!caps!.canUnpark) {
-        unparkReason = l10n.text('nightScopeWhyMountCannot');
-      }
-    }
+    final homeReason = nightHomeReason(facts, l10n, busy: busy);
+    final unparkReason = nightUnparkReason(facts, l10n, busy: busy);
 
     // Park stays available during a run: it is the operator's own call, and
     // the confirmation says what it does to the run.

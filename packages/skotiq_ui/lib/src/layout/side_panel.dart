@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../components/skotiq_icon_button.dart';
+import '../components/skotiq_tooltip.dart';
 import 'package:skotiq_design/skotiq_design.dart';
+import '../theme/skotiq_control_styles.dart';
 import '../tokens/shell_chrome_metrics.dart';
 
 /// One section of a [SidePanel]'s icon strip.
@@ -10,6 +12,7 @@ class SidePanelSection {
   const SidePanelSection({
     required this.icon,
     required this.tooltip,
+    this.label,
     this.buttonKey,
   });
 
@@ -20,6 +23,11 @@ class SidePanelSection {
   /// strip button's accessible name.
   final String tooltip;
 
+  /// The short name printed under the glyph. When every section of a strip
+  /// has one, the strip is drawn wider ([SidePanel.labeledStripWidth]) and
+  /// names each glyph.
+  final String? label;
+
   /// Optional key for the section's strip button (e.g. a tour target).
   final Key? buttonKey;
 }
@@ -28,7 +36,10 @@ class SidePanelSection {
 /// strip on its OUTER edge.
 ///
 /// With [sections] the strip carries one `SkotiqIconButton(size: strip)`
-/// per section and the content area is `width − stripWidth`. Without them
+/// per section and the content area is `width − stripWidth`. When every
+/// section has a [SidePanelSection.label] the strip is
+/// [labeledStripWidth] wide, each button names its section, and the panel
+/// grows by the difference so the content keeps its width. Without them
 /// (Sequencer properties 300, Guiding 300, Plan detail 380, Equipment 320)
 /// there is no strip and the content takes the full width.
 ///
@@ -38,7 +49,7 @@ class SidePanel extends StatelessWidget {
   const SidePanel({
     super.key,
     required this.child,
-    this.width = defaultWidth,
+    this.width,
     this.sections,
     this.selectedSection = 0,
     this.onSectionSelected,
@@ -48,8 +59,9 @@ class SidePanel extends StatelessWidget {
   /// The panel's content — normally a `Column` of sections.
   final Widget child;
 
-  /// Total width INCLUDING the strip.
-  final double width;
+  /// Total width INCLUDING the strip; by default [defaultWidth], plus what a
+  /// labeled strip adds.
+  final double? width;
 
   /// When given, the strip is drawn and one button per entry appears on it.
   final List<SidePanelSection>? sections;
@@ -70,6 +82,10 @@ class SidePanel extends StatelessWidget {
   /// The icon strip's width (03 §3.4 `sidePanelStripWidth`).
   static const double stripWidth = ShellChromeMetrics.sidePanelStripWidth;
 
+  /// The strip's width when its buttons carry labels.
+  static const double labeledStripWidth =
+      ShellChromeMetrics.sidePanelLabeledStripWidth;
+
   static const EdgeInsets contentPadding = SkotiqTokens.paddingLg;
 
   static const double sectionGap = SkotiqTokens.spaceLg;
@@ -82,7 +98,13 @@ class SidePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.skotiqColors;
-    final hasStrip = sections != null && sections!.isNotEmpty;
+    final strip = sections ?? const <SidePanelSection>[];
+    final hasStrip = strip.isNotEmpty;
+    final labeled = hasStrip && strip.every((s) => s.label != null);
+    final barWidth = labeled ? labeledStripWidth : stripWidth;
+    final width =
+        this.width ??
+        defaultWidth + (labeled ? labeledStripWidth - stripWidth : 0);
 
     final content = Padding(
       padding: contentPadding,
@@ -97,7 +119,7 @@ class SidePanel extends StatelessWidget {
         if (hasStrip) ...<Widget>[
           Container(width: 1, color: colors.border),
           SizedBox(
-            width: stripWidth - 1,
+            width: barWidth - 1,
             child: Column(
               // The strip is as tall as its buttons, so a panel laid out in a
               // context with no height of its own does not throw.
@@ -105,18 +127,28 @@ class SidePanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 const SizedBox(height: stripPadding),
-                for (var i = 0; i < sections!.length; i++) ...<Widget>[
+                for (var i = 0; i < strip.length; i++) ...<Widget>[
                   if (i > 0) const SizedBox(height: stripGap),
-                  SkotiqIconButton(
-                    key: sections![i].buttonKey,
-                    icon: sections![i].icon,
-                    tooltip: sections![i].tooltip,
-                    size: IconButtonSize.strip,
-                    selected: i == selectedSection,
-                    onPressed: onSectionSelected == null
-                        ? null
-                        : () => onSectionSelected!(i),
-                  ),
+                  if (labeled)
+                    _LabeledStripButton(
+                      key: strip[i].buttonKey,
+                      section: strip[i],
+                      selected: i == selectedSection,
+                      onPressed: onSectionSelected == null
+                          ? null
+                          : () => onSectionSelected!(i),
+                    )
+                  else
+                    SkotiqIconButton(
+                      key: strip[i].buttonKey,
+                      icon: strip[i].icon,
+                      tooltip: strip[i].tooltip,
+                      size: IconButtonSize.strip,
+                      selected: i == selectedSection,
+                      onPressed: onSectionSelected == null
+                          ? null
+                          : () => onSectionSelected!(i),
+                    ),
                 ],
               ],
             ),
@@ -142,6 +174,132 @@ class SidePanel extends StatelessWidget {
         minWidth: width,
         maxWidth: width,
         child: body,
+      ),
+    );
+  }
+}
+
+/// A strip button that names its section under the glyph, painted in the
+/// same states as `SkotiqIconButton(size: strip)`.
+class _LabeledStripButton extends StatefulWidget {
+  const _LabeledStripButton({
+    super.key,
+    required this.section,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final SidePanelSection section;
+  final bool selected;
+  final VoidCallback? onPressed;
+
+  static const double width = SidePanel.labeledStripWidth - 8;
+  static const double height = 44;
+
+  @override
+  State<_LabeledStripButton> createState() => _LabeledStripButtonState();
+}
+
+class _LabeledStripButtonState extends State<_LabeledStripButton> {
+  bool _hovered = false;
+  bool _focused = false;
+
+  void _setHovered(bool value) {
+    if (!mounted || _hovered == value) return;
+    setState(() => _hovered = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.skotiqColors;
+    final disabled = widget.onPressed == null;
+    final states = <WidgetState>{
+      if (disabled) WidgetState.disabled,
+      if (_hovered) WidgetState.hovered,
+      if (widget.selected) WidgetState.selected,
+    };
+    final foreground = SkotiqControlStyles.iconForeground(colors, states);
+    final section = widget.section;
+
+    final face = AnimatedContainer(
+      duration: SkotiqTokens.durationFast,
+      curve: SkotiqTokens.curveStandard,
+      width: _LabeledStripButton.width,
+      height: _LabeledStripButton.height,
+      decoration: BoxDecoration(
+        color: SkotiqControlStyles.iconFill(colors, states),
+        borderRadius: SkotiqTokens.borderRadiusSm,
+        border: Border.all(
+          color: _focused && !disabled ? colors.primary : Colors.transparent,
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Icon(
+            section.icon,
+            size: SkotiqTokens.iconGlyphStrip,
+            color: foreground,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            section.label!,
+            maxLines: 1,
+            overflow: TextOverflow.clip,
+            softWrap: false,
+            style: SkotiqTypography.captionSm.copyWith(
+              fontSize: 10,
+              height: 1.2,
+              color: foreground,
+              fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return Semantics(
+      container: true,
+      button: true,
+      selected: widget.selected,
+      enabled: !disabled,
+      label: section.tooltip,
+      child: TooltipVisibility(
+        visible: false,
+        child: Tooltip(
+          message: section.tooltip,
+          excludeFromSemantics: true,
+          child: SkotiqTooltip(
+            message: section.tooltip,
+            position: SkotiqTooltipPosition.left,
+            child: MouseRegion(
+              onEnter: (_) => _setHovered(true),
+              onExit: (_) => _setHovered(false),
+              cursor: disabled
+                  ? SystemMouseCursors.basic
+                  : SystemMouseCursors.click,
+              child: FocusableActionDetector(
+                enabled: !disabled,
+                onShowFocusHighlight: (value) {
+                  if (!mounted || _focused == value) return;
+                  setState(() => _focused = value);
+                },
+                actions: <Type, Action<Intent>>{
+                  ActivateIntent: CallbackAction<ActivateIntent>(
+                    onInvoke: (_) {
+                      widget.onPressed?.call();
+                      return null;
+                    },
+                  ),
+                },
+                child: GestureDetector(
+                  onTap: disabled ? null : widget.onPressed,
+                  child: ExcludeSemantics(child: face),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

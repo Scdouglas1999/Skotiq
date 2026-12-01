@@ -13,11 +13,8 @@ import '../../../utils/snackbar_helper.dart';
 import 'focus_model_curve_card.dart';
 import '../../equipment/focuser_backlash/focuser_backlash_offer.dart';
 import 'focuser_controls.dart';
+import '../../../widgets/device_lists.dart';
 import 'panel_widgets.dart';
-
-/// Gap between the manual-focus step-size chips, in logical pixels.
-/// The manual-move step sizes offered in the Focus tab, in steps.
-const List<int> _manualSteps = <int>[10, 50, 100, 500];
 
 /// Gap between the step-size segments.
 const double _stepChipGap = SkotiqTokens.spaceXs;
@@ -284,7 +281,11 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
                     Expanded(
                       flex: SkotiqTokens.panelRowControlFlex,
                       child: _StepSizeSegments(
-                        steps: _manualSteps,
+                        steps: focuserJogSteps(
+                          ref
+                              .watch(connectedFocuserCapabilitiesProvider)
+                              ?.maxIncrement,
+                        ),
                         selected: focusSettings.stepSize,
                         colors: widget.colors,
                         onSelected: (step) => ref

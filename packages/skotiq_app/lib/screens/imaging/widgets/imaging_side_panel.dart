@@ -16,14 +16,67 @@ import 'focus_panel.dart';
 import 'guiding_panel.dart';
 import 'rotator_panel.dart';
 
-/// The Imaging screen's right column (06 §Imaging, 05 §15).
-///
-/// The eight controls are sections on a [SidePanel]'s 44 px icon strip.
-///
-/// The strip follows `mockups/imaging.html` rather than the sentence in 06 that
-/// calls it "the eight current tabs": 06 promotes the live stacker to a
-/// top-level tab in the same paragraph, so Stack leaves the strip and Filter
-/// wheel takes the free slot.
+/// The sections of the Imaging screen's right column, in strip order.
+enum ImagingSection {
+  capture,
+  camera,
+  focus,
+  guiding,
+  mount,
+  filterWheel,
+  rotator,
+  annotations,
+  depthLock;
+
+  /// The strip button. Tooltips are sentence case (06 "Copy rules").
+  SidePanelSection get strip => switch (this) {
+        capture => const SidePanelSection(
+            icon: SkotiqIcons.camera, tooltip: 'Capture', label: 'Capture'),
+        camera => const SidePanelSection(
+            icon: SkotiqIcons.temperature, tooltip: 'Camera', label: 'Camera'),
+        focus => SidePanelSection(
+            icon: SkotiqIcons.focuser,
+            tooltip: 'Focus',
+            label: 'Focus',
+            buttonKey: TourTarget.imagingFocusTab.key,
+          ),
+        guiding => const SidePanelSection(
+            icon: SkotiqIcons.guider, tooltip: 'Guiding', label: 'Guiding'),
+        mount => SidePanelSection(
+            icon: SkotiqIcons.mount,
+            tooltip: 'Mount',
+            label: 'Mount',
+            buttonKey: TourTarget.imagingMountTab.key,
+          ),
+        filterWheel => const SidePanelSection(
+            icon: SkotiqIcons.filterWheel,
+            tooltip: 'Filter wheel',
+            label: 'Filters',
+          ),
+        rotator => const SidePanelSection(
+            icon: SkotiqIcons.rotator, tooltip: 'Rotator', label: 'Rotator'),
+        annotations => const SidePanelSection(
+            icon: SkotiqIcons.tag,
+            tooltip: 'Annotations',
+            label: 'Annotate',
+          ),
+        // The name alone says nothing about what DepthLock is, so the
+        // tooltip introduces it.
+        depthLock => const SidePanelSection(
+            icon: SkotiqIcons.target,
+            tooltip: 'DepthLock: goals for faint detail',
+            label: 'Depth',
+          ),
+      };
+}
+
+/// The selected Imaging section; kept so the choice survives navigating away
+/// and back.
+final selectedImagingSectionProvider =
+    StateProvider<ImagingSection>((ref) => ImagingSection.capture);
+
+/// The Imaging screen's right column (06 §Imaging, 05 §15): the
+/// [ImagingSection]s on a [SidePanel]'s icon strip.
 class ImagingSidePanel extends ConsumerWidget {
   const ImagingSidePanel({
     super.key,
@@ -35,53 +88,19 @@ class ImagingSidePanel extends ConsumerWidget {
 
   final SkotiqColors colors;
 
-  /// Index into [sections], stored in `selectedImagingPanelProvider` so the
-  /// choice survives navigating away and back.
-  final int selectedSection;
+  final ImagingSection selectedSection;
 
-  final ValueChanged<int> onSectionSelected;
+  final ValueChanged<ImagingSection> onSectionSelected;
 
   /// Animated shut by the page header's `panel-right` button.
   final bool collapsed;
 
-  /// Index of the Annotations section, used by the on-canvas object chips to
-  /// reveal the object list.
-  static const int annotationsSectionIndex = 7;
-
-  /// The strip, in order. Tooltips are sentence case (06 "Copy rules").
-  static final List<SidePanelSection> sections = <SidePanelSection>[
-    const SidePanelSection(icon: SkotiqIcons.camera, tooltip: 'Capture'),
-    const SidePanelSection(icon: SkotiqIcons.temperature, tooltip: 'Camera'),
-    SidePanelSection(
-      icon: SkotiqIcons.focuser,
-      tooltip: 'Focus',
-      buttonKey: TourTarget.imagingFocusTab.key,
-    ),
-    const SidePanelSection(icon: SkotiqIcons.guider, tooltip: 'Guiding'),
-    SidePanelSection(
-      icon: SkotiqIcons.mount,
-      tooltip: 'Mount',
-      buttonKey: TourTarget.imagingMountTab.key,
-    ),
-    const SidePanelSection(
-        icon: SkotiqIcons.filterWheel, tooltip: 'Filter wheel'),
-    const SidePanelSection(icon: SkotiqIcons.rotator, tooltip: 'Rotator'),
-    const SidePanelSection(icon: SkotiqIcons.tag, tooltip: 'Annotations'),
-    const SidePanelSection(
-      icon: SkotiqIcons.target,
-      // The strip is glyphs only, and a target reticle says nothing about
-      // what DepthLock is. The tooltip is the only place the section can
-      // introduce itself.
-      tooltip: 'DepthLock: goals for faint detail',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SidePanel(
-      sections: sections,
-      selectedSection: selectedSection,
-      onSectionSelected: onSectionSelected,
+      sections: [for (final section in ImagingSection.values) section.strip],
+      selectedSection: selectedSection.index,
+      onSectionSelected: (i) => onSectionSelected(ImagingSection.values[i]),
       collapsed: collapsed,
       child: ImagingSectionBody(colors: colors, section: selectedSection),
     );
@@ -98,31 +117,31 @@ class ImagingSectionBody extends StatelessWidget {
   });
 
   final SkotiqColors colors;
-  final int section;
+  final ImagingSection section;
+
+  Widget _body(ImagingSection section) => switch (section) {
+        ImagingSection.capture => CapturePanel(colors: colors),
+        ImagingSection.camera => _CameraSection(colors: colors),
+        ImagingSection.focus => FocusPanel(colors: colors),
+        ImagingSection.guiding => GuidingPanel(colors: colors),
+        ImagingSection.mount => const MountTab(),
+        ImagingSection.filterWheel => _FilterWheelSection(colors: colors),
+        ImagingSection.rotator => RotatorPanel(colors: colors),
+        ImagingSection.annotations => AnnotationTabPanel(colors: colors),
+        ImagingSection.depthLock => DepthLockPanel(colors: colors),
+      };
 
   @override
   Widget build(BuildContext context) {
     // IndexedStack keeps every section's own state (a half-typed field, a
-    // guiding graph's history) alive while another one is on screen, exactly
-    // as the tab panel did.
+    // guiding graph's history) alive while another one is on screen.
     // Hidden sections run no tickers, and the ones that follow telemetry
     // stop following it (see `watchWhileShown`).
-    final sections = <Widget>[
-      CapturePanel(colors: colors),
-      _CameraSection(colors: colors),
-      FocusPanel(colors: colors),
-      GuidingPanel(colors: colors),
-      const MountTab(),
-      _FilterWheelSection(colors: colors),
-      RotatorPanel(colors: colors),
-      AnnotationTabPanel(colors: colors),
-      DepthLockPanel(colors: colors),
-    ];
     return IndexedStack(
-      index: section,
+      index: section.index,
       children: <Widget>[
-        for (var i = 0; i < sections.length; i++)
-          TickerMode(enabled: i == section, child: sections[i]),
+        for (final each in ImagingSection.values)
+          TickerMode(enabled: each == section, child: _body(each)),
       ],
     );
   }

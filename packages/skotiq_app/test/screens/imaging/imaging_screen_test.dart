@@ -34,9 +34,9 @@
 //      readout. Why this one exists: temperature flows through several
 //      hops (camera notifier → cameraStateProvider → QuickStatsPanel
 //      formatter) and a previous regression masked it as '---'.
-//   8. switching_tabs_preserves_selectedImagingPanelProvider — tapping
+//   8. switching_tabs_preserves_selectedImagingSectionProvider — tapping
 //      the Camera tab on the PanelTabs strip flips
-//      [selectedImagingPanelProvider] to index 1, proving the tab state
+//      [selectedImagingSectionProvider] to Camera, proving the tab state
 //      survives the IndexedStack rebuild. Without this, navigating away
 //      and back to the imaging screen resets the user's tab.
 //
@@ -506,12 +506,11 @@ void main() {
   });
 
   testWidgets(
-      'switching_sections_preserves_selectedImagingPanelProvider: tapping the '
-      'Camera strip button flips selectedImagingPanelProvider to index 1',
-      (tester) async {
-    // The IndexedStack is driven by selectedImagingPanelProvider, and
+      'switching_sections_preserves_selectedImagingSectionProvider: tapping the '
+      'Camera strip button selects the Camera section', (tester) async {
+    // The IndexedStack is driven by selectedImagingSectionProvider, and
     // _selectPanel() updates the state-notifier. Tapping the Camera tab
-    // (index 1) must move the provider from 0 → 1; that's what makes the
+    // must move the provider from Capture to Camera; that is what makes the
     // tab state survive navigation away from the imaging screen and
     // back. Without this provider write the next pump would always
     // reset to Capture.
@@ -524,7 +523,8 @@ void main() {
     await _drainAsyncFrames(tester);
 
     // Sanity: the provider starts at 0 (Capture).
-    expect(handle.container.read(selectedImagingPanelProvider), equals(0));
+    expect(handle.container.read(selectedImagingSectionProvider),
+        equals(ImagingSection.capture));
 
     // The Camera section is an icon on the side-panel strip; its tooltip is
     // its accessible name, which is the only text it has.
@@ -533,9 +533,10 @@ void main() {
     // _fadeController.reset()/forward() chain stabilises.
     await _drainAsyncFrames(tester);
 
-    expect(handle.container.read(selectedImagingPanelProvider), equals(1),
+    expect(handle.container.read(selectedImagingSectionProvider),
+        equals(ImagingSection.camera),
         reason: 'Tapping the Camera strip button must advance '
-            'selectedImagingPanelProvider to 1 so the section survives a route '
+            'the Camera section so the section survives a route '
             'push/pop or hot reload.');
   });
 

@@ -27,7 +27,10 @@ class SettingsScreen extends ConsumerStatefulWidget {
   /// The section to open on. Null opens the first section.
   final SettingsSectionId? initialSection;
 
-  const SettingsScreen({super.key, this.initialSection});
+  /// The title of a row or heading in [initialSection] to show and mark.
+  final String? initialRow;
+
+  const SettingsScreen({super.key, this.initialSection, this.initialRow});
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -57,6 +60,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     // A link that names a section wants the section, so on a phone it opens
     // the detail pane rather than the list.
     _mobileShowingDetail = initial != null;
+    if (initial != null && widget.initialRow != null) {
+      _highlightRow = widget.initialRow;
+      _clearHighlightLater();
+    }
     ShellBackDispatcher.register(_handleSystemBack);
   }
 
@@ -80,20 +87,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _onNavigation() {
     final uri = _routes?.value.uri;
     if (!mounted || uri == null || uri.path != AppRoute.settings.path) return;
-    _showSection(SettingsSectionId.resolve(uri.queryParameters['section']));
+    _showSection(
+      SettingsSectionId.resolve(uri.queryParameters['section']),
+      row: uri.queryParameters[AppRoutes.settingsRowParam],
+    );
   }
 
   @override
   void didUpdateWidget(SettingsScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialSection != oldWidget.initialSection) {
-      _showSection(widget.initialSection);
+    if (widget.initialSection != oldWidget.initialSection ||
+        widget.initialRow != oldWidget.initialRow) {
+      _showSection(widget.initialSection, row: widget.initialRow);
     }
   }
 
-  void _showSection(SettingsSectionId? section) {
+  void _showSection(SettingsSectionId? section, {String? row}) {
     if (section == null) return;
-    if (section == _selected && _mobileShowingDetail) return;
+    if (section == _selected && _mobileShowingDetail && row == null) return;
     _highlightTimer?.cancel();
     setState(() {
       _selected = section;
@@ -101,6 +112,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       // The link named a destination, so on a phone the detail pane is the
       // destination, not the list.
       _mobileShowingDetail = true;
+    });
+    if (row != null) _markRow(row);
+  }
+
+  /// Shows and tints the row titled [row] for a few seconds. Cleared first,
+  /// so a second link to the same row still reveals it.
+  void _markRow(String row) {
+    _highlightTimer?.cancel();
+    if (_highlightRow == row) {
+      setState(() => _highlightRow = null);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _markRow(row);
+      });
+      return;
+    }
+    setState(() => _highlightRow = row);
+    _clearHighlightLater();
+  }
+
+  /// The tint is a pointer, not a state: leaving it on would make the row
+  /// look selected for the rest of the session.
+  void _clearHighlightLater() {
+    _highlightTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _highlightRow = null);
     });
   }
 
@@ -152,11 +187,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (openDetail) _mobileShowingDetail = true;
     });
     if (rowTitle == null) return;
-    // The tint is a pointer, not a state: leaving it on would make the row look
-    // selected for the rest of the session.
-    _highlightTimer = Timer(const Duration(seconds: 4), () {
-      if (mounted) setState(() => _highlightRow = null);
-    });
+    _clearHighlightLater();
   }
 
   /// Sections matching the live search query, best match first.

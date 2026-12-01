@@ -4,12 +4,20 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/shell/command_palette/command_entry.dart';
 
-CommandEntry _entry(String id, CommandGroup group, String label) =>
+CommandEntry _entry(
+  String id,
+  CommandGroup group,
+  String label, {
+  List<String> keywords = const [],
+  bool movesMount = false,
+}) =>
     CommandEntry(
       id: id,
       group: group,
       icon: const IconData(0),
       label: label,
+      keywords: keywords,
+      movesMount: movesMount,
       invoke: (_, __) {},
     );
 
@@ -45,5 +53,41 @@ void main() {
       _entry('imaging', CommandGroup.screens, 'Imaging'),
     ];
     expect(inner[bestCommandIndex(inner, 'm31')].id, 'm31');
+  });
+
+  test('a tool tagged by what was typed beats a setting named by it', () {
+    final entries = [
+      _entry('flat-wizard', CommandGroup.screens, 'Flat wizard',
+          keywords: ['flats', 'take flats', 'flat frames']),
+      _entry('framing', CommandGroup.screens, 'Framing',
+          keywords: ['frame', 'fov']),
+      _entry('tonight-focus', CommandGroup.screens, 'Tonight › Focus',
+          keywords: ['focuser', 'jog']),
+      _entry('flats-setting', CommandGroup.settings, 'Include flats at end'),
+      _entry('focus-model', CommandGroup.settings, 'Focus model'),
+      _entry('frame-maps', CommandGroup.settings, 'Frame quality maps'),
+    ];
+    expect(entries[bestCommandIndex(entries, 'flats')].id, 'flat-wizard');
+    expect(entries[bestCommandIndex(entries, 'frame')].id, 'framing');
+    expect(entries[bestCommandIndex(entries, 'focus')].id, 'tonight-focus');
+    // A label still beats a keyword: "flat" names the Flat wizard itself.
+    expect(entries[bestCommandIndex(entries, 'flat')].id, 'flat-wizard');
+  });
+
+  test('Enter never picks a row that moves the mount', () {
+    final entries = [
+      _entry('mount-tab', CommandGroup.screens, 'Tonight › Mount',
+          keywords: ['park', 'unpark']),
+      _entry('park', CommandGroup.actions, 'Park', movesMount: true),
+      _entry('snapshot', CommandGroup.actions, 'Snapshot'),
+      _entry('backup', CommandGroup.screens, 'Backup & restore',
+          keywords: ['snapshot']),
+    ];
+    expect(entries[bestCommandIndex(entries, 'park')].id, 'mount-tab');
+    // An action that moves nothing, named by the query, still runs.
+    expect(entries[bestCommandIndex(entries, 'snapshot')].id, 'snapshot');
+    // Alone, a mount move is still what Enter reaches.
+    final only = [entries[1]];
+    expect(only[bestCommandIndex(only, 'park')].id, 'park');
   });
 }

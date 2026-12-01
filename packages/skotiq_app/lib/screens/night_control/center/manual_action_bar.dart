@@ -343,6 +343,22 @@ class _HintIcon extends StatelessWidget {
   }
 }
 
+/// What the Live stack toggle does: arms live stacking and shows the stack
+/// when it is idle, otherwise switches the stage between the latest sub and
+/// the live stacks.
+void nightToggleLiveStack(WidgetRef ref) {
+  final activeOrArmed = ref.read(liveStackingProvider).isActiveOrArmed;
+  final mode = ref.read(nightStageModeProvider.notifier);
+  if (!activeOrArmed) {
+    unawaited(ref.read(liveStackingProvider.notifier).arm());
+    mode.state = NightStageMode.liveStack;
+  } else {
+    mode.state = mode.state == NightStageMode.liveStack
+        ? NightStageMode.sub
+        : NightStageMode.liveStack;
+  }
+}
+
 /// Quiet opt-in Live Stack toggle in Night Control's action bar.
 ///
 /// When idle, tapping arms live stacking and switches the stage to live stack
@@ -377,16 +393,7 @@ class _LiveStackActionButton extends ConsumerWidget {
         icon: SkotiqIcons.layers,
         size: ButtonSize.small,
         variant: showingStack ? ButtonVariant.secondary : ButtonVariant.ghost,
-        onPressed: () {
-          if (!activeOrArmed) {
-            unawaited(ref.read(liveStackingProvider.notifier).arm());
-            ref.read(nightStageModeProvider.notifier).state =
-                NightStageMode.liveStack;
-          } else {
-            ref.read(nightStageModeProvider.notifier).state =
-                showingStack ? NightStageMode.sub : NightStageMode.liveStack;
-          }
-        },
+        onPressed: () => nightToggleLiveStack(ref),
       ),
     );
   }

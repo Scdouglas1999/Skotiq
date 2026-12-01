@@ -6,16 +6,29 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart'
     show loadedDsosProvider, loadedStarsProvider;
+import 'package:skotiq_ui/skotiq_ui.dart' show SkotiqIcons;
 import 'package:skotiq_astro/skotiq_astro.dart'
     show CelestialObject, normalizeCatalogSearchText;
 
 import '../../../localization/skotiq_localizations.dart';
 import '../../../router/show_in_sky.dart';
 import '../../settings/settings_catalog.dart';
+import '../../settings/widgets/sequencer_settings.dart'
+    show kMeridianFlipSettingsHeading;
 import '../../equipment/utils/connect_all_action.dart';
 import '../../settings/settings_search_index.g.dart';
 import '../../../router/app_routes.dart';
+import '../../../router/darkroom_route.dart';
 import '../../../router/planner_route.dart';
+import '../../../services/night_actions/manual_action_gating.dart';
+import '../../../services/night_actions/night_action_controller.dart';
+import '../../night_control/center/manual_action_bar.dart'
+    show nightToggleLiveStack;
+import '../../night_control/center/night_stage_live_stack.dart';
+import '../../night_control/night_control_contracts.dart';
+import '../../night_control/panel/mount/mount_actions_section.dart';
+import '../../night_control/panel/mount/night_mount_tab.dart'
+    show watchNightMountFacts;
 import '../shell_navigation.dart';
 import '../../../services/mount_command_service.dart';
 import '../../../services/run_control/run_control.dart';
@@ -50,6 +63,45 @@ List<CommandEntry> buildScreenEntries(BuildContext context) {
         ),
   ];
 
+  if (AppRoute.darkroom.listedOnThisDevice) {
+    entries.add(
+      CommandEntry(
+        id: 'screen:darkroom-calibration',
+        group: CommandGroup.screens,
+        icon: LucideIcons.layers,
+        label: '${l10n.text('navDarkroom')} › ${DarkroomTab.calibration.label}',
+        keywords: const [
+          'dark library',
+          'darks',
+          'bias',
+          'masters',
+          'calibration frames',
+        ],
+        invoke: (context, ref) => context.go(
+          AppRoutes.darkroom(const DarkroomRoute(tab: DarkroomTab.calibration)),
+        ),
+      ),
+    );
+  }
+
+  entries.add(
+    CommandEntry(
+      id: 'screen:settings-meridian-flip',
+      group: CommandGroup.screens,
+      icon: LucideIcons.flipHorizontal,
+      label: 'Meridian flip settings',
+      hint: l10n.text('settingsTitle'),
+      keywords: const ['meridian', 'flip', 'pier', 'limits'],
+      invoke: (context, ref) => openSettingsRow(
+        context,
+        SettingsSectionId.sequencer,
+        kMeridianFlipSettingsHeading,
+      ),
+    ),
+  );
+
+  entries.addAll(buildTonightTabEntries(context));
+
   // Settings sections are screens too: they are where you GO, as opposed to
   // the individual settings in the Settings group, which are what you change.
   for (final group in buildSettingsGroups(context)) {
@@ -69,6 +121,70 @@ List<CommandEntry> buildScreenEntries(BuildContext context) {
   }
 
   return entries;
+}
+
+/// What each of Tonight's panel tabs is searched by: the tools it holds and
+/// the setup steps that open it.
+const Map<NightPanelTab, List<String>> _tonightTabKeywords = {
+  NightPanelTab.overview: ['before you start', 'checklist', 'equipment status'],
+  NightPanelTab.camera: [
+    'cool',
+    'cooler',
+    'cooling',
+    'setpoint',
+    'warm up',
+    'temperature',
+    'binning',
+    'gain',
+    'exposure',
+  ],
+  NightPanelTab.focus: ['focuser', 'jog', 'autofocus', 'v-curve'],
+  NightPanelTab.mount: [
+    'park',
+    'unpark',
+    'home',
+    'slew',
+    'go to',
+    'track',
+    'tracking',
+    'meridian flip',
+  ],
+  NightPanelTab.guide: [
+    'guider',
+    'guiding',
+    'calibrate guider',
+    'guider calibration',
+    'start guiding',
+    'stop guiding',
+    'dither',
+    'phd2',
+  ],
+  NightPanelTab.solve: ['plate solve', 'center', 'sync', 'solve & sync'],
+};
+
+/// Tonight's panel tabs. Choosing one opens Tonight on that tab, which is
+/// where the setup strip's Cool, Focus, Center and Calibrate guider go.
+List<CommandEntry> buildTonightTabEntries(BuildContext context) {
+  final l10n = context.l10n;
+  return [
+    for (final tab in NightPanelTab.values)
+      CommandEntry(
+        id: tonightTabEntryId(tab),
+        group: CommandGroup.screens,
+        icon: AppRoute.tonight.icon!,
+        label: '${l10n.text('navTonight')} › ${l10n.text(tab.labelKey)}',
+        keywords: _tonightTabKeywords[tab]!,
+        invoke: (context, ref) => _openTonight(context, ref, tab),
+      ),
+  ];
+}
+
+/// The palette row that opens Tonight on [tab].
+String tonightTabEntryId(NightPanelTab tab) => 'screen:tonight:${tab.name}';
+
+void _openTonight(BuildContext context, WidgetRef ref, NightPanelTab tab) {
+  context.go(AppRoute.tonight.path);
+  nightOpenPanelTab(ref, tab);
 }
 
 /// Individual settings, from the generated index.
@@ -115,8 +231,11 @@ List<CommandEntry> buildSettingEntries(BuildContext context, String query) {
           label: label,
           hint: section.label,
           keywords: label == term ? const [] : [term],
-          invoke: (context, ref) =>
-              openSettings(context, SettingsSectionId.resolve(sectionKey)),
+          invoke: (context, ref) {
+            final id = SettingsSectionId.resolve(sectionKey);
+            if (id == null) return openSettings(context);
+            openSettingsRow(context, id, label);
+          },
         ),
       );
     }
@@ -153,6 +272,16 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
   final stopReason =
       stop == null ? 'Nothing is running' : stop.disabledReason?.resolve(l10n);
 
+  final nightInputs = ref.watch(nightActionInputsProvider);
+  final mountFacts = watchNightMountFacts(ref, context);
+  final liveStackOn = ref.watch(
+    liveStackingProvider.select((s) => s.isActiveOrArmed),
+  );
+  final showingStack = liveStackOn &&
+      ref.watch(nightStageModeProvider) == NightStageMode.liveStack;
+  String onTonight(NightPanelTab tab) =>
+      '${l10n.text('navTonight')} › ${l10n.text(tab.labelKey)}';
+
   return [
     CommandEntry(
       id: 'action:sequence-start',
@@ -162,6 +291,7 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
       enabled: start?.enabled == true,
       disabledReason: startReason,
       keywords: const ['run', 'begin', 'sequence'],
+      movesMount: true,
       invoke: (context, ref) {
         // The checks' Start unparks the mount: ask the run again at the
         // moment of the press, not when the list was built.
@@ -204,7 +334,71 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
       enabled: mountConnected,
       disabledReason: mountConnected ? null : 'No mount connected',
       keywords: const ['mount', 'stow', 'home'],
+      movesMount: true,
       invoke: (context, ref) => ref.read(mountCommandServiceProvider).park(),
+    ),
+    CommandEntry(
+      id: 'action:unpark',
+      group: CommandGroup.actions,
+      icon: LucideIcons.unlock,
+      label: l10n.text('nightScopeUnpark'),
+      hint: onTonight(NightPanelTab.mount),
+      enabled: nightUnparkReason(mountFacts, l10n) == null,
+      disabledReason: nightUnparkReason(mountFacts, l10n),
+      keywords: const ['mount', 'wake'],
+      movesMount: true,
+      invoke: (context, ref) {
+        _openTonight(context, ref, NightPanelTab.mount);
+        ref.read(mountCommandServiceProvider).unpark();
+      },
+    ),
+    CommandEntry(
+      id: 'action:home',
+      group: CommandGroup.actions,
+      icon: LucideIcons.home,
+      label: l10n.text('nightScopeHome'),
+      hint: onTonight(NightPanelTab.mount),
+      enabled: nightHomeReason(mountFacts, l10n) == null,
+      disabledReason: nightHomeReason(mountFacts, l10n),
+      keywords: const ['mount', 'find home', 'home position'],
+      movesMount: true,
+      invoke: (context, ref) {
+        _openTonight(context, ref, NightPanelTab.mount);
+        ref.read(mountCommandServiceProvider).findHome();
+      },
+    ),
+    for (final id in _paletteNightActions)
+      if (manualActionVm(nightInputs, id) case final vm)
+        CommandEntry(
+          id: 'action:night:${id.name}',
+          group: CommandGroup.actions,
+          icon: _nightActionIcon(id),
+          label: vm.label.resolve(l10n),
+          hint: onTonight(id.panelTab),
+          enabled: vm.enabled,
+          disabledReason: vm.disabledReason?.resolve(l10n),
+          keywords: _nightActionKeywords(id),
+          movesMount: _nightActionsMovingTheMount.contains(id),
+          invoke: (context, ref) {
+            _openTonight(context, ref, id.panelTab);
+            ref.read(nightActionApiProvider).run(id);
+          },
+        ),
+    CommandEntry(
+      id: 'action:live-stack',
+      group: CommandGroup.actions,
+      icon: SkotiqIcons.layers,
+      label: !liveStackOn
+          ? 'Start live stack'
+          : showingStack
+              ? 'Show the latest frame'
+              : 'Show the live stack',
+      hint: l10n.text('navTonight'),
+      keywords: const ['live stack', 'stacking', 'stack'],
+      invoke: (context, ref) {
+        context.go(AppRoute.tonight.path);
+        nightToggleLiveStack(ref);
+      },
     ),
     CommandEntry(
       id: 'action:snapshot',
@@ -224,6 +418,55 @@ List<CommandEntry> buildActionEntries(BuildContext context, WidgetRef ref) {
     ),
   ];
 }
+
+/// Tonight's manual actions the palette runs, in the action bar's order.
+/// Snapshot is the palette's own row above.
+const List<ManualActionId> _paletteNightActions = [
+  ManualActionId.loop,
+  ManualActionId.autofocus,
+  ManualActionId.solveSync,
+  ManualActionId.center,
+  ManualActionId.dither,
+  ManualActionId.flip,
+  ManualActionId.tracking,
+  ManualActionId.cooler,
+];
+
+/// The Tonight actions that move the mount: Enter never picks them on its own.
+const Set<ManualActionId> _nightActionsMovingTheMount = {
+  ManualActionId.center,
+  ManualActionId.dither,
+  ManualActionId.flip,
+  ManualActionId.tracking,
+};
+
+IconData _nightActionIcon(ManualActionId id) => switch (id) {
+      ManualActionId.snapshot => LucideIcons.camera,
+      ManualActionId.loop => LucideIcons.repeat,
+      ManualActionId.autofocus => LucideIcons.focus,
+      ManualActionId.solve || ManualActionId.solveSync => LucideIcons.scan,
+      ManualActionId.center => LucideIcons.locateFixed,
+      ManualActionId.dither => LucideIcons.move,
+      ManualActionId.flip => LucideIcons.flipHorizontal,
+      ManualActionId.tracking => LucideIcons.orbit,
+      ManualActionId.cooler => LucideIcons.thermometerSnowflake,
+    };
+
+List<String> _nightActionKeywords(ManualActionId id) => switch (id) {
+      ManualActionId.snapshot => const ['capture', 'frame'],
+      ManualActionId.loop => const ['loop exposures', 'framing', 'preview'],
+      ManualActionId.autofocus => const ['focus', 'af', 'run autofocus'],
+      ManualActionId.solve || ManualActionId.solveSync => const [
+          'plate solve',
+          'sync',
+          'solve'
+        ],
+      ManualActionId.center => const ['center target', 'slew and center'],
+      ManualActionId.dither => const ['guiding', 'dither now'],
+      ManualActionId.flip => const ['meridian flip', 'pier', 'flip now'],
+      ManualActionId.tracking => const ['tracking', 'sidereal', 'mount'],
+      ManualActionId.cooler => const ['cool', 'cooling', 'cooler on'],
+    };
 
 const int _maxTargetEntries = 8;
 
