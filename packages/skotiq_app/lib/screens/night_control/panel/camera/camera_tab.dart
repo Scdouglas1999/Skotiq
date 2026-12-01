@@ -17,6 +17,7 @@ import '../../data/session/session_format.dart';
 import '../../data/session/session_series_provider.dart';
 import '../../night_control_contracts.dart';
 import '../panel_ops.dart';
+import '../../../../widgets/device_lists.dart';
 import '../panel_widgets.dart';
 import 'camera_capture_section.dart';
 import 'camera_panel_vm.dart';
@@ -124,13 +125,28 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
     super.dispose();
   }
 
+  /// The setpoint range the camera reports, or null when it reports none.
+  ({double min, double max})? get _range => coolerSetpointRange(
+        ref.read(
+          connectedCameraCapabilitiesProvider(
+            ref.read(cameraStateProvider).deviceId,
+          ),
+        ),
+      );
+
   Future<void> _apply() async {
     final l10n = SkotiqLocalizations.of(context);
-    final value = nightParseNumber(_setpoint.text);
-    if (value == null) {
+    final typed = nightParseNumber(_setpoint.text);
+    if (typed == null) {
       setState(() => _error = l10n.text('nightPanelEnterNumber'));
       return;
     }
+    // A setpoint past what the camera reports is sent as the nearest one it
+    // takes, and the field shows what was sent.
+    final range = _range;
+    final value =
+        range == null ? typed : typed.clamp(range.min, range.max).toDouble();
+    if (value != typed) _setpoint.text = nightSetpointText(value);
     setState(() => _error = null);
     await nightPanelAttempt(
       context,
@@ -144,6 +160,13 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
     final l10n = SkotiqLocalizations.of(context);
     final vm = widget.vm;
     final blocked = nightCameraBlockedReason(vm, l10n);
+    final range = coolerSetpointRange(
+      ref.watch(
+        connectedCameraCapabilitiesProvider(
+          ref.watch(cameraStateProvider.select((c) => c.deviceId)),
+        ),
+      ),
+    );
     final (String stateKey, MetricGridTone? tone) = switch (vm.coolerState) {
       CoolerState.notConnected => (
           'nightPanelCoolerNotConnected',
@@ -201,7 +224,15 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
             Expanded(
               child: SkotiqTextField(
                 controller: _setpoint,
-                label: l10n.text('nightPanelSetpointField'),
+                label: range == null
+                    ? l10n.text('nightPanelSetpointField')
+                    : l10n.text(
+                        'nightPanelSetpointFieldRange',
+                        params: <String, String>{
+                          'min': nightSetpointText(range.min),
+                          'max': nightSetpointText(range.max),
+                        },
+                      ),
                 dense: true,
                 mono: true,
                 enabled: blocked == null,

@@ -358,6 +358,59 @@ void main() {
     expect(ops.calls, <String>['setpoint -15.0', 'warmUp', 'coolerOff']);
   });
 
+  testWidgets('the setpoint field gives the camera\'s range and keeps to it',
+      (tester) async {
+    final ops = FakePanelOps();
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: [
+        ...panelOverrides(
+          board: NightFixtures.ready(),
+          camera: PanelFixtures.cameraIdle,
+          ops: ops,
+        ),
+        connectedCameraCapabilitiesProvider.overrideWith(
+          (ref, id) => const CameraCapabilities(
+            maxWidth: 4656,
+            maxHeight: 3520,
+            bitDepth: 16,
+            coolerMinTempC: -35,
+            coolerMaxTempC: 20,
+          ),
+        ),
+      ],
+    );
+
+    expect(find.text('Setpoint °C (−35 to 20)'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '−10'), '−50');
+    await tester.tap(_button('Cool to the setpoint'));
+    await tester.pump();
+    expect(ops.calls, <String>['setpoint -35.0']);
+    expect(find.widgetWithText(TextField, '−35'), findsOneWidget,
+        reason: 'the field shows the setpoint that was sent');
+  });
+
+  testWidgets('without a reported range the setpoint is sent as typed',
+      (tester) async {
+    final ops = FakePanelOps();
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: panelOverrides(
+        board: NightFixtures.ready(),
+        camera: PanelFixtures.cameraIdle,
+        ops: ops,
+      ),
+    );
+
+    expect(find.text('Setpoint °C'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, '−10'), '−50');
+    await tester.tap(_button('Cool to the setpoint'));
+    await tester.pump();
+    expect(ops.calls, <String>['setpoint -50.0']);
+  });
+
   testWidgets('a disconnected camera shows dashes and disabled controls',
       (tester) async {
     final ops = FakePanelOps();
