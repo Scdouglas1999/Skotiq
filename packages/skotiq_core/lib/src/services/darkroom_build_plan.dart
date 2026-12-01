@@ -211,9 +211,10 @@ class DarkroomExcludedLight {
 /// Validated, frozen native build inputs. Kept with a run so recovery cannot
 /// silently substitute another target, reference, calibration set or filter.
 ///
-/// Saved in `build_jobs.v1`, each build folder's `plan.json` and
-/// `report.json`, and the masters' settings, so [toJson] writes the keys and
-/// values [fromJson] read; keys this version does not know are kept.
+/// Saved in the build rows of `darkroom_jobs`, each build folder's
+/// `plan.json` and `report.json`, and the masters' settings, so [toJson]
+/// writes the keys and values [fromJson] read; keys this version does not
+/// know are kept.
 class DarkroomBuildPlan {
   const DarkroomBuildPlan._({
     required this.processing,

@@ -18,11 +18,8 @@ import '../../database/daos/settings_dao.dart';
 import '../../database/database.dart';
 import '../../models/calibration/eon_status.dart';
 import '../darkroom_build_service.dart';
-import '../darkroom_state_store.dart';
+import '../darkroom_job_store.dart';
 import '../../utils/retryable_once.dart';
-
-/// Where the night-end runs are saved.
-const String nightEndRunsStateKey = 'night_end_runs.v1';
 
 /// How many night-end runs the history keeps.
 const int nightEndRunsKept = 30;
@@ -45,7 +42,7 @@ class NightEndRunner {
     required List<DarkroomBuildJob> Function() recentBuilds,
     required List<NightEndRun> Function() runs,
     required void Function(List<NightEndRun> runs) setRuns,
-    required DarkroomStateStore Function() stateStore,
+    required DarkroomJobStore Function() store,
     required LoggingService Function() log,
     required SettingsDao Function() settingsDao,
     required ImagesDao Function() imagesDao,
@@ -60,7 +57,7 @@ class NightEndRunner {
        _recentBuilds = recentBuilds,
        _runsOf = runs,
        _setRuns = setRuns,
-       _stateStore = stateStore,
+       _store = store,
        _logOf = log,
        _settingsDao = settingsDao,
        _imagesDao = imagesDao,
@@ -75,7 +72,7 @@ class NightEndRunner {
   final List<DarkroomBuildJob> Function() _recentBuilds;
   final List<NightEndRun> Function() _runsOf;
   final void Function(List<NightEndRun> runs) _setRuns;
-  final DarkroomStateStore Function() _stateStore;
+  final DarkroomJobStore Function() _store;
   final LoggingService Function() _logOf;
   final SettingsDao Function() _settingsDao;
   final ImagesDao Function() _imagesDao;
@@ -114,12 +111,9 @@ class NightEndRunner {
     await _jobs.restore();
     if (_disposed) return;
     try {
-      final saved = await _stateStore().read(nightEndRunsStateKey);
+      final saved = await _store().readNightEndRuns();
       if (_disposed) return;
-      final runs = <NightEndRun>[
-        for (final r in saved?['runs'] as List? ?? const [])
-          if (r is Map) NightEndRun.fromJson(Map<String, dynamic>.from(r)),
-      ];
+      final runs = [for (final r in saved) NightEndRun.fromJson(r)];
       if (_runs.isEmpty) _setRuns(runs);
     } catch (e) {
       if (_disposed) return;
@@ -168,13 +162,11 @@ class NightEndRunner {
         if (r.id != run.id) r,
     ]..sort((a, b) => b.startedAt.compareTo(a.startedAt));
     _setRuns(runs.take(nightEndRunsKept).toList());
-    final snapshot = {
-      'runs': [for (final r in _runs) r.toJson()],
-    };
-    final store = _stateStore();
+    final snapshot = _runs;
+    final store = _store();
     _saving = _saving.then((_) async {
       try {
-        await store.write(nightEndRunsStateKey, snapshot);
+        await store.saveNightEndRuns(snapshot);
       } catch (e) {
         _log.warning('Night-end runs not saved: $e', source: 'NightEnd');
       }

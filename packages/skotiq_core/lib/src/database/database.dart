@@ -13,6 +13,7 @@ import '../utils/skotiq_data_directory.dart';
 import '../settings/app_settings_install_rows.dart';
 import '../settings/store_settings.dart';
 import 'integrity_check.dart' as integrity;
+import 'legacy_darkroom_state.dart';
 import 'integrity_check.dart'
     show DatabaseRecoveryMarker, QuarantinedDatabaseCheck;
 import 'quality_stop_migration.dart';
@@ -77,7 +78,6 @@ import 'daos/planning_dao.dart';
 import 'daos/notes_journal_dao.dart';
 import 'daos/sequence_decisions_dao.dart';
 import 'daos/conversational_builds_dao.dart';
-import 'daos/darkroom_state_dao.dart';
 import 'daos/frame_forensics_dao.dart';
 import 'daos/calibration_tags_dao.dart';
 import 'daos/campaigns_dao.dart';
@@ -134,6 +134,7 @@ part 'database/migration_v74.dart';
 part 'database/migration_v75.dart';
 part 'database/migration_v76.dart';
 part 'database/migration_v77.dart';
+part 'database/migration_v78.dart';
 part 'database/schema_helpers.dart';
 part 'database/default_settings.dart';
 part 'database/connection.dart';
@@ -225,7 +226,6 @@ part 'database/connection.dart';
     NotesJournalDao,
     SequenceDecisionsDao,
     ConversationalBuildsDao,
-    DarkroomStateDao,
     FrameForensicsDao,
     CalibrationTagsDao,
     CampaignsDao,
@@ -256,7 +256,7 @@ class SkotiqDatabase extends _$SkotiqDatabase {
       );
 
   @override
-  int get schemaVersion => 77;
+  int get schemaVersion => 78;
 
   @override
   MigrationStrategy get migration => _buildMigrationStrategy();

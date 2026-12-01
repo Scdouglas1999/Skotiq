@@ -239,7 +239,7 @@ export 'src/providers/imaging_service_providers.dart';
 export 'src/providers/darkroom_build_jobs_provider.dart';
 export 'src/providers/output_locations_provider.dart';
 export 'src/providers/darkroom_build_service_provider.dart';
-export 'src/providers/darkroom_state_store_provider.dart';
+export 'src/providers/darkroom_job_store_provider.dart';
 export 'src/providers/device_commands_provider.dart';
 export 'src/providers/transients/difference_image_seam_provider.dart';
 export 'src/providers/end_of_night_calibration/eon_trigger_provider.dart';

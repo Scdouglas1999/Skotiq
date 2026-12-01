@@ -9,7 +9,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/src/providers/darkroom_build_jobs_provider.dart';
 import 'package:skotiq_core/src/providers/darkroom_build_service_provider.dart';
-import 'package:skotiq_core/src/providers/darkroom_state_store_provider.dart';
+import 'package:skotiq_core/src/providers/darkroom_job_store_provider.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
 import 'package:skotiq_core/src/providers/notification_service_provider.dart';
 import 'package:skotiq_core/src/providers/output_locations_provider.dart';
@@ -43,15 +43,15 @@ class _FakeNotificationService implements NotificationService {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-class _FlakyDarkroomStateStore implements DarkroomStateStore {
-  _FlakyDarkroomStateStore({this.failReadsRemaining = 0, this.stored});
+class _FlakyDarkroomJobStore implements DarkroomJobStore {
+  _FlakyDarkroomJobStore({this.failReadsRemaining = 0, this.stored = const []});
 
   int failReadsRemaining;
-  Map<String, dynamic>? stored;
+  List<SavedDarkroomBuild> stored;
   int readAttempts = 0;
 
   @override
-  Future<Map<String, dynamic>?> read(String key) async {
+  Future<List<SavedDarkroomBuild>> readBuilds() async {
     readAttempts++;
     if (failReadsRemaining > 0) {
       failReadsRemaining--;
@@ -61,9 +61,23 @@ class _FlakyDarkroomStateStore implements DarkroomStateStore {
   }
 
   @override
-  Future<void> write(String key, Map<String, dynamic> value) async {
-    stored = value;
+  Future<void> saveBuilds({
+    required DarkroomBuildJob? current,
+    required List<DarkroomBuildJob> held,
+    required List<DarkroomBuildJob> recent,
+  }) async {
+    stored = [
+      if (current != null)
+        (place: DarkroomBuildPlace.current, job: current.toJson()),
+      for (final job in held)
+        (place: DarkroomBuildPlace.held, job: job.toJson()),
+      for (final job in recent)
+        (place: DarkroomBuildPlace.recent, job: job.toJson()),
+    ];
   }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 class _FakeDarkroomBuildService implements DarkroomBuildService {
@@ -192,11 +206,11 @@ void main() {
       'restoring an excluded light preserves its calibration group',
       () async {
         final service = _FakeDarkroomBuildService();
-        final store = _FlakyDarkroomStateStore();
+        final store = _FlakyDarkroomJobStore();
         final container = ProviderContainer(
           overrides: [
             darkroomBuildServiceProvider.overrideWithValue(service),
-            darkroomStateStoreProvider.overrideWithValue(store),
+            darkroomJobStoreProvider.overrideWithValue(store),
             postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
             notificationServiceProvider.overrideWithValue(
               _FakeNotificationService(),
@@ -248,11 +262,11 @@ void main() {
             return previewGate.future;
           },
         );
-        final store = _FlakyDarkroomStateStore();
+        final store = _FlakyDarkroomJobStore();
         final container = ProviderContainer(
           overrides: [
             darkroomBuildServiceProvider.overrideWithValue(service),
-            darkroomStateStoreProvider.overrideWithValue(store),
+            darkroomJobStoreProvider.overrideWithValue(store),
             postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
             notificationServiceProvider.overrideWithValue(
               _FakeNotificationService(),
@@ -314,8 +328,8 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             darkroomBuildServiceProvider.overrideWithValue(service),
-            darkroomStateStoreProvider.overrideWithValue(
-              _FlakyDarkroomStateStore(),
+            darkroomJobStoreProvider.overrideWithValue(
+              _FlakyDarkroomJobStore(),
             ),
             postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
             notificationServiceProvider.overrideWithValue(
@@ -379,9 +393,7 @@ void main() {
         overrides: [
           databaseProvider.overrideWithValue(db),
           darkroomBuildServiceProvider.overrideWithValue(service),
-          darkroomStateStoreProvider.overrideWithValue(
-            _FlakyDarkroomStateStore(),
-          ),
+          darkroomJobStoreProvider.overrideWithValue(_FlakyDarkroomJobStore()),
           postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
           notificationServiceProvider.overrideWithValue(notifications),
           targetMastersFolderProvider(
@@ -436,14 +448,14 @@ void main() {
           startedAt: DateTime.utc(2026, 11, 1),
           finishedAt: DateTime.utc(2026, 11, 1, 1),
         );
-        final store = _FlakyDarkroomStateStore(
+        final store = _FlakyDarkroomJobStore(
           failReadsRemaining: 1,
-          stored: {'current': savedJob.toJson(), 'held': [], 'recent': []},
+          stored: [(place: DarkroomBuildPlace.current, job: savedJob.toJson())],
         );
         final container = ProviderContainer(
           overrides: [
             darkroomBuildServiceProvider.overrideWithValue(service),
-            darkroomStateStoreProvider.overrideWithValue(store),
+            darkroomJobStoreProvider.overrideWithValue(store),
             postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
             notificationServiceProvider.overrideWithValue(
               _FakeNotificationService(),
@@ -489,8 +501,8 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             darkroomBuildServiceProvider.overrideWithValue(service),
-            darkroomStateStoreProvider.overrideWithValue(
-              _FlakyDarkroomStateStore(),
+            darkroomJobStoreProvider.overrideWithValue(
+              _FlakyDarkroomJobStore(),
             ),
             postSessionSeamProvider.overrideWithValue(_FakePostSessionSeam()),
             notificationServiceProvider.overrideWithValue(

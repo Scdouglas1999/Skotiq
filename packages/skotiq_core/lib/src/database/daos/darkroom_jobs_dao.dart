@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../../models/darkroom/darkroom_job.dart';
@@ -7,7 +9,12 @@ import '../sqlite_busy.dart';
 
 part 'darkroom_jobs_dao.g.dart';
 
-/// Reads and writes for `darkroom_jobs`: the durable dawn-job queue.
+/// Reads and writes for `darkroom_jobs`: the durable Darkroom jobs.
+///
+/// Passes and deliveries move through the queue's transitions one write at a
+/// time. Builds and night-end runs ([DarkroomJobKind.isDocument]) are saved
+/// whole by their owners through [replaceDocuments] and never take a
+/// transition.
 ///
 /// TYPED TRANSITIONS. Every state-changing method reads the row's current state
 /// first and refuses a move [DarkroomJobState.canTransitionTo] rejects, with a
@@ -42,6 +49,13 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
     String? note,
     DateTime? createdAt,
   }) {
+    if (kind.isDocument) {
+      throw ArgumentError.value(
+        kind,
+        'kind',
+        'is saved whole through replaceDocuments, not queued',
+      );
+    }
     final at = toEpochSeconds(createdAt ?? DateTime.now());
     return retryDatabaseWrite(
       () => into(darkroomJobs).insert(
@@ -65,13 +79,100 @@ class DarkroomJobsDao extends DatabaseAccessor<SkotiqDatabase>
     return row == null ? null : _map(row);
   }
 
-  /// The oldest queued job, or null when the queue is empty. The order a
-  /// serialized coordinator drains in.
+  /// The oldest queued pass, or null when none waits. The order a serialized
+  /// coordinator drains in.
   Future<DarkroomJob?> nextQueued() async {
-    final row = await (_inState(
-      DarkroomJobState.queued,
-    )..limit(1)).getSingleOrNull();
+    final passes = [
+      for (final kind in DarkroomJobKind.values)
+        if (kind.isPass) kind.wire,
+    ];
+    final row =
+        await (_inState(DarkroomJobState.queued)
+              ..where((j) => j.kind.isIn(passes))
+              ..limit(1))
+            .getSingleOrNull();
     return row == null ? null : _map(row);
+  }
+
+  /// The saved jobs of [kind], a document kind, in the order they were
+  /// saved. A row whose payload is not a JSON object is left out.
+  Future<List<DarkroomJobDocument>> documentsOf(DarkroomJobKind kind) async {
+    _requireDocument(kind);
+    final rows =
+        await (select(darkroomJobs)
+              ..where((j) => j.kind.equals(kind.wire))
+              ..orderBy([(j) => OrderingTerm.asc(j.id)]))
+            .get();
+    return [
+      for (final row in rows)
+        if (_payloadOf(row) case final payload?)
+          DarkroomJobDocument(
+            state: DarkroomJobState.fromWire(row.state),
+            createdAt: fromEpochSeconds(row.createdAt),
+            startedAt: row.startedAt == null
+                ? null
+                : fromEpochSeconds(row.startedAt!),
+            finishedAt: row.finishedAt == null
+                ? null
+                : fromEpochSeconds(row.finishedAt!),
+            note: row.note,
+            errorText: row.errorText,
+            payload: payload,
+          ),
+    ];
+  }
+
+  /// Replace every saved job of [kind], a document kind, with [documents], in
+  /// one transaction.
+  Future<void> replaceDocuments(
+    DarkroomJobKind kind,
+    List<DarkroomJobDocument> documents,
+  ) {
+    _requireDocument(kind);
+    return retryDatabaseWrite(
+      () => transaction(() async {
+        await (delete(
+          darkroomJobs,
+        )..where((j) => j.kind.equals(kind.wire))).go();
+        for (final document in documents) {
+          final startedAt = document.startedAt;
+          final finishedAt = document.finishedAt;
+          await into(darkroomJobs).insert(
+            DarkroomJobsCompanion.insert(
+              kind: Value(kind.wire),
+              state: Value(document.state.wire),
+              note: Value(document.note),
+              errorText: Value(document.errorText),
+              createdAt: toEpochSeconds(document.createdAt),
+              startedAt: Value(
+                startedAt == null ? null : toEpochSeconds(startedAt),
+              ),
+              finishedAt: Value(
+                finishedAt == null ? null : toEpochSeconds(finishedAt),
+              ),
+              payloadJson: Value(jsonEncode(document.payload)),
+            ),
+          );
+        }
+      }),
+    );
+  }
+
+  static void _requireDocument(DarkroomJobKind kind) {
+    if (!kind.isDocument) {
+      throw ArgumentError.value(kind, 'kind', 'is not saved whole');
+    }
+  }
+
+  static Map<String, dynamic>? _payloadOf(DarkroomJobRow row) {
+    final text = row.payloadJson;
+    if (text == null) return null;
+    try {
+      final value = jsonDecode(text);
+      return value is Map ? Map<String, dynamic>.from(value) : null;
+    } on FormatException {
+      return null;
+    }
   }
 
   /// Every job in [state], oldest first.

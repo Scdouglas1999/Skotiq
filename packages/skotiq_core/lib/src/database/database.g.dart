@@ -18739,6 +18739,17 @@ class DarkroomJobs extends Table with TableInfo<DarkroomJobs, DarkroomJobRow> {
     requiredDuringInsert: false,
     $customConstraints: '',
   );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: '',
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -18752,6 +18763,7 @@ class DarkroomJobs extends Table with TableInfo<DarkroomJobs, DarkroomJobRow> {
     createdAt,
     startedAt,
     finishedAt,
+    payloadJson,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -18830,6 +18842,15 @@ class DarkroomJobs extends Table with TableInfo<DarkroomJobs, DarkroomJobRow> {
         finishedAt.isAcceptableOrUnknown(data['finished_at']!, _finishedAtMeta),
       );
     }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -18883,6 +18904,10 @@ class DarkroomJobs extends Table with TableInfo<DarkroomJobs, DarkroomJobRow> {
         DriftSqlType.int,
         data['${effectivePrefix}finished_at'],
       ),
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      ),
     );
   }
 
@@ -18893,7 +18918,7 @@ class DarkroomJobs extends Table with TableInfo<DarkroomJobs, DarkroomJobRow> {
 
   @override
   List<String> get customConstraints => const [
-    'CHECK(kind IN (\'dawn\', \'manual\', \'delivery\'))',
+    'CHECK(kind IN (\'dawn\', \'manual\', \'delivery\', \'build\', \'night_end\'))',
     'CHECK(state IN (\'queued\', \'running\', \'cancelled\', \'done\', \'failed\'))',
     'CHECK(progress >= 0.0 AND progress <= 1.0)',
     'CHECK(attempts >= 0)',
@@ -18914,6 +18939,7 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
   final int createdAt;
   final int? startedAt;
   final int? finishedAt;
+  final String? payloadJson;
   const DarkroomJobRow({
     required this.id,
     this.sessionId,
@@ -18926,6 +18952,7 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
     required this.createdAt,
     this.startedAt,
     this.finishedAt,
+    this.payloadJson,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -18951,6 +18978,9 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
     if (!nullToAbsent || finishedAt != null) {
       map['finished_at'] = Variable<int>(finishedAt);
     }
+    if (!nullToAbsent || payloadJson != null) {
+      map['payload_json'] = Variable<String>(payloadJson);
+    }
     return map;
   }
 
@@ -18975,6 +19005,9 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
       finishedAt: finishedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(finishedAt),
+      payloadJson: payloadJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payloadJson),
     );
   }
 
@@ -18995,6 +19028,7 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
       createdAt: serializer.fromJson<int>(json['created_at']),
       startedAt: serializer.fromJson<int?>(json['started_at']),
       finishedAt: serializer.fromJson<int?>(json['finished_at']),
+      payloadJson: serializer.fromJson<String?>(json['payload_json']),
     );
   }
   @override
@@ -19012,6 +19046,7 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
       'created_at': serializer.toJson<int>(createdAt),
       'started_at': serializer.toJson<int?>(startedAt),
       'finished_at': serializer.toJson<int?>(finishedAt),
+      'payload_json': serializer.toJson<String?>(payloadJson),
     };
   }
 
@@ -19027,6 +19062,7 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
     int? createdAt,
     Value<int?> startedAt = const Value.absent(),
     Value<int?> finishedAt = const Value.absent(),
+    Value<String?> payloadJson = const Value.absent(),
   }) => DarkroomJobRow(
     id: id ?? this.id,
     sessionId: sessionId.present ? sessionId.value : this.sessionId,
@@ -19039,6 +19075,7 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
     createdAt: createdAt ?? this.createdAt,
     startedAt: startedAt.present ? startedAt.value : this.startedAt,
     finishedAt: finishedAt.present ? finishedAt.value : this.finishedAt,
+    payloadJson: payloadJson.present ? payloadJson.value : this.payloadJson,
   );
   DarkroomJobRow copyWithCompanion(DarkroomJobsCompanion data) {
     return DarkroomJobRow(
@@ -19055,6 +19092,9 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
       finishedAt: data.finishedAt.present
           ? data.finishedAt.value
           : this.finishedAt,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
     );
   }
 
@@ -19071,7 +19111,8 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
           ..write('attempts: $attempts, ')
           ..write('createdAt: $createdAt, ')
           ..write('startedAt: $startedAt, ')
-          ..write('finishedAt: $finishedAt')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('payloadJson: $payloadJson')
           ..write(')'))
         .toString();
   }
@@ -19089,6 +19130,7 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
     createdAt,
     startedAt,
     finishedAt,
+    payloadJson,
   );
   @override
   bool operator ==(Object other) =>
@@ -19104,7 +19146,8 @@ class DarkroomJobRow extends DataClass implements Insertable<DarkroomJobRow> {
           other.attempts == this.attempts &&
           other.createdAt == this.createdAt &&
           other.startedAt == this.startedAt &&
-          other.finishedAt == this.finishedAt);
+          other.finishedAt == this.finishedAt &&
+          other.payloadJson == this.payloadJson);
 }
 
 class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
@@ -19119,6 +19162,7 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
   final Value<int> createdAt;
   final Value<int?> startedAt;
   final Value<int?> finishedAt;
+  final Value<String?> payloadJson;
   const DarkroomJobsCompanion({
     this.id = const Value.absent(),
     this.sessionId = const Value.absent(),
@@ -19131,6 +19175,7 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
     this.createdAt = const Value.absent(),
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
+    this.payloadJson = const Value.absent(),
   });
   DarkroomJobsCompanion.insert({
     this.id = const Value.absent(),
@@ -19144,6 +19189,7 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
     required int createdAt,
     this.startedAt = const Value.absent(),
     this.finishedAt = const Value.absent(),
+    this.payloadJson = const Value.absent(),
   }) : createdAt = Value(createdAt);
   static Insertable<DarkroomJobRow> custom({
     Expression<int>? id,
@@ -19157,6 +19203,7 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
     Expression<int>? createdAt,
     Expression<int>? startedAt,
     Expression<int>? finishedAt,
+    Expression<String>? payloadJson,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -19170,6 +19217,7 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
       if (createdAt != null) 'created_at': createdAt,
       if (startedAt != null) 'started_at': startedAt,
       if (finishedAt != null) 'finished_at': finishedAt,
+      if (payloadJson != null) 'payload_json': payloadJson,
     });
   }
 
@@ -19185,6 +19233,7 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
     Value<int>? createdAt,
     Value<int?>? startedAt,
     Value<int?>? finishedAt,
+    Value<String?>? payloadJson,
   }) {
     return DarkroomJobsCompanion(
       id: id ?? this.id,
@@ -19198,6 +19247,7 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
       createdAt: createdAt ?? this.createdAt,
       startedAt: startedAt ?? this.startedAt,
       finishedAt: finishedAt ?? this.finishedAt,
+      payloadJson: payloadJson ?? this.payloadJson,
     );
   }
 
@@ -19237,6 +19287,9 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
     if (finishedAt.present) {
       map['finished_at'] = Variable<int>(finishedAt.value);
     }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
     return map;
   }
 
@@ -19253,7 +19306,8 @@ class DarkroomJobsCompanion extends UpdateCompanion<DarkroomJobRow> {
           ..write('attempts: $attempts, ')
           ..write('createdAt: $createdAt, ')
           ..write('startedAt: $startedAt, ')
-          ..write('finishedAt: $finishedAt')
+          ..write('finishedAt: $finishedAt, ')
+          ..write('payloadJson: $payloadJson')
           ..write(')'))
         .toString();
   }
@@ -20512,272 +20566,6 @@ class DeliveryJournalCompanion extends UpdateCompanion<DeliveryJournalRow> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('deliveredAt: $deliveredAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class DarkroomState extends Table
-    with TableInfo<DarkroomState, DarkroomStateRow> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  DarkroomState(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _keyMeta = const VerificationMeta('key');
-  late final GeneratedColumn<String> key = GeneratedColumn<String>(
-    'key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL PRIMARY KEY',
-  );
-  static const VerificationMeta _valueMeta = const VerificationMeta('value');
-  late final GeneratedColumn<String> value = GeneratedColumn<String>(
-    'value',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
-    'updatedAt',
-  );
-  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
-    'updated_at',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL',
-  );
-  @override
-  List<GeneratedColumn> get $columns => [key, value, updatedAt];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'darkroom_state';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<DarkroomStateRow> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('key')) {
-      context.handle(
-        _keyMeta,
-        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_keyMeta);
-    }
-    if (data.containsKey('value')) {
-      context.handle(
-        _valueMeta,
-        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_valueMeta);
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(
-        _updatedAtMeta,
-        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_updatedAtMeta);
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {key};
-  @override
-  DarkroomStateRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return DarkroomStateRow(
-      key: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}key'],
-      )!,
-      value: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}value'],
-      )!,
-      updatedAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}updated_at'],
-      )!,
-    );
-  }
-
-  @override
-  DarkroomState createAlias(String alias) {
-    return DarkroomState(attachedDatabase, alias);
-  }
-
-  @override
-  bool get dontWriteConstraints => true;
-}
-
-class DarkroomStateRow extends DataClass
-    implements Insertable<DarkroomStateRow> {
-  final String key;
-  final String value;
-  final String updatedAt;
-  const DarkroomStateRow({
-    required this.key,
-    required this.value,
-    required this.updatedAt,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['key'] = Variable<String>(key);
-    map['value'] = Variable<String>(value);
-    map['updated_at'] = Variable<String>(updatedAt);
-    return map;
-  }
-
-  DarkroomStateCompanion toCompanion(bool nullToAbsent) {
-    return DarkroomStateCompanion(
-      key: Value(key),
-      value: Value(value),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory DarkroomStateRow.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return DarkroomStateRow(
-      key: serializer.fromJson<String>(json['key']),
-      value: serializer.fromJson<String>(json['value']),
-      updatedAt: serializer.fromJson<String>(json['updated_at']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'key': serializer.toJson<String>(key),
-      'value': serializer.toJson<String>(value),
-      'updated_at': serializer.toJson<String>(updatedAt),
-    };
-  }
-
-  DarkroomStateRow copyWith({String? key, String? value, String? updatedAt}) =>
-      DarkroomStateRow(
-        key: key ?? this.key,
-        value: value ?? this.value,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
-  DarkroomStateRow copyWithCompanion(DarkroomStateCompanion data) {
-    return DarkroomStateRow(
-      key: data.key.present ? data.key.value : this.key,
-      value: data.value.present ? data.value.value : this.value,
-      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('DarkroomStateRow(')
-          ..write('key: $key, ')
-          ..write('value: $value, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(key, value, updatedAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is DarkroomStateRow &&
-          other.key == this.key &&
-          other.value == this.value &&
-          other.updatedAt == this.updatedAt);
-}
-
-class DarkroomStateCompanion extends UpdateCompanion<DarkroomStateRow> {
-  final Value<String> key;
-  final Value<String> value;
-  final Value<String> updatedAt;
-  final Value<int> rowid;
-  const DarkroomStateCompanion({
-    this.key = const Value.absent(),
-    this.value = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  DarkroomStateCompanion.insert({
-    required String key,
-    required String value,
-    required String updatedAt,
-    this.rowid = const Value.absent(),
-  }) : key = Value(key),
-       value = Value(value),
-       updatedAt = Value(updatedAt);
-  static Insertable<DarkroomStateRow> custom({
-    Expression<String>? key,
-    Expression<String>? value,
-    Expression<String>? updatedAt,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (key != null) 'key': key,
-      if (value != null) 'value': value,
-      if (updatedAt != null) 'updated_at': updatedAt,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  DarkroomStateCompanion copyWith({
-    Value<String>? key,
-    Value<String>? value,
-    Value<String>? updatedAt,
-    Value<int>? rowid,
-  }) {
-    return DarkroomStateCompanion(
-      key: key ?? this.key,
-      value: value ?? this.value,
-      updatedAt: updatedAt ?? this.updatedAt,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (key.present) {
-      map['key'] = Variable<String>(key.value);
-    }
-    if (value.present) {
-      map['value'] = Variable<String>(value.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<String>(updatedAt.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('DarkroomStateCompanion(')
-          ..write('key: $key, ')
-          ..write('value: $value, ')
-          ..write('updatedAt: $updatedAt, ')
-          ..write('rowid: $rowid')
           ..write(')'))
         .toString();
   }
@@ -53902,7 +53690,6 @@ abstract class _$SkotiqDatabase extends GeneratedDatabase {
     'idx_delivery_journal_state',
     'CREATE INDEX IF NOT EXISTS idx_delivery_journal_state ON delivery_journal (state, updated_at)',
   );
-  late final DarkroomState darkroomState = DarkroomState(this);
   late final MosaicProjects mosaicProjects = MosaicProjects(this);
   late final Index idxMosaicProjectsTarget = Index(
     'idx_mosaic_projects_target',
@@ -54472,9 +54259,6 @@ abstract class _$SkotiqDatabase extends GeneratedDatabase {
   );
   late final ConversationalBuildsDao conversationalBuildsDao =
       ConversationalBuildsDao(this as SkotiqDatabase);
-  late final DarkroomStateDao darkroomStateDao = DarkroomStateDao(
-    this as SkotiqDatabase,
-  );
   late final FrameForensicsDao frameForensicsDao = FrameForensicsDao(
     this as SkotiqDatabase,
   );
@@ -54607,7 +54391,6 @@ abstract class _$SkotiqDatabase extends GeneratedDatabase {
     idxDeliveryJournalTarget,
     idxDeliveryJournalJob,
     idxDeliveryJournalState,
-    darkroomState,
     mosaicProjects,
     idxMosaicProjectsTarget,
     idxMosaicProjectsStatus,
@@ -72482,6 +72265,7 @@ typedef $DarkroomJobsCreateCompanionBuilder =
       required int createdAt,
       Value<int?> startedAt,
       Value<int?> finishedAt,
+      Value<String?> payloadJson,
     });
 typedef $DarkroomJobsUpdateCompanionBuilder =
     DarkroomJobsCompanion Function({
@@ -72496,6 +72280,7 @@ typedef $DarkroomJobsUpdateCompanionBuilder =
       Value<int> createdAt,
       Value<int?> startedAt,
       Value<int?> finishedAt,
+      Value<String?> payloadJson,
     });
 
 final class $DarkroomJobsReferences
@@ -72602,6 +72387,11 @@ class $DarkroomJobsFilterComposer
 
   ColumnFilters<int> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -72713,6 +72503,11 @@ class $DarkroomJobsOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ImagingSessionsTableOrderingComposer get sessionId {
     final $$ImagingSessionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -72775,6 +72570,11 @@ class $DarkroomJobsAnnotationComposer
 
   GeneratedColumn<int> get finishedAt => $composableBuilder(
     column: $table.finishedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
     builder: (column) => column,
   );
 
@@ -72866,6 +72666,7 @@ class $DarkroomJobsTableManager
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> startedAt = const Value.absent(),
                 Value<int?> finishedAt = const Value.absent(),
+                Value<String?> payloadJson = const Value.absent(),
               }) => DarkroomJobsCompanion(
                 id: id,
                 sessionId: sessionId,
@@ -72878,6 +72679,7 @@ class $DarkroomJobsTableManager
                 createdAt: createdAt,
                 startedAt: startedAt,
                 finishedAt: finishedAt,
+                payloadJson: payloadJson,
               ),
           createCompanionCallback:
               ({
@@ -72892,6 +72694,7 @@ class $DarkroomJobsTableManager
                 required int createdAt,
                 Value<int?> startedAt = const Value.absent(),
                 Value<int?> finishedAt = const Value.absent(),
+                Value<String?> payloadJson = const Value.absent(),
               }) => DarkroomJobsCompanion.insert(
                 id: id,
                 sessionId: sessionId,
@@ -72904,6 +72707,7 @@ class $DarkroomJobsTableManager
                 createdAt: createdAt,
                 startedAt: startedAt,
                 finishedAt: finishedAt,
+                payloadJson: payloadJson,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -73918,168 +73722,6 @@ typedef $DeliveryJournalProcessedTableManager =
       (DeliveryJournalRow, $DeliveryJournalReferences),
       DeliveryJournalRow,
       PrefetchHooks Function({bool targetId, bool jobId})
-    >;
-typedef $DarkroomStateCreateCompanionBuilder =
-    DarkroomStateCompanion Function({
-      required String key,
-      required String value,
-      required String updatedAt,
-      Value<int> rowid,
-    });
-typedef $DarkroomStateUpdateCompanionBuilder =
-    DarkroomStateCompanion Function({
-      Value<String> key,
-      Value<String> value,
-      Value<String> updatedAt,
-      Value<int> rowid,
-    });
-
-class $DarkroomStateFilterComposer
-    extends Composer<_$SkotiqDatabase, DarkroomState> {
-  $DarkroomStateFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnFilters(column),
-  );
-}
-
-class $DarkroomStateOrderingComposer
-    extends Composer<_$SkotiqDatabase, DarkroomState> {
-  $DarkroomStateOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get updatedAt => $composableBuilder(
-    column: $table.updatedAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-}
-
-class $DarkroomStateAnnotationComposer
-    extends Composer<_$SkotiqDatabase, DarkroomState> {
-  $DarkroomStateAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get key =>
-      $composableBuilder(column: $table.key, builder: (column) => column);
-
-  GeneratedColumn<String> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
-
-  GeneratedColumn<String> get updatedAt =>
-      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
-}
-
-class $DarkroomStateTableManager
-    extends
-        RootTableManager<
-          _$SkotiqDatabase,
-          DarkroomState,
-          DarkroomStateRow,
-          $DarkroomStateFilterComposer,
-          $DarkroomStateOrderingComposer,
-          $DarkroomStateAnnotationComposer,
-          $DarkroomStateCreateCompanionBuilder,
-          $DarkroomStateUpdateCompanionBuilder,
-          (
-            DarkroomStateRow,
-            BaseReferences<_$SkotiqDatabase, DarkroomState, DarkroomStateRow>,
-          ),
-          DarkroomStateRow,
-          PrefetchHooks Function()
-        > {
-  $DarkroomStateTableManager(_$SkotiqDatabase db, DarkroomState table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $DarkroomStateFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $DarkroomStateOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $DarkroomStateAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<String> key = const Value.absent(),
-                Value<String> value = const Value.absent(),
-                Value<String> updatedAt = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => DarkroomStateCompanion(
-                key: key,
-                value: value,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String key,
-                required String value,
-                required String updatedAt,
-                Value<int> rowid = const Value.absent(),
-              }) => DarkroomStateCompanion.insert(
-                key: key,
-                value: value,
-                updatedAt: updatedAt,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
-              .toList(),
-          prefetchHooksCallback: null,
-        ),
-      );
-}
-
-typedef $DarkroomStateProcessedTableManager =
-    ProcessedTableManager<
-      _$SkotiqDatabase,
-      DarkroomState,
-      DarkroomStateRow,
-      $DarkroomStateFilterComposer,
-      $DarkroomStateOrderingComposer,
-      $DarkroomStateAnnotationComposer,
-      $DarkroomStateCreateCompanionBuilder,
-      $DarkroomStateUpdateCompanionBuilder,
-      (
-        DarkroomStateRow,
-        BaseReferences<_$SkotiqDatabase, DarkroomState, DarkroomStateRow>,
-      ),
-      DarkroomStateRow,
-      PrefetchHooks Function()
     >;
 typedef $MosaicProjectsCreateCompanionBuilder =
     MosaicProjectsCompanion Function({
@@ -95460,8 +95102,6 @@ class $SkotiqDatabaseManager {
       $DeliveryTargetsTableManager(_db, _db.deliveryTargets);
   $DeliveryJournalTableManager get deliveryJournal =>
       $DeliveryJournalTableManager(_db, _db.deliveryJournal);
-  $DarkroomStateTableManager get darkroomState =>
-      $DarkroomStateTableManager(_db, _db.darkroomState);
   $MosaicProjectsTableManager get mosaicProjects =>
       $MosaicProjectsTableManager(_db, _db.mosaicProjects);
   $MosaicPanelsTableManager get mosaicPanels =>

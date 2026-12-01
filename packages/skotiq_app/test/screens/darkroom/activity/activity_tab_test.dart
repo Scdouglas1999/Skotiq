@@ -271,9 +271,7 @@ void main() {
   testWidgets(
       'the night-end history lists every step with its outcome, and '
       'each target opens its page or its framing check', (tester) async {
-    await DarkroomStateStore(db).write(nightEndRunsStateKey, {
-      'runs': [_night().toJson()],
-    });
+    await DarkroomJobStore(db.darkroomJobsDao).saveNightEndRuns([_night()]);
     await pump(tester);
 
     expect(find.text('Oct 23 to 24'), findsOneWidget);
@@ -417,9 +415,9 @@ void main() {
     testWidgets('lays out without overflow at ${size.width.toInt()} px', (
       tester,
     ) async {
-      await DarkroomStateStore(db).write(nightEndRunsStateKey, {
-        'runs': [_night().toJson()],
-      });
+      await DarkroomJobStore(
+        db.darkroomJobsDao,
+      ).saveNightEndRuns([_night()]);
       await pump(
         tester,
         size: size,

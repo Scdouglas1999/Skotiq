@@ -208,18 +208,18 @@ void main() {
     await app.read(nightEndRunnerProvider).idle();
 
     final builtAt = DateTime.now().add(const Duration(minutes: 5));
-    await DarkroomStateStore(db).write(darkroomBuildJobsStateKey, {
-      'current': DarkroomBuildJob(
+    await DarkroomJobStore(db.darkroomJobsDao).saveBuilds(
+      current: DarkroomBuildJob(
         target: 'NGC891',
         stage: DarkroomJobStage.done,
         message: 'Masters ready',
         startedAt: builtAt.subtract(const Duration(minutes: 2)),
         finishedAt: builtAt,
         directory: '${folder.path}/by-hand',
-      ).toJson(),
-      'held': const [],
-      'recent': const [],
-    });
+      ),
+      held: const [],
+      recent: const [],
+    );
     final later = launch();
     await later.read(nightEndRunnerProvider).start();
     await later.read(nightEndRunnerProvider).idle();
@@ -403,23 +403,21 @@ void main() {
       'launch', () async {
     await night(DateTime(2026, 10, 21, 20), ['L']);
     final tonight = await night(DateTime(2026, 10, 22, 20), ['L']);
-    await DarkroomStateStore(db).write(nightEndRunsStateKey, {
-      'runs': [
-        NightEndRun(
-          id: 'night-cut-short',
-          sessionId: tonight,
-          startedAt: DateTime(2026, 10, 23, 6),
-          reason: 'dawn ended imaging',
-          calibrate: const NightEndStep(NightEndStepState.done),
-          targets: const [
-            NightEndTarget(
-              target: 'NGC891',
-              build: NightEndStep(NightEndStepState.running),
-            ),
-          ],
-        ).toJson(),
-      ],
-    });
+    await DarkroomJobStore(db.darkroomJobsDao).saveNightEndRuns([
+      NightEndRun(
+        id: 'night-cut-short',
+        sessionId: tonight,
+        startedAt: DateTime(2026, 10, 23, 6),
+        reason: 'dawn ended imaging',
+        calibrate: const NightEndStep(NightEndStepState.done),
+        targets: const [
+          NightEndTarget(
+            target: 'NGC891',
+            build: NightEndStep(NightEndStepState.running),
+          ),
+        ],
+      ),
+    ]);
     final app = launch();
     final run = await nightEndRun(app, 1);
     expect(run.id, 'night-cut-short');
@@ -453,9 +451,7 @@ void main() {
           'NGC891',
           (t) => t.copyWith(deliver: NightEndStep.pending),
         );
-    await DarkroomStateStore(db).write(nightEndRunsStateKey, {
-      'runs': [cut.toJson()],
-    });
+    await DarkroomJobStore(db.darkroomJobsDao).saveNightEndRuns([cut]);
     native.built.clear();
     notifications.sent.clear();
     for (final entry in drop.listSync()) {

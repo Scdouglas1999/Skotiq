@@ -106,44 +106,84 @@ enum DarkroomJobState {
   }
 }
 
-/// What asked for a [DarkroomJob].
+/// What a [DarkroomJob] is.
 ///
-/// Stored as the lowercase wire string in `darkroom_jobs.kind`, constrained by
-/// a `CHECK` on the column. The distinction is load-bearing downstream: a dawn
-/// run fires the morning notification, an operator-requested run does not.
+/// Stored as the wire string in `darkroom_jobs.kind`, constrained by a `CHECK`
+/// on the column. Each kind has its own rule for a row a dead process left
+/// behind and for whether it rides a backup.
 enum DarkroomJobKind {
-  /// Queued by the dawn autopilot off a terminal run result.
-  dawn,
+  /// A pass queued by the dawn autopilot off a terminal run result. It fires
+  /// the morning notification.
+  dawn('dawn'),
 
-  /// Queued by an operator ("process tonight now").
-  manual,
+  /// A pass queued by an operator ("process tonight now"). It sends no
+  /// morning notification.
+  manual('manual'),
 
   /// The delivery of a finished guided build. It carries no session and runs
   /// no draft pass; it keys the delivery journal so the retry sweep can finish
   /// an interrupted copy.
-  delivery;
+  delivery('delivery'),
 
-  /// The lowercase wire string stored in the DB.
-  String get wire => name;
+  /// A master build, saved whole by its owner: the row's payload is the
+  /// build's own record.
+  build('build'),
+
+  /// A night-end run, saved whole by its owner: the row's payload is the
+  /// run's own record.
+  nightEnd('night_end');
+
+  const DarkroomJobKind(this.wire);
+
+  /// The wire string stored in the DB.
+  final String wire;
 
   /// Whether the job is a Darkroom pass over a session, which the dawn
   /// autopilot drains and the crash recovery re-queues.
-  bool get isPass => this != DarkroomJobKind.delivery;
+  bool get isPass => switch (this) {
+    dawn || manual => true,
+    delivery || build || nightEnd => false,
+  };
+
+  /// Whether the job is saved whole by its owner ([DarkroomJobDocument]) and
+  /// never moved through the queue's transitions. These are the rows a backup
+  /// holds.
+  bool get isDocument => switch (this) {
+    build || nightEnd => true,
+    dawn || manual || delivery => false,
+  };
 
   /// Parse a stored kind string, throwing [DarkroomWireFormatException] on a
   /// value outside the column's `CHECK` constraint.
   static DarkroomJobKind fromWire(String? value) {
-    switch (value) {
-      case 'dawn':
-        return DarkroomJobKind.dawn;
-      case 'manual':
-        return DarkroomJobKind.manual;
-      case 'delivery':
-        return DarkroomJobKind.delivery;
-      default:
-        throw DarkroomWireFormatException('darkroom_jobs.kind', value);
+    for (final kind in values) {
+      if (kind.wire == value) return kind;
     }
+    throw DarkroomWireFormatException('darkroom_jobs.kind', value);
   }
+}
+
+/// A Darkroom job whose owner saves it whole: a master build or a night-end
+/// run. [payload] is the owner's own record; the other fields are the row's
+/// columns, which say what the job is to the readers of the queue.
+class DarkroomJobDocument {
+  const DarkroomJobDocument({
+    required this.state,
+    required this.createdAt,
+    required this.payload,
+    this.startedAt,
+    this.finishedAt,
+    this.note,
+    this.errorText,
+  });
+
+  final DarkroomJobState state;
+  final DateTime createdAt;
+  final DateTime? startedAt;
+  final DateTime? finishedAt;
+  final String? note;
+  final String? errorText;
+  final Map<String, dynamic> payload;
 }
 
 /// A [DarkroomJobsDao] write was asked for a transition the state machine does

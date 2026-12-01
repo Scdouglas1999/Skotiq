@@ -22,7 +22,6 @@ import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/models/replay_decision.dart';
 import 'package:skotiq_core/src/models/scheduler/target_constraint.dart';
 import 'package:skotiq_core/src/services/conversational_builder/conversational_history_service.dart';
-import 'package:skotiq_core/src/services/darkroom_state_store.dart';
 import 'package:skotiq_core/src/services/notes_service.dart';
 import 'package:skotiq_core/src/services/planning/project_service.dart';
 import 'package:skotiq_core/src/services/replay_debug_service.dart';
@@ -43,9 +42,12 @@ const _onceLazyTables = {
   'target_constraints',
   'horizon_profiles',
   'scheduler_removed_targets',
-  'darkroom_state',
   'conversational_builds',
 };
+
+/// Tables schema steps after the base build dropped. Schema 78: the
+/// Darkroom's documents moved into `darkroom_jobs`.
+const _tablesDroppedAfterBase = {'darkroom_state'};
 
 /// Columns schema steps after the base build added, by table. The base
 /// comparisons leave them out; each step's own migration test covers it.
@@ -53,6 +55,7 @@ const _columnsAddedAfterBase = {
   'captured_images': {'gain_kind'},
   'equipment_profiles': {'default_readout_mode'},
   'mosaic_projects': {'start_corner', 'serpentine'},
+  'darkroom_jobs': {'payload_json'},
 };
 
 /// Tables schema steps after the base build added. The base comparisons
@@ -113,10 +116,12 @@ const _columnsDroppedAfterBase = {
 
 /// CHECK constraints schema steps after the base build replaced in the tables
 /// they rebuilt, as `dumpSchema` prints them. Schema 77: a guided build's
-/// delivery is a job kind of its own.
+/// delivery is a job kind of its own. Schema 78: so are builds and night-end
+/// runs.
 const _checksChangedAfterBase = {
   'darkroom_jobs': {
-    "kindin('dawn','manual')": "kindin('dawn','manual','delivery')",
+    "kindin('dawn','manual')":
+        "kindin('dawn','manual','delivery','build','night_end')",
   },
 };
 
@@ -157,6 +162,7 @@ Map<String, String?> _outsideRebuilt(
     ..._columnsDroppedAfterBase.keys,
     ..._checksChangedAfterBase.keys,
     ..._tablesAddedAfterBase,
+    ..._tablesDroppedAfterBase,
   }.map((t) => "'$t'").join(', ');
   final rebuilt = {
     for (final row in db.select(
@@ -223,7 +229,7 @@ void main() {
       _withRaw(file, (db) {
         expect(db.select('PRAGMA integrity_check').first.values, ['ok']);
         expect(db.select('PRAGMA foreign_key_check'), isEmpty);
-        expect(db.select('PRAGMA user_version').first.values, [77]);
+        expect(db.select('PRAGMA user_version').first.values, [78]);
       });
       // Same tables, same indexes, same SQL text: nothing was rebuilt,
       // altered or added but the tables later steps rebuilt, which keep their
@@ -274,7 +280,9 @@ void main() {
       }
       expect(
         {...countsAfter}..remove('app_settings'),
-        {...countsBefore}..remove('app_settings'),
+        {...countsBefore}
+          ..remove('app_settings')
+          ..removeWhere((table, _) => _tablesDroppedAfterBase.contains(table)),
       );
     });
 
@@ -285,7 +293,10 @@ void main() {
 
       final onDisk = _withRaw(file, dumpRowCounts);
       final declared = {for (final t in db.allTables) t.actualTableName};
-      expect(declared.difference(_tablesAddedAfterBase), onDisk.keys.toSet());
+      expect(
+        declared.difference(_tablesAddedAfterBase),
+        onDisk.keys.toSet().difference(_tablesDroppedAfterBase),
+      );
 
       for (final table in db.allTables) {
         final rows = await db.select(table).get();
@@ -379,9 +390,16 @@ void main() {
       final progress = await projects.buildProgress(project.id!);
       expect(progress.targets.single.targetId, targetId);
 
-      expect(await DarkroomStateStore(db).read('master_builds'), {
-        'jobs': [1, 2],
-      });
+      // The base build's Darkroom document is under a key no build ever
+      // read back, so it makes no job row.
+      expect(
+        await db
+            .customSelect(
+              "SELECT id FROM darkroom_jobs WHERE kind IN ('build', 'night_end')",
+            )
+            .get(),
+        isEmpty,
+      );
 
       final history = ConversationalHistoryService(db);
       addTearDown(history.dispose);
@@ -406,7 +424,8 @@ void main() {
       'gets the once-lazy tables it never created, in their old shape',
       () async {
         final file = _unpackPopulatedFixture(dir);
-        final shapeBefore = _withRaw(file, dumpSchema)['tables']! as Map;
+        final shapeBefore = {...(_withRaw(file, dumpSchema)['tables']! as Map)}
+          ..removeWhere((table, _) => _tablesDroppedAfterBase.contains(table));
         _withRaw(file, (db) {
           for (final table in _onceLazyTables) {
             db.execute('DROP TABLE "$table"');
@@ -448,7 +467,7 @@ void main() {
     await _openAndClose(file);
 
     _withRaw(file, (db) {
-      expect(db.select('PRAGMA user_version').first.values, [77]);
+      expect(db.select('PRAGMA user_version').first.values, [78]);
       expect(db.select('SELECT COUNT(*) AS n FROM sky_tiles').first['n'], 2);
       expect(
         db.select(
