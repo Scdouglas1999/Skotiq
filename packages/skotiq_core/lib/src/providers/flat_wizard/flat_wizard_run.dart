@@ -56,12 +56,10 @@ extension FlatWizardRun on FlatWizardNotifier {
     var leaveCoverClosed = false;
 
     try {
-      // Snapshot the global settings ONCE. The settings panel stays editable
-      // mid-run (as does the tab bar, see runMode below), so reading
-      // `state.globalSettings` live inside the per-filter loop let an edit
-      // change the frame target, the target ADU and the output layout of the
-      // filters still to come — and misrecord in flat history the target the
-      // frames were actually shot at.
+      // The folder, the light and the camera are set for the whole run. Edits
+      // to the tuning settings apply from the next filter (owner rule:
+      // mid-run edits take effect); a filter keeps the values it started with
+      // for all of its frames and its flat history row.
       final runSettings = state.globalSettings;
       final backend = ref.read(backendProvider);
       final hostFiles = ref.read(linkedHostFilesProvider);
@@ -278,6 +276,7 @@ extension FlatWizardRun on FlatWizardNotifier {
 
         final idx = queued.originalIndex;
         final filterSetting = queued.settings;
+        final tuning = state.globalSettings;
         final config = filterConfigs[idx]!;
         final historyGain = config.gain ?? cameraState.gain ?? 0;
         setCurrentFilterIndex(idx);
@@ -307,16 +306,16 @@ extension FlatWizardRun on FlatWizardNotifier {
         // Target ADU is an absolute value against the DETECTED full scale, so a
         // 12/14-bit camera targets e.g. 50% of 4095/16383 — never an impossible
         // 32768.
+        final histogramTarget =
+            filterSetting.histogramTargetOverride ?? tuning.histogramTarget;
         final targetAdu = FlatExposureCalculator.histogramPercentToAdu(
-          filterSetting.histogramTargetOverride ?? runSettings.histogramTarget,
+          histogramTarget,
           maxAdu: config.maxAdu,
         ).toDouble();
         final tolerance =
-            filterSetting.toleranceOverride ?? runSettings.tolerancePercent;
-        final minExp =
-            filterSetting.minExposureOverride ?? runSettings.minExposure;
-        final maxExp =
-            filterSetting.maxExposureOverride ?? runSettings.maxExposure;
+            filterSetting.toleranceOverride ?? tuning.tolerancePercent;
+        final minExp = filterSetting.minExposureOverride ?? tuning.minExposure;
+        final maxExp = filterSetting.maxExposureOverride ?? tuning.maxExposure;
 
         final calibration = await flatService.searchExposure(
           deviceId: cameraId,
@@ -411,7 +410,10 @@ extension FlatWizardRun on FlatWizardNotifier {
         }
 
         final frameCount =
-            filterSetting.frameCountOverride ?? runSettings.frameCount;
+            (filterSetting.frameCountOverride ?? tuning.frameCount).clamp(
+              1,
+              999,
+            );
         var savedCount = 0;
         var frameCancelled = false;
         var frameHalted = false;
@@ -656,9 +658,7 @@ extension FlatWizardRun on FlatWizardNotifier {
             brightnessTracker: brightnessTracker,
             runMode: runMode,
             runTwilightMode: runTwilightMode,
-            histogramTarget:
-                filterSetting.histogramTargetOverride ??
-                runSettings.histogramTarget,
+            histogramTarget: histogramTarget,
           );
         }
 
