@@ -601,7 +601,7 @@ class _TnsApiKeyRowState extends ConsumerState<_TnsApiKeyRow> {
   Widget build(BuildContext context) {
     final onHost = ref.watch(linkedHostTransientsProvider) != null;
     final stored = ref.watch(tnsApiKeyStoredProvider);
-    final hasKey = stored.valueOrNull ?? false;
+    final hasKey = stored.valueOrNull == true;
     final keyring =
         onHost ? "the imaging computer's keyring" : "this computer's keyring";
     final subtitle = _writeError ??
