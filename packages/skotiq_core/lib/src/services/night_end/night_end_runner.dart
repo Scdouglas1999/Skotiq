@@ -40,7 +40,7 @@ class NightEndRunner {
   /// selected flats for a target's lights and names them by setup. The owner
   /// calls [dispose] when the runner goes away.
   NightEndRunner({
-    required DarkroomBuildJobs Function() jobs,
+    required DarkroomBuildQueue Function() jobs,
     required DarkroomBuildJob? Function() currentBuild,
     required List<DarkroomBuildJob> Function() recentBuilds,
     required List<NightEndRun> Function() runs,
@@ -70,7 +70,7 @@ class NightEndRunner {
        _delivery = delivery,
        _notifications = notifications;
 
-  final DarkroomBuildJobs Function() _jobsOf;
+  final DarkroomBuildQueue Function() _jobsOf;
   final DarkroomBuildJob? Function() _currentBuild;
   final List<DarkroomBuildJob> Function() _recentBuilds;
   final List<NightEndRun> Function() _runsOf;
@@ -92,7 +92,7 @@ class NightEndRunner {
   Future<void> _queue = Future<void>.value();
   StreamSubscription<DarkroomBuildJob>? _finished;
 
-  DarkroomBuildJobs get _jobs => _jobsOf();
+  DarkroomBuildQueue get _jobs => _jobsOf();
 
   List<NightEndRun> get _runs => _runsOf();
 
