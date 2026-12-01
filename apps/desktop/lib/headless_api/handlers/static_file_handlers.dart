@@ -78,6 +78,8 @@ const _staticFileSecurityHeaders = {
   'referrer-policy': 'no-referrer',
 };
 
+final String _routesScript = apiRoutesJavaScript();
+
 /// Resolve the MIME type for [filePath] by extension lookup, or null when the
 /// extension is not one these pages serve. Null is a refusal, not a fallback:
 /// see [_mimeTypes] for why an unknown extension may not be handed out as
@@ -193,12 +195,14 @@ class StaticFileHandlers implements RouteSource {
   }
 
   /// The scripts both pages load from the host's own tables: the error codes
-  /// they act on ([ApiErrorCodes]) and the run state they show
-  /// ([RunStateScript]). Null for any other path.
+  /// they act on ([ApiErrorCodes]), the run state they show
+  /// ([RunStateScript]) and the routes they call ([apiRoutesJavaScript]).
+  /// Null for any other path.
   Response? _sharedScript(String path) {
     final script = switch (path) {
       'js/wire-errors.js' => ApiErrorCodes.javaScript(),
       'js/run-state.js' => RunStateScript.javaScript(),
+      'js/routes.js' => _routesScript,
       _ => null,
     };
     if (script == null) return null;
