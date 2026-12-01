@@ -412,8 +412,8 @@ abstract class PolarAlignmentState with _$PolarAlignmentState {
     /// The plate solver a solve runs.
     String? solver,
 
-    /// The adjustment frame the run is on, from 1; 0 while measuring.
-    @Default(0) int iteration,
+    /// The adjustment frame the run is on, from 1; null while measuring.
+    int? iteration,
 
     /// When the last adjustment frame solved, on this device's clock.
     DateTime? lastSolvedAt,

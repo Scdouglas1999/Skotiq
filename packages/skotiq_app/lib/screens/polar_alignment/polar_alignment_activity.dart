@@ -44,7 +44,12 @@ PolarRunActivityView polarRunActivityView(
 ) {
   final adjusting = state.phase == PolarAlignPhase.adjusting;
   final at = polarRunEffectivePoint(state.step, state.currentPoint);
-  final frame = adjusting ? 'frame ${state.iteration}' : 'point $at of 3';
+  final iteration = adjusting ? state.iteration : null;
+  final frame = iteration != null
+      ? 'frame $iteration'
+      : adjusting
+          ? 'the frame'
+          : 'point $at of 3';
   final solver = state.solver;
   final since = state.activitySince;
   final elapsed = since == null ? null : _nonNegative(now.difference(since));
@@ -93,11 +98,11 @@ PolarRunActivityView polarRunActivityView(
   };
 
   String? detail;
-  if (adjusting && state.iteration > 0) {
+  if (iteration != null) {
     final lastSolved = state.lastSolvedAt;
     detail = lastSolved == null
-        ? 'Frame ${state.iteration} · no frame solved yet'
-        : 'Frame ${state.iteration} · last solve '
+        ? 'Frame $iteration · no frame solved yet'
+        : 'Frame $iteration · last solve '
             '${formatActivityDuration(_nonNegative(now.difference(lastSolved)))} ago';
   }
 

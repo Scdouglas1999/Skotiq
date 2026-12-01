@@ -333,7 +333,7 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       activitySince: onThisClock(status.sinceMs),
       activityDurationSecs: status.durationSecs,
       solver: status.solver,
-      iteration: status.iteration,
+      iteration: status.iteration > 0 ? status.iteration : null,
       lastSolvedAt: lastSolvedMs == null ? null : onThisClock(lastSolvedMs),
       // Preserve initial error if we already have it
       initialError: _capturedInitialError ?? state.initialError,

@@ -669,8 +669,8 @@ mixin _$PolarAlignmentState {
  DateTime? get activitySince;/// How long [activity] is meant to take: the exposure, the hand
 /// rotation's wait, the pause before a retry.
  double? get activityDurationSecs;/// The plate solver a solve runs.
- String? get solver;/// The adjustment frame the run is on, from 1; 0 while measuring.
- int get iteration;/// When the last adjustment frame solved, on this device's clock.
+ String? get solver;/// The adjustment frame the run is on, from 1; null while measuring.
+ int? get iteration;/// When the last adjustment frame solved, on this device's clock.
  DateTime? get lastSolvedAt;/// Current error measurements (null if not yet calculated)
  PolarAlignmentError? get currentError;/// Initial error when adjustment phase started (for progress tracking)
  PolarAlignmentError? get initialError;/// Most recent captured image (JPEG bytes for display)
@@ -710,7 +710,7 @@ abstract mixin class $PolarAlignmentStateCopyWith<$Res>  {
   factory $PolarAlignmentStateCopyWith(PolarAlignmentState value, $Res Function(PolarAlignmentState) _then) = _$PolarAlignmentStateCopyWithImpl;
 @useResult
 $Res call({
- PolarAlignPhase phase, int currentPoint, String statusMessage, PolarAlignStep? step, PolarAlignActivity? activity, DateTime? activitySince, double? activityDurationSecs, String? solver, int iteration, DateTime? lastSolvedAt, PolarAlignmentError? currentError, PolarAlignmentError? initialError,@NullableUint8ListConverter() Uint8List? imageData, int? imageWidth, int? imageHeight, double? solvedRa, double? solvedDec, String? errorMessage, PolarAlignmentConfig? config, DateTime? startedAt
+ PolarAlignPhase phase, int currentPoint, String statusMessage, PolarAlignStep? step, PolarAlignActivity? activity, DateTime? activitySince, double? activityDurationSecs, String? solver, int? iteration, DateTime? lastSolvedAt, PolarAlignmentError? currentError, PolarAlignmentError? initialError,@NullableUint8ListConverter() Uint8List? imageData, int? imageWidth, int? imageHeight, double? solvedRa, double? solvedDec, String? errorMessage, PolarAlignmentConfig? config, DateTime? startedAt
 });
 
 
@@ -727,7 +727,7 @@ class _$PolarAlignmentStateCopyWithImpl<$Res>
 
 /// Create a copy of PolarAlignmentState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? phase = null,Object? currentPoint = null,Object? statusMessage = null,Object? step = freezed,Object? activity = freezed,Object? activitySince = freezed,Object? activityDurationSecs = freezed,Object? solver = freezed,Object? iteration = null,Object? lastSolvedAt = freezed,Object? currentError = freezed,Object? initialError = freezed,Object? imageData = freezed,Object? imageWidth = freezed,Object? imageHeight = freezed,Object? solvedRa = freezed,Object? solvedDec = freezed,Object? errorMessage = freezed,Object? config = freezed,Object? startedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? phase = null,Object? currentPoint = null,Object? statusMessage = null,Object? step = freezed,Object? activity = freezed,Object? activitySince = freezed,Object? activityDurationSecs = freezed,Object? solver = freezed,Object? iteration = freezed,Object? lastSolvedAt = freezed,Object? currentError = freezed,Object? initialError = freezed,Object? imageData = freezed,Object? imageWidth = freezed,Object? imageHeight = freezed,Object? solvedRa = freezed,Object? solvedDec = freezed,Object? errorMessage = freezed,Object? config = freezed,Object? startedAt = freezed,}) {
   return _then(_self.copyWith(
 phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as PolarAlignPhase,currentPoint: null == currentPoint ? _self.currentPoint : currentPoint // ignore: cast_nullable_to_non_nullable
@@ -737,8 +737,8 @@ as PolarAlignStep?,activity: freezed == activity ? _self.activity : activity // 
 as PolarAlignActivity?,activitySince: freezed == activitySince ? _self.activitySince : activitySince // ignore: cast_nullable_to_non_nullable
 as DateTime?,activityDurationSecs: freezed == activityDurationSecs ? _self.activityDurationSecs : activityDurationSecs // ignore: cast_nullable_to_non_nullable
 as double?,solver: freezed == solver ? _self.solver : solver // ignore: cast_nullable_to_non_nullable
-as String?,iteration: null == iteration ? _self.iteration : iteration // ignore: cast_nullable_to_non_nullable
-as int,lastSolvedAt: freezed == lastSolvedAt ? _self.lastSolvedAt : lastSolvedAt // ignore: cast_nullable_to_non_nullable
+as String?,iteration: freezed == iteration ? _self.iteration : iteration // ignore: cast_nullable_to_non_nullable
+as int?,lastSolvedAt: freezed == lastSolvedAt ? _self.lastSolvedAt : lastSolvedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,currentError: freezed == currentError ? _self.currentError : currentError // ignore: cast_nullable_to_non_nullable
 as PolarAlignmentError?,initialError: freezed == initialError ? _self.initialError : initialError // ignore: cast_nullable_to_non_nullable
 as PolarAlignmentError?,imageData: freezed == imageData ? _self.imageData : imageData // ignore: cast_nullable_to_non_nullable
@@ -870,7 +870,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PolarAlignPhase phase,  int currentPoint,  String statusMessage,  PolarAlignStep? step,  PolarAlignActivity? activity,  DateTime? activitySince,  double? activityDurationSecs,  String? solver,  int iteration,  DateTime? lastSolvedAt,  PolarAlignmentError? currentError,  PolarAlignmentError? initialError, @NullableUint8ListConverter()  Uint8List? imageData,  int? imageWidth,  int? imageHeight,  double? solvedRa,  double? solvedDec,  String? errorMessage,  PolarAlignmentConfig? config,  DateTime? startedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( PolarAlignPhase phase,  int currentPoint,  String statusMessage,  PolarAlignStep? step,  PolarAlignActivity? activity,  DateTime? activitySince,  double? activityDurationSecs,  String? solver,  int? iteration,  DateTime? lastSolvedAt,  PolarAlignmentError? currentError,  PolarAlignmentError? initialError, @NullableUint8ListConverter()  Uint8List? imageData,  int? imageWidth,  int? imageHeight,  double? solvedRa,  double? solvedDec,  String? errorMessage,  PolarAlignmentConfig? config,  DateTime? startedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PolarAlignmentState() when $default != null:
 return $default(_that.phase,_that.currentPoint,_that.statusMessage,_that.step,_that.activity,_that.activitySince,_that.activityDurationSecs,_that.solver,_that.iteration,_that.lastSolvedAt,_that.currentError,_that.initialError,_that.imageData,_that.imageWidth,_that.imageHeight,_that.solvedRa,_that.solvedDec,_that.errorMessage,_that.config,_that.startedAt);case _:
@@ -891,7 +891,7 @@ return $default(_that.phase,_that.currentPoint,_that.statusMessage,_that.step,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PolarAlignPhase phase,  int currentPoint,  String statusMessage,  PolarAlignStep? step,  PolarAlignActivity? activity,  DateTime? activitySince,  double? activityDurationSecs,  String? solver,  int iteration,  DateTime? lastSolvedAt,  PolarAlignmentError? currentError,  PolarAlignmentError? initialError, @NullableUint8ListConverter()  Uint8List? imageData,  int? imageWidth,  int? imageHeight,  double? solvedRa,  double? solvedDec,  String? errorMessage,  PolarAlignmentConfig? config,  DateTime? startedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( PolarAlignPhase phase,  int currentPoint,  String statusMessage,  PolarAlignStep? step,  PolarAlignActivity? activity,  DateTime? activitySince,  double? activityDurationSecs,  String? solver,  int? iteration,  DateTime? lastSolvedAt,  PolarAlignmentError? currentError,  PolarAlignmentError? initialError, @NullableUint8ListConverter()  Uint8List? imageData,  int? imageWidth,  int? imageHeight,  double? solvedRa,  double? solvedDec,  String? errorMessage,  PolarAlignmentConfig? config,  DateTime? startedAt)  $default,) {final _that = this;
 switch (_that) {
 case _PolarAlignmentState():
 return $default(_that.phase,_that.currentPoint,_that.statusMessage,_that.step,_that.activity,_that.activitySince,_that.activityDurationSecs,_that.solver,_that.iteration,_that.lastSolvedAt,_that.currentError,_that.initialError,_that.imageData,_that.imageWidth,_that.imageHeight,_that.solvedRa,_that.solvedDec,_that.errorMessage,_that.config,_that.startedAt);case _:
@@ -911,7 +911,7 @@ return $default(_that.phase,_that.currentPoint,_that.statusMessage,_that.step,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PolarAlignPhase phase,  int currentPoint,  String statusMessage,  PolarAlignStep? step,  PolarAlignActivity? activity,  DateTime? activitySince,  double? activityDurationSecs,  String? solver,  int iteration,  DateTime? lastSolvedAt,  PolarAlignmentError? currentError,  PolarAlignmentError? initialError, @NullableUint8ListConverter()  Uint8List? imageData,  int? imageWidth,  int? imageHeight,  double? solvedRa,  double? solvedDec,  String? errorMessage,  PolarAlignmentConfig? config,  DateTime? startedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( PolarAlignPhase phase,  int currentPoint,  String statusMessage,  PolarAlignStep? step,  PolarAlignActivity? activity,  DateTime? activitySince,  double? activityDurationSecs,  String? solver,  int? iteration,  DateTime? lastSolvedAt,  PolarAlignmentError? currentError,  PolarAlignmentError? initialError, @NullableUint8ListConverter()  Uint8List? imageData,  int? imageWidth,  int? imageHeight,  double? solvedRa,  double? solvedDec,  String? errorMessage,  PolarAlignmentConfig? config,  DateTime? startedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _PolarAlignmentState() when $default != null:
 return $default(_that.phase,_that.currentPoint,_that.statusMessage,_that.step,_that.activity,_that.activitySince,_that.activityDurationSecs,_that.solver,_that.iteration,_that.lastSolvedAt,_that.currentError,_that.initialError,_that.imageData,_that.imageWidth,_that.imageHeight,_that.solvedRa,_that.solvedDec,_that.errorMessage,_that.config,_that.startedAt);case _:
@@ -926,7 +926,7 @@ return $default(_that.phase,_that.currentPoint,_that.statusMessage,_that.step,_t
 @JsonSerializable()
 
 class _PolarAlignmentState extends PolarAlignmentState {
-  const _PolarAlignmentState({this.phase = PolarAlignPhase.idle, this.currentPoint = 0, this.statusMessage = 'Ready to start polar alignment', this.step, this.activity, this.activitySince, this.activityDurationSecs, this.solver, this.iteration = 0, this.lastSolvedAt, this.currentError, this.initialError, @NullableUint8ListConverter() this.imageData, this.imageWidth, this.imageHeight, this.solvedRa, this.solvedDec, this.errorMessage, this.config, this.startedAt}): super._();
+  const _PolarAlignmentState({this.phase = PolarAlignPhase.idle, this.currentPoint = 0, this.statusMessage = 'Ready to start polar alignment', this.step, this.activity, this.activitySince, this.activityDurationSecs, this.solver, this.iteration, this.lastSolvedAt, this.currentError, this.initialError, @NullableUint8ListConverter() this.imageData, this.imageWidth, this.imageHeight, this.solvedRa, this.solvedDec, this.errorMessage, this.config, this.startedAt}): super._();
   factory _PolarAlignmentState.fromJson(Map<String, dynamic> json) => _$PolarAlignmentStateFromJson(json);
 
 @override@JsonKey() final  PolarAlignPhase phase;
@@ -945,8 +945,8 @@ class _PolarAlignmentState extends PolarAlignmentState {
 @override final  double? activityDurationSecs;
 /// The plate solver a solve runs.
 @override final  String? solver;
-/// The adjustment frame the run is on, from 1; 0 while measuring.
-@override@JsonKey() final  int iteration;
+/// The adjustment frame the run is on, from 1; null while measuring.
+@override final  int? iteration;
 /// When the last adjustment frame solved, on this device's clock.
 @override final  DateTime? lastSolvedAt;
 /// Current error measurements (null if not yet calculated)
@@ -999,7 +999,7 @@ abstract mixin class _$PolarAlignmentStateCopyWith<$Res> implements $PolarAlignm
   factory _$PolarAlignmentStateCopyWith(_PolarAlignmentState value, $Res Function(_PolarAlignmentState) _then) = __$PolarAlignmentStateCopyWithImpl;
 @override @useResult
 $Res call({
- PolarAlignPhase phase, int currentPoint, String statusMessage, PolarAlignStep? step, PolarAlignActivity? activity, DateTime? activitySince, double? activityDurationSecs, String? solver, int iteration, DateTime? lastSolvedAt, PolarAlignmentError? currentError, PolarAlignmentError? initialError,@NullableUint8ListConverter() Uint8List? imageData, int? imageWidth, int? imageHeight, double? solvedRa, double? solvedDec, String? errorMessage, PolarAlignmentConfig? config, DateTime? startedAt
+ PolarAlignPhase phase, int currentPoint, String statusMessage, PolarAlignStep? step, PolarAlignActivity? activity, DateTime? activitySince, double? activityDurationSecs, String? solver, int? iteration, DateTime? lastSolvedAt, PolarAlignmentError? currentError, PolarAlignmentError? initialError,@NullableUint8ListConverter() Uint8List? imageData, int? imageWidth, int? imageHeight, double? solvedRa, double? solvedDec, String? errorMessage, PolarAlignmentConfig? config, DateTime? startedAt
 });
 
 
@@ -1016,7 +1016,7 @@ class __$PolarAlignmentStateCopyWithImpl<$Res>
 
 /// Create a copy of PolarAlignmentState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? phase = null,Object? currentPoint = null,Object? statusMessage = null,Object? step = freezed,Object? activity = freezed,Object? activitySince = freezed,Object? activityDurationSecs = freezed,Object? solver = freezed,Object? iteration = null,Object? lastSolvedAt = freezed,Object? currentError = freezed,Object? initialError = freezed,Object? imageData = freezed,Object? imageWidth = freezed,Object? imageHeight = freezed,Object? solvedRa = freezed,Object? solvedDec = freezed,Object? errorMessage = freezed,Object? config = freezed,Object? startedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? phase = null,Object? currentPoint = null,Object? statusMessage = null,Object? step = freezed,Object? activity = freezed,Object? activitySince = freezed,Object? activityDurationSecs = freezed,Object? solver = freezed,Object? iteration = freezed,Object? lastSolvedAt = freezed,Object? currentError = freezed,Object? initialError = freezed,Object? imageData = freezed,Object? imageWidth = freezed,Object? imageHeight = freezed,Object? solvedRa = freezed,Object? solvedDec = freezed,Object? errorMessage = freezed,Object? config = freezed,Object? startedAt = freezed,}) {
   return _then(_PolarAlignmentState(
 phase: null == phase ? _self.phase : phase // ignore: cast_nullable_to_non_nullable
 as PolarAlignPhase,currentPoint: null == currentPoint ? _self.currentPoint : currentPoint // ignore: cast_nullable_to_non_nullable
@@ -1026,8 +1026,8 @@ as PolarAlignStep?,activity: freezed == activity ? _self.activity : activity // 
 as PolarAlignActivity?,activitySince: freezed == activitySince ? _self.activitySince : activitySince // ignore: cast_nullable_to_non_nullable
 as DateTime?,activityDurationSecs: freezed == activityDurationSecs ? _self.activityDurationSecs : activityDurationSecs // ignore: cast_nullable_to_non_nullable
 as double?,solver: freezed == solver ? _self.solver : solver // ignore: cast_nullable_to_non_nullable
-as String?,iteration: null == iteration ? _self.iteration : iteration // ignore: cast_nullable_to_non_nullable
-as int,lastSolvedAt: freezed == lastSolvedAt ? _self.lastSolvedAt : lastSolvedAt // ignore: cast_nullable_to_non_nullable
+as String?,iteration: freezed == iteration ? _self.iteration : iteration // ignore: cast_nullable_to_non_nullable
+as int?,lastSolvedAt: freezed == lastSolvedAt ? _self.lastSolvedAt : lastSolvedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,currentError: freezed == currentError ? _self.currentError : currentError // ignore: cast_nullable_to_non_nullable
 as PolarAlignmentError?,initialError: freezed == initialError ? _self.initialError : initialError // ignore: cast_nullable_to_non_nullable
 as PolarAlignmentError?,imageData: freezed == imageData ? _self.imageData : imageData // ignore: cast_nullable_to_non_nullable

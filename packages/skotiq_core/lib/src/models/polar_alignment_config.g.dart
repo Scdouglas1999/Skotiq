@@ -83,7 +83,7 @@ _PolarAlignmentState _$PolarAlignmentStateFromJson(
       : DateTime.parse(json['activitySince'] as String),
   activityDurationSecs: (json['activityDurationSecs'] as num?)?.toDouble(),
   solver: json['solver'] as String?,
-  iteration: (json['iteration'] as num?)?.toInt() ?? 0,
+  iteration: (json['iteration'] as num?)?.toInt(),
   lastSolvedAt: json['lastSolvedAt'] == null
       ? null
       : DateTime.parse(json['lastSolvedAt'] as String),
