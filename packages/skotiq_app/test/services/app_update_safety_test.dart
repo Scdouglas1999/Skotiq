@@ -119,7 +119,8 @@ void main() {
       SequenceExecutionState.cleanupFailed,
       SequenceExecutionState.finalizing,
     ]) {
-      test('${state.name}: the apply is refused after a checkpoint', () async {
+      test('${state.name}: the apply is refused with no checkpoint written',
+          () async {
         final backend = MockSkotiqBackend();
         when(() => backend.saveCheckpoint()).thenAnswer((_) async {});
         final container = ProviderContainer(
@@ -142,7 +143,7 @@ void main() {
             ),
           ),
         );
-        verify(() => backend.saveCheckpoint()).called(1);
+        verifyNever(() => backend.saveCheckpoint());
       });
 
       test('${state.name}: the prompt is held and the run named', () {

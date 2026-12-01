@@ -57,6 +57,7 @@ class UpdateHold {
     required this.applyRefusal,
     this.holdsPrompt = true,
     this.isRun = false,
+    this.checkpointsRun = false,
   });
 
   /// Completes "the update prompt is held back because ...".
@@ -70,8 +71,13 @@ class UpdateHold {
   /// exists only must not talk over an observing run.
   final bool holdsPrompt;
 
-  /// The hold is the run itself; an apply checkpoints it before refusing.
+  /// The hold is the run itself.
   final bool isRun;
+
+  /// The run is under way, so an apply saves its checkpoint before refusing.
+  /// A run that is ending or failed to end is not checkpointed: its
+  /// finalization decides whether a checkpoint stays.
+  final bool checkpointsRun;
 }
 
 /// Everything the rig is doing now that an update waits for, in the order an
@@ -114,36 +120,44 @@ List<UpdateHold> updateHolds(UpdateApplySafetyReader read) {
 }
 
 /// What a run in [state] holds an update for, or null once the run has
-/// settled. A run holds it until it has settled: a failed stop may leave the
-/// hardware imaging, and finalization is still writing the run's records.
+/// settled: a failed stop may leave the hardware imaging, and finalization is
+/// still writing the run's records.
 UpdateHold? _runHold(SequenceExecutionState state) {
-  UpdateHold under(String doing, String apply) => UpdateHold(
-        promptReason: 'a sequence $doing',
-        applyRefusal: 'Cannot apply an update while a sequence $doing. $apply',
+  UpdateHold underWay(String state) => UpdateHold(
+        promptReason: 'a sequence is $state',
+        applyRefusal: 'Cannot apply an update while a sequence is $state. '
+            'Stop the sequence before applying the update.',
         isRun: true,
+        checkpointsRun: true,
       );
-  const stopFirst = 'Stop the sequence before applying the update.';
   return switch (state) {
     SequenceExecutionState.idle ||
     SequenceExecutionState.completed ||
     SequenceExecutionState.failed =>
       null,
-    SequenceExecutionState.running => under('is running', stopFirst),
-    SequenceExecutionState.paused => under('is paused', stopFirst),
-    SequenceExecutionState.recovering => under('is recovering', stopFirst),
-    SequenceExecutionState.stopping => under('is stopping', stopFirst),
-    SequenceExecutionState.finalizing => under(
-        'is finishing',
-        'Apply it once the run has ended.',
+    SequenceExecutionState.running => underWay('running'),
+    SequenceExecutionState.paused => underWay('paused'),
+    SequenceExecutionState.recovering => underWay('recovering'),
+    SequenceExecutionState.stopping => underWay('stopping'),
+    SequenceExecutionState.finalizing => const UpdateHold(
+        promptReason: 'a sequence is finishing',
+        applyRefusal: 'Cannot apply an update while a sequence is finishing. '
+            'Apply it once the sequence has ended.',
+        isRun: true,
       ),
-    SequenceExecutionState.stopFailed => under(
-        'could not be stopped',
-        'The camera or mount may still be working: stop the sequence again '
-            'before applying the update.',
+    SequenceExecutionState.stopFailed => const UpdateHold(
+        promptReason: 'a sequence stop failed',
+        applyRefusal: 'Cannot apply an update: the sequence stop failed and '
+            'the camera or mount may still be working. Stop the sequence '
+            'again before applying the update.',
+        isRun: true,
       ),
-    SequenceExecutionState.cleanupFailed => under(
-        'did not finish its cleanup',
-        'Stop the sequence again to finish it before applying the update.',
+    SequenceExecutionState.cleanupFailed => const UpdateHold(
+        promptReason: "a sequence's cleanup failed",
+        applyRefusal: "Cannot apply an update: the sequence's cleanup "
+            'failed. Stop the sequence again to finish it before applying '
+            'the update.',
+        isRun: true,
       ),
   };
 }
@@ -172,7 +186,7 @@ Future<void> defaultUpdateApplySafetyCheckWithReader(
 ) async {
   final hold = updateHolds(read).firstOrNull;
   if (hold != null) {
-    if (hold.isRun) {
+    if (hold.checkpointsRun) {
       try {
         await read(sequencerBackendProvider).saveCheckpoint();
       } catch (e, stackTrace) {
