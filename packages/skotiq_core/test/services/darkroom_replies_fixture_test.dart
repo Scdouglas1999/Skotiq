@@ -20,13 +20,10 @@ void main() {
     expect(draft.steps, recipe['steps']);
     expect(draft.steps, isNotEmpty);
     final notes = (sample['notes'] as List).cast<Map<String, dynamic>>();
-    expect(draft.notes.map((n) => n.opId), [for (final n in notes) n['opId']]);
-    expect(draft.notes.map((n) => n.outcome), [
-      for (final n in notes) n['outcome'],
-    ]);
-    expect(draft.notes.map((n) => n.reason), [
-      for (final n in notes) n['reason'],
-    ]);
+    final read = draft.notes(unstatedReason: 'unstated');
+    expect(read.map((n) => n.opId), [for (final n in notes) n['opId']]);
+    expect(read.map((n) => n.outcome), [for (final n in notes) n['outcome']]);
+    expect(read.map((n) => n.reason), [for (final n in notes) n['reason']]);
     final stretch = (recipe['steps'] as List)
         .cast<Map<String, dynamic>>()
         .firstWhere((s) => s['opId'] == 'stretch');

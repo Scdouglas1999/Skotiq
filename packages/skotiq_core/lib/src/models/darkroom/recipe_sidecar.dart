@@ -59,6 +59,14 @@ int? darkroomInteger(Object? value) {
   return null;
 }
 
+/// Read a JSON number as a double, or null when the value is not a finite
+/// number. Absence is reported as absence — never as zero.
+double? darkroomNumber(Object? value) {
+  if (value is int) return value.toDouble();
+  if (value is double) return value.isFinite ? value : null;
+  return null;
+}
+
 /// A `.skrecipe` sidecar's contents: the recipe's step list as stored, plus
 /// the provenance the sidecar carries about the pixels it was written over.
 class DarkroomSidecar {

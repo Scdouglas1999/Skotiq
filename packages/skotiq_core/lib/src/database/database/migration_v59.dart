@@ -13,7 +13,7 @@ extension _SkotiqDatabaseMigrationV59 on SkotiqDatabase {
   /// calibration, and nothing in the editor said why.
   ///
   /// The payload is a JSON array of `{opId, outcome, reason}` objects — the
-  /// same shape `DawnDraftNote` writes into the night report — so one record
+  /// same shape the dawn pass writes into the night report — so one record
   /// describes the composition in both places. See [RecipeDraftNote].
   ///
   /// Purely additive: one guarded `ALTER TABLE ... ADD COLUMN` with a `'[]'`

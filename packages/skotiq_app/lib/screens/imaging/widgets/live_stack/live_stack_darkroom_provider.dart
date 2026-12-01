@@ -651,26 +651,16 @@ class LiveStackDarkroomNotifier extends StateNotifier<LiveStackDarkroomState> {
       if (!mounted) return;
       if (gen != _renderGeneration) return;
 
-      final outcomes = <LiveDarkroomStepOutcome>[];
-      final report = preview.report['report'];
-      if (report is Map && report['steps'] is List) {
-        for (final entry in report['steps'] as List) {
-          if (entry
-              case {
-                'opId': final String opId,
-                'outcome': final String outcome,
-              } when opId.isNotEmpty && outcome.isNotEmpty) {
-            final reason = entry['reason'];
-            outcomes.add(
-              LiveDarkroomStepOutcome(
-                opId: opId,
-                outcome: outcome,
-                reason: reason is String ? reason : null,
-              ),
-            );
-          }
-        }
-      }
+      final outcomes = [
+        for (final step in decodeDarkroomStepReports(preview.report))
+          if (step.outcomeWire case final String outcome
+              when outcome.isNotEmpty)
+            LiveDarkroomStepOutcome(
+              opId: step.opId,
+              outcome: outcome,
+              reason: step.reason,
+            ),
+      ];
 
       final rendered = Map<String, LiveDarkroomRenderResult>.of(
         state.renderedByFilter,

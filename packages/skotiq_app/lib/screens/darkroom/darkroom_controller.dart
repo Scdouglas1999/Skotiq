@@ -620,14 +620,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
       );
       if (!mounted) return;
       steps = decodeDarkroomStepList(draft.steps);
-      notes = [
-        for (final note in draft.notes)
-          RecipeDraftNote(
-            opId: note.opId,
-            outcome: note.outcome,
-            reason: note.reason,
-          ),
-      ];
+      notes = draft.notes;
       final previous = await _recipes.listForMaster(offer.masterFitsPath);
       if (!mounted) return;
       final baseName = _draftName(offer.masterName);

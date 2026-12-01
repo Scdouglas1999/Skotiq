@@ -66,26 +66,6 @@ const int kDraftMeasureMaxDimension = 1024;
 /// sample boxes and is the smallest change that can rescue a dense field.
 const double kBackgroundRetrySampleSpacing = 32.0;
 
-/// The parameters that replay what step [index] of a preview measured, as the
-/// render reported them (`pinnedParams`), or null when it reported none.
-///
-/// The engine writes them: the operation that measured something states the
-/// parameters a step needs to apply the same answer again.
-Map<String, dynamic>? darkroomPinnedParams(
-  Map<String, dynamic> report,
-  int index,
-) {
-  final inner = report['report'];
-  final steps = inner is Map<String, dynamic> ? inner['steps'] : null;
-  if (steps is! List) return null;
-  for (final entry in steps) {
-    if (entry is! Map<String, dynamic> || entry['index'] != index) continue;
-    final pinned = entry['pinnedParams'];
-    return pinned is Map<String, dynamic> ? pinned : null;
-  }
-  return null;
-}
-
 /// The `stretch@1` parameters the draft re-measures. Every one of them is
 /// written by the engine's own auto measurement, so a reply missing any of them
 /// is not a measurement this draft can adopt.
@@ -179,34 +159,6 @@ const List<String> kDraftStepOrder = [
   DarkroomOpIds.curves,
 ];
 
-/// What happened to one operation while the draft was composed.
-class DawnDraftNote {
-  /// The operation the note is about.
-  final String opId;
-
-  /// `included`, `retried`, `remeasured`, or `omitted`.
-  final String outcome;
-
-  /// Why, in the words the morning report prints.
-  final String reason;
-
-  const DawnDraftNote({
-    required this.opId,
-    required this.outcome,
-    required this.reason,
-  });
-
-  /// The note as report JSON.
-  Map<String, dynamic> toJson() => {
-    'opId': opId,
-    'outcome': outcome,
-    'reason': reason,
-  };
-
-  @override
-  String toString() => '$opId: $outcome: $reason';
-}
-
 /// A composed first draft: the steps, and the account of how they got there.
 class DawnDraft {
   /// The linear master these steps replay over.
@@ -216,7 +168,7 @@ class DawnDraft {
   final List<Map<String, dynamic>> steps;
 
   /// One note per operation the composition decided about.
-  final List<DawnDraftNote> notes;
+  final List<RecipeDraftNote> notes;
 
   const DawnDraft({
     required this.baseMasterRef,
@@ -446,8 +398,8 @@ class DawnDraftBuilder {
       );
     }
 
-    final notes = <DawnDraftNote>[];
-    _adoptRegistryNotes(draft.notes, notes);
+    final notes = <RecipeDraftNote>[];
+    _adoptRegistryNotes(draft, notes);
 
     var steps = <Map<String, dynamic>>[
       for (final step in rawSteps)
@@ -498,7 +450,7 @@ class DawnDraftBuilder {
       if (opId is! String) continue;
       if (notes.any((n) => n.opId == opId && n.outcome != 'omitted')) continue;
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason: 'measured from this master by Skotiq',
@@ -516,18 +468,14 @@ class DawnDraftBuilder {
   /// Carry the registry's own omission notes into the draft's account, so a
   /// step the measurement dropped is explained by the words the operation used.
   static void _adoptRegistryNotes(
-    List<DarkroomDraftNoteReply> registry,
-    List<DawnDraftNote> notes,
+    DarkroomRegistryDraft draft,
+    List<RecipeDraftNote> notes,
   ) {
-    for (final note in registry) {
-      notes.add(
-        DawnDraftNote(
-          opId: note.opId,
-          outcome: note.outcome ?? 'omitted',
-          reason: note.reason ?? 'Skotiq left it out without stating a reason',
-        ),
-      );
-    }
+    notes.addAll(
+      draft.notes(
+        unstatedReason: 'Skotiq left it out without stating a reason',
+      ),
+    );
   }
 
   /// Drop the steps that render nothing over [master].
@@ -538,7 +486,7 @@ class DawnDraftBuilder {
   /// five is a draft that hides one of its own decisions.
   static List<Map<String, dynamic>> _dropIdentitySteps(
     List<Map<String, dynamic>> steps,
-    List<DawnDraftNote> notes,
+    List<RecipeDraftNote> notes,
     _DraftBase master,
   ) {
     final kept = <Map<String, dynamic>>[];
@@ -548,7 +496,7 @@ class DawnDraftBuilder {
       final atDefaults = params == null || (params is Map && params.isEmpty);
       if (opId is String && kIdentityAtDefaults.contains(opId) && atDefaults) {
         notes.add(
-          DawnDraftNote(
+          RecipeDraftNote(
             opId: opId,
             outcome: 'omitted',
             reason:
@@ -566,7 +514,7 @@ class DawnDraftBuilder {
             height: master.height,
           )) {
         notes.add(
-          DawnDraftNote(
+          RecipeDraftNote(
             opId: DarkroomOpIds.crop,
             outcome: 'omitted',
             reason: darkroomIdentityCropReason(master.width, master.height),
@@ -592,7 +540,7 @@ class DawnDraftBuilder {
     required _DraftBase master,
     required String recipeId,
     required List<Map<String, dynamic>> steps,
-    required List<DawnDraftNote> notes,
+    required List<RecipeDraftNote> notes,
     required String renderId,
   }) async {
     const opId = DarkroomOpIds.backgroundExtract;
@@ -632,7 +580,7 @@ class DawnDraftBuilder {
       failure = _skipReasonFor(preview.report, index);
     } on DarkroomSeamException catch (error) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'omitted',
           reason:
@@ -648,7 +596,7 @@ class DawnDraftBuilder {
 
     if (failure != null) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'omitted',
           reason:
@@ -661,7 +609,7 @@ class DawnDraftBuilder {
     }
 
     notes.add(
-      DawnDraftNote(
+      RecipeDraftNote(
         opId: opId,
         outcome: 'retried',
         reason:
@@ -696,7 +644,7 @@ class DawnDraftBuilder {
     required _DraftBase master,
     required String recipeId,
     required List<Map<String, dynamic>> steps,
-    required List<DawnDraftNote> notes,
+    required List<RecipeDraftNote> notes,
     required DawnPhotometry photometry,
     required String renderId,
   }) async {
@@ -763,11 +711,11 @@ class DawnDraftBuilder {
       return _dropAt(steps, index, notes, opId, skipped);
     }
 
-    final pinned = darkroomPinnedParams(preview.report, index);
+    final pinned = darkroomReportedStep(preview.report, index)?.pinnedParams;
     final scales = pinned?['channelScale'];
     if (pinned == null || scales is! List) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason:
@@ -781,7 +729,7 @@ class DawnDraftBuilder {
     }
 
     notes.add(
-      DawnDraftNote(
+      RecipeDraftNote(
         opId: opId,
         outcome: 'included',
         reason:
@@ -822,11 +770,11 @@ class DawnDraftBuilder {
   static _DraftStage _dropAt(
     List<Map<String, dynamic>> steps,
     int index,
-    List<DawnDraftNote> notes,
+    List<RecipeDraftNote> notes,
     String opId,
     String reason,
   ) {
-    notes.add(DawnDraftNote(opId: opId, outcome: 'omitted', reason: reason));
+    notes.add(RecipeDraftNote(opId: opId, outcome: 'omitted', reason: reason));
     final kept = List<Map<String, dynamic>>.from(steps)..removeAt(index);
     // Dropping the colour step leaves the pixels the stretch was measured over
     // exactly as they were: the registry measured with no catalogue attached, so
@@ -852,7 +800,7 @@ class DawnDraftBuilder {
     required _DraftBase master,
     required String recipeId,
     required List<Map<String, dynamic>> steps,
-    required List<DawnDraftNote> notes,
+    required List<RecipeDraftNote> notes,
     required DawnPhotometry photometry,
     required String renderId,
     required List<String> causes,
@@ -893,7 +841,7 @@ class DawnDraftBuilder {
       );
     } on DarkroomSeamException catch (error) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason:
@@ -909,7 +857,7 @@ class DawnDraftBuilder {
     final measured = _screenTransferFrom(preview.report);
     if (measured == null) {
       notes.add(
-        DawnDraftNote(
+        RecipeDraftNote(
           opId: opId,
           outcome: 'included',
           reason:
@@ -926,7 +874,7 @@ class DawnDraftBuilder {
     // does not cover, such as a color stretch's colorMode, is kept.
     final out = _withParams(steps, index, measured);
     notes.add(
-      DawnDraftNote(
+      RecipeDraftNote(
         opId: opId,
         outcome: 'remeasured',
         reason:
@@ -963,20 +911,16 @@ class DawnDraftBuilder {
   /// reported as such: claiming it applied because no reason was printed is
   /// exactly the silent pass this pipeline refuses.
   static String? _skipReasonFor(Map<String, dynamic> report, int index) {
-    final inner = report['report'];
-    final steps = inner is Map<String, dynamic> ? inner['steps'] : null;
-    if (steps is! List) {
+    final steps = darkroomReportedSteps(report);
+    if (steps == null) {
       return 'the render answered without a step report, so nothing states '
           'whether the operation ran';
     }
-    for (final entry in steps) {
-      if (entry is! Map<String, dynamic>) continue;
-      if (entry['index'] != index) continue;
-      final outcome = entry['outcome'];
-      if (outcome == 'applied') return null;
-      final reason = entry['reason'];
-      if (reason is String && reason.isNotEmpty) return reason;
-      return 'the render recorded the step as "$outcome"';
+    for (final step in steps) {
+      if (step.index != index) continue;
+      if (step.outcome == DarkroomStepOutcome.applied) return null;
+      return step.reason ??
+          'the render recorded the step as "${step.outcomeWire}"';
     }
     return 'the render report carries no entry for step $index, so nothing '
         'states whether the operation ran';

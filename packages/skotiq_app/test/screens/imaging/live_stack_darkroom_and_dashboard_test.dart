@@ -77,11 +77,16 @@ class _ScriptedDarkroomSeam implements DarkroomSeam {
         'report': <String, dynamic>{
           'steps': <Map<String, dynamic>>[
             <String, dynamic>{
+              'index': 0,
               'opId': 'background_extract',
               'outcome': 'applied',
             },
-            <String, dynamic>{'opId': 'stretch', 'outcome': 'applied'},
-            <String, dynamic>{'opId': 'missing-outcome'},
+            <String, dynamic>{
+              'index': 1,
+              'opId': 'stretch',
+              'outcome': 'applied',
+            },
+            <String, dynamic>{'index': 2, 'opId': 'missing-outcome'},
           ],
         },
       },

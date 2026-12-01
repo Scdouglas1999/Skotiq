@@ -1403,7 +1403,7 @@ class DawnAutopilotService {
     required DawnMaster master,
     required String name,
     required String stepsJson,
-    required List<DawnDraftNote> draftNotes,
+    required List<RecipeDraftNote> draftNotes,
     bool composite = false,
   }) async {
     final now = _clock();
@@ -1426,7 +1426,7 @@ class DawnAutopilotService {
         now: now,
       );
       await _recipes.rename(id, name, now: now);
-      await _recipes.setDraftNotes(id, _recipeNotes(draftNotes), now: now);
+      await _recipes.setDraftNotes(id, draftNotes, now: now);
       return id;
     }
     return _recipes.create(
@@ -1437,7 +1437,7 @@ class DawnAutopilotService {
       name: name,
       stepsJson: stepsJson,
       createdBy: RecipeAuthor.autopilot,
-      draftNotes: _recipeNotes(draftNotes),
+      draftNotes: draftNotes,
       schemaVersion: recipeSchemaVersion,
       createdAt: now,
     );
@@ -1642,21 +1642,6 @@ class DawnAutopilotService {
     }
     return _photometry.resolve(master: master, wcs: row.solvedWcs);
   }
-
-  /// The draft's account in the shape the recipe row stores.
-  ///
-  /// Every note is carried, `included` ones as well: the account is the record
-  /// of what the composing pass DECIDED, and a row that carries one is a row
-  /// the registry composed — which is how the editor can say a stack was
-  /// drafted rather than written by hand, however many operations it left out.
-  static List<RecipeDraftNote> _recipeNotes(List<DawnDraftNote> notes) => [
-    for (final note in notes)
-      RecipeDraftNote(
-        opId: note.opId,
-        outcome: note.outcome,
-        reason: note.reason,
-      ),
-  ];
 
   /// Take the second reading of every master this pass would deliver, and
   /// withhold the ones that are no longer the file the pass measured.
