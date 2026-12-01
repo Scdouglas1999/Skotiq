@@ -1,5 +1,4 @@
 import 'dart:async';
-import '../../utils/snackbar_helper.dart';
 import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
@@ -8,16 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../localization/skotiq_localizations.dart';
 import '../../router/app_routes.dart';
-import '../../startup/host_startup_question.dart';
-import '../../utils/startup_surface_queue.dart';
 import 'command_palette/command_palette.dart';
 import '../../tours/tour_overlay.dart';
 import '../../tours/tour_target.dart';
@@ -36,6 +31,7 @@ import 'widgets/window_chrome.dart';
 import 'widgets/side_navigation.dart';
 import 'shell_chrome.dart';
 import 'shell_navigation.dart';
+import 'app_close_risk.dart';
 import 'phone_bar_status.dart';
 import 'widgets/skotiq_bottom_navigation.dart';
 
@@ -43,7 +39,6 @@ import 'app_shell_stub.dart' if (dart.library.io) 'app_shell_desktop.dart'
     as window_impl;
 import 'package:skotiq_core/utils.dart';
 
-part 'app_shell_parts/_startup_checkpoint.dart';
 part 'app_shell_parts/_mobile_settings_bar.dart';
 
 /// The location of the route on top of the navigator — the screen the operator
@@ -102,10 +97,6 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   bool _fallbackSideNavExpanded = true;
-  Future<AppStartupCheckpointOutcome>? _checkpointCheck;
-  bool _checkpointCheckRunning = false;
-  late final StartupSurfaceQueue _startupQueue;
-  late final HostStartupQuestion _checkpointQuestion;
 
   @override
   void initState() {
@@ -116,16 +107,6 @@ class _AppShellState extends ConsumerState<AppShell> {
         onCloseRequested: _onCloseRequested,
       );
     }
-    _startupQueue = ref.read(startupSurfaceQueueProvider);
-    _checkpointQuestion = HostStartupQuestion(
-      ref: ref,
-      queue: _startupQueue,
-      surfaces: const [StartupSurface.checkpointRecovery],
-      mounted: () => mounted,
-    )..expectTurns();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_checkCheckpointIfNeeded());
-    });
   }
 
   Future<bool> _onCloseRequested() async {
@@ -237,183 +218,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
       window_impl.disposeWindowManager(this);
     }
-    _checkpointQuestion.passTurns();
     super.dispose();
-  }
-
-  /// A companion that has not reached its host has no checkpoint to offer;
-  /// the check waits for the link ([HostStartupQuestion]).
-  Future<AppStartupCheckpointOutcome> _checkCheckpointIfNeeded({
-    bool linked = false,
-  }) {
-    if (!linked && !_checkpointQuestion.readyToAsk()) {
-      return Future.value(AppStartupCheckpointOutcome.deferred);
-    }
-    if (_checkpointCheck case final running?) return running;
-    _checkpointCheckRunning = true;
-    return _checkpointCheck = _performCheckpointCheck().whenComplete(() {
-      _checkpointCheckRunning = false;
-      _startupQueue.pass(StartupSurface.checkpointRecovery);
-    }).then((outcome) async {
-      // After the checkpoint prompt: a run it restored has loaded its own
-      // plan, and the open plan only fills an empty editor.
-      await _restoreOpenPlan();
-      return outcome;
-    });
-  }
-
-  /// Put back the plan that was open in the editor when Skotiq last stopped,
-  /// and say so when it carries edits that were never saved.
-  Future<void> _restoreOpenPlan() async {
-    if (!mounted) return;
-    // The container outlives this shell; the restore can finish after it.
-    final container = ProviderScope.containerOf(context, listen: false);
-    try {
-      final restored = await restoreOpenPlan(container.read);
-      if (restored == null || !restored.unsaved || !mounted) return;
-      context.showInfoSnackBar(
-        'Restored "${restored.sequence.name}", the plan you were editing '
-        'when Skotiq last closed. It is not saved yet.',
-      );
-    } catch (e) {
-      container.read(loggingServiceProvider).warning(
-            'Could not restore the open plan: $e',
-            source: 'AppShell',
-          );
-    }
-  }
-
-  Future<AppStartupCheckpointOutcome> _performCheckpointCheck() async {
-    try {
-      final backend = ref.read(sequencerBackendProvider);
-      final hostControl = ref.read(linkedHostControlProvider);
-      final hostLink = ref.read(linkedHostLinkProvider);
-
-      // The host's start-up set where its checkpoints are before this
-      // window showed.
-      if (await hostRunHoldsCheckpoint(hostControl)) {
-        return AppStartupCheckpointOutcome.noRecovery;
-      }
-      if (hostOpenPlanDefersCheckpoint(
-        linkedClient: hostControl != null,
-        hostHasOpenPlan: ref.read(currentSequenceProvider) != null,
-      )) {
-        return AppStartupCheckpointOutcome.deferred;
-      }
-
-      final run = await readContinuableRun(backend);
-      if (run == null || !run.offersRecoveryAtLaunch(now: DateTime.now())) {
-        return AppStartupCheckpointOutcome.noRecovery;
-      }
-      final info = run.checkpoint;
-
-      if (!mounted) return AppStartupCheckpointOutcome.failed;
-
-      return _startupQueue.turn(
-        StartupSurface.checkpointRecovery,
-        () => _answeringCheckpointPrompt(() => runAppCheckpointRecovery(
-              choose: (lastFailure) async {
-                if (!mounted) return null;
-                // A linked client asks again when the prompt's turn comes:
-                // the host may have started a run while other startup
-                // prompts were up, and its checkpoint is then that run's.
-                if (await hostRunHoldsCheckpoint(hostControl)) {
-                  return AppCheckpointRecoveryChoice.later;
-                }
-                if (!mounted) return null;
-                if (ref.read(restoredCheckpointProvider) != null) {
-                  return AppCheckpointRecoveryChoice.later;
-                }
-                final remoteHost = hostLink?.serverHost;
-                BuildContext? dialogContext;
-                void closePrompt() {
-                  final open = dialogContext;
-                  if (open != null && open.mounted) {
-                    Navigator.of(open).pop(AppCheckpointRecoveryChoice.later);
-                  }
-                }
-
-                // The prompt describes the checkpoint at the moment it
-                // opened. Once a run starts or another prompt restores it
-                // (on a linked client: on the host) the checkpoint is that
-                // run's, so the prompt closes itself and leaves it alone:
-                // Discard would delete the run's resume point.
-                final hostRun = ref.listenManual<SequenceExecutionState>(
-                  sequenceExecutionStateProvider,
-                  (_, next) {
-                    if (!next.canStart) closePrompt();
-                  },
-                );
-                final restored = ref.listenManual<CheckpointInfo?>(
-                  restoredCheckpointProvider,
-                  (_, next) {
-                    if (next != null) closePrompt();
-                  },
-                );
-                // The checkpoint is the host's: a client that leaves the
-                // host closes its prompt, and the next link asks again.
-                final hostChange = ref.listenManual<SkotiqBackend>(
-                  backendProvider,
-                  (previous, next) {
-                    if (ref.read(isRemoteClientProvider) &&
-                        !identical(previous, next)) {
-                      closePrompt();
-                    }
-                  },
-                );
-                try {
-                  return await showDialog<AppCheckpointRecoveryChoice>(
-                    context: context,
-                    barrierDismissible: false,
-                    builder: (routeContext) {
-                      dialogContext = routeContext;
-                      return buildCheckpointRecoveryDialog(
-                        context: routeContext,
-                        info: info,
-                        failure: lastFailure,
-                        remoteHost: remoteHost,
-                      );
-                    },
-                  );
-                } finally {
-                  hostRun.close();
-                  restored.close();
-                  hostChange.close();
-                }
-              },
-              canRecover: () async =>
-                  (await backend.sequencerGetStatus()).isIdle &&
-                  ref.read(sequenceExecutionStateProvider).canStart,
-              checkpointStillResumable: () async =>
-                  await readContinuableRun(backend) != null,
-              // Restore only: the run is loaded with its progress and waits
-              // for the operator's Start. Nothing executes from this dialog.
-              resume: () =>
-                  ref.read(sequenceExecutorProvider).restoreFromCheckpoint(),
-              discard: backend.discardCheckpoint,
-            )),
-      );
-    } catch (e) {
-      ref.read(loggingServiceProvider).error(
-          '[AppShell] Error checking checkpoint: $e',
-          source: 'AppShell',
-          fields: {'error': e.toString()});
-      return AppStartupCheckpointOutcome.failed;
-    }
-  }
-
-  /// Runs the checkpoint prompt and tells the start-up queue when the
-  /// operator settled the interrupted run in it, so Quick Start does not ask
-  /// about the same run again.
-  Future<AppStartupCheckpointOutcome> _answeringCheckpointPrompt(
-    Future<AppStartupCheckpointOutcome> Function() prompt,
-  ) async {
-    final outcome = await prompt();
-    if (outcome == AppStartupCheckpointOutcome.resumed ||
-        outcome == AppStartupCheckpointOutcome.discarded) {
-      _startupQueue.answered(StartupSurface.checkpointRecovery);
-    }
-    return outcome;
   }
 
   String _getCurrentLocation(BuildContext context) {
@@ -462,20 +267,6 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    // A companion that deferred recovery starts it once the host link exists,
-    // and asks again each time it links after leaving its host. Back on the
-    // same link after a drop, the host may have restarted inside the grace
-    // and left a run it can continue, so a finished check asks again.
-    _checkpointQuestion.listen(
-      asked: () => _checkpointCheck != null,
-      ask: () => unawaited(_checkCheckpointIfNeeded(linked: true)),
-      forgetOnLeavingHost: () => _checkpointCheck = null,
-      forgetOnReturn: () {
-        if (_checkpointCheckRunning) return false;
-        _checkpointCheck = null;
-        return true;
-      },
-    );
     final colors = SkotiqColors.of(context);
     // One bool, not the whole settings object: the shell is the root of every
     // routed screen, so watching all of `appSettingsProvider` rebuilt the nav,

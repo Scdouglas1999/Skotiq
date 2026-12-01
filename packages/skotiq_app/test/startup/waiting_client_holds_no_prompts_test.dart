@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_app/screens/shell/app_shell.dart';
+import 'package:skotiq_app/startup/checkpoint_recovery_launcher.dart';
 import 'package:skotiq_app/startup/quick_start_checker.dart';
 import 'package:skotiq_app/utils/startup_surface_queue.dart';
 import 'package:skotiq_core/backend.dart';
@@ -133,14 +133,14 @@ void main() {
           ],
           child: MaterialApp(
             theme: SkotiqTheme.dark,
-            home: const AppShell(child: SizedBox.shrink()),
+            home: const CheckpointRecoveryLauncher(child: SizedBox.shrink()),
           ),
         ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      final container =
-          ProviderScope.containerOf(tester.element(find.byType(AppShell)));
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(CheckpointRecoveryLauncher)));
 
       expect(await _laterPromptGetsItsTurn(tester, container), isTrue);
       expect(offline.checkpointCalls, 0);
@@ -177,7 +177,7 @@ void main() {
           ],
           child: MaterialApp(
             theme: SkotiqTheme.dark,
-            home: const AppShell(child: SizedBox.shrink()),
+            home: const CheckpointRecoveryLauncher(child: SizedBox.shrink()),
           ),
         ),
       );
@@ -230,14 +230,15 @@ void main() {
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,
-          home: const AppShell(child: SizedBox.shrink()),
+          home: const CheckpointRecoveryLauncher(child: SizedBox.shrink()),
         ),
       ),
     );
     await tester.pump();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-    return ProviderScope.containerOf(tester.element(find.byType(AppShell)));
+    return ProviderScope.containerOf(
+        tester.element(find.byType(CheckpointRecoveryLauncher)));
   }
 
   testWidgets('a phone that opens on its host asks about the host run',
@@ -267,7 +268,7 @@ void main() {
       link.add(BackendConnectionState.reconnecting);
       await tester.pump();
       // The shell rebuilds while the link is down.
-      tester.element(find.byType(AppShell)).markNeedsBuild();
+      tester.element(find.byType(CheckpointRecoveryLauncher)).markNeedsBuild();
       await tester.pump();
       when(() => host.getCheckpointInfo()).thenAnswer((_) async => checkpoint);
       when(() => host.connectionState)

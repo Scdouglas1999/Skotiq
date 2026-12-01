@@ -15,6 +15,7 @@ import 'package:skotiq_app/startup/your_sky_off_notice.dart';
 import 'package:skotiq_app/app_frame.dart';
 import 'package:skotiq_app/startup/always_on_services.dart';
 import 'package:skotiq_app/utils/startup_surface_queue.dart';
+import 'package:skotiq_app/startup/checkpoint_recovery_launcher.dart';
 import 'package:skotiq_app/startup/database_recovery_launcher.dart';
 import 'package:skotiq_app/startup/equipment_onboarding_launcher.dart';
 import 'package:skotiq_app/startup/night_end_toasts.dart';
@@ -89,6 +90,7 @@ class StartupPrompts extends StatelessWidget {
 
   static final List<Widget Function(Widget child)> _launchers = [
     (child) => DatabaseRecoveryLauncher(child: child),
+    (child) => CheckpointRecoveryLauncher(child: child),
     (child) => QuickStartChecker(child: child),
     (child) => EquipmentOnboardingLauncher(child: child),
     (child) => YourSkyOffNoticeChecker(child: child),
