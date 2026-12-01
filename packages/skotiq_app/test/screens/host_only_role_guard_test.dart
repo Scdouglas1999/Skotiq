@@ -58,7 +58,7 @@ const _hostOnlyEntryPoints = <String>[
   'darkroomSessionTargetProvider',
   'watchDarkroomSessionRefusal',
   'kDarkroomHostOnlyRefusal',
-  'darkroomHostOnlyRefusal',
+  'HostOnlyFeature',
 ];
 
 /// Files inside the covered set that are allowed to bind a connection test to
@@ -123,8 +123,8 @@ void main() {
       isEmpty,
       reason: 'these gates on a host-only surface answer "am I remote?" from '
           'the CONNECTION, which reads false for a client that has not '
-          'reached its rig. Ask isRemoteClientProvider (or '
-          'watchDarkroomHostOnlyRefusal) instead:\n${offenders.join('\n')}',
+          'reached its rig. Ask hostOnlyRefusal / watchHostOnlyRefusal '
+          'instead:\n${offenders.join('\n')}',
     );
   });
 

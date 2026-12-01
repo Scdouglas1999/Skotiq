@@ -133,14 +133,12 @@ class _MosaicRows extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Mosaic panels, masters and stitched outputs live on the imaging
-    // computer and are worked on there.
-    if (ref.watch(isRemoteModeProvider)) {
-      return const EmptyState.compact(
+    if (watchHostOnlyRefusal(ref, HostOnlyFeature.mosaics)
+        case final refusal?) {
+      return EmptyState.compact(
         icon: SkotiqIcons.device,
         title: 'Mosaics are on the imaging host',
-        body: 'Their panels and stitched images are stored and built on the '
-            'imaging computer. Open them there.',
+        body: refusal,
       );
     }
     final mosaics = ref.watch(mosaicProjectsListProvider);

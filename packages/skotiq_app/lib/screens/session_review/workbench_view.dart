@@ -11,6 +11,7 @@ import '../diagnostics/diagnostics_screen/psf_field_map_view.dart';
 import '../sequencer/widgets/run_dashboard/frame_detail_dialog.dart';
 import '../../utils/confirm_dialog.dart';
 import '../../utils/darkroom_navigation.dart';
+import '../../utils/host_only.dart';
 import 'session_review_controller.dart';
 import 'widgets/ab_compare_panel.dart';
 import 'widgets/build_in_darkroom_button.dart';
@@ -280,7 +281,7 @@ class _RightColumn extends ConsumerWidget {
           // instead of drawing a live button that explains itself after the
           // press. `openDarkroomForMasterRow` still asks on the way through,
           // for the deep links that reach the editor with no control to disable.
-          darkroomRefusal: watchDarkroomHostOnlyRefusal(ref),
+          darkroomRefusal: watchHostOnlyRefusal(ref, HostOnlyFeature.darkroom),
           onCreateAccumulating: () async {
             await controller.createAccumulatingMaster();
             await controller.loadSmartData();

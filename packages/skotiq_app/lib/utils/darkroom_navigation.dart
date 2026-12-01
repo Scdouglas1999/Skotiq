@@ -20,6 +20,7 @@ import 'package:skotiq_core/services.dart';
 
 import '../router/app_routes.dart';
 import '../router/darkroom_route.dart';
+import 'host_only.dart';
 import 'snackbar_helper.dart';
 
 export '../router/darkroom_route.dart' show DarkroomTab;
@@ -53,24 +54,6 @@ String darkroomEditLocation({int? masterId, int? recipeId}) =>
       recipeId: recipeId,
     ));
 
-/// The one sentence every Darkroom entry point refuses a remote client with.
-///
-/// Shared rather than repeated so two controls cannot answer the same question
-/// in two different ways.
-const String kDarkroomHostOnlyRefusal =
-    'The Darkroom works on the imaging host, where the linear masters are '
-    'stored. Open Skotiq there to refine this night.';
-
-/// Why this machine cannot open the Darkroom, or null when it can.
-///
-/// Gated on the client ROLE ([isRemoteClientProvider]), not on the connection:
-/// a desktop launched with `--remote-host` that has not reached its rig is
-/// `Disconnected`, so `backend.remoteHost != null` reads false for the whole
-/// pre-handshake window and after every drop — and during exactly that window
-/// the client owns none of the host's masters.
-String? darkroomHostOnlyRefusal(WidgetRef ref) =>
-    ref.read(isRemoteClientProvider) ? kDarkroomHostOnlyRefusal : null;
-
 /// The accessible NAME for a control [label] that is disabled for [reason].
 ///
 /// The refusal has to be IN the name. Flutter's `tooltip:` publishes
@@ -84,27 +67,10 @@ String? darkroomHostOnlyRefusal(WidgetRef ref) =>
 /// stack (1 of 4)`), so the whole app states a refusal one way.
 String unavailableControlName(String label, String reason) => '$label: $reason';
 
-/// [darkroomHostOnlyRefusal] for a control that is being BUILT rather than
-/// pressed: the same answer, watched so the control follows the role.
-///
-/// A control that looks available and then refuses teaches the operator that
-/// the app's enabled state means nothing, so the refusal belongs ON the
-/// control, as its disabled reason, before anybody reaches for it.
-///
-/// `watch`, not `read`: a control built while the role answer is one thing has
-/// to be rebuilt when it becomes another — a desktop that is handed
-/// `--remote-host` mid-session must not leave a live-looking button behind.
-///
-/// The after-press path in [openDarkroomForMasterRow] and
-/// [openDarkroomForSession] stays, because a deep link — a notification tap, a
-/// hand-typed route — reaches the Darkroom with no control to have disabled.
-String? watchDarkroomHostOnlyRefusal(WidgetRef ref) =>
-    ref.watch(isRemoteClientProvider) ? kDarkroomHostOnlyRefusal : null;
-
 /// Push the Darkroom scoped to [masterId].
 ///
-/// The raw push. Callers must have asked [darkroomHostOnlyRefusal] — directly
-/// or through [resolveDarkroomTargetForSession] — before reaching it;
+/// The raw push. Callers must have asked [hostOnlyRefusal] — directly or
+/// through [resolveDarkroomTargetForSession] — before reaching it;
 /// [openDarkroomForMasterRow] is the entry point that does both.
 void openDarkroomForMaster(BuildContext context, int masterId) {
   context.push(darkroomEditLocation(masterId: masterId));
@@ -120,7 +86,7 @@ void openDarkroomForMasterRow(
   WidgetRef ref,
   int masterId,
 ) {
-  final refusal = darkroomHostOnlyRefusal(ref);
+  final refusal = hostOnlyRefusal(ref, HostOnlyFeature.darkroom);
   if (refusal != null) {
     context.showInfoSnackBar(refusal);
     return;
@@ -157,8 +123,8 @@ class DarkroomSessionTarget {
 /// master's pixels live on the imaging host's disk, so a remote client is told
 /// where to open it instead of being handed a path it cannot read.
 ///
-/// The refusal is [darkroomHostOnlyRefusal] — the same words, from the same
-/// role question, that every other Darkroom entry point uses.
+/// The refusal is the Darkroom's [hostOnlyRefusal]: the same words, from the
+/// same role question, that every other Darkroom entry point uses.
 ///
 /// This is the AFTER-PRESS form, for a deep link and for the moment of the tap.
 /// A control that is being BUILT asks [watchDarkroomSessionRefusal] instead, so
@@ -168,7 +134,7 @@ Future<DarkroomSessionTarget> resolveDarkroomTargetForSession(
   int sessionId,
 ) {
   return _resolveDarkroomTarget(
-    refusal: darkroomHostOnlyRefusal(ref),
+    refusal: hostOnlyRefusal(ref, HostOnlyFeature.darkroom),
     resolver: ref.read(dawnMasterResolverProvider),
     sessionId: sessionId,
   );
@@ -183,8 +149,7 @@ Future<DarkroomSessionTarget> resolveDarkroomTargetForSession(
 final darkroomSessionTargetProvider = FutureProvider.autoDispose
     .family<DarkroomSessionTarget, int>((ref, sessionId) {
   return _resolveDarkroomTarget(
-    refusal:
-        ref.watch(isRemoteClientProvider) ? kDarkroomHostOnlyRefusal : null,
+    refusal: ref.watch(hostOnlyRefusalProvider(HostOnlyFeature.darkroom)),
     resolver: ref.watch(dawnMasterResolverProvider),
     sessionId: sessionId,
   );
@@ -194,7 +159,7 @@ final darkroomSessionTargetProvider = FutureProvider.autoDispose
 /// it can open.
 ///
 /// Both predicates, on the control, before the press: the ROLE half through
-/// [watchDarkroomHostOnlyRefusal] and the MASTER half from the resolution, so
+/// [watchHostOnlyRefusal] and the MASTER half from the resolution, so
 /// a night that was never integrated is not drawn as a live control.
 ///
 /// The role is answered FIRST and short-circuits: a client owns none of the
@@ -205,7 +170,7 @@ final darkroomSessionTargetProvider = FutureProvider.autoDispose
 /// known" is not "available": a control enabled on the way to an answer is
 /// live for exactly as long as it would take to press it wrongly.
 String? watchDarkroomSessionRefusal(WidgetRef ref, int sessionId) {
-  final role = watchDarkroomHostOnlyRefusal(ref);
+  final role = watchHostOnlyRefusal(ref, HostOnlyFeature.darkroom);
   if (role != null) return role;
   return switch (ref.watch(darkroomSessionTargetProvider(sessionId))) {
     AsyncData(:final value) => value.unavailableReason,

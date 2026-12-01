@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_core/models.dart' show FrameFiles;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -18,7 +19,7 @@ enum CalibrationFileType { flat, bias, dark }
 const calibrationMasterRequest = HostPathRequest(
   hostTitle: 'Master frame on host',
   typeLabel: 'FITS/XISF images',
-  extensions: ['fits', 'fit', 'fts', 'xisf'],
+  extensions: FrameFiles.archive,
 );
 
 typedef CalibrationFileWriter = Future<void> Function(

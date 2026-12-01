@@ -33,9 +33,8 @@ class SessionStackPlan {
 /// Only the newest frame's group: a mono stack of L and Ha, or of two
 /// targets, is not a picture of anything.
 final sessionStackPlanProvider = Provider<SessionStackPlan?>((ref) {
-  // A linked client arms the host's stacker instead; the files are the
-  // host's.
-  if (ref.watch(isRemoteModeProvider)) return null;
+  // A client arms the host's stacker instead; the files are the host's.
+  if (ref.watch(isRemoteClientProvider)) return null;
   return sessionStackPlanFor(ref.watch(recentSessionFramesProvider));
 });
 

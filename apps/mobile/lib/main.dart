@@ -245,12 +245,6 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
       // turned on in Settings > Replay & debug.
       ref.watch(demoRigSelectionProvider);
       final connection = ref.watch(rigConnectionProvider).state;
-      ref.listen<bool>(rigConnectionProvider.select((c) => c.state.stale), (
-        _,
-        stale,
-      ) {
-        ref.read(connectionStaleProvider.notifier).state = stale;
-      });
 
       if (connection.connected == null && !connection.skipped) {
         // The connection screen IS the app's ready state while it is

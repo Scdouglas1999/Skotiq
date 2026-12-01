@@ -458,12 +458,6 @@ class _CameraSensorSpecsDialogState
       );
       existing.add(spec);
       await _persist(existing);
-      // Locally the chain rides the settings stream and refreshes itself; on a
-      // paired remote client the settings live on the host and are fetched, so
-      // the fetch has to be dropped by hand.
-      if (ref.read(isRemoteModeProvider)) {
-        ref.invalidate(rigCameraSettingsProvider);
-      }
       if (mounted) Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
@@ -499,6 +493,8 @@ class _CameraSensorSpecsDialogState
       await hostSettings.updateSmartNightSettings({
         HardwareSpecsService.cameraOverridesSettingKey: encoded,
       });
+      // The host's settings are fetched, not streamed: read them again.
+      ref.invalidate(rigCameraSettingsProvider);
       return;
     }
     await ref.read(settingsDaoProvider).setSetting(

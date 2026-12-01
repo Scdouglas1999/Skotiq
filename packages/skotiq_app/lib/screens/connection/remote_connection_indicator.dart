@@ -12,7 +12,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'link_rig_actions.dart';
-import 'link_rig_dialog.dart';
+import 'rig_connect_entry.dart';
 import '../../router/settings_sections.dart';
 import 'share_session_dialog.dart';
 
@@ -610,7 +610,7 @@ class _RemoteConnectionSheetState
                   key: const ValueKey('connectionSheet.connectRig'),
                   onPressed: () {
                     Navigator.of(context).pop();
-                    showLinkRigDialog(context);
+                    openRigConnect(context, ref);
                   },
                   icon: LucideIcons.link,
                   label: 'Connect to an imaging computer',

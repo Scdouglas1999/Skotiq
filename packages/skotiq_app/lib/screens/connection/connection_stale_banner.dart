@@ -8,14 +8,9 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'link_rig_actions.dart';
 import '../../utils/snackbar_helper.dart';
 
-/// Set true when the WebSocket connection to a remote backend has been
-/// down briefly but is still within the reconnect grace window. The mobile app
-/// drives this; desktop/headless do not flip it.
-final connectionStaleProvider = StateProvider<bool>((_) => false);
-
-/// Inline banner shown across all screens while a remote client has lost its
-/// link to the imaging host or the host has stopped answering, or the mobile
-/// app is mid-reconnect.
+/// Inline banner shown across all screens while a client has lost its link
+/// to the imaging host or the host has stopped answering. Phone and desktop
+/// read the same link.
 ///
 /// While the link retries, the operator gets a "Retry" button to
 /// force an immediate reconnect attempt instead of waiting for the
@@ -92,10 +87,9 @@ class _ConnectionStaleBannerState extends ConsumerState<ConnectionStaleBanner> {
     final lostHost = ref.watch(hostLinkLostProvider);
     final unansweredSeconds =
         ref.watch(hostUnansweredSecondsProvider).valueOrNull;
-    final stale = ref.watch(connectionStaleProvider) ||
-        lostHost != null ||
-        unansweredSeconds != null;
-    if (!stale) return const SizedBox.shrink();
+    if (lostHost == null && unansweredSeconds == null) {
+      return const SizedBox.shrink();
+    }
     final hostLink = ref.watch(linkedHostLinkProvider);
     final canRetry = hostLink != null;
 
@@ -121,12 +115,9 @@ class _ConnectionStaleBannerState extends ConsumerState<ConnectionStaleBanner> {
                     ? 'Lost connection to $lostHost, reconnecting… Device '
                         'values and run state shown are the last known, not '
                         'live.'
-                    : unansweredSeconds != null && hostLink != null
-                        ? '${hostLink.serverHost} has not answered for '
-                            '$unansweredSeconds s. Device values and run '
-                            'state shown are the last known, not live.'
-                        : 'Reconnecting to server… session controls may be '
-                            'stale.',
+                    : '${hostLink?.serverHost ?? 'The imaging host'} has not '
+                        'answered for $unansweredSeconds s. Device values and '
+                        'run state shown are the last known, not live.',
                 style: TextStyle(
                   color: fg,
                   fontSize: SkotiqTypography.fontSize12,

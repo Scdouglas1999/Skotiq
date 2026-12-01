@@ -10,12 +10,10 @@ library;
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
-import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -70,9 +68,6 @@ class DarkroomEditTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (ref.watch(isRemoteClientProvider)) {
-      return const _DarkroomEditRemoteGate();
-    }
     final scope = _scope(context);
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -601,56 +596,6 @@ class _DarkroomImageThumb extends StatelessWidget {
                   cacheWidth: (size * ratio * 2).round(),
                   errorBuilder: (_, __, ___) => placeholder,
                 ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What a remote client sees in the Edit tab: where the work lives, and the
-/// same way out the editor has.
-///
-/// The editor renders a linear master through the native recipe engine, and
-/// both the file and the engine live on the imaging host. Gated on the client
-/// role, not on the connection: a desktop launched with `--remote-host` that
-/// has not reached its rig yet owns none of the host's masters either.
-class _DarkroomEditRemoteGate extends StatelessWidget {
-  const _DarkroomEditRemoteGate();
-
-  @override
-  Widget build(BuildContext context) {
-    void leave() => leaveDarkroomEdit(context);
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.escape): leave,
-        const SingleActivator(LogicalKeyboardKey.arrowLeft, alt: true): leave,
-      },
-      child: Focus(
-        autofocus: true,
-        includeSemantics: false,
-        child: EmptyState(
-          icon: SkotiqIcons.device,
-          title: 'Open the Darkroom on the imaging host',
-          body: 'Linear masters and the recipe engine that renders them live '
-              'on the imaging computer. Open Skotiq there to adjust, '
-              'reorder, or export a recipe. Remote Darkroom editing is '
-              'unavailable in this release.',
-          action: Semantics(
-            container: true,
-            button: true,
-            enabled: true,
-            label: darkroomEditBackDestination(context),
-            excludeSemantics: true,
-            onTap: leave,
-            child: SkotiqButton(
-              key: const ValueKey('darkroom_remote_gate_back'),
-              label: 'Go back',
-              icon: SkotiqIcons.arrowLeft,
-              variant: ButtonVariant.secondary,
-              size: ButtonSize.small,
-              onPressed: leave,
-            ),
-          ),
         ),
       ),
     );

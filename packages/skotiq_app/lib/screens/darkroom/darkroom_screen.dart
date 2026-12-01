@@ -19,7 +19,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../utils/darkroom_navigation.dart'
-    show darkroomEditLocation, darkroomHostOnlyRefusal, darkroomTabLocation;
+    show darkroomEditLocation, darkroomTabLocation;
+import '../../utils/host_only.dart';
 import '../../utils/snackbar_helper.dart';
 import '../imaging/widgets/live_stack/live_stack_darkroom_provider.dart';
 import '../imaging/widgets/live_stack/live_stack_formatters.dart';
@@ -56,10 +57,8 @@ class _DarkroomScreenState extends ConsumerState<DarkroomScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    if (ref.watch(isRemoteClientProvider)) {
-      // Masters, calibration files and the recipe engine all live on the
-      // imaging host, so a remote client has nothing here it could open. Gated
-      // on the client role rather than the connection, as Delivery is.
+    // The one Darkroom gate: every tab below runs on the host's own masters.
+    if (watchHostOnlyRefusal(ref, HostOnlyFeature.darkroom) != null) {
       return _remoteGate(colors);
     }
     return Scaffold(

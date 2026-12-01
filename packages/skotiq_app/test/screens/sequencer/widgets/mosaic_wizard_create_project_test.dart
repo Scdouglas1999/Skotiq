@@ -33,6 +33,8 @@ class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
 class _MockDisconnectedBackend extends Mock implements DisconnectedBackend {}
 
+class _MockDemoBackend extends Mock implements DemoBackend {}
+
 /// `Symbol("centerRa")` -> `"centerRa"`.
 String _symbolName(Symbol symbol) {
   final s = symbol.toString();
@@ -72,6 +74,7 @@ Future<void> _pumpWizard(
   required MosaicProjectService service,
   required void Function(String id) onMosaicRoute,
   SkotiqBackend? backend,
+  LaunchRole? launchRole,
 }) async {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = const Size(1600, 1000);
@@ -119,6 +122,8 @@ Future<void> _pumpWizard(
     ProviderScope(
       overrides: [
         planTimerProvider.overrideWithValue(const PlanTimer()),
+        if (launchRole != null)
+          launchRoleProvider.overrideWithValue(launchRole),
         backendProvider.overrideWith(
           (ref) => TestBackendNotifier(ref, activeBackend),
         ),
@@ -263,6 +268,49 @@ void main() {
     expect(calls, isEmpty);
     expect(routedId, isNull);
     expect(find.byType(MosaicWizardDialog), findsOneWidget);
+  });
+
+  testWidgets('the phone\'s demo rig cannot create a mosaic project', (
+    tester,
+  ) async {
+    final service = _MockService();
+    final calls = _recordCreateCalls(service, returns: 1);
+    await _pumpWizard(
+      tester,
+      service: service,
+      backend: _MockDemoBackend(),
+      launchRole: LaunchRole.mobile,
+      onMosaicRoute: (_) {},
+    );
+
+    expect(find.text('Create on imaging host'), findsOneWidget);
+    expect(
+      tester
+          .widget<SkotiqButton>(
+            find.byKey(const ValueKey('mosaic_create_project_btn')),
+          )
+          .onPressed,
+      isNull,
+    );
+    expect(calls, isEmpty);
+  });
+
+  testWidgets('a client before its link is told the project is the host\'s', (
+    tester,
+  ) async {
+    final service = _MockService();
+    final calls = _recordCreateCalls(service, returns: 1);
+    await _pumpWizard(
+      tester,
+      service: service,
+      backend: _MockDisconnectedBackend(),
+      launchRole: LaunchRole.linkedClient,
+      onMosaicRoute: (_) {},
+    );
+
+    expect(find.text('Create on imaging host'), findsOneWidget);
+    expect(find.text('Connect to create project'), findsNothing);
+    expect(calls, isEmpty);
   });
 
   testWidgets('disconnected wizard cannot create a throwaway local project', (

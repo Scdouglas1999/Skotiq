@@ -459,9 +459,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
 
   /// The sessions Stack & Share can pick from when no run is imaging: those
   /// that took frames, newest first. A run's own session is the only choice
-  /// while it images, and a linked client cannot run Stack & Share at all.
+  /// while it images, and a client cannot run Stack & Share at all.
   List<ImagingSession> _pickableStackSessions() {
-    if (ref.read(isRemoteModeProvider)) return const [];
+    if (ref.read(isRemoteClientProvider)) return const [];
     if (ref.read(sessionStateProvider).dbSessionId != null) return const [];
     final sessions = ref.read(allSessionsProvider).valueOrNull ?? const [];
     return [
@@ -495,7 +495,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   /// [ErrorDialog] rather than silently opening an empty launcher.
   Future<void> _openStackAndShare(int sessionId) async {
     if (_isOpeningStackAndShare) return;
-    if (ref.read(isRemoteModeProvider)) {
+    if (ref.read(isRemoteClientProvider)) {
       context.showInfoSnackBar(
         'Stack & Share must be run on the imaging host in this release.',
       );
@@ -559,8 +559,8 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   ) =>
       opening.isCurrent && _stackSessionId() == sessionId;
 
-  String _startLabel(bool isRemoteMode, SessionStackPlan? plan) {
-    if (isRemoteMode) return _isStarting ? 'Starting...' : 'Start stacking';
+  String _startLabel(bool stacksOnHost, SessionStackPlan? plan) {
+    if (stacksOnHost) return _isStarting ? 'Starting...' : 'Start stacking';
     if (plan == null) {
       return _isStarting ? 'Starting...' : 'Start from a file…';
     }
@@ -617,7 +617,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
         setState(() => _isOpeningStackAndShare = false);
       },
     );
-    final isRemoteMode = ref.watch(isRemoteModeProvider);
+    final stacksOnHost = ref.watch(isRemoteClientProvider);
     final plan = ref.watch(sessionStackPlanProvider);
     final stackState = ref.watch(liveStackingProvider);
     final isRunning = stackState.status == LiveStackingStatus.running;
@@ -663,10 +663,10 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                 pickable: _pickableStackSessions(),
                 liveStackingActive: isRunning,
                 isBusy: _isOpeningStackAndShare,
-                isRemoteMode: isRemoteMode,
+                isRemoteMode: stacksOnHost,
                 onSessionPicked: (id) =>
                     setState(() => _pickedStackSessionId = id),
-                onPressed: stackSessionId == null || isRemoteMode
+                onPressed: stackSessionId == null || stacksOnHost
                     ? null
                     : () => _openStackAndShare(stackSessionId),
               ),
@@ -678,7 +678,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
             _ErrorBanner(
               message: stackState.errorMessage!,
               colors: widget.colors,
-              onRetry: isRemoteMode && isRunning
+              onRetry: stacksOnHost && isRunning
                   ? () =>
                       ref.read(liveStackingProvider.notifier).retryHostFetch()
                   : null,
@@ -729,11 +729,11 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                if (isRemoteMode || !isRunning)
+                if (stacksOnHost || !isRunning)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
-                      isRemoteMode
+                      stacksOnHost
                           ? 'Stacking runs on the imaging host. Press Start to '
                               'arm it. The next captured frame becomes the '
                               'reference and every frame after is stacked '
@@ -751,18 +751,18 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                   children: [
                     if (!isRunning)
                       SkotiqButton(
-                        label: _startLabel(isRemoteMode, plan),
+                        label: _startLabel(stacksOnHost, plan),
                         icon: SkotiqIcons.layers,
                         isLoading: _isStarting,
                         onPressed: _isStarting
                             ? null
-                            : isRemoteMode
+                            : stacksOnHost
                                 ? _armHostStack
                                 : plan != null
                                     ? () => _stackSessionFrames(plan)
                                     : _stackFromChosenFile,
                       ),
-                    if (!isRunning && !isRemoteMode)
+                    if (!isRunning && !stacksOnHost)
                       SkotiqButton(
                         key: const ValueKey('stacking_panel_arm_btn'),
                         label: 'Arm auto-stack',
@@ -774,7 +774,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                                 .arm(config: config)
                             : null,
                       ),
-                    if (!isRemoteMode && plan != null && !isRunning)
+                    if (!stacksOnHost && plan != null && !isRunning)
                       SkotiqButton(
                         label: 'Choose a file…',
                         icon: SkotiqIcons.folderOpen,

@@ -33,7 +33,7 @@ void main() {
     when(() => hostB.reconnectNow()).thenAnswer((_) => hostBResult.future);
     for (final host in [hostA, hostB]) {
       when(() => host.connectionState)
-          .thenReturn(BackendConnectionState.connected);
+          .thenReturn(BackendConnectionState.reconnecting);
       when(() => host.connectionStateStream)
           .thenAnswer((_) => const Stream.empty());
       when(() => host.serverHost).thenReturn('rig.local');
@@ -47,7 +47,6 @@ void main() {
             notifier = _SwappableBackendNotifier(ref, hostA);
             return notifier;
           }),
-          connectionStaleProvider.overrideWith((ref) => true),
         ],
         child: MaterialApp(
           theme: SkotiqTheme.dark,

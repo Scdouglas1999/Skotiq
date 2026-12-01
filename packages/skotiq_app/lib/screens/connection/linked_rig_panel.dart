@@ -8,6 +8,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'link_rig_actions.dart';
 import 'link_rig_dialog.dart';
+import 'rig_connect_entry.dart';
 
 /// The top of Settings > Remote access on a desktop: which computer runs the
 /// rig, and the controls to change that.
@@ -126,7 +127,7 @@ class _ConnectCard extends ConsumerWidget {
               label: 'Connect',
               icon: LucideIcons.link,
               size: ButtonSize.small,
-              onPressed: () => unawaited(showLinkRigDialog(context)),
+              onPressed: () => openRigConnect(context, ref),
             ),
           ],
         ),
@@ -207,16 +208,7 @@ class _LinkedCard extends ConsumerWidget {
             icon: LucideIcons.keyRound,
             variant: ButtonVariant.secondary,
             size: ButtonSize.small,
-            onPressed: () => unawaited(
-              showLinkRigDialog(
-                context,
-                request: LinkRigRequest.repair(
-                  rig,
-                  preferCode: true,
-                  fullAccess: true,
-                ),
-              ),
-            ),
+            onPressed: relinkWithAdminAccess(context, ref),
           ),
         if (rig != null)
           SkotiqButton(

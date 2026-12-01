@@ -32,12 +32,8 @@ class _FixedBackendNotifier extends BackendNotifier {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  List<Override> remoteOverrides() => [
-        inMemoryDatabaseOverride(),
-        backendProvider.overrideWith(
-          (ref) => _FixedBackendNotifier(ref, _MockNetworkBackend()),
-        ),
-        // The tab around the mosaics reads nothing from the mocked host.
+  // The tab around the mosaics reads nothing from a host.
+  List<Override> tabStubs() => [
         planTargetsProvider.overrideWith((ref) => const AsyncValue.data([])),
         projectListProvider.overrideWith((ref) => Stream.value(const [])),
         unusedTargetsCountProvider.overrideWith((ref) async => 0),
@@ -59,46 +55,85 @@ void main() {
         ),
       ];
 
-  testWidgets('remote project list is guarded before the local list provider',
-      (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [inMemoryDatabaseOverride(), ...remoteOverrides()],
-        child: MaterialApp(
-          theme: SkotiqTheme.dark,
-          home: const Scaffold(body: PlanTargetsTab(initialGroup: 'mosaics')),
-        ),
-      ),
-    );
-    await tester.pump();
+  // Every kind of client: the mosaics are the host's, linked or not.
+  final clients = <String, List<Override> Function()>{
+    'a linked client': () => [
+          backendProvider.overrideWith(
+            (ref) => _FixedBackendNotifier(ref, _MockNetworkBackend()),
+          ),
+          ...tabStubs(),
+        ],
+    'a --remote-host desktop before its link': () => [
+          launchRoleProvider.overrideWithValue(LaunchRole.linkedClient),
+          ...tabStubs(),
+        ],
+    'a phone that is not linked': () => [
+          launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+          ...tabStubs(),
+        ],
+    'the phone\'s demo rig': () => [
+          launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+          backendProvider.overrideWith(
+            (ref) => _FixedBackendNotifier(
+              ref,
+              DemoBackend(latitudeDeg: 0, longitudeDeg: 0),
+            ),
+          ),
+          ...tabStubs(),
+        ],
+  };
 
-    expect(
-      find.text('Mosaics are on the imaging host'),
-      findsOneWidget,
-    );
-    expect(find.text('Could not load the mosaics'), findsNothing);
-  });
-
-  testWidgets('remote project is guarded before its local DAO controller',
-      (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [inMemoryDatabaseOverride(), ...remoteOverrides()],
-        child: MaterialApp(
-          theme: SkotiqTheme.dark,
-          home: const MosaicProjectScreen(
-            projectId: 42,
-            artifactsBaseDir: '/client/mosaic',
+  for (final client in clients.entries) {
+    testWidgets(
+        '${client.key}: the project list is guarded before the local list '
+        'provider', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [inMemoryDatabaseOverride(), ...client.value()],
+          child: MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: const Scaffold(body: PlanTargetsTab(initialGroup: 'mosaics')),
           ),
         ),
-      ),
-    );
-    await tester.pump();
+      );
+      await tester.pump();
 
-    expect(
-      find.text('Open this mosaic project on the imaging host'),
-      findsOneWidget,
-    );
-    expect(find.text('Mosaic project not found'), findsNothing);
-  });
+      expect(
+        find.text('Mosaics are on the imaging host'),
+        findsOneWidget,
+      );
+      expect(find.text('Could not load the mosaics'), findsNothing);
+      final newMosaic = find.byKey(const ValueKey('plan-targets-new-mosaic'));
+      expect(newMosaic, findsOneWidget);
+      expect(tester.widget<SkotiqButton>(newMosaic).onPressed, isNull);
+      // A phone reads its own target list; drift closes that query on a timer
+      // when the tab goes away.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(milliseconds: 10));
+    });
+
+    testWidgets(
+        '${client.key}: a project is guarded before its local DAO '
+        'controller', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [inMemoryDatabaseOverride(), ...client.value()],
+          child: MaterialApp(
+            theme: SkotiqTheme.dark,
+            home: const MosaicProjectScreen(
+              projectId: 42,
+              artifactsBaseDir: '/client/mosaic',
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.text('Open this mosaic project on the imaging host'),
+        findsOneWidget,
+      );
+      expect(find.text('Mosaic project not found'), findsNothing);
+    });
+  }
 }

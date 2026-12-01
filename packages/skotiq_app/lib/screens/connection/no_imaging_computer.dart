@@ -37,7 +37,7 @@ class NoImagingComputerState extends ConsumerWidget {
               SkotiqButton(
                 label: 'Link to a computer',
                 icon: LucideIcons.link,
-                onPressed: () => ref.read(openRigConnectProvider)(context),
+                onPressed: () => openRigConnect(context, ref),
               ),
               if (canWorkLocally)
                 const WorkLocallyButton(variant: ButtonVariant.secondary),
