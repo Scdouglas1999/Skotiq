@@ -45,7 +45,7 @@ class PhoneRunSnapshot {
   }) => PhoneRunSnapshot(
     exec: exec,
     planId: plan?.id,
-    planName: plan?.name,
+    planName: _nonBlank(plan?.name),
     planFrames: plan?.totalExposures,
     currentTarget: _nonBlank(progress.currentTarget),
     framesCompleted: progress.completedExposures,

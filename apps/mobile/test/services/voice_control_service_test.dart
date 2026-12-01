@@ -187,6 +187,19 @@ void main() {
       );
     });
 
+    test('a plan with a blank name speaks of the current target', () {
+      for (final name in ['', '  ']) {
+        expect(
+          PhoneRunSnapshot.of(
+            running,
+            const SequenceProgress(completedExposures: 1, totalExposures: 2),
+            plan: Sequence.create(name: name),
+          ).spokenSummary,
+          'Sequence is running on the current target. 1 of 2 frames complete.',
+        );
+      }
+    });
+
     test('the voice status carries the sentence', () {
       final run = PhoneRunSnapshot.of(
         SequenceExecutionState.paused,
