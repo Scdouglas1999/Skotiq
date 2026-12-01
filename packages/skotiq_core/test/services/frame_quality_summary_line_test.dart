@@ -36,22 +36,24 @@ void main() {
   const assessor = FrameQualityAssessmentService();
 
   test('a Good frame does not present an observation as the grade reason', () {
-    // The live shape: HFR 2.1 px, 39 stars, recorded quality score 85. The
-    // low-star observation costs 10 points, which leaves 75 — comfortably
-    // "Good" — yet the observation is still recorded.
+    // HFR 2.1 px, 39 stars on a night whose frames show 60, recorded quality
+    // score 85. The low-star observation costs 10 points, which leaves 75 —
+    // comfortably "Good" — yet the observation is still recorded.
     final assessment = assessor.assessFrame(
       _frame(hfr: 2.1, starCount: 39, qualityScore: 85),
+      referenceStarCount: 60,
     );
+    const note = 'Fewer stars than the session median (39 vs 60)';
 
     expect(assessment.level, FrameQualityLevel.good);
-    expect(assessment.reasons, contains('Low star count (39)'));
+    expect(assessment.reasons, contains(note));
     expect(
       assessment.summaryLine,
-      isNot('Good: Low star count (39)'),
+      isNot('Good: $note'),
       reason: 'the dash-clause reads as the reason for the verdict',
     );
     expect(assessment.summaryLine, startsWith('Good'));
-    expect(assessment.summaryLine, contains('Low star count (39)'));
+    expect(assessment.summaryLine, contains(note));
     expect(
       assessment.summaryLine,
       contains('not disqualifying'),
@@ -62,6 +64,7 @@ void main() {
   test('a demoted frame still states its observations as the reason', () {
     final assessment = assessor.assessFrame(
       _frame(hfr: 5.0, starCount: 200, qualityScore: 85),
+      referenceHfr: 2.5,
     );
 
     expect(assessment.level, FrameQualityLevel.poor);
@@ -81,6 +84,7 @@ void main() {
   test('the advisory score is named apart from the recorded quality score', () {
     final assessment = assessor.assessFrame(
       _frame(hfr: 2.1, starCount: 39, qualityScore: 85),
+      referenceStarCount: 60,
     );
 
     expect(assessment.advisoryScore, 75);

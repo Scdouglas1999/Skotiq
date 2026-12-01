@@ -155,18 +155,12 @@ class FrameQualityAssessmentService {
     var moderateIssueCount = 0;
     final reasons = <String>[];
 
+    // Every measurement is judged against the frames taken with it, never a
+    // fixed number: HFR, star count and guiding all depend on the night's
+    // seeing, the optics and the exposure. Without a session reference a
+    // measurement is not judged.
     final hfr = image.hfr;
     if (hfr != null) {
-      if (hfr >= 4.5) {
-        advisoryScore -= 25;
-        severeIssue = true;
-        reasons.add('Very soft stars (HFR ${hfr.toStringAsFixed(2)} px)');
-      } else if (hfr >= 3.5) {
-        advisoryScore -= 12;
-        moderateIssueCount++;
-        reasons.add('Soft stars (HFR ${hfr.toStringAsFixed(2)} px)');
-      }
-
       if (referenceHfr != null && referenceHfr > 0) {
         final ratio = hfr / referenceHfr;
         if (ratio >= 1.8) {
@@ -202,30 +196,10 @@ class FrameQualityAssessmentService {
           '$referenceStarCount)',
         );
       }
-    } else if (starCount != null) {
-      if (starCount < 20) {
-        advisoryScore -= 20;
-        severeIssue = true;
-        reasons.add('Very low star count ($starCount)');
-      } else if (starCount < 50) {
-        advisoryScore -= 10;
-        moderateIssueCount++;
-        reasons.add('Low star count ($starCount)');
-      }
     }
 
     final guidingRms = image.guidingRmsTotal;
     if (guidingRms != null) {
-      if (guidingRms >= 3.0) {
-        advisoryScore -= 20;
-        severeIssue = true;
-        reasons.add('High guiding RMS (${guidingRms.toStringAsFixed(2)}")');
-      } else if (guidingRms >= 2.0) {
-        advisoryScore -= 10;
-        moderateIssueCount++;
-        reasons.add('Elevated guiding RMS (${guidingRms.toStringAsFixed(2)}")');
-      }
-
       if (referenceGuidingRms != null && referenceGuidingRms > 0) {
         final ratio = guidingRms / referenceGuidingRms;
         if (ratio >= 1.8) {
@@ -356,7 +330,7 @@ class FrameQualityAssessmentService {
         .map((v) => v.toDouble())
         .toList();
     // A median of one or two frames is not a session norm; those frames are
-    // judged on their own star count.
+    // not judged on their star count.
     final medianStarCount = starCounts.length >= _minFramesForStarNorm
         ? _median(starCounts)?.round()
         : null;

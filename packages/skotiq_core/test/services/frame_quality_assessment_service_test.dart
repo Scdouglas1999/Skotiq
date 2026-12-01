@@ -90,6 +90,9 @@ void main() {
           starCount: 12,
           guidingRmsTotal: 3.4,
         ),
+        referenceHfr: 2.2,
+        referenceGuidingRms: 1.0,
+        referenceStarCount: 150,
       );
 
       expect(result.level, FrameQualityLevel.poor);
@@ -99,10 +102,7 @@ void main() {
       // surfaced as review-needed, not auto-rejected.
       expect(result.disposition, FrameQualityDisposition.review);
       expect(result.autoRejectCandidate, isFalse);
-      expect(
-        result.reasons.any((reason) => reason.contains('Very soft stars')),
-        isTrue,
-      );
+      expect(result.reasons, contains('HFR is 2.3x session median'));
     });
 
     test('elevates heuristic score when multiple quality features degrade', () {
@@ -370,11 +370,48 @@ void main() {
       expect(assessments[1]!.level, FrameQualityLevel.good);
     });
 
-    test('a lone frame keeps the fixed star-count floor', () {
+    test('a lone frame is not judged on its star count', () {
       final lone = service.assessBatch([
         _image(id: 1, qualityScore: 85, hfr: 2.2, starCount: 12),
       ]);
-      expect(lone[1]!.reasons, contains('Very low star count (12)'));
+      expect(lone[1]!.reasons, isEmpty);
+      expect(lone[1]!.level, FrameQualityLevel.good);
+    });
+  });
+
+  // Owner rule: frames are graded against their own night, never against a
+  // fixed number. On a soft-seeing night (best autofocus HFR 3.19 px) a fixed
+  // 3.5 px limit flagged every frame.
+  group('only the night is the reference', () {
+    const service = FrameQualityAssessmentService();
+
+    test('a soft, loosely guided night with steady frames is good', () {
+      final night = [
+        for (var i = 1; i <= 8; i++)
+          _image(
+            id: i,
+            qualityScore: 85,
+            hfr: 4.6,
+            starCount: 140,
+            guidingRmsTotal: 3.1,
+          ),
+      ];
+      final assessments = service.assessBatch(night);
+      for (final a in assessments.values) {
+        expect(a.reasons, isEmpty);
+        expect(a.level, FrameQualityLevel.good);
+      }
+    });
+
+    test('a frame soft against its night is still flagged', () {
+      final night = [
+        for (var i = 1; i <= 6; i++)
+          _image(id: i, qualityScore: 85, hfr: 3.6, starCount: 140),
+        _image(id: 7, qualityScore: 85, hfr: 7.0, starCount: 140),
+      ];
+      final assessments = service.assessBatch(night);
+      expect(assessments[7]!.level, FrameQualityLevel.poor);
+      expect(assessments[7]!.reasons, ['HFR is 1.9x session median']);
     });
   });
 
