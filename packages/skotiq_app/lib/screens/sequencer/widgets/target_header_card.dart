@@ -474,9 +474,7 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
     final stats = ref.watch(targetExecutionProgressProvider(widget.node.id));
     final plan = _calculateTargetPlan(sequence);
 
-    final isActive = executionState == SequenceExecutionState.running ||
-        executionState == SequenceExecutionState.paused ||
-        executionState == SequenceExecutionState.stopping;
+    final isActive = executionState.isBusy;
     // A looped target has no derivable completion (the loop resets its
     // children every pass), so fall back to the plan summary rather than
     // render a ratio that hits 100% after the first of N passes.

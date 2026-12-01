@@ -334,8 +334,7 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
     final executionState = ref.watch(sequenceExecutionStateProvider);
-    final isRunning = executionState == SequenceExecutionState.running ||
-        executionState == SequenceExecutionState.paused;
+    final runLive = executionState.isBusy;
     // Tab sync runs via ref.listenManual in initState. The current value is
     // still read for the shortcut bindings below that gate behaviour to the
     // Builder tab.
@@ -521,7 +520,7 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
                     ),
                   ),
 
-                if (isRunning)
+                if (runLive)
                   SequenceProgressBar(
                       key: TourTarget.sequencerProgressBar.key, colors: colors),
 
