@@ -427,13 +427,9 @@ class CenteringService {
     try {
       final framed = await _ref
           .read(coImagingSessionServiceProvider)
-          .framedCenterForPoint(
-            centerRaDeg: raHours * 15.0,
-            centerDecDeg: decDeg,
-          );
+          .framedTarget(raHours: raHours, decDeg: decDeg);
       if (framed == null) return null;
-      final framedRaHours = framed.raDeg / 15.0;
-      if (framedRaHours == raHours && framed.decDeg == decDeg) return null;
+      final framedRaHours = framed.raHours;
       _ref
           .read(loggingServiceProvider)
           .info(
@@ -443,7 +439,7 @@ class CenteringService {
             '(${raHours.toStringAsFixed(4)}h, ${decDeg.toStringAsFixed(4)} deg).',
             source: 'CenteringService',
           );
-      return (raHours: framedRaHours, decDeg: framed.decDeg);
+      return framed;
     } catch (e) {
       _ref
           .read(loggingServiceProvider)

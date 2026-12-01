@@ -425,17 +425,12 @@ class CoImagingSessionService {
         .toList(growable: false);
   }
 
-  /// The absolute RA/Dec (degrees) this rig should slew / centre on when the
-  /// requested target centre belongs to a live co-imaging session it is in: the
-  /// centre plus this rig's hub-assigned framing offset (Gap 1 — turns the offset
-  /// from a displayed value into real pointing so rigs tile the field instead of
-  /// stacking identically). Returns null when the rig is not an active member of
-  /// any session covering the point, so the caller slews to the raw centre.
-  ///
-  /// This is the seam the centering/slew path consumes: it resolves the
-  /// session from the point itself (no session id needed at the call site), so a
-  /// manual recenter, a sequencer slew, or the headless framing endpoint all
-  /// frame the rig's coverage tile automatically.
+  /// The absolute RA/Dec (degrees) this rig points at when the requested
+  /// target centre belongs to a live co-imaging session it is in: the centre
+  /// plus this rig's hub-assigned framing offset, so the rigs tile the field
+  /// instead of stacking identically. Null when the rig is not an active
+  /// member of any session covering the point. The session is found from the
+  /// point itself, so a caller needs no session id.
   Future<({double raDeg, double decDeg})?> framedCenterForPoint({
     required double centerRaDeg,
     required double centerDecDeg,
@@ -453,6 +448,23 @@ class CoImagingSessionService {
       if (framed != null) return framed;
     }
     return null;
+  }
+
+  /// Where this rig points for a target at [raHours]/[decDeg]: the centre of
+  /// its tile when the target is a live co-imaging session's that it is in,
+  /// null for an ordinary target.
+  Future<({double raHours, double decDeg})?> framedTarget({
+    required double raHours,
+    required double decDeg,
+  }) async {
+    final framed = await framedCenterForPoint(
+      centerRaDeg: raHours * 15.0,
+      centerDecDeg: decDeg,
+    );
+    if (framed == null) return null;
+    final framedRaHours = framed.raDeg / 15.0;
+    if (framedRaHours == raHours && framed.decDeg == decDeg) return null;
+    return (raHours: framedRaHours, decDeg: framed.decDeg);
   }
 
   /// Drive one completed sub all the way through the co-imaging pipeline, in the
