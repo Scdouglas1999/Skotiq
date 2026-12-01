@@ -9,7 +9,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../sequencer/widgets/session_report_dialog.dart';
 import '../../../widgets/adaptive_chart_container.dart';
-import '../../../widgets/run_status/run_status_presentation.dart';
+import '../../../utils/run_status_presentation.dart';
 
 /// Multi-night campaign rollup dialog (Feature B).
 ///

@@ -13,7 +13,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../utils/session_elapsed.dart';
-import '../widgets/run_status/run_status_presentation.dart';
+import '../utils/run_status_presentation.dart';
 
 part 'observation_report_service/statistics.dart';
 

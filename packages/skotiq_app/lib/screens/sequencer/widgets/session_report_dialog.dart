@@ -17,7 +17,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../../widgets/run_status/run_status_presentation.dart';
+import '../../../utils/run_status_presentation.dart';
 import 'notes_panel.dart';
 import '../../../router/settings_sections.dart';
 import '../../../router/analytics_route.dart';

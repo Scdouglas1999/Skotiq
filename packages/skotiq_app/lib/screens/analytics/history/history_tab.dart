@@ -12,7 +12,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../router/analytics_route.dart';
 import '../../../router/app_routes.dart';
 import '../../../utils/count_label.dart';
-import '../../../widgets/run_status/run_status_presentation.dart';
+import '../../../utils/run_status_presentation.dart';
 import '../../sequencer/widgets/notes_panel.dart';
 import '../../sequencer/widgets/pending_session_reports_card.dart';
 import '../analytics_providers.dart';

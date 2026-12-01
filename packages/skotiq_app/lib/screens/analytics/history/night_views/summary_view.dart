@@ -9,7 +9,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../localization/skotiq_localizations.dart';
 import '../../../../utils/count_label.dart';
-import '../../../../widgets/run_status/run_status_presentation.dart';
+import '../../../../utils/run_status_presentation.dart';
 import '../../analytics_providers.dart';
 import '../../widgets/session_chart_grid.dart';
 import '../night_entry.dart';
