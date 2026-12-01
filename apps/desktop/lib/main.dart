@@ -414,9 +414,7 @@ void main(List<String> args) async {
   // chrome), and a frameless window only resizes where something answers the
   // edge hit-test. On Windows and macOS the window_manager plugin answers it
   // natively; on Linux nothing does, so without these edge zones the window
-  // is simply not resizable by mouse — found by the first human to grab a
-  // corner after a campaign of harness runs that resized via xdotool, which
-  // bypasses the window manager and masked the gap.
+  // is not resizable by mouse.
   //
   // [WindowResizeEdges] paints no Directionality-requiring widget: the grips
   // are Positioned by absolute left/right/top/bottom, so the app root needs
@@ -431,7 +429,7 @@ void main(List<String> args) async {
   // not the new root` whenever semantics nodes churn (tooltips, overlays,
   // live telemetry). Engine bug, not a Skotiq fault; ExcludeSemantics
   // stops those updates reaching AXTree. Screen-reader users can opt back
-  // in with SKOTIQ_ENABLE_SEMANTICS=1.
+  // in with SKOTIQ_ENABLE_SEMANTICS.
   final enableSemantics = LaunchVariable.enableSemantics.environmentFlag();
   if (Platform.isWindows && !enableSemantics) {
     appRoot = ExcludeSemantics(child: appRoot);

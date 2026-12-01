@@ -36,9 +36,7 @@ void main(List<String> args) async {
     version: loadDesktopAppVersion,
   );
 
-  // Operator-facing stdout banner. The LoggingService isn't bootable yet
-  // (no ProviderContainer), so write directly to stdout. Once the logger
-  // is initialised below, all subsequent diagnostics route through it.
+  // Before the logger exists.
   stdout.writeln('Skotiq - Headless Mode');
   stdout.writeln('==============================');
 
@@ -123,9 +121,6 @@ void main(List<String> args) async {
     await runHostStartup(startup, HostStartupPhase.services, hostStartupSteps);
     startupTimeline.mark('running');
 
-    // Operator-facing console message announcing service readiness. Logged
-    // through the structured logger too so it shows up in log files alongside
-    // the timestamped service-started events.
     stdout.writeln('\nSkotiq is running in headless mode.');
     stdout.writeln('Press Ctrl+C to stop.\n');
     runtimeLogger.info(
@@ -139,16 +134,14 @@ void main(List<String> args) async {
       if (!Platform.isWindows) ProcessSignal.sigterm,
     ], exitCode: 0);
 
-    // The signal handlers above end the process.
+    // The signal handlers end the process.
     await Completer<void>().future;
   } catch (e, stackTrace) {
     logger?.critical(
       'Error starting headless mode: $e\n$stackTrace',
       source: _headlessLogSource,
     );
-    // Always also surface to stderr — if the logger itself failed to
-    // initialise (the path that often triggers this catch), the operator
-    // still needs to see why the daemon refused to start.
+    // The logger may be what failed.
     stderr.writeln('Error starting headless mode: $e');
     stderr.writeln('Stack trace: $stackTrace');
     // A start-up failure can land after hardware auto-connect and after any
