@@ -67,4 +67,40 @@ void main() {
       );
     },
   );
+
+  group('every switch reads its variable the same way', () {
+    test('SKOTIQ_HEADLESS takes 1, true and yes', () {
+      for (final value in ['1', 'true', 'yes', 'TRUE']) {
+        expect(
+          launchIsHeadless(const [], {'SKOTIQ_HEADLESS': value}),
+          isTrue,
+          reason: value,
+        );
+      }
+      expect(launchIsHeadless(const [], {'SKOTIQ_HEADLESS': '0'}), isFalse);
+      expect(launchIsHeadless(const ['--headless'], const {}), isTrue);
+    });
+
+    test('SKOTIQ_SERVE and --serve= take 1, true and yes', () {
+      for (final value in ['1', 'true', 'yes', 'Yes']) {
+        expect(
+          launchServes(const [], {'SKOTIQ_SERVE': value}),
+          isTrue,
+          reason: value,
+        );
+        expect(launchServes(['--serve=$value'], const {}), isTrue);
+        expect(launchServes(['--master=$value'], const {}), isTrue);
+      }
+      expect(launchServes(const ['--serve'], const {}), isTrue);
+      expect(launchServes(const ['--serve='], const {}), isTrue);
+      expect(launchServes(const [], const {}), isFalse);
+    });
+
+    test('a switch given on the command line wins over its variable', () {
+      expect(
+        launchServes(const ['--serve=false'], {'SKOTIQ_SERVE': '1'}),
+        isFalse,
+      );
+    });
+  });
 }

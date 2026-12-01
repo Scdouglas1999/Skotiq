@@ -432,8 +432,7 @@ void main(List<String> args) async {
   // live telemetry). Engine bug, not a Skotiq fault; ExcludeSemantics
   // stops those updates reaching AXTree. Screen-reader users can opt back
   // in with SKOTIQ_ENABLE_SEMANTICS=1.
-  final enableSemantics =
-      LaunchVariable.enableSemantics.environmentValue() == '1';
+  final enableSemantics = LaunchVariable.enableSemantics.environmentFlag();
   if (Platform.isWindows && !enableSemantics) {
     appRoot = ExcludeSemantics(child: appRoot);
   }

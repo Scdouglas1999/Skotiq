@@ -20,119 +20,12 @@ import 'package:skotiq_core/utils.dart';
 
 const _headlessLogSource = 'HeadlessMain';
 
-/// Headless entry point for Skotiq
-///
-/// This entry point runs without a GUI window, suitable for:
-/// - Server/daemon mode
-/// - Background sequence execution
-/// - Remote control via mobile app or API
-///
-/// Usage:
-///   Windows: flutter run -d windows --target=lib/main_headless.dart
-///   Linux:   flutter run -d linux --target=lib/main_headless.dart
-///
-///   Or build and run:
-///   Windows: .\\build\\windows\\x64\\runner\\Release\\skotiq.exe --headless
-///   Linux:   ./build/linux/`<arch>`/release/bundle/skotiq --headless
-///
-/// Authentication:
-///   --auth-token=`<token>`  Set a specific authentication token
-///                         (admin scope)
-///   --view-token=`<token>`  Set a read-only monitoring token
-///   --control-token=`<token>`
-///                         Set an imaging-control token
-///   --require-auth        Generate a random token
-///   --allow-unauthenticated
-///                         Opt into the legacy fully-open behaviour: serve EVERY
-///                         endpoint without a token when none is configured.
-///                         Unsafe; default is FAIL CLOSED (only the
-///                         pairing/dashboard bootstrap surface is reachable until
-///                         a device pairs or a token is set). A prominent warning
-///                         is logged at startup when this is set.
-///   --allow-unauthenticated-lan
-///                         Bind to the LAN without auth. Unsafe; intended only
-///                         for isolated development networks. Governs the bind
-///                         interface, not authentication — pair it with
-///                         --allow-unauthenticated to serve open on the LAN.
-///   --cors-origin=`<origin>`
-///                         Add an origin to the CORS allow-list (may be passed
-///                         multiple times). Why explicit list: the dashboard's
-///                         own origin is always allowed, but cross-origin
-///                         control from other web apps must be opted in here.
-///   --pairing-print-codes
-/// Print every successful pairing code to
-///                         stdout. Required for headless Pi/embedded
-///                         deployments where the operator otherwise has no
-///                         way to retrieve the code.
-///   --tls Enable transport encryption. Generates a
-///                         self-signed cert under $APPDATA/server.{crt,key}
-///                         on first launch and binds HTTPS instead of HTTP.
-///   --tls-cert=`<path>` Use the supplied certificate PEM instead
-///                         of generating a self-signed one.
-///   --tls-key=`<path>` Use the supplied private-key PEM instead
-///                         of generating a self-signed one.
-///   --relay-url=`<url>`     Dial OUT to a self-hosted
-///                         Skotiq relay (ws(s)://host[:port]) so the rig
-///                         is reachable from anywhere with no port-forwarding.
-///                         The appliance id minted on first contact is printed
-///                         to stdout/log; enter it + the relay URL in the app.
-///   --relay-allow-insecure-tls
-///                         Trust a self-signed relay TLS cert. Only for relays
-///                         you operate yourself before getting a real cert.
-///
-///   Environment variables:
-///   SKOTIQ_AUTH_TOKEN  Authentication token
-///   SKOTIQ_VIEW_TOKEN  Optional read-only token
-///   SKOTIQ_CONTROL_TOKEN
-///                         Optional imaging-control token
-///   SKOTIQ_SCOPED_TOKEN
-///                         Fine-grained token(s). One or more
-///                         `<token>=<grant-spec>` entries separated by `;`,
-///                         where a grant-spec is a coarse name (`view`,
-///                         `control`, `admin`) or a per-resource list such as
-///                         `camera:control,mount:view`. Same effect as passing
-///                         --scoped-token repeatedly. Existing coarse tokens are
-///                         unchanged — a coarse token covers every resource.
-///   SKOTIQ_PORT        Server port (default: 8080)
-///   SKOTIQ_DATA_DIR    Native persistence root (defect maps, etc.). When
-///                         unset, matches the GUI application-support path.
-///   SKOTIQ_DATABASE_DIR
-///                         Drift database directory. Headless systemd/Pi
-///                         installs pin this under /var/lib/skotiq so the
-///                         daemon does not depend on a user Documents folder.
-///   SKOTIQ_BROWSE_ROOTS
-///                         Semicolon-separated remote directory browse roots
-///                         for headless clients, e.g.
-///                         Captures=/mnt/captures;USB=/media/skotiq.
-///   SKOTIQ_ALLOW_UNAUTHENTICATED=true
-///                         Same as --allow-unauthenticated
-///   SKOTIQ_ALLOW_UNAUTHENTICATED_LAN=true
-///                         Same as --allow-unauthenticated-lan
-///   SKOTIQ_TRUST_PROXY=true
-///                         Believe the X-Forwarded-For / X-Real-IP headers when
-///                         deriving the rate-limit / pairing-lockout key. OFF by
-///                         default: in direct-bind mode those headers are client-
-///                         spoofable. Set to true ONLY behind the loopback nginx
-///                         reverse proxy documented in docs/remote-control.md
-///                         ("TLS with nginx"); without it every proxied client
-///                         shares one rate-limit/lockout bucket. Honoured only
-///                         when the socket peer is loopback.
-///   SKOTIQ_ALLOW_INSECURE_UPDATE_SOURCE
-///                         Not an environment variable: a build-time
-///                         `--dart-define` (testing builds only) that lets the
-///                         OTA updater fetch over plain http. Setting it in the
-///                         environment of a release build does nothing.
-///   SKOTIQ_CORS_ORIGINS
-///                         Comma-separated CORS allow-list (same effect as
-///                         passing --cors-origin repeatedly).
-///   SKOTIQ_PAIRING_PRINT_CODES=true
-///                         Same as --pairing-print-codes.
-///   SKOTIQ_TLS=true   Same as --tls.
-///   SKOTIQ_TLS_CERT   Same as --tls-cert=`<path>`.
-///   SKOTIQ_TLS_KEY    Same as --tls-key=`<path>`.
-///   SKOTIQ_RELAY_URL  Same as --relay-url=`<url>`.
-///   SKOTIQ_RELAY_ALLOW_INSECURE_TLS=true
-///                         Same as --relay-allow-insecure-tls.
+/// The headless host: no window, driven by the phone app, a linked desktop or
+/// the API. `skotiq --headless --help` lists its options and environment
+/// variables. Read elsewhere, and so not in that list: `SKOTIQ_DATA_DIR`
+/// (native persistence root), `SKOTIQ_DATABASE_DIR` (database directory, for
+/// systemd/Pi installs under /var/lib/skotiq) and `SKOTIQ_BROWSE_ROOTS`
+/// (`Name=/path;...` directories a client may browse).
 void main(List<String> args) async {
   Log.listen();
   startupTimeline.mark('headless main');
