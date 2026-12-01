@@ -136,7 +136,7 @@ void main() {
 
     expect(find.textContaining('could not be reviewed'), findsOneWidget);
     expect(_rejectButton(tester).onPressed, isNull);
-    expect(find.text('Nothing to reject'), findsNothing);
+    expect(_rejectButton(tester).label, 'Review failed');
 
     final asked = review.pending.length;
     await tester.tap(find.text('Retry').last);

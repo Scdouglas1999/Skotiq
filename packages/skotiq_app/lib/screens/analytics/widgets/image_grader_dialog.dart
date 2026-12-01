@@ -335,6 +335,7 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
               : _apply,
           isLoading: _applying,
           label: switch (preview?.rejected) {
+            null when _reviewError != null => 'Review failed',
             null => 'Reviewing frames…',
             0 => 'Nothing to reject',
             final rejected =>
