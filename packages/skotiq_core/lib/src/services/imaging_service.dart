@@ -5,7 +5,6 @@ import 'dart:typed_data';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift/drift.dart' as drift;
 import 'package:path/path.dart' as path;
 import 'package:skotiq_remote_protocol/codec.dart';
 import '../errors/error_text.dart';
@@ -43,7 +42,7 @@ import '../errors/skotiq_exception.dart'
 import '../errors/skotiq_error.dart' show SkotiqError;
 import '../models/rig_activity.dart';
 import 'capture_preview_loader.dart';
-import '../database/database.dart' show CapturedImagesCompanion;
+import '../database/rows/frame_row.dart';
 import '../utils/host_paths.dart';
 import 'frame_identity.dart';
 import '../utils/logging_service.dart';

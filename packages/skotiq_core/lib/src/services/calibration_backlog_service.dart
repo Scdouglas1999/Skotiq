@@ -1,3 +1,4 @@
+import '../database/rows/frame_row.dart';
 import '../database/rows/frame_type_record.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -11,8 +12,7 @@ import '../backend/roles/host_data/calibration_library.dart';
 import '../database/daos/settings_dao.dart';
 import '../database/database.dart';
 import '../models/calibration/calibration_library_models.dart';
-import '../models/imaging/imaging_models.dart'
-    show FrameType, frameFileFormatOf;
+import '../models/imaging/imaging_models.dart' show FrameType;
 import '../models/calibration/dark_library_match_tolerances.dart';
 import 'calibration/calibration_frame_groups.dart';
 import 'calibration_master_builder.dart';
@@ -827,20 +827,18 @@ class CalibrationBacklogService {
     return _db
         .into(_db.capturedImages)
         .insert(
-          CapturedImagesCompanion.insert(
+          FrameRow(
             filePath: filePath,
-            fileName: p.basename(filePath),
-            fileFormat: Value(frameFileFormatOf(filePath).recordName),
-            frameType: Value(FrameType.flat.record),
+            frameType: FrameType.flat,
             exposureDuration: exposureSeconds,
             capturedAt: capturedAt,
-            filter: Value(filter),
-            gain: Value(gain),
-            offset: Value(offset),
-            binX: Value(binX),
-            binY: Value(binY),
-            sensorTemp: Value(sensorTemp),
-          ),
+            filter: filter,
+            gain: gain,
+            offset: offset,
+            binX: binX,
+            binY: binY,
+            sensorTemp: sensorTemp,
+          ).toCompanion(),
         );
   }
 

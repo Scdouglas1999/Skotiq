@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
 
 import '../../backend_provider.dart';
 import '../../../backend/frame_capture_metadata.dart';
@@ -10,11 +9,13 @@ import '../../../backend/skotiq_backend.dart';
 import '../../../models/backend/host_mutation_event.dart';
 import '../../host_mutation_event_provider.dart';
 import '../../database_provider.dart' show campaignsDaoProvider;
+import '../../../database/rows/frame_row.dart';
 import '../../../models/imaging/frame_grade.dart';
 import '../../../models/imaging/gain_kind.dart';
 import '../../../models/imaging/imaging_models.dart';
 import '../../../services/capture_preview_loader.dart';
 import '../../../services/frame_quality_score.dart';
+import '../../../services/frame_registrar.dart';
 import '../../../utils/logging_service.dart';
 import '../../dark_library_provider.dart' show darkLibraryServiceProvider;
 import '../../database_provider.dart' show imagesDaoProvider;
@@ -384,7 +385,6 @@ class RunFrameRecorder {
     // An empty path keeps the "no thumbnail yet" tile rather than dropping the
     // row.
     final filePath = event.filePath ?? '';
-    final fileName = filePath.isEmpty ? '' : p.basename(filePath);
     final rejectionReason = event.reason;
     final filter = activeFilter();
     final runIdString = _ref.read(currentRunIdProvider)?.toString();
@@ -432,9 +432,44 @@ class RunFrameRecorder {
     // a provider from a disposed container throws.
     final logger = _logger;
     final frameType = _recordedFrameType(capture.frameType, attribution);
-    final darkLibrary =
-        frameType == FrameType.dark || frameType == FrameType.bias
-        ? _ref.read(darkLibraryServiceProvider)
+    final row = FrameRow(
+      filePath: filePath,
+      frameType: frameType,
+      exposureDuration: exposureSecs,
+      capturedAt: DateTime.now(),
+      sessionId: sessionId,
+      targetId: targetId,
+      gain: capture.gain,
+      gainKind: capture.gainIsIso ? GainKind.iso : GainKind.gain,
+      offset: capture.offset,
+      binX: capture.binX,
+      binY: capture.binY,
+      filter: filter,
+      sensorTemp: capture.sensorTempC,
+      coolerPower: capture.coolerPowerPercent,
+      hfr: hfr,
+      starCount: starCount,
+      qualityScore: qualityScore,
+      eccentricity: eccentricity,
+      mountRa: capture.mountRaHours,
+      mountDec: capture.mountDecDegrees,
+      mountAltitude: capture.mountAltitudeDeg,
+      mountAzimuth: capture.mountAzimuthDeg,
+      pierSide: capture.pierSide,
+      focuserPosition: capture.focuserPosition,
+      focuserTemp: capture.focuserTemperatureC,
+      rotatorAngle: capture.rotatorAngleDeg,
+      isAccepted: isAccepted,
+      rejectionReason: rejectionReason,
+      producingNodeId: nodeId,
+      producingRunId: runIdString,
+      runtimeGrade: grade,
+    );
+    final registrar = FrameRegistrar.joinsDarkLibrary(frameType)
+        ? FrameRegistrar(
+            darkLibrary: _ref.read(darkLibraryServiceProvider),
+            logger: logger,
+          )
         : null;
     // A linked client has no access to the host's files; the host processes
     // its own frames.
@@ -464,42 +499,7 @@ class RunFrameRecorder {
     final registration = () async {
       try {
         await snapshotWrite;
-        final rowId = await dao.insertSequenceFrame(
-          filePath: filePath,
-          fileName: fileName,
-          fileFormat: frameFileFormatOf(filePath).recordName,
-          exposureDuration: exposureSecs,
-          targetId: targetId,
-          capturedAt: DateTime.now(),
-          isAccepted: isAccepted,
-          producingNodeId: nodeId,
-          producingRunId: runIdString,
-          runtimeGrade: grade.recordName,
-          rejectionReason: rejectionReason,
-          filter: filter,
-          frameType: frameType,
-          gain: capture.gain,
-          gainKind: capture.gainIsIso ? GainKind.iso : GainKind.gain,
-          offset: capture.offset,
-          binX: capture.binX,
-          binY: capture.binY,
-          sensorTemp: capture.sensorTempC,
-          coolerPower: capture.coolerPowerPercent,
-          mountRa: capture.mountRaHours,
-          mountDec: capture.mountDecDegrees,
-          mountAltitude: capture.mountAltitudeDeg,
-          mountAzimuth: capture.mountAzimuthDeg,
-          pierSide: capture.pierSide,
-          focuserPosition: capture.focuserPosition,
-          focuserTemp: capture.focuserTemperatureC,
-          rotatorAngle: capture.rotatorAngleDeg,
-          sessionId: sessionId,
-          hfr: hfr,
-          starCount: starCount,
-          eccentricity: eccentricity,
-          qualityScore: qualityScore,
-          logger: logger,
-        );
+        final rowId = await dao.insertFrame(row, logger: logger);
         _notifyPersistedFrame(rowId, HostMutationAction.created);
         // The row is kept whatever happens to its sidecar: a missing one is
         // written on the next thumbnail read.
@@ -521,35 +521,16 @@ class RunFrameRecorder {
             ),
           );
         }
+        await registrar?.fileCalibrationFrame(row, source: 'SequenceExecutor');
         // The live "recent frames" list shows the row as persisted. Accepted
         // frames only: that strip has no way to mark a reject.
-        if (darkLibrary != null) {
-          try {
-            await darkLibrary.addDarkFrame(
-              filePath: filePath,
-              exposureTime: exposureSecs,
-              frameType: frameType.record,
-              temperature: capture.sensorTempC,
-              gain: capture.gain,
-              offset: capture.offset,
-              binX: capture.binX,
-              binY: capture.binY,
-            );
-          } catch (e) {
-            logger.warning(
-              'Recorded ${frameType.record} frame $filePath but could not add it to the '
-              'dark library: $e',
-              source: 'SequenceExecutor',
-            );
-          }
-        }
         if (isAccepted && !_isDisposed()) {
           try {
-            final row = await dao.getImageById(rowId);
-            if (row != null && !_isDisposed()) {
+            final stored = await dao.getImageById(rowId);
+            if (stored != null && !_isDisposed()) {
               _ref
                   .read(sessionImagesProvider.notifier)
-                  .addImage(capturedImageFromDbRow(row));
+                  .addImage(capturedImageFromDbRow(stored));
             }
           } catch (e) {
             logger.warning(
