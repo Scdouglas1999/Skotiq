@@ -248,9 +248,7 @@ class _TargetDetail extends ConsumerWidget {
         if (onOwnPage) Navigator.of(context).pop();
         // Land on the plan the target went into, not whichever Sequencer
         // tab was open last.
-        ref.read(sequencerTabProvider.notifier).state =
-            SequencerTab.builder.index;
-        router.go(AppRoute.sequencer.path);
+        router.go(AppRoutes.sequencer(tab: SequencerTab.builder));
       }
     } catch (error) {
       if (!context.mounted) return;

@@ -364,9 +364,7 @@ class _RecommendationTabState extends ConsumerState<_RecommendationTab> {
 
       if (appended) {
         // Show where the target went in the plan.
-        ref.read(sequencerTabProvider.notifier).state =
-            SequencerTab.builder.index;
-        context.go(AppRoute.sequencer.path);
+        context.go(AppRoutes.sequencer(tab: SequencerTab.builder));
       } else {
         // Tonight is where a built night is started; the Sequencer stays one
         // tap away from its plan card.
