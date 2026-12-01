@@ -202,77 +202,81 @@ class _ForensicsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final causeColor = forensicsCauseColor(record.likelyCause, colors);
-    return InkWell(
-      onTap: () {
-        showDialog<void>(
-          context: context,
-          builder: (_) => FrameDetailDialog(record: record),
-        );
-      },
-      borderRadius: BorderRadius.circular(SkotiqTokens.radiusSm),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SkotiqTokens.spaceSm,
-          vertical: SkotiqTokens.spaceSm,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 3,
-              height: 32,
-              margin: const EdgeInsets.only(right: SkotiqTokens.spaceMd),
-              decoration: BoxDecoration(
-                color: causeColor,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+    return Semantics(
+      button: true,
+      child: InkWell(
+        onTap: () {
+          showDialog<void>(
+            context: context,
+            builder: (_) => FrameDetailDialog(record: record),
+          );
+        },
+        borderRadius: BorderRadius.circular(SkotiqTokens.radiusSm),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: SkotiqTokens.spaceSm,
+            vertical: SkotiqTokens.spaceSm,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 3,
+                height: 32,
+                margin: const EdgeInsets.only(right: SkotiqTokens.spaceMd),
+                decoration: BoxDecoration(
+                  color: causeColor,
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+                ),
               ),
-            ),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        record.likelyCause.humanLabel,
-                        style: SkotiqTypography.h6.copyWith(color: causeColor),
-                      ),
-                      const SizedBox(width: SkotiqTokens.spaceSm),
-                      Text(
-                        'Frame ${record.frameIndex}/${record.totalFrames}',
-                        style: SkotiqTypography.withTabular(
-                          SkotiqTypography.labelQuiet.copyWith(
-                            color: colors.textMuted,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          record.likelyCause.humanLabel,
+                          style:
+                              SkotiqTypography.h6.copyWith(color: causeColor),
+                        ),
+                        const SizedBox(width: SkotiqTokens.spaceSm),
+                        Text(
+                          'Frame ${record.frameIndex}/${record.totalFrames}',
+                          style: SkotiqTypography.withTabular(
+                            SkotiqTypography.labelQuiet.copyWith(
+                              color: colors.textMuted,
+                            ),
                           ),
                         ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        ClockFormat.hms(record.createdAt.toLocal()),
-                        style: SkotiqTypography.withTabular(
-                          SkotiqTypography.labelQuiet.copyWith(
-                            color: colors.textMuted,
+                        const Spacer(),
+                        Text(
+                          ClockFormat.hms(record.createdAt.toLocal()),
+                          style: SkotiqTypography.withTabular(
+                            SkotiqTypography.labelQuiet.copyWith(
+                              color: colors.textMuted,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    record.reason,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize11,
-                      color: colors.textSecondary,
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      record.reason,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: SkotiqTypography.fontSize11,
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            Icon(LucideIcons.chevronRight, size: 14, color: colors.textMuted),
-          ],
+              Icon(LucideIcons.chevronRight, size: 14, color: colors.textMuted),
+            ],
+          ),
         ),
       ),
     );

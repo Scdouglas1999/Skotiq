@@ -327,24 +327,29 @@ class _SessionInsightTileState extends ConsumerState<_SessionInsightTile> {
           ),
           if (hasBody) ...[
             const SizedBox(height: 4),
-            InkWell(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Row(
-                children: [
-                  Text(
-                    _expanded ? 'Hide details' : 'Show details',
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize10,
-                      color: c.textMuted,
-                      decoration: TextDecoration.underline,
+            Semantics(
+              button: true,
+              child: InkWell(
+                onTap: () => setState(() => _expanded = !_expanded),
+                child: Row(
+                  children: [
+                    Text(
+                      _expanded ? 'Hide details' : 'Show details',
+                      style: TextStyle(
+                        fontSize: SkotiqTypography.fontSize10,
+                        color: c.textMuted,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
-                  ),
-                  Icon(
-                    _expanded ? LucideIcons.chevronUp : LucideIcons.chevronDown,
-                    size: 12,
-                    color: c.textMuted,
-                  ),
-                ],
+                    Icon(
+                      _expanded
+                          ? LucideIcons.chevronUp
+                          : LucideIcons.chevronDown,
+                      size: 12,
+                      color: c.textMuted,
+                    ),
+                  ],
+                ),
               ),
             ),
             if (_expanded) ...[
