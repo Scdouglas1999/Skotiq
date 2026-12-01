@@ -82,7 +82,7 @@ user impact, workaround, and whether the item blocks unattended operation.
 
 | Gate | Command or flow | Result | Evidence |
 | --- | --- | --- | --- |
-| Production analysis | `dart run melos run analyze:production` | `[pass/fail]` | `[log/path]` |
+| Production analysis | `dart run melos run gate -- --only analyze-production` | `[pass/fail]` | `[log/path]` |
 | Fail-closed audit | `dart run melos run audit:fail-closed` | `[pass/fail]` | `[log/path]` |
 | Placeholder audit | `dart run melos run audit:placeholders` | `[pass/fail]` | `[log/path]` |
 | Native bridge | `cargo check --manifest-path native/skotiq_native/bridge/Cargo.toml` | `[pass/fail]` | `[log/path]` |

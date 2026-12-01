@@ -351,13 +351,13 @@ Also fix, inside P1b's new provider, the existing `?? 0` pixel defaulting: a sam
 ## 5. Verification gates (real commands, run from the worktree root)
 
 - Format: `dart run melos run format -- --set-exit-if-changed` (CI gate)
-- Analyze: `dart run melos run analyze` and `dart run melos run analyze:production` (zero errors and criticals)
+- Analyze: `dart run melos run analyze` and `dart run melos run gate -- --only analyze-production` (zero errors and criticals)
 - Tests: `dart run melos run test` (excludes the `golden` tag). Targeted: `cd packages/skotiq_app && flutter test test/screens/night_control test/localization test/screens/shell test/router`; `cd packages/skotiq_ui && flutter test`
 - Placeholder: `dart run melos run audit:placeholders`, or the direct command with `--min-files 797` from `docs/ci-gates.md`
 - Fail-closed: `dart run melos run audit:fail-closed` (`--min-files 1337`)
 - Behavioral: `dart run tools/production/behavioral_audit.dart --register docs/production-readiness/behavioral-audit-register.md --fail-on-unregistered --fail-on-open --report .behavioral_audit_hits.txt --min-files 796`
 - Dependency hygiene: `dart run tools/production/dependency_hygiene.dart`
-- Informational, review before merge: `melos run audit:design-tokens`, `audit:narrative-comments`, `audit:oversized-files`
+- Informational, review before merge: `melos run gate -- --only design-tokens --only narrative-comments --only oversized-files`
 - Capture goldens (Linux, preview only): `cd packages/skotiq_app && SKOTIQ_CAPTURE_ASSETS=1 flutter test test/golden/night_control_golden_test.dart test/golden/public_screenshots_test.dart`
 - Release check at the owner's size (as in the u5 report): `cd apps/desktop && flutter build linux --release`, copy in `libskotiq_bridge.so`, run under `xvfb-run -s "-screen 0 1536x864x24"` with a scratch `HOME` and `SKOTIQ_DATABASE_DIR`, visit Tonight in every state, confirm `app.log` has no overflow or exception lines.
 - Rust gates (`cargo test/clippy/fmt` in `native/skotiq_native`) only if N1–N5 are approved.

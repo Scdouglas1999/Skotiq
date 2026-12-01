@@ -59,10 +59,8 @@ scripts:
   gate:
     run: dart run tools/production/gate.dart
     description: Run every check CI runs (stages analyze, audits, dart-tests, hub, format, rust); pass `-- --stage <s>`, `--only <check>`, `--skip <stage or check>`, `--out <dir>`, `--coverage` or `--list`
-
-  analyze:production:
-    run: dart run tools/production/gate.dart --only analyze-production
-    description: Run analyzer rollup with zero-error/critical-warning gate
+    # One check: `melos run gate -- --only <check>` (`-- --list` names them).
+    # The audit:* scripts below are the shortcuts the agent docs use.
 
   audit:placeholders:
     run: dart run tools/production/gate.dart --only placeholders
@@ -80,89 +78,21 @@ scripts:
     run: dart run tools/production/placeholder_audit.dart --fail-on-new-highrisk --compare-highrisk-baseline docs/production-readiness/highrisk-baseline.txt --sync-baseline
     description: After moving, renaming or deleting code - refresh the high-risk baseline, then run the gate
 
-  audit:gates:self-test:
-    run: dart run tools/production/gate.dart --only behavioral:self-test --only placeholders:self-test --only fail-closed:self-test
-    description: Self-test the behavioral, placeholder and fail-closed gates against temporary fixtures (moved, shifted, deleted and new code)
-
-  audit:design-tokens:
-    run: dart run tools/production/gate.dart --only design-tokens
-    description: Track design-system token adoption in app screens (hardcoded radii, inline TextStyle fontSize, raw Colors.*). Informational; for a budget run `dart run tools/production/ui_consistency_audit.dart --adoption --max-*=N` or `--strict`.
-
-  audit:narrative-comments:
-    run: dart run tools/production/gate.dart --only narrative-comments
-    description: Count AI-narrative / audit-trail comments (change-history, self-narration, restated-obvious lines, over-written 'why this import' blocks) in Dart lib code and in native/skotiq_native Rust; fails when either count exceeds its line in tools/production/narrative_comment_baseline.txt (Dart, then Rust).
-
-  audit:narrative-comments:self-test:
-    run: dart run tools/production/gate.dart --only narrative-comments:self-test
-    description: Self-test the narrative-comment audit classifier and walk/allowlist against temporary fixtures.
-
   audit:fail-closed:
     run: dart run tools/production/gate.dart --only fail-closed
     description: Enforce fail-closed backend policy checks
-
-  audit:cargo-duplicates:
-    run: dart run tools/production/gate.dart --only cargo-duplicates
-    description: Fail when the resolved duplicate-version set of the Rust workspace differs from native/skotiq_native/duplicate-versions-baseline.txt
-
-  audit:version-consistency:
-    run: dart run tools/production/gate.dart --only version-consistency
-    description: Fail when version.yaml, the desktop pubspec, the mobile pubspec, and installer.iss disagree on version/build, or when the OTA package builder stops sourcing its version from version.yaml
-  audit:version-consistency:self-test:
-    run: dart run tools/production/gate.dart --only version-consistency:self-test
-    description: Self-test the version consistency gate against aligned and mismatched temporary fixtures
-
-
-  audit:ui-consistency:
-    run: dart run tools/production/gate.dart --only ui-consistency
-    description: Report raw UI styling, fake callbacks, and headless route advertisement drift
-
-  audit:oversized-files:
-    run: dart run tools/production/gate.dart --only oversized-files
-    description: Report oversized hand-authored Dart files for planned refactors
-
-  audit:oversized-files:self-test:
-    run: dart run tools/production/gate.dart --only oversized-files:self-test
-    description: Self-test oversized file audit thresholds and exclusions against temporary fixtures
 
   audit:windows-bundle:
     run: dart run tools/production/windows_bundle_audit.dart
     description: Verify the Windows release bundle has required assets and no dev placeholders
 
-  audit:headless-api-contract:
-    run: dart run tools/production/gate.dart --only headless-api-contract
-    description: Verify headless route registration, advertised endpoints, OpenAPI coverage, and NetworkBackend calls stay aligned
-
-  audit:headless-route-policy:
-    run: dart run tools/production/gate.dart --only headless-route-policy
-    description: Verify headless request-size limits, rate limits, and high-risk audit metadata
-
-  audit:headless-response-helpers:
-    run: dart run tools/production/gate.dart --only headless-response-helpers
-    description: Verify typed headless JSON response helpers exist, are tested, and raw response debt is counted
-
-  audit:headless-response-helpers:self-test:
-    run: dart run tools/production/gate.dart --only headless-response-helpers:self-test
-    description: Self-test headless response helper audit pass/fail behavior against temporary fixtures
-
-  audit:dependency-hygiene:
-    run: dart run tools/production/gate.dart --only dependency-hygiene
-    description: Verify workspace packages declare direct dependencies for lib imports
-
   audit:bridge-boundary:
     run: dart run tools/production/gate.dart --only bridge-boundary
     description: Enforce that skotiq_core is the only Dart package importing package:skotiq_bridge (architecture §1); whitelist holds reviewed exceptions
 
-  audit:bridge-boundary:self-test:
-    run: dart run tools/production/gate.dart --only bridge-boundary:self-test
-    description: Self-test bridge boundary audit exemptions, violation detection, whitelist handling, and symbol extraction against temporary fixtures
-
   audit:architecture:
     run: dart run tools/production/gate.dart --only architecture
     description: Enforce package/crate dependency direction, no backend class checks outside the backend files, no cross-package src/ imports, no new per-node-type dispatch outside the node table, no provider imports from skotiq_core's backend, database, models and services layers, and no snackbar shown outside the app's feedback helper; each failure names where the change goes instead
-
-  audit:architecture:self-test:
-    run: dart run tools/production/gate.dart --only architecture:self-test
-    description: Self-test the architecture rules audit against a temporary workspace that breaks each rule once
 
   audit:hardware-availability:
     run: dart run tools/production/hardware_availability_probe.dart
@@ -175,34 +105,6 @@ scripts:
   audit:linux-release-package-metadata:
     run: dart run tools/production/linux_release_package_metadata.dart
     description: Package a Linux release bundle and write artifact size/hash metadata
-
-  audit:linux-release-package-metadata:self-test:
-    run: dart run tools/production/gate.dart --only linux-release-package-metadata:self-test
-    description: Self-test Linux release package metadata and evidence generation against a temporary bundle
-
-  audit:manual-migration:
-    run: dart run tools/production/gate.dart --only manual-migration
-    description: Verify the release-authentic v4.3.0 profile/database migration to the current schema
-
-  audit:migration-regression:
-    run: dart run tools/production/gate.dart --only migration-regression
-    description: Verify synthetic old-schema coverage alongside the release-authentic migration artifact gate
-
-  audit:migration-regression:self-test:
-    run: dart run tools/production/gate.dart --only migration-regression:self-test
-    description: Self-test migration regression audit pass/fail behavior against temporary fixtures
-
-  audit:docs-links:
-    run: dart run tools/production/gate.dart --only docs-links
-    description: Check local Markdown links under docs and write release-readiness evidence
-
-  audit:release-docs:
-    run: dart run tools/production/gate.dart --only release-docs
-    description: Verify release-critical docs include required sections and cross-links
-
-  audit:release-docs:self-test:
-    run: dart run tools/production/gate.dart --only release-docs:self-test
-    description: Self-test release docs audit against complete and deficient temporary fixtures
 
   smoke:headless:windows:
     run: dart run tools/production/headless_windows_smoke.dart
