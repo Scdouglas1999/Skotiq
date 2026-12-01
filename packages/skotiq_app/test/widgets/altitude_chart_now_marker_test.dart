@@ -14,7 +14,6 @@
 // imaging hours the chart plotted a night that had not started and "now" fell
 // outside it.
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -73,11 +72,9 @@ Future<void> pumpChart(WidgetTester tester, DateTime now) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-List<VerticalLine> nowMarkers(WidgetTester tester) {
-  final chart = tester.widget<LineChart>(find.byType(LineChart));
-  return chart.data.extraLinesData.verticalLines
-      .where((line) => line.label.labelResolver(line) == 'Now')
-      .toList();
+List<ChartRule> nowMarkers(WidgetTester tester) {
+  final chart = tester.widget<SkotiqChart>(find.byType(SkotiqChart));
+  return chart.rules.where((rule) => rule.label == 'Now').toList();
 }
 
 void main() {
@@ -113,12 +110,12 @@ void main() {
     final markers = nowMarkers(tester);
     expect(markers, hasLength(1));
 
-    final chart = tester.widget<LineChart>(find.byType(LineChart));
+    final chart = tester.widget<SkotiqChart>(find.byType(SkotiqChart));
     final expectedX = midNight.difference(window.start).inMinutes.toDouble();
-    expect(markers.single.x, closeTo(expectedX, 1));
+    expect(markers.single.value, closeTo(expectedX, 1));
     // Inside the plotted range, not pinned to an edge.
-    expect(markers.single.x, greaterThan(chart.data.minX));
-    expect(markers.single.x, lessThan(chart.data.maxX));
+    expect(markers.single.value, greaterThan(chart.x.min!));
+    expect(markers.single.value, lessThan(chart.x.max!));
   });
 
   testWidgets('after midnight the chart plots the night in progress', (
@@ -140,7 +137,7 @@ void main() {
           'calendar date plotted tomorrow night and left "now" outside it.',
     );
     final expectedX = probe.difference(runningNight.start).inMinutes.toDouble();
-    expect(markers.single.x, closeTo(expectedX, 1));
+    expect(markers.single.value, closeTo(expectedX, 1));
   });
 
   testWidgets('the culmination chip is labeled as the transit altitude', (

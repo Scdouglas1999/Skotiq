@@ -2,13 +2,10 @@
 // the readouts around it: the curve's value at the "Now" marker is the current
 // altitude, and its peak is the "Transit alt".
 //
-// fl_chart animates a LineChart between its old and new data over 150 ms, and
-// the first frame of that morph is the OLD curve. When Framing switched from one
-// target to M42, a frame painted before the morph finished showed the previous
-// object's curve (below the horizon at Now, peaking near 23:00) under M42's
-// Alt 54.4 and Transit 09:57. The chart therefore must not animate.
+// The first frame after a target switch must already plot the new target: a
+// chart that morphs from the old curve paints the previous object's curve under
+// the new object's readouts.
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,14 +51,14 @@ Widget _host(({double ra, double dec}) target, DateTime now) => ProviderScope(
     );
 
 /// The plotted altitude at chart x [x], linearly interpolated.
-double _curveAt(List<FlSpot> spots, double x) {
+double _curveAt(List<Offset> spots, double x) {
   for (var i = 1; i < spots.length; i++) {
-    if (spots[i].x >= x) {
+    if (spots[i].dx >= x) {
       final a = spots[i - 1], b = spots[i];
-      return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+      return a.dy + (b.dy - a.dy) * (x - a.dx) / (b.dx - a.dx);
     }
   }
-  return spots.last.y;
+  return spots.last.dy;
 }
 
 void main() {
@@ -78,12 +75,9 @@ void main() {
     // a glance at this moment sees.
     await tester.pump();
 
-    final chart = tester.widget<LineChart>(find.byType(LineChart));
-    expect(chart.duration, Duration.zero);
-
-    final spots = chart.data.lineBarsData.first.spots;
-    final nowMarker = chart.data.extraLinesData.verticalLines
-        .singleWhere((line) => line.label.labelResolver(line) == 'Now');
+    final chart = tester.widget<SkotiqChart>(find.byType(SkotiqChart));
+    final spots = chart.series.singleWhere((s) => s.label == 'Alt').points;
+    final nowMarker = chart.rules.singleWhere((rule) => rule.label == 'Now');
     final (altNow, _) = AstronomyCalculations.objectAltAz(
       raDeg: _m42.ra * 15,
       decDeg: _m42.dec,
@@ -92,9 +86,9 @@ void main() {
       longitudeDeg: _longitude,
     );
     expect(altNow, greaterThan(50), reason: 'M42 is high at this instant');
-    expect(_curveAt(spots, nowMarker.x), closeTo(altNow, 1.5));
+    expect(_curveAt(spots, nowMarker.value), closeTo(altNow, 1.5));
 
-    final peak = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
+    final peak = spots.map((s) => s.dy).reduce((a, b) => a > b ? a : b);
     expect(find.text('${peak.toStringAsFixed(0)}°'), findsOneWidget,
         reason: 'the curve peak is the Transit alt readout');
   });

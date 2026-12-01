@@ -118,6 +118,20 @@ void main() {
       expect((zero.min, zero.max), (-1.0, 1.0));
     });
 
+    test('a band counts both edges toward the fitted range', () {
+      final layout = ChartLayout(
+        series: <ChartSeries>[
+          ChartSeries(points: const <Offset>[Offset(0, 5), Offset(1, 6)]),
+        ],
+        x: const ChartAxis(),
+        y: const ChartAxis(fit: ChartFit.data),
+        y2: null,
+        rules: const <ChartRule>[ChartRule.yBand(2, 9)],
+      );
+      final range = layout.valueRange(ChartValueAxis.left)!;
+      expect((range.min, range.max), (2.0, 9.0));
+    });
+
     test('marks count toward the fitted ranges', () {
       final layout = ChartLayout(
         series: <ChartSeries>[

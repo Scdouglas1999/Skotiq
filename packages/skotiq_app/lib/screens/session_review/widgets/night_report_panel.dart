@@ -643,8 +643,8 @@ class _EvidenceChip extends StatelessWidget {
 }
 
 /// A compact line chart of the finding's backing metric series (e.g. HFR over
-/// the night), drawn token-pure with [CustomPaint] — too small to warrant the
-/// fl_chart axes/legend overhead.
+/// the night), drawn token-pure with [CustomPaint]: too small for axes or a
+/// legend.
 class _Sparkline extends StatelessWidget {
   final List<double> values;
   final Color color;

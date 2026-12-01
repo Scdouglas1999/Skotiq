@@ -1,5 +1,5 @@
 // Measures what one repaint of a chart costs: every leaf that draws under a
-// widget (custom painters, fl_chart render objects, text) is painted into a
+// widget (custom painters, chart render objects, text) is painted into a
 // fresh picture, many times, and the median is reported.
 //
 // Run by hand: SKOTIQ_PAINT_BENCH=1 flutter test test/bench/chart_paint_cost_test.dart

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -42,12 +41,12 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
   DateTime _now() =>
       widget.nowOverride?.call() ?? ref.read(clockProvider).instant;
 
-  List<FlSpot> _altitudeData = [];
+  List<Offset> _altitudeData = [];
 
   /// The site's altitude floor in the direction the target stands at each
   /// plotted time.
-  List<FlSpot> _floorData = [];
-  List<FlSpot> _airmassData = [];
+  List<Offset> _floorData = [];
+  List<Offset> _airmassData = [];
   TwilightTimes? _twilight;
   ObjectVisibility? _visibility;
   DateTime _startTime = DateTime.now();
@@ -208,10 +207,10 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
     );
 
     // Calculate altitude at 10-minute intervals
-    final altitudePoints = <FlSpot>[];
-    final floorPoints = <FlSpot>[];
+    final altitudePoints = <Offset>[];
+    final floorPoints = <Offset>[];
     final floor = ref.read(altitudeFloorProvider);
-    final airmassPoints = <FlSpot>[];
+    final airmassPoints = <Offset>[];
     var time = _startTime;
     const interval = Duration(minutes: 10);
 
@@ -225,13 +224,13 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
         longitudeDeg: lon,
       );
 
-      altitudePoints.add(FlSpot(x, alt.clamp(-10, 90)));
-      floorPoints.add(FlSpot(x, floor.atAzimuth(az).clamp(-10, 90)));
+      altitudePoints.add(Offset(x, alt.clamp(-10, 90)));
+      floorPoints.add(Offset(x, floor.atAzimuth(az).clamp(-10, 90)));
 
       // Calculate airmass (only meaningful above horizon)
       if (alt > 0) {
         final airmass = AstronomyCalculations.airmass(alt);
-        airmassPoints.add(FlSpot(x, airmass.clamp(1, 5)));
+        airmassPoints.add(Offset(x, airmass.clamp(1, 5)));
       }
 
       time = time.add(interval);
@@ -576,225 +575,88 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
     );
   }
 
+  String _timeAt(double minutes) =>
+      _clock.hm(_startTime.add(Duration(minutes: minutes.round())));
+
   Widget _lineChart(
     SkotiqColors colors, {
     required double nowX,
     required double totalMinutes,
     required double labelInterval,
   }) {
-    return LineChart(
-      LineChartData(
-        minX: 0,
-        maxX: totalMinutes,
-        minY: _showAirmass ? 1 : -10,
-        maxY: _showAirmass ? 5 : 90,
-        clipData: const FlClipData.all(),
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: true,
-          horizontalInterval: _showAirmass ? 1 : 30,
-          verticalInterval: 60, // Every hour
-          getDrawingHorizontalLine: (value) {
-            return FlLine(
-              color: colors.border.withValues(alpha: 0.3),
-              strokeWidth: 0.5,
-            );
-          },
-          getDrawingVerticalLine: (value) {
-            return FlLine(
-              color: colors.border.withValues(alpha: 0.3),
-              strokeWidth: 0.5,
-            );
-          },
-        ),
-        titlesData: FlTitlesData(
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 28,
-              interval: _showAirmass ? 1 : 30,
-              getTitlesWidget: (value, meta) {
-                if (_showAirmass) {
-                  if (value == 1 || value == 2 || value == 3 || value == 4) {
-                    return Text(
-                      value.toInt().toString(),
-                      style: SkotiqTypography.caption
-                          .copyWith(color: colors.textMuted),
-                    );
-                  }
-                } else {
-                  if (value == 0 || value == 30 || value == 60 || value == 90) {
-                    return Text(
-                      '${value.toInt()}°',
-                      style: SkotiqTypography.caption
-                          .copyWith(color: colors.textMuted),
-                    );
-                  }
-                }
-                return const SizedBox.shrink();
-              },
-            ),
+    final twilightInk = colors.textMuted.withValues(alpha: 0.5);
+    double twilightX(DateTime time) =>
+        time.difference(_startTime).inMinutes.toDouble().clamp(0, totalMinutes);
+    return SkotiqChart(
+      semanticLabel: _showAirmass
+          ? 'Airmass tonight'
+          : 'Altitude tonight with the site altitude floor',
+      series: <ChartSeries>[
+        if (!_showAirmass)
+          ChartSeries(
+            points: _altitudeData,
+            label: 'Alt',
+            ink: colors.primary,
+            strokeWidth: 2,
+            filled: true,
           ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 20,
-              interval: labelInterval,
-              getTitlesWidget: (value, meta) {
-                // fl_chart also labels the axis ends; an end that is off
-                // the step printed over its neighbour.
-                if (value % labelInterval != 0) {
-                  return const SizedBox.shrink();
-                }
-                final time = _startTime.add(Duration(minutes: value.toInt()));
-                return Text(
-                  _clock.hm(time),
-                  style: SkotiqTypography.caption
-                      .copyWith(color: colors.textMuted),
-                );
-              },
-            ),
+        // The site's altitude floor where the target stands at each time:
+        // the line the operator reads as "below this I cannot image".
+        if (!_showAirmass && _floorData.isNotEmpty)
+          ChartSeries(
+            points: _floorData,
+            label: 'Floor',
+            ink: colors.warning.withValues(alpha: 0.5),
+            strokeWidth: 1,
+            dashed: true,
           ),
-          rightTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
+        if (_showAirmass && _airmassData.isNotEmpty)
+          ChartSeries(
+            points: _airmassData,
+            label: 'Airmass',
+            ink: colors.warning,
+            strokeWidth: 2,
           ),
-          topTitles: const AxisTitles(
-            sideTitles: SideTitles(showTitles: false),
+      ],
+      rules: <ChartRule>[
+        // Current time indicator, ONLY when now falls inside the plotted
+        // night. Clamped to the edge it would pin a "Now" line at an altitude
+        // the target reaches hours later, contradicting the "Alt:" readout.
+        if (nowX >= 0 && nowX <= totalMinutes)
+          ChartRule.x(nowX, ink: colors.error, label: 'Now'),
+        if (_twilight?.astronomicalDusk != null)
+          ChartRule.x(
+            twilightX(_twilight!.astronomicalDusk!),
+            ink: twilightInk,
           ),
-        ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border.all(color: colors.border.withValues(alpha: 0.5)),
-        ),
-        lineBarsData: [
-          if (!_showAirmass)
-            LineChartBarData(
-              spots: _altitudeData,
-              isCurved: true,
-              curveSmoothness: 0.2,
-              color: colors.primary,
-              barWidth: 2,
-              isStrokeCapRound: true,
-              dotData: const FlDotData(show: false),
-              belowBarData: BarAreaData(
-                show: true,
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    colors.primary.withValues(alpha: 0.3),
-                    colors.primary.withValues(alpha: 0.0),
-                  ],
-                ),
-              ),
-            ),
-          // The site's altitude floor where the target stands at each time:
-          // the line the operator reads as "below this I cannot image".
-          if (!_showAirmass && _floorData.isNotEmpty)
-            LineChartBarData(
-              spots: _floorData,
-              color: colors.warning.withValues(alpha: 0.5),
-              barWidth: 1,
-              dashArray: [4, 4],
-              dotData: const FlDotData(show: false),
-            ),
-          if (_showAirmass && _airmassData.isNotEmpty)
-            LineChartBarData(
-              spots: _airmassData,
-              isCurved: true,
-              curveSmoothness: 0.2,
-              color: colors.warning,
-              barWidth: 2,
-              isStrokeCapRound: true,
-              dotData: const FlDotData(show: false),
-            ),
+        if (_twilight?.astronomicalDawn != null)
+          ChartRule.x(
+            twilightX(_twilight!.astronomicalDawn!),
+            ink: twilightInk,
+          ),
+        if (!_showAirmass)
+          ChartRule.y(
+            0,
+            ink: colors.error.withValues(alpha: 0.5),
+            dashed: false,
+          ),
+      ],
+      x: ChartAxis(
+        min: 0,
+        max: totalMinutes,
+        ticks: <double>[
+          for (var m = 0.0; m <= totalMinutes; m += labelInterval) m,
         ],
-        extraLinesData: ExtraLinesData(
-          verticalLines: [
-            // Current time indicator — ONLY when now actually falls inside
-            // the plotted window, which is tonight's sunset→sunrise. Clamping
-            // it to the edge would pin a confident "Now" line at an altitude
-            // the target reaches hours later, contradicting the "Alt:"
-            // readout above it. With no marker the axis times still say what
-            // window is plotted, and the Alt chip remains the truth about now.
-            if (nowX >= 0 && nowX <= totalMinutes)
-              VerticalLine(
-                x: nowX,
-                color: colors.error,
-                strokeWidth: 1,
-                dashArray: [4, 2],
-                label: VerticalLineLabel(
-                  show: true,
-                  alignment: Alignment.topRight,
-                  style: SkotiqTypography.caption.copyWith(color: colors.error),
-                  labelResolver: (_) => 'Now',
-                ),
-              ),
-            if (_twilight?.astronomicalDusk != null)
-              _twilightLine(
-                _twilight!.astronomicalDusk!,
-                colors.textMuted.withValues(alpha: 0.5),
-                totalMinutes,
-              ),
-            if (_twilight?.astronomicalDawn != null)
-              _twilightLine(
-                _twilight!.astronomicalDawn!,
-                colors.textMuted.withValues(alpha: 0.5),
-                totalMinutes,
-              ),
-          ],
-          horizontalLines: [
-            if (!_showAirmass)
-              HorizontalLine(
-                y: 0,
-                color: colors.error.withValues(alpha: 0.5),
-                strokeWidth: 1,
-              ),
-          ],
-        ),
-        lineTouchData: LineTouchData(
-          enabled: true,
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => colors.surface,
-            tooltipBorder: BorderSide(color: colors.border),
-            getTooltipItems: (touchedSpots) {
-              return touchedSpots.map((spot) {
-                final time = _startTime.add(Duration(minutes: spot.x.toInt()));
-                final timeStr = _clock.hm(time);
-                if (_showAirmass) {
-                  return LineTooltipItem(
-                    '$timeStr\nAirmass: ${spot.y.toStringAsFixed(2)}',
-                    SkotiqTypography.caption
-                        .copyWith(color: colors.textPrimary),
-                  );
-                }
-                // The floor line is the first series when it is drawn.
-                final isFloor = _floorData.isNotEmpty && spot.barIndex == 0;
-                return LineTooltipItem(
-                  isFloor
-                      ? 'Floor: ${spot.y.toStringAsFixed(0)}°'
-                      : '$timeStr\nAlt: ${spot.y.toStringAsFixed(1)}°',
-                  SkotiqTypography.caption.copyWith(color: colors.textPrimary),
-                );
-              }).toList();
-            },
-          ),
-        ),
+        format: _timeAt,
       ),
-      // No swap animation: fl_chart's default 150 ms morph paints the previous
-      // target's curve first, and the plot must match the rise/transit/set
-      // readouts beside it on every frame.
-      duration: Duration.zero,
-    );
-  }
-
-  VerticalLine _twilightLine(DateTime time, Color color, double maxX) {
-    final x = time.difference(_startTime).inMinutes.toDouble();
-    return VerticalLine(
-      x: x.clamp(0, maxX),
-      color: color,
-      strokeWidth: 1,
-      dashArray: [2, 4],
+      y: _showAirmass
+          ? const ChartAxis(min: 1, max: 5, ticks: <double>[1, 2, 3, 4])
+          : const ChartAxis(
+              min: -10,
+              max: 90,
+              ticks: <double>[0, 30, 60, 90],
+              unit: '°',
+            ),
     );
   }
 

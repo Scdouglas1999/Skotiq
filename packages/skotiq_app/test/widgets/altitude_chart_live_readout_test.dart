@@ -10,7 +10,6 @@
 // for the same object appeared to disagree only because scrolling recycled it
 // through initState again.
 
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -160,12 +159,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    final chart = tester.widget<LineChart>(find.byType(LineChart));
-    final floors = chart.data.lineBarsData
-        .where((line) => line.dashArray != null)
-        .toList();
+    final chart = tester.widget<SkotiqChart>(find.byType(SkotiqChart));
+    final floors = chart.series.where((line) => line.dashed).toList();
     expect(floors, hasLength(1));
-    expect(floors.single.spots, isNotEmpty);
-    expect(floors.single.spots.every((spot) => spot.y == 45), isTrue);
+    expect(floors.single.label, 'Floor');
+    expect(floors.single.points, isNotEmpty);
+    expect(floors.single.points.every((spot) => spot.dy == 45), isTrue);
   });
 }

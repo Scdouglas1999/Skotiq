@@ -4,7 +4,6 @@
 // constraint, so a blue line is not merely off-palette — it undoes the dark
 // adaptation the mode exists to protect. Same defect the Analytics session
 // charts had, in a second copy of the same growth-chart shape.
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/discover/your_sky/widgets/atlas_growth_curve.dart';
@@ -54,8 +53,42 @@ Widget _panel(ThemeData theme) => MaterialApp(
       ),
     );
 
-LineChartBarData _bar(WidgetTester tester) =>
-    tester.widget<LineChart>(find.byType(LineChart)).data.lineBarsData.single;
+/// A canvas that keeps the color of every path and circle it is asked to
+/// draw: what the growth chart actually puts on screen.
+class _InkCanvas implements Canvas {
+  final List<Paint> paths = <Paint>[];
+  final List<Color> circles = <Color>[];
+
+  @override
+  void drawPath(Path path, Paint paint) => paths.add(paint);
+
+  @override
+  void drawCircle(Offset c, double radius, Paint paint) =>
+      circles.add(paint.color);
+
+  @override
+  void noSuchMethod(Invocation invocation) {}
+}
+
+_InkCanvas _painted(WidgetTester tester) {
+  final paint = tester.widget<CustomPaint>(
+    find
+        .descendant(
+          of: find.byType(SkotiqChart),
+          matching: find.byType(CustomPaint),
+        )
+        .first,
+  );
+  final canvas = _InkCanvas();
+  paint.painter!.paint(canvas, const Size(600, 170));
+  return canvas;
+}
+
+/// The line: the widest stroked path.
+Color _line(_InkCanvas canvas) => canvas.paths
+    .where((p) => p.style == PaintingStyle.stroke)
+    .reduce((a, b) => a.strokeWidth >= b.strokeWidth ? a : b)
+    .color;
 
 void main() {
   setUp(() {
@@ -77,26 +110,36 @@ void main() {
     await tester.pumpWidget(_panel(SkotiqTheme.redNight));
     await tester.pump();
 
-    final bar = _bar(tester);
+    final canvas = _painted(tester);
+    final line = _line(canvas);
     expect(
-      bar.color,
+      line.toARGB32(),
       SkotiqChartColors.forTheme(
-          SkotiqChartColors.seriesBlue, SkotiqColors.redNight),
+              SkotiqChartColors.seriesBlue, SkotiqColors.redNight)
+          .toARGB32(),
       reason: 'the atlas growth line does not route through forTheme',
     );
-    // The exact colour the finding measured on screen must be gone.
-    expect(bar.color, isNot(SkotiqChartColors.seriesBlue));
-    _expectRedNightSafe(bar.color!, 'atlas growth line');
+    // The exact color the finding measured on screen must be gone.
+    expect(line.toARGB32(), isNot(SkotiqChartColors.seriesBlue.toARGB32()));
+    _expectRedNightSafe(line, 'atlas growth line');
 
-    expect(bar.belowBarData.show, isTrue);
-    _expectRedNightSafe(bar.belowBarData.color!, 'atlas growth area fill');
+    final fills = canvas.paths.where((p) => p.style == PaintingStyle.fill);
+    expect(fills, isNotEmpty);
+    for (final fill in fills) {
+      _expectRedNightSafe(fill.color, 'atlas growth area fill');
+    }
+    expect(canvas.circles, isNotEmpty);
+    for (final dot in canvas.circles) {
+      _expectRedNightSafe(dot, 'atlas growth night dot');
+    }
   });
 
   testWidgets('dark keeps the named series hue exactly', (tester) async {
     await tester.pumpWidget(_panel(SkotiqTheme.dark));
     await tester.pump();
 
-    expect(_bar(tester).color, SkotiqChartColors.seriesBlue,
+    expect(_line(_painted(tester)).toARGB32(),
+        SkotiqChartColors.seriesBlue.toARGB32(),
         reason: 'the remap must be the identity outside red night');
   });
 }

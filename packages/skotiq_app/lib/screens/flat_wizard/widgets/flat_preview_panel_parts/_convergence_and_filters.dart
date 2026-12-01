@@ -31,9 +31,9 @@ class _AduConvergenceGraph extends StatelessWidget {
   }
 
   Widget _buildChart(SkotiqColors colors) {
-    final spots = <FlSpot>[
+    final points = <Offset>[
       for (int i = 0; i < history.length; i++)
-        FlSpot(i.toDouble(), history[i].adu),
+        Offset(i.toDouble(), history[i].adu),
     ];
 
     // Scale the axis so both the measured curve and the target band are always
@@ -51,98 +51,41 @@ class _AduConvergenceGraph extends StatelessWidget {
     // put two labels on top of each other at the bottom edge.
     final ticks = ChartScale.ticksWithin(minY, maxY, 3);
     final kiloDecimals = ChartScale.decimalsFor(ticks.step / 1000);
-    bool isTick(double value) => ticks.values
-        .any((tick) => (tick - value).abs() <= ticks.step.abs() * 1e-6);
 
-    return LineChart(
-      LineChartData(
-        minX: 0,
-        maxX: maxX,
-        minY: minY,
-        maxY: maxY,
-        clipData: const FlClipData.all(),
-        gridData: const FlGridData(show: false),
-        titlesData: FlTitlesData(
-          rightTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          topTitles:
-              const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          bottomTitles: AxisTitles(
-            axisNameSize: 16,
-            axisNameWidget: Text(
-              'Exposures, in order',
-              style: SkotiqTypography.monoXs.copyWith(color: colors.textMuted),
-            ),
-            sideTitles: const SideTitles(showTitles: false),
-          ),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 34,
-              interval: ticks.step > 0 ? ticks.step : null,
-              getTitlesWidget: (value, meta) => isTick(value)
-                  ? Text(
-                      '${(value / 1000).toStringAsFixed(kiloDecimals)}k',
-                      style: SkotiqTypography.monoXs
-                          .copyWith(color: colors.textMuted),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-          ),
+    return SkotiqChart(
+      semanticLabel: 'ADU of each exposure against the target',
+      series: <ChartSeries>[
+        ChartSeries(
+          points: points,
+          label: 'ADU',
+          ink: colors.primary,
+          strokeWidth: 2,
         ),
-        borderData: FlBorderData(
-          show: true,
-          border: Border.all(color: colors.border.withValues(alpha: 0.5)),
+      ],
+      marks: <ChartMark>[
+        if (history.length <= 24)
+          for (final point in points)
+            ChartMark(point, ink: colors.primary, radius: 2.5),
+      ],
+      rules: <ChartRule>[
+        ChartRule.yBand(
+          targetAdu - toleranceAdu,
+          targetAdu + toleranceAdu,
+          ink: colors.success.withValues(alpha: 0.12),
         ),
-        rangeAnnotations: RangeAnnotations(
-          horizontalRangeAnnotations: [
-            HorizontalRangeAnnotation(
-              y1: targetAdu - toleranceAdu,
-              y2: targetAdu + toleranceAdu,
-              color: colors.success.withValues(alpha: 0.12),
-            ),
-          ],
-        ),
-        extraLinesData: ExtraLinesData(
-          horizontalLines: [
-            HorizontalLine(
-              y: targetAdu,
-              color: colors.success.withValues(alpha: 0.7),
-              strokeWidth: 1,
-              dashArray: [4, 3],
-            ),
-          ],
-        ),
-        lineBarsData: [
-          LineChartBarData(
-            spots: spots,
-            isCurved: false,
-            color: colors.primary,
-            barWidth: 2,
-            isStrokeCapRound: true,
-            dotData: FlDotData(
-              show: history.length <= 24,
-              getDotPainter: (spot, _, __, ___) => FlDotCirclePainter(
-                radius: 2.5,
-                color: colors.primary,
-                strokeWidth: 0,
-              ),
-            ),
-          ),
-        ],
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => colors.surface,
-            getTooltipItems: (touchedSpots) => touchedSpots
-                .map(
-                  (spot) => LineTooltipItem(
-                    'ADU: ${spot.y.toStringAsFixed(0)}',
-                    SkotiqTypography.monoXs.copyWith(color: colors.textPrimary),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
+        ChartRule.y(targetAdu, ink: colors.success.withValues(alpha: 0.7)),
+      ],
+      x: ChartAxis(
+        min: 0,
+        max: maxX,
+        ticks: const <double>[],
+        title: 'Exposures, in order',
+      ),
+      y: ChartAxis(
+        min: minY,
+        max: maxY,
+        ticks: ticks.values,
+        format: (value) => '${(value / 1000).toStringAsFixed(kiloDecimals)}k',
       ),
     );
   }

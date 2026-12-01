@@ -42,7 +42,6 @@ dependencies:
   image: ^4.1.7
   path: ^1.8.3
   drift: ^2.30.0
-  fl_chart: ^0.68.0
   share_plus: ^7.2.2
   # Stack-and-Share Loop (component C9): native save-file picker used by the
   # Stack Result viewer to choose an export destination for PNG/JPEG/share-card

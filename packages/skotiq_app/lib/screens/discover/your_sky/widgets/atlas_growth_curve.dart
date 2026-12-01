@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
@@ -11,9 +10,9 @@ import '../../../../widgets/adaptive_chart_container.dart';
 /// against the nights folded into it — the "your sky keeps getting deeper"
 /// curve. Fed the native [AtlasGrowthCurve] (one point per fold night,
 /// chronological), it renders the deepening line that the prior static stat
-/// strip only summarised as a single number.
+/// strip only summarized as a single number.
 ///
-/// X axis is the night index (0..n-1) relabelled to calendar dates so a
+/// X axis is the night index (0..n-1) relabeled to calendar dates so a
 /// single-night region still plots cleanly; Y axis is cumulative integration
 /// hours. An empty / single-night curve renders an inviting placeholder rather
 /// than a degenerate one-dot chart.
@@ -33,21 +32,17 @@ class AtlasGrowthCurvePanel extends StatelessWidget {
 
     final spots = [
       for (var i = 0; i < points.length; i++)
-        FlSpot(i.toDouble(), points[i].cumulativeSeconds / 3600.0),
+        Offset(i.toDouble(), points[i].cumulativeSeconds / 3600.0),
     ];
-    final maxHours = spots.map((s) => s.y).reduce((a, b) => a > b ? a : b);
+    final maxHours = spots.map((s) => s.dy).reduce((a, b) => a > b ? a : b);
     final yMax = maxHours <= 0 ? 1.0 : maxHours * 1.15;
     final lastN = points.length - 1;
+    final step = _axisInterval(points.length);
 
-    // The series hue is a NAME, not the colour that gets painted. Red night is
-    // a WAVELENGTH constraint, so painting the constant raw put #6B95B8 — a
-    // solid blue line and its area fill — on a card whose every other pixel was
-    // red, undoing the dark adaptation the mode exists to protect. Resolved
-    // once here so the line and the fill below cannot drift apart.
-    final lineColor = SkotiqChartColors.forTheme(
-      SkotiqChartColors.seriesBlue,
-      colors,
-    );
+    String dateAt(double value) {
+      final i = value.round();
+      return i < 0 || i >= points.length ? '' : _shortLabel(points[i]);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,116 +55,53 @@ class AtlasGrowthCurvePanel extends StatelessWidget {
         ),
         const SizedBox(height: SkotiqTokens.spaceSm),
         SkotiqPanel(
-            padding: SkotiqTokens.cardPadding,
-            child: AdaptiveChartContainer(
-              preferredHeight: 170,
-              child: LineChart(
-                LineChartData(
-                  minX: 0,
-                  maxX: lastN.toDouble(),
-                  minY: 0,
-                  maxY: yMax,
-                  gridData: FlGridData(
-                    show: true,
-                    drawVerticalLine: true,
-                    horizontalInterval: yMax / 4,
-                    getDrawingHorizontalLine: (_) => FlLine(
-                      color: colors.border.withValues(alpha: 0.3),
-                      strokeWidth: 1,
-                    ),
-                    getDrawingVerticalLine: (_) => FlLine(
-                      color: colors.border.withValues(alpha: 0.3),
-                      strokeWidth: 1,
-                    ),
-                  ),
-                  titlesData: FlTitlesData(
-                    show: true,
-                    rightTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    topTitles: const AxisTitles(
-                      sideTitles: SideTitles(showTitles: false),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 28,
-                        interval: _axisInterval(points.length),
-                        getTitlesWidget: (value, meta) {
-                          final i = value.round();
-                          if (i < 0 || i >= points.length) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(
-                              top: SkotiqTokens.spaceSm,
-                            ),
-                            child: Text(
-                              _shortLabel(points[i]),
-                              style: SkotiqTypography.captionSm.copyWith(
-                                color: colors.textSecondary,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                    leftTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        reservedSize: 40,
-                        interval: yMax / 4,
-                        getTitlesWidget: (value, meta) => Text(
-                          '${value.toStringAsFixed(value >= 10 ? 0 : 1)}h',
-                          style: SkotiqTypography.captionSm.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  borderData: FlBorderData(
-                    show: true,
-                    border: Border.all(color: colors.border),
-                  ),
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: spots,
-                      isCurved: false,
-                      color: lineColor,
-                      barWidth: 2.5,
-                      isStrokeCapRound: true,
-                      dotData: const FlDotData(show: true),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        color: lineColor.withValues(alpha: 0.1),
-                      ),
-                    ),
-                  ],
-                  lineTouchData: LineTouchData(
-                    touchTooltipData: LineTouchTooltipData(
-                      getTooltipColor: (_) => colors.surface,
-                      getTooltipItems: (touchedSpots) =>
-                          touchedSpots.map((spot) {
-                        final i = spot.x.round();
-                        final label = (i >= 0 && i < points.length)
-                            ? _shortLabel(points[i])
-                            : '';
-                        return LineTooltipItem(
-                          '$label\n${spot.y.toStringAsFixed(1)}h total',
-                          SkotiqTypography.labelQuiet.copyWith(
-                            color: colors.textPrimary,
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  ),
+          padding: SkotiqTokens.cardPadding,
+          child: AdaptiveChartContainer(
+            preferredHeight: 170,
+            // The series hue is a name; the chart re-expresses it on the red
+            // channel in red night.
+            child: SkotiqChart(
+              semanticLabel: 'Cumulative integration hours across '
+                  '${points.length} nights',
+              series: <ChartSeries>[
+                ChartSeries(
+                  points: spots,
+                  label: 'Total',
+                  color: SkotiqChartColors.seriesBlue,
+                  strokeWidth: 2.5,
+                  filled: true,
                 ),
+              ],
+              marks: <ChartMark>[
+                for (final spot in spots)
+                  ChartMark(
+                    spot,
+                    color: SkotiqChartColors.seriesBlue,
+                    radius: 3.5,
+                  ),
+              ],
+              rules: const <ChartRule>[],
+              x: ChartAxis(
+                min: 0,
+                max: lastN.toDouble(),
+                ticks: <double>[for (var i = 0.0; i <= lastN; i += step) i],
+                format: dateAt,
               ),
-            )),
+              y: ChartAxis(
+                min: 0,
+                max: yMax,
+                ticks: <double>[for (var i = 0; i <= 4; i++) yMax * i / 4],
+                format: _hoursLabel,
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
+
+  static String _hoursLabel(double value) =>
+      '${value.toStringAsFixed(value >= 10 ? 0 : 1)}h';
 
   Widget _placeholder() {
     return Column(

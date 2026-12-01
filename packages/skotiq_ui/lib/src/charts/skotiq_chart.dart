@@ -262,7 +262,8 @@ class ChartRule {
     this.strokeWidth = 1,
     this.label,
   }) : vertical = true,
-       axis = ChartValueAxis.left;
+       axis = ChartValueAxis.left,
+       to = null;
 
   /// A horizontal line at [value] on a value axis.
   const ChartRule.y(
@@ -274,9 +275,27 @@ class ChartRule {
     this.dashed = true,
     this.strokeWidth = 1,
     this.label,
-  }) : vertical = false;
+  }) : vertical = false,
+       to = null;
+
+  /// A shaded band from [value] to [to] on a value axis: a tolerance around
+  /// a target.
+  const ChartRule.yBand(
+    this.value,
+    double this.to, {
+    this.axis = ChartValueAxis.left,
+    this.tone = SeriesChartTone.muted,
+    this.color,
+    this.ink,
+  }) : vertical = false,
+       dashed = false,
+       strokeWidth = 0,
+       label = null;
 
   final double value;
+
+  /// The far edge of a band; null for a line.
+  final double? to;
   final bool vertical;
   final ChartValueAxis axis;
   final SeriesChartTone tone;
@@ -294,6 +313,7 @@ class ChartRule {
   bool operator ==(Object other) =>
       other is ChartRule &&
       other.value == value &&
+      other.to == to &&
       other.vertical == vertical &&
       other.axis == axis &&
       other.tone == tone &&
@@ -306,6 +326,7 @@ class ChartRule {
   @override
   int get hashCode => Object.hash(
     value,
+    to,
     vertical,
     axis,
     tone,
@@ -693,11 +714,14 @@ class ChartLayout {
     }
     hasData = dataXMin != null;
     for (final rule in rules) {
-      if (rule.vertical || !rule.value.isFinite) continue;
-      final a = lo[rule.axis];
-      final b = hi[rule.axis];
-      if (a == null || rule.value < a) lo[rule.axis] = rule.value;
-      if (b == null || rule.value > b) hi[rule.axis] = rule.value;
+      if (rule.vertical) continue;
+      for (final v in <double>[rule.value, ?rule.to]) {
+        if (!v.isFinite) continue;
+        final a = lo[rule.axis];
+        final b = hi[rule.axis];
+        if (a == null || v < a) lo[rule.axis] = v;
+        if (b == null || v > b) hi[rule.axis] = v;
+      }
     }
 
     var x0 = x.min ?? dataXMin ?? 0;
@@ -1223,6 +1247,22 @@ class _ChartPainter extends CustomPainter {
       )
       ..strokeWidth = rule.strokeWidth
       ..style = PaintingStyle.stroke;
+    final to = rule.to;
+    if (to != null) {
+      final y0 = layout.yOf(rule.value, rule.axis, plot);
+      final y1 = layout.yOf(to, rule.axis, plot);
+      if (y0 == null || y1 == null) return;
+      final band = Rect.fromLTRB(
+        plot.left,
+        math.min(y0, y1),
+        plot.right,
+        math.max(y0, y1),
+      ).intersect(plot);
+      if (band.height > 0) {
+        canvas.drawRect(band, paint..style = PaintingStyle.fill);
+      }
+      return;
+    }
     final Offset a;
     final Offset b;
     if (rule.vertical) {
