@@ -10,6 +10,7 @@ import 'package:skotiq_app/screens/night_control/panel/panel_widgets.dart';
 import 'package:skotiq_app/services/mount_command_service.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
 
 import '../../../../harness/harness.dart';
 import '../scope_panel_test_support.dart';
@@ -95,6 +96,32 @@ void main() {
     shown.value = true;
     await tester.pump();
     expect(find.text('02h00m00s'), findsOneWidget);
+  });
+
+  testWidgets(
+      'position values read as every Tonight number does: a true minus, '
+      'and an hour angle under an hour in minutes', (tester) async {
+    const site = LocationSettings(latitude: 40, longitude: -74);
+    final handle =
+        await pumpPanelTab(tester, const NightMountTab(), overrides: [
+      ...panelOverrides(),
+      appObserverLocationProvider.overrideWithValue(site),
+    ]);
+    final lst = AstronomyCalculations.localSiderealTime(
+      kPanelNow,
+      site.longitude,
+    );
+    final mount = handle.container.read(mountStateProvider.notifier)
+        as PanelMountNotifier;
+    mount.put(kTrackingMount.copyWith(
+      ra: (lst + 0.5) % 24,
+      altitude: -5.4,
+      azimuth: 171.2,
+    ));
+    await tester.pump();
+
+    expect(find.text('−5.4°'), findsOneWidget);
+    expect(find.text('−30m'), findsOneWidget);
   });
 
   testWidgets('past the flip point the countdown reads past due',

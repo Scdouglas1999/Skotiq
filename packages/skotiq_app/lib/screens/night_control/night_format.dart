@@ -40,19 +40,13 @@ String nightFilterTime(Duration d) {
   return '${minutes ~/ 60}h${pad2(minutes % 60)}';
 }
 
-/// `-0h59m`, `+1h05m`: a signed hour angle.
-String nightSignedHm(double hours) {
-  final minutes = (hours * 60).round();
-  final sign = minutes < 0 ? '-' : '+';
+/// `2h06m`, `45m`, `0m`; with [signed], `+1h05m`, `−45m`: a length or an
+/// hour angle in whole minutes, as the Mount tab shows it.
+String nightHm(int minutes, {bool signed = false}) {
+  final sign = !signed ? '' : (minutes < 0 ? _minus : '+');
   final magnitude = minutes.abs();
+  if (magnitude < 60) return '$sign${magnitude}m';
   return '$sign${magnitude ~/ 60}h${pad2(magnitude % 60)}m';
-}
-
-/// `2h06m`, `45m`, `0m` for a duration ahead.
-String nightCountdown(Duration duration) {
-  final minutes = duration.isNegative ? 0 : duration.inMinutes;
-  if (minutes < 60) return '${minutes}m';
-  return '${minutes ~/ 60}h${pad2(minutes % 60)}m';
 }
 
 /// `4h 12m`; null for no time at all.
@@ -98,6 +92,9 @@ NightText nightFocuserSteps(int position) => NightText(
 
 /// ` · HFR 2.10 px`, the HFR clause of a log line.
 String nightHfrClause(double hfr) => ' · HFR ${nightFixed(hfr, 2)} px';
+
+/// `−5.4°`: an angle or a temperature short enough for a quarter of a panel.
+String nightDegrees(double value) => '${nightFixed(value, 1)}°';
 
 /// `−10.0 °C`.
 String nightCelsius(double value) => '${nightFixed(value, 1)} °C';

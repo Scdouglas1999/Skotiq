@@ -67,9 +67,6 @@ String? nightCameraBlockedReason(
 String nightSetpointText(double value) =>
     nightFixed(value, value == value.roundToDouble() ? 0 : 1);
 
-/// `−10.0°`: a cooler readout, short enough for a quarter of the panel.
-String _degrees(double value) => '${nightFixed(value, 1)}°';
-
 /// Reads a number typed with either minus sign; null when it is not one.
 double? nightParseNumber(String text) {
   final value = double.tryParse(text.trim().replaceAll('−', '-'));
@@ -203,11 +200,12 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
           items: <MetricGridItem>[
             MetricGridItem(
               label: l10n.text('nightPanelSensor'),
-              value: vm.sensorTemp == null ? null : _degrees(vm.sensorTemp!),
+              value:
+                  vm.sensorTemp == null ? null : nightDegrees(vm.sensorTemp!),
             ),
             MetricGridItem(
               label: l10n.text('nightPanelSetpoint'),
-              value: vm.setpoint == null ? null : _degrees(vm.setpoint!),
+              value: vm.setpoint == null ? null : nightDegrees(vm.setpoint!),
             ),
             MetricGridItem(
               label: l10n.text('nightPanelPower'),

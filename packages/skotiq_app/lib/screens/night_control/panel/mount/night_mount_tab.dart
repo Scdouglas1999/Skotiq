@@ -360,7 +360,9 @@ class _PositionSectionState extends ConsumerState<_PositionSection> {
             ),
             MetricGridItem(
               label: l10n.text('nightScopeHourAngle'),
-              value: hourAngle == null ? null : nightSignedHm(hourAngle),
+              value: hourAngle == null
+                  ? null
+                  : nightHm((hourAngle * 60).round(), signed: true),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeLst'),
@@ -377,7 +379,7 @@ class _PositionSectionState extends ConsumerState<_PositionSection> {
                       ? null
                       : toFlip == Duration.zero
                           ? l10n.text('nightScopeFlipPastDue')
-                          : nightCountdown(toFlip),
+                          : nightHm(toFlip.isNegative ? 0 : toFlip.inMinutes),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeSlewingLabel'),
@@ -511,4 +513,4 @@ String _rateKey(TrackingRate rate) => switch (rate) {
     };
 
 String? _degrees(double? value) =>
-    value == null || !value.isFinite ? null : '${value.toStringAsFixed(1)}°';
+    value == null || !value.isFinite ? null : nightDegrees(value);
