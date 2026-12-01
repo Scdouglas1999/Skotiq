@@ -369,7 +369,7 @@ fn measurement_eccentricity_ceiling(config: &StarDetectionConfig) -> f64 {
 /// * `signal_adu` — integrated background-subtracted flux in the aperture (ADU).
 /// * `n_pix` — actual aperture pixel count from the detection mask.
 /// * `bg_noise_adu` — empirical per-pixel background sigma in ADU
-///   (output of `estimate_background`). This already aggregates sky shot
+///   measured on the frame. This already aggregates sky shot
 ///   noise, read noise, and dark current as they appear in this frame.
 /// * `model` — optional electron-domain camera metadata.
 ///
@@ -1272,8 +1272,8 @@ mod tests {
         // is the frame the grading gate exists to cull.
         //
         // The config here is deliberately `default()`, not a loosened test
-        // config: it is verbatim what `real_device_ops` /
-        // `unified_device_ops` hand to `detect_stars` before calling
+        // config: it is verbatim what `unified_device_ops` hands to
+        // `detect_stars` before calling
         // `frame_eccentricity`. A 0.7 detection ceiling discards every one of
         // these stars, the frame reports zero stars, and the median
         // eccentricity comes back `None` = "unknown, don't reject".

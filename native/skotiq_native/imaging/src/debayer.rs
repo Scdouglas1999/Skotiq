@@ -699,7 +699,7 @@ mod tests {
         // neighbours horizontally and red vertically, so the border handler
         // must pick the phase from the row, not assume the red-row phase. A
         // 4x4 image is entirely within the 2-pixel VNG border, so every pixel
-        // exercises `process_border_pixel`.
+        // exercises `border_pixel`.
         // With uniform per-colour values (R=1000, G=500, B=100) the recovered
         // channels must equal the true colours regardless of stencil size.
         let pixels = patterned_raw(BayerPattern::Rggb, 4, 4);
