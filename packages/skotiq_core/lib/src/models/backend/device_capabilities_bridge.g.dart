@@ -62,7 +62,7 @@ MountCapabilities mountCapabilitiesFromBridge(bridge.MountCapabilities b) =>
       canGetPointingState: b.canGetPointingState,
       canFindHome: b.canFindHome,
       canAbortSlew: b.canAbortSlew,
-      maxSlewRate: b.maxSlewRate,
+      moveRates: b.moveRates.map(mountMoveRateFromBridge).toList(),
       canMoveAxis: b.canMoveAxis,
       axisCount: b.axisCount,
       minPulseGuideMs: b.minPulseGuideMs,

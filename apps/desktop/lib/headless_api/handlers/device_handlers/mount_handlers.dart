@@ -245,9 +245,10 @@ extension MountDeviceHandlers on DeviceHandlers {
     final deviceId = requireString(payload, 'deviceId');
     final axis = requireInt(payload, 'axis', min: 0, max: 1);
     final rate = requireDouble(payload, 'rate');
+    final rateIndex = optionalInt(payload, 'rateIndex', min: 0);
 
     final backend = container.read(deviceBackendProvider);
-    await backend.mountMoveAxis(deviceId, axis, rate);
+    await backend.mountMoveAxis(deviceId, axis, rate, rateIndex: rateIndex);
 
     return jsonOk({'status': 'ok'});
   }

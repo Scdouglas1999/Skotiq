@@ -416,8 +416,16 @@ pub trait MountDriver: DeviceDriver {
     async fn abort_slew(&mut self) -> Result<(), DriverError>;
 
     /// Moves an axis (0: RA or azimuth, 1: Dec or altitude) at `rate`
-    /// degrees per second until it is sent rate 0.
+    /// degrees per second until it is sent rate 0. A mount that moves at a
+    /// selected fixed rate (see [`MountDriver::select_move_rate`]) takes only
+    /// the sign.
     async fn move_axis(&mut self, _axis: i32, _rate: f64) -> Result<(), DriverError> {
+        Err(DriverError::NotSupported)
+    }
+
+    /// Selects the fixed move rate at `index` in
+    /// [`MountDescription::move_rates`] for the next [`MountDriver::move_axis`].
+    async fn select_move_rate(&mut self, _index: u32) -> Result<(), DriverError> {
         Err(DriverError::NotSupported)
     }
 

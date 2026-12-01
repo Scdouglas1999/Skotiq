@@ -133,6 +133,12 @@ const List<ModelSpec> kDeviceModels = [
         fromJson: "_parseTrackingRates(json['supportedTrackingRates'])",
       ),
       'axisCount': FieldSpec(ctorDefault: '2', jsonDefault: '2'),
+      'moveRates': FieldSpec(
+        type: 'List<MountMoveRate>',
+        fromJson: "_parseMoveRates(json['moveRates'])",
+        toJson: 'moveRates.map((rate) => rate.toJson()).toList()',
+        fromBridge: 'b.moveRates.map(mountMoveRateFromBridge).toList()',
+      ),
     },
   ),
   ModelSpec(

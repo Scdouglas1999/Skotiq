@@ -1,7 +1,7 @@
 //! COM initialization, ASCOM device discovery, and the
 //! `AscomDeviceConnection` core wrapper plus RAII cleanup guards.
 
-use crate::com::{ComCall, ComDispatch, ComKind, ComValue, Dispatch};
+use crate::com::{ComArg, ComCall, ComDispatch, ComKind, ComValue, Dispatch};
 use crate::connect_verify::{
     verify_connected_readback, CONNECT_VERIFY_POLL, CONNECT_VERIFY_TIMEOUT,
 };
@@ -21,7 +21,7 @@ use windows::{
             RegCloseKey, RegEnumKeyExW, RegOpenKeyExW, RegQueryValueExW, HKEY, HKEY_CURRENT_USER,
             HKEY_LOCAL_MACHINE, KEY_READ, REG_SZ, REG_VALUE_TYPE,
         },
-        Variant::VARIANT,
+        Variant::{VARIANT, VT_DISPATCH},
     },
 };
 
@@ -383,143 +383,223 @@ impl AscomDeviceConnection {
     pub fn heartbeat(&self) -> AscomResult<()> {
         ComDispatch::heartbeat(self)
     }
+}
 
-    /// Invoke an ASCOM IDispatch member, retrying transient driver exceptions.
-    ///
-    /// The `EXCEPINFO` is owned here rather than accepted as a parameter, so
-    /// no caller can pass `None` and drop the driver's account of a refusal.
-    ///
-    /// # Safety
-    /// `params` and every pointer it contains, plus `pvarresult` when present,
-    /// must remain valid for all retry attempts. The caller must also invoke
-    /// this on the COM object's owning STA thread.
-    unsafe fn invoke_with_retry(
-        &self,
-        dispid: i32,
-        flags: DISPATCH_FLAGS,
-        params: &DISPPARAMS,
-        pvarresult: Option<*mut VARIANT>,
-    ) -> Result<(), InvokeError> {
-        const DISP_E_EXCEPTION: u32 = 0x8002_0009;
-        const MAX_ATTEMPTS: u32 = 3;
+/// Invoke a member of `dispatch` (a driver or an object it returned),
+/// retrying transient driver exceptions.
+///
+/// The `EXCEPINFO` is owned here rather than accepted as a parameter, so
+/// no caller can pass `None` and drop the driver's account of a refusal.
+///
+/// # Safety
+/// `params` and every pointer it contains, plus `pvarresult` when present,
+/// must remain valid for all retry attempts. The caller must also invoke
+/// this on the COM object's owning STA thread.
+unsafe fn invoke_with_retry(
+    dispatch: &IDispatch,
+    dispid: i32,
+    flags: DISPATCH_FLAGS,
+    params: &DISPPARAMS,
+    pvarresult: Option<*mut VARIANT>,
+) -> Result<(), InvokeError> {
+    const DISP_E_EXCEPTION: u32 = 0x8002_0009;
+    const MAX_ATTEMPTS: u32 = 3;
 
-        for attempt in 1..=MAX_ATTEMPTS {
-            // Fresh per attempt: a failing driver allocates new BSTRs into this
-            // structure every time, and reusing one buffer across attempts
-            // would overwrite the prior iteration's pointers without freeing
-            // them. The guard's `Drop` runs at the end of each iteration.
-            let mut excep_info = OwnedExcepInfo::new();
+    for attempt in 1..=MAX_ATTEMPTS {
+        // Fresh per attempt: a failing driver allocates new BSTRs into this
+        // structure every time, and reusing one buffer across attempts
+        // would overwrite the prior iteration's pointers without freeing
+        // them. The guard's `Drop` runs at the end of each iteration.
+        let mut excep_info = OwnedExcepInfo::new();
 
-            let result = self.dispatch.Invoke(
-                dispid,
-                &GUID::zeroed(),
-                0,
-                flags,
-                params,
-                pvarresult,
-                Some(excep_info.as_mut() as *mut EXCEPINFO),
-                None,
-            );
+        let result = dispatch.Invoke(
+            dispid,
+            &GUID::zeroed(),
+            0,
+            flags,
+            params,
+            pvarresult,
+            Some(excep_info.as_mut() as *mut EXCEPINFO),
+            None,
+        );
 
-            match result {
-                Ok(()) => return Ok(()),
-                Err(e) if e.code().0 as u32 == DISP_E_EXCEPTION && attempt < MAX_ATTEMPTS => {
-                    tracing::debug!(
-                        "ASCOM IDispatch::Invoke returned DISP_E_EXCEPTION for DISPID {} ({}); \
-                         retrying (attempt {}/{})",
-                        dispid,
-                        excep_info
-                            .describe()
-                            .unwrap_or_else(|| "no driver description".to_string()),
-                        attempt + 1,
-                        MAX_ATTEMPTS
-                    );
-                    std::thread::sleep(std::time::Duration::from_millis(60));
-                }
-                Err(hresult) => {
-                    return Err(InvokeError {
-                        driver: excep_info.describe(),
-                        scode: excep_info.scode(),
-                        hresult,
-                    })
-                }
+        match result {
+            Ok(()) => return Ok(()),
+            Err(e) if e.code().0 as u32 == DISP_E_EXCEPTION && attempt < MAX_ATTEMPTS => {
+                tracing::debug!(
+                    "ASCOM IDispatch::Invoke returned DISP_E_EXCEPTION for DISPID {} ({}); \
+                     retrying (attempt {}/{})",
+                    dispid,
+                    excep_info
+                        .describe()
+                        .unwrap_or_else(|| "no driver description".to_string()),
+                    attempt + 1,
+                    MAX_ATTEMPTS
+                );
+                std::thread::sleep(std::time::Duration::from_millis(60));
+            }
+            Err(hresult) => {
+                return Err(InvokeError {
+                    driver: excep_info.describe(),
+                    scode: excep_info.scode(),
+                    hresult,
+                })
             }
         }
-
-        unreachable!("bounded IDispatch retry loop always returns")
     }
 
-    fn get_dispid(&self, name: &str) -> windows::core::Result<i32> {
-        // SAFETY: `IDispatch::GetIDsOfNames` is invoked with: a zeroed reserved GUID,
-        // a locally-owned NUL-terminated UTF-16 buffer (`name_wide`) wrapped in a stack
-        // `[PCWSTR; 1]`, a count matching the array length, the locale id 0, and a stack
-        // `i32` out-parameter. All pointer arguments outlive the call.
-        unsafe {
-            let name_wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
-            let names = [PCWSTR::from_raw(name_wide.as_ptr())];
-            let mut dispid: i32 = 0;
+    unreachable!("bounded IDispatch retry loop always returns")
+}
 
-            self.dispatch
-                .GetIDsOfNames(&GUID::zeroed(), names.as_ptr(), 1, 0, &mut dispid)?;
+fn get_dispid(dispatch: &IDispatch, name: &str) -> windows::core::Result<i32> {
+    // SAFETY: `IDispatch::GetIDsOfNames` is invoked with: a zeroed reserved GUID,
+    // a locally-owned NUL-terminated UTF-16 buffer (`name_wide`) wrapped in a stack
+    // `[PCWSTR; 1]`, a count matching the array length, the locale id 0, and a stack
+    // `i32` out-parameter. All pointer arguments outlive the call.
+    unsafe {
+        let name_wide: Vec<u16> = name.encode_utf16().chain(std::iter::once(0)).collect();
+        let names = [PCWSTR::from_raw(name_wide.as_ptr())];
+        let mut dispid: i32 = 0;
 
-            Ok(dispid)
+        dispatch.GetIDsOfNames(&GUID::zeroed(), names.as_ptr(), 1, 0, &mut dispid)?;
+
+        Ok(dispid)
+    }
+}
+
+/// Carry out `call` on `dispatch` and hand back the VARIANT it returned
+/// (`VT_EMPTY` for a call that returns nothing).
+fn invoke_raw(dispatch: &IDispatch, call: &ComCall<'_>) -> AscomResult<OwnedVariant> {
+    let dispid =
+        get_dispid(dispatch, call.member).map_err(|e| call.unknown_member(e.to_string()))?;
+
+    // COM takes the arguments in reverse positional order.
+    let mut args: Vec<VARIANT> = call.args.iter().rev().map(variant_from_arg).collect();
+    let mut dispid_named = DISPID_PROPERTYPUT;
+
+    let (flags, named_args, named_count) = match call.dispatch {
+        Dispatch::Get => (DISPATCH_PROPERTYGET, ptr::null_mut(), 0),
+        // A property put names its value argument DISPID_PROPERTYPUT.
+        Dispatch::Put => (DISPATCH_PROPERTYPUT, &mut dispid_named as *mut i32, 1),
+        Dispatch::Method => (DISPATCH_METHOD, ptr::null_mut(), 0),
+    };
+    let params = DISPPARAMS {
+        rgvarg: if args.is_empty() {
+            ptr::null_mut()
+        } else {
+            args.as_mut_ptr()
+        },
+        rgdispidNamedArgs: named_args,
+        // Why: an ASCOM member takes at most a handful of arguments.
+        cArgs: args.len() as u32,
+        cNamedArgs: named_count,
+    };
+
+    // The guard runs `VariantClear` on drop, after the value has been
+    // copied out, so a returned BSTR or SAFEARRAY (an image array is about
+    // 96 MiB per frame) is released; for a scalar it does nothing.
+    let mut result = OwnedVariant::empty();
+    let wants_result = call.returns != ComKind::Void;
+
+    // SAFETY: `params` points at `args` (a live Vec whose length is
+    // `cArgs`) and, for a put, at the stack-owned `dispid_named`
+    // (`cNamedArgs = 1`); with no arguments both pointers are null and
+    // both counts 0, the documented empty shape. `result` is a live
+    // out-VARIANT. All of them outlive the call, including its retries.
+    // Caller invariant: this runs on the COM object's STA thread.
+    unsafe {
+        invoke_with_retry(
+            dispatch,
+            dispid,
+            flags,
+            &params,
+            wants_result.then(|| result.as_mut() as *mut VARIANT),
+        )
+    }
+    .map_err(|e| call.invoke_error(e.to_string(), Some(e.code())))?;
+    Ok(result)
+}
+
+/// Read a property of an object a driver returned.
+fn read_property(
+    object: &IDispatch,
+    member: &str,
+    args: &[ComArg<'_>],
+    returns: ComKind,
+) -> AscomResult<OwnedVariant> {
+    invoke_raw(
+        object,
+        &ComCall {
+            dispatch: Dispatch::Get,
+            member,
+            args,
+            returns,
+        },
+    )
+}
+
+/// The object a returned VARIANT holds, or the type error of `call`.
+fn object_of(variant: &OwnedVariant, call: &ComCall<'_>, what: &str) -> AscomResult<IDispatch> {
+    // SAFETY: `variant` is a VARIANT a driver returned; the dispatch arm is
+    // read only when its type tag says it holds one, and the clone takes a
+    // reference of its own before the guard releases the original.
+    unsafe {
+        let vt = (*variant.get().Anonymous.Anonymous).vt;
+        if vt == VT_DISPATCH {
+            if let Some(object) = (*(*variant.get().Anonymous.Anonymous).Anonymous.pdispVal).clone()
+            {
+                return Ok(object);
+            }
         }
+        Err(call.type_error(vt.0, Some(format!("{what} is not an object"))))
     }
+}
+
+/// `ITelescope.AxisRates`: the `IAxisRates` collection, whose `Item` is
+/// 1-based, read as the `Minimum` and `Maximum` of each `IRate`.
+fn read_rates(result: &OwnedVariant, call: &ComCall<'_>) -> AscomResult<ComValue> {
+    let in_rates = |source: AscomError| AscomError::Context {
+        context: "AxisRates",
+        source: Box::new(source),
+    };
+    let number = |variant: &OwnedVariant, kind: ComKind| {
+        // SAFETY: as in `invoke`: a VARIANT the driver returned.
+        unsafe { variant_to_value(variant.get(), kind) }
+            .map_err(|mismatch| call.type_error(mismatch.vt, mismatch.detail))
+    };
+    let rates = object_of(result, call, "AxisRates")?;
+    let count = match number(
+        &read_property(&rates, "Count", &[], ComKind::I4).map_err(in_rates)?,
+        ComKind::I4,
+    )? {
+        ComValue::I4(count) => count,
+        _ => 0,
+    };
+    let mut out = Vec::new();
+    for index in 1..=count {
+        let item = read_property(&rates, "Item", &[ComArg::I4(index)], ComKind::Rates)
+            .map_err(in_rates)?;
+        let rate = object_of(&item, call, "AxisRates.Item")?;
+        let bound = |member| -> AscomResult<f64> {
+            match number(
+                &read_property(&rate, member, &[], ComKind::R8).map_err(in_rates)?,
+                ComKind::R8,
+            )? {
+                ComValue::R8(value) => Ok(value),
+                _ => Err(call.type_error(0, Some(format!("{member} is not a number")))),
+            }
+        };
+        out.push((bound("Minimum")?, bound("Maximum")?));
+    }
+    Ok(ComValue::Rates(out))
 }
 
 impl ComDispatch for AscomDeviceConnection {
     /// The one path every property read, property write and method call
     /// takes to the driver.
     fn invoke(&self, call: &ComCall<'_>) -> AscomResult<ComValue> {
-        let dispid = self
-            .get_dispid(call.member)
-            .map_err(|e| call.unknown_member(e.to_string()))?;
-
-        // COM takes the arguments in reverse positional order.
-        let mut args: Vec<VARIANT> = call.args.iter().rev().map(variant_from_arg).collect();
-        let mut dispid_named = DISPID_PROPERTYPUT;
-
-        let (flags, named_args, named_count) = match call.dispatch {
-            Dispatch::Get => (DISPATCH_PROPERTYGET, ptr::null_mut(), 0),
-            // A property put names its value argument DISPID_PROPERTYPUT.
-            Dispatch::Put => (DISPATCH_PROPERTYPUT, &mut dispid_named as *mut i32, 1),
-            Dispatch::Method => (DISPATCH_METHOD, ptr::null_mut(), 0),
-        };
-        let params = DISPPARAMS {
-            rgvarg: if args.is_empty() {
-                ptr::null_mut()
-            } else {
-                args.as_mut_ptr()
-            },
-            rgdispidNamedArgs: named_args,
-            // Why: an ASCOM member takes at most a handful of arguments.
-            cArgs: args.len() as u32,
-            cNamedArgs: named_count,
-        };
-
-        // The guard runs `VariantClear` on drop, after the value has been
-        // copied out, so a returned BSTR or SAFEARRAY (an image array is about
-        // 96 MiB per frame) is released; for a scalar it does nothing.
-        let mut result = OwnedVariant::empty();
-        let wants_result = call.returns != ComKind::Void;
-
-        // SAFETY: `params` points at `args` (a live Vec whose length is
-        // `cArgs`) and, for a put, at the stack-owned `dispid_named`
-        // (`cNamedArgs = 1`); with no arguments both pointers are null and
-        // both counts 0, the documented empty shape. `result` is a live
-        // out-VARIANT. All of them outlive the call, including its retries.
-        // Caller invariant: this runs on the COM object's STA thread.
-        unsafe {
-            self.invoke_with_retry(
-                dispid,
-                flags,
-                &params,
-                wants_result.then(|| result.as_mut() as *mut VARIANT),
-            )
-        }
-        .map_err(|e| call.invoke_error(e.to_string(), Some(e.code())))?;
-
-        if !wants_result {
+        let result = invoke_raw(&self.dispatch, call)?;
+        if call.returns == ComKind::Void {
             return Ok(ComValue::Empty);
         }
 
@@ -531,6 +611,10 @@ impl ComDispatch for AscomDeviceConnection {
                 call.member,
                 vt.0
             );
+        }
+
+        if call.returns == ComKind::Rates {
+            return read_rates(&result, call);
         }
 
         // SAFETY: `result` holds the VARIANT the driver just returned;

@@ -149,7 +149,8 @@ impl ComDispatch for Scripted {
     }
 }
 
-/// A German equatorial mount that has every `ITelescope` capability and
+/// A German equatorial mount that has every `ITelescope` capability (moving
+/// either axis at 0 to 4 degrees per second) and
 /// keeps the state its commands change (tracking, parked, position, tracking
 /// rate). It starts parked, not tracking, at RA 5.5 h / Dec 22 degrees, on
 /// the east side of the pier. `refuse` is as for [`camera`].
@@ -193,6 +194,7 @@ pub(crate) fn telescope(refuse: &'static [&'static str]) -> impl FnMut(&Call<'_>
             }
             Dispatch::Method => match member {
                 "CanMoveAxis" => ComValue::Bool(true),
+                "AxisRates" => ComValue::Rates(vec![(0.0, 4.0)]),
                 "SlewToCoordinatesAsync" | "SyncToCoordinates" => {
                     position = (call.r8_arg(0), call.r8_arg(1));
                     ComValue::Empty

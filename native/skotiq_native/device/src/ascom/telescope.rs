@@ -1,8 +1,9 @@
 //! `ITelescope` rules both transports share.
 
+use crate::ascom::AxisRate;
 use crate::mount::Reading;
 use crate::{
-    DriverError, GuideDirection, MountClock, MountReadings, MountSiteAbilities, PierSide,
+    DriverError, GuideDirection, MountClock, MountReadings, MountSiteAbilities, MoveRate, PierSide,
     TrackingRate,
 };
 use async_trait::async_trait;
@@ -130,9 +131,122 @@ pub fn drive_rate(rate: TrackingRate) -> Option<i32> {
     }
 }
 
+/// The move rates of a mount from the `AxisRates` of its two axes: the
+/// speeds both axes take. An axis that cannot move or reports nothing usable
+/// is `None` and leaves the other axis's rates; both `None` is no rates. A
+/// range that is not finite or never faster than zero is dropped.
+pub fn move_rates_of_axes(
+    primary: Option<Vec<AxisRate>>,
+    secondary: Option<Vec<AxisRate>>,
+) -> Vec<MoveRate> {
+    let usable = |rates: Option<Vec<AxisRate>>| {
+        let rates: Vec<(f64, f64)> = rates?
+            .into_iter()
+            .filter(|r| r.minimum.is_finite() && r.maximum.is_finite())
+            .map(|r| (r.minimum.max(0.0), r.maximum))
+            .filter(|&(min, max)| max > 0.0 && min <= max)
+            .collect();
+        (!rates.is_empty()).then_some(rates)
+    };
+    let ranges = match (usable(primary), usable(secondary)) {
+        (Some(a), Some(b)) => a
+            .iter()
+            .flat_map(|&(a_min, a_max)| {
+                b.iter().filter_map(move |&(b_min, b_max)| {
+                    let (min, max) = (a_min.max(b_min), a_max.min(b_max));
+                    (max > 0.0 && min <= max).then_some((min, max))
+                })
+            })
+            .collect(),
+        (Some(only), None) | (None, Some(only)) => only,
+        (None, None) => Vec::new(),
+    };
+    let mut ranges = ranges;
+    ranges.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.total_cmp(&b.0)));
+    ranges.dedup();
+    ranges
+        .into_iter()
+        .map(|(min, max)| MoveRate {
+            label: None,
+            min_deg_s: Some(min),
+            max_deg_s: Some(max),
+            index: None,
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rate(minimum: f64, maximum: f64) -> AxisRate {
+        AxisRate { minimum, maximum }
+    }
+
+    fn ranges(rates: &[MoveRate]) -> Vec<(f64, f64)> {
+        rates
+            .iter()
+            .map(|r| (r.min_deg_s.unwrap(), r.max_deg_s.unwrap()))
+            .collect()
+    }
+
+    #[test]
+    fn both_axes_give_the_speeds_both_take() {
+        let rates = move_rates_of_axes(
+            Some(vec![rate(0.0, 4.0)]),
+            Some(vec![rate(0.0, 3.0), rate(5.0, 6.0)]),
+        );
+        assert_eq!(ranges(&rates), vec![(0.0, 3.0)]);
+        assert!(rates.iter().all(|r| r.label.is_none() && r.index.is_none()));
+    }
+
+    #[test]
+    fn an_axis_that_reports_nothing_leaves_the_other() {
+        let rates = move_rates_of_axes(Some(vec![rate(0.0, 4.0)]), Some(vec![]));
+        assert_eq!(ranges(&rates), vec![(0.0, 4.0)]);
+        let rates = move_rates_of_axes(None, Some(vec![rate(0.5, 2.0), rate(0.0, 0.1)]));
+        assert_eq!(ranges(&rates), vec![(0.0, 0.1), (0.5, 2.0)]);
+    }
+
+    /// A driver with fixed speeds reports each as Minimum == Maximum on both
+    /// axes; every one of them stays a rate.
+    #[test]
+    fn fixed_speeds_on_both_axes_stay_rates() {
+        let fixed = || {
+            Some(vec![
+                rate(0.0042, 0.0042),
+                rate(0.067, 0.067),
+                rate(2.0, 2.0),
+            ])
+        };
+        let speeds: Vec<_> = move_rates_of_axes(fixed(), fixed())
+            .into_iter()
+            .map(|r| (r.min_deg_s, r.max_deg_s))
+            .collect();
+        assert_eq!(
+            speeds,
+            vec![
+                (Some(0.0042), Some(0.0042)),
+                (Some(0.067), Some(0.067)),
+                (Some(2.0), Some(2.0)),
+            ]
+        );
+    }
+
+    #[test]
+    fn nothing_reported_is_no_rates_and_bad_ranges_are_dropped() {
+        assert!(move_rates_of_axes(None, None).is_empty());
+        let rates = move_rates_of_axes(
+            Some(vec![
+                rate(f64::NAN, 2.0),
+                rate(0.0, f64::INFINITY),
+                rate(0.0, 0.0),
+                rate(3.0, 1.0),
+            ]),
+            None,
+        );
+        assert!(rates.is_empty());
+    }
 
     #[test]
     fn a_utc_date_is_iso_8601_in_utc_and_reads_back() {

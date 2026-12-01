@@ -421,14 +421,24 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   }
 
   @override
-  Future<void> mountMoveAxis(String deviceId, int axis, double rate) async {
+  Future<void> mountMoveAxis(
+    String deviceId,
+    int axis,
+    double rate, {
+    int? rateIndex,
+  }) async {
     // Non-idempotent relative actuation: a duplicate move-axis after a
     // transient-timeout retry can leave the axis slewing at a rate the operator
     // already cancelled (or double-applied), so this POST is pinned to a single
     // attempt with no auto-retry, mirroring connect/disconnect.
     await _post(
       DeviceApi.mountMoveAxis,
-      body: {'deviceId': deviceId, 'axis': axis, 'rate': rate},
+      body: {
+        'deviceId': deviceId,
+        'axis': axis,
+        'rate': rate,
+        'rateIndex': ?rateIndex,
+      },
       maxAttempts: 1,
     );
   }

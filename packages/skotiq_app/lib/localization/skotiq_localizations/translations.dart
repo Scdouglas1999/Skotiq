@@ -1494,7 +1494,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeWest': 'West',
     'nightScopeStop': 'STOP',
     'nightScopeStopAll': 'Stop all motion',
-    'nightScopeJogRate': 'Rate',
+    'nightScopeJogRate': 'Move rate',
+    'nightScopeJogRatesGuessed':
+        'Rates not reported by the driver: standard steps',
     'nightScopeJogUnavailable': 'The move pad is not available right now',
     'nightScopeJogReadingCaps': "Reading the mount's capabilities",
     'nightScopeJogNoMoves':
@@ -3396,7 +3398,9 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightScopeWest': 'Oeste',
     'nightScopeStop': 'PARAR',
     'nightScopeStopAll': 'Detener todo movimiento',
-    'nightScopeJogRate': 'Velocidad',
+    'nightScopeJogRate': 'Velocidad de movimiento',
+    'nightScopeJogRatesGuessed':
+        'El controlador no informa velocidades: pasos estándar',
     'nightScopeJogUnavailable':
         'El panel de movimiento no está disponible ahora',
     'nightScopeJogReadingCaps': 'Leyendo las capacidades de la montura',

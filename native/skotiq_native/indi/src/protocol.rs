@@ -127,11 +127,6 @@ pub mod names {
     pub const PARK_WRITE_DATA: &str = "PARK_WRITE_DATA";
     pub const RA: &str = "RA";
     pub const SLEW: &str = "SLEW";
-    pub const SLEWMODE: &str = "SLEWMODE";
-    pub const SLEW_CENTERING: &str = "SLEW_CENTERING";
-    pub const SLEW_FIND: &str = "SLEW_FIND";
-    pub const SLEW_GUIDE: &str = "SLEW_GUIDE";
-    pub const SLEW_MAX: &str = "SLEW_MAX";
     pub const TELESCOPE_ABORT_MOTION: &str = "TELESCOPE_ABORT_MOTION";
     pub const TELESCOPE_ALIGNMENT_MODE: &str = "TELESCOPE_ALIGNMENT_MODE";
     pub const TELESCOPE_HOME: &str = "TELESCOPE_HOME";

@@ -283,6 +283,14 @@ impl Mount for DriverMount {
         })
     }
 
+    async fn select_move_rate(&self, index: u32) -> Result<(), DeviceOpError> {
+        let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
+        mount.select_move_rate(index).await.map_err(|e| {
+            tracing::error!("mount_select_move_rate {} error: {}", self.protocol.name, e);
+            Self::or_unsupported(e, self.protocol.no_axis_move)
+        })
+    }
+
     async fn park(&self) -> Result<(), DeviceOpError> {
         let mut mount = self.driver.write().await.ok_or_else(|| self.gone())?;
         mount.park().await.map_err(|e| {

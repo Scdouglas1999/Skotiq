@@ -34,6 +34,14 @@ pub(crate) trait Mount: RigDriver {
     /// Moves an axis at `rate` degrees per second until sent rate 0.
     async fn move_axis(&self, axis: i32, rate: f64) -> Result<(), DeviceOpError>;
 
+    /// Selects the fixed move rate at `index` of the mount's reported move
+    /// rates for the next [`Mount::move_axis`].
+    async fn select_move_rate(&self, _index: u32) -> Result<(), DeviceOpError> {
+        Err(DeviceOpError::unsupported(
+            "This mount has no fixed move rates to select",
+        ))
+    }
+
     async fn park(&self) -> Result<(), DeviceOpError>;
 
     async fn unpark(&self) -> Result<(), DeviceOpError>;

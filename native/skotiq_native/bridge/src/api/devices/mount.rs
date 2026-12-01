@@ -205,13 +205,20 @@ pub async fn api_mount_pulse_guide(
 /// Move mount axis at specified rate (degrees/second)
 /// axis: 0=RA/Azimuth (primary), 1=Dec/Altitude (secondary)
 /// rate: degrees per second (positive = N/E, negative = S/W), 0 to stop
+/// rate_index: one of the mount's fixed move rates (`MoveRate::index`); the
+/// mount then takes only the sign of `rate`
 ///
 /// A nudge stops a guider that is guiding first, as every other move this
 /// API starts does: PHD2 would otherwise pull against it. A guider that does
 /// not answer never holds the nudge back, and stopping the axis (rate 0)
 /// does not ask the guider.
-pub async fn mount_move_axis(device_id: String, axis: i32, rate: f64) -> Result<(), SkotiqError> {
-    move_axis(&device_id, axis, rate, || {
+pub async fn mount_move_axis(
+    device_id: String,
+    axis: i32,
+    rate: f64,
+    rate_index: Option<u32>,
+) -> Result<(), SkotiqError> {
+    move_axis(&device_id, axis, rate, rate_index, || {
         clear_guider_for("MoveAxis", SilentGuider::Moves)
     })
     .await
@@ -221,6 +228,7 @@ async fn move_axis<F, Fut>(
     device_id: &str,
     axis: i32,
     rate: f64,
+    rate_index: Option<u32>,
     clear_guider: F,
 ) -> Result<(), SkotiqError>
 where
@@ -231,7 +239,7 @@ where
         clear_guider().await;
     }
     get_device_manager()
-        .mount_move_axis(device_id, axis, rate)
+        .mount_move_axis_at(device_id, axis, rate, rate_index)
         .await
         .map_err(SkotiqError::from)
 }
@@ -509,11 +517,11 @@ mod tests {
             asked.fetch_add(1, Ordering::SeqCst);
             super::MountMoveGuider::Stopped
         };
-        assert!(super::move_axis("no_such_mount", 0, 0.5, clear)
+        assert!(super::move_axis("no_such_mount", 0, 0.5, None, clear)
             .await
             .is_err());
         assert_eq!(asked.load(Ordering::SeqCst), 1, "a nudge stops the guider");
-        assert!(super::move_axis("no_such_mount", 0, 0.0, clear)
+        assert!(super::move_axis("no_such_mount", 0, 0.0, None, clear)
             .await
             .is_err());
         assert_eq!(

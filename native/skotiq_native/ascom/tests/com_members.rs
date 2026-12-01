@@ -65,6 +65,7 @@ fn kind_name(kind: ComKind) -> &'static str {
         ComKind::Bstr => "BSTR",
         ComKind::BstrArray => "SAFEARRAY(BSTR)",
         ComKind::I4Array => "SAFEARRAY(I4)",
+        ComKind::Rates => "IAxisRates",
     }
 }
 
@@ -110,6 +111,7 @@ impl ComDispatch for Recorder {
                     dim1: 2,
                     dim2: 2,
                 },
+                ComKind::Rates => ComValue::Rates(vec![(0.0, 4.0)]),
             }),
         }
     }
@@ -405,6 +407,7 @@ fn member_lines() -> Vec<String> {
         row!("set_tracking_rate(1)", d.set_tracking_rate(1));
         row!("can_move_axis(1)", d.can_move_axis(1));
         row!("move_axis(1, 2.5)", d.move_axis(1, 2.5));
+        row!("axis_rates_for_axis(1)", d.axis_rates_for_axis(1));
         row!("equatorial_system()", d.equatorial_system());
         row!("can_set_pier_side()", d.can_set_pier_side());
         row!("heartbeat()", d.heartbeat());

@@ -81,7 +81,7 @@ pub(crate) fn mount_capabilities(description: MountDescription) -> MountCapabili
         can_abort_slew,
         can_move_axis,
         axis_count,
-        max_slew_rate,
+        move_rates,
         min_pulse_guide_ms,
         max_pulse_guide_ms,
     } = description;
@@ -103,7 +103,7 @@ pub(crate) fn mount_capabilities(description: MountDescription) -> MountCapabili
         can_get_pointing_state: false,
         can_find_home,
         can_abort_slew,
-        max_slew_rate,
+        move_rates,
         can_move_axis,
         axis_count,
         min_pulse_guide_ms,

@@ -25,7 +25,7 @@ use skotiq_alpaca::{
     AlpacaCamera, AlpacaFilterWheel, AlpacaMount, AlpacaTelescope, CameraState, DriveRate,
 };
 use skotiq_device::{
-    BayerPattern, CameraDriver, ExposureParams, FrameType, MountDriver, TrackingRate,
+    BayerPattern, CameraDriver, ExposureParams, FrameType, MountDriver, MoveRate, TrackingRate,
 };
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -227,6 +227,11 @@ async fn handle_connection(mut stream: TcpStream, state: SimState) -> std::io::R
         ("GET", "telescope", "tracking") => json!(*state.telescope_tracking.lock().unwrap()),
         ("GET", "telescope", "trackingrate") => json!(*state.telescope_rate.lock().unwrap()),
         ("GET", "telescope", "trackingrates") => json!([0, 1, 2]),
+        ("GET", "telescope", "canmoveaxis") => json!(true),
+        ("GET", "telescope", "axisrates") if raw_path.contains("Axis=1") => {
+            json!([{"Minimum": 0.0, "Maximum": 3.0}])
+        }
+        ("GET", "telescope", "axisrates") => json!([{"Minimum": 0.0, "Maximum": 4.0}]),
         ("PUT", "telescope", "trackingrate") => {
             if let Some(rate) = form.get("TrackingRate").and_then(|v| v.parse().ok()) {
                 *state.telescope_rate.lock().unwrap() = rate;
@@ -376,6 +381,24 @@ async fn alpaca_simulator_fault_contract_surfaces_device_and_payload_errors() {
     assert!(
         image_err.contains("JSON") || image_err.contains("parse") || image_err.contains("EOF"),
         "unexpected malformed image error: {image_err}"
+    );
+}
+
+/// A mount's move rates are the speeds both axes' `AxisRates` take.
+#[tokio::test]
+async fn an_alpaca_mount_describes_the_move_rates_both_axes_take() {
+    let (base_url, _state) = start_simulator().await;
+    let mount = AlpacaMount::new(AlpacaTelescope::from_server(&base_url, 0));
+    let description = mount.describe().await;
+    assert!(description.can_move_axis);
+    assert_eq!(
+        description.move_rates,
+        vec![MoveRate {
+            label: None,
+            min_deg_s: Some(0.0),
+            max_deg_s: Some(3.0),
+            index: None,
+        }]
     );
 }
 

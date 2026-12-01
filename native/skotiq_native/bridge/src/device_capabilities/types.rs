@@ -1,4 +1,4 @@
-use crate::device::TrackingRate;
+use crate::device::{MoveRate, TrackingRate};
 use serde::{Deserialize, Serialize};
 
 /// Capabilities of a mount/telescope device
@@ -38,8 +38,9 @@ pub struct MountCapabilities {
     pub can_find_home: bool,
     /// Whether the mount can abort slews
     pub can_abort_slew: bool,
-    /// Maximum slew rate in degrees/second, if known
-    pub max_slew_rate: Option<f64>,
+    /// The rates the mount reports for moving an axis by hand, slowest
+    /// first; empty when it reports none
+    pub move_rates: Vec<MoveRate>,
     /// Whether the mount supports move axis commands
     pub can_move_axis: bool,
     /// Number of axes the mount supports (typically 2 for RA/Dec or Az/Alt)

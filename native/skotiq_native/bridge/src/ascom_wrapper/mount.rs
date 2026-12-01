@@ -10,7 +10,8 @@ use crate::ascom_wrapper::sta_device::{QueueWait, StaDevice};
 use crate::device_manager::error::DeviceOpError;
 use crate::timeout_ops::Timeouts;
 use skotiq_device::{
-    DeviceDriver, DriverError, GuideDirection, MountDescription, MountDriver, TrackingRate, Vendor,
+    DeviceDriver, DriverError, GuideDirection, MountDescription, MountDriver, MoveRate,
+    TrackingRate, Vendor,
 };
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -29,6 +30,9 @@ pub struct AscomMountCapabilities {
     pub can_find_home: bool,
     pub can_move_axis_primary: bool,
     pub can_move_axis_secondary: bool,
+    /// From `AxisRates` of each axis that can move; a driver that fails the
+    /// read reports none.
+    pub move_rates: Vec<MoveRate>,
     pub is_equatorial: bool,
     /// The first `Can*` probe the driver refused, in its words. A probe it
     /// does not implement is an answer (the feature is absent); a refused
@@ -185,6 +189,13 @@ impl AscomMountWrapper {
                     can_find_home: probe(m.can_find_home()),
                     ..AscomMountCapabilities::default()
                 };
+                let rates_of = |axis: i32, can_move: bool| {
+                    can_move.then(|| m.axis_rates_for_axis(axis).ok()).flatten()
+                };
+                caps.move_rates = skotiq_device::ascom::telescope::move_rates_of_axes(
+                    rates_of(0, caps.can_move_axis_primary),
+                    rates_of(1, caps.can_move_axis_secondary),
+                );
                 caps.is_equatorial = m.alignment_mode().is_ok_and(|mode| {
                     skotiq_device::ascom::AlignmentMode::from(mode).is_equatorial()
                 });
@@ -495,6 +506,7 @@ impl MountDriver for AscomMountWrapper {
             can_abort_slew: true,
             can_move_axis: caps.can_move_axis_primary || caps.can_move_axis_secondary,
             axis_count: if caps.can_move_axis_secondary { 2 } else { 1 },
+            move_rates: caps.move_rates,
             ..MountDescription::default()
         }
     }
@@ -736,6 +748,60 @@ mod tests {
         });
         let caps = wrapper.get_capabilities().await.expect("get_capabilities");
         assert!(caps.can_park);
+    }
+
+    /// The move rates are the `AxisRates` both axes report.
+    #[tokio::test]
+    async fn the_description_lists_the_rates_both_axes_report() {
+        let mut inner = telescope(&[]);
+        let (wrapper, seen) = recording(move |call| {
+            if call.dispatch == Dispatch::Method && call.member == "AxisRates" {
+                let maximum = if call.i4_arg(0) == 0 { 4.0 } else { 3.5 };
+                return Ok(ComValue::Rates(vec![(0.0, maximum)]));
+            }
+            inner(call)
+        });
+        let description = MountDriver::describe(&wrapper).await;
+        assert!(description.can_move_axis);
+        assert_eq!(
+            description.move_rates,
+            vec![MoveRate {
+                label: None,
+                min_deg_s: Some(0.0),
+                max_deg_s: Some(3.5),
+                index: None,
+            }]
+        );
+        let seen = seen.lock().expect("lock seen");
+        assert!(seen.iter().any(|line| line == "call AxisRates 0"));
+        assert!(seen.iter().any(|line| line == "call AxisRates 1"));
+    }
+
+    /// A driver that refuses `AxisRates` reports no rates; the rest of the
+    /// capabilities stand and the refusal is not a capability refusal.
+    #[tokio::test]
+    async fn a_refused_axis_rates_read_is_no_rates() {
+        let (wrapper, _) = recording(telescope(&["AxisRates"]));
+        let caps = wrapper.get_capabilities().await.expect("get_capabilities");
+        assert!(caps.can_move_axis_primary && caps.can_move_axis_secondary);
+        assert!(caps.move_rates.is_empty());
+        assert_eq!(caps.refusal, None);
+    }
+
+    /// An axis that cannot move is not asked for its rates.
+    #[tokio::test]
+    async fn an_axis_that_cannot_move_is_not_asked_for_rates() {
+        let mut inner = telescope(&[]);
+        let (wrapper, seen) = recording(move |call| {
+            if call.member == "CanMoveAxis" && call.i4_arg(0) == 1 {
+                return Ok(ComValue::Bool(false));
+            }
+            inner(call)
+        });
+        let caps = wrapper.get_capabilities().await.expect("get_capabilities");
+        assert_eq!(caps.move_rates.len(), 1);
+        let seen = seen.lock().expect("lock seen");
+        assert!(!seen.iter().any(|line| line == "call AxisRates 1"));
     }
 
     #[tokio::test]

@@ -22,7 +22,7 @@ import '../../../../services/night_actions/manual_action_gating.dart';
 import '../../../../services/night_actions/night_action_controller.dart';
 import 'mount_actions_section.dart';
 import 'mount_go_to.dart';
-import 'mount_move_pad.dart';
+import '../../../../widgets/mount/mount_move_pad.dart';
 import '../panel_widgets.dart';
 import '../stale_readings_note.dart';
 import 'package:skotiq_app/widgets/mount_guard/mount_guard_banner.dart';
@@ -175,7 +175,7 @@ class _NightMountTabState extends ConsumerState<NightMountTab> {
           title: l10n.text('nightScopeMove'),
           trailing: l10n.text('nightScopeMoveHint'),
           children: [
-            NightMountMovePad(
+            MountMovePad(
               isEnabled: padReason == null,
               disabledReason: padReason,
               deviceId: facts.connected ? mount.deviceId : null,

@@ -694,6 +694,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MountGuardStatus> dco_decode_list_mount_guard_status(dynamic raw);
 
   @protected
+  List<MoveRate> dco_decode_list_move_rate(dynamic raw);
+
+  @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
 
   @protected
@@ -798,6 +801,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MountTimeInfo dco_decode_mount_time_info(dynamic raw);
+
+  @protected
+  MoveRate dco_decode_move_rate(dynamic raw);
 
   @protected
   ObserverLocation dco_decode_observer_location(dynamic raw);
@@ -1886,6 +1892,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<MoveRate> sse_decode_list_move_rate(SseDeserializer deserializer);
+
+  @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
 
   @protected
@@ -2016,6 +2025,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MountTimeInfo sse_decode_mount_time_info(SseDeserializer deserializer);
+
+  @protected
+  MoveRate sse_decode_move_rate(SseDeserializer deserializer);
 
   @protected
   ObserverLocation sse_decode_observer_location(SseDeserializer deserializer);
@@ -3276,6 +3288,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ans = wire.cst_new_list_mount_guard_status(raw.length);
     for (var i = 0; i < raw.length; ++i) {
       cst_api_fill_to_wire_mount_guard_status(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_list_move_rate> cst_encode_list_move_rate(
+    List<MoveRate> raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_move_rate(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_move_rate(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -6549,7 +6573,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     );
     wireObj.can_find_home = cst_encode_bool(apiObj.canFindHome);
     wireObj.can_abort_slew = cst_encode_bool(apiObj.canAbortSlew);
-    wireObj.max_slew_rate = cst_encode_opt_box_autoadd_f_64(apiObj.maxSlewRate);
+    wireObj.move_rates = cst_encode_list_move_rate(apiObj.moveRates);
     wireObj.can_move_axis = cst_encode_bool(apiObj.canMoveAxis);
     wireObj.axis_count = cst_encode_u_32(apiObj.axisCount);
     wireObj.min_pulse_guide_ms = cst_encode_opt_box_autoadd_f_64(
@@ -6720,6 +6744,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ) {
     wireObj.utc_unix_seconds = cst_encode_i_64(apiObj.utcUnixSeconds);
     wireObj.utc_offset_hours = cst_encode_f_64(apiObj.utcOffsetHours);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_move_rate(
+    MoveRate apiObj,
+    wire_cst_move_rate wireObj,
+  ) {
+    wireObj.label = cst_encode_opt_String(apiObj.label);
+    wireObj.min_deg_s = cst_encode_opt_box_autoadd_f_64(apiObj.minDegS);
+    wireObj.max_deg_s = cst_encode_opt_box_autoadd_f_64(apiObj.maxDegS);
+    wireObj.index = cst_encode_opt_box_autoadd_u_32(apiObj.index);
   }
 
   @protected
@@ -9118,6 +9153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_move_rate(List<MoveRate> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_f_64_strict(
     Float64List self,
     SseSerializer serializer,
@@ -9302,6 +9340,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mount_time_info(MountTimeInfo self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_move_rate(MoveRate self, SseSerializer serializer);
 
   @protected
   void sse_encode_observer_location(
@@ -17245,12 +17286,14 @@ class RustLibWire implements BaseWire {
     ffi.Pointer<wire_cst_list_prim_u_8_strict> device_id,
     int axis,
     double rate,
+    ffi.Pointer<ffi.Uint32> rate_index,
   ) {
     return _wire__crate__api__devices__mount__mount_move_axis(
       port_,
       device_id,
       axis,
       rate,
+      rate_index,
     );
   }
 
@@ -17262,6 +17305,7 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             ffi.Int32,
             ffi.Double,
+            ffi.Pointer<ffi.Uint32>,
           )
         >
       >(
@@ -17275,6 +17319,7 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               int,
               double,
+              ffi.Pointer<ffi.Uint32>,
             )
           >();
 
@@ -18792,6 +18837,19 @@ class RustLibWire implements BaseWire {
           .asFunction<
             ffi.Pointer<wire_cst_list_mount_guard_status> Function(int)
           >();
+
+  ffi.Pointer<wire_cst_list_move_rate> cst_new_list_move_rate(int len) {
+    return _cst_new_list_move_rate(len);
+  }
+
+  late final _cst_new_list_move_ratePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_move_rate> Function(ffi.Int32)
+        >
+      >('frbgen_skotiq_bridge_cst_new_list_move_rate');
+  late final _cst_new_list_move_rate = _cst_new_list_move_ratePtr
+      .asFunction<ffi.Pointer<wire_cst_list_move_rate> Function(int)>();
 
   ffi.Pointer<wire_cst_list_prim_f_64_strict> cst_new_list_prim_f_64_strict(
     int len,
@@ -21072,6 +21130,23 @@ final class wire_cst_list_tracking_rate extends ffi.Struct {
   external int len;
 }
 
+final class wire_cst_move_rate extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> label;
+
+  external ffi.Pointer<ffi.Double> min_deg_s;
+
+  external ffi.Pointer<ffi.Double> max_deg_s;
+
+  external ffi.Pointer<ffi.Uint32> index;
+}
+
+final class wire_cst_list_move_rate extends ffi.Struct {
+  external ffi.Pointer<wire_cst_move_rate> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_mount_capabilities extends ffi.Struct {
   @ffi.Bool()
   external bool can_slew;
@@ -21123,7 +21198,7 @@ final class wire_cst_mount_capabilities extends ffi.Struct {
   @ffi.Bool()
   external bool can_abort_slew;
 
-  external ffi.Pointer<ffi.Double> max_slew_rate;
+  external ffi.Pointer<wire_cst_list_move_rate> move_rates;
 
   @ffi.Bool()
   external bool can_move_axis;

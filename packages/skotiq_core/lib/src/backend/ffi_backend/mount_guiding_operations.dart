@@ -82,8 +82,18 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
   }
 
   @override
-  Future<void> mountMoveAxis(String deviceId, int axis, double rate) async {
-    await bridge.mountMoveAxis(deviceId: deviceId, axis: axis, rate: rate);
+  Future<void> mountMoveAxis(
+    String deviceId,
+    int axis,
+    double rate, {
+    int? rateIndex,
+  }) async {
+    await bridge.mountMoveAxis(
+      deviceId: deviceId,
+      axis: axis,
+      rate: rate,
+      rateIndex: rateIndex,
+    );
   }
 
   @override

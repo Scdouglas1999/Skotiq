@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/imaging/tabs/mount_tab.dart';
+import 'package:skotiq_app/widgets/mount/mount_jog.dart';
 import 'package:skotiq_app/widgets/slew_dropdown_button.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -28,12 +29,8 @@ List<Override> _connectedOverrides(MountCapabilities caps) => [
       mountStateProvider.overrideWith(_ConnectedMountNotifier.new),
       equipmentMountCapabilitiesProvider(_mountId)
           .overrideWith((ref) async => caps),
+      mountCapabilitiesProvider(_mountId).overrideWith((ref) async => caps),
     ];
-
-Finder _pulseButton(IconData icon) => find.ancestor(
-      of: find.byIcon(icon),
-      matching: find.byType(InkWell),
-    );
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -89,16 +86,29 @@ void main() {
     expect(sync.onPressed, isNull);
   });
 
-  testWidgets('pulse-guide controls are disabled while disconnected',
+  testWidgets('the move pad is disabled while disconnected and says why',
       (tester) async {
     await pumpAppScreen(tester, const MountTab());
 
-    expect(find.text('Connect a mount to send guide corrections.'),
-        findsOneWidget);
-    final north = tester.widget<InkWell>(
-      _pulseButton(SkotiqIcons.chevronUp),
+    expect(find.byKey(mountJogDisabledVeilKey), findsOneWidget);
+    final east = tester.widget<Tooltip>(find.byKey(mountJogButtonKey('east')));
+    expect(east.message, isNot(contains('Hold to')));
+  });
+
+  testWidgets('the move pad lists the rates the mount reports', (tester) async {
+    await pumpAppScreen(
+      tester,
+      const MountTab(),
+      extraOverrides: _connectedOverrides(
+        const MountCapabilities(
+          canMoveAxis: true,
+          moveRates: [MountMoveRate(minDegS: 0, maxDegS: 4)],
+        ),
+      ),
     );
-    expect(north.onTap, isNull);
+
+    expect(find.byKey(mountJogRateKey), findsOneWidget);
+    expect(find.text('4×  ·  0.017°/s', findRichText: true), findsOneWidget);
   });
 
   testWidgets('GoTo is disabled when the connected mount cannot slew',
@@ -127,7 +137,7 @@ void main() {
     expect(slew.isEnabled, isFalse);
   });
 
-  testWidgets('pulse-guide duration respects the mount capability window',
+  testWidgets('guide pulses keep to the mount capability window',
       (tester) async {
     await pumpAppScreen(
       tester,
@@ -143,11 +153,8 @@ void main() {
       ),
     );
 
-    expect(find.text('750 ms correction pulses'), findsOneWidget);
-    final north = tester.widget<InkWell>(
-      _pulseButton(SkotiqIcons.chevronUp),
-    );
-    expect(north.onTap, isNotNull);
+    expect(find.textContaining('750 ms while held'), findsOneWidget);
+    expect(find.byKey(mountJogRateKey), findsNothing);
   });
 
   const referenceSizes = <(String, Size)>[
