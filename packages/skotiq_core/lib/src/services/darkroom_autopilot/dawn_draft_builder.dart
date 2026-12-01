@@ -516,7 +516,9 @@ class DawnDraftBuilder {
   /// same level the registry measured at, so a pass here means a pass there.
   ///
   /// The step goes back at its place in the draft's own step order; a reply
-  /// that states none leaves no place for it, and the omission stands.
+  /// that states none leaves no place for it, and the omission stands. A color
+  /// composite is never retried: its channel combination already flattened
+  /// each master's sky, which is why the engine left the fit out.
   ///
   /// `movedThePrefix` is true only when the step was actually restored: the
   /// pixels under the stretch changed, and the stretch is measured again.
@@ -531,6 +533,10 @@ class DawnDraftBuilder {
     const opId = DarkroomOpIds.backgroundExtract;
     final unchanged = _DraftStage(steps: steps, movedThePrefix: false);
     if (steps.any((step) => step['opId'] == opId)) return unchanged;
+    if (steps.isNotEmpty &&
+        steps.first['opId'] == DarkroomOpIds.channelCombine) {
+      return unchanged;
+    }
     final omission = notes
         .where((n) => n.opId == opId && n.outcome == 'omitted')
         .toList(growable: false);
