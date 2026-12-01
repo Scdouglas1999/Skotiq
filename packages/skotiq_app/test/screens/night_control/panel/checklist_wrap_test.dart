@@ -9,6 +9,8 @@ import 'package:skotiq_app/screens/night_control/panel/overview/overview_section
 
 import '../../../golden/surface_golden_harness.dart';
 import 'panel_test_support.dart';
+import 'package:skotiq_core/models.dart'
+    show SettingsDestination, SettingsTopic;
 
 void main() {
   setUpAll(SurfaceGoldenHarness.ensureFonts);
@@ -29,7 +31,7 @@ void main() {
             title: NightText.literal('Solver'),
             detail: NightText.literal(solverDetail),
             actionLabel: NightText.literal('Set up'),
-            route: '/settings',
+            destination: SettingsDestination(SettingsTopic.plateSolving),
           ),
           ChecklistItemVm(
             id: ChecklistItemId.weather,
@@ -37,7 +39,7 @@ void main() {
             title: NightText.literal('Weather'),
             detail: NightText.literal(weatherDetail),
             actionLabel: NightText.literal('Add'),
-            route: '/settings',
+            destination: SettingsDestination(SettingsTopic.plateSolving),
           ),
           ChecklistItemVm(
             id: ChecklistItemId.dawn,

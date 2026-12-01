@@ -28,6 +28,7 @@ import 'session_test_support.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_ui/skotiq_ui.dart' show MetricGridTone;
 import 'package:skotiq_app/services/night_session/night_now.dart';
+import 'package:skotiq_app/router/app_routes.dart';
 
 SkotiqEvent _guideStep(DateTime at, Map<String, dynamic> data) => SkotiqEvent(
       timestamp: at.millisecondsSinceEpoch,
@@ -443,7 +444,7 @@ void main() {
       expect(guider.detail!.key, 'nightSessionCheckGuiderIdle');
       expect(guider.actionLabel!.key, 'nightSessionActionLoop');
       // Loop happens in place, not on another screen.
-      expect(guider.route, isNull);
+      expect(guider.destination, isNull);
     });
 
     test('a looping guider is fine', () async {
@@ -461,7 +462,8 @@ void main() {
       expect(weather.state, ChecklistItemState.attention);
       expect(weather.detail!.key, 'nightSessionCheckWeatherNone');
       expect(weather.actionLabel!.key, 'nightSessionActionAdd');
-      expect(weather.route, '/settings?section=weather-safety');
+      expect(AppRoutes.locationOf(weather.destination!),
+          '/settings?section=weather-safety');
     });
 
     // The mount is polled every 2 s and its coordinates move between polls.
@@ -587,7 +589,8 @@ void main() {
       expect(dawn.state, ChecklistItemState.attention);
       expect(dawn.detail!.key, 'nightSessionCheckDawnNoSite');
       final site = _item(items, ChecklistItemId.site);
-      expect(site.route, '/settings?section=location');
+      expect(AppRoutes.locationOf(site.destination!),
+          '/settings?section=location');
     });
 
     test('park before dawn off is stated, with the way to turn it on',
@@ -606,7 +609,8 @@ void main() {
       final dawn = _item(items, ChecklistItemId.dawn);
       expect(dawn.detail!.key, 'nightSessionCheckDawnOff');
       expect(dawn.actionLabel?.key, 'nightSessionActionSettings');
-      expect(dawn.route, '/settings?section=sequencer');
+      expect(AppRoutes.locationOf(dawn.destination!),
+          '/settings?section=sequencer');
     });
 
     test('no capture folder blocks the run', () async {
@@ -618,7 +622,8 @@ void main() {
       final items = await _checklist(h);
       final disk = _item(items, ChecklistItemId.disk);
       expect(disk.state, ChecklistItemState.blocked);
-      expect(disk.route, '/settings?section=files-storage');
+      expect(AppRoutes.locationOf(disk.destination!),
+          '/settings?section=files-storage');
     });
 
     test('a disconnected camera blocks the run', () async {
@@ -636,7 +641,7 @@ void main() {
       // Connect connects the profile's devices in place; it does not just
       // open Equipment (qa-night N01).
       expect(camera.connectsProfile, isTrue);
-      expect(camera.route, isNull);
+      expect(camera.destination, isNull);
     });
   });
 

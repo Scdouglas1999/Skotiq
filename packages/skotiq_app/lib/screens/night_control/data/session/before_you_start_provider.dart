@@ -25,19 +25,16 @@ import '../../night_control_contracts.dart';
 import '../plan/night_plan_inputs.dart';
 import 'conditions_provider.dart';
 import 'session_stats_provider.dart';
-import '../../../../router/settings_sections.dart';
-import '../../../../router/app_routes.dart';
 import '../../../../utils/guider_state_label.dart';
 import '../../../../services/night_session/night_now.dart';
 import '../../night_format.dart';
 import 'session_readings.dart';
 
-final String _siteRoute = AppRoutes.settings(SettingsSectionId.location);
-final String _folderRoute = AppRoutes.settings(SettingsSectionId.filesStorage);
-final String _solverRoute = AppRoute.plateSolvingSettings.path;
-final String _weatherRoute =
-    AppRoutes.settings(SettingsSectionId.weatherSafety);
-final String _dawnRoute = AppRoutes.settings(SettingsSectionId.sequencer);
+const _site = SettingsDestination(SettingsTopic.location);
+const _folder = SettingsDestination(SettingsTopic.filesStorage);
+const _solver = ScreenDestination(AppScreen.plateSolving);
+const _weather = SettingsDestination(SettingsTopic.weatherSafety);
+const _dawn = SettingsDestination(SettingsTopic.sequencer);
 
 /// The loaded plan's disk projection; null without a plan or while it runs.
 final nightDiskProjectionProvider = Provider<DiskSpaceProjection?>((ref) {
@@ -58,7 +55,7 @@ ChecklistItemVm _row(
   String titleKey, {
   NightText? detail,
   String? actionKey,
-  String? route,
+  Destination? destination,
   bool connectsProfile = false,
 }) =>
     ChecklistItemVm(
@@ -67,7 +64,7 @@ ChecklistItemVm _row(
       title: NightText(titleKey),
       detail: detail,
       actionLabel: actionKey == null ? null : NightText(actionKey),
-      route: route,
+      destination: destination,
       connectsProfile: connectsProfile,
     );
 
@@ -332,7 +329,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
               'nightSessionCheckSolver',
               detail: const NightText('nightSessionCheckSolverMissing'),
               actionKey: 'nightSessionActionSetUp',
-              route: _solverRoute,
+              destination: _solver,
             ),
     );
   }
@@ -346,7 +343,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
         'nightSessionCheckDisk',
         detail: const NightText('nightSessionCheckDiskNoFolder'),
         actionKey: 'nightSessionActionChoose',
-        route: _folderRoute,
+        destination: _folder,
       ),
     );
   } else if (folder == CaptureFolderReadiness.notOnHost) {
@@ -357,7 +354,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
         'nightSessionCheckDisk',
         detail: const NightText('nightSessionCheckDiskFolderMissing'),
         actionKey: 'nightSessionActionChoose',
-        route: _folderRoute,
+        destination: _folder,
       ),
     );
   } else if (projection != null) {
@@ -405,7 +402,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
                 'nightSessionCheckWeather',
                 detail: const NightText('nightSessionCheckWeatherOff'),
                 actionKey: 'nightSessionActionSettings',
-                route: _weatherRoute,
+                destination: _weather,
               )
             : _row(
                 ChecklistItemId.weather,
@@ -430,7 +427,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
           'nightSessionCheckWeather',
           detail: const NightText('nightSessionCheckWeatherInternet'),
           actionKey: 'nightSessionActionAdd',
-          route: _weatherRoute,
+          destination: _weather,
         ),
       );
     case ConditionsSource.none:
@@ -441,7 +438,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
           'nightSessionCheckWeather',
           detail: const NightText('nightSessionCheckWeatherNone'),
           actionKey: 'nightSessionActionAdd',
-          route: _weatherRoute,
+          destination: _weather,
         ),
       );
   }
@@ -465,7 +462,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
           'nightSessionCheckDawn',
           detail: const NightText('nightSessionCheckDawnOff'),
           actionKey: 'nightSessionActionSettings',
-          route: _dawnRoute,
+          destination: _dawn,
         ),
       );
     } else {
@@ -504,7 +501,7 @@ final nightBeforeYouStartProvider = Provider<List<ChecklistItemVm>>((ref) {
           'nightSessionCheckSite',
           detail: const NightText('nightSessionCheckSiteMissing'),
           actionKey: 'nightSessionActionSetSite',
-          route: _siteRoute,
+          destination: _site,
         ),
       );
     }

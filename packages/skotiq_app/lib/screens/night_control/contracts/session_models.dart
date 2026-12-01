@@ -411,7 +411,7 @@ class NightLogEntryVm extends Equatable {
 }
 
 /// The rows of "Before you start". The widget maps an id to its in-place
-/// action (the guider's Loop) when [ChecklistItemVm.route] is null.
+/// action (the guider's Loop) when [ChecklistItemVm.destination] is null.
 enum ChecklistItemId {
   camera,
   filterWheel,
@@ -447,7 +447,7 @@ class ChecklistItemVm extends Equatable {
     required this.title,
     this.detail,
     this.actionLabel,
-    this.route,
+    this.destination,
     this.connectsProfile = false,
   });
 
@@ -463,7 +463,7 @@ class ChecklistItemVm extends Equatable {
   final NightText? actionLabel;
 
   /// Where the action goes, when it is a navigation.
-  final String? route;
+  final Destination? destination;
 
   /// The action connects the active profile's devices in place, as Connect
   /// all does, instead of going somewhere.
@@ -476,7 +476,7 @@ class ChecklistItemVm extends Equatable {
         title,
         detail,
         actionLabel,
-        route,
+        destination,
         connectsProfile,
       ];
 }

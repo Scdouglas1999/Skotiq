@@ -148,9 +148,9 @@ class NightOverviewTab extends ConsumerWidget {
       await requestAndroidAlerts(ref);
       return;
     }
-    final route = item.route;
-    if (route != null) {
-      GoRouter.maybeOf(context)?.go(route);
+    final destination = item.destination;
+    if (destination != null) {
+      GoRouter.maybeOf(context)?.go(AppRoutes.locationOf(destination));
       return;
     }
     final tab = switch (item.id) {
