@@ -5,7 +5,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
-import 'safety_fail_mode_labels.dart';
+import '../../../utils/safety_fail_mode_labels.dart';
 import 'settings_widgets.dart';
 
 class WeatherSafetySettings extends ConsumerStatefulWidget {
@@ -285,7 +285,7 @@ class WeatherSafetyPolicyRows extends ConsumerWidget {
         sources.monitor != SafetySourceReading.absent;
     if (!anyConnected) {
       return 'No weather device or safety monitor is connected. '
-          '${failMode.noSourceConsequence}';
+          '${failMode.noDataConsequence}';
     }
     return '${describe('Weather device', sources.weather)} · '
         '${describe('Safety monitor', sources.monitor)}';

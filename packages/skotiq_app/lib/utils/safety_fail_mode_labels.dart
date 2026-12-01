@@ -25,7 +25,7 @@ extension SafetyFailModeLabels on SafetyFailMode {
   /// What this mode means for a rig that has no weather source at all — the
   /// case the Weather Safety page must state, because the master switch there
   /// is what arms it.
-  String get noSourceConsequence => switch (this) {
+  String get noDataConsequence => switch (this) {
         SafetyFailMode.failClosed =>
           'With $label, missing data counts as unsafe: a run will refuse to '
               'start and the rig is parked.',
