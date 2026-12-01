@@ -117,62 +117,55 @@ void main() {
     return frames;
   }
 
-  Future<Map> nextWebhookEvent(StreamIterator<dynamic> frames) async {
+  Future<Map> nextDitherEvent(StreamIterator<dynamic> frames) async {
     while (await frames.moveNext()) {
       final frame = jsonDecode(frames.current as String) as Map;
       if (frame['type'] == 'event' &&
           frame['eventType'] == settingsChangedEventType &&
-          (frame['data'] as Map)['key'] == 'discordWebhook') {
+          (frame['data'] as Map)['key'] == 'ditherEnabled') {
         return frame;
       }
     }
-    fail('the socket closed before the webhook change arrived');
+    fail('the socket closed before the dither change arrived');
   }
 
-  test('the typed settings give a credential to an admin link, whether it is '
-      'set to a control link, and nothing to a view link', () async {
-    final (adminStatus, admin) = await call(
-      'admin-token',
-      'GET',
-      '/api/settings',
-    );
-    expect(adminStatus, HttpStatus.ok);
-    expect((admin['settings'] as Map)['discordWebhook'], _webhook);
+  Future<String?> legacyWebhookRow() =>
+      db.settingsDao.getSetting('discord_webhook');
 
-    final (controlStatus, control) = await call(
-      'control-token',
-      'GET',
-      '/api/settings',
-    );
-    expect(controlStatus, HttpStatus.ok);
-    final settings = control['settings'] as Map;
-    expect(settings['discordWebhook'], credentialSetMarker);
-    expect(settings['pushoverKey'], '');
-    expect(settings['phd2Path'], '/usr/bin/phd2');
-    expect(jsonEncode(control), isNot(contains('webhooks/1/secret')));
+  test('no link reads the Discord webhook from before notification routing '
+      'in the typed settings, and a view link reads none', () async {
+    for (final token in const ['admin-token', 'control-token']) {
+      final (status, body) = await call(token, 'GET', '/api/settings');
+      expect(status, HttpStatus.ok, reason: token);
+      final settings = body['settings'] as Map;
+      expect(settings.containsKey('discordWebhook'), isFalse, reason: token);
+      expect(settings.containsKey('pushoverKey'), isFalse, reason: token);
+      expect(settings['phd2Path'], '/usr/bin/phd2', reason: token);
+      expect(jsonEncode(body), isNot(contains('webhooks/1/secret')));
+    }
 
     final (viewStatus, view) = await call('view-token', 'GET', '/api/settings');
     expect(viewStatus, HttpStatus.forbidden);
     expect(jsonEncode(view), isNot(contains('webhooks/1/secret')));
   });
 
-  test('the key/value rows do the same', () async {
+  test('nor in the key/value rows', () async {
     final (_, admin) = await call('admin-token', 'GET', '/api/settings/store');
-    expect((admin['settings'] as Map)['discord_webhook'], _webhook);
     expect(admin['adminAccess'], isTrue);
-
     final (controlStatus, control) = await call(
       'control-token',
       'GET',
       '/api/settings/store',
     );
     expect(controlStatus, HttpStatus.ok);
-    expect(
-      (control['settings'] as Map)['discord_webhook'],
-      credentialSetMarker,
-    );
     expect(control['adminAccess'], isFalse);
-    expect(jsonEncode(control), isNot(contains('webhooks/1/secret')));
+    for (final body in [admin, control]) {
+      final rows = body['settings'] as Map;
+      expect(rows.containsKey('discord_webhook'), isFalse);
+      expect(rows.containsKey('pushover_key'), isFalse);
+      expect(rows['phd2_path'], '/usr/bin/phd2');
+      expect(jsonEncode(body), isNot(contains('webhooks/1/secret')));
+    }
 
     final (viewStatus, _) = await call(
       'view-token',
@@ -182,38 +175,35 @@ void main() {
     expect(viewStatus, HttpStatus.forbidden);
   });
 
-  test('an admin change reaches each socket and the recent events as that '
-      'link may read it', () async {
+  test('a settings change reaches every socket and the recent events the same '
+      'whatever the link may change', () async {
     final sockets = {for (final token in _tokens) token: await connect(token)};
 
-    const changed = 'https://discord.com/api/webhooks/2/other';
     final (status, _) = await call('admin-token', 'POST', '/api/settings', {
-      'settings': {'discordWebhook': changed},
+      'settings': {'ditherEnabled': false},
     });
     expect(status, HttpStatus.ok);
 
     final live = {
       for (final token in _tokens)
-        token: await nextWebhookEvent(sockets[token]!),
+        token: await nextDitherEvent(sockets[token]!),
     };
-    expect((live['admin-token']!['data'] as Map)['value'], changed);
-    for (final token in const ['control-token', 'view-token']) {
-      final data = live[token]!['data'] as Map;
-      expect(data['key'], 'discordWebhook', reason: token);
-      expect(data['value'], credentialSetMarker, reason: token);
+    for (final token in _tokens) {
+      expect((live[token]!['data'] as Map)['value'], isFalse, reason: token);
     }
 
     final instance = live['admin-token']!['serverInstanceId'];
+    final (_, adminRecent) = await call(
+      'admin-token',
+      'GET',
+      '/api/runtime/recent-events',
+    );
     for (final token in const ['control-token', 'view-token']) {
-      final replayed = await nextWebhookEvent(
+      final replayed = await nextDitherEvent(
         await connect(token, query: '&since=0&instance=$instance'),
       );
       expect(replayed['replay'], isTrue, reason: token);
-      expect(
-        (replayed['data'] as Map)['value'],
-        credentialSetMarker,
-        reason: token,
-      );
+      expect((replayed['data'] as Map)['value'], isFalse, reason: token);
 
       final (recentStatus, recent) = await call(
         token,
@@ -221,34 +211,13 @@ void main() {
         '/api/runtime/recent-events',
       );
       expect(recentStatus, HttpStatus.ok, reason: token);
-      expect(jsonEncode(recent), contains(credentialSetMarker), reason: token);
-      expect(jsonEncode(recent), isNot(contains('webhooks/')), reason: token);
+      expect(recent, adminRecent, reason: token);
     }
-    final (_, adminRecent) = await call(
-      'admin-token',
-      'GET',
-      '/api/runtime/recent-events',
-    );
-    expect(jsonEncode(adminRecent), contains(changed));
   });
 
   test('only an admin link changes a credential or a program the host runs, '
       'through either settings route', () async {
     final refused = <(String, Map<String, Object?>, String)>[
-      (
-        '/api/settings',
-        {
-          'settings': {'discordWebhook': 'https://attacker.example/hook'},
-        },
-        'credential_setting',
-      ),
-      (
-        '/api/settings',
-        {
-          'settings': {'discordWebhook': ''},
-        },
-        'credential_setting',
-      ),
       (
         '/api/settings',
         {
@@ -323,7 +292,6 @@ void main() {
     }
 
     final current = await container.read(appSettingsProvider.future);
-    expect(current.discordWebhook, _webhook);
     expect(current.phd2Path, '/usr/bin/phd2');
     expect(
       await db.settingsDao.getSetting('plugin_enablement'),
@@ -396,13 +364,12 @@ void main() {
   );
 
   test('a control link saving the document it read changes what it meant to '
-      'and leaves the credential alone', () async {
+      'and leaves the old webhook row alone', () async {
     final (_, read) = await call('control-token', 'GET', '/api/settings');
     // This host has no observer site, and a save cannot set half of one.
     final document = Map<String, dynamic>.from(read['settings'] as Map)
       ..removeWhere((key, value) => value == null)
       ..['phd2Port'] = 4411;
-    expect(document['discordWebhook'], credentialSetMarker);
 
     final (status, answer) = await call(
       'control-token',
@@ -414,7 +381,7 @@ void main() {
 
     final current = await container.read(appSettingsProvider.future);
     expect(current.phd2Port, 4411);
-    expect(current.discordWebhook, _webhook);
+    expect(await legacyWebhookRow(), _webhook);
   });
 
   test('a field of the settings document the host does not keep is refused, '

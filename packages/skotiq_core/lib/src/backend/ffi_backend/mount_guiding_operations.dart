@@ -190,11 +190,6 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
   }
 
   @override
-  Future<dynamic> mountGetStatus(String deviceId) async {
-    return await bridge.apiGetMountStatus(deviceId: deviceId);
-  }
-
-  @override
   Future<void> focuserMoveTo(String deviceId, int position) async {
     await _native(
       'focuserMoveTo',

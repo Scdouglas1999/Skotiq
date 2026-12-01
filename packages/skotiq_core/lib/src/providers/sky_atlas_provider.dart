@@ -8,11 +8,11 @@ import '../backend/remote_host.dart';
 import 'database_provider.dart';
 import '../database/daos/sky_atlas_dao.dart';
 import '../database/database.dart';
-import '../database/tables/sky_atlas_tables.dart' show skyAtlasHealpixOrder;
 import '../models/backend/host_mutation_event.dart';
 import '../services/notification_service.dart' show NotificationEvent;
 import '../services/sky_atlas/sky_atlas_models.dart';
 import '../services/sky_atlas/sky_atlas_service.dart';
+import '../services/sky_atlas/sky_atlas_wire.dart';
 import '../settings/store_settings.dart';
 import 'backend_provider.dart';
 import 'host_mutation_event_provider.dart';
@@ -452,29 +452,6 @@ final skyAtlasRegionsProvider =
       (ref) => ref.watch(yourSkyAtlasProvider).watchRegions(),
     );
 
-/// Reconstruct a [SkyAtlasRegionRow] from the wire JSON the appliance's
-/// `/api/atlas/regions` endpoint emits (see `AtlasHandlers._regionToJson`).
-/// Mirrors the DB row so the remote browser renders identically to the local
-/// one; `createdAt` is the ISO-8601 string the handler serializes (not the
-/// epoch-millis the Drift default serializer would expect), so it is parsed
-/// here explicitly.
-SkyAtlasRegionRow skyAtlasRegionFromWireJson(Map<String, dynamic> json) {
-  return SkyAtlasRegionRow(
-    id: (json['id'] as num).toInt(),
-    name: json['name'] as String,
-    kind: json['kind'] as String,
-    centerRaDeg: (json['centerRaDeg'] as num).toDouble(),
-    centerDecDeg: (json['centerDecDeg'] as num).toDouble(),
-    radiusDeg: (json['radiusDeg'] as num).toDouble(),
-    targetId: (json['targetId'] as num?)?.toInt(),
-    tileCount: (json['tileCount'] as num?)?.toInt() ?? 0,
-    integrationSeconds: (json['integrationSeconds'] as num?)?.toDouble() ?? 0.0,
-    createdAt:
-        DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-  );
-}
-
 /// Shortest gap between two starts of the same remote atlas read. A host that
 /// folds a frame every few seconds still sees at most one request per read per
 /// interval from each companion.
@@ -574,51 +551,4 @@ class AtlasRegionCutoutImage {
 
   factory AtlasRegionCutoutImage.bytes(Uint8List bytes) =>
       AtlasRegionCutoutImage._(bytes: bytes);
-}
-
-/// Reconstruct a [SkyTileRow] from the host region-detail `tiles` wire JSON
-/// (see `AtlasHandlers._tileToJson`). Only the fields the detail screen reads
-/// are populated; the rest take sensible defaults.
-SkyTileRow skyTileRowFromWireJson(Map<String, dynamic> json) {
-  return SkyTileRow(
-    id: (json['id'] as num?)?.toInt() ?? 0,
-    tileId: (json['tileId'] as num).toInt(),
-    healpixOrder:
-        (json['healpixOrder'] as num?)?.toInt() ?? skyAtlasHealpixOrder,
-    channels: (json['channels'] as num?)?.toInt() ?? 1,
-    centerRaDeg: (json['centerRaDeg'] as num?)?.toDouble() ?? 0.0,
-    centerDecDeg: (json['centerDecDeg'] as num?)?.toDouble() ?? 0.0,
-    coverageMean: (json['coverageMean'] as num?)?.toDouble() ?? 0.0,
-    totalFrames: (json['totalFrames'] as num?)?.toInt() ?? 0,
-    integrationSeconds: (json['integrationSeconds'] as num?)?.toDouble() ?? 0.0,
-    swarmOverlayFrames: (json['swarmOverlayFrames'] as num?)?.toInt() ?? 0,
-    swarmOverlayIntegrationSeconds:
-        (json['swarmOverlayIntegrationSeconds'] as num?)?.toDouble() ?? 0.0,
-    sidecarPath: '',
-    regionId: (json['regionId'] as num?)?.toInt(),
-    createdAt: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-  );
-}
-
-/// Reconstruct a [SkyAtlasFoldRow] from the host timeline wire JSON (mirrors
-/// `AtlasHandlers._foldToJson`). `foldedAt` is the ISO-8601 string the handler
-/// emits (not the Drift epoch-millis), so it is parsed explicitly.
-SkyAtlasFoldRow skyAtlasFoldRowFromWireJson(Map<String, dynamic> json) {
-  return SkyAtlasFoldRow(
-    id: (json['id'] as num?)?.toInt() ?? 0,
-    tileId: (json['tileId'] as num).toInt(),
-    healpixOrder:
-        (json['healpixOrder'] as num?)?.toInt() ?? skyAtlasHealpixOrder,
-    sessionId: (json['sessionId'] as num?)?.toInt(),
-    foldedAt:
-        DateTime.tryParse(json['foldedAt'] as String? ?? '') ??
-        DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-    framesAdded: (json['framesAdded'] as num?)?.toInt() ?? 0,
-    weightAdded: (json['weightAdded'] as num?)?.toDouble() ?? 0.0,
-    integrationSecondsAdded:
-        (json['integrationSecondsAdded'] as num?)?.toDouble() ?? 0.0,
-    rejected: (json['rejected'] as num?)?.toInt() ?? 0,
-    contributor: json['contributor'] as String? ?? '',
-    label: json['label'] as String? ?? '',
-  );
 }

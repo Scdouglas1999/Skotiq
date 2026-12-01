@@ -471,11 +471,6 @@ class WeatherHandlers implements RouteSource {
       'temperature': temperature,
       'humidity': humidity,
       'cloudCover': cloudCover,
-      // Native observing-condition drivers report wind in m/s. Keep the
-      // legacy `windSpeed` field in that unit for wire compatibility, while
-      // publishing explicit-unit fields so new clients cannot accidentally
-      // compare it with the km/h safety threshold.
-      'windSpeed': windSpeed,
       'windSpeedMps': windSpeed,
       'windSpeedKph': hardwareConnected ? weatherState.windSpeedKph : null,
       'dewPoint': dewPoint,

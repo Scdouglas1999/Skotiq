@@ -22,10 +22,12 @@ void main() {
     expect(info.riseTime!.isUtc, isFalse);
   });
 
-  // A host from before wire time sent its local wall clock with no offset.
-  test('an old host\'s offset-less time reads as the same wall clock', () {
-    final info = converter.fromJson(_visibility('2026-11-12T22:00:00.000'));
-    expect(info.riseTime, DateTime(2026, 11, 12, 22));
+  test('a rise time without an offset is UTC', () {
+    final info = converter.fromJson(_visibility('2026-11-12T03:00:00.000'));
+    expect(
+      info.riseTime!.isAtSameMomentAs(DateTime.utc(2026, 11, 12, 3)),
+      isTrue,
+    );
   });
 
   test('the converter writes UTC with a Z', () {

@@ -104,9 +104,6 @@ void main() {
       phd2Port: 4401,
       // Notifications
       notificationsEnabled: false,
-      discordWebhook: 'https://discord/x',
-      pushoverKey: 'pk',
-      pushoverUser: 'pu',
       notifyOnSequenceComplete: false,
       notifyOnError: false,
       notifyOnMeridianFlip: true,

@@ -231,8 +231,21 @@ class SwitchChannelService {
     try {
       final status = await host.getSwitchStatus(deviceId: deviceId);
       if (!_stillOwnsRefresh(generation, deviceId)) return;
-      final raw = status['switches'];
-      final switches = raw is List ? raw : const <dynamic>[];
+      // A channel the host could not read keeps its last reading, so a
+      // powered heater or panel never shows as off; before it has one it
+      // shows at the bottom of its range.
+      final previous = _ports.switchState;
+      double? lastValue(SwitchChannelReading channel) {
+        final i = channel.id;
+        if (previous.deviceId != deviceId ||
+            i >= previous.channelValues.length ||
+            i >= previous.channelNames.length ||
+            previous.channelNames[i] != channel.name) {
+          return null;
+        }
+        return previous.channelValues[i];
+      }
+
       final names = <String>[];
       final states = <bool>[];
       final descriptions = <String>[];
@@ -242,29 +255,19 @@ class SwitchChannelService {
       final maxValues = <double>[];
       final steps = <double>[];
       final canWrite = <bool>[];
-      for (final s in switches) {
-        if (s is! Map) continue;
-        final booleanChannel = s['type'] == 'boolean';
-        final rawValue = s['value'];
-        final value = rawValue is bool
-            ? (rawValue ? 1.0 : 0.0)
-            : (rawValue is num ? rawValue.toDouble() : 0.0);
-        final min = booleanChannel
-            ? 0.0
-            : ((s['minValue'] as num?)?.toDouble() ?? 0.0);
-        final max = booleanChannel
-            ? 1.0
-            : ((s['maxValue'] as num?)?.toDouble() ?? 1.0);
-        names.add((s['name'] as String?) ?? '');
-        descriptions.add((s['description'] as String?) ?? '');
+      for (final s in status.switches) {
+        final booleanChannel = s.isBoolean;
+        final value = s.reading ?? lastValue(s) ?? s.minValue;
+        final min = s.minValue;
+        final max = s.maxValue;
+        names.add(s.name);
+        descriptions.add(s.description);
         isBoolean.add(booleanChannel);
         values.add(value);
         minValues.add(min);
         maxValues.add(max);
-        steps.add(
-          booleanChannel ? 1.0 : ((s['step'] as num?)?.toDouble() ?? 0.0),
-        );
-        canWrite.add(s['canWrite'] != false);
+        steps.add(s.step);
+        canWrite.add(s.canWrite);
         states.add(
           booleanChannel ? value > 0.5 : value > min + ((max - min) / 2),
         );

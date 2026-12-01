@@ -67,119 +67,116 @@ abstract final class AppSettingDefs {
   static final TextSetting phd2Host = kAppSettingsTable[51] as TextSetting;
   static final IntSetting phd2Port = kAppSettingsTable[52] as IntSetting;
   static final BoolSetting notificationsEnabled = kAppSettingsTable[53] as BoolSetting;
-  static final TextSetting discordWebhook = kAppSettingsTable[54] as TextSetting;
-  static final TextSetting pushoverKey = kAppSettingsTable[55] as TextSetting;
-  static final TextSetting pushoverUser = kAppSettingsTable[56] as TextSetting;
-  static final BoolSetting notifyOnSequenceComplete = kAppSettingsTable[57] as BoolSetting;
-  static final BoolSetting notifyOnError = kAppSettingsTable[58] as BoolSetting;
-  static final BoolSetting notifyOnMeridianFlip = kAppSettingsTable[59] as BoolSetting;
-  static final BoolSetting soundEnabled = kAppSettingsTable[60] as BoolSetting;
-  static final TextSetting imageOutputPath = kAppSettingsTable[61] as TextSetting;
-  static final TextSetting sequencesPath = kAppSettingsTable[62] as TextSetting;
-  static final TextSetting databasePath = kAppSettingsTable[63] as TextSetting;
-  static final TextSetting logsPath = kAppSettingsTable[64] as TextSetting;
-  static final TextSetting indiServerHost = kAppSettingsTable[65] as TextSetting;
-  static final IntSetting indiServerPort = kAppSettingsTable[66] as IntSetting;
-  static final BoolSetting indiAutoConnect = kAppSettingsTable[67] as BoolSetting;
-  static final TextSetting alpacaServerHost = kAppSettingsTable[68] as TextSetting;
-  static final IntSetting alpacaServerPort = kAppSettingsTable[69] as IntSetting;
-  static final BoolSetting alpacaAutoDiscover = kAppSettingsTable[70] as BoolSetting;
-  static final BoolSetting qhyDiscoveryEnabled = kAppSettingsTable[71] as BoolSetting;
-  static final TextSetting catalogBaseUrl = kAppSettingsTable[72] as TextSetting;
-  static final BoolSetting webServerEnabled = kAppSettingsTable[73] as BoolSetting;
-  static final IntSetting webServerPort = kAppSettingsTable[74] as IntSetting;
-  static final IntSetting defaultGain = kAppSettingsTable[75] as IntSetting;
-  static final IntSetting defaultOffset = kAppSettingsTable[76] as IntSetting;
-  static final BoolSetting enableMeridianFlip = kAppSettingsTable[77] as BoolSetting;
-  static final BoolSetting tempCompensation = kAppSettingsTable[78] as BoolSetting;
-  static final DoubleSetting tempCoefficient = kAppSettingsTable[79] as DoubleSetting;
-  static final IntSetting tempCompensationMinSteps = kAppSettingsTable[80] as IntSetting;
-  static final IntSetting flatCalibrationAttempts = kAppSettingsTable[81] as IntSetting;
-  static final IntSetting backlashCompensation = kAppSettingsTable[82] as IntSetting;
-  static final TextSetting ditherScale = kAppSettingsTable[83] as TextSetting;
-  static final DoubleSetting settleThreshold = kAppSettingsTable[84] as DoubleSetting;
-  static final IntSetting settleTimeout = kAppSettingsTable[85] as IntSetting;
-  static final IntSetting settleTime = kAppSettingsTable[86] as IntSetting;
-  static final BoolSetting ditherRaOnly = kAppSettingsTable[87] as BoolSetting;
-  static final IntSetting bortleClass = kAppSettingsTable[88] as IntSetting;
-  static final TextSetting horizonProfileJson = kAppSettingsTable[89] as TextSetting;
-  static final DoubleSetting effectiveHorizonDeg = kAppSettingsTable[90] as DoubleSetting;
-  static final BoolSetting audibleAlertsOnCritical = kAppSettingsTable[91] as BoolSetting;
-  static final TextSetting criticalAlertSound = kAppSettingsTable[92] as TextSetting;
-  static final BoolSetting pushCriticalAlerts = kAppSettingsTable[93] as BoolSetting;
-  static final DoubleSetting recoveryDefaultRetryIntervalMins = kAppSettingsTable[94] as DoubleSetting;
-  static final DoubleSetting recoveryDefaultMaxDurationMins = kAppSettingsTable[95] as DoubleSetting;
-  static final BoolSetting recoveryStopTrackingDuringRecovery = kAppSettingsTable[96] as BoolSetting;
-  static final BoolSetting recoveryAbortOnMeridian = kAppSettingsTable[97] as BoolSetting;
-  static final BoolSetting recoveryAudibleAlertWhenEntered = kAppSettingsTable[98] as BoolSetting;
-  static final BoolSetting recoveryParkAndCloseWhenGivesUp = kAppSettingsTable[99] as BoolSetting;
-  static final TextSetting afMethod = kAppSettingsTable[100] as TextSetting;
-  static final TextSetting afCurveFitting = kAppSettingsTable[101] as TextSetting;
-  static final IntSetting afStepSize = kAppSettingsTable[102] as IntSetting;
-  static final DoubleSetting afExposureTime = kAppSettingsTable[103] as DoubleSetting;
-  static final IntSetting afInitialOffsetSteps = kAppSettingsTable[104] as IntSetting;
-  static final IntSetting afNumberOfAttempts = kAppSettingsTable[105] as IntSetting;
-  static final IntSetting afUseBrightestNStars = kAppSettingsTable[106] as IntSetting;
-  static final DoubleSetting afOuterCropRatio = kAppSettingsTable[107] as DoubleSetting;
-  static final DoubleSetting afInnerCropRatio = kAppSettingsTable[108] as DoubleSetting;
-  static final IntSetting afBinning = kAppSettingsTable[109] as IntSetting;
-  static final DoubleSetting afRSquaredThreshold = kAppSettingsTable[110] as DoubleSetting;
-  static final DoubleSetting afFailureHfrToleranceRatio = kAppSettingsTable[111] as DoubleSetting;
-  static final BoolSetting afDisableGuidingDuringAf = kAppSettingsTable[112] as BoolSetting;
-  static final IntSetting afFocuserSettleTimeMs = kAppSettingsTable[113] as IntSetting;
-  static final IntSetting afExposuresPerPoint = kAppSettingsTable[114] as IntSetting;
-  static final TextSetting afBacklashCompMethod = kAppSettingsTable[115] as TextSetting;
-  static final IntSetting afBacklashIn = kAppSettingsTable[116] as IntSetting;
-  static final TextSetting focuserBacklashOfferMode = kAppSettingsTable[117] as TextSetting;
-  static final TextSetting focuserBacklashCalibrationJson = kAppSettingsTable[118] as TextSetting;
-  static final TextSetting mountSiteSyncMode = kAppSettingsTable[119] as TextSetting;
-  static final IntSetting afBacklashOut = kAppSettingsTable[120] as IntSetting;
-  static final TextSetting afAutofocusFilterName = kAppSettingsTable[121] as TextSetting;
-  static final TextSetting afFilterSettingsJson = kAppSettingsTable[122] as TextSetting;
-  static final TextSetting observerName = kAppSettingsTable[123] as TextSetting;
-  static final BoolSetting enableImageGrading = kAppSettingsTable[124] as BoolSetting;
-  static final OptionalDoubleSetting imageGradingHfrThresholdPx = kAppSettingsTable[125] as OptionalDoubleSetting;
-  static final OptionalDoubleSetting imageGradingHfrBaselinePercent = kAppSettingsTable[126] as OptionalDoubleSetting;
-  static final OptionalDoubleSetting imageGradingEccentricityThreshold = kAppSettingsTable[127] as OptionalDoubleSetting;
-  static final OptionalDoubleSetting imageGradingEccentricityBaselinePercent = kAppSettingsTable[128] as OptionalDoubleSetting;
-  static final OptionalIntSetting imageGradingStarCountMin = kAppSettingsTable[129] as OptionalIntSetting;
-  static final OptionalDoubleSetting imageGradingStarCountDropPercent = kAppSettingsTable[130] as OptionalDoubleSetting;
-  static final IntSetting imageGradingMaxConsecutiveRejects = kAppSettingsTable[131] as IntSetting;
-  static final OptionalTextSetting imageGradingRejectFolderPath = kAppSettingsTable[132] as OptionalTextSetting;
-  static final BoolSetting adaptiveExposureEnabled = kAppSettingsTable[133] as BoolSetting;
-  static final DoubleSetting adaptiveExposureTargetSnr = kAppSettingsTable[134] as DoubleSetting;
-  static final DoubleSetting adaptiveExposureReferenceMag = kAppSettingsTable[135] as DoubleSetting;
-  static final DoubleSetting adaptiveExposureMinSecs = kAppSettingsTable[136] as DoubleSetting;
-  static final DoubleSetting adaptiveExposureMaxSecs = kAppSettingsTable[137] as DoubleSetting;
-  static final BoolMapSetting adaptiveExposurePerFilterEnabled = kAppSettingsTable[138] as BoolMapSetting;
-  static final DoubleMapSetting adaptiveExposurePerFilterMinSecs = kAppSettingsTable[139] as DoubleMapSetting;
-  static final DoubleMapSetting adaptiveExposurePerFilterMaxSecs = kAppSettingsTable[140] as DoubleMapSetting;
-  static final EnumSetting<PreflightStrictness> preflightStrictness = kAppSettingsTable[141] as EnumSetting<PreflightStrictness>;
-  static final IntSetting polarAlignmentMaxAgeDays = kAppSettingsTable[142] as IntSetting;
-  static final IntSetting darkLibraryMinCoverage = kAppSettingsTable[143] as IntSetting;
-  static final DoubleSetting opticalTrainDriftThreshold = kAppSettingsTable[144] as DoubleSetting;
-  static final OptionalDoubleSetting smartNightMaxSessionHours = kAppSettingsTable[145] as OptionalDoubleSetting;
-  static final IntSetting smartNightDefaultAfCadenceFrames = kAppSettingsTable[146] as IntSetting;
-  static final IntSetting smartNightDefaultIntegrationBudgetMinsPerTarget = kAppSettingsTable[147] as IntSetting;
-  static final BoolSetting smartNightIncludeFlatsAtEnd = kAppSettingsTable[148] as BoolSetting;
-  static final BoolSetting smartNightUseSchedulerForMultiTarget = kAppSettingsTable[149] as BoolSetting;
-  static final IntSetting smartNightSchedulerTargetThreshold = kAppSettingsTable[150] as IntSetting;
-  static final TextSetting smartNightDefaultStrategy = kAppSettingsTable[151] as TextSetting;
-  static final IntSetting smartNightPolarAlignmentStaleAfterDays = kAppSettingsTable[152] as IntSetting;
-  static final DoubleSetting smartNightSubExposureFloorSecs = kAppSettingsTable[153] as DoubleSetting;
-  static final DoubleSetting smartNightSubExposureCeilingSecs = kAppSettingsTable[154] as DoubleSetting;
-  static final DoubleSetting smartNightTargetSnr = kAppSettingsTable[155] as DoubleSetting;
-  static final BoolSetting smartNightAutoSelect = kAppSettingsTable[156] as BoolSetting;
-  static final IntSetting smartNightAutoSelectCount = kAppSettingsTable[157] as IntSetting;
-  static final TextSetting smartNightPromptDismissedDayKey = kAppSettingsTable[158] as TextSetting;
-  static final BoolSetting promptForNotesAfterRun = kAppSettingsTable[159] as BoolSetting;
-  static final BoolSetting sessionHandoffAutoPrompt = kAppSettingsTable[160] as BoolSetting;
-  static final BoolSetting campaignRollupSurfaceTargetsTab = kAppSettingsTable[161] as BoolSetting;
-  static final TextSetting campaignRollupGroupingMode = kAppSettingsTable[162] as TextSetting;
-  static final BoolSetting adaptiveSwapEnabledByDefault = kAppSettingsTable[163] as BoolSetting;
-  static final DoubleSetting adaptiveSwapDefaultThreshold = kAppSettingsTable[164] as DoubleSetting;
-  static final DoubleSetting adaptiveSwapDefaultHysteresisSecs = kAppSettingsTable[165] as DoubleSetting;
-  static final DoubleMapSetting conditionsScoreWeights = kAppSettingsTable[166] as DoubleMapSetting;
+  static final BoolSetting notifyOnSequenceComplete = kAppSettingsTable[54] as BoolSetting;
+  static final BoolSetting notifyOnError = kAppSettingsTable[55] as BoolSetting;
+  static final BoolSetting notifyOnMeridianFlip = kAppSettingsTable[56] as BoolSetting;
+  static final BoolSetting soundEnabled = kAppSettingsTable[57] as BoolSetting;
+  static final TextSetting imageOutputPath = kAppSettingsTable[58] as TextSetting;
+  static final TextSetting sequencesPath = kAppSettingsTable[59] as TextSetting;
+  static final TextSetting databasePath = kAppSettingsTable[60] as TextSetting;
+  static final TextSetting logsPath = kAppSettingsTable[61] as TextSetting;
+  static final TextSetting indiServerHost = kAppSettingsTable[62] as TextSetting;
+  static final IntSetting indiServerPort = kAppSettingsTable[63] as IntSetting;
+  static final BoolSetting indiAutoConnect = kAppSettingsTable[64] as BoolSetting;
+  static final TextSetting alpacaServerHost = kAppSettingsTable[65] as TextSetting;
+  static final IntSetting alpacaServerPort = kAppSettingsTable[66] as IntSetting;
+  static final BoolSetting alpacaAutoDiscover = kAppSettingsTable[67] as BoolSetting;
+  static final BoolSetting qhyDiscoveryEnabled = kAppSettingsTable[68] as BoolSetting;
+  static final TextSetting catalogBaseUrl = kAppSettingsTable[69] as TextSetting;
+  static final BoolSetting webServerEnabled = kAppSettingsTable[70] as BoolSetting;
+  static final IntSetting webServerPort = kAppSettingsTable[71] as IntSetting;
+  static final IntSetting defaultGain = kAppSettingsTable[72] as IntSetting;
+  static final IntSetting defaultOffset = kAppSettingsTable[73] as IntSetting;
+  static final BoolSetting enableMeridianFlip = kAppSettingsTable[74] as BoolSetting;
+  static final BoolSetting tempCompensation = kAppSettingsTable[75] as BoolSetting;
+  static final DoubleSetting tempCoefficient = kAppSettingsTable[76] as DoubleSetting;
+  static final IntSetting tempCompensationMinSteps = kAppSettingsTable[77] as IntSetting;
+  static final IntSetting flatCalibrationAttempts = kAppSettingsTable[78] as IntSetting;
+  static final IntSetting backlashCompensation = kAppSettingsTable[79] as IntSetting;
+  static final TextSetting ditherScale = kAppSettingsTable[80] as TextSetting;
+  static final DoubleSetting settleThreshold = kAppSettingsTable[81] as DoubleSetting;
+  static final IntSetting settleTimeout = kAppSettingsTable[82] as IntSetting;
+  static final IntSetting settleTime = kAppSettingsTable[83] as IntSetting;
+  static final BoolSetting ditherRaOnly = kAppSettingsTable[84] as BoolSetting;
+  static final IntSetting bortleClass = kAppSettingsTable[85] as IntSetting;
+  static final TextSetting horizonProfileJson = kAppSettingsTable[86] as TextSetting;
+  static final DoubleSetting effectiveHorizonDeg = kAppSettingsTable[87] as DoubleSetting;
+  static final BoolSetting audibleAlertsOnCritical = kAppSettingsTable[88] as BoolSetting;
+  static final TextSetting criticalAlertSound = kAppSettingsTable[89] as TextSetting;
+  static final BoolSetting pushCriticalAlerts = kAppSettingsTable[90] as BoolSetting;
+  static final DoubleSetting recoveryDefaultRetryIntervalMins = kAppSettingsTable[91] as DoubleSetting;
+  static final DoubleSetting recoveryDefaultMaxDurationMins = kAppSettingsTable[92] as DoubleSetting;
+  static final BoolSetting recoveryStopTrackingDuringRecovery = kAppSettingsTable[93] as BoolSetting;
+  static final BoolSetting recoveryAbortOnMeridian = kAppSettingsTable[94] as BoolSetting;
+  static final BoolSetting recoveryAudibleAlertWhenEntered = kAppSettingsTable[95] as BoolSetting;
+  static final BoolSetting recoveryParkAndCloseWhenGivesUp = kAppSettingsTable[96] as BoolSetting;
+  static final TextSetting afMethod = kAppSettingsTable[97] as TextSetting;
+  static final TextSetting afCurveFitting = kAppSettingsTable[98] as TextSetting;
+  static final IntSetting afStepSize = kAppSettingsTable[99] as IntSetting;
+  static final DoubleSetting afExposureTime = kAppSettingsTable[100] as DoubleSetting;
+  static final IntSetting afInitialOffsetSteps = kAppSettingsTable[101] as IntSetting;
+  static final IntSetting afNumberOfAttempts = kAppSettingsTable[102] as IntSetting;
+  static final IntSetting afUseBrightestNStars = kAppSettingsTable[103] as IntSetting;
+  static final DoubleSetting afOuterCropRatio = kAppSettingsTable[104] as DoubleSetting;
+  static final DoubleSetting afInnerCropRatio = kAppSettingsTable[105] as DoubleSetting;
+  static final IntSetting afBinning = kAppSettingsTable[106] as IntSetting;
+  static final DoubleSetting afRSquaredThreshold = kAppSettingsTable[107] as DoubleSetting;
+  static final DoubleSetting afFailureHfrToleranceRatio = kAppSettingsTable[108] as DoubleSetting;
+  static final BoolSetting afDisableGuidingDuringAf = kAppSettingsTable[109] as BoolSetting;
+  static final IntSetting afFocuserSettleTimeMs = kAppSettingsTable[110] as IntSetting;
+  static final IntSetting afExposuresPerPoint = kAppSettingsTable[111] as IntSetting;
+  static final TextSetting afBacklashCompMethod = kAppSettingsTable[112] as TextSetting;
+  static final IntSetting afBacklashIn = kAppSettingsTable[113] as IntSetting;
+  static final TextSetting focuserBacklashOfferMode = kAppSettingsTable[114] as TextSetting;
+  static final TextSetting focuserBacklashCalibrationJson = kAppSettingsTable[115] as TextSetting;
+  static final TextSetting mountSiteSyncMode = kAppSettingsTable[116] as TextSetting;
+  static final IntSetting afBacklashOut = kAppSettingsTable[117] as IntSetting;
+  static final TextSetting afAutofocusFilterName = kAppSettingsTable[118] as TextSetting;
+  static final TextSetting afFilterSettingsJson = kAppSettingsTable[119] as TextSetting;
+  static final TextSetting observerName = kAppSettingsTable[120] as TextSetting;
+  static final BoolSetting enableImageGrading = kAppSettingsTable[121] as BoolSetting;
+  static final OptionalDoubleSetting imageGradingHfrThresholdPx = kAppSettingsTable[122] as OptionalDoubleSetting;
+  static final OptionalDoubleSetting imageGradingHfrBaselinePercent = kAppSettingsTable[123] as OptionalDoubleSetting;
+  static final OptionalDoubleSetting imageGradingEccentricityThreshold = kAppSettingsTable[124] as OptionalDoubleSetting;
+  static final OptionalDoubleSetting imageGradingEccentricityBaselinePercent = kAppSettingsTable[125] as OptionalDoubleSetting;
+  static final OptionalIntSetting imageGradingStarCountMin = kAppSettingsTable[126] as OptionalIntSetting;
+  static final OptionalDoubleSetting imageGradingStarCountDropPercent = kAppSettingsTable[127] as OptionalDoubleSetting;
+  static final IntSetting imageGradingMaxConsecutiveRejects = kAppSettingsTable[128] as IntSetting;
+  static final OptionalTextSetting imageGradingRejectFolderPath = kAppSettingsTable[129] as OptionalTextSetting;
+  static final BoolSetting adaptiveExposureEnabled = kAppSettingsTable[130] as BoolSetting;
+  static final DoubleSetting adaptiveExposureTargetSnr = kAppSettingsTable[131] as DoubleSetting;
+  static final DoubleSetting adaptiveExposureReferenceMag = kAppSettingsTable[132] as DoubleSetting;
+  static final DoubleSetting adaptiveExposureMinSecs = kAppSettingsTable[133] as DoubleSetting;
+  static final DoubleSetting adaptiveExposureMaxSecs = kAppSettingsTable[134] as DoubleSetting;
+  static final BoolMapSetting adaptiveExposurePerFilterEnabled = kAppSettingsTable[135] as BoolMapSetting;
+  static final DoubleMapSetting adaptiveExposurePerFilterMinSecs = kAppSettingsTable[136] as DoubleMapSetting;
+  static final DoubleMapSetting adaptiveExposurePerFilterMaxSecs = kAppSettingsTable[137] as DoubleMapSetting;
+  static final EnumSetting<PreflightStrictness> preflightStrictness = kAppSettingsTable[138] as EnumSetting<PreflightStrictness>;
+  static final IntSetting polarAlignmentMaxAgeDays = kAppSettingsTable[139] as IntSetting;
+  static final IntSetting darkLibraryMinCoverage = kAppSettingsTable[140] as IntSetting;
+  static final DoubleSetting opticalTrainDriftThreshold = kAppSettingsTable[141] as DoubleSetting;
+  static final OptionalDoubleSetting smartNightMaxSessionHours = kAppSettingsTable[142] as OptionalDoubleSetting;
+  static final IntSetting smartNightDefaultAfCadenceFrames = kAppSettingsTable[143] as IntSetting;
+  static final IntSetting smartNightDefaultIntegrationBudgetMinsPerTarget = kAppSettingsTable[144] as IntSetting;
+  static final BoolSetting smartNightIncludeFlatsAtEnd = kAppSettingsTable[145] as BoolSetting;
+  static final BoolSetting smartNightUseSchedulerForMultiTarget = kAppSettingsTable[146] as BoolSetting;
+  static final IntSetting smartNightSchedulerTargetThreshold = kAppSettingsTable[147] as IntSetting;
+  static final TextSetting smartNightDefaultStrategy = kAppSettingsTable[148] as TextSetting;
+  static final IntSetting smartNightPolarAlignmentStaleAfterDays = kAppSettingsTable[149] as IntSetting;
+  static final DoubleSetting smartNightSubExposureFloorSecs = kAppSettingsTable[150] as DoubleSetting;
+  static final DoubleSetting smartNightSubExposureCeilingSecs = kAppSettingsTable[151] as DoubleSetting;
+  static final DoubleSetting smartNightTargetSnr = kAppSettingsTable[152] as DoubleSetting;
+  static final BoolSetting smartNightAutoSelect = kAppSettingsTable[153] as BoolSetting;
+  static final IntSetting smartNightAutoSelectCount = kAppSettingsTable[154] as IntSetting;
+  static final TextSetting smartNightPromptDismissedDayKey = kAppSettingsTable[155] as TextSetting;
+  static final BoolSetting promptForNotesAfterRun = kAppSettingsTable[156] as BoolSetting;
+  static final BoolSetting sessionHandoffAutoPrompt = kAppSettingsTable[157] as BoolSetting;
+  static final BoolSetting campaignRollupSurfaceTargetsTab = kAppSettingsTable[158] as BoolSetting;
+  static final TextSetting campaignRollupGroupingMode = kAppSettingsTable[159] as TextSetting;
+  static final BoolSetting adaptiveSwapEnabledByDefault = kAppSettingsTable[160] as BoolSetting;
+  static final DoubleSetting adaptiveSwapDefaultThreshold = kAppSettingsTable[161] as DoubleSetting;
+  static final DoubleSetting adaptiveSwapDefaultHysteresisSecs = kAppSettingsTable[162] as DoubleSetting;
+  static final DoubleMapSetting conditionsScoreWeights = kAppSettingsTable[163] as DoubleMapSetting;
 }
 
 /// The application settings as one immutable value.
@@ -267,9 +264,6 @@ class AppSettingsState {
   final String phd2Host;
   final int phd2Port;
   final bool notificationsEnabled;
-  final String discordWebhook;
-  final String pushoverKey;
-  final String pushoverUser;
   final bool notifyOnSequenceComplete;
   final bool notifyOnError;
   final bool notifyOnMeridianFlip;
@@ -607,9 +601,6 @@ class AppSettingsState {
     this.phd2Host = 'localhost',
     this.phd2Port = 4400,
     this.notificationsEnabled = true,
-    this.discordWebhook = '',
-    this.pushoverKey = '',
-    this.pushoverUser = '',
     this.notifyOnSequenceComplete = true,
     this.notifyOnError = true,
     this.notifyOnMeridianFlip = false,
@@ -776,9 +767,6 @@ class AppSettingsState {
     String? phd2Host,
     int? phd2Port,
     bool? notificationsEnabled,
-    String? discordWebhook,
-    String? pushoverKey,
-    String? pushoverUser,
     bool? notifyOnSequenceComplete,
     bool? notifyOnError,
     bool? notifyOnMeridianFlip,
@@ -942,9 +930,6 @@ class AppSettingsState {
       phd2Host: phd2Host ?? this.phd2Host,
       phd2Port: phd2Port ?? this.phd2Port,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
-      discordWebhook: discordWebhook ?? this.discordWebhook,
-      pushoverKey: pushoverKey ?? this.pushoverKey,
-      pushoverUser: pushoverUser ?? this.pushoverUser,
       notifyOnSequenceComplete: notifyOnSequenceComplete ?? this.notifyOnSequenceComplete,
       notifyOnError: notifyOnError ?? this.notifyOnError,
       notifyOnMeridianFlip: notifyOnMeridianFlip ?? this.notifyOnMeridianFlip,
@@ -1113,9 +1098,6 @@ class AppSettingsState {
     'phd2Host' => phd2Host,
     'phd2Port' => phd2Port,
     'notificationsEnabled' => notificationsEnabled,
-    'discordWebhook' => discordWebhook,
-    'pushoverKey' => pushoverKey,
-    'pushoverUser' => pushoverUser,
     'notifyOnSequenceComplete' => notifyOnSequenceComplete,
     'notifyOnError' => notifyOnError,
     'notifyOnMeridianFlip' => notifyOnMeridianFlip,
@@ -1283,9 +1265,6 @@ class AppSettingsState {
         'phd2Host' => copyWith(phd2Host: value as String),
         'phd2Port' => copyWith(phd2Port: value as int),
         'notificationsEnabled' => copyWith(notificationsEnabled: value as bool),
-        'discordWebhook' => copyWith(discordWebhook: value as String),
-        'pushoverKey' => copyWith(pushoverKey: value as String),
-        'pushoverUser' => copyWith(pushoverUser: value as String),
         'notifyOnSequenceComplete' => copyWith(notifyOnSequenceComplete: value as bool),
         'notifyOnError' => copyWith(notifyOnError: value as bool),
         'notifyOnMeridianFlip' => copyWith(notifyOnMeridianFlip: value as bool),
@@ -1456,119 +1435,116 @@ class AppSettingsState {
       phd2Host: valueOf(t[51]) as String,
       phd2Port: valueOf(t[52]) as int,
       notificationsEnabled: valueOf(t[53]) as bool,
-      discordWebhook: valueOf(t[54]) as String,
-      pushoverKey: valueOf(t[55]) as String,
-      pushoverUser: valueOf(t[56]) as String,
-      notifyOnSequenceComplete: valueOf(t[57]) as bool,
-      notifyOnError: valueOf(t[58]) as bool,
-      notifyOnMeridianFlip: valueOf(t[59]) as bool,
-      soundEnabled: valueOf(t[60]) as bool,
-      imageOutputPath: valueOf(t[61]) as String,
-      sequencesPath: valueOf(t[62]) as String,
-      databasePath: valueOf(t[63]) as String,
-      logsPath: valueOf(t[64]) as String,
-      indiServerHost: valueOf(t[65]) as String,
-      indiServerPort: valueOf(t[66]) as int,
-      indiAutoConnect: valueOf(t[67]) as bool,
-      alpacaServerHost: valueOf(t[68]) as String,
-      alpacaServerPort: valueOf(t[69]) as int,
-      alpacaAutoDiscover: valueOf(t[70]) as bool,
-      qhyDiscoveryEnabled: valueOf(t[71]) as bool,
-      catalogBaseUrl: valueOf(t[72]) as String,
-      webServerEnabled: valueOf(t[73]) as bool,
-      webServerPort: valueOf(t[74]) as int,
-      defaultGain: valueOf(t[75]) as int,
-      defaultOffset: valueOf(t[76]) as int,
-      enableMeridianFlip: valueOf(t[77]) as bool,
-      tempCompensation: valueOf(t[78]) as bool,
-      tempCoefficient: valueOf(t[79]) as double,
-      tempCompensationMinSteps: valueOf(t[80]) as int,
-      flatCalibrationAttempts: valueOf(t[81]) as int,
-      backlashCompensation: valueOf(t[82]) as int,
-      ditherScale: valueOf(t[83]) as String,
-      settleThreshold: valueOf(t[84]) as double,
-      settleTimeout: valueOf(t[85]) as int,
-      settleTime: valueOf(t[86]) as int,
-      ditherRaOnly: valueOf(t[87]) as bool,
-      bortleClass: valueOf(t[88]) as int,
-      horizonProfileJson: valueOf(t[89]) as String,
-      effectiveHorizonDeg: valueOf(t[90]) as double,
-      audibleAlertsOnCritical: valueOf(t[91]) as bool,
-      criticalAlertSound: valueOf(t[92]) as String,
-      pushCriticalAlerts: valueOf(t[93]) as bool,
-      recoveryDefaultRetryIntervalMins: valueOf(t[94]) as double,
-      recoveryDefaultMaxDurationMins: valueOf(t[95]) as double,
-      recoveryStopTrackingDuringRecovery: valueOf(t[96]) as bool,
-      recoveryAbortOnMeridian: valueOf(t[97]) as bool,
-      recoveryAudibleAlertWhenEntered: valueOf(t[98]) as bool,
-      recoveryParkAndCloseWhenGivesUp: valueOf(t[99]) as bool,
-      afMethod: valueOf(t[100]) as String,
-      afCurveFitting: valueOf(t[101]) as String,
-      afStepSize: valueOf(t[102]) as int,
-      afExposureTime: valueOf(t[103]) as double,
-      afInitialOffsetSteps: valueOf(t[104]) as int,
-      afNumberOfAttempts: valueOf(t[105]) as int,
-      afUseBrightestNStars: valueOf(t[106]) as int,
-      afOuterCropRatio: valueOf(t[107]) as double,
-      afInnerCropRatio: valueOf(t[108]) as double,
-      afBinning: valueOf(t[109]) as int,
-      afRSquaredThreshold: valueOf(t[110]) as double,
-      afFailureHfrToleranceRatio: valueOf(t[111]) as double,
-      afDisableGuidingDuringAf: valueOf(t[112]) as bool,
-      afFocuserSettleTimeMs: valueOf(t[113]) as int,
-      afExposuresPerPoint: valueOf(t[114]) as int,
-      afBacklashCompMethod: valueOf(t[115]) as String,
-      afBacklashIn: valueOf(t[116]) as int,
-      focuserBacklashOfferMode: valueOf(t[117]) as String,
-      focuserBacklashCalibrationJson: valueOf(t[118]) as String,
-      mountSiteSyncMode: valueOf(t[119]) as String,
-      afBacklashOut: valueOf(t[120]) as int,
-      afAutofocusFilterName: valueOf(t[121]) as String,
-      afFilterSettingsJson: valueOf(t[122]) as String,
-      observerName: valueOf(t[123]) as String,
-      enableImageGrading: valueOf(t[124]) as bool,
-      imageGradingHfrThresholdPx: valueOf(t[125]) as double?,
-      imageGradingHfrBaselinePercent: valueOf(t[126]) as double?,
-      imageGradingEccentricityThreshold: valueOf(t[127]) as double?,
-      imageGradingEccentricityBaselinePercent: valueOf(t[128]) as double?,
-      imageGradingStarCountMin: valueOf(t[129]) as int?,
-      imageGradingStarCountDropPercent: valueOf(t[130]) as double?,
-      imageGradingMaxConsecutiveRejects: valueOf(t[131]) as int,
-      imageGradingRejectFolderPath: valueOf(t[132]) as String?,
-      adaptiveExposureEnabled: valueOf(t[133]) as bool,
-      adaptiveExposureTargetSnr: valueOf(t[134]) as double,
-      adaptiveExposureReferenceMag: valueOf(t[135]) as double,
-      adaptiveExposureMinSecs: valueOf(t[136]) as double,
-      adaptiveExposureMaxSecs: valueOf(t[137]) as double,
-      adaptiveExposurePerFilterEnabled: valueOf(t[138]) as Map<String, bool>,
-      adaptiveExposurePerFilterMinSecs: valueOf(t[139]) as Map<String, double>,
-      adaptiveExposurePerFilterMaxSecs: valueOf(t[140]) as Map<String, double>,
-      preflightStrictness: valueOf(t[141]) as PreflightStrictness,
-      polarAlignmentMaxAgeDays: valueOf(t[142]) as int,
-      darkLibraryMinCoverage: valueOf(t[143]) as int,
-      opticalTrainDriftThreshold: valueOf(t[144]) as double,
-      smartNightMaxSessionHours: valueOf(t[145]) as double?,
-      smartNightDefaultAfCadenceFrames: valueOf(t[146]) as int,
-      smartNightDefaultIntegrationBudgetMinsPerTarget: valueOf(t[147]) as int,
-      smartNightIncludeFlatsAtEnd: valueOf(t[148]) as bool,
-      smartNightUseSchedulerForMultiTarget: valueOf(t[149]) as bool,
-      smartNightSchedulerTargetThreshold: valueOf(t[150]) as int,
-      smartNightDefaultStrategy: valueOf(t[151]) as String,
-      smartNightPolarAlignmentStaleAfterDays: valueOf(t[152]) as int,
-      smartNightSubExposureFloorSecs: valueOf(t[153]) as double,
-      smartNightSubExposureCeilingSecs: valueOf(t[154]) as double,
-      smartNightTargetSnr: valueOf(t[155]) as double,
-      smartNightAutoSelect: valueOf(t[156]) as bool,
-      smartNightAutoSelectCount: valueOf(t[157]) as int,
-      smartNightPromptDismissedDayKey: valueOf(t[158]) as String,
-      promptForNotesAfterRun: valueOf(t[159]) as bool,
-      sessionHandoffAutoPrompt: valueOf(t[160]) as bool,
-      campaignRollupSurfaceTargetsTab: valueOf(t[161]) as bool,
-      campaignRollupGroupingMode: valueOf(t[162]) as String,
-      adaptiveSwapEnabledByDefault: valueOf(t[163]) as bool,
-      adaptiveSwapDefaultThreshold: valueOf(t[164]) as double,
-      adaptiveSwapDefaultHysteresisSecs: valueOf(t[165]) as double,
-      conditionsScoreWeights: valueOf(t[166]) as Map<String, double>,
+      notifyOnSequenceComplete: valueOf(t[54]) as bool,
+      notifyOnError: valueOf(t[55]) as bool,
+      notifyOnMeridianFlip: valueOf(t[56]) as bool,
+      soundEnabled: valueOf(t[57]) as bool,
+      imageOutputPath: valueOf(t[58]) as String,
+      sequencesPath: valueOf(t[59]) as String,
+      databasePath: valueOf(t[60]) as String,
+      logsPath: valueOf(t[61]) as String,
+      indiServerHost: valueOf(t[62]) as String,
+      indiServerPort: valueOf(t[63]) as int,
+      indiAutoConnect: valueOf(t[64]) as bool,
+      alpacaServerHost: valueOf(t[65]) as String,
+      alpacaServerPort: valueOf(t[66]) as int,
+      alpacaAutoDiscover: valueOf(t[67]) as bool,
+      qhyDiscoveryEnabled: valueOf(t[68]) as bool,
+      catalogBaseUrl: valueOf(t[69]) as String,
+      webServerEnabled: valueOf(t[70]) as bool,
+      webServerPort: valueOf(t[71]) as int,
+      defaultGain: valueOf(t[72]) as int,
+      defaultOffset: valueOf(t[73]) as int,
+      enableMeridianFlip: valueOf(t[74]) as bool,
+      tempCompensation: valueOf(t[75]) as bool,
+      tempCoefficient: valueOf(t[76]) as double,
+      tempCompensationMinSteps: valueOf(t[77]) as int,
+      flatCalibrationAttempts: valueOf(t[78]) as int,
+      backlashCompensation: valueOf(t[79]) as int,
+      ditherScale: valueOf(t[80]) as String,
+      settleThreshold: valueOf(t[81]) as double,
+      settleTimeout: valueOf(t[82]) as int,
+      settleTime: valueOf(t[83]) as int,
+      ditherRaOnly: valueOf(t[84]) as bool,
+      bortleClass: valueOf(t[85]) as int,
+      horizonProfileJson: valueOf(t[86]) as String,
+      effectiveHorizonDeg: valueOf(t[87]) as double,
+      audibleAlertsOnCritical: valueOf(t[88]) as bool,
+      criticalAlertSound: valueOf(t[89]) as String,
+      pushCriticalAlerts: valueOf(t[90]) as bool,
+      recoveryDefaultRetryIntervalMins: valueOf(t[91]) as double,
+      recoveryDefaultMaxDurationMins: valueOf(t[92]) as double,
+      recoveryStopTrackingDuringRecovery: valueOf(t[93]) as bool,
+      recoveryAbortOnMeridian: valueOf(t[94]) as bool,
+      recoveryAudibleAlertWhenEntered: valueOf(t[95]) as bool,
+      recoveryParkAndCloseWhenGivesUp: valueOf(t[96]) as bool,
+      afMethod: valueOf(t[97]) as String,
+      afCurveFitting: valueOf(t[98]) as String,
+      afStepSize: valueOf(t[99]) as int,
+      afExposureTime: valueOf(t[100]) as double,
+      afInitialOffsetSteps: valueOf(t[101]) as int,
+      afNumberOfAttempts: valueOf(t[102]) as int,
+      afUseBrightestNStars: valueOf(t[103]) as int,
+      afOuterCropRatio: valueOf(t[104]) as double,
+      afInnerCropRatio: valueOf(t[105]) as double,
+      afBinning: valueOf(t[106]) as int,
+      afRSquaredThreshold: valueOf(t[107]) as double,
+      afFailureHfrToleranceRatio: valueOf(t[108]) as double,
+      afDisableGuidingDuringAf: valueOf(t[109]) as bool,
+      afFocuserSettleTimeMs: valueOf(t[110]) as int,
+      afExposuresPerPoint: valueOf(t[111]) as int,
+      afBacklashCompMethod: valueOf(t[112]) as String,
+      afBacklashIn: valueOf(t[113]) as int,
+      focuserBacklashOfferMode: valueOf(t[114]) as String,
+      focuserBacklashCalibrationJson: valueOf(t[115]) as String,
+      mountSiteSyncMode: valueOf(t[116]) as String,
+      afBacklashOut: valueOf(t[117]) as int,
+      afAutofocusFilterName: valueOf(t[118]) as String,
+      afFilterSettingsJson: valueOf(t[119]) as String,
+      observerName: valueOf(t[120]) as String,
+      enableImageGrading: valueOf(t[121]) as bool,
+      imageGradingHfrThresholdPx: valueOf(t[122]) as double?,
+      imageGradingHfrBaselinePercent: valueOf(t[123]) as double?,
+      imageGradingEccentricityThreshold: valueOf(t[124]) as double?,
+      imageGradingEccentricityBaselinePercent: valueOf(t[125]) as double?,
+      imageGradingStarCountMin: valueOf(t[126]) as int?,
+      imageGradingStarCountDropPercent: valueOf(t[127]) as double?,
+      imageGradingMaxConsecutiveRejects: valueOf(t[128]) as int,
+      imageGradingRejectFolderPath: valueOf(t[129]) as String?,
+      adaptiveExposureEnabled: valueOf(t[130]) as bool,
+      adaptiveExposureTargetSnr: valueOf(t[131]) as double,
+      adaptiveExposureReferenceMag: valueOf(t[132]) as double,
+      adaptiveExposureMinSecs: valueOf(t[133]) as double,
+      adaptiveExposureMaxSecs: valueOf(t[134]) as double,
+      adaptiveExposurePerFilterEnabled: valueOf(t[135]) as Map<String, bool>,
+      adaptiveExposurePerFilterMinSecs: valueOf(t[136]) as Map<String, double>,
+      adaptiveExposurePerFilterMaxSecs: valueOf(t[137]) as Map<String, double>,
+      preflightStrictness: valueOf(t[138]) as PreflightStrictness,
+      polarAlignmentMaxAgeDays: valueOf(t[139]) as int,
+      darkLibraryMinCoverage: valueOf(t[140]) as int,
+      opticalTrainDriftThreshold: valueOf(t[141]) as double,
+      smartNightMaxSessionHours: valueOf(t[142]) as double?,
+      smartNightDefaultAfCadenceFrames: valueOf(t[143]) as int,
+      smartNightDefaultIntegrationBudgetMinsPerTarget: valueOf(t[144]) as int,
+      smartNightIncludeFlatsAtEnd: valueOf(t[145]) as bool,
+      smartNightUseSchedulerForMultiTarget: valueOf(t[146]) as bool,
+      smartNightSchedulerTargetThreshold: valueOf(t[147]) as int,
+      smartNightDefaultStrategy: valueOf(t[148]) as String,
+      smartNightPolarAlignmentStaleAfterDays: valueOf(t[149]) as int,
+      smartNightSubExposureFloorSecs: valueOf(t[150]) as double,
+      smartNightSubExposureCeilingSecs: valueOf(t[151]) as double,
+      smartNightTargetSnr: valueOf(t[152]) as double,
+      smartNightAutoSelect: valueOf(t[153]) as bool,
+      smartNightAutoSelectCount: valueOf(t[154]) as int,
+      smartNightPromptDismissedDayKey: valueOf(t[155]) as String,
+      promptForNotesAfterRun: valueOf(t[156]) as bool,
+      sessionHandoffAutoPrompt: valueOf(t[157]) as bool,
+      campaignRollupSurfaceTargetsTab: valueOf(t[158]) as bool,
+      campaignRollupGroupingMode: valueOf(t[159]) as String,
+      adaptiveSwapEnabledByDefault: valueOf(t[160]) as bool,
+      adaptiveSwapDefaultThreshold: valueOf(t[161]) as double,
+      adaptiveSwapDefaultHysteresisSecs: valueOf(t[162]) as double,
+      conditionsScoreWeights: valueOf(t[163]) as Map<String, double>,
     );
   }
 }

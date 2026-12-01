@@ -29,6 +29,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_diag;
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show CoverCalibratorStatusAnswer;
 
 import '../host_role.dart';
 import '../../backend/remote_host.dart';
@@ -157,18 +159,28 @@ class CoverCalibratorCapabilitySnapshot {
     'maxBrightness': maxBrightness,
   };
 
-  /// Reads the shape [toJson] writes, which is also the shape of
-  /// `GET /api/cover/status`.
+  /// Reads the shape [toJson] writes.
   factory CoverCalibratorCapabilitySnapshot.fromJson(
     Map<dynamic, dynamic> json,
   ) => CoverCalibratorCapabilitySnapshot(
-    coverPresent: json['hasCover'] == true || json['coverPresent'] == true,
-    calibratorPresent:
-        json['hasCalibrator'] == true || json['calibratorPresent'] == true,
+    coverPresent: json['coverPresent'] == true,
+    calibratorPresent: json['calibratorPresent'] == true,
     coverStatus: _coverStatusFromWire(json['coverState']),
     calibratorStatus: _calibratorStatusFromWire(json['calibratorState']),
     brightness: (json['brightness'] as num?)?.toInt(),
     maxBrightness: (json['maxBrightness'] as num?)?.toInt() ?? 0,
+  );
+
+  /// The host's `GET /api/cover/status` answer.
+  factory CoverCalibratorCapabilitySnapshot.fromStatus(
+    CoverCalibratorStatusAnswer status,
+  ) => CoverCalibratorCapabilitySnapshot(
+    coverPresent: status.hasCover,
+    calibratorPresent: status.hasCalibrator,
+    coverStatus: _coverStatusFromWire(status.coverState),
+    calibratorStatus: _calibratorStatusFromWire(status.calibratorState),
+    brightness: status.brightness,
+    maxBrightness: status.maxBrightness,
   );
 
   @override
@@ -317,7 +329,7 @@ final coverCalibratorCapabilityFetcherProvider =
         );
       },
       linked: (_, host) =>
-          (deviceId) async => CoverCalibratorCapabilitySnapshot.fromJson(
+          (deviceId) async => CoverCalibratorCapabilitySnapshot.fromStatus(
             await host.devices.getCoverStatus(deviceId),
           ),
     );

@@ -15,11 +15,8 @@ import 'package:skotiq_desktop/headless_api/job_manager.dart';
 
 /// Regression guard for `GET /api/mount/status`.
 ///
-/// The endpoint must answer through `getMountStatus()` — the domain type with
-/// a real `toJson()`, matching `/api/equipment/mount/status`. The raw
-/// flutter_rust_bridge `MountStatus` from `backend.mountGetStatus()` has no
-/// `toJson()`, so `jsonEncode` throws and every remote client receives
-/// `{"error":"internal_error"}` instead of mount telemetry.
+/// The endpoint answers the domain `MountStatus` through `getMountStatus()`,
+/// the same body as `/api/equipment/mount/status`.
 ///
 /// Only [getMountStatus] is modeled; any other call loud-fails through
 /// [noSuchMethod] so an accidental dependency surfaces immediately.

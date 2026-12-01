@@ -33,6 +33,26 @@ Provider<SwitchChannelService> _serviceProvider(_MockNetworkBackend backend) =>
       ),
     );
 
+SwitchDeviceStatus _oneChannel(
+  String deviceId,
+  String name, {
+  required bool on,
+}) => SwitchDeviceStatus(
+  deviceId: deviceId,
+  deviceName: 'Power Box',
+  switchCount: 1,
+  switches: [
+    SwitchChannelReading(
+      id: 0,
+      name: name,
+      description: '',
+      isBoolean: true,
+      reading: on ? 1 : 0,
+      canWrite: true,
+    ),
+  ],
+);
+
 void main() {
   test(
     'remote refresh preserves capabilities and numeric write stays remote',
@@ -41,30 +61,32 @@ void main() {
       when(
         () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
       ).thenAnswer(
-        (_) async => {
-          'connected': true,
-          'switches': [
-            {
-              'id': 0,
-              'name': 'Mount Power',
-              'description': '12V relay',
-              'type': 'boolean',
-              'value': true,
-              'canWrite': false,
-            },
-            {
-              'id': 1,
-              'name': 'Dew Heater',
-              'description': 'PWM output',
-              'type': 'analog',
-              'value': 35.0,
-              'minValue': 0.0,
-              'maxValue': 100.0,
-              'step': 5.0,
-              'canWrite': true,
-            },
+        (_) async => const SwitchDeviceStatus(
+          deviceId: 'remote:switch:1',
+          deviceName: 'Power Box',
+          switchCount: 2,
+          switches: [
+            SwitchChannelReading(
+              id: 0,
+              name: 'Mount Power',
+              description: '12V relay',
+              isBoolean: true,
+              reading: 1,
+              canWrite: false,
+            ),
+            SwitchChannelReading(
+              id: 1,
+              name: 'Dew Heater',
+              description: 'PWM output',
+              isBoolean: false,
+              reading: 35,
+              minValue: 0,
+              maxValue: 100,
+              step: 5,
+              canWrite: true,
+            ),
           ],
-        },
+        ),
       );
       when(
         () => backend.setSwitch(
@@ -111,18 +133,15 @@ void main() {
 
   test('a late refresh cannot overwrite a newer connected switch', () async {
     final backend = _MockNetworkBackend();
-    final oldResponse = Completer<Map<String, dynamic>>();
+    final oldResponse = Completer<SwitchDeviceStatus>();
     when(
       () => backend.getSwitchStatus(deviceId: 'remote:switch:old'),
     ).thenAnswer((_) => oldResponse.future);
     when(
       () => backend.getSwitchStatus(deviceId: 'remote:switch:new'),
     ).thenAnswer(
-      (_) async => {
-        'switches': [
-          {'name': 'New host channel', 'type': 'boolean', 'value': true},
-        ],
-      },
+      (_) async =>
+          _oneChannel('remote:switch:new', 'New host channel', on: true),
     );
 
     final container = _container(backend);
@@ -138,11 +157,9 @@ void main() {
     notifier.setConnected();
     await service.refreshChannels();
 
-    oldResponse.complete({
-      'switches': [
-        {'name': 'Stale host channel', 'type': 'boolean', 'value': false},
-      ],
-    });
+    oldResponse.complete(
+      _oneChannel('remote:switch:old', 'Stale host channel', on: false),
+    );
     await staleRefresh;
 
     final state = container.read(switchStateProvider);
@@ -206,4 +223,63 @@ void main() {
       );
     },
   );
+
+  test('a channel the host could not read keeps its last reading', () async {
+    final backend = _MockNetworkBackend();
+    final container = _container(backend);
+    addTearDown(container.dispose);
+    final service = container.read(_serviceProvider(backend));
+    final notifier = container.read(switchStateProvider.notifier);
+    notifier.setConnecting('remote:switch:1', 'Power Box');
+    notifier.setConnected();
+
+    SwitchDeviceStatus status({required double? heater}) => SwitchDeviceStatus(
+      deviceId: 'remote:switch:1',
+      deviceName: 'Power Box',
+      switchCount: 2,
+      switches: [
+        const SwitchChannelReading(
+          id: 0,
+          name: 'Flat panel',
+          description: '',
+          isBoolean: true,
+          reading: null,
+          canWrite: true,
+        ),
+        SwitchChannelReading(
+          id: 1,
+          name: 'Dew Heater',
+          description: '',
+          isBoolean: false,
+          reading: heater,
+          minValue: 0,
+          maxValue: 100,
+          step: 5,
+          canWrite: true,
+        ),
+      ],
+    );
+
+    when(
+      () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
+    ).thenAnswer((_) async => status(heater: 80));
+    notifier.setChannels(
+      count: 2,
+      names: ['Flat panel', 'Dew Heater'],
+      states: [true, false],
+      values: [1, 0],
+    );
+    await service.refreshChannels();
+    var state = container.read(switchStateProvider);
+    expect(state.channelValues, [1.0, 80.0]);
+    expect(state.channelStates, [true, true]);
+
+    when(
+      () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
+    ).thenAnswer((_) async => status(heater: null));
+    await service.refreshChannels();
+    state = container.read(switchStateProvider);
+    expect(state.channelValues, [1.0, 80.0]);
+    expect(state.channelStates, [true, true]);
+  });
 }

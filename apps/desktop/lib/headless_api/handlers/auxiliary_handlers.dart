@@ -34,7 +34,7 @@ class AuxiliaryHandlers implements RouteSource {
     return connectedDevices.where((d) => d.deviceType == type).toList();
   }
 
-  Future<Map<String, dynamic>> _readSwitchStatus(
+  Future<SwitchDeviceStatus> _readSwitchStatus(
     String deviceId,
     String deviceName,
   ) async {
@@ -58,33 +58,26 @@ class AuxiliaryHandlers implements RouteSource {
             },
           );
         }
-
-        return <String, dynamic>{
-          'id': s.index,
-          'name': s.name,
-          'type': s.isBoolean ? 'boolean' : 'analog',
-          'value': liveValue == null
-              ? null
-              : s.isBoolean
-              ? liveValue > 0.5
-              : liveValue,
-          'minValue': s.isBoolean ? null : s.minValue,
-          'maxValue': s.isBoolean ? null : s.maxValue,
-          'step': s.isBoolean ? null : s.step,
-          'canWrite': s.canWrite,
-          'description': s.description,
-          if (liveValue == null) 'readError': 'read_failed',
-        };
+        return SwitchChannelReading(
+          id: s.index,
+          name: s.name,
+          isBoolean: s.isBoolean,
+          reading: liveValue,
+          minValue: s.minValue,
+          maxValue: s.maxValue,
+          step: s.step,
+          canWrite: s.canWrite,
+          description: s.description,
+        );
       }),
     );
 
-    return {
-      'connected': true,
-      'deviceId': deviceId,
-      'deviceName': deviceName,
-      'switchCount': caps.count,
-      'switches': switches,
-    };
+    return SwitchDeviceStatus(
+      deviceId: deviceId,
+      deviceName: deviceName,
+      switchCount: caps.count,
+      switches: switches,
+    );
   }
 
   /// GET /api/switch/status
@@ -112,7 +105,7 @@ class AuxiliaryHandlers implements RouteSource {
       final deviceStatuses = <Map<String, dynamic>>[];
       for (final d in switchDevices) {
         try {
-          deviceStatuses.add(await _readSwitchStatus(d.id, d.name));
+          deviceStatuses.add((await _readSwitchStatus(d.id, d.name)).toJson());
         } catch (e, stackTrace) {
           logger.error(
             'Switch read failed for ${d.id}: $e',
@@ -148,7 +141,9 @@ class AuxiliaryHandlers implements RouteSource {
       });
     }
     final switchDevice = matchingSwitches.first;
-    return jsonOk(await _readSwitchStatus(switchDevice.id, switchDevice.name));
+    return jsonOk(
+      (await _readSwitchStatus(switchDevice.id, switchDevice.name)).toJson(),
+    );
   }
 
   /// POST /api/switch/set
@@ -207,9 +202,11 @@ class AuxiliaryHandlers implements RouteSource {
 
     return jsonOk({
       'status': 'ok',
-      'deviceId': deviceId,
-      'switchId': switchId,
-      'value': value,
+      ...SwitchSetRequest(
+        deviceId: deviceId,
+        switchId: switchId,
+        value: value,
+      ).toJson(),
     });
   }
 
@@ -236,20 +233,17 @@ class AuxiliaryHandlers implements RouteSource {
     final device = matchingCovers.first;
 
     final status = await accessoriesOf(container).readCoverCalibrator(deviceId);
-    final hasCover = status.cover != CoverStatus.notPresent;
-    final hasCalibrator = status.calibrator != CalibratorStatus.notPresent;
-
-    return jsonOk({
-      'connected': status.connected,
-      'deviceId': deviceId,
-      'deviceName': device.name,
-      'coverState': status.cover.name,
-      'calibratorState': status.calibrator.name,
-      'brightness': status.brightness,
-      'maxBrightness': status.maxBrightness,
-      'hasCover': hasCover,
-      'hasCalibrator': hasCalibrator,
-    });
+    return jsonOk(
+      CoverCalibratorStatusAnswer(
+        connected: status.connected,
+        deviceId: deviceId,
+        deviceName: device.name,
+        coverState: status.cover.name,
+        calibratorState: status.calibrator.name,
+        brightness: status.brightness,
+        maxBrightness: status.maxBrightness,
+      ).toJson(),
+    );
   }
 
   /// Returns a 404 "not connected" response when [deviceId] is not a currently

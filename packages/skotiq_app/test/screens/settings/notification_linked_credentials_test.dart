@@ -56,7 +56,7 @@ void main() {
           backendProvider.overrideWith(
             (ref) => _SwappableBackendNotifier(ref, host),
           ),
-          appSettingsProvider.overrideWith(_HiddenCredentials.new),
+          appSettingsProvider.overrideWith(_HostSettings.new),
           hostAdminAccessProvider.overrideWith((ref) async => false),
         ],
       );
@@ -77,10 +77,7 @@ void main() {
   );
 }
 
-class _HiddenCredentials extends AppSettingsNotifier {
+class _HostSettings extends AppSettingsNotifier {
   @override
-  Future<AppSettingsState> build() async => const AppSettingsState(
-        discordWebhook: credentialSetMarker,
-        pushoverKey: credentialSetMarker,
-      );
+  Future<AppSettingsState> build() async => const AppSettingsState();
 }

@@ -3,6 +3,7 @@
 /// Dart. Also exported by `wire.dart`.
 library;
 
+export 'src/rest/auxiliary.dart';
 export 'src/rest/devices.dart';
 export 'src/rest/guiding.dart';
 export 'src/push/push_token_store.dart' show DevicePushPreferences;

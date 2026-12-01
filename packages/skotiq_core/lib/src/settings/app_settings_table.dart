@@ -380,27 +380,6 @@ const List<Setting<Object?>> kAppSettingsTable = [
     true,
     seeded: true,
   ),
-  TextSetting(
-    'discordWebhook',
-    'discord_webhook',
-    '',
-    seeded: true,
-    adminOnly: AdminOnly.credential,
-  ),
-  TextSetting(
-    'pushoverKey',
-    'pushover_key',
-    '',
-    seeded: true,
-    adminOnly: AdminOnly.credential,
-  ),
-  TextSetting(
-    'pushoverUser',
-    'pushover_user',
-    '',
-    seeded: true,
-    adminOnly: AdminOnly.credential,
-  ),
   BoolSetting(
     'notifyOnSequenceComplete',
     'notify_on_sequence_complete',

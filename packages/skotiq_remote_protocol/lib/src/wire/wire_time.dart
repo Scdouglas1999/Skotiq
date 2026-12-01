@@ -18,7 +18,7 @@ enum Offsetless {
   utc,
 
   /// The writer's local wall-clock time: Dart's `toIso8601String()` of a
-  /// local `DateTime`, as persisted JSON written before [WireTime] holds.
+  /// local `DateTime`, as stored JSON written before [WireTime] holds.
   local,
 }
 
@@ -51,13 +51,11 @@ DateTime parseInstant(String raw, {required Offsetless offsetless}) =>
 /// Reads a wire time as the reader's local time, or null when [raw] is not a
 /// timestamp.
 ///
-/// A host from before [WireTime] sent its local wall-clock time with no
-/// offset. That form still parses, as the same wall-clock time here: right
-/// when host and reader share a zone, which is all such a host could ever
-/// show correctly.
+/// Every writer of the wire sends an offset: [WireTime], or Rust's RFC 3339.
+/// A string without one is UTC, as the native bridge's chrono times are.
 DateTime? tryParseWireTime(String raw) =>
-    tryParseInstant(raw, offsetless: Offsetless.local)?.toLocal();
+    tryParseInstant(raw, offsetless: Offsetless.utc)?.toLocal();
 
 /// [tryParseWireTime] for a field that must hold a timestamp.
 DateTime parseWireTime(String raw) =>
-    parseInstant(raw, offsetless: Offsetless.local).toLocal();
+    parseInstant(raw, offsetless: Offsetless.utc).toLocal();

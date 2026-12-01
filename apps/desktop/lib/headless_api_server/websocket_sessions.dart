@@ -8,11 +8,9 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
   void _handleWebSocketWithQuery(
     WebSocketChannel socket,
     Map<String, String> query,
-    String? authIdentity, {
-    required bool adminAccess,
-  }) {
+    String? authIdentity,
+  ) {
     _socketAuthIdentities[socket] = authIdentity;
-    if (adminAccess) _adminSockets.add(socket);
     final sinceStr = query['since'];
     final instance = query['instance'];
     if (sinceStr != null && sinceStr.isNotEmpty) {
@@ -30,10 +28,7 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
           _sendResyncRequired(socket, ResyncReason.missedTooMany);
         } else {
           for (final ev in replay) {
-            final encoded = _encodeStampedEventForWire(
-              _eventFor(socket, ev),
-              replay: true,
-            );
+            final encoded = _encodeStampedEventForWire(ev, replay: true);
             if (encoded == null) continue;
             try {
               socket.sink.add(encoded);
@@ -125,7 +120,6 @@ extension _HeadlessApiServerWebSocketSessions on HeadlessApiServer {
     }
     final linked = _socketAuthIdentities.containsKey(socket);
     final authIdentity = _socketAuthIdentities.remove(socket);
-    _adminSockets.remove(socket);
     _socketLastSeenAt.remove(socket);
     final subscription = _socketSubscriptions.remove(socket);
     if (subscription != null) {

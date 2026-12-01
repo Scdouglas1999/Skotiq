@@ -63,7 +63,6 @@ own.
 
 | `adminOnly` | Settings | Refusal |
 |-------------|----------|---------|
-| `credential` | the Discord webhook and the Pushover keys | `403 credential_setting` |
 | `credentialTarget` | rows saying where the host sends a credential it keeps in its keyring: `notification_transport_*`, `cloud_sync_*`, `home_assistant_discovery` | `403 credential_setting` |
 | `hostProgram` | the ASTAP, Astrometry.net and PHD2 program paths, and which plugins run (`plugin_enablement`) | `403 host_program_setting` |
 | `administration` | where backups go and how many are kept (`backup.*`, `autosave.backup_*`, `autosave.max_backups`), the catalog download source, and the remote access server's switch and port | `403 admin_setting` |
@@ -79,16 +78,15 @@ these rows before anyone edits them.
 behind (the update channel and server, for example), instead of dropping it
 and reporting the save as done.
 
-A request or WebSocket without admin access never receives a credential's
-value. `GET /api/settings`, `GET /api/settings/store`, the `settings.changed`
-events on `/events` (live and replayed) and `GET /api/runtime/recent-events`
-carry `(set on the imaging host)` in place of a credential that is set, and an
-empty value for one that is not (`credentialSetMarker`, `credential_settings.dart`).
-The host takes that marker posted back to `POST /api/settings` as "unchanged",
-so a client that saves the document it read leaves the credentials alone. The
-`credentialTarget` rows hold no secret themselves and stay readable. Backups, which
-hold the credentials, are admin only, and no settings value is written to the
-logs.
+No settings route or event carries a credential. Every credential the host
+sends with lives in its keyring, and the notification transports' routes say
+only which of a transport's secrets are set (`secrets: {field: true}`), never
+their values; a client shows a set one as `(set on the imaging host)`
+(`credentialSetMarker`). The Discord and Pushover rows from before
+notification routing (`discord_webhook`, `pushover_key`, `pushover_user`) are
+read once by the carry into the transports and never served. The
+`credentialTarget` rows hold no secret themselves and stay readable. Backups are
+admin only, and no settings value is written to the logs.
 
 **Folder check.** `POST /api/files/validate` answers whether one folder exists
 and can be written (it creates and deletes one probe file to find out), and

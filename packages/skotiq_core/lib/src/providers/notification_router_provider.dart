@@ -21,8 +21,8 @@
 //
 // The transport configs are the one store of every credential anything sends
 // with; a linked client edits the host's through the host's transport routes.
-// The `discordWebhook` / `pushoverKey` / `pushoverUser` app settings are what
-// the app sent with before the router existed: they are read once, by the
+// The `discord_webhook` / `pushover_key` / `pushover_user` rows are what the
+// app sent with before the router existed: they are read once, by the
 // carry-over below, and never written.
 //
 // We deliberately keep one key per transport so a corrupt blob in one
@@ -177,10 +177,9 @@ final legacyNotificationCredentialsProvider = FutureProvider<void>((ref) async {
     if (await dao.read(StoreSettings.legacyNotificationCredentialsCarried)) {
       return;
     }
-    final settings = await ref.read(appSettingsProvider.future);
-    final webhook = settings.discordWebhook.trim();
-    final token = settings.pushoverKey.trim();
-    final user = settings.pushoverUser.trim();
+    final webhook = (await dao.read(StoreSettings.legacyDiscordWebhook)).trim();
+    final token = (await dao.read(StoreSettings.legacyPushoverKey)).trim();
+    final user = (await dao.read(StoreSettings.legacyPushoverUser)).trim();
     final carried = <NotificationTransportKind>[];
 
     if (webhook.isNotEmpty) {

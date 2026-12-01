@@ -301,24 +301,19 @@ void main() {
     expect((await getStoreBody(scope: ApiScope.admin))['adminAccess'], isTrue);
   });
 
-  test('a link without admin access reads whether a credential row is set, '
-      'never its value', () async {
+  test('the Discord and Pushover rows from before notification routing are '
+      'served to no link', () async {
     await db.settingsDao.setSettings({
       'discord_webhook': 'https://discord.com/api/webhooks/1/secret',
-      'pushover_user': '',
+      'pushover_user': 'legacy-user',
     });
     await container.read(appSettingsProvider.future);
 
-    final control = await getStore();
-    expect(control['discord_webhook'], credentialSetMarker);
-    expect(control['pushover_user'], '');
-
-    final admin =
-        (await getStoreBody(scope: ApiScope.admin))['settings'] as Map;
-    expect(
-      admin['discord_webhook'],
-      'https://discord.com/api/webhooks/1/secret',
-    );
+    for (final scope in const [ApiScope.control, ApiScope.admin]) {
+      final rows = (await getStoreBody(scope: scope))['settings'] as Map;
+      expect(rows.containsKey('discord_webhook'), isFalse, reason: '$scope');
+      expect(rows.containsKey('pushover_user'), isFalse, reason: '$scope');
+    }
   });
 
   test('a row saying where the host sends a credential changes only with '

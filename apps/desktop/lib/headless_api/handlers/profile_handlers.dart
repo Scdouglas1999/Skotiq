@@ -370,11 +370,7 @@ class ProfileHandlers implements RouteSource {
     settings['elevation'] = site?.elevation;
     settings['locationStatus'] = site == null ? 'not configured' : 'configured';
 
-    return jsonOk({
-      "settings": requestHasAdminAccess(request)
-          ? settings
-          : withCredentialsHidden(settings),
-    });
+    return jsonOk({"settings": settings});
   }
 
   /// The host's `app_settings` key/value rows that linked clients mirror:
@@ -382,8 +378,6 @@ class ProfileHandlers implements RouteSource {
   /// screen. The rows the settings notifier owns are served from its state, so
   /// a value it holds but has not persisted yet is not reported as missing,
   /// and the plate-solver rows from the native preference they copy.
-  /// A request without admin access reads whether each credential is set,
-  /// not its value.
   Future<Response> handleGetSettingsStore(Request request) async {
     final rows = await container.read(settingsDaoProvider).getAllSettings();
     final current = await container.read(appSettingsProvider.future);
@@ -396,10 +390,9 @@ class ProfileHandlers implements RouteSource {
         if (owned[key] != null) key: owned[key]!,
       ...await notifier.solverPreferenceRows(),
     };
-    final adminAccess = requestHasAdminAccess(request);
     return jsonOk({
-      'settings': adminAccess ? settings : rowsWithCredentialsHidden(settings),
-      'adminAccess': adminAccess,
+      'settings': settings,
+      'adminAccess': requestHasAdminAccess(request),
     });
   }
 
@@ -768,11 +761,7 @@ class ProfileHandlers implements RouteSource {
     // just wrote.
     final commandId = request.headers['x-skotiq-command-id'];
     final payload = await readJsonObject(request);
-    // A caller without admin access read each set credential as the marker;
-    // posted back, it is not a change.
-    final settingsJson = withoutCredentialMarkers(
-      requireObject(payload, 'settings'),
-    );
+    final settingsJson = requireObject(payload, 'settings');
 
     final settingsNotifier = container.read(appSettingsProvider.notifier);
     // The site on record before anything is written: the base a partial site

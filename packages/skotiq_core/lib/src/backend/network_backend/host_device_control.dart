@@ -33,34 +33,29 @@ mixin HostDeviceControl on NetworkBackendTransport {
     return CameraWarmUpState.fromJson(response).warming;
   }
 
-  /// Set a switch value. [deviceId] is required by the server
-  /// (`POST /api/switch/set`); [value] is a `bool` for boolean switches or a
-  /// `num` for analog ones.
+  /// Set a switch channel: [value] is a `bool` for an on/off channel or a
+  /// `num` for an analog one.
   Future<void> setSwitch({
     required String deviceId,
     required int switchId,
-    required dynamic value,
+    required Object value,
   }) async {
     await _post(
       AuxiliaryApi.switchSet,
-      body: {'deviceId': deviceId, 'switchId': switchId, 'value': value},
+      body: SwitchSetRequest(
+        deviceId: deviceId,
+        switchId: switchId,
+        value: value,
+      ).toJson(),
     );
   }
 
-  /// Get switch states.
-  ///
-  /// Pass [deviceId] to scope to a single device — that returns the
-  /// `{switchCount, switches:[...]}` single-device shape the per-channel UI
-  /// consumes. Omit it for the all-devices summary
-  /// (`{devicesConnected, devices:[...]}`).
-  Future<Map<String, dynamic>> getSwitchStatus({String? deviceId}) async {
-    return await _get(
-      AuxiliaryApi.switchStatus,
-      query: {
-        if (deviceId != null && deviceId.isNotEmpty) 'deviceId': deviceId,
-      },
-    );
-  }
+  /// The channels of the host's switch [deviceId].
+  Future<SwitchDeviceStatus> getSwitchStatus({
+    required String deviceId,
+  }) async => SwitchDeviceStatus.fromJson(
+    await _get(AuxiliaryApi.switchStatus, query: {'deviceId': deviceId}),
+  );
 
   Future<DomeCapabilities?> getDomeCapabilities(String deviceId) async {
     final json = await _get(
@@ -70,9 +65,11 @@ mixin HostDeviceControl on NetworkBackendTransport {
     return DomeCapabilities.fromJson(json);
   }
 
-  Future<Map<String, dynamic>> getCoverStatus(String deviceId) async {
-    return await _get(AuxiliaryApi.coverStatus, query: {'deviceId': deviceId});
-  }
+  /// The state of the host's cover/calibrator [deviceId].
+  Future<CoverCalibratorStatusAnswer> getCoverStatus(String deviceId) async =>
+      CoverCalibratorStatusAnswer.fromJson(
+        await _get(AuxiliaryApi.coverStatus, query: {'deviceId': deviceId}),
+      );
 
   /// `GET /api/devices`: the devices the host knows about.
   Future<KnownDevices> knownDevices() async =>

@@ -95,7 +95,7 @@ mixin _NetworkBackendPlanningAccessoryOperations on NetworkBackendTransport {
       pressure: number('pressure'),
       cloudCover: number('cloudCover'),
       dewPoint: number('dewPoint'),
-      windSpeed: number('windSpeedMps') ?? number('windSpeed'),
+      windSpeed: number('windSpeedMps'),
       windDirection: number('windDirection'),
       skyQuality: number('skyQuality'),
       skyTemperature: number('skyTemperature'),

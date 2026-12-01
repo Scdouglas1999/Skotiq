@@ -15,6 +15,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/settings.dart' show StoreSettings;
 
 class _FakeDiagnosticsBackend implements DiagnosticsBackend {
   final StreamController<SkotiqEvent> events =
@@ -147,7 +148,9 @@ void main() {
       await _settle();
 
       expect(
-        container.read(appSettingsProvider).requireValue.discordWebhook,
+        await container
+            .read(settingsDaoProvider)
+            .read(StoreSettings.legacyDiscordWebhook),
         _legacyUrl,
         reason: 'the earlier setting is carried, never blanked',
       );
@@ -258,7 +261,7 @@ void main() {
 
     await install.launch((container) async {
       await _startRouting(container);
-      await container.read(appSettingsProvider.notifier).saveRows({
+      await container.read(settingsDaoProvider).setSettings({
         'discord_webhook': _transportUrl,
       });
       await _settle();
@@ -280,7 +283,9 @@ void main() {
           .save(const DiscordTransportConfig(webhookUrl: _transportUrl));
       await _settle();
       expect(
-        container.read(appSettingsProvider).requireValue.discordWebhook,
+        await container
+            .read(settingsDaoProvider)
+            .read(StoreSettings.legacyDiscordWebhook),
         _legacyUrl,
       );
     });

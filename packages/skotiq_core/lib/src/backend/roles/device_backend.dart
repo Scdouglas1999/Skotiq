@@ -477,8 +477,6 @@ abstract class DeviceBackend implements BackendRole {
 
   Future<void> mountAbort(String deviceId);
 
-  Future<dynamic> mountGetStatus(String deviceId);
-
   /// Set mount tracking rate (0=Sidereal, 1=Lunar, 2=Solar, 3=King)
   Future<void> mountSetTrackingRate(String deviceId, int rate);
 

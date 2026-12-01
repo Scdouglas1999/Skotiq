@@ -109,6 +109,7 @@ void main() {
       expect(body.containsKey('hardwareConnected'), isTrue);
       expect(body.containsKey('windSpeedMps'), isTrue);
       expect(body.containsKey('windSpeedKph'), isTrue);
+      expect(body.containsKey('windSpeed'), isFalse);
     });
 
     test('malformed settings payload returns JSON internal error', () async {
