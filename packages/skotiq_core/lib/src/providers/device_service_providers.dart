@@ -29,8 +29,7 @@ final deviceServiceProvider = Provider<DeviceService>((ref) {
     attempts: ref.watch(connectAttemptsProvider),
     hostDevices: ref.watch(linkedHostDevicesProvider),
     hostLink: ref.watch(linkedHostLinkProvider),
-    manualCommand: (command, send, {holdsRunOn}) =>
-        sendManualCommand(ref.read, command, send, holdsRunOn: holdsRunOn),
+    manualCommand: manualCommandSenderOf(ref),
     notices: () => ref.read(notificationRouterProvider),
     autofocusSucceeded: () =>
         ref.read(sequenceExecutorProvider).recordManualAutofocus(),
@@ -83,3 +82,8 @@ final availableSafetyMonitorsProvider = FutureProvider<List<DeviceInfo>>((ref) {
 final availableSwitchesProvider = FutureProvider<List<DeviceInfo>>((ref) {
   return ref.watch(deviceServiceProvider).discoverDevices(DeviceType.switch_);
 });
+
+/// The run's admission of manual device commands, as a [DeviceService] takes it.
+ManualCommandSender manualCommandSenderOf(Ref ref) =>
+    (command, send, {holdsRunOn}) =>
+        sendManualCommand(ref.read, command, send, holdsRunOn: holdsRunOn);

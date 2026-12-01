@@ -38,7 +38,9 @@ class _ConnectedWheel extends FilterWheelStateNotifier {
 /// command to succeed before it reports the selection.
 class _AcceptingDeviceService extends DeviceService {
   _AcceptingDeviceService(super.ref, super.backend)
-      : super(ports: deviceControlPortsOf(ref));
+      : super(
+            ports: deviceControlPortsOf(ref),
+            manualCommand: manualCommandSenderOf(ref));
 
   int? lastPosition;
 

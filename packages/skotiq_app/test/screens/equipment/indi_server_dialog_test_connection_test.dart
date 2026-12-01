@@ -30,7 +30,9 @@ import '../../harness/mock_database.dart';
 class _StubIndiDeviceService extends DeviceService {
   _StubIndiDeviceService(super.ref, super.backend,
       {this.devices = const <DeviceInfo>[], this.error})
-      : super(ports: deviceControlPortsOf(ref));
+      : super(
+            ports: deviceControlPortsOf(ref),
+            manualCommand: manualCommandSenderOf(ref));
 
   final List<DeviceInfo> devices;
   final Object? error;

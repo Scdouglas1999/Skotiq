@@ -61,7 +61,9 @@ UnifiedDevice _ascomCamera({String id = 'ascom:ASCOM.Simulator.Camera'}) {
 /// flow under test only ever connects the camera.
 class _ThrowingDeviceService extends DeviceService {
   _ThrowingDeviceService(super.ref, super.backend, this.error)
-      : super(ports: deviceControlPortsOf(ref));
+      : super(
+            ports: deviceControlPortsOf(ref),
+            manualCommand: manualCommandSenderOf(ref));
 
   final Object error;
   int connectCameraCalls = 0;

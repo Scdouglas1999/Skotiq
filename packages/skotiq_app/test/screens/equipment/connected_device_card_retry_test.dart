@@ -15,7 +15,9 @@ import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 class _RecordingDeviceService extends DeviceService {
   _RecordingDeviceService(super.ref, super.backend)
-      : super(ports: deviceControlPortsOf(ref));
+      : super(
+            ports: deviceControlPortsOf(ref),
+            manualCommand: manualCommandSenderOf(ref));
 
   final List<(DeviceType, String)> connects = [];
 
