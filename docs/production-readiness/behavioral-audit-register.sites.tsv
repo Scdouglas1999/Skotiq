@@ -167,7 +167,6 @@ apps/mobile/lib/services/notification_service.dart	refreshAndroidNotificationsAu
 apps/mobile/lib/services/notification_service.dart	refreshCriticalAlertsAuthorization	literal_null_coalesce	1	V0042	_criticalAlertsAuthorized = status?.isCriticalEnabled ?? false;
 apps/mobile/lib/services/notification_service.dart	routeForNotificationPayload	literal_null_coalesce	1	U2-17	final recipeId = int.tryParse(arg ?? '');
 apps/mobile/lib/services/saved_servers_service.dart	_upsertRelayUnqueued	comment_best_effort	1	V0121	// placeholder so the (required) host/port fields round-trip and the
-apps/mobile/lib/services/saved_servers_service.dart	_migrateLegacyIfNeeded	empty_catch	2	V0121	} on FormatException catch (_) {
 apps/mobile/lib/services/saved_servers_service.dart	_upsertRelayUnqueued	literal_null_coalesce	1	V0121	notes: notes ?? '',
 apps/mobile/lib/services/saved_servers_service.dart	_upsertUnqueued	literal_null_coalesce	1	V0121	notes: notes ?? '',
 apps/mobile/lib/services/voice_control_lifecycle_provider.dart	_publishNow	literal_null_coalesce	1	V0121	: (sequence?.name ?? ''),
@@ -1810,7 +1809,6 @@ packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	_go	empty_catch	1	V0
 packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	open	empty_catch	1	V0807	} catch (_) {
 packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	build	literal_null_coalesce	1	V0800	currentNodeName: p.currentNodeName ?? '',
 packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	build	literal_null_coalesce	1	V0800	currentTarget: p.currentTarget ?? '',
-packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	build	literal_null_coalesce	1	V0806	final tempCompEnabled = settings?.tempCompensation ?? false;
 packages/skotiq_app/lib/screens/shell/widgets/rig_card.dart	build	literal_null_coalesce	1	V0800	message: p.message ?? '',
 packages/skotiq_app/lib/screens/stack_result/stack_result_screen.dart	_scheduleStretch	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/screens/stack_result/stack_result_screen.dart	_exportAstroBin	literal_null_coalesce	1	V0121	text: 'AstroBin acquisition details: ${result.targetName ?? ''}',
