@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The log entries and log files of a linked imaging host.
-mixin HostLogs on NetworkBackendTransport {
+class HostLogs extends _HostDomain {
+  HostLogs(super.link);
+
   /// POST /api/logs/clear — delete all non-current log files on the
   /// server. Returns when the server acknowledges; the response body is
   /// the per-file status map which the desktop log viewer surfaces but

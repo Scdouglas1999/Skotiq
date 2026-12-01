@@ -9,8 +9,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -28,8 +29,12 @@ void main() {
   group('TargetLibraryService', () {
     test('uses host REST API when connected remotely', () async {
       final backend = _MockNetworkBackend();
-      when(() => backend.getAllTargets()).thenAnswer((_) async => []);
-      when(() => backend.createTarget(any())).thenAnswer((_) async => 42);
+      when(
+        () => backend.host.imagingRecords.getAllTargets(),
+      ).thenAnswer((_) async => []);
+      when(
+        () => backend.host.imagingRecords.createTarget(any()),
+      ).thenAnswer((_) async => 42);
 
       final container = ProviderContainer(
         overrides: [
@@ -52,7 +57,7 @@ void main() {
 
       expect(id, 42);
       verify(
-        () => backend.createTarget(
+        () => backend.host.imagingRecords.createTarget(
           any(
             that: predicate<Map<String, dynamic>>(
               (payload) =>
@@ -137,9 +142,11 @@ void main() {
         final newBackend = _MockNetworkBackend();
         final oldTargets = Completer<List<Map<String, dynamic>>>();
         when(
-          () => oldBackend.getAllTargets(),
+          () => oldBackend.host.imagingRecords.getAllTargets(),
         ).thenAnswer((_) => oldTargets.future);
-        when(() => newBackend.getAllTargets()).thenAnswer((_) async => []);
+        when(
+          () => newBackend.host.imagingRecords.getAllTargets(),
+        ).thenAnswer((_) async => []);
 
         late _FixedBackendNotifier backendNotifier;
         final container = ProviderContainer(
@@ -173,8 +180,8 @@ void main() {
             ),
           ),
         );
-        verifyNever(() => oldBackend.createTarget(any()));
-        verifyNever(() => newBackend.createTarget(any()));
+        verifyNever(() => oldBackend.host.imagingRecords.createTarget(any()));
+        verifyNever(() => newBackend.host.imagingRecords.createTarget(any()));
       },
     );
   });

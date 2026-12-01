@@ -10,7 +10,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/providers/device_control_ports.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/errors/error_text.dart';
@@ -29,6 +28,7 @@ import 'package:skotiq_core/src/services/switch_channel_service.dart';
 
 import '../harness/in_memory_database.dart';
 import '../mocks/mock_backend.dart';
+import '../harness/linked_host.dart';
 
 class _Shown {
   _Shown(this.kind, this.title, this.message, this.duration);
@@ -107,7 +107,7 @@ List<String> _shownIn(ProviderContainer container) => [
     '${n.level.name} ${n.title} / ${n.message} (${n.duration})',
 ];
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackend extends BackendNotifier {
   _FixedBackend(super.ref, SkotiqBackend backend) {
@@ -124,13 +124,13 @@ void main() {
     Future<List<String>> refreshFailing({NotificationCategory? rowOff}) async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
+        () => backend.host.devices.getSwitchStatus(deviceId: 'remote:switch:1'),
       ).thenThrow(Exception('relay box did not answer'));
       final service = Provider<SwitchChannelService>(
         (ref) => SwitchChannelService(
           ports: deviceControlPortsOf(ref),
           backend: backend,
-          hostDevices: backend,
+          hostDevices: backend.host.devices,
           notices: () => ref.read(notificationRouterProvider),
         ),
       );

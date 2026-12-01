@@ -11,8 +11,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _Backend extends BackendNotifier {
   _Backend(super.ref, SkotiqBackend backend) {
@@ -34,7 +35,9 @@ void main() {
     when(() => remote.eventStream).thenAnswer((_) => events.stream);
     var host = 'smtp.example.com';
     var reads = 0;
-    when(() => remote.getNotificationTransports()).thenAnswer((_) async {
+    when(
+      () => remote.host.notifications.getNotificationTransports(),
+    ).thenAnswer((_) async {
       reads++;
       return {NotificationTransportKind.email: _email(host)};
     });

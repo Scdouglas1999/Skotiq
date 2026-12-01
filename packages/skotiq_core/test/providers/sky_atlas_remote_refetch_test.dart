@@ -12,8 +12,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -47,7 +48,7 @@ void main() {
     fetches = 0;
     open = [];
     when(() => backend.eventStream).thenAnswer((_) => events.stream);
-    when(() => backend.getAtlasRegions()).thenAnswer((_) {
+    when(() => backend.host.skyAtlas.getAtlasRegions()).thenAnswer((_) {
       fetches++;
       final c = Completer<List<Map<String, dynamic>>>();
       open.add(c);

@@ -8,8 +8,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 /// Every test here drives a connected backend whose credentials are live.
 /// The client's safety state reads the link's state and token when it is
@@ -72,7 +73,7 @@ void main() {
 
   test('remote weather settings read and write the imaging host', () async {
     final backend = _liveCredentialsBackend();
-    when(() => backend.getWeatherSettings()).thenAnswer(
+    when(() => backend.host.weather.getWeatherSettings()).thenAnswer(
       (_) async => {
         'triggerDistanceKm': 42.0,
         'cloudDensityThreshold': 55.0,
@@ -87,7 +88,9 @@ void main() {
         'refreshIntervalSeconds': 180,
       },
     );
-    when(() => backend.updateWeatherSettings(any())).thenAnswer((_) async {});
+    when(
+      () => backend.host.weather.updateWeatherSettings(any()),
+    ).thenAnswer((_) async {});
     final container = ProviderContainer(
       overrides: [
         databaseProvider.overrideWithValue(database),
@@ -109,7 +112,7 @@ void main() {
 
     final payload =
         verify(
-              () => backend.updateWeatherSettings(captureAny()),
+              () => backend.host.weather.updateWeatherSettings(captureAny()),
             ).captured.single
             as Map<String, dynamic>;
     expect(payload, {'maxHumidityPercent': 70.0, 'autoResumeEnabled': true});
@@ -290,7 +293,7 @@ void main() {
       );
       final hostCancel = Completer<void>();
       when(
-        () => backend.cancelSafetyAcknowledgement(),
+        () => backend.host.weather.cancelSafetyAcknowledgement(),
       ).thenAnswer((_) => hostCancel.future);
       final container = ProviderContainer(
         overrides: [
@@ -316,7 +319,9 @@ void main() {
       expect(pending.snoozeUntil, isNull);
       expect(pending.actions.shouldPause, isTrue);
       expect(pending.actions.reason, contains('re-evaluating'));
-      verify(() => backend.cancelSafetyAcknowledgement()).called(1);
+      verify(
+        () => backend.host.weather.cancelSafetyAcknowledgement(),
+      ).called(1);
 
       hostCancel.complete();
     },

@@ -17,8 +17,9 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
-class _Host extends Mock implements NetworkBackend {}
+class _Host extends MockLinkedBackend {}
 
 class _Linked extends BackendNotifier {
   _Linked(super.ref, SkotiqBackend backend) : super() {
@@ -74,7 +75,8 @@ _Host _hostWithCheckpoint() {
       .thenAnswer((_) => const Stream<Duration>.empty());
   when(() => host.connectionStateStream)
       .thenAnswer((_) => const Stream<BackendConnectionState>.empty());
-  when(() => host.hostRunInFlight()).thenAnswer((_) async => false);
+  when(() => host.host.control.hostRunInFlight())
+      .thenAnswer((_) async => false);
   when(() => host.hasCheckpoint()).thenAnswer((_) async => true);
   when(() => host.getCheckpointInfo()).thenAnswer((_) async => _checkpoint);
   when(() => host.discardCheckpoint()).thenAnswer((_) async {});

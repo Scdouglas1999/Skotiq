@@ -10,10 +10,11 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 import '../../harness/in_memory_database.dart';
+import '../../harness/linked_host.dart';
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockRig extends Mock implements EonRig {}
 
@@ -60,7 +61,7 @@ ProviderContainer _host() {
   when(
     () => backend.eventStream,
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-  when(() => backend.getHostRuntimeState()).thenAnswer(
+  when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
     (_) async => host.read(hostRuntimeStateStoreProvider).snapshot(),
   );
   final client = ProviderContainer(

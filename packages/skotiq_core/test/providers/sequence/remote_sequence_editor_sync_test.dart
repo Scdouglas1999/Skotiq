@@ -10,8 +10,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart'
     show SequenceRepository, SequenceSummary;
 import '../../harness/in_memory_database.dart';
+import '../../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockSequenceRepository extends Mock implements SequenceRepository {}
 
@@ -96,7 +97,7 @@ void main() {
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
         when(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(),
             isTemplate: any(named: 'isTemplate'),
             databaseId: any(named: 'databaseId'),
@@ -127,7 +128,7 @@ void main() {
 
         async.elapse(const Duration(milliseconds: 500));
         verifyNever(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(),
             isTemplate: any(named: 'isTemplate'),
             databaseId: any(named: 'databaseId'),
@@ -138,7 +139,7 @@ void main() {
         async.flushMicrotasks();
 
         verify(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(
               that: predicate<Map<String, dynamic>>(
                 (map) => map['name'] == 'Draft v2',
@@ -189,7 +190,7 @@ void main() {
         async.flushMicrotasks();
 
         verifyNever(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(),
             isTemplate: any(named: 'isTemplate'),
             databaseId: any(named: 'databaseId'),
@@ -207,7 +208,7 @@ void main() {
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
         when(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(),
             isTemplate: any(named: 'isTemplate'),
             databaseId: any(named: 'databaseId'),
@@ -237,7 +238,7 @@ void main() {
         async.flushMicrotasks();
 
         verify(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(
               that: predicate<Map<String, dynamic>>(
                 (map) => map['name'] == 'New from tablet',
@@ -264,7 +265,7 @@ void main() {
             () => backend.eventStream,
           ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
           when(
-            () => backend.saveFullSequence(
+            () => backend.host.sequences.saveFullSequence(
               any(),
               isTemplate: any(named: 'isTemplate'),
               databaseId: any(named: 'databaseId'),
@@ -330,7 +331,7 @@ void main() {
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
         when(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(),
             isTemplate: any(named: 'isTemplate'),
             databaseId: any(named: 'databaseId'),
@@ -373,7 +374,7 @@ void main() {
           () => backend.eventStream,
         ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
         when(
-          () => backend.saveFullSequence(
+          () => backend.host.sequences.saveFullSequence(
             any(),
             isTemplate: any(named: 'isTemplate'),
             databaseId: any(named: 'databaseId'),
@@ -420,7 +421,7 @@ void main() {
             () => backend.connectionState,
           ).thenReturn(BackendConnectionState.connected);
           when(
-            () => backend.saveFullSequence(
+            () => backend.host.sequences.saveFullSequence(
               any(),
               isTemplate: any(named: 'isTemplate'),
               databaseId: any(named: 'databaseId'),
@@ -450,7 +451,7 @@ void main() {
 
           expect(disconnected, isTrue);
           verify(
-            () => backend.saveFullSequence(
+            () => backend.host.sequences.saveFullSequence(
               any(
                 that: predicate<Map<String, dynamic>>(
                   (map) => map['name'] == 'Disconnect draft edited',

@@ -20,8 +20,9 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/models.dart' as models;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/utils.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {
+class _MockNetworkBackend extends MockLinkedBackend {
   int calibrationTagWrites = 0;
   int calibrationDeletes = 0;
 
@@ -110,10 +111,10 @@ void main() {
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
     when(() => hostB.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(hostA.getSettings).thenAnswer(
+    when(hostA.host.rigSettings.getSettings).thenAnswer(
       (_) async => const models.AppSettings(fileNamingPattern: 'host-a'),
     );
-    when(hostB.getSettings).thenAnswer(
+    when(hostB.host.rigSettings.getSettings).thenAnswer(
       (_) async => const models.AppSettings(fileNamingPattern: 'host-b'),
     );
 
@@ -260,8 +261,9 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     final hostAResponse = Completer<Map<String, dynamic>>();
-    when(hostA.getFocusModel).thenAnswer((_) => hostAResponse.future);
-    when(hostB.getFocusModel).thenAnswer(
+    when(hostA.host.focusModels.getFocusModel)
+        .thenAnswer((_) => hostAResponse.future);
+    when(hostB.host.focusModels.getFocusModel).thenAnswer(
       (_) async => {'hasModel': false, 'message': 'Host B focus model'},
     );
 
@@ -297,10 +299,11 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     final hostAStatus = Completer<RemoteCatalogStatusResponse>();
-    when(hostA.getCatalogStatus).thenAnswer((_) => hostAStatus.future);
-    when(hostA.listAvailableCatalogs)
+    when(hostA.host.catalogs.getCatalogStatus)
+        .thenAnswer((_) => hostAStatus.future);
+    when(hostA.host.catalogs.listAvailableCatalogs)
         .thenAnswer((_) async => const <RemoteAvailableCatalog>[]);
-    when(hostB.getCatalogStatus).thenAnswer(
+    when(hostB.host.catalogs.getCatalogStatus).thenAnswer(
       (_) async => const RemoteCatalogStatusResponse(
         catalogs: [
           RemoteCatalogStatus(name: 'Host B catalog', status: 'installed'),
@@ -309,7 +312,7 @@ void main() {
         dataDir: '/host-b',
       ),
     );
-    when(hostB.listAvailableCatalogs)
+    when(hostB.host.catalogs.listAvailableCatalogs)
         .thenAnswer((_) async => const <RemoteAvailableCatalog>[]);
 
     late _SwappableBackendNotifier notifier;
@@ -353,9 +356,9 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     final hostAResponse = Completer<List<LogEntry>>();
-    when(() => hostA.fetchRecentServerLogs(limit: 500))
+    when(() => hostA.host.logs.fetchRecentServerLogs(limit: 500))
         .thenAnswer((_) => hostAResponse.future);
-    when(() => hostB.fetchRecentServerLogs(limit: 500)).thenAnswer(
+    when(() => hostB.host.logs.fetchRecentServerLogs(limit: 500)).thenAnswer(
       (_) async => [
         LogEntry(
           timestamp: DateTime(2026, 7, 13),
@@ -398,12 +401,12 @@ void main() {
       (tester) async {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
-    when(() => hostA.fetchRecentServerLogs(limit: 500))
+    when(() => hostA.host.logs.fetchRecentServerLogs(limit: 500))
         .thenAnswer((_) async => const <LogEntry>[]);
-    when(() => hostB.fetchRecentServerLogs(limit: 500))
+    when(() => hostB.host.logs.fetchRecentServerLogs(limit: 500))
         .thenAnswer((_) async => const <LogEntry>[]);
-    when(hostA.clearServerLogs).thenAnswer((_) async {});
-    when(hostB.clearServerLogs).thenAnswer((_) async {});
+    when(hostA.host.logs.clearServerLogs).thenAnswer((_) async {});
+    when(hostB.host.logs.clearServerLogs).thenAnswer((_) async {});
 
     late _SwappableBackendNotifier notifier;
     await tester.pumpWidget(
@@ -428,8 +431,8 @@ void main() {
     );
     await tester.pump();
 
-    verifyNever(hostA.clearServerLogs);
-    verifyNever(hostB.clearServerLogs);
+    verifyNever(hostA.host.logs.clearServerLogs);
+    verifyNever(hostB.host.logs.clearServerLogs);
     expect(
       find.text('Clear canceled because the imaging host changed.'),
       findsOneWidget,
@@ -442,11 +445,12 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     final hostAVersion = Completer<RemoteVersionInfo>();
-    when(hostA.getSystemVersion).thenAnswer((_) => hostAVersion.future);
-    when(hostA.getUpdateStatus).thenAnswer(
+    when(hostA.host.updates.getSystemVersion)
+        .thenAnswer((_) => hostAVersion.future);
+    when(hostA.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(state: 'idle'),
     );
-    when(hostB.getSystemVersion).thenAnswer(
+    when(hostB.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: 'host-b-version',
         buildNumber: 22,
@@ -454,7 +458,7 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(hostB.getUpdateStatus).thenAnswer(
+    when(hostB.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(state: 'idle'),
     );
 
@@ -493,7 +497,7 @@ void main() {
   testWidgets('verification remains busy but cannot be aborted',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -501,7 +505,7 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer(
+    when(backend.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(
         state: 'verifying',
         progressPct: 100,
@@ -536,7 +540,7 @@ void main() {
     var statusReads = 0;
     var inFlight = 0;
     var maxInFlight = 0;
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -544,7 +548,7 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer((_) async {
+    when(backend.host.updates.getUpdateStatus).thenAnswer((_) async {
       statusReads++;
       inFlight++;
       if (inFlight > maxInFlight) maxInFlight = inFlight;
@@ -582,7 +586,7 @@ void main() {
 
   testWidgets('update actions reflect host-reported readiness', (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -590,7 +594,7 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer(
+    when(backend.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(
         state: 'available',
         availableVersion: '6.1.0',
@@ -627,7 +631,7 @@ void main() {
   testWidgets('idle host does not advertise invalid update actions',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -635,7 +639,7 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer(
+    when(backend.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(state: 'idle'),
     );
 
@@ -674,7 +678,7 @@ void main() {
   testWidgets('applying a staged update requires explicit restart confirmation',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -682,13 +686,13 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer(
+    when(backend.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(
         state: 'staged',
         stagedVersion: '6.1.0',
       ),
     );
-    when(backend.applyUpdate).thenAnswer(
+    when(backend.host.updates.applyUpdate).thenAnswer(
       (_) async => const RemoteJob(
         jobId: 'apply-1',
         operation: 'system.update.apply',
@@ -712,14 +716,14 @@ void main() {
       find.widgetWithText(SkotiqButton, 'Apply staged'),
     );
     await tester.pumpAndSettle();
-    verifyNever(backend.applyUpdate);
+    verifyNever(backend.host.updates.applyUpdate);
     expect(find.text('Apply 6.1.0?'), findsOneWidget);
 
     await tester.tap(
       find.widgetWithText(SkotiqButton, 'Apply and Restart'),
     );
     await tester.pump();
-    verify(backend.applyUpdate).called(1);
+    verify(backend.host.updates.applyUpdate).called(1);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -728,7 +732,7 @@ void main() {
       (tester) async {
     final backend = _MockNetworkBackend();
     var statusReads = 0;
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -736,7 +740,7 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer((_) async {
+    when(backend.host.updates.getUpdateStatus).thenAnswer((_) async {
       statusReads++;
       return statusReads == 1
           ? const RemoteUpdateStatus(
@@ -768,7 +772,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    verifyNever(backend.applyUpdate);
+    verifyNever(backend.host.updates.applyUpdate);
     expect(find.textContaining('no longer staged'), findsOneWidget);
     expect(find.text('Ready to check'), findsOneWidget);
 
@@ -778,7 +782,7 @@ void main() {
   testWidgets('discarding a staged update requires confirmation',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -786,13 +790,13 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer(
+    when(backend.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(
         state: 'staged',
         stagedVersion: '6.1.0',
       ),
     );
-    when(backend.discardStagedUpdate).thenAnswer((_) async {});
+    when(backend.host.updates.discardStagedUpdate).thenAnswer((_) async {});
 
     await tester.pumpWidget(
       _app(
@@ -810,13 +814,13 @@ void main() {
       find.widgetWithText(SkotiqButton, 'Discard staged'),
     );
     await tester.pumpAndSettle();
-    verifyNever(backend.discardStagedUpdate);
+    verifyNever(backend.host.updates.discardStagedUpdate);
     expect(find.text('Discard 6.1.0?'), findsOneWidget);
 
     await tester.tap(find.text('Discard Update'));
     await tester.pump();
     await tester.pump();
-    verify(backend.discardStagedUpdate).called(1);
+    verify(backend.host.updates.discardStagedUpdate).called(1);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -824,7 +828,7 @@ void main() {
   testWidgets('unknown host update state disables every mutating action',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getSystemVersion).thenAnswer(
+    when(backend.host.updates.getSystemVersion).thenAnswer(
       (_) async => const RemoteVersionInfo(
         currentVersion: '6.0.0',
         buildNumber: 60,
@@ -832,7 +836,7 @@ void main() {
         platform: 'linux',
       ),
     );
-    when(backend.getUpdateStatus).thenAnswer(
+    when(backend.host.updates.getUpdateStatus).thenAnswer(
       (_) async => const RemoteUpdateStatus(
         state: 'migrating-database',
         availableVersion: '6.1.0',

@@ -5,8 +5,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwitchableBackendNotifier extends BackendNotifier {
   _SwitchableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -25,13 +26,15 @@ void main() {
 
   test('raw science settings read and write the imaging host', () async {
     final backend = _MockNetworkBackend();
-    when(() => backend.getScienceSettings()).thenAnswer(
+    when(() => backend.host.rigSettings.getScienceSettings()).thenAnswer(
       (_) async => {
         PhotometricCatalogService.onlineEnabledSettingKey: 'false',
         ScienceCameraAutoConfig.saturationKey: '4095',
       },
     );
-    when(() => backend.updateScienceSettings(any())).thenAnswer((_) async {});
+    when(
+      () => backend.host.rigSettings.updateScienceSettings(any()),
+    ).thenAnswer((_) async {});
 
     final container = ProviderContainer(
       overrides: [
@@ -58,7 +61,7 @@ void main() {
     );
 
     final writes = verify(
-      () => backend.updateScienceSettings(captureAny()),
+      () => backend.host.rigSettings.updateScienceSettings(captureAny()),
     ).captured.cast<Map<String, String>>();
     expect(writes[0], {
       PhotometricCatalogService.onlineEnabledSettingKey: 'true',
@@ -72,7 +75,9 @@ void main() {
   test('an in-flight action keeps the authority it was created for', () async {
     final backend = _MockNetworkBackend();
     final replacementBackend = _MockNetworkBackend();
-    when(() => backend.updateScienceSettings(any())).thenAnswer((_) async {});
+    when(
+      () => backend.host.rigSettings.updateScienceSettings(any()),
+    ).thenAnswer((_) async {});
     late _SwitchableBackendNotifier backendNotifier;
     final container = ProviderContainer(
       overrides: [
@@ -90,21 +95,23 @@ void main() {
     await actions.setOnlineCatalogEnabled(false);
 
     verify(
-      () => backend.updateScienceSettings({
+      () => backend.host.rigSettings.updateScienceSettings({
         PhotometricCatalogService.onlineEnabledSettingKey: 'false',
       }),
     ).called(1);
-    verifyNever(() => replacementBackend.updateScienceSettings(any()));
+    verifyNever(
+      () => replacementBackend.host.rigSettings.updateScienceSettings(any()),
+    );
   });
 
   test('typed science settings reload when remote authority changes', () async {
     final firstBackend = _MockNetworkBackend();
     final secondBackend = _MockNetworkBackend();
     when(
-      () => firstBackend.getScienceSettings(),
+      () => firstBackend.host.rigSettings.getScienceSettings(),
     ).thenAnswer((_) async => {'science.feature.moving_objects': 'false'});
     when(
-      () => secondBackend.getScienceSettings(),
+      () => secondBackend.host.rigSettings.getScienceSettings(),
     ).thenAnswer((_) async => {'science.feature.moving_objects': 'true'});
     late _SwitchableBackendNotifier backendNotifier;
     final container = ProviderContainer(
@@ -150,6 +157,6 @@ void main() {
       actions.setManualCameraValue('science.camera.typo', '12'),
       throwsArgumentError,
     );
-    verifyNever(() => backend.updateScienceSettings(any()));
+    verifyNever(() => backend.host.rigSettings.updateScienceSettings(any()));
   });
 }

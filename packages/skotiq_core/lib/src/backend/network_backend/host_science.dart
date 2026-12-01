@@ -2,7 +2,9 @@ part of '../network_backend.dart';
 
 /// Science products a linked imaging host derives from its frames:
 /// photometry, transforms, reports and their settings.
-mixin HostScience on NetworkBackendTransport implements FrameReview {
+class HostScience extends _HostDomain implements FrameReview {
+  HostScience(super.link);
+
   /// POST /api/science/frame-review
   @override
   Future<Map<int, String>> reviewFrames({

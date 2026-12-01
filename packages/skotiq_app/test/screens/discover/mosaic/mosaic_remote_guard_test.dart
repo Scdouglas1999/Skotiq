@@ -13,8 +13,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart' show MosaicProjectWire;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {
+class _MockNetworkBackend extends MockLinkedBackend {
   _MockNetworkBackend() {
     // The tab's saved group is kept per linked host.
     when(() => scheme).thenReturn('https');
@@ -172,7 +173,8 @@ void main() {
 
     testWidgets('the project list is the host\'s', (tester) async {
       final host = _MockNetworkBackend();
-      when(host.mosaicListProjects).thenAnswer((_) async => [hostProject()]);
+      when(host.host.mosaics.mosaicListProjects)
+          .thenAnswer((_) async => [hostProject()]);
 
       await tester.pumpWidget(
         ProviderScope(
@@ -194,7 +196,7 @@ void main() {
 
     testWidgets('a project opens from the host', (tester) async {
       final host = _MockNetworkBackend();
-      when(() => host.mosaicGetProject(42)).thenAnswer(
+      when(() => host.host.mosaics.mosaicGetProject(42)).thenAnswer(
         (_) async => {
           'project': hostProject(),
           'panels': const [],
@@ -221,7 +223,8 @@ void main() {
         findsNothing,
       );
       expect(find.text('Veil on the host'), findsWidgets);
-      verify(() => host.mosaicGetProject(42)).called(greaterThan(0));
+      verify(() => host.host.mosaics.mosaicGetProject(42))
+          .called(greaterThan(0));
     });
   });
 }

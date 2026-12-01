@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -40,12 +41,14 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      final decisions = await backend.replayListDecisions(42);
+      final decisions = await backend.remoteHost!.replayDebug
+          .replayListDecisions(42);
       expect(decisions.single.id, 5);
       expect(decisions.single.sequenceRunId, 42);
       expect(decisions.single.summary, contains('M42'));
-      expect(await backend.replayCountDecisions(42), 1);
-      final settings = await backend.replayGetSettings();
+      expect(await backend.remoteHost!.replayDebug.replayCountDecisions(42), 1);
+      final settings = await backend.remoteHost!.replayDebug
+          .replayGetSettings();
       expect(settings.enabled, isFalse);
       expect(settings.retentionDays, 30);
     });
@@ -57,7 +60,7 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
         await expectLater(
-          backend.replayListDecisions(42),
+          backend.remoteHost!.replayDebug.replayListDecisions(42),
           throwsFormatException,
         );
       }
@@ -93,9 +96,9 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await backend.replaySetEnabled(true);
-      await backend.replaySetRetentionDays(45);
-      expect(await backend.replayClearHistory(), 7);
+      await backend.remoteHost!.replayDebug.replaySetEnabled(true);
+      await backend.remoteHost!.replayDebug.replaySetRetentionDays(45);
+      expect(await backend.remoteHost!.replayDebug.replayClearHistory(), 7);
 
       final malformed = FakeNetworkClient()
         ..setResponse(
@@ -112,11 +115,11 @@ void main() {
       addTearDown(malformedBackend.dispose);
 
       await expectLater(
-        malformedBackend.replaySetEnabled(true),
+        malformedBackend.remoteHost!.replayDebug.replaySetEnabled(true),
         throwsFormatException,
       );
       await expectLater(
-        malformedBackend.replayClearHistory(),
+        malformedBackend.remoteHost!.replayDebug.replayClearHistory(),
         throwsFormatException,
       );
     });

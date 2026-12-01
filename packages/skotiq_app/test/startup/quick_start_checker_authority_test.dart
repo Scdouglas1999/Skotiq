@@ -22,7 +22,12 @@ class _RecordingHostBackend extends Mock implements SkotiqBackend {
   }
 }
 
-class _RecordingNetworkBackend extends Mock implements NetworkBackend {
+class _RecordingNetworkBackend extends Mock
+    implements NetworkBackend, HostControlSession {
+  _RecordingNetworkBackend() {
+    RemoteHost.attach(this, domains: [this]);
+  }
+
   int discardCalls = 0;
   bool runInFlight = false;
 

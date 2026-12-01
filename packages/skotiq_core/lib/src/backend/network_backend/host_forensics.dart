@@ -1,7 +1,8 @@
 part of '../network_backend.dart';
 
 /// The linked imaging host's records of why its grader rejected frames.
-mixin HostForensics on NetworkBackendTransport implements FrameForensicsReads {
+class HostForensics extends _HostDomain implements FrameForensicsReads {
+  HostForensics(super.link);
   @override
   Future<FrameForensicsRecord?> loadForCapturedImage(
     int capturedImageId,

@@ -101,11 +101,19 @@ class _PsfBackend extends NetworkBackend {
   int? requestedSessionId;
 
   _PsfBackend(this.tiles)
-      : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+      : super(serverHost: '127.0.0.1', autoConnectWebSocket: false) {
+    RemoteHost.attach(this, domains: [_PsfScience(this)]);
+  }
+}
+
+class _PsfScience extends HostScience {
+  _PsfScience(this._backend) : super(_backend);
+
+  final _PsfBackend _backend;
 
   @override
   Future<List<PsfFieldTileRow>> getSessionPsfTiles(int sessionId) async {
-    requestedSessionId = sessionId;
-    return tiles;
+    _backend.requestedSessionId = sessionId;
+    return _backend.tiles;
   }
 }

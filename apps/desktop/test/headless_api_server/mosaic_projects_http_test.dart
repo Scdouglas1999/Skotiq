@@ -141,7 +141,7 @@ void main() {
       autoConnectWebSocket: false,
     );
     linked = LinkedMosaicProjectWorkflow(
-      host: client,
+      host: client.remoteHost!.mosaics,
       hostIdentity: 'http://127.0.0.1:${server.actualPort}|',
       previewCacheDir: () async => '${temp.path}/client_cache',
     );

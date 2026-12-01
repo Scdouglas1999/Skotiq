@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -27,10 +28,13 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      expect(await backend.getIntegrationGoals(), isEmpty);
-      expect(await backend.getTargetConstraints(), isEmpty);
-      expect(await backend.getHorizonProfiles(), isEmpty);
-      expect(await backend.getProjects(), isEmpty);
+      expect(await backend.remoteHost!.planning.getIntegrationGoals(), isEmpty);
+      expect(
+        await backend.remoteHost!.planning.getTargetConstraints(),
+        isEmpty,
+      );
+      expect(await backend.remoteHost!.planning.getHorizonProfiles(), isEmpty);
+      expect(await backend.remoteHost!.planning.getProjects(), isEmpty);
       expect(await backend.getObservingLists(), isEmpty);
       expect(await backend.getListedCatalogIds(), isEmpty);
     });
@@ -46,10 +50,22 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await expectLater(backend.getIntegrationGoals(), throwsFormatException);
-      await expectLater(backend.getTargetConstraints(), throwsFormatException);
-      await expectLater(backend.getHorizonProfiles(), throwsFormatException);
-      await expectLater(backend.getProjects(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.planning.getIntegrationGoals(),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.planning.getTargetConstraints(),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.planning.getHorizonProfiles(),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.planning.getProjects(),
+        throwsFormatException,
+      );
       await expectLater(backend.getObservingLists(), throwsFormatException);
       await expectLater(backend.getListedCatalogIds(), throwsFormatException);
     });
@@ -65,7 +81,10 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await expectLater(backend.getIntegrationGoals(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.planning.getIntegrationGoals(),
+        throwsFormatException,
+      );
       await expectLater(backend.getObservingLists(), throwsFormatException);
       await expectLater(backend.getListedCatalogIds(), throwsFormatException);
     });
@@ -85,7 +104,10 @@ void main() {
         addTearDown(backend.dispose);
 
         await expectLater(
-          backend.getCapturedFrameCount(targetId: 7, filter: 'Ha'),
+          backend.remoteHost!.planning.getCapturedFrameCount(
+            targetId: 7,
+            filter: 'Ha',
+          ),
           throwsFormatException,
         );
         await expectLater(

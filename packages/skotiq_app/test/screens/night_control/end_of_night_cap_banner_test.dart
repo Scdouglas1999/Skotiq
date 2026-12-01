@@ -8,6 +8,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/models.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
 class _NoRig implements EonRig {
   @override
@@ -114,7 +115,7 @@ void main() {
   testWidgets('a linked client shows the host request and answers the host',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.confirmHostEndOfNightCapped).thenAnswer(
+    when(backend.host.night.confirmHostEndOfNightCapped).thenAnswer(
       (_) async => const EonStatus(phase: EonPhase.capturing),
     );
     tester.view.devicePixelRatio = 1;
@@ -146,14 +147,14 @@ void main() {
     expect(find.textContaining('skipped at 15:12'), findsOneWidget);
     await tester.tap(find.text('The telescope is capped'));
     await tester.pump();
-    verify(backend.confirmHostEndOfNightCapped).called(1);
+    verify(backend.host.night.confirmHostEndOfNightCapped).called(1);
     expect(local.confirmed, 0);
     expect(find.text('Cap the telescope for the end-of-night darks'),
         findsNothing);
   });
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _BackendNotifier extends BackendNotifier {
   _BackendNotifier(super.ref, SkotiqBackend backend) {

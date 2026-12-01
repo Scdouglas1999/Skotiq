@@ -14,7 +14,6 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
@@ -23,8 +22,9 @@ import 'package:skotiq_core/src/providers/settings_provider.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
 import 'package:skotiq_core/src/settings/preflight_strictness.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -56,12 +56,12 @@ void main() {
     final backend = _MockNetworkBackend();
     final writes = <models.AppSettings>[];
     when(() => backend.eventStream).thenAnswer((_) => controller.stream);
-    when(() => backend.getSettings()).thenAnswer((_) async {
+    when(() => backend.host.rigSettings.getSettings()).thenAnswer((_) async {
       if (fetchError != null) throw fetchError;
       return initial;
     });
     when(
-      () => backend.updateSettingsWithCommandId(
+      () => backend.host.rigSettings.updateSettingsWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),
@@ -74,7 +74,9 @@ void main() {
         throw firstWriteError;
       }
     });
-    when(() => backend.updateSettings(any())).thenAnswer((invocation) async {
+    when(() => backend.host.rigSettings.updateSettings(any())).thenAnswer((
+      invocation,
+    ) async {
       writes.add(invocation.positionalArguments.first as models.AppSettings);
     });
     // A save sends only the fields it changed; the host merges them onto what
@@ -83,7 +85,7 @@ void main() {
     var hostJson =
         jsonDecode(jsonEncode(initial.toJson())) as Map<String, dynamic>;
     when(
-      () => backend.updateSettingsPatchWithCommandId(
+      () => backend.host.rigSettings.updateSettingsPatchWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),
@@ -295,9 +297,9 @@ void main() {
       await container.read(settingsDaoProvider).getSetting('sidebar_collapsed'),
       'false',
     );
-    verifyNever(() => h.backend.updateSettings(any()));
+    verifyNever(() => h.backend.host.rigSettings.updateSettings(any()));
     verifyNever(
-      () => h.backend.updateSettingsWithCommandId(
+      () => h.backend.host.rigSettings.updateSettingsWithCommandId(
         any(),
         commandId: any(named: 'commandId'),
       ),

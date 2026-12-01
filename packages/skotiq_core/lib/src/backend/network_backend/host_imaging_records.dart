@@ -2,8 +2,10 @@ part of '../network_backend.dart';
 
 /// Sessions, captured-image rows and targets in a linked imaging host's
 /// database, as wire rows.
-mixin HostImagingRecords on NetworkBackendTransport {
-  Future<Uint8List> getImageThumbnail(int imageId);
+class HostImagingRecords extends _HostDomain {
+  HostImagingRecords(super.link);
+  Future<Uint8List> getImageThumbnail(int imageId) =>
+      _link.getImageThumbnail(imageId);
 
   /// A saved frame drawn by the host through the display stretch, for a
   /// device that cannot decode the FITS itself. The frame comes back at its
@@ -199,7 +201,8 @@ mixin HostImagingRecords on NetworkBackendTransport {
     }
   }
 
-  Future<List<Map<String, dynamic>>> getSessionImageRows(int sessionId);
+  Future<List<Map<String, dynamic>>> getSessionImageRows(int sessionId) =>
+      _link.getSessionImageRows(sessionId);
 
   Future<List<Map<String, dynamic>>> getAllImageRows() async {
     final response = await _get(SessionApi.getAllImages);

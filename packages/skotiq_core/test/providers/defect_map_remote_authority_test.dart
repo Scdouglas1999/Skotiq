@@ -6,8 +6,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -37,7 +38,7 @@ void main() {
         storedOnDisk: true,
       );
       when(
-        () => backend.getDefectMapStatus(
+        () => backend.host.calibrationTools.getDefectMapStatus(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -45,7 +46,7 @@ void main() {
         ),
       ).thenAnswer((_) async => status);
       when(
-        () => backend.clearDefectMap(
+        () => backend.host.calibrationTools.clearDefectMap(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -53,7 +54,7 @@ void main() {
         ),
       ).thenAnswer((_) async {});
       when(
-        () => backend.applyDefectMapToSequencer(
+        () => backend.host.calibrationTools.applyDefectMapToSequencer(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -101,7 +102,7 @@ void main() {
       );
 
       verify(
-        () => backend.getDefectMapStatus(
+        () => backend.host.calibrationTools.getDefectMapStatus(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -109,7 +110,7 @@ void main() {
         ),
       ).called(1);
       verify(
-        () => backend.clearDefectMap(
+        () => backend.host.calibrationTools.clearDefectMap(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -117,7 +118,7 @@ void main() {
         ),
       ).called(1);
       verify(
-        () => backend.applyDefectMapToSequencer(
+        () => backend.host.calibrationTools.applyDefectMapToSequencer(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -136,7 +137,7 @@ void main() {
     addTearDown(database.close);
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
-    when(backend.getDefectMapSettings).thenAnswer(
+    when(backend.host.calibrationFrames.getDefectMapSettings).thenAnswer(
       (_) async => {
         'autoApply': true,
         'method': 'median',
@@ -145,7 +146,7 @@ void main() {
       },
     );
     when(
-      () => backend.updateDefectMapSettings(any()),
+      () => backend.host.calibrationFrames.updateDefectMapSettings(any()),
     ).thenAnswer((_) async => const {'status': 'updated'});
     final localBefore = await database.settingsDao.getSetting(
       'defectMap.method',
@@ -171,7 +172,9 @@ void main() {
     expect(notifier.state.kernel, DefectMapKernelSize.k3);
     expect(notifier.state.saveOriginal, isTrue);
     verify(
-      () => backend.updateDefectMapSettings({'method': 'gaussian'}),
+      () => backend.host.calibrationFrames.updateDefectMapSettings({
+        'method': 'gaussian',
+      }),
     ).called(1);
     expect(
       await database.settingsDao.getSetting('defectMap.method'),
@@ -184,7 +187,7 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
-      when(backend.getDefectMapSettings).thenAnswer(
+      when(backend.host.calibrationFrames.getDefectMapSettings).thenAnswer(
         (_) async => {
           'autoApply': true,
           'method': 'gaussian',
@@ -203,7 +206,7 @@ void main() {
         storedOnDisk: true,
       );
       when(
-        () => backend.getDefectMapStatus(
+        () => backend.host.calibrationTools.getDefectMapStatus(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -211,7 +214,7 @@ void main() {
         ),
       ).thenAnswer((_) async => status);
       when(
-        () => backend.applyDefectMapToSequencer(
+        () => backend.host.calibrationTools.applyDefectMapToSequencer(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,
@@ -245,7 +248,7 @@ void main() {
       await container.read(_seedDefectMapProvider.future);
 
       verify(
-        () => backend.applyDefectMapToSequencer(
+        () => backend.host.calibrationTools.applyDefectMapToSequencer(
           cameraId: 'remote-camera',
           width: 3000,
           height: 2000,

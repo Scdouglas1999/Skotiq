@@ -16,8 +16,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/bridge_events.dart' as sk_events;
 
 import '../../../../harness/harness.dart';
+import '../../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 final DateTime _run = DateTime(2026, 11, 3, 18, 17);
 
@@ -90,10 +91,11 @@ _MockNetworkBackend _link(Map<String, dynamic>? night) {
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
   if (night == null) {
     when(
-      () => backend.getHostNightHistory(),
+      () => backend.host.night.getHostNightHistory(),
     ).thenThrow(StateError('the host did not answer'));
   } else {
-    when(() => backend.getHostNightHistory()).thenAnswer((_) async => night);
+    when(() => backend.host.night.getHostNightHistory())
+        .thenAnswer((_) async => night);
   }
   return backend;
 }

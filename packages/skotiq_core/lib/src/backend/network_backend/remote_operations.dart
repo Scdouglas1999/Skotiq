@@ -1,5 +1,8 @@
 part of '../network_backend.dart';
 
+const _defaultJobTimeout = Duration(minutes: 10);
+const _defaultJobPollInterval = Duration(seconds: 5);
+
 mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
   /// Snapshot of a server-side job. Mirrors the wire shape of
   /// `apps/desktop/lib/headless_api/job_manager.dart#Job.toJson`. We
@@ -42,8 +45,8 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
   ///   * 10 minutes for polar alignment
   Future<RemoteJob> awaitJobCompletion(
     String jobId, {
-    Duration timeout = const Duration(minutes: 10),
-    Duration pollInterval = const Duration(seconds: 5),
+    Duration timeout = _defaultJobTimeout,
+    Duration pollInterval = _defaultJobPollInterval,
   }) => followJob(jobId, timeout: timeout, pollInterval: pollInterval);
 
   /// [awaitJobCompletion] that also hands every snapshot before the end, from

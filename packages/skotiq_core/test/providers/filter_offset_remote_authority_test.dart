@@ -7,8 +7,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -51,9 +52,11 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       var hostState = _offsetResponse();
-      when(backend.getFilterFocusOffsets).thenAnswer((_) async => hostState);
       when(
-        () => backend.setFilterFocusOffsets(
+        backend.host.focusModels.getFilterFocusOffsets,
+      ).thenAnswer((_) async => hostState);
+      when(
+        () => backend.host.focusModels.setFilterFocusOffsets(
           referenceFilter: any(named: 'referenceFilter'),
           offsets: any(named: 'offsets'),
         ),
@@ -66,7 +69,7 @@ void main() {
         }..addAll(changes);
         hostState = _offsetResponse(reference: reference, offsets: current);
       });
-      when(backend.clearFocusModelData).thenAnswer((_) async {
+      when(backend.host.focusModels.clearFocusModelData).thenAnswer((_) async {
         hostState = _offsetResponse(offsets: const {});
       });
       final container = ProviderContainer(
@@ -88,18 +91,18 @@ void main() {
       await notifier.clearAllOffsets();
 
       verify(
-        () => backend.setFilterFocusOffsets(
+        () => backend.host.focusModels.setFilterFocusOffsets(
           referenceFilter: 'L',
           offsets: {'R': 125},
         ),
       ).called(1);
       verify(
-        () => backend.setFilterFocusOffsets(
+        () => backend.host.focusModels.setFilterFocusOffsets(
           referenceFilter: 'R',
           offsets: const {},
         ),
       ).called(1);
-      verify(backend.clearFocusModelData).called(1);
+      verify(backend.host.focusModels.clearFocusModelData).called(1);
       expect(container.read(filterOffsetProvider).offsets, isEmpty);
     },
   );
@@ -107,10 +110,10 @@ void main() {
   test('failed remote edit rolls back the optimistic value', () async {
     final backend = _MockNetworkBackend();
     when(
-      backend.getFilterFocusOffsets,
+      backend.host.focusModels.getFilterFocusOffsets,
     ).thenAnswer((_) async => _offsetResponse());
     when(
-      () => backend.setFilterFocusOffsets(
+      () => backend.host.focusModels.setFilterFocusOffsets(
         referenceFilter: any(named: 'referenceFilter'),
         offsets: any(named: 'offsets'),
       ),
@@ -141,8 +144,10 @@ void main() {
       final hostA = _MockNetworkBackend();
       final hostB = _MockNetworkBackend();
       final hostAGate = Completer<Map<String, dynamic>>();
-      when(hostA.getFilterFocusOffsets).thenAnswer((_) => hostAGate.future);
-      when(hostB.getFilterFocusOffsets).thenAnswer(
+      when(
+        hostA.host.focusModels.getFilterFocusOffsets,
+      ).thenAnswer((_) => hostAGate.future);
+      when(hostB.host.focusModels.getFilterFocusOffsets).thenAnswer(
         (_) async => _offsetResponse(reference: 'Ha', offsets: const {'Ha': 0}),
       );
       late _SwappableBackendNotifier backendNotifier;

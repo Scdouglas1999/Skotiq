@@ -483,12 +483,14 @@ class _DeferredSource implements SessionReplayDataSource {
   Future<List<RemoteReplayFrame>> fetchFrames(int runId) => _frames.future;
 }
 
-class _PagingBackend extends NetworkBackend {
+class _PagingBackend extends HostImagingRecords {
   final Map<int, RemoteReplayEventsPage> eventPages = {};
   final Map<int, RemotePage<RemoteReplayFrame>> framePages = {};
 
   _PagingBackend()
-    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+    : super(
+        NetworkBackend(serverHost: '127.0.0.1', autoConnectWebSocket: false),
+      );
 
   @override
   Future<RemoteReplayEventsPage> fetchSequenceRunEvents(

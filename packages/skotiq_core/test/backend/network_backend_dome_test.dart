@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/backend.dart' show DomeStatusReading;
 import 'package:skotiq_core/models.dart' show ShutterStatus;
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -76,7 +77,8 @@ void main() {
         addTearDown(backend.dispose);
 
         final status = await backend.getHardwareDomeStatus('dome-2');
-        final capabilities = await backend.getDomeCapabilities('dome-2');
+        final capabilities = await backend.remoteHost!.devices
+            .getDomeCapabilities('dome-2');
 
         expect(status.azimuth, 212.5);
         expect(status.altitude, isNull);

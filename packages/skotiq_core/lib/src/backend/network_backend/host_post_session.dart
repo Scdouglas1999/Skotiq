@@ -20,12 +20,17 @@ part of '../network_backend.dart';
 /// predictor is quick.
 ///
 /// Mosaic stitching is intentionally NOT part of this surface.
-mixin HostPostSession on NetworkBackendTransport {
+class HostPostSession extends _HostDomain {
+  HostPostSession(super.link);
   Future<RemoteJob> awaitJobCompletion(
     String jobId, {
-    Duration timeout,
-    Duration pollInterval,
-  });
+    Duration timeout = _defaultJobTimeout,
+    Duration pollInterval = _defaultJobPollInterval,
+  }) => _link.awaitJobCompletion(
+    jobId,
+    timeout: timeout,
+    pollInterval: pollInterval,
+  );
 
   /// A long compute ceiling for integration / drizzle / accumulate / finishing
   /// passes — these can fold dozens of full-frame subs.
@@ -33,47 +38,6 @@ mixin HostPostSession on NetworkBackendTransport {
 
   /// A shorter ceiling for the quick analytic / detection passes.
   static const Duration _postSessionQuickTimeout = Duration(minutes: 5);
-
-  /// POST a post-session op, await its job, and return the result envelope.
-  ///
-  /// Throws an [IoException] when the job ends `failed` / `cancelled` (the
-  /// host's structured error, if any, is folded into the message), or a
-  /// [ValidationException] when the terminal job carries no result map (a
-  /// server contract violation).
-  Future<Map<String, dynamic>> _runPostSessionJob(
-    ApiEndpoint endpoint,
-    Map<String, dynamic> args, {
-    Map<String, Object> path = const {},
-    required Duration timeout,
-  }) async {
-    final start = await _post(endpoint, path: path, body: args);
-    final jobId = start['jobId'] as String?;
-    if (jobId == null || jobId.isEmpty) {
-      throw ValidationException(
-        message: '${endpoint.route.signature} did not return a jobId',
-        userMessage: 'The host did not accept the operation.',
-      );
-    }
-    final job = await awaitJobCompletion(jobId, timeout: timeout);
-    if (job.state != 'succeeded') {
-      final detail = job.error?['message'] ?? job.error?['code'] ?? job.state;
-      throw IoException(
-        message:
-            '${endpoint.route.signature} job ${job.jobId} ended ${job.state}: '
-            '$detail',
-        userMessage: 'The operation failed on the host.',
-      );
-    }
-    final result = job.result;
-    if (result == null) {
-      throw ValidationException(
-        message:
-            '${endpoint.route.signature} job ${job.jobId} succeeded with no result',
-        userMessage: 'The host returned an empty result.',
-      );
-    }
-    return result;
-  }
 
   /// Predict the marginal-SNR integration curve + keep/cull recommendation on
   /// the host. [args] is `{ qualities, weights, exposuresS, optimizer? }`.

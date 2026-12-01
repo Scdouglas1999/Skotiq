@@ -25,8 +25,9 @@ import 'package:skotiq_core/src/providers/live_stack_master_library_provider.dar
 import 'package:skotiq_core/src/services/live_stack_master_saver.dart';
 import 'package:skotiq_core/src/providers/logging_service_provider.dart';
 import 'package:skotiq_core/src/models/imaging/live_stacking_models.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _TestBackendNotifier extends BackendNotifier {
   _TestBackendNotifier(super.ref, NetworkBackend backend) {
@@ -115,7 +116,7 @@ void main() {
 
     setUp(() {
       backend = _MockNetworkBackend();
-      when(() => backend.stackingGetResult()).thenAnswer(
+      when(() => backend.host.liveStack.stackingGetResult()).thenAnswer(
         (_) async => const LiveStackingResult(
           width: 4,
           height: 4,
@@ -149,7 +150,7 @@ void main() {
       );
       // The refusal happens before anything is read out of the stacker, so a
       // wrong-format request cannot disturb a running session.
-      verifyNever(() => backend.stackingGetResult());
+      verifyNever(() => backend.host.liveStack.stackingGetResult());
       expect(fitsRequests, isEmpty);
     });
 

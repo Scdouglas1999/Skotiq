@@ -12,6 +12,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import 'package:drift/native.dart';
 import 'package:skotiq_core/database.dart' show SkotiqDatabase;
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
 void main() {
   testWidgets('compact focus model card opens its merged Settings section', (
@@ -118,14 +119,14 @@ void main() {
   ) async {
     final backend = _MockNetworkBackend();
     final localService = _TrackingFocusService();
-    when(() => backend.getFilterFocusOffsets()).thenAnswer(
+    when(() => backend.host.focusModels.getFilterFocusOffsets()).thenAnswer(
       (_) async => <String, dynamic>{
         'referenceFilter': null,
         'offsets': <String, dynamic>{},
       },
     );
     when(
-      () => backend.addFocusDataPoint(
+      () => backend.host.focusModels.addFocusDataPoint(
         temperature: any(named: 'temperature'),
         position: any(named: 'position'),
         hfr: any(named: 'hfr'),
@@ -178,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(
-      () => backend.addFocusDataPoint(
+      () => backend.host.focusModels.addFocusDataPoint(
         temperature: 8,
         position: 12000,
         hfr: 1.8,
@@ -191,7 +192,7 @@ void main() {
   });
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {

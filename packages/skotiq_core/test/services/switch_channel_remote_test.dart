@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/providers/device_control_ports.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/equipment_provider.dart';
 import 'package:skotiq_core/src/services/switch_channel_service.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -29,7 +29,7 @@ Provider<SwitchChannelService> _serviceProvider(_MockNetworkBackend backend) =>
       (ref) => SwitchChannelService(
         ports: deviceControlPortsOf(ref),
         backend: backend,
-        hostDevices: backend,
+        hostDevices: backend.host.devices,
       ),
     );
 
@@ -39,7 +39,7 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
+        () => backend.host.devices.getSwitchStatus(deviceId: 'remote:switch:1'),
       ).thenAnswer(
         (_) async => {
           'connected': true,
@@ -67,7 +67,7 @@ void main() {
         },
       );
       when(
-        () => backend.setSwitch(
+        () => backend.host.devices.setSwitch(
           deviceId: 'remote:switch:1',
           switchId: 1,
           value: 60.0,
@@ -97,7 +97,7 @@ void main() {
       await service.setChannelValue(1, 60);
 
       verify(
-        () => backend.setSwitch(
+        () => backend.host.devices.setSwitch(
           deviceId: 'remote:switch:1',
           switchId: 1,
           value: 60.0,
@@ -113,10 +113,10 @@ void main() {
     final backend = _MockNetworkBackend();
     final oldResponse = Completer<Map<String, dynamic>>();
     when(
-      () => backend.getSwitchStatus(deviceId: 'remote:switch:old'),
+      () => backend.host.devices.getSwitchStatus(deviceId: 'remote:switch:old'),
     ).thenAnswer((_) => oldResponse.future);
     when(
-      () => backend.getSwitchStatus(deviceId: 'remote:switch:new'),
+      () => backend.host.devices.getSwitchStatus(deviceId: 'remote:switch:new'),
     ).thenAnswer(
       (_) async => {
         'switches': [
@@ -157,7 +157,7 @@ void main() {
       final backend = _MockNetworkBackend();
       final write = Completer<void>();
       when(
-        () => backend.setSwitch(
+        () => backend.host.devices.setSwitch(
           deviceId: 'remote:switch:old',
           switchId: 0,
           value: true,
@@ -192,7 +192,7 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
+        () => backend.host.devices.getSwitchStatus(deviceId: 'remote:switch:1'),
       ).thenThrow(StateError('host offline'));
       final container = _container(backend);
       addTearDown(container.dispose);

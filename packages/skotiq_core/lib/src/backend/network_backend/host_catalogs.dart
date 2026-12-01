@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The star and object catalogs installed on a linked imaging host.
-mixin HostCatalogs on NetworkBackendTransport {
+class HostCatalogs extends _HostDomain {
+  HostCatalogs(super.link);
+
   /// POST /api/catalog/download. Returns the job handle; the actual
   /// download runs in the background and progress is broadcast as
   /// `catalog`-category events on the WS stream.

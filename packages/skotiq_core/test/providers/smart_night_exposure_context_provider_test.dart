@@ -15,6 +15,7 @@ import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/services/sensor_specs/camera_sensor_specs.dart';
 import 'package:skotiq_core/src/services/smart_night/hardware_specs_service.dart';
 import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
+import '../harness/linked_host.dart';
 
 final _initialSettingsProvider = Provider<AppSettingsState>(
   (_) => throw UnimplementedError('Override in test'),
@@ -27,7 +28,7 @@ class _FakeAppSettingsNotifier extends AppSettingsNotifier {
   }
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -43,9 +44,9 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(
-        backend.getScienceSettings,
+        backend.host.rigSettings.getScienceSettings,
       ).thenAnswer((_) async => {'science.camera.read_noise_e': '1.1'});
-      when(backend.getSmartNightSettings).thenAnswer(
+      when(backend.host.rigSettings.getSmartNightSettings).thenAnswer(
         (_) async => {
           'smart_night.camera.full_well_e': '51000',
           'smart_night.camera.qe_peak': '0.88',
@@ -67,7 +68,10 @@ void main() {
         },
       );
       when(
-        () => backend.fetchGuideRmsHistory(mountId: 'remote-mount', limit: 20),
+        () => backend.host.history.fetchGuideRmsHistory(
+          mountId: 'remote-mount',
+          limit: 20,
+        ),
       ).thenAnswer(
         (_) async => RemotePage(
           items: [
@@ -136,10 +140,13 @@ void main() {
       expect(context.gloverKFactor, 14);
       expect(context.guideSampleCount, 2);
       expect(context.guideRmsArcsec, closeTo(0.9333, 0.0001));
-      verify(backend.getScienceSettings).called(1);
-      verify(backend.getSmartNightSettings).called(1);
+      verify(backend.host.rigSettings.getScienceSettings).called(1);
+      verify(backend.host.rigSettings.getSmartNightSettings).called(1);
       verify(
-        () => backend.fetchGuideRmsHistory(mountId: 'remote-mount', limit: 20),
+        () => backend.host.history.fetchGuideRmsHistory(
+          mountId: 'remote-mount',
+          limit: 20,
+        ),
       ).called(1);
     },
   );

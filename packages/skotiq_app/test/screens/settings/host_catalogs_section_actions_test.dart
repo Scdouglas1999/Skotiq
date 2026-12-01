@@ -11,8 +11,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/errors.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -47,14 +48,14 @@ void _stubCatalogs(
   List<RemoteCatalogStatus> status = const [],
   List<RemoteAvailableCatalog> available = const [],
 }) {
-  when(() => backend.getCatalogStatus()).thenAnswer(
+  when(() => backend.host.catalogs.getCatalogStatus()).thenAnswer(
     (_) async => RemoteCatalogStatusResponse(
       catalogs: status,
       totalBytes: 0,
       dataDir: '/catalogs',
     ),
   );
-  when(() => backend.listAvailableCatalogs())
+  when(() => backend.host.catalogs.listAvailableCatalogs())
       .thenAnswer((_) async => available);
 }
 
@@ -126,7 +127,7 @@ void main() {
       status: const [_installedStars],
       available: const [_availableStars],
     );
-    when(() => backend.verifyCatalog(name: 'stars')).thenAnswer(
+    when(() => backend.host.catalogs.verifyCatalog(name: 'stars')).thenAnswer(
       (_) async => const {
         'stars': RemoteCatalogVerifyResult(
           ok: false,
@@ -153,7 +154,7 @@ void main() {
       (tester) async {
     final backend = _MockNetworkBackend();
     _stubCatalogs(backend, status: const [_installedStars]);
-    when(() => backend.verifyCatalog(name: 'stars')).thenAnswer(
+    when(() => backend.host.catalogs.verifyCatalog(name: 'stars')).thenAnswer(
       (_) async => const {
         'stars': RemoteCatalogVerifyResult(
           ok: false,
@@ -181,7 +182,7 @@ void main() {
       status: const [_missingStars],
       available: const [_availableStars],
     );
-    when(() => backend.downloadCatalog('stars')).thenAnswer(
+    when(() => backend.host.catalogs.downloadCatalog('stars')).thenAnswer(
       (_) async => const RemoteJob(
         jobId: 'catalog-job',
         operation: 'catalog.download',
@@ -222,18 +223,19 @@ void main() {
   testWidgets('removal requires confirmation', (tester) async {
     final backend = _MockNetworkBackend();
     _stubCatalogs(backend, status: const [_installedStars]);
-    when(() => backend.uninstallCatalog('stars')).thenAnswer((_) async {});
+    when(() => backend.host.catalogs.uninstallCatalog('stars'))
+        .thenAnswer((_) async {});
     await _pump(tester, backend);
 
     await tester.tap(find.widgetWithText(SkotiqButton, 'Remove'));
     await tester.pump();
-    verifyNever(() => backend.uninstallCatalog('stars'));
+    verifyNever(() => backend.host.catalogs.uninstallCatalog('stars'));
 
     await tester.tap(find.widgetWithText(SkotiqButton, 'Remove').last);
     await tester.pump();
     await tester.pump();
 
-    verify(() => backend.uninstallCatalog('stars')).called(1);
+    verify(() => backend.host.catalogs.uninstallCatalog('stars')).called(1);
     expect(find.text('stars catalog removed'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -249,7 +251,7 @@ void main() {
       available: const [_availableStars],
     );
     final verification = Completer<Map<String, RemoteCatalogVerifyResult>>();
-    when(() => hostA.verifyCatalog(name: 'stars'))
+    when(() => hostA.host.catalogs.verifyCatalog(name: 'stars'))
         .thenAnswer((_) => verification.future);
     final notifier = await _pump(tester, hostA);
 
@@ -281,7 +283,7 @@ void main() {
       status: const [_missingStars],
       available: const [_availableStars],
     );
-    when(() => backend.downloadCatalog('stars')).thenThrow(
+    when(() => backend.host.catalogs.downloadCatalog('stars')).thenThrow(
       const ServerError(
         code: 'insufficient_scope',
         message: 'Token scope is not permitted for this endpoint',
@@ -308,7 +310,7 @@ void main() {
       available: const [_availableStars],
     );
     // What the transport throws once the rig has refused this token.
-    when(() => backend.downloadCatalog('stars')).thenThrow(
+    when(() => backend.host.catalogs.downloadCatalog('stars')).thenThrow(
       const ServerError(
         code: 'invalid_token',
         message: 'Access denied: Invalid authentication token (not retried: '

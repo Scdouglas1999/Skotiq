@@ -18,8 +18,9 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../scheduler_test_doubles.dart';
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {
+class _MockNetworkBackend extends MockLinkedBackend {
   _MockNetworkBackend() {
     // Keep remote identity deterministic for the queue's project scope.
     when(() => scheme).thenReturn('https');
@@ -171,11 +172,12 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     final backend = _MockNetworkBackend();
-    when(backend.getSchedulerState).thenAnswer(
+    when(backend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(),
     );
     when(
-      () => backend.controlScheduler('start', confirmWarnings: false),
+      () => backend.host.planning
+          .controlScheduler('start', confirmWarnings: false),
     ).thenAnswer(
       (_) async => _remoteSchedulerState(state: SchedulerState.running),
     );
@@ -209,7 +211,8 @@ void main() {
     await tester.pumpAndSettle();
 
     verify(
-      () => backend.controlScheduler('start', confirmWarnings: false),
+      () => backend.host.planning
+          .controlScheduler('start', confirmWarnings: false),
     ).called(1);
   });
 
@@ -222,7 +225,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     final backend = _MockNetworkBackend();
-    when(backend.getSchedulerState).thenAnswer(
+    when(backend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(
         readiness: const SchedulerStartReadiness(
           issues: [
@@ -268,7 +271,7 @@ void main() {
     expect(button.onPressed, isNull);
     expect(find.textContaining('Camera'), findsOneWidget);
     verifyNever(
-      () => backend.controlScheduler(
+      () => backend.host.planning.controlScheduler(
         'start',
         confirmWarnings: any(named: 'confirmWarnings'),
       ),
@@ -290,7 +293,7 @@ void main() {
       title: 'Weather monitoring',
       detail: 'Weather monitoring is disabled.',
     );
-    when(backend.getSchedulerState).thenAnswer(
+    when(backend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(
         readiness: const SchedulerStartReadiness(
           issues: [warning],
@@ -299,8 +302,8 @@ void main() {
         ),
       ),
     );
-    when(() => backend.controlScheduler('start', confirmWarnings: true))
-        .thenAnswer(
+    when(() => backend.host.planning
+        .controlScheduler('start', confirmWarnings: true)).thenAnswer(
       (_) async => _remoteSchedulerState(state: SchedulerState.running),
     );
 
@@ -334,7 +337,8 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     verifyNever(
-      () => backend.controlScheduler('start', confirmWarnings: true),
+      () => backend.host.planning
+          .controlScheduler('start', confirmWarnings: true),
     );
 
     await tester.tap(runButton);
@@ -342,7 +346,8 @@ void main() {
     await tester.tap(find.text('Start anyway'));
     await tester.pumpAndSettle();
     verify(
-      () => backend.controlScheduler('start', confirmWarnings: true),
+      () => backend.host.planning
+          .controlScheduler('start', confirmWarnings: true),
     ).called(1);
   });
 
@@ -354,7 +359,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     final backend = _MockNetworkBackend();
-    when(backend.getSchedulerState).thenAnswer(
+    when(backend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(readiness: null),
     );
 
@@ -387,7 +392,7 @@ void main() {
     expect(button.onPressed, isNull);
     expect(find.textContaining('Host readiness unavailable'), findsOneWidget);
     verifyNever(
-      () => backend.controlScheduler(
+      () => backend.host.planning.controlScheduler(
         'start',
         confirmWarnings: any(named: 'confirmWarnings'),
       ),
@@ -403,7 +408,7 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
     final backend = _MockNetworkBackend();
-    when(backend.getSchedulerState).thenAnswer(
+    when(backend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(hasCandidates: false),
     );
 
@@ -439,7 +444,7 @@ void main() {
       findsOneWidget,
     );
     verifyNever(
-      () => backend.controlScheduler(
+      () => backend.host.planning.controlScheduler(
         'start',
         confirmWarnings: any(named: 'confirmWarnings'),
       ),
@@ -459,19 +464,21 @@ void main() {
     final oldBackend = _MockNetworkBackend();
     final newBackend = _MockNetworkBackend();
     final oldCommand = Completer<Map<String, dynamic>>();
-    when(oldBackend.getSchedulerState).thenAnswer(
+    when(oldBackend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(),
     );
-    when(newBackend.getSchedulerState).thenAnswer(
+    when(newBackend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(),
     );
     when(
-      () => oldBackend.controlScheduler('start', confirmWarnings: false),
+      () => oldBackend.host.planning
+          .controlScheduler('start', confirmWarnings: false),
     ).thenAnswer(
       (_) => oldCommand.future,
     );
     when(
-      () => newBackend.controlScheduler('start', confirmWarnings: false),
+      () => newBackend.host.planning
+          .controlScheduler('start', confirmWarnings: false),
     ).thenAnswer(
       (_) async => _remoteSchedulerState(state: SchedulerState.running),
     );
@@ -505,7 +512,8 @@ void main() {
     await tester.tap(runButton);
     await tester.pump();
     verify(
-      () => oldBackend.controlScheduler('start', confirmWarnings: false),
+      () => oldBackend.host.planning
+          .controlScheduler('start', confirmWarnings: false),
     ).called(1);
 
     notifier.switchTo(newBackend);
@@ -516,7 +524,8 @@ void main() {
     await tester.tap(runButton);
     await tester.pumpAndSettle();
     verify(
-      () => newBackend.controlScheduler('start', confirmWarnings: false),
+      () => newBackend.host.planning
+          .controlScheduler('start', confirmWarnings: false),
     ).called(1);
 
     oldCommand.completeError(StateError('old host went away'));
@@ -549,7 +558,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
       final backend = _MockNetworkBackend();
-      when(backend.getSchedulerState).thenAnswer(
+      when(backend.host.planning.getSchedulerState).thenAnswer(
         (_) async => _remoteSchedulerState(),
       );
       await tester.pumpWidget(
@@ -608,13 +617,14 @@ void main() {
     final oldBackend = _MockNetworkBackend();
     final newBackend = _MockNetworkBackend();
     final oldSave = Completer<Map<String, dynamic>>();
-    when(oldBackend.getSchedulerState).thenAnswer(
+    when(oldBackend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(),
     );
-    when(newBackend.getSchedulerState).thenAnswer(
+    when(newBackend.host.planning.getSchedulerState).thenAnswer(
       (_) async => _remoteSchedulerState(),
     );
-    when(() => oldBackend.updateSchedulerConfig(any())).thenAnswer(
+    when(() => oldBackend.host.planning.updateSchedulerConfig(any()))
+        .thenAnswer(
       (_) => oldSave.future,
     );
     late _SwappableBackendNotifier notifier;
@@ -655,7 +665,8 @@ void main() {
         .onChanged!(2.5);
     await tester.pump();
     expect(altitudeSlider(), 2.5, reason: 'the edit shows while it saves');
-    verify(() => oldBackend.updateSchedulerConfig(any())).called(1);
+    verify(() => oldBackend.host.planning.updateSchedulerConfig(any()))
+        .called(1);
 
     notifier.switchTo(newBackend);
     await tester.pumpAndSettle();
@@ -667,7 +678,7 @@ void main() {
     expect(altitudeSlider(), defaultAltitude);
     expect(find.textContaining('Could not save the autopilot settings'),
         findsNothing);
-    verifyNever(() => newBackend.updateSchedulerConfig(any()));
+    verifyNever(() => newBackend.host.planning.updateSchedulerConfig(any()));
   });
 
   testWidgets(

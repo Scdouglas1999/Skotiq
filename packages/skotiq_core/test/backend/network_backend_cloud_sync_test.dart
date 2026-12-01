@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fake_network_client.dart';
 
@@ -45,8 +46,8 @@ void main() {
   tearDown(() => backend.dispose());
 
   test('cloud sync status and push use the imaging-host endpoints', () async {
-    final status = await backend.getCloudSyncStatus();
-    final result = await backend.pushCloudSyncNow();
+    final status = await backend.remoteHost!.cloudSync.getCloudSyncStatus();
+    final result = await backend.remoteHost!.cloudSync.pushCloudSyncNow();
 
     expect(status.configured, isTrue);
     expect(status.machineName, 'observatory-host');
@@ -62,7 +63,7 @@ void main() {
     client.setResponse('/api/sync/status', body: '{"configured":"yes"}');
 
     await expectLater(
-      backend.getCloudSyncStatus(),
+      backend.remoteHost!.cloudSync.getCloudSyncStatus(),
       throwsA(isA<FormatException>()),
     );
   });

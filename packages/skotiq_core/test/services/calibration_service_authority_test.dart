@@ -7,8 +7,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _ReplaceableBackendNotifier extends BackendNotifier {
   _ReplaceableBackendNotifier(super.ref, SkotiqBackend initial) : super() {
@@ -26,7 +27,7 @@ void main() {
       final newBackend = _MockNetworkBackend();
       final match = Completer<String?>();
       when(
-        () => oldBackend.matchDarkFromLibrary(
+        () => oldBackend.host.calibrationTools.matchDarkFromLibrary(
           exposureTime: any(named: 'exposureTime'),
           gain: any(named: 'gain'),
           offset: any(named: 'offset'),
@@ -95,7 +96,7 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.matchDarkFromLibrary(
+        () => backend.host.calibrationTools.matchDarkFromLibrary(
           exposureTime: any(named: 'exposureTime'),
           gain: any(named: 'gain'),
           offset: any(named: 'offset'),
@@ -107,7 +108,7 @@ void main() {
         (_) async => r'C:\Users\observer\Documents\Darks\master.fits',
       );
       when(
-        () => backend.matchFlatFromLibrary(
+        () => backend.host.calibrationTools.matchFlatFromLibrary(
           filter: any(named: 'filter'),
           gain: any(named: 'gain'),
           offset: any(named: 'offset'),
@@ -164,7 +165,7 @@ void main() {
   test('a camera raw light gets a FITS calibrated copy', () async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.matchFlatFromLibrary(
+      () => backend.host.calibrationTools.matchFlatFromLibrary(
         filter: any(named: 'filter'),
         gain: any(named: 'gain'),
         offset: any(named: 'offset'),

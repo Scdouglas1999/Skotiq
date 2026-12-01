@@ -117,7 +117,7 @@ void main() {
 
   test('the host files the master and the client gets its copy', () async {
     final saver = LinkedLiveStackMasterSaver(
-      host: client,
+      host: client.remoteHost!.liveStack,
       render: LiveStackMasterLibrary(
         currentResult: () => throw StateError('no render on this path'),
         saveMaster: (_) => throw StateError('no render on this path'),
@@ -147,7 +147,7 @@ void main() {
       stackerActive = false;
 
       await expectLater(
-        client.stackingSaveMaster(),
+        client.remoteHost!.liveStack.stackingSaveMaster(),
         throwsA(
           isA<ServerError>()
               .having((e) => e.httpStatus, 'status', 409)
@@ -159,7 +159,10 @@ void main() {
 
   test('a master the host does not have is not served', () async {
     await expectLater(
-      client.stackingDownloadMaster(404, '${temp.path}/x.fits'),
+      client.remoteHost!.liveStack.stackingDownloadMaster(
+        404,
+        '${temp.path}/x.fits',
+      ),
       throwsA(isA<ServerError>().having((e) => e.httpStatus, 'status', 404)),
     );
   });

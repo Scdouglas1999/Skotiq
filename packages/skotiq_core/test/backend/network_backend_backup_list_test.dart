@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -26,7 +27,7 @@ void main() {
       );
       addTearDown(backend.dispose);
 
-      final rows = await backend.listBackups();
+      final rows = await backend.remoteHost!.backups.listBackups();
 
       expect(rows.map((row) => row['id']), ['one', 'two']);
     },
@@ -44,6 +45,9 @@ void main() {
     );
     addTearDown(backend.dispose);
 
-    await expectLater(backend.listBackups(), throwsFormatException);
+    await expectLater(
+      backend.remoteHost!.backups.listBackups(),
+      throwsFormatException,
+    );
   });
 }

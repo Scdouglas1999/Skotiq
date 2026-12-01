@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:path/path.dart' as path;
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/errors/skotiq_error.dart';
 import 'package:skotiq_core/src/errors/skotiq_exception.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
@@ -31,6 +30,7 @@ import 'package:skotiq_core/src/providers/capture_preview_loader_provider.dart';
 import 'package:skotiq_core/src/providers/imaging_service_providers.dart';
 import 'package:skotiq_core/src/providers/science/science_processing_service_provider.dart';
 import '../harness/event_wire.dart';
+import '../harness/linked_host.dart';
 
 /// No-op science processor for capture-pipeline tests.
 ///
@@ -73,7 +73,7 @@ class _RecordingScienceProcessingService extends ScienceProcessingService {
   }
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 /// A host that keeps its scratch frames in `/rig/scratch`.
 void _stubHostScratch(_MockNetworkBackend backend) {
@@ -972,7 +972,7 @@ void main() {
           headerData: any(named: 'headerData'),
         ),
       ).called(1);
-      verifyNever(() => remoteBackend.browseRemoteDirectories());
+      verifyNever(() => remoteBackend.host.files.browseRemoteDirectories());
     });
 
     test('keeper paths are built in the host path style', () {
@@ -1059,7 +1059,7 @@ void main() {
       when(remoteBackend.getActiveProfile).thenAnswer((_) async => null);
       final hostRecords = <Map<String, dynamic>>[];
       when(
-        remoteBackend.getAllImages,
+        remoteBackend.host.imagingRecords.getAllImages,
       ).thenAnswer((_) async => List.of(hostRecords));
       final sentPaths = <String>[];
       when(
@@ -1130,7 +1130,7 @@ void main() {
 
       // Nothing of the host path was created on this machine.
       expect(Directory(hostOutput).existsSync(), isFalse);
-      verifyNever(() => remoteBackend.browseRemoteDirectories());
+      verifyNever(() => remoteBackend.host.files.browseRemoteDirectories());
     });
 
     test('captureImage throws when already capturing', () async {

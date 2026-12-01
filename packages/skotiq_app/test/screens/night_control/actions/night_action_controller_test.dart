@@ -11,7 +11,6 @@ import 'package:skotiq_app/services/night_actions/manual_action_gating.dart';
 import 'package:skotiq_app/services/night_actions/night_action_controller.dart';
 import 'package:skotiq_app/services/night_actions/night_solver_status.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
-import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -20,6 +19,7 @@ import 'night_action_test_support.dart';
 import 'package:skotiq_app/services/night_actions/run_pause_guard.dart';
 import '../../../harness/mock_backend.dart';
 import '../../../harness/pump_app_screen.dart' show TestBackendNotifier;
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
 void main() {
   const running = SequenceExecutionState.running;
@@ -697,8 +697,9 @@ void main() {
         final host = _MockNetworkBackend();
         when(() => host.eventStream)
             .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-        when(host.armHostStartAtDark).thenAnswer((_) async => dark);
-        when(host.cancelHostScheduledStart).thenAnswer((_) async {});
+        when(host.host.calibrationTools.armHostStartAtDark)
+            .thenAnswer((_) async => dark);
+        when(host.host.night.cancelHostScheduledStart).thenAnswer((_) async {});
         final h = actionHarness(astroDark: dark, extra: [
           backendProvider.overrideWith((ref) => TestBackendNotifier(ref, host)),
           currentSequenceProvider.overrideWith((ref) => _LoadedSequence(ref)),
@@ -707,7 +708,7 @@ void main() {
 
         api.armStartAtDark();
         async.flushMicrotasks();
-        verify(host.armHostStartAtDark).called(1);
+        verify(host.host.calibrationTools.armHostStartAtDark).called(1);
         expect(h.container.read(hostScheduledStartProvider), dark);
         expect(api.armedStartAt, dark);
 
@@ -717,7 +718,7 @@ void main() {
 
         api.cancelArmedStart();
         async.flushMicrotasks();
-        verify(host.cancelHostScheduledStart).called(1);
+        verify(host.host.night.cancelHostScheduledStart).called(1);
         expect(h.container.read(hostScheduledStartProvider), isNull);
         expect(api.armedStartAt, isNull);
         h.container.dispose();
@@ -755,7 +756,7 @@ void main() {
   });
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _LoadedSequence extends CurrentSequenceNotifier {
   _LoadedSequence(Ref ref) : super(ref: ref) {

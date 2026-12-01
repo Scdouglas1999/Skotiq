@@ -24,9 +24,16 @@ final class RemoteHostRecords
         SessionHistory,
         RunHistory,
         EquipmentProfileLibrary {
-  RemoteHostRecords(this._host);
+  RemoteHostRecords(
+    this._host, {
+    required HostImagingRecords records,
+    required HostSequenceLibrary sequences,
+  }) : _records = records,
+       _sequences = sequences;
 
   final NetworkBackend _host;
+  final HostImagingRecords _records;
+  final HostSequenceLibrary _sequences;
   final _poll = HostPoll('host records');
 
   void dispose() => _poll.dispose();
@@ -47,14 +54,14 @@ final class RemoteHostRecords
 
   @override
   Stream<List<db.DbSequence>> watchAllSequences() => _watch(() async {
-    final rows = await _host.getSequenceList();
+    final rows = await _sequences.getSequenceList();
     return rows.map(_sequenceFromJson).toList()
       ..sort((a, b) => a.name.compareTo(b.name));
   });
 
   @override
   Stream<List<db.ImagingSession>> watchAllSessions() => _watch(() async {
-    final sessions = await _host.getAllSessions();
+    final sessions = await _records.getAllSessions();
     // Newest first, as locally: consumers read `.first` as the most recent.
     return sessions.map(imagingSessionFromWire).toList()
       ..sort((a, b) => b.startTime.compareTo(a.startTime));
@@ -89,27 +96,27 @@ final class RemoteHostRecords
 
   @override
   Future<List<db.DbTarget>> searchTargets(String query) async =>
-      targetsFromHostRows(await _host.searchTargets(query));
+      targetsFromHostRows(await _records.searchTargets(query));
 
   @override
   Future<int> createTarget(db.TargetsCompanion target) =>
-      _host.createTarget(_targetCreateJson(target));
+      _records.createTarget(_targetCreateJson(target));
 
   @override
-  Future<int> countUntrackedTargets() => _host.countUntrackedTargets();
+  Future<int> countUntrackedTargets() => _records.countUntrackedTargets();
 
   @override
-  Future<int> deleteUntrackedTargets() => _host.removeUntrackedTargets();
+  Future<int> deleteUntrackedTargets() => _records.removeUntrackedTargets();
 
   @override
   Future<List<db.SequenceRun>> getAllRuns() => _fetchRuns();
 
   Future<List<db.DbTarget>> _fetchTargets() async =>
-      targetsFromHostRows(await _host.getAllTargets());
+      targetsFromHostRows(await _records.getAllTargets());
 
   Future<List<db.SequenceRun>> _fetchRuns({int? sequenceId}) async {
     final runs = await fetchAllRemoteSequenceRuns(
-      _host,
+      _records,
       sequenceId: sequenceId,
     );
     // Newest first, as locally: consumers read `.first` as the newest run.

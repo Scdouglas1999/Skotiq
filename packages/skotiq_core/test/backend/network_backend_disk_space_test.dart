@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/models/disk_space.dart';
 
 import '../fakes/fakes.dart';
@@ -30,7 +31,7 @@ void main() {
     addTearDown(backend.dispose);
 
     await expectLater(
-      backend.getHostCaptureDiskSpace(),
+      backend.remoteHost!.files.getHostCaptureDiskSpace(),
       throwsA(
         isA<DiskSpaceException>()
             .having((e) => e.kind, 'kind', DiskSpaceFailureKind.pathMissing)

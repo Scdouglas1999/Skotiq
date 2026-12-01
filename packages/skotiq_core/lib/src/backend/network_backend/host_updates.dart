@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The software version of a linked imaging host and its update flow.
-mixin HostUpdates on NetworkBackendTransport {
+class HostUpdates extends _HostDomain {
+  HostUpdates(super.link);
+
   /// POST /api/system/update/abort — abort any in-flight check or
   /// download.
   ///

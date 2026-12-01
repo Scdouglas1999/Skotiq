@@ -1,7 +1,13 @@
 part of '../network_backend.dart';
 
 /// Notification delivery configured on a linked imaging host.
-mixin HostNotifications on NetworkBackendTransport {
+class HostNotifications extends _HostDomain {
+  HostNotifications(super.link);
+
+  /// The push notifications the host sends this client.
+  Stream<Map<String, dynamic>> get pushNotificationStream =>
+      _link.pushNotificationStream;
+
   /// Replace the host's Home Assistant discovery and broker configuration.
   ///
   /// Omitting [replacementPassword] preserves the write-only host secret;

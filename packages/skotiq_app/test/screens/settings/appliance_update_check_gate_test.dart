@@ -17,8 +17,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/models.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -36,7 +37,7 @@ RemoteVersionInfo _version({String? updateServerUrl, String? updateSource}) =>
     );
 
 Future<void> _pump(WidgetTester tester, _MockNetworkBackend backend) async {
-  when(() => backend.getUpdateStatus())
+  when(() => backend.host.updates.getUpdateStatus())
       .thenAnswer((_) async => const RemoteUpdateStatus(state: 'idle'));
   await tester.pumpWidget(
     ProviderScope(
@@ -67,7 +68,7 @@ void main() {
   testWidgets('the check is disabled when the rig reports no source at all',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.getSystemVersion())
+    when(() => backend.host.updates.getSystemVersion())
         .thenAnswer((_) async => _version(updateServerUrl: null));
 
     await _pump(tester, backend);
@@ -79,7 +80,7 @@ void main() {
   testWidgets('a rig reading GitHub releases can still be checked',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.getSystemVersion()).thenAnswer(
+    when(() => backend.host.updates.getSystemVersion()).thenAnswer(
       (_) async => _version(updateSource: 'github-releases'),
     );
 
@@ -95,7 +96,7 @@ void main() {
   testWidgets('the check is offered when the rig has an update server',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(() => backend.getSystemVersion()).thenAnswer(
+    when(() => backend.host.updates.getSystemVersion()).thenAnswer(
       (_) async => _version(
         updateServerUrl: 'https://updates.example.com',
         updateSource: 'https://updates.example.com',

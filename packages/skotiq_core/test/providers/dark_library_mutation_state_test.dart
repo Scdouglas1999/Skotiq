@@ -6,8 +6,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -53,7 +54,7 @@ void main() {
       final backend = _MockNetworkBackend();
       final gate = Completer<int>();
       when(
-        () => backend.cleanDarkLibraryOrphans(),
+        () => backend.host.calibrationFrames.cleanDarkLibraryOrphans(),
       ).thenAnswer((_) => gate.future);
       final container = ProviderContainer(
         overrides: [
@@ -85,9 +86,11 @@ void main() {
         ),
         throwsStateError,
       );
-      verify(() => backend.cleanDarkLibraryOrphans()).called(1);
+      verify(
+        () => backend.host.calibrationFrames.cleanDarkLibraryOrphans(),
+      ).called(1);
       verifyNever(
-        () => backend.deleteDarkLibraryGroup(
+        () => backend.host.calibrationFrames.deleteDarkLibraryGroup(
           exposureTime: 30,
           gain: 100,
           offset: 10,
@@ -107,7 +110,9 @@ void main() {
       expect(completed.errorMessage, isNull);
 
       await notifier.cleanOrphans();
-      verify(() => backend.cleanDarkLibraryOrphans()).called(1);
+      verify(
+        () => backend.host.calibrationFrames.cleanDarkLibraryOrphans(),
+      ).called(1);
     },
   );
 }

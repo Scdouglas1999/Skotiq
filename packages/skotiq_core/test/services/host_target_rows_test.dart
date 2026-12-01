@@ -8,8 +8,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/backend/network_backend/host_data/remote_host_records.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _PinnedBackend extends BackendNotifier {
   _PinnedBackend(super.ref, SkotiqBackend backend) {
@@ -33,8 +34,14 @@ void main() {
 
   test('the host library list leaves out a row without RA/Dec', () async {
     final backend = _MockNetworkBackend();
-    when(() => backend.getAllTargets()).thenAnswer((_) async => rows);
-    final records = RemoteHostRecords(backend);
+    when(
+      () => backend.host.imagingRecords.getAllTargets(),
+    ).thenAnswer((_) async => rows);
+    final records = RemoteHostRecords(
+      backend,
+      records: backend.host.imagingRecords,
+      sequences: backend.host.sequences,
+    );
     addTearDown(records.dispose);
 
     expect([for (final t in await records.getAllTargets()) t.name], ['M1']);
@@ -46,7 +53,9 @@ void main() {
 
   test('a target search on the host keeps the rows it can read', () async {
     final backend = _MockNetworkBackend();
-    when(() => backend.searchTargets('M')).thenAnswer((_) async => rows);
+    when(
+      () => backend.host.imagingRecords.searchTargets('M'),
+    ).thenAnswer((_) async => rows);
     final container = ProviderContainer(
       overrides: [
         backendProvider.overrideWith((ref) => _PinnedBackend(ref, backend)),

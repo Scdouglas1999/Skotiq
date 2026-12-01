@@ -724,14 +724,25 @@ class _SetupBackend extends NetworkBackend {
     this.imageOutputPath = '',
     this.profiles = const [],
     this.catalogInstalled = false,
-  }) : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+  }) : super(serverHost: '127.0.0.1', autoConnectWebSocket: false) {
+    RemoteHost.attach(
+      this,
+      domains: [
+        _FakeSettings(this, get: getSettings),
+        _FakeCatalogs(
+          this,
+          status: getCatalogStatus,
+          available: listAvailableCatalogs,
+        ),
+      ],
+    );
+  }
 
   final String imageOutputPath;
   final List<EquipmentProfile> profiles;
   final bool catalogInstalled;
   int checks = 0;
 
-  @override
   Future<AppSettings> getSettings() async {
     checks++;
     return AppSettings(imageOutputPath: imageOutputPath);
@@ -743,7 +754,6 @@ class _SetupBackend extends NetworkBackend {
     return profiles;
   }
 
-  @override
   Future<RemoteCatalogStatusResponse> getCatalogStatus() async {
     checks++;
     return RemoteCatalogStatusResponse.fromJson({
@@ -753,7 +763,6 @@ class _SetupBackend extends NetworkBackend {
     });
   }
 
-  @override
   Future<List<RemoteAvailableCatalog>> listAvailableCatalogs() async =>
       const [];
 }
@@ -763,7 +772,16 @@ class _PathValidationBackend extends NetworkBackend {
     required this.validationResult,
     this.createdResult,
     this.unreachable = false,
-  }) : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+  }) : super(serverHost: '127.0.0.1', autoConnectWebSocket: false) {
+    RemoteHost.attach(
+      this,
+      domains: [
+        _FakeFiles(this, validate: validateRemoteDirectory),
+        _FakeSettings(this, get: getSettings, update: updateSettings),
+        _FakeCatalogs(this, available: listAvailableCatalogs),
+      ],
+    );
+  }
 
   /// The host does not answer the check at all.
   final bool unreachable;
@@ -779,7 +797,6 @@ class _PathValidationBackend extends NetworkBackend {
   final createdPaths = <String>[];
   AppSettings? updatedSettings;
 
-  @override
   Future<HostDirectoryVerdict> validateRemoteDirectory(
     String path, {
     bool mustExist = false,
@@ -796,15 +813,12 @@ class _PathValidationBackend extends NetworkBackend {
     );
   }
 
-  @override
   Future<AppSettings> getSettings() async => const AppSettings();
 
-  @override
   Future<void> updateSettings(AppSettings settings) async {
     updatedSettings = settings;
   }
 
-  @override
   Future<List<RemoteAvailableCatalog>> listAvailableCatalogs() async =>
       const [];
 
@@ -814,9 +828,13 @@ class _PathValidationBackend extends NetworkBackend {
 
 class _CatalogFailureBackend extends NetworkBackend {
   _CatalogFailureBackend()
-    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false) {
+    RemoteHost.attach(
+      this,
+      domains: [_FakeCatalogs(this, available: listAvailableCatalogs)],
+    );
+  }
 
-  @override
   Future<List<RemoteAvailableCatalog>> listAvailableCatalogs() {
     throw StateError('catalog endpoint unavailable');
   }
@@ -829,9 +847,16 @@ class _CatalogFailureBackend extends NetworkBackend {
 
 class _DetectionFailureBackend extends NetworkBackend {
   _DetectionFailureBackend()
-    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false) {
+    RemoteHost.attach(
+      this,
+      domains: [
+        _FakeSettings(this, get: getSettings),
+        _FakeCatalogs(this, status: getCatalogStatus),
+      ],
+    );
+  }
 
-  @override
   Future<AppSettings> getSettings() {
     throw StateError('settings endpoint unavailable');
   }
@@ -841,7 +866,6 @@ class _DetectionFailureBackend extends NetworkBackend {
     throw StateError('profiles endpoint unavailable');
   }
 
-  @override
   Future<RemoteCatalogStatusResponse> getCatalogStatus() {
     throw StateError('catalog status endpoint unavailable');
   }
@@ -855,7 +879,19 @@ class _TestBackendNotifier extends BackendNotifier {
 
 class _NoAdminBackend extends NetworkBackend {
   _NoAdminBackend()
-    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+    : super(serverHost: '127.0.0.1', autoConnectWebSocket: false) {
+    RemoteHost.attach(
+      this,
+      domains: [
+        _FakeFiles(this, browse: browseRemoteDirectories),
+        _FakeCatalogs(
+          this,
+          download: downloadCatalog,
+          available: listAvailableCatalogs,
+        ),
+      ],
+    );
+  }
 
   // What the transport throws for the host's scope-denial body.
   static const ServerError _refused = ServerError(
@@ -866,16 +902,13 @@ class _NoAdminBackend extends NetworkBackend {
     httpStatus: 403,
   );
 
-  @override
   Future<RemoteDirectoryListing> browseRemoteDirectories({
     String? path,
     bool frameFiles = false,
   }) => Future.error(_refused);
 
-  @override
   Future<RemoteJob> downloadCatalog(String name) => Future.error(_refused);
 
-  @override
   Future<List<RemoteAvailableCatalog>> listAvailableCatalogs() async => [
     RemoteAvailableCatalog.fromJson({
       'name': 'stars',
@@ -888,4 +921,87 @@ class _NoAdminBackend extends NetworkBackend {
 
   @override
   Future<List<EquipmentProfile>> getProfiles() async => const [];
+}
+
+/// The settings a fake host answers where it gives an answer; the rest go
+/// over its link as on a real host.
+class _FakeSettings extends HostRigSettings {
+  _FakeSettings(super.link, {this.get, this.update});
+
+  final Future<AppSettings> Function()? get;
+  final Future<void> Function(AppSettings settings)? update;
+
+  @override
+  Future<AppSettings> getSettings() => get?.call() ?? super.getSettings();
+
+  @override
+  Future<void> updateSettings(AppSettings settings) =>
+      update?.call(settings) ?? super.updateSettings(settings);
+}
+
+/// The catalogs a fake host answers where it gives an answer.
+class _FakeCatalogs extends HostCatalogs {
+  _FakeCatalogs(super.link, {this.status, this.available, this.download});
+
+  final Future<RemoteCatalogStatusResponse> Function()? status;
+  final Future<List<RemoteAvailableCatalog>> Function()? available;
+  final Future<RemoteJob> Function(String name)? download;
+
+  @override
+  Future<RemoteCatalogStatusResponse> getCatalogStatus() =>
+      status?.call() ?? super.getCatalogStatus();
+
+  @override
+  Future<List<RemoteAvailableCatalog>> listAvailableCatalogs() =>
+      available?.call() ?? super.listAvailableCatalogs();
+
+  @override
+  Future<RemoteJob> downloadCatalog(String name) =>
+      download?.call(name) ?? super.downloadCatalog(name);
+}
+
+/// The folders a fake host answers where it gives an answer.
+class _FakeFiles extends HostFiles {
+  _FakeFiles(super.link, {this.validate, this.browse});
+
+  final Future<HostDirectoryVerdict> Function(
+    String path, {
+    bool mustExist,
+    bool mustBeWritable,
+    bool create,
+  })?
+  validate;
+  final Future<RemoteDirectoryListing> Function({
+    String? path,
+    bool frameFiles,
+  })?
+  browse;
+
+  @override
+  Future<HostDirectoryVerdict> validateRemoteDirectory(
+    String path, {
+    bool mustExist = false,
+    bool mustBeWritable = false,
+    bool create = false,
+  }) =>
+      validate?.call(
+        path,
+        mustExist: mustExist,
+        mustBeWritable: mustBeWritable,
+        create: create,
+      ) ??
+      super.validateRemoteDirectory(
+        path,
+        mustExist: mustExist,
+        mustBeWritable: mustBeWritable,
+        create: create,
+      );
+
+  @override
+  Future<RemoteDirectoryListing> browseRemoteDirectories({
+    String? path,
+    bool frameFiles = false,
+  }) =>
+      browse?.call(path: path, frameFiles: frameFiles) ??
+      super.browseRemoteDirectories(path: path, frameFiles: frameFiles);
 }

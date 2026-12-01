@@ -8,6 +8,7 @@ import 'package:skotiq_core/providers.dart';
 
 import '../fakes/fakes.dart';
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 
 class _TestBackendNotifier extends BackendNotifier {
   _TestBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -17,7 +18,7 @@ class _TestBackendNotifier extends BackendNotifier {
   void replaceWith(SkotiqBackend backend) => state = backend;
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 Map<String, dynamic> _idleStatus() => {
   'armed': false,
@@ -134,8 +135,10 @@ void main() {
       final hostA = _MockNetworkBackend();
       final hostB = _MockNetworkBackend();
       final oldHostGate = Completer<void>();
-      when(hostA.secondaryRigStop).thenAnswer((_) => oldHostGate.future);
-      when(hostB.secondaryRigStop).thenAnswer((_) async {});
+      when(
+        hostA.host.secondaryRig.secondaryRigStop,
+      ).thenAnswer((_) => oldHostGate.future);
+      when(hostB.host.secondaryRig.secondaryRigStop).thenAnswer((_) async {});
       late _TestBackendNotifier backendNotifier;
       final container = ProviderContainer(
         overrides: [
@@ -158,12 +161,12 @@ void main() {
       expect(container.read(secondaryRigOperationInProgressProvider), isFalse);
 
       await controller.stop();
-      verify(hostB.secondaryRigStop).called(1);
+      verify(hostB.host.secondaryRig.secondaryRigStop).called(1);
 
       oldHostGate.complete();
       await inFlightOnA;
       await queuedExpectation;
-      verify(hostA.secondaryRigStop).called(1);
+      verify(hostA.host.secondaryRig.secondaryRigStop).called(1);
     },
   );
 
@@ -171,7 +174,9 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     final statusGate = Completer<Map<String, dynamic>>();
-    when(hostA.secondaryRigGetStatus).thenAnswer((_) => statusGate.future);
+    when(
+      hostA.host.secondaryRig.secondaryRigGetStatus,
+    ).thenAnswer((_) => statusGate.future);
     late _TestBackendNotifier backendNotifier;
     final container = ProviderContainer(
       overrides: [

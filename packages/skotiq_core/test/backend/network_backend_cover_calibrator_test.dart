@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -52,7 +53,9 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      final status = await backend.getCoverStatus('cover-2');
+      final status = await backend.remoteHost!.devices.getCoverStatus(
+        'cover-2',
+      );
 
       expect(status['connected'], isTrue);
       expect(status['hasCover'], isTrue);

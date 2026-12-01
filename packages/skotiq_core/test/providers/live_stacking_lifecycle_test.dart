@@ -11,8 +11,9 @@ import 'package:skotiq_core/services.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_core/errors.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockLocalBackend extends Mock implements SkotiqBackend {}
 
@@ -73,9 +74,10 @@ void main() {
       final backend = _MockNetworkBackend();
       final startCompleter = Completer<LiveStackingStats>();
       when(
-        () => backend.stackingStart(config: any(named: 'config')),
+        () =>
+            backend.host.liveStack.stackingStart(config: any(named: 'config')),
       ).thenAnswer((_) => startCompleter.future);
-      when(backend.stackingStop).thenAnswer((_) async {});
+      when(backend.host.liveStack.stackingStop).thenAnswer((_) async {});
 
       final container = _container(backend);
       final notifier = container.read(liveStackingProvider.notifier);
@@ -85,12 +87,12 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       final stopA = notifier.stop();
       final stopB = notifier.stop();
-      verifyNever(backend.stackingStop);
+      verifyNever(backend.host.liveStack.stackingStop);
 
       startCompleter.complete(const LiveStackingStats(stackedFrameCount: 0));
       await Future.wait([start, stopA, stopB]);
 
-      verify(backend.stackingStop).called(1);
+      verify(backend.host.liveStack.stackingStop).called(1);
       final state = container.read(liveStackingProvider);
       expect(state.status, LiveStackingStatus.idle);
       expect(
@@ -108,7 +110,9 @@ void main() {
       final newBackend = _MockNetworkBackend();
       final startCompleter = Completer<LiveStackingStats>();
       when(
-        () => oldBackend.stackingStart(config: any(named: 'config')),
+        () => oldBackend.host.liveStack.stackingStart(
+          config: any(named: 'config'),
+        ),
       ).thenAnswer((_) => startCompleter.future);
 
       late _ReplaceableBackendNotifier backendNotifier;
@@ -127,7 +131,7 @@ void main() {
       final state = container.read(liveStackingProvider);
       expect(state.status, LiveStackingStatus.idle);
       expect(state.stats.stackedFrameCount, 0);
-      verifyNever(newBackend.stackingGetResult);
+      verifyNever(newBackend.host.liveStack.stackingGetResult);
     },
   );
 
@@ -189,10 +193,13 @@ void main() {
       final backend = _MockNetworkBackend();
       final downloads = <Completer<LiveStackingResult>>[];
       when(
-        () => backend.stackingStart(config: any(named: 'config')),
+        () =>
+            backend.host.liveStack.stackingStart(config: any(named: 'config')),
       ).thenAnswer((_) async => const LiveStackingStats());
       when(
-        () => backend.stackingGetResult(filterKey: any(named: 'filterKey')),
+        () => backend.host.liveStack.stackingGetResult(
+          filterKey: any(named: 'filterKey'),
+        ),
       ).thenAnswer((_) {
         final download = Completer<LiveStackingResult>();
         downloads.add(download);
@@ -251,9 +258,9 @@ void main() {
   test('failed Stop stays active and is retryable', () async {
     final backend = _MockNetworkBackend();
     when(
-      () => backend.stackingStart(config: any(named: 'config')),
+      () => backend.host.liveStack.stackingStart(config: any(named: 'config')),
     ).thenAnswer((_) async => const LiveStackingStats());
-    when(backend.stackingGetResult).thenThrow(
+    when(backend.host.liveStack.stackingGetResult).thenThrow(
       const ServerError(
         code: 'no_active_stack',
         message: 'Live stacking is not running.',
@@ -261,7 +268,7 @@ void main() {
       ),
     );
     var stopAttempts = 0;
-    when(backend.stackingStop).thenAnswer((_) async {
+    when(backend.host.liveStack.stackingStop).thenAnswer((_) async {
       stopAttempts++;
       if (stopAttempts == 1) throw StateError('link lost');
     });
@@ -278,7 +285,7 @@ void main() {
     await notifier.stop();
     state = container.read(liveStackingProvider);
     expect(state.status, LiveStackingStatus.idle);
-    verify(backend.stackingStop).called(2);
+    verify(backend.host.liveStack.stackingStop).called(2);
   });
 
   test(
@@ -286,14 +293,16 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       when(
-        () => backend.stackingStart(
+        () => backend.host.liveStack.stackingStart(
           referencePath: any(named: 'referencePath'),
           config: any(named: 'config'),
           filterKey: any(named: 'filterKey'),
         ),
       ).thenAnswer((_) async => const LiveStackingStats(stackedFrameCount: 1));
       when(
-        () => backend.stackingGetResult(filterKey: any(named: 'filterKey')),
+        () => backend.host.liveStack.stackingGetResult(
+          filterKey: any(named: 'filterKey'),
+        ),
       ).thenAnswer(
         (_) async => const LiveStackingResult(
           width: 2,
@@ -303,10 +312,14 @@ void main() {
         ),
       );
       when(
-        () => backend.stackingReset(filterKey: any(named: 'filterKey')),
+        () => backend.host.liveStack.stackingReset(
+          filterKey: any(named: 'filterKey'),
+        ),
       ).thenAnswer((_) async {});
       when(
-        () => backend.stackingStop(filterKey: any(named: 'filterKey')),
+        () => backend.host.liveStack.stackingStop(
+          filterKey: any(named: 'filterKey'),
+        ),
       ).thenAnswer((_) async {});
 
       final container = _container(backend);
@@ -317,27 +330,33 @@ void main() {
       await notifier.stopFilter('OIII');
 
       verify(
-        () => backend.stackingStart(
+        () => backend.host.liveStack.stackingStart(
           referencePath: '/subs/ha.fits',
           config: any(named: 'config'),
           filterKey: 'Ha',
         ),
       ).called(1);
       verify(
-        () => backend.stackingStart(
+        () => backend.host.liveStack.stackingStart(
           referencePath: '/subs/oiii.fits',
           config: any(named: 'config'),
           filterKey: 'OIII',
         ),
       ).called(1);
-      verify(() => backend.stackingReset(filterKey: 'Ha')).called(1);
-      verifyNever(() => backend.stackingReset());
-      verify(() => backend.stackingStop(filterKey: 'OIII')).called(1);
-      verifyNever(() => backend.stackingStop());
+      verify(
+        () => backend.host.liveStack.stackingReset(filterKey: 'Ha'),
+      ).called(1);
+      verifyNever(() => backend.host.liveStack.stackingReset());
+      verify(
+        () => backend.host.liveStack.stackingStop(filterKey: 'OIII'),
+      ).called(1);
+      verifyNever(() => backend.host.liveStack.stackingStop());
       expect(container.read(liveStackingProvider).availableFilters, ['Ha']);
       await notifier.stopFilter('Ha');
-      verify(() => backend.stackingStop(filterKey: 'Ha')).called(1);
-      verifyNever(() => backend.stackingStop());
+      verify(
+        () => backend.host.liveStack.stackingStop(filterKey: 'Ha'),
+      ).called(1);
+      verifyNever(() => backend.host.liveStack.stackingStop());
       expect(
         container.read(liveStackingProvider).status,
         LiveStackingStatus.idle,

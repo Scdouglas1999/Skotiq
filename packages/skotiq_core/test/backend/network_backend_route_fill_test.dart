@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
 import '../fakes/fakes.dart';
@@ -43,7 +44,10 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await backend.deleteDark(7, deleteFile: true);
+      await backend.remoteHost!.calibrationFrames.deleteDark(
+        7,
+        deleteFile: true,
+      );
 
       final request = fake.requests.single;
       expect(request.method, 'DELETE');

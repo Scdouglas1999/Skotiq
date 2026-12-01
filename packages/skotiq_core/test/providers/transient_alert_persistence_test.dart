@@ -8,6 +8,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
 class _ControllableSettingsDao extends SettingsDao {
   _ControllableSettingsDao(super.db);
@@ -28,7 +29,7 @@ class _ControllableSettingsDao extends SettingsDao {
   }
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 Future<void> _pump() async {
   for (var i = 0; i < 4; i++) {
@@ -199,7 +200,7 @@ void main() {
     'remote settings hydrate from and persist to the imaging host',
     () async {
       final backend = _MockNetworkBackend();
-      when(backend.getTransientSettings).thenAnswer(
+      when(backend.host.transients.getTransientSettings).thenAnswer(
         (_) async => {
           'enabledSources': ['tns', 'unknown-source'],
           'typesToMonitor': ['supernova', 'unknown-type'],
@@ -210,7 +211,7 @@ void main() {
         },
       );
       when(
-        () => backend.updateTransientSettings(any()),
+        () => backend.host.transients.updateTransientSettings(any()),
       ).thenAnswer((_) async {});
       final notifier = TransientAlertSettingsNotifier(
         settingsDao: dao,
@@ -229,7 +230,9 @@ void main() {
 
       final saved =
           verify(
-                () => backend.updateTransientSettings(captureAny()),
+                () => backend.host.transients.updateTransientSettings(
+                  captureAny(),
+                ),
               ).captured.single
               as Map<String, dynamic>;
       expect(saved['notifyOnNew'], isTrue);
@@ -247,11 +250,11 @@ void main() {
     'remote alert states hydrate from and persist to the imaging host',
     () async {
       final backend = _MockNetworkBackend();
-      when(() => backend.getTransientStates()).thenAnswer(
+      when(() => backend.host.transients.getTransientStates()).thenAnswer(
         (_) async => {'existing': 'observed', 'unknown-state': 'invented'},
       );
       when(
-        () => backend.updateTransientState(any(), any()),
+        () => backend.host.transients.updateTransientState(any(), any()),
       ).thenAnswer((_) async {});
       final notifier = TransientAlertStatesNotifier(
         settingsDao: dao,
@@ -267,7 +270,10 @@ void main() {
       await notifier.dismiss('remote-alert');
 
       verify(
-        () => backend.updateTransientState('remote-alert', 'dismissed'),
+        () => backend.host.transients.updateTransientState(
+          'remote-alert',
+          'dismissed',
+        ),
       ).called(1);
       expect(notifier.getState('remote-alert'), TransientAlertState.dismissed);
       expect(

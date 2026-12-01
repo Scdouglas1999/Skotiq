@@ -25,10 +25,18 @@ import 'host_poll.dart';
 /// session) holding every kind of row. Each bundle is polled once however
 /// many kinds are being watched, and each read is a slice of it.
 final class RemoteScienceProducts implements ScienceProducts {
-  RemoteScienceProducts(this._host, {required Duration pollInterval})
-    : _interval = pollInterval;
+  RemoteScienceProducts(
+    this._host, {
+    required HostScience science,
+    required HostHistory history,
+    required Duration pollInterval,
+  }) : _science = science,
+       _history = history,
+       _interval = pollInterval;
 
   final NetworkBackend _host;
+  final HostScience _science;
+  final HostHistory _history;
   final Duration _interval;
   final _poll = HostPoll('science products');
   var _disposed = false;
@@ -47,7 +55,7 @@ final class RemoteScienceProducts implements ScienceProducts {
 
   late final _sessionlessBundle = SharedLatest<RemoteScienceBundle>(
     () => _poll.watch(
-      _host.getSessionlessScienceBundle,
+      _science.getSessionlessScienceBundle,
       _bundlesEqual,
       interval: _interval,
     ),
@@ -58,7 +66,7 @@ final class RemoteScienceProducts implements ScienceProducts {
   Stream<List<PhotometricTransformRow>> watchTransformsForProfile(
     int? equipmentProfileId,
   ) => _poll.watch(
-    () => _host.getPhotometricTransforms(profileId: equipmentProfileId),
+    () => _history.getPhotometricTransforms(profileId: equipmentProfileId),
     listEquals,
     interval: _interval,
   );
@@ -215,7 +223,7 @@ final class RemoteScienceProducts implements ScienceProducts {
 
   @override
   Future<List<PsfFieldTileRow>> getPsfTilesForSession(int sessionId) =>
-      _host.getSessionPsfTiles(sessionId);
+      _science.getSessionPsfTiles(sessionId);
 
   @override
   Future<List<PsfFieldTileRow>> getAllSessionlessPsfTiles() =>
@@ -239,7 +247,7 @@ final class RemoteScienceProducts implements ScienceProducts {
 final class RemoteScienceSettingRows implements SettingRows {
   RemoteScienceSettingRows(this._host);
 
-  final NetworkBackend _host;
+  final HostRigSettings _host;
 
   @override
   Future<Map<String, String>> getAllSettings() => _host.getScienceSettings();

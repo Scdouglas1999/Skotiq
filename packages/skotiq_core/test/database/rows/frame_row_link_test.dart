@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/backend/network_backend/host_data/remote_imaging_records.dart';
 import 'package:skotiq_core/src/database/daos/images_dao.dart'
     show ProducingNodeThumbnail;
@@ -126,7 +127,12 @@ void main() {
     fake.setResponse('/api/images', method: 'POST', body: '{"id": 7}');
 
     final row = _fullRow();
-    expect(await RemoteImagingRecords(backend).createImage(row), 7);
+    expect(
+      await RemoteImagingRecords(
+        backend.remoteHost!.imagingRecords,
+      ).createImage(row),
+      7,
+    );
 
     final body = jsonDecode(fake.requests.single.body!) as Map<String, dynamic>;
     expect(_insertedColumns(frameRowFromWire(body)), _insertedColumns(row));

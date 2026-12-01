@@ -8,8 +8,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 import '../../harness/harness.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -138,9 +139,9 @@ void main() {
       ScienceCameraAutoConfig.saturationKey: '4095',
     };
     when(
-      () => backend.getScienceSettings(),
+      () => backend.host.rigSettings.getScienceSettings(),
     ).thenAnswer((_) async => Map.of(hostSettings));
-    when(() => backend.updateScienceSettings(any()))
+    when(() => backend.host.rigSettings.updateScienceSettings(any()))
         .thenAnswer((invocation) async {
       hostSettings.addAll(
         invocation.positionalArguments.single as Map<String, String>,
@@ -180,7 +181,7 @@ void main() {
     await _blurAndPump(tester);
 
     final writes = verify(
-      () => backend.updateScienceSettings(captureAny()),
+      () => backend.host.rigSettings.updateScienceSettings(captureAny()),
     ).captured.cast<Map<String, String>>();
     expect(
       writes.any(

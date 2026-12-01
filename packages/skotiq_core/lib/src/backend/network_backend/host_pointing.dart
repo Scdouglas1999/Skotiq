@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// Pointing requests a client sends to a linked imaging host.
-mixin HostPointing on NetworkBackendTransport {
+class HostPointing extends _HostDomain {
+  HostPointing(super.link);
+
   /// Push a framing target to the imaging host (Plan Tonight handoff).
   Future<void> framingSetTarget({
     required double ra,
@@ -49,10 +51,14 @@ mixin HostPointing on NetworkBackendTransport {
   /// The host job [jobId] once it has ended.
   Future<RemoteJob> awaitJobCompletion(
     String jobId, {
-    Duration timeout,
-    Duration pollInterval,
-  });
+    Duration timeout = _defaultJobTimeout,
+    Duration pollInterval = _defaultJobPollInterval,
+  }) => _link.awaitJobCompletion(
+    jobId,
+    timeout: timeout,
+    pollInterval: pollInterval,
+  );
 
   /// Asks the host to stop job [jobId]; it then ends cancelled.
-  Future<void> cancelJob(String jobId);
+  Future<void> cancelJob(String jobId) => _link.cancelJob(jobId);
 }

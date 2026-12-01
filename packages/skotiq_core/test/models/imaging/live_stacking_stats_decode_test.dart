@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../../fakes/fakes.dart';
 
@@ -127,7 +128,7 @@ Future<_Outcome> _decodeRest(Map<String, Object?> stats) async {
   );
   addTearDown(backend.dispose);
   try {
-    return (await backend.stackingGetStats()).toJson();
+    return (await backend.remoteHost!.liveStack.stackingGetStats()).toJson();
   } on FormatException {
     return _refused;
   }

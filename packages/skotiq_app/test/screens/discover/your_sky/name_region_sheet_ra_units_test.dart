@@ -22,7 +22,11 @@ class _FixedBackendNotifier extends BackendNotifier {
 }
 
 /// Records the centre the sheet actually committed.
-class _CapturingBackend extends Mock implements NetworkBackend {
+class _CapturingBackend extends Mock implements NetworkBackend, HostSkyAtlas {
+  _CapturingBackend() {
+    RemoteHost.attach(this, domains: [this]);
+  }
+
   double? raDeg;
   double? decDeg;
 

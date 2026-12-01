@@ -5,14 +5,14 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../harness/harness.dart';
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -65,7 +65,7 @@ void main() {
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream)
         .thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(backend.scienceDefaultSession).thenAnswer(
+    when(backend.host.science.scienceDefaultSession).thenAnswer(
       (_) => host.read(scienceDefaultSessionProvider.future),
     );
     final client = ProviderContainer(

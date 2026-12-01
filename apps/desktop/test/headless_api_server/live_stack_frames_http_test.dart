@@ -134,7 +134,7 @@ void main() {
         liveStackingServiceProvider.overrideWith(
           (ref) => LinkedLiveStackingService(
             ref.read(loggingServiceProvider),
-            backend,
+            backend.remoteHost!.liveStack,
           ),
         ),
       ],
@@ -207,9 +207,13 @@ void main() {
       if (!stacker.gate!.isCompleted) stacker.gate!.complete();
     });
 
-    await backend.stackingAddFrames(['/host/M31/Light_002.fits']);
+    await backend.remoteHost!.liveStack.stackingAddFrames([
+      '/host/M31/Light_002.fits',
+    ]);
     await expectLater(
-      backend.stackingAddFrames(['/host/M31/Light_003.fits']),
+      backend.remoteHost!.liveStack.stackingAddFrames([
+        '/host/M31/Light_003.fits',
+      ]),
       throwsA(
         isA<ServerError>().having(
           (e) => e.code,
@@ -222,7 +226,9 @@ void main() {
 
   test('frames for a stack with no reference are refused', () async {
     await expectLater(
-      backend.stackingAddFrames(['/host/M31/Light_002.fits']),
+      backend.remoteHost!.liveStack.stackingAddFrames([
+        '/host/M31/Light_002.fits',
+      ]),
       throwsA(
         isA<ServerError>().having((e) => e.code, 'code', 'no_active_stack'),
       ),

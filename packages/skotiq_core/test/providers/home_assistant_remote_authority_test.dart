@@ -6,8 +6,9 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -41,7 +42,7 @@ void main() {
     );
     when(() => backend.eventStream).thenAnswer((_) => events.stream);
     when(
-      () => backend.getHomeAssistantHostSettings(),
+      () => backend.host.rigSettings.getHomeAssistantHostSettings(),
     ).thenAnswer((_) async => hostSettings);
 
     final container = ProviderContainer(
@@ -66,7 +67,9 @@ void main() {
     expect(initial.broker.host, 'host-broker.local');
     expect(initial.broker.password, isNull);
     expect(initial.brokerPasswordConfigured, isTrue);
-    verify(() => backend.getHomeAssistantHostSettings()).called(1);
+    verify(
+      () => backend.host.rigSettings.getHomeAssistantHostSettings(),
+    ).called(1);
 
     hostSettings = const HomeAssistantHostSettings(
       config: HomeAssistantDiscoveryConfig(deviceName: 'Updated on host'),
@@ -88,6 +91,8 @@ void main() {
     expect(updated!.config.deviceName, 'Updated on host');
     expect(updated.broker.host, 'replacement-broker.local');
     expect(updated.brokerPasswordConfigured, isFalse);
-    verify(() => backend.getHomeAssistantHostSettings()).called(1);
+    verify(
+      () => backend.host.rigSettings.getHomeAssistantHostSettings(),
+    ).called(1);
   });
 }

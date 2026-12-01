@@ -13,15 +13,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/live_stacking_provider.dart';
 import 'package:skotiq_core/src/services/live_stacking_service.dart';
 import 'package:skotiq_core/src/providers/live_stacking_service_provider.dart';
 import 'package:skotiq_core/src/models/imaging/live_stacking_models.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockBackend extends Mock implements SkotiqBackend {}
 
@@ -97,10 +97,12 @@ void main() {
     'a refused frame surfaces the engine tally instead of a bare error',
     () async {
       final remote = _MockNetworkBackend();
-      when(() => remote.stackingAddFrame(any())).thenThrow(
+      when(() => remote.host.liveStack.stackingAddFrame(any())).thenThrow(
         Exception('Alignment residual too high: 37.11px (max 2.00px)'),
       );
-      when(() => remote.stackingGetStats()).thenAnswer((_) async => refused);
+      when(
+        () => remote.host.liveStack.stackingGetStats(),
+      ).thenAnswer((_) async => refused);
 
       final container = ProviderContainer(
         overrides: [

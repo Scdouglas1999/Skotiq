@@ -14,8 +14,9 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 import '../../../../../skotiq_core/test/harness/frame_review_stand_ins.dart';
+import '../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -153,7 +154,7 @@ void main() {
       (tester) async {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
-    when(() => hostA.getSessionPsfTiles(42))
+    when(() => hostA.host.science.getSessionPsfTiles(42))
         .thenAnswer((_) async => const <PsfFieldTileRow>[]);
     late _SwappableBackendNotifier notifier;
 
@@ -203,7 +204,7 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     final report = Completer<Uint8List>();
-    when(() => hostA.generateObservationReport(5))
+    when(() => hostA.host.science.generateObservationReport(5))
         .thenAnswer((_) => report.future);
     var exportDirectoryReads = 0;
     late _SwappableBackendNotifier notifier;
@@ -250,7 +251,7 @@ void main() {
     await tester.ensureVisible(generate);
     await tester.tap(generate);
     await tester.pump();
-    verify(() => hostA.generateObservationReport(5)).called(1);
+    verify(() => hostA.host.science.generateObservationReport(5)).called(1);
 
     notifier.switchTo(hostB);
     report.complete(Uint8List.fromList([1, 2, 3]));
@@ -269,9 +270,9 @@ void main() {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
     for (final host in [hostA, hostB]) {
-      when(() => host.getSessionPsfTiles(42))
+      when(() => host.host.science.getSessionPsfTiles(42))
           .thenAnswer((_) async => const <PsfFieldTileRow>[]);
-      when(() => host.updateCapturedImage(any(), any()))
+      when(() => host.host.imagingRecords.updateCapturedImage(any(), any()))
           .thenAnswer((_) async {});
     }
     final settings = _PendingSaveScienceSettingsNotifier();
@@ -319,8 +320,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Image grader'), findsNothing);
 
-    verifyNever(() => hostA.updateCapturedImage(any(), any()));
-    verifyNever(() => hostB.updateCapturedImage(any(), any()));
+    verifyNever(
+        () => hostA.host.imagingRecords.updateCapturedImage(any(), any()));
+    verifyNever(
+        () => hostB.host.imagingRecords.updateCapturedImage(any(), any()));
     expect(tester.takeException(), isNull);
   });
 }

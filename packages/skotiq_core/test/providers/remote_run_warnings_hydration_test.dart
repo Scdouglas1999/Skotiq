@@ -19,8 +19,9 @@ import 'package:skotiq_core/providers.dart';
 
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -69,7 +70,7 @@ Future<ProviderContainer> _hydrate(
   when(() => backend.eventStream).thenAnswer((_) => events.stream);
   when(() => backend.sequencerGetStatus()).thenAnswer((_) async => status);
   var revision = 0;
-  when(() => backend.getHostRuntimeState()).thenAnswer(
+  when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
     (_) async => [
       if (guiderChannel)
         HostRuntimeUpdate(
@@ -160,7 +161,7 @@ void main() {
       // The next re-read gets the run status but not the guider's.
       final backend = container.read(backendProvider) as NetworkBackend;
       when(
-        () => backend.getHostRuntimeState(),
+        () => backend.remoteHost!.runtimeMirror.getHostRuntimeState(),
       ).thenThrow(const SocketException('unreachable'));
       await hydrateRemoteSessionState(container, backend);
 

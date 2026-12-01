@@ -10,8 +10,9 @@ import 'package:skotiq_core/src/providers/sequence/sequence_catalog_sync.dart'
     as catalog_sync;
 
 import '../../harness/in_memory_database.dart';
+import '../../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _MockLocalBackend extends Mock implements SkotiqBackend {}
 
@@ -71,7 +72,9 @@ void main() {
       when(
         () => backend.eventStream,
       ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-      when(() => backend.listFullSequences()).thenAnswer((_) async => []);
+      when(
+        () => backend.host.sequences.listFullSequences(),
+      ).thenAnswer((_) async => []);
 
       final container = ProviderContainer(
         overrides: [
@@ -100,7 +103,9 @@ void main() {
       // and the lightweight summary list. Both derive from the remote
       // listFullSequences endpoint, so a single notify re-fetches it: once for
       // the initial full-list load and once each time the library invalidates.
-      verify(() => backend.listFullSequences()).called(greaterThanOrEqualTo(2));
+      verify(
+        () => backend.host.sequences.listFullSequences(),
+      ).called(greaterThanOrEqualTo(2));
     });
 
     test(
@@ -111,7 +116,9 @@ void main() {
         when(
           () => backend.eventStream,
         ).thenAnswer((_) => eventController.stream);
-        when(() => backend.listFullSequences()).thenAnswer((_) async => []);
+        when(
+          () => backend.host.sequences.listFullSequences(),
+        ).thenAnswer((_) async => []);
 
         final container = ProviderContainer(
           overrides: [
@@ -157,7 +164,9 @@ void main() {
       final eventController = StreamController<SkotiqEvent>.broadcast();
       final host = _MockNetworkBackend();
       when(() => host.eventStream).thenAnswer((_) => eventController.stream);
-      when(() => host.listFullSequences()).thenAnswer((_) async => []);
+      when(
+        () => host.host.sequences.listFullSequences(),
+      ).thenAnswer((_) async => []);
 
       late _FixedBackendNotifier backendNotifier;
       final container = ProviderContainer(

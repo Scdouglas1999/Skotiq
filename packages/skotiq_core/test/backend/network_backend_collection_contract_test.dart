@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart';
 
 import '../fakes/fakes.dart';
@@ -36,9 +37,12 @@ void main() {
 
       await expectLater(backend.getCalibrationMasters(), throwsFormatException);
       await expectLater(backend.getSessionImageRows(3), throwsFormatException);
-      await expectLater(backend.getAllImageRows(), throwsFormatException);
       await expectLater(
-        backend.getStandaloneImageRows(),
+        backend.remoteHost!.imagingRecords.getAllImageRows(),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.imagingRecords.getStandaloneImageRows(),
         throwsFormatException,
       );
     });
@@ -53,10 +57,13 @@ void main() {
         addTearDown(backend.dispose);
 
         await expectLater(
-          backend.listAvailableCatalogs(),
+          backend.remoteHost!.catalogs.listAvailableCatalogs(),
           throwsFormatException,
         );
-        await expectLater(backend.listPlugins(), throwsFormatException);
+        await expectLater(
+          backend.remoteHost!.plugins.listPlugins(),
+          throwsFormatException,
+        );
       },
     );
 

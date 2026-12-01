@@ -9,12 +9,13 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../skotiq_core/test/harness/linked_host.dart';
 
 // The manual Loop runs on the imaging host whichever window starts it. On a
 // linked client, Loop and Stop are commands to the host and the loop state is
 // the host's, so both windows show one loop with Stop.
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -37,8 +38,10 @@ void main() {
     when(
       () => backend.eventStream,
     ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-    when(() => backend.startHostManualLoop(any())).thenAnswer((_) async {});
-    when(() => backend.stopHostManualLoop()).thenAnswer((_) async {});
+    when(() => backend.host.night.startHostManualLoop(any()))
+        .thenAnswer((_) async {});
+    when(() => backend.host.night.stopHostManualLoop())
+        .thenAnswer((_) async {});
     client = ProviderContainer(
       overrides: [
         inMemoryDatabaseOverride(),
@@ -62,9 +65,10 @@ void main() {
     final run = controller.loop(onError: errors.add).then((_) => ended = true);
     await pumpEventQueue();
 
-    final request = verify(() => backend.startHostManualLoop(captureAny()))
-        .captured
-        .single as Map<String, dynamic>;
+    final request =
+        verify(() => backend.host.night.startHostManualLoop(captureAny()))
+            .captured
+            .single as Map<String, dynamic>;
     expect(manualLoopSettingsFromJson(request).exposureTime, isPositive);
 
     hostSays(const ManualLoopStatus(looping: true, frames: 1));
@@ -94,11 +98,11 @@ void main() {
 
     client.read(manualCaptureControllerProvider.notifier).stop();
     await pumpEventQueue();
-    verify(() => backend.stopHostManualLoop()).called(1);
+    verify(() => backend.host.night.stopHostManualLoop()).called(1);
   });
 
   test('a host that refuses the loop ends it here with its reason', () async {
-    when(() => backend.startHostManualLoop(any())).thenThrow(
+    when(() => backend.host.night.startHostManualLoop(any())).thenThrow(
       Exception('A snapshot or loop is already running on the host.'),
     );
     final errors = <String>[];

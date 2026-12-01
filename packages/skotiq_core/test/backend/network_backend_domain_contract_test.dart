@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/errors/server_error.dart';
 
 import '../fakes/fakes.dart';
@@ -30,9 +31,12 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      expect(await backend.getAllTargets(), isEmpty);
-      expect(await backend.listFullSequences(), isEmpty);
-      expect((await backend.getFullSequence(7))?['databaseId'], 7);
+      expect(await backend.remoteHost!.imagingRecords.getAllTargets(), isEmpty);
+      expect(await backend.remoteHost!.sequences.listFullSequences(), isEmpty);
+      expect(
+        (await backend.remoteHost!.sequences.getFullSequence(7))?['databaseId'],
+        7,
+      );
     });
 
     test('missing and malformed collection fields fail loudly', () async {
@@ -50,10 +54,19 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await expectLater(backend.getAllTargets(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.imagingRecords.getAllTargets(),
+        throwsFormatException,
+      );
       await expectLater(backend.getFavoriteTargets(), throwsFormatException);
-      await expectLater(backend.getSequenceList(), throwsFormatException);
-      await expectLater(backend.listFullTemplates(), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.sequences.getSequenceList(),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.sequences.listFullTemplates(),
+        throwsFormatException,
+      );
     });
 
     test('only a 404 means target or sequence not found', () async {
@@ -71,8 +84,8 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      expect(await backend.getTargetById(4), isNull);
-      expect(await backend.getFullSequence(8), isNull);
+      expect(await backend.remoteHost!.imagingRecords.getTargetById(4), isNull);
+      expect(await backend.remoteHost!.sequences.getFullSequence(8), isNull);
     });
 
     test('detail auth failures are not reported as not found', () {
@@ -85,7 +98,10 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      expect(backend.getTargetById(4), throwsA(isA<ServerError>()));
+      expect(
+        backend.remoteHost!.imagingRecords.getTargetById(4),
+        throwsA(isA<ServerError>()),
+      );
     });
 
     test('create responses require the persisted host ID', () async {
@@ -99,8 +115,14 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      await expectLater(backend.createTarget({}), throwsFormatException);
-      await expectLater(backend.saveFullSequence({}), throwsFormatException);
+      await expectLater(
+        backend.remoteHost!.imagingRecords.createTarget({}),
+        throwsFormatException,
+      );
+      await expectLater(
+        backend.remoteHost!.sequences.saveFullSequence({}),
+        throwsFormatException,
+      );
     });
 
     test(
@@ -172,22 +194,35 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        final summary = (await backend.listSequenceSummaries()).single;
+        final summary =
+            (await backend.remoteHost!.sequences.listSequenceSummaries())
+                .single;
         expect(summary.tags, ['winter', 'narrowband']);
         expect(summary.isFavorite, isTrue);
         expect(summary.runCount, 3);
 
-        await backend.setSequenceTags(7, ['winter']);
-        expect(await backend.toggleSequenceFavorite(7), isFalse);
+        await backend.remoteHost!.sequences.setSequenceTags(7, ['winter']);
         expect(
-          await backend.snapshotSequenceVersion(7, {
+          await backend.remoteHost!.sequences.toggleSequenceFavorite(7),
+          isFalse,
+        );
+        expect(
+          await backend.remoteHost!.sequences.snapshotSequenceVersion(7, {
             'name': 'M42 remote',
           }, label: 'before filter edit'),
           11,
         );
-        final listed = (await backend.listSequenceVersions(7)).single;
+        final listed =
+            (await backend.remoteHost!.sequences.listSequenceVersions(
+              7,
+            )).single;
         expect(listed.id, 11);
-        expect((await backend.getSequenceVersion(11))?.sequenceId, 7);
+        expect(
+          (await backend.remoteHost!.sequences.getSequenceVersion(
+            11,
+          ))?.sequenceId,
+          7,
+        );
 
         final tagsBody =
             jsonDecode(
@@ -237,7 +272,10 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      expect(backend.listSequenceSummaries(), throwsFormatException);
+      expect(
+        backend.remoteHost!.sequences.listSequenceSummaries(),
+        throwsFormatException,
+      );
     });
 
     test('fractional persisted IDs are rejected instead of truncated', () {
@@ -250,7 +288,10 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      expect(backend.saveFullSequence({}), throwsFormatException);
+      expect(
+        backend.remoteHost!.sequences.saveFullSequence({}),
+        throwsFormatException,
+      );
     });
 
     test(
@@ -265,7 +306,7 @@ void main() {
         final backend = _backend(fake);
         addTearDown(backend.dispose);
 
-        final id = await backend.createAtlasRegion(
+        final id = await backend.remoteHost!.skyAtlas.createAtlasRegion(
           name: 'M31 core',
           centerRaDeg: 10.68,
           centerDecDeg: 41.27,
@@ -300,7 +341,7 @@ void main() {
       addTearDown(backend.dispose);
 
       expect(
-        backend.createAtlasRegion(
+        backend.remoteHost!.skyAtlas.createAtlasRegion(
           name: 'M31',
           centerRaDeg: 10.68,
           centerDecDeg: 41.27,

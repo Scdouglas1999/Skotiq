@@ -19,7 +19,11 @@ class _Science extends ScienceSettingsNotifier {
 
 /// The imaging host's transient routes: the key it was sent, and whether its
 /// keyring holds one.
-class _Host extends Mock implements NetworkBackend {
+class _Host extends Mock implements NetworkBackend, HostTransients {
+  _Host() {
+    RemoteHost.attach(this, domains: [this]);
+  }
+
   final stored = <String>[];
   bool refuse = false;
 

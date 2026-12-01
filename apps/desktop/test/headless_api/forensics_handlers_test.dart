@@ -84,7 +84,9 @@ void main() {
       );
       addTearDown(client.dispose);
 
-      final record = await client.loadForCapturedImage(imageId);
+      final record = await client.remoteHost!.forensics.loadForCapturedImage(
+        imageId,
+      );
       expect(record, isNotNull);
       expect(record!.id, stored.id);
       expect(record.capturedImageId, imageId);
@@ -107,10 +109,18 @@ void main() {
         stored.createdAt.millisecondsSinceEpoch ~/ 1000 * 1000,
       );
 
-      expect(await client.loadForCapturedImage(imageId + 1), isNull);
-      final session = await client.loadRecentForSession('3');
+      expect(
+        await client.remoteHost!.forensics.loadForCapturedImage(imageId + 1),
+        isNull,
+      );
+      final session = await client.remoteHost!.forensics.loadRecentForSession(
+        '3',
+      );
       expect(session.map((r) => r.id), [stored.id]);
-      expect(await client.loadRecentForSession('4'), isEmpty);
+      expect(
+        await client.remoteHost!.forensics.loadRecentForSession('4'),
+        isEmpty,
+      );
     }, _LoopbackHttp());
   });
 }

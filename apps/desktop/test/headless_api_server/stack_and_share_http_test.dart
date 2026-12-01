@@ -145,8 +145,8 @@ void main() {
       autoConnectWebSocket: false,
     );
     runner = LinkedStackAndShareRunner(
-      host: client,
-      results: client,
+      host: client.remoteHost!.stackAndShare,
+      results: client.remoteHost!.liveStack,
       pollInterval: const Duration(milliseconds: 20),
     );
   });

@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -35,7 +36,9 @@ void main() {
         );
       final backend = _backend(fake);
 
-      final status = await backend.getSwitchStatus(deviceId: 'sim_switch_1');
+      final status = await backend.remoteHost!.devices.getSwitchStatus(
+        deviceId: 'sim_switch_1',
+      );
 
       expect(status['switchCount'], 1);
       final req = fake.requestsFor('/api/switch/status').single;
@@ -48,7 +51,7 @@ void main() {
         ..setResponse('/api/switch/status', body: '{"devicesConnected":0}');
       final backend = _backend(fake);
 
-      await backend.getSwitchStatus();
+      await backend.remoteHost!.devices.getSwitchStatus();
 
       final req = fake.requestsFor('/api/switch/status').single;
       expect(req.url.queryParameters.containsKey('deviceId'), isFalse);
@@ -64,7 +67,7 @@ void main() {
         );
       final backend = _backend(fake);
 
-      await backend.setSwitch(
+      await backend.remoteHost!.devices.setSwitch(
         deviceId: 'sim_switch_1',
         switchId: 2,
         value: true,

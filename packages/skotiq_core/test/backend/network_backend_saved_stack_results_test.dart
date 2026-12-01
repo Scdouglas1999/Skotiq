@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -54,7 +55,9 @@ void main() {
     final backend = _backend(fake);
     addTearDown(backend.dispose);
 
-    final remote = await backend.stackingGetSavedResult(7);
+    final remote = await backend.remoteHost!.liveStack.stackingGetSavedResult(
+      7,
+    );
 
     expect(remote.previewAvailable, isTrue);
     expect(remote.result.id, 7);
@@ -78,7 +81,8 @@ void main() {
       final backend = _backend(fake);
       addTearDown(backend.dispose);
 
-      final results = await backend.stackingGetSavedResults(limit: 2);
+      final results = await backend.remoteHost!.liveStack
+          .stackingGetSavedResults(limit: 2);
 
       expect(results.map((item) => item.result.id), [7, 6]);
       expect(fake.requests.single.url.queryParameters['limit'], '2');
@@ -95,7 +99,10 @@ void main() {
     final backend = _backend(fake);
     addTearDown(backend.dispose);
 
-    expect(await backend.stackingGetSavedResultPreview(7), [137, 80, 78, 71]);
+    expect(
+      await backend.remoteHost!.liveStack.stackingGetSavedResultPreview(7),
+      [137, 80, 78, 71],
+    );
   });
 
   test(
@@ -112,7 +119,7 @@ void main() {
       addTearDown(backend.dispose);
 
       await expectLater(
-        backend.stackingGetSavedResult(7),
+        backend.remoteHost!.liveStack.stackingGetSavedResult(7),
         throwsA(isA<FormatException>()),
       );
     },
@@ -130,7 +137,7 @@ void main() {
     addTearDown(backend.dispose);
 
     await expectLater(
-      backend.stackingGetSavedResult(7),
+      backend.remoteHost!.liveStack.stackingGetSavedResult(7),
       throwsA(isA<FormatException>()),
     );
   });
@@ -146,7 +153,7 @@ void main() {
     addTearDown(backend.dispose);
 
     await expectLater(
-      backend.stackingGetSavedResultPreview(7),
+      backend.remoteHost!.liveStack.stackingGetSavedResultPreview(7),
       throwsA(isA<FormatException>()),
     );
   });

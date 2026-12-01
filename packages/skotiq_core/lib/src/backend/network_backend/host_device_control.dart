@@ -4,7 +4,9 @@ part of '../network_backend.dart';
 /// the camera warm-up it runs next to the camera, its switch channels, the
 /// dome and cover readings a local process takes from the bridge, and the
 /// list of devices the host knows about.
-mixin HostDeviceControl on NetworkBackendTransport {
+class HostDeviceControl extends _HostDomain {
+  HostDeviceControl(super.link);
+
   /// Remote-only: start the gradual camera warm-up on the host, which runs
   /// the ramp next to the camera. Returns the host's outcome name (see
   /// `CameraWarmupOutcome`).

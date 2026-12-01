@@ -13,8 +13,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -55,11 +56,11 @@ void main() {
   testWidgets('failed numeric save is awaited and rolls back without leaking',
       (tester) async {
     final backend = _MockNetworkBackend();
-    when(backend.getPredictiveAfSettings).thenAnswer(
+    when(backend.host.focusModels.getPredictiveAfSettings).thenAnswer(
       (_) async => _settingsResponse(),
     );
     when(
-      () => backend.updatePredictiveAfConfig(any()),
+      () => backend.host.focusModels.updatePredictiveAfConfig(any()),
     ).thenAnswer((_) async => throw StateError('write failed'));
 
     await tester.pumpWidget(
@@ -94,13 +95,14 @@ void main() {
     final hostB = _MockNetworkBackend();
     final firstWrite = Completer<void>();
     var hostAWrites = 0;
-    when(hostA.getPredictiveAfSettings).thenAnswer(
+    when(hostA.host.focusModels.getPredictiveAfSettings).thenAnswer(
       (_) async => _settingsResponse(),
     );
-    when(hostB.getPredictiveAfSettings).thenAnswer(
+    when(hostB.host.focusModels.getPredictiveAfSettings).thenAnswer(
       (_) async => _settingsResponse(),
     );
-    when(() => hostA.updatePredictiveAfConfig(any())).thenAnswer((_) {
+    when(() => hostA.host.focusModels.updatePredictiveAfConfig(any()))
+        .thenAnswer((_) {
       hostAWrites++;
       return hostAWrites == 1 ? firstWrite.future : Future<void>.value();
     });
@@ -138,7 +140,7 @@ void main() {
     await tester.pump();
 
     expect(hostAWrites, 1);
-    verifyNever(() => hostB.updatePredictiveAfConfig(any()));
+    verifyNever(() => hostB.host.focusModels.updatePredictiveAfConfig(any()));
     expect(tester.takeException(), isNull);
   });
 
@@ -168,7 +170,7 @@ void main() {
       consecutiveBadPredictions: 0,
       accumulatedDriftSteps: 0,
     );
-    when(backend.getPredictiveAfSettings).thenAnswer(
+    when(backend.host.focusModels.getPredictiveAfSettings).thenAnswer(
       (_) async => _settingsResponse(models: [model.toWireJson()]),
     );
 

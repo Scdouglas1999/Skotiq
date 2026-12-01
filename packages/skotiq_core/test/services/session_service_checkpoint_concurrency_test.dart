@@ -36,7 +36,7 @@ void main() {
     );
     addTearDown(backend.dispose);
     final service = SessionService(
-      records: RemoteImagingRecords(backend),
+      records: RemoteImagingRecords(backend.remoteHost!.imagingRecords),
       logger: LoggingService(),
     );
     addTearDown(service.dispose);
@@ -81,7 +81,7 @@ void main() {
       );
       addTearDown(backend.dispose);
       final service = SessionService(
-        records: RemoteImagingRecords(backend),
+        records: RemoteImagingRecords(backend.remoteHost!.imagingRecords),
         logger: LoggingService(),
       );
       addTearDown(service.dispose);
@@ -126,7 +126,7 @@ void main() {
     );
     addTearDown(backend.dispose);
     final service = SessionService(
-      records: RemoteImagingRecords(backend),
+      records: RemoteImagingRecords(backend.remoteHost!.imagingRecords),
       logger: LoggingService(),
     );
     addTearDown(service.dispose);
@@ -171,7 +171,7 @@ void main() {
       );
       addTearDown(backend.dispose);
       final service = SessionService(
-        records: RemoteImagingRecords(backend),
+        records: RemoteImagingRecords(backend.remoteHost!.imagingRecords),
         logger: LoggingService(),
       );
       addTearDown(service.dispose);
@@ -229,7 +229,7 @@ void main() {
     );
     addTearDown(backend.dispose);
     final service = SessionService(
-      records: RemoteImagingRecords(backend),
+      records: RemoteImagingRecords(backend.remoteHost!.imagingRecords),
       logger: LoggingService(),
     );
     addTearDown(service.dispose);
@@ -277,7 +277,7 @@ void main() {
     );
     addTearDown(backend.dispose);
     final service = SessionService(
-      records: RemoteImagingRecords(backend),
+      records: RemoteImagingRecords(backend.remoteHost!.imagingRecords),
       logger: LoggingService(),
     );
     final statuses = <String>[];

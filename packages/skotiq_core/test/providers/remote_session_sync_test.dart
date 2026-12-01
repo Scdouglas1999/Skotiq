@@ -12,8 +12,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart' show exposureProgressProvider;
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 /// hydrateRemoteSessionState invalidates the host-mirrored planner/scheduler
 /// data providers on connect (projects, integration goals, target constraints,
@@ -24,21 +25,31 @@ class _MockNetworkBackend extends Mock implements NetworkBackend {}
 /// is asserted. These stubs are intentionally empty payloads — the test only
 /// cares that hydration completes, not what the planner data contains.
 void _stubHydrationParityEndpoints(_MockNetworkBackend backend) {
-  when(() => backend.getIntegrationGoals()).thenAnswer((_) async => const []);
   when(
-    () => backend.getIntegrationGoals(targetId: any(named: 'targetId')),
+    () => backend.host.planning.getIntegrationGoals(),
   ).thenAnswer((_) async => const []);
-  when(() => backend.getTargetConstraints()).thenAnswer((_) async => const []);
   when(
-    () => backend.getTargetConstraints(targetId: any(named: 'targetId')),
+    () => backend.host.planning.getIntegrationGoals(
+      targetId: any(named: 'targetId'),
+    ),
   ).thenAnswer((_) async => const []);
-  when(() => backend.getProjects()).thenAnswer((_) async => const []);
+  when(
+    () => backend.host.planning.getTargetConstraints(),
+  ).thenAnswer((_) async => const []);
+  when(
+    () => backend.host.planning.getTargetConstraints(
+      targetId: any(named: 'targetId'),
+    ),
+  ).thenAnswer((_) async => const []);
+  when(
+    () => backend.host.planning.getProjects(),
+  ).thenAnswer((_) async => const []);
   when(() => backend.getObservingLists()).thenAnswer((_) async => const []);
   when(
     () => backend.getListedCatalogIds(listId: any(named: 'listId')),
   ).thenAnswer((_) async => const <String>{});
   when(() => backend.getListedCatalogIds()).thenAnswer((_) async => const {});
-  when(() => backend.getSchedulerPreview()).thenAnswer(
+  when(() => backend.host.planning.getSchedulerPreview()).thenAnswer(
     (_) async => SchedulerDecision(
       score: 0,
       reasoning: const [],
@@ -49,7 +60,7 @@ void _stubHydrationParityEndpoints(_MockNetworkBackend backend) {
   when(() => backend.getProfiles()).thenAnswer((_) async => const []);
   when(() => backend.getActiveProfile()).thenAnswer((_) async => null);
   when(
-    () => backend.fetchSequenceRuns(
+    () => backend.host.imagingRecords.fetchSequenceRuns(
       sequenceId: any(named: 'sequenceId'),
       limit: any(named: 'limit'),
       offset: any(named: 'offset'),
@@ -92,7 +103,7 @@ void main() {
         when(hostB.sequencerGetStatus).thenAnswer(
           (_) async => const SequencerStatus(state: 'Idle', progress: 0),
         );
-        when(hostB.getHostRuntimeState).thenAnswer(
+        when(hostB.host.runtimeMirror.getHostRuntimeState).thenAnswer(
           (_) async => const [
             HostRuntimeUpdate(
               channel: 'device.mount',
@@ -144,7 +155,7 @@ void main() {
           container.read(sequenceExecutionStateProvider),
           isNot(SequenceExecutionState.running),
         );
-        verifyNever(hostA.getHostRuntimeState);
+        verifyNever(hostA.host.runtimeMirror.getHostRuntimeState);
       },
     );
 
@@ -174,7 +185,7 @@ void main() {
       await pumpEventQueue(times: 10);
 
       verifyNever(() => backend.sequencerGetStatus());
-      verifyNever(() => backend.getHostRuntimeState());
+      verifyNever(() => backend.host.runtimeMirror.getHostRuntimeState());
     });
 
     test(

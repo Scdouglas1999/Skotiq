@@ -10,8 +10,9 @@ import 'package:skotiq_core/services.dart';
 
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/utils.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -27,10 +28,12 @@ void main() {
     host = _MockNetworkBackend();
     when(() => host.eventStream).thenAnswer((_) => const Stream.empty());
     when(
-      () => host.cameraStartHostWarmUp(ratePerMin: any(named: 'ratePerMin')),
+      () => host.host.devices.cameraStartHostWarmUp(
+        ratePerMin: any(named: 'ratePerMin'),
+      ),
     ).thenAnswer((_) async => 'started');
     when(
-      () => host.cameraCancelHostWarmUp(
+      () => host.host.devices.cameraCancelHostWarmUp(
         restorePriorSetting: any(named: 'restorePriorSetting'),
       ),
     ).thenAnswer((_) async {});
@@ -58,7 +61,9 @@ void main() {
       final outcome = await service.warmCamera();
 
       expect(outcome, CameraWarmupOutcome.started);
-      verify(() => host.cameraStartHostWarmUp(ratePerMin: 2.0)).called(1);
+      verify(
+        () => host.host.devices.cameraStartHostWarmUp(ratePerMin: 2.0),
+      ).called(1);
       verifyNever(
         () => host.cameraSetCooling(
           deviceId: any(named: 'deviceId'),
@@ -78,7 +83,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     verify(
-      () => host.cameraCancelHostWarmUp(restorePriorSetting: true),
+      () => host.host.devices.cameraCancelHostWarmUp(restorePriorSetting: true),
     ).called(1);
     expect(container.read(cameraStateProvider).isWarming, isFalse);
   });
@@ -92,7 +97,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
 
     verifyNever(
-      () => host.cameraCancelHostWarmUp(
+      () => host.host.devices.cameraCancelHostWarmUp(
         restorePriorSetting: any(named: 'restorePriorSetting'),
       ),
     );

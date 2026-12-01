@@ -31,7 +31,11 @@ class _FixedBackendNotifier extends BackendNotifier {
 
 /// A backend whose region write the test completes by hand, so the in-flight
 /// window — the one the user was trapped in — is inspectable frame by frame.
-class _GatedBackend extends Mock implements NetworkBackend {
+class _GatedBackend extends Mock implements NetworkBackend, HostSkyAtlas {
+  _GatedBackend() {
+    RemoteHost.attach(this, domains: [this]);
+  }
+
   final createCalled = Completer<void>();
   final completion = Completer<int>();
 

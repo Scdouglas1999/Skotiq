@@ -3,7 +3,9 @@ part of '../network_backend.dart';
 /// The durable mosaic projects a linked imaging host keeps
 /// (`/api/mosaic/projects`). Bodies are the `MosaicProjectWire` shapes; the
 /// host integrates and stitches as jobs.
-mixin HostMosaics on NetworkBackendTransport, HostPostSession {
+class HostMosaics extends _HostDomain {
+  HostMosaics(super.link);
+
   /// A whole project's panels integrate in one job, so its wait is longer
   /// than one integration's.
   static const Duration _projectJobTimeout = Duration(hours: 6);

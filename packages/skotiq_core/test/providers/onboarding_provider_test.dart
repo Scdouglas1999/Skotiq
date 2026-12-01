@@ -11,6 +11,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/services/hardware_presets/built_in_camera_presets.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show SiteEntry;
+import '../harness/linked_host.dart';
 import 'package:skotiq_core/src/models/equipment_profile.dart'
     as remote_profile;
 import 'package:skotiq_core/src/models/settings/app_settings.dart'
@@ -18,7 +19,7 @@ import 'package:skotiq_core/src/models/settings/app_settings.dart'
 
 /// Mock NetworkBackend so we can exercise the remote (host-authoritative)
 /// branch of [OnboardingNotifier.complete] without a live headless server.
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 /// Backend notifier seeded with a fixed backend so `backendProvider` resolves
 /// to our mock — mirrors the wiring in `equipment_remote_parity_test.dart`.
@@ -740,9 +741,11 @@ void main() {
       when(() => backend.getActiveProfile()).thenAnswer((_) async => null);
       when(() => backend.loadProfile(any())).thenAnswer((_) async {});
       when(
-        () => backend.getSettings(),
+        () => backend.host.rigSettings.getSettings(),
       ).thenAnswer((_) async => const remote_settings.AppSettings());
-      when(() => backend.updateSettings(any())).thenAnswer((_) async {});
+      when(
+        () => backend.host.rigSettings.updateSettings(any()),
+      ).thenAnswer((_) async {});
       // A same-name row already exists. Completion must use the id returned by
       // POST /profiles, never rediscover the row by its non-unique name.
       when(() => backend.getProfiles()).thenAnswer(
@@ -779,7 +782,9 @@ void main() {
         // choice go up in ONE read-modify-write, so a second round trip cannot
         // race the first and drop whichever field it did not carry.
         final settings =
-            verify(() => backend.updateSettings(captureAny())).captured.single
+            verify(
+                  () => backend.host.rigSettings.updateSettings(captureAny()),
+                ).captured.single
                 as remote_settings.AppSettings;
         expect(settings.imageOutputPath, '/srv/skotiq/captures');
         // Driver-step defaults (everything but the simulator) reach the host's
@@ -844,7 +849,7 @@ void main() {
         ),
       );
       verifyNever(() => firstHost.loadProfile(any()));
-      verifyNever(() => firstHost.getSettings());
+      verifyNever(() => firstHost.host.rigSettings.getSettings());
       verifyNever(
         () => replacementHost.saveProfileFields(
           any(),
@@ -852,8 +857,8 @@ void main() {
         ),
       );
       verifyNever(() => replacementHost.loadProfile(any()));
-      verifyNever(() => replacementHost.getSettings());
-      verifyNever(() => replacementHost.updateSettings(any()));
+      verifyNever(() => replacementHost.host.rigSettings.getSettings());
+      verifyNever(() => replacementHost.host.rigSettings.updateSettings(any()));
     },
   );
 }

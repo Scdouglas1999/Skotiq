@@ -11,12 +11,13 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 import '../harness/in_memory_database.dart';
+import '../harness/linked_host.dart';
 import 'package:skotiq_bridge/events.dart'
     show InstructionProgressDetail_Exposure, InstructionProgressDetail_FlipHold;
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -257,7 +258,7 @@ void main() {
 
     test('hydration fills every channel from the host', () async {
       final backend = _clientBackend();
-      when(() => backend.getHostRuntimeState()).thenAnswer(
+      when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
         (_) async => [
           HostRuntimeUpdate(
             channel: 'centeringStatus',
@@ -327,7 +328,7 @@ void main() {
     test('a centering result computed here is sent to the host', () async {
       final backend = _clientBackend();
       when(
-        () => backend.reportRuntimeState(
+        () => backend.host.runtimeMirror.reportRuntimeState(
           channel: any(named: 'channel'),
           value: any(named: 'value'),
           origin: any(named: 'origin'),
@@ -347,7 +348,7 @@ void main() {
       await pumpEventQueue();
 
       final captured = verify(
-        () => backend.reportRuntimeState(
+        () => backend.host.runtimeMirror.reportRuntimeState(
           channel: 'centeringResult',
           value: captureAny(named: 'value'),
           origin: runtimeMirrorOrigin,
@@ -359,7 +360,7 @@ void main() {
     test('a value that came from the host is not reported back', () async {
       final backend = _clientBackend();
       when(
-        () => backend.reportRuntimeState(
+        () => backend.host.runtimeMirror.reportRuntimeState(
           channel: any(named: 'channel'),
           value: any(named: 'value'),
           origin: any(named: 'origin'),
@@ -382,7 +383,7 @@ void main() {
 
       expect(client.read(lastCenteringResultProvider)?.finalOffsetArcsec, 4.0);
       verifyNever(
-        () => backend.reportRuntimeState(
+        () => backend.host.runtimeMirror.reportRuntimeState(
           channel: any(named: 'channel'),
           value: any(named: 'value'),
           origin: any(named: 'origin'),
@@ -957,7 +958,7 @@ void main() {
 
   test('a client connecting mid-night opens on the host event log', () async {
     final backend = _clientBackend();
-    when(() => backend.getHostRecentEvents()).thenAnswer(
+    when(() => backend.host.runState.getHostRecentEvents()).thenAnswer(
       (_) async => const [
         SkotiqEvent(
           timestamp: 1000,
@@ -989,7 +990,7 @@ void main() {
     expect(history, hasLength(2));
     // Newest first, as live events are kept.
     expect(history.first.timestamp.toInt(), 2000);
-    verify(() => backend.getHostRecentEvents()).called(1);
+    verify(() => backend.host.runState.getHostRecentEvents()).called(1);
   });
 
   test('a frame the host announced is not solved again here; the host '
@@ -1161,7 +1162,7 @@ void main() {
       'too', () async {
     final backend = _clientBackend();
     when(
-      () => backend.reportRuntimeState(
+      () => backend.host.runtimeMirror.reportRuntimeState(
         channel: any(named: 'channel'),
         value: any(named: 'value'),
         origin: any(named: 'origin'),
@@ -1182,7 +1183,7 @@ void main() {
     await pumpEventQueue();
 
     final sent = verify(
-      () => backend.reportRuntimeState(
+      () => backend.host.runtimeMirror.reportRuntimeState(
         channel: 'manualAction',
         value: captureAny(named: 'value'),
         origin: any(named: 'origin'),

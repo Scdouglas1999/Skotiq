@@ -23,6 +23,7 @@ import 'package:image/image.dart' as img;
 import 'package:skotiq_core/src/backend/disconnected_backend.dart';
 import 'package:skotiq_core/src/errors/skotiq_exception.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 import 'package:skotiq_core/src/models/backend/device_types.dart';
 import 'package:skotiq_core/src/models/backend/image_result.dart';
 import 'package:skotiq_core/src/errors/skotiq_error.dart';
@@ -127,7 +128,7 @@ void main() {
       );
       backend = _buildBackend(fake);
 
-      final answer = await backend.validateRemoteDirectory(
+      final answer = await backend.remoteHost!.files.validateRemoteDirectory(
         '/etc/captures',
         mustExist: true,
         mustBeWritable: true,
@@ -315,13 +316,14 @@ void main() {
       );
       backend = _buildBackend(fake);
 
-      final status = await backend.secondaryRigGetStatus();
-      await backend.secondaryRigStart({
+      final status = await backend.remoteHost!.secondaryRig
+          .secondaryRigGetStatus();
+      await backend.remoteHost!.secondaryRig.secondaryRigStart({
         'cameraId': 'remote-camera-2',
         'exposureSecs': 60.0,
         'saveBasePath': '/data/skotiq',
       });
-      await backend.secondaryRigStop();
+      await backend.remoteHost!.secondaryRig.secondaryRigStop();
 
       expect(status['cameraId'], 'remote-camera-2');
       final start = fake
@@ -683,7 +685,7 @@ void main() {
       );
       backend = _buildBackend(fake);
 
-      final jobId = await backend.startCentering(
+      final jobId = await backend.remoteHost!.pointing.startCentering(
         raHours: 10,
         decDegrees: 20,
         maxAttempts: 4,

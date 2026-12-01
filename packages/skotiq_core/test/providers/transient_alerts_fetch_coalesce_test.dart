@@ -11,7 +11,6 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/models/alerts/transient_alert.dart';
@@ -28,6 +27,7 @@ import 'package:skotiq_core/src/services/transient_alert_service.dart';
 import '../fakes/fakes.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/providers/transient_alert_service_provider.dart';
+import '../harness/linked_host.dart';
 
 /// Service whose getAllAlerts hands back a controllable completer per call so
 /// the test can hold a fetch "in flight" and count how many fetches ran.
@@ -80,7 +80,7 @@ class _TestScienceSettingsNotifier extends ScienceSettingsNotifier {
       const ScienceSettings(tnsBotId: 42, tnsBotName: 'skotiq-test');
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -253,8 +253,10 @@ void main() {
     () async {
       final backend = _MockNetworkBackend();
       final now = DateTime(2026, 1, 1).millisecondsSinceEpoch;
-      when(() => backend.getTransientSettings()).thenAnswer((_) async => {});
-      when(() => backend.getActiveTransients()).thenAnswer(
+      when(
+        () => backend.host.transients.getTransientSettings(),
+      ).thenAnswer((_) async => {});
+      when(() => backend.host.transients.getActiveTransients()).thenAnswer(
         (_) async => {
           'alerts': [
             {
@@ -324,8 +326,10 @@ void main() {
   for (final invalidState in [null, 'not-a-state']) {
     test('the remote feed rejects alert state $invalidState', () async {
       final backend = _MockNetworkBackend();
-      when(() => backend.getTransientSettings()).thenAnswer((_) async => {});
-      when(() => backend.getActiveTransients()).thenAnswer(
+      when(
+        () => backend.host.transients.getTransientSettings(),
+      ).thenAnswer((_) async => {});
+      when(() => backend.host.transients.getActiveTransients()).thenAnswer(
         (_) async => {
           'alerts': [
             {
@@ -388,8 +392,10 @@ void main() {
       'priority': 5,
       if (state != null) 'state': state,
     };
-    when(() => backend.getTransientSettings()).thenAnswer((_) async => {});
-    when(() => backend.getActiveTransients()).thenAnswer(
+    when(
+      () => backend.host.transients.getTransientSettings(),
+    ).thenAnswer((_) async => {});
+    when(() => backend.host.transients.getActiveTransients()).thenAnswer(
       (_) async => {
         'alerts': [
           served('firstlight:1', 'newAlert'),

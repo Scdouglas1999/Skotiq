@@ -1,7 +1,9 @@
 part of '../network_backend.dart';
 
 /// The notes journal of a linked imaging host.
-mixin HostNotes on NetworkBackendTransport {
+class HostNotes extends _HostDomain {
+  HostNotes(super.link);
+
   /// GET /api/db/notes?targetId=&runId=
   ///
   /// The operator's per-target / per-run journal notes (the `notes_journal`

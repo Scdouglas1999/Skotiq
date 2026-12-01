@@ -9,10 +9,11 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../../harness/in_memory_database.dart';
+import '../../harness/linked_host.dart';
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -62,11 +63,11 @@ ProviderContainer _host() {
   when(
     () => backend.eventStream,
   ).thenAnswer((_) => const Stream<SkotiqEvent>.empty());
-  when(() => backend.getHostRuntimeState()).thenAnswer(
+  when(() => backend.host.runtimeMirror.getHostRuntimeState()).thenAnswer(
     (_) async => host.read(hostRuntimeStateStoreProvider).snapshot(),
   );
   when(
-    () => backend.framingSetTarget(
+    () => backend.host.pointing.framingSetTarget(
       ra: any(named: 'ra'),
       dec: any(named: 'dec'),
       name: any(named: 'name'),
@@ -116,7 +117,7 @@ void main() {
     expect(shown.raHours, closeTo(0.7123, 1e-9));
     expect(shown.decDegrees, closeTo(41.269, 1e-9));
     verifyNever(
-      () => link.backend.framingSetTarget(
+      () => link.backend.host.pointing.framingSetTarget(
         ra: any(named: 'ra'),
         dec: any(named: 'dec'),
         name: any(named: 'name'),

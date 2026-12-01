@@ -19,6 +19,7 @@ import 'package:skotiq_core/src/services/stack_light_selector.dart';
 import 'package:skotiq_core/src/providers/stack_and_share_service_provider.dart';
 import 'package:skotiq_core/src/models/backend/remote_stacked_result.dart';
 import 'package:skotiq_core/src/models/imaging/live_stacking_models.dart';
+import '../harness/linked_host.dart';
 
 /// A controllable stand-in for [StackAndShareService] that drives the notifier
 /// through a scripted sequence of progress events and a terminal outcome,
@@ -118,7 +119,7 @@ class _HostRunner implements StackAndShareRunner {
   }
 }
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -591,16 +592,16 @@ void main() {
         previewAvailable: true,
       );
       when(
-        () => backend.stackingGetSavedResult(1),
+        () => backend.host.liveStack.stackingGetSavedResult(1),
       ).thenAnswer((_) async => record);
       when(
-        () => backend.stackingGetSavedResults(),
+        () => backend.host.liveStack.stackingGetSavedResults(),
       ).thenAnswer((_) async => [record]);
       final preview = img.Image(width: 2, height: 1);
       preview.setPixelRgba(0, 0, 1, 2, 3, 255);
       preview.setPixelRgba(1, 0, 4, 5, 6, 255);
       when(
-        () => backend.stackingGetSavedResultPreview(1),
+        () => backend.host.liveStack.stackingGetSavedResultPreview(1),
       ).thenAnswer((_) async => Uint8List.fromList(img.encodePng(preview)));
       container = ProviderContainer(
         overrides: [
@@ -620,7 +621,9 @@ void main() {
           stackResultViewerProvider(1).future,
         );
         expect(result, record.result);
-        verify(() => backend.stackingGetSavedResult(1)).called(1);
+        verify(
+          () => backend.host.liveStack.stackingGetSavedResult(1),
+        ).called(1);
       },
     );
 
@@ -631,7 +634,9 @@ void main() {
           recentStackedResultsProvider.future,
         );
         expect(results, [record.result]);
-        verify(() => backend.stackingGetSavedResults()).called(1);
+        verify(
+          () => backend.host.liveStack.stackingGetSavedResults(),
+        ).called(1);
       },
     );
 
@@ -640,7 +645,9 @@ void main() {
       () async {
         final rgba = await container.read(stackResultPreviewProvider(1).future);
         expect(rgba, <int>[1, 2, 3, 255, 4, 5, 6, 255]);
-        verify(() => backend.stackingGetSavedResultPreview(1)).called(1);
+        verify(
+          () => backend.host.liveStack.stackingGetSavedResultPreview(1),
+        ).called(1);
       },
     );
   });

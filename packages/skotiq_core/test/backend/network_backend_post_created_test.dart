@@ -5,6 +5,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
+import 'package:skotiq_core/src/backend/remote_host.dart';
 
 import '../fakes/fakes.dart';
 
@@ -32,7 +33,7 @@ void main() {
     final backend = _backend(fake);
     addTearDown(backend.dispose);
 
-    final entry = await backend.recordFlat(
+    final entry = await backend.remoteHost!.calibrationFrames.recordFlat(
       filter: 'L',
       exposureDuration: 4.0,
       adu: 13107,
@@ -54,7 +55,11 @@ void main() {
     addTearDown(backend.dispose);
 
     await expectLater(
-      backend.recordFlat(filter: 'L', exposureDuration: 4.0, adu: 1),
+      backend.remoteHost!.calibrationFrames.recordFlat(
+        filter: 'L',
+        exposureDuration: 4.0,
+        adu: 1,
+      ),
       throwsA(anything),
     );
   });

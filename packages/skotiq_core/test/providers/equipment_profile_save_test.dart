@@ -9,12 +9,13 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import '../harness/linked_host.dart';
 import 'package:skotiq_core/src/models/equipment_profile.dart'
     as remote_profile;
 
 class _MockFfiBackend extends Mock implements FfiBackend {}
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -271,7 +272,9 @@ void main() {
       when(
         () => backend.saveProfileFields(any(), fields: any(named: 'fields')),
       ).thenAnswer((_) async => 7);
-      when(() => backend.clearDefaultProfileRemote()).thenAnswer((_) async {});
+      when(
+        () => backend.host.profiles.clearDefaultProfileRemote(),
+      ).thenAnswer((_) async {});
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(
@@ -291,8 +294,8 @@ void main() {
           .read(equipmentProfilesProvider.notifier)
           .saveProfile(loaded.copyWith(isDefault: false));
 
-      verify(() => backend.clearDefaultProfileRemote()).called(1);
-      verifyNever(() => backend.setDefaultProfileRemote(any()));
+      verify(() => backend.host.profiles.clearDefaultProfileRemote()).called(1);
+      verifyNever(() => backend.host.profiles.setDefaultProfileRemote(any()));
     });
   });
 }

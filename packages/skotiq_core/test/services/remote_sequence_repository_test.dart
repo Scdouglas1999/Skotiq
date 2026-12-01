@@ -7,8 +7,9 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -35,7 +36,7 @@ void main() {
     tearDown(() => container.dispose());
 
     test('loadAllSequences reads host list-full documents', () async {
-      when(() => backend.listFullSequences()).thenAnswer(
+      when(() => backend.host.sequences.listFullSequences()).thenAnswer(
         (_) async => [
           {
             'schemaVersion': SequenceFileService.currentSchemaVersion,
@@ -68,11 +69,11 @@ void main() {
       expect(sequences, hasLength(1));
       expect(sequences.first.name, 'Host Sequence');
       expect(sequences.first.databaseId, 42);
-      verify(() => backend.listFullSequences()).called(1);
+      verify(() => backend.host.sequences.listFullSequences()).called(1);
     });
 
     test('loadSequence fetches one full host document', () async {
-      when(() => backend.getFullSequence(42)).thenAnswer(
+      when(() => backend.host.sequences.getFullSequence(42)).thenAnswer(
         (_) async => {
           'schemaVersion': SequenceFileService.currentSchemaVersion,
           'version': '2.0',
@@ -103,14 +104,14 @@ void main() {
 
       expect(sequence?.name, 'One Host Sequence');
       expect(sequence?.databaseId, 42);
-      verify(() => backend.getFullSequence(42)).called(1);
-      verifyNever(() => backend.listFullSequences());
-      verifyNever(() => backend.listFullTemplates());
+      verify(() => backend.host.sequences.getFullSequence(42)).called(1);
+      verifyNever(() => backend.host.sequences.listFullSequences());
+      verifyNever(() => backend.host.sequences.listFullTemplates());
     });
 
     test('saveSequence posts full document to host', () async {
       when(
-        () => backend.saveFullSequence(
+        () => backend.host.sequences.saveFullSequence(
           any(),
           isTemplate: any(named: 'isTemplate'),
           databaseId: any(named: 'databaseId'),
@@ -130,7 +131,7 @@ void main() {
 
       expect(id, 7);
       verify(
-        () => backend.saveFullSequence(
+        () => backend.host.sequences.saveFullSequence(
           any(
             that: predicate<Map<String, dynamic>>(
               (map) => map['name'] == 'Tablet Draft',
@@ -145,7 +146,7 @@ void main() {
     test(
       'summary metadata comes from the host without hydrating trees',
       () async {
-        when(() => backend.listSequenceSummaries()).thenAnswer(
+        when(() => backend.host.sequences.listSequenceSummaries()).thenAnswer(
           (_) async => [
             RemoteSequenceSummary(
               id: 42,
@@ -174,15 +175,17 @@ void main() {
         expect(summary.tags, ['winter']);
         expect(summary.isFavorite, isTrue);
         expect(summary.runCount, 4);
-        verify(() => backend.listSequenceSummaries()).called(1);
-        verifyNever(() => backend.listFullSequences());
+        verify(() => backend.host.sequences.listSequenceSummaries()).called(1);
+        verifyNever(() => backend.host.sequences.listFullSequences());
       },
     );
 
     test('tags and favorites mutate host-owned metadata', () async {
-      when(() => backend.setSequenceTags(42, any())).thenAnswer((_) async {});
       when(
-        () => backend.toggleSequenceFavorite(42),
+        () => backend.host.sequences.setSequenceTags(42, any()),
+      ).thenAnswer((_) async {});
+      when(
+        () => backend.host.sequences.toggleSequenceFavorite(42),
       ).thenAnswer((_) async => true);
       final repo = container.read(sequenceRepositoryProvider);
 
@@ -190,9 +193,12 @@ void main() {
       expect(await repo.toggleFavorite(42), isTrue);
 
       verify(
-        () => backend.setSequenceTags(42, ['winter', 'narrowband']),
+        () => backend.host.sequences.setSequenceTags(42, [
+          'winter',
+          'narrowband',
+        ]),
       ).called(1);
-      verify(() => backend.toggleSequenceFavorite(42)).called(1);
+      verify(() => backend.host.sequences.toggleSequenceFavorite(42)).called(1);
     });
 
     test(
@@ -222,14 +228,17 @@ void main() {
           createdAt: DateTime.utc(2026, 1, 3),
         );
         when(
-          () =>
-              backend.snapshotSequenceVersion(42, any(), label: 'before edit'),
+          () => backend.host.sequences.snapshotSequenceVersion(
+            42,
+            any(),
+            label: 'before edit',
+          ),
         ).thenAnswer((_) async => 9);
         when(
-          () => backend.listSequenceVersions(42),
+          () => backend.host.sequences.listSequenceVersions(42),
         ).thenAnswer((_) async => [versionSummary]);
         when(
-          () => backend.getSequenceVersion(9),
+          () => backend.host.sequences.getSequenceVersion(9),
         ).thenAnswer((_) async => version);
         final repo = container.read(sequenceRepositoryProvider);
 
@@ -259,7 +268,7 @@ void main() {
         isNull,
       );
       verifyNever(
-        () => backend.snapshotSequenceVersion(
+        () => backend.host.sequences.snapshotSequenceVersion(
           any(),
           any(),
           label: any(named: 'label'),

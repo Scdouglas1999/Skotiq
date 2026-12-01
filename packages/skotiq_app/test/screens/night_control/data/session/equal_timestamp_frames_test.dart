@@ -6,8 +6,9 @@ import 'package:skotiq_core/providers.dart';
 
 import '../../../../harness/mock_database.dart';
 import 'package:skotiq_app/services/night_session/night_session_frames.dart';
+import '../../../../../../skotiq_core/test/harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
@@ -21,7 +22,7 @@ void main() {
     final backend = _MockNetworkBackend();
     when(() => backend.eventStream).thenAnswer((_) => const Stream.empty());
     when(
-      () => backend.getAllImageRows(),
+      () => backend.host.imagingRecords.getAllImageRows(),
     ).thenAnswer((_) async => [_row(2, at), _row(1, at)]);
     final container = ProviderContainer(
       overrides: [

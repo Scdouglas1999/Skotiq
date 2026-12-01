@@ -21,15 +21,15 @@ import 'package:mocktail/mocktail.dart';
 // `skotiq_backend.dart` re-exports `event_types.dart` so
 // `SkotiqEvent`, `EventCategory`, and the `settingsChangedEventType`
 // constant come through this one import.
-import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/settings/app_settings.dart' as models;
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 import '../harness/in_memory_database.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
+import '../harness/linked_host.dart';
 
-class _MockNetworkBackend extends Mock implements NetworkBackend {}
+class _MockNetworkBackend extends MockLinkedBackend {}
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -53,7 +53,7 @@ void main() {
       final backend = _MockNetworkBackend();
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
-        () => backend.getSettings(),
+        () => backend.host.rigSettings.getSettings(),
       ).thenAnswer((_) async => const models.AppSettings(theme: 'dark'));
 
       final container = ProviderContainer(
@@ -94,7 +94,7 @@ void main() {
       );
       // getSettings was called exactly once (initial load); the event
       // path does NOT re-fetch.
-      verify(() => backend.getSettings()).called(1);
+      verify(() => backend.host.rigSettings.getSettings()).called(1);
     },
   );
 
@@ -107,7 +107,7 @@ void main() {
       final backend = _MockNetworkBackend();
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
-        () => backend.getSettings(),
+        () => backend.host.rigSettings.getSettings(),
       ).thenAnswer((_) async => const models.AppSettings(language: 'en'));
 
       final container = ProviderContainer(
@@ -149,7 +149,7 @@ void main() {
       final backend = _MockNetworkBackend();
       when(() => backend.eventStream).thenAnswer((_) => controller.stream);
       when(
-        () => backend.getSettings(),
+        () => backend.host.rigSettings.getSettings(),
       ).thenAnswer((_) async => const models.AppSettings());
 
       final container = ProviderContainer(
