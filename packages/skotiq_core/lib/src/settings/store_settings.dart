@@ -99,6 +99,15 @@ abstract final class StoreSettings {
     sync: SettingSync.thisComputer,
   );
 
+  /// The planetarium's FOV framing presets, as the planetarium's
+  /// `FovPresetsState` JSON document.
+  static const planetariumFovPresets = TextSetting(
+    'planetariumFovPresets',
+    'planetarium.fov_presets',
+    '',
+    sync: SettingSync.thisComputer,
+  );
+
   /// The target last open in Framing, restored at the next launch.
   static const lastFramedTarget = OptionalTextSetting(
     'lastFramedTarget',
@@ -1064,6 +1073,7 @@ abstract final class StoreSettings {
     annotationMarkerStyle,
     annotationPresets,
     polarAlignmentScreen,
+    planetariumFovPresets,
     lastFramedTarget,
     sequencerDensity,
     sequenceOverview,
