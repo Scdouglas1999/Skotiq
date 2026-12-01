@@ -672,6 +672,30 @@ void main() {
     await drain(tester);
   });
 
+  testWidgets(
+      'a move blocked by a switched-off stretch says the step still counts',
+      (tester) async {
+    // The export calls this stack linear (it renders enabled steps only), but
+    // the order rule reads every step's stage, as the engine's validate does.
+    final id = await seedRecipe([
+      _step('denoise'),
+      _step('stretch', enabled: false, params: {'blackPoint': 0.0}),
+    ]);
+    await pump(tester, location: '/darkroom?recipe=$id');
+
+    final semantics = tester.ensureSemantics();
+    expect(
+      find.bySemanticsLabel(RegExp(
+          '^Move Denoise down: the stage rule refuses that order: '
+          r'step 2 \(Denoise\) would be a linear-stage operation running '
+          r'after step 1 \(Stretch\), which is switched off but still counts '
+          'for the order')),
+      findsOneWidget,
+    );
+    semantics.dispose();
+    await drain(tester);
+  });
+
   testWidgets('a stack the stage rule already refuses keeps its moves live',
       (tester) async {
     // [stretch(stretched), crop(linear), denoise(linear)] — refused however it

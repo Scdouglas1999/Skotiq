@@ -582,11 +582,17 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
         (state.catalog ?? const DarkroomCatalog([])).stageOrderBreak(steps);
     if (broken == null) return null;
     final (:linear, :stretched) = broken;
+    // A switched-off step renders nothing, so the export calls its pixels
+    // linear, but the engine's validate still reads its stage.
+    final why = steps[stretched].enabled
+        ? 'which has already left the linear stage'
+        : 'which is switched off but still counts for the order: the engine '
+            'checks the stage of every step, rendered or not';
     return 'step ${linear + 1} (${darkroomOpTitle(steps[linear].opId)}) would '
         'be a linear-stage operation running after step ${stretched + 1} '
-        '(${darkroomOpTitle(steps[stretched].opId)}), which has already '
-        'left the linear stage. Those positions count the order the move '
-        'would produce, from 1. Not the stack on screen';
+        '(${darkroomOpTitle(steps[stretched].opId)}), $why. Those positions '
+        'count the order the move would produce, from 1. Not the stack on '
+        'screen';
   }
 
   /// The row of controls every card carries.
@@ -635,7 +641,8 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
     switch (spec.stage) {
       case DarkroomOpStage.linear:
         return 'Emits linear pixels, so it has to run before the stretch. '
-            'Dragging it below a stretched step is refused.';
+            'Dragging it below a stretched step, even one switched off, is '
+            'refused.';
       case DarkroomOpStage.stretched:
         return 'Emits stretched (display-domain) pixels. Everything after it '
             'works on the stretched image.';
