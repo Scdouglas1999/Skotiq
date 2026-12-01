@@ -144,6 +144,40 @@ void main() {
       },
     );
 
+    test(
+      'an unforeseen failure of the replace still waits and reports the rename',
+      () async {
+        var renames = 0;
+        var replaces = 0;
+        await expectLater(
+          renameReplacing(
+            File('${dir.path}/a.tmp'),
+            '${dir.path}/a',
+            windows: true,
+            budget: const Duration(milliseconds: 40),
+            pause: const Duration(milliseconds: 10),
+            rename: (_, _) async {
+              renames++;
+              throw refused(32);
+            },
+            replaceHeld: (_, _) async {
+              replaces++;
+              throw refused(1117);
+            },
+          ),
+          throwsA(
+            isA<FileSystemException>().having(
+              (e) => e.osError?.errorCode,
+              'errorCode',
+              32,
+            ),
+          ),
+        );
+        expect(renames, greaterThan(1));
+        expect(replaces, renames);
+      },
+    );
+
     test('an incomplete replace is reported without trying again', () async {
       var renames = 0;
       await expectLater(

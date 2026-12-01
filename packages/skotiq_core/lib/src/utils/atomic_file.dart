@@ -97,9 +97,9 @@ Future<void> writeBytesAtomically(
 /// Renames [source] onto [targetPath], replacing it. On Windows ([windows],
 /// by default the running platform) a rename refused because [targetPath] is
 /// held open goes to [replaceHeld] (by default [replaceHeldTarget]), which
-/// replaces a target held with delete sharing; while that is refused too, both
-/// are tried again every [pause] until [budget] runs out, and then the
-/// rename's refusal is thrown. Any other failure is thrown at once.
+/// replaces a target held with delete sharing; while that fails too, both are
+/// tried again every [pause] until [budget] runs out, and then the rename's
+/// refusal is thrown. Any other rename failure is thrown at once.
 @visibleForTesting
 Future<void> renameReplacing(
   File source,
@@ -125,8 +125,9 @@ Future<void> renameReplacing(
         return;
       } on ReplaceIncompleteException {
         rethrow;
-      } on FileSystemException catch (refusal) {
-        if (!_isHeld(refusal)) rethrow;
+      } on FileSystemException {
+        // Refused, or a volume that answers in a way not foreseen here: the
+        // wait below still applies and its end reports the rename's refusal.
       }
       if (elapsed.elapsed + pause > budget) rethrow;
       await Future<void>.delayed(pause);
