@@ -32,6 +32,10 @@ systemctl daemon-reload
 echo "== removing application bundle =="
 rm -rf /opt/skotiq
 rm -f "/etc/udev/rules.d/$UDEV_RULE_NAME"
+if [ -f /etc/avahi/services/skotiq.service ]; then
+  rm -f /etc/avahi/services/skotiq.service
+  systemctl reload avahi-daemon 2>/dev/null || true
+fi
 if command -v udevadm >/dev/null 2>&1; then
   udevadm control --reload-rules || true
 fi
