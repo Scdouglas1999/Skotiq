@@ -102,6 +102,8 @@ Future<void> apiMountPulseGuide({
 /// Move mount axis at specified rate (degrees/second)
 /// axis: 0=RA/Azimuth (primary), 1=Dec/Altitude (secondary)
 /// rate: degrees per second (positive = N/E, negative = S/W), 0 to stop
+/// rate_index: one of the mount's fixed move rates (`MoveRate::index`); the
+/// mount then takes only the sign of `rate`
 ///
 /// A nudge stops a guider that is guiding first, as every other move this
 /// API starts does: PHD2 would otherwise pull against it. A guider that does
@@ -111,10 +113,12 @@ Future<void> mountMoveAxis({
   required String deviceId,
   required int axis,
   required double rate,
+  int? rateIndex,
 }) => RustLib.instance.api.crateApiDevicesMountMountMoveAxis(
   deviceId: deviceId,
   axis: axis,
   rate: rate,
+  rateIndex: rateIndex,
 );
 
 /// Slew mount to alt/az coordinates (altitude in degrees, azimuth in

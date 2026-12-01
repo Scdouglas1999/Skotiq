@@ -25,7 +25,7 @@ pub use error::{DriverError, FailureKind};
 pub use kind::DeviceKind;
 pub use mount::{
     GuideDirection, MountClock, MountDescription, MountReadings, MountSiteAbilities, MountSiteInfo,
-    PierSide, Reading, SiteSource, TrackingRate,
+    MoveRate, PierSide, Reading, SiteSource, TrackingRate,
 };
 pub use skotiq_frame::filter_name::{
     self, filter_bands, match_filter_slot, same_filter, FilterSlotMatch,

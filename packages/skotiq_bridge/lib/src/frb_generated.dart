@@ -1317,6 +1317,7 @@ abstract class RustLibApi extends BaseApi {
     required String deviceId,
     required int axis,
     required double rate,
+    int? rateIndex,
   });
 
   Future<void> crateApiDevicesMountMountSetPark({required String deviceId});
@@ -10273,6 +10274,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required String deviceId,
     required int axis,
     required double rate,
+    int? rateIndex,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -10280,11 +10282,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           var arg0 = cst_encode_String(deviceId);
           var arg1 = cst_encode_i_32(axis);
           var arg2 = cst_encode_f_64(rate);
+          var arg3 = cst_encode_opt_box_autoadd_u_32(rateIndex);
           return wire.wire__crate__api__devices__mount__mount_move_axis(
             port_,
             arg0,
             arg1,
             arg2,
+            arg3,
           );
         },
         codec: DcoCodec(
@@ -10292,7 +10296,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta: kCrateApiDevicesMountMountMoveAxisConstMeta,
-        argValues: [deviceId, axis, rate],
+        argValues: [deviceId, axis, rate, rateIndex],
         apiImpl: this,
       ),
     );
@@ -10301,7 +10305,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiDevicesMountMountMoveAxisConstMeta =>
       const TaskConstMeta(
         debugName: "mount_move_axis",
-        argNames: ["deviceId", "axis", "rate"],
+        argNames: ["deviceId", "axis", "rate", "rateIndex"],
       );
 
   @override
@@ -13311,6 +13315,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MoveRate> dco_decode_list_move_rate(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_move_rate).toList();
+  }
+
+  @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Float64List;
@@ -13499,7 +13509,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       canGetPointingState: dco_decode_bool(arr[14]),
       canFindHome: dco_decode_bool(arr[15]),
       canAbortSlew: dco_decode_bool(arr[16]),
-      maxSlewRate: dco_decode_opt_box_autoadd_f_64(arr[17]),
+      moveRates: dco_decode_list_move_rate(arr[17]),
       canMoveAxis: dco_decode_bool(arr[18]),
       axisCount: dco_decode_u_32(arr[19]),
       minPulseGuideMs: dco_decode_opt_box_autoadd_f_64(arr[20]),
@@ -13668,6 +13678,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return MountTimeInfo(
       utcUnixSeconds: dco_decode_i_64(arr[0]),
       utcOffsetHours: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
+  MoveRate dco_decode_move_rate(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return MoveRate(
+      label: dco_decode_opt_String(arr[0]),
+      minDegS: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      maxDegS: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      index: dco_decode_opt_box_autoadd_u_32(arr[3]),
     );
   }
 
@@ -18545,6 +18569,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<MoveRate> sse_decode_list_move_rate(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MoveRate>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_move_rate(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -18834,7 +18870,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_canGetPointingState = sse_decode_bool(deserializer);
     var var_canFindHome = sse_decode_bool(deserializer);
     var var_canAbortSlew = sse_decode_bool(deserializer);
-    var var_maxSlewRate = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_moveRates = sse_decode_list_move_rate(deserializer);
     var var_canMoveAxis = sse_decode_bool(deserializer);
     var var_axisCount = sse_decode_u_32(deserializer);
     var var_minPulseGuideMs = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -18857,7 +18893,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       canGetPointingState: var_canGetPointingState,
       canFindHome: var_canFindHome,
       canAbortSlew: var_canAbortSlew,
-      maxSlewRate: var_maxSlewRate,
+      moveRates: var_moveRates,
       canMoveAxis: var_canMoveAxis,
       axisCount: var_axisCount,
       minPulseGuideMs: var_minPulseGuideMs,
@@ -19071,6 +19107,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return MountTimeInfo(
       utcUnixSeconds: var_utcUnixSeconds,
       utcOffsetHours: var_utcOffsetHours,
+    );
+  }
+
+  @protected
+  MoveRate sse_decode_move_rate(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_label = sse_decode_opt_String(deserializer);
+    var var_minDegS = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_maxDegS = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_index = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return MoveRate(
+      label: var_label,
+      minDegS: var_minDegS,
+      maxDegS: var_maxDegS,
+      index: var_index,
     );
   }
 
@@ -24108,6 +24159,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_move_rate(
+    List<MoveRate> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_move_rate(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_f_64_strict(
     Float64List self,
     SseSerializer serializer,
@@ -24390,7 +24453,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.canGetPointingState, serializer);
     sse_encode_bool(self.canFindHome, serializer);
     sse_encode_bool(self.canAbortSlew, serializer);
-    sse_encode_opt_box_autoadd_f_64(self.maxSlewRate, serializer);
+    sse_encode_list_move_rate(self.moveRates, serializer);
     sse_encode_bool(self.canMoveAxis, serializer);
     sse_encode_u_32(self.axisCount, serializer);
     sse_encode_opt_box_autoadd_f_64(self.minPulseGuideMs, serializer);
@@ -24542,6 +24605,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_64(self.utcUnixSeconds, serializer);
     sse_encode_f_64(self.utcOffsetHours, serializer);
+  }
+
+  @protected
+  void sse_encode_move_rate(MoveRate self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.label, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.minDegS, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.maxDegS, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.index, serializer);
   }
 
   @protected

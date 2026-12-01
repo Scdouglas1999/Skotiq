@@ -66,6 +66,9 @@ pub enum ComKind {
     BstrArray,
     /// A one- or two-dimensional SAFEARRAY of integers.
     I4Array,
+    /// An `IAxisRates` collection object, read as the `Minimum` and
+    /// `Maximum` of each `IRate` it holds.
+    Rates,
 }
 
 /// How a member is invoked.
@@ -139,6 +142,8 @@ pub enum ComValue {
         dim1: usize,
         dim2: usize,
     },
+    /// `(Minimum, Maximum)` of each rate, in collection order.
+    Rates(Vec<(f64, f64)>),
 }
 
 /// A Rust type a call can return.
@@ -241,6 +246,21 @@ impl ComReturn for (Vec<i32>, usize, usize) {
     fn from_value(value: ComValue) -> Option<Self> {
         match value {
             ComValue::I4Array { data, dim1, dim2 } => Some((data, dim1, dim2)),
+            _ => None,
+        }
+    }
+}
+
+impl ComReturn for Vec<skotiq_device::ascom::AxisRate> {
+    const KIND: ComKind = ComKind::Rates;
+    fn from_value(value: ComValue) -> Option<Self> {
+        match value {
+            ComValue::Rates(rates) => Some(
+                rates
+                    .into_iter()
+                    .map(|(minimum, maximum)| skotiq_device::ascom::AxisRate { minimum, maximum })
+                    .collect(),
+            ),
             _ => None,
         }
     }

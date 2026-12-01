@@ -353,7 +353,10 @@ void main() {
         canGetPointingState: true,
         canFindHome: false,
         canAbortSlew: true,
-        maxSlewRate: 4.5,
+        moveRates: [
+          bridge.MoveRate(minDegS: 0, maxDegS: 4.5),
+          bridge.MoveRate(label: 'Max', index: 3),
+        ],
         canMoveAxis: true,
         axisCount: 2,
         minPulseGuideMs: 10,
@@ -382,7 +385,10 @@ void main() {
       canGetPointingState: true,
       canFindHome: false,
       canAbortSlew: true,
-      maxSlewRate: 4.5,
+      moveRates: [
+        MountMoveRate(minDegS: 0, maxDegS: 4.5),
+        MountMoveRate(label: 'Max', index: 3),
+      ],
       canMoveAxis: true,
       axisCount: 2,
       minPulseGuideMs: 10,

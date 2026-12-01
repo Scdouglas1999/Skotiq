@@ -193,6 +193,62 @@ bool _sameList(List<int> a, List<int> b) {
   return true;
 }
 
+/// One rate a mount reports for moving an axis by hand: a range of speeds
+/// (an ASCOM `AxisRates` entry) or one fixed speed the driver names (an INDI
+/// slew-rate switch). A speed the driver does not state is null.
+class MountMoveRate {
+  const MountMoveRate({this.label, this.minDegS, this.maxDegS, this.index});
+
+  /// The driver's own name for the rate.
+  final String? label;
+
+  /// Degrees per second.
+  final double? minDegS;
+
+  /// Degrees per second.
+  final double? maxDegS;
+
+  /// The position of a fixed rate in the driver's list; a move at this rate
+  /// names it.
+  final int? index;
+
+  factory MountMoveRate.fromJson(Map<String, dynamic> json) => MountMoveRate(
+    label: json['label'] as String?,
+    minDegS: (json['minDegS'] as num?)?.toDouble(),
+    maxDegS: (json['maxDegS'] as num?)?.toDouble(),
+    index: json['index'] as int?,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'minDegS': minDegS,
+    'maxDegS': maxDegS,
+    'index': index,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is MountMoveRate &&
+      other.label == label &&
+      other.minDegS == minDegS &&
+      other.maxDegS == maxDegS &&
+      other.index == index;
+
+  @override
+  int get hashCode => Object.hash(label, minDegS, maxDegS, index);
+
+  @override
+  String toString() =>
+      'MountMoveRate(label: $label, minDegS: $minDegS, maxDegS: $maxDegS, '
+      'index: $index)';
+}
+
+List<MountMoveRate> _parseMoveRates(dynamic list) => [
+  if (list is List)
+    for (final rate in list)
+      MountMoveRate.fromJson((rate as Map).cast<String, dynamic>()),
+];
+
 List<TrackingRate> _parseTrackingRates(dynamic list) {
   if (list == null) return [];
   return (list as List)

@@ -423,9 +423,22 @@ impl MountDriver for AlpacaMount {
 
     /// Every `CanXxx` member is optional: a server answers `NotImplemented`
     /// for a feature the mount lacks, so an unanswered one reads as absent.
-    /// ASCOM has no pulse length limits and no axis count.
+    /// ASCOM has no pulse length limits and no axis count. The move rates are
+    /// the `AxisRates` of the axes that can move.
     async fn describe(&self) -> MountDescription {
         let mount = &self.telescope;
+        let can_move = [
+            matches!(mount.can_move_axis(0).await, Ok(true)),
+            matches!(mount.can_move_axis(1).await, Ok(true)),
+        ];
+        let rates_of = |axis: i32| async move {
+            if can_move[axis as usize] {
+                mount.axis_rates_for_axis(axis).await.ok()
+            } else {
+                None
+            }
+        };
+        let move_rates = telescope::move_rates_of_axes(rates_of(0).await, rates_of(1).await);
         MountDescription {
             can_slew: mount.can_slew().await.unwrap_or(false),
             can_slew_async: mount.can_slew_async().await.unwrap_or(false),
@@ -443,7 +456,9 @@ impl MountDriver for AlpacaMount {
                 .await
                 .is_ok_and(|mode| crate::AlignmentMode::from(mode).is_equatorial()),
             can_abort_slew: true,
+            can_move_axis: can_move[0] || can_move[1],
             axis_count: 2,
+            move_rates,
             ..MountDescription::default()
         }
     }

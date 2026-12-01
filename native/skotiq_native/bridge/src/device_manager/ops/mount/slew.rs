@@ -180,11 +180,25 @@ impl DeviceManager {
         axis: i32,
         rate: f64,
     ) -> Result<(), DeviceOpError> {
+        self.mount_move_axis_at(device_id, axis, rate, None).await
+    }
+
+    /// [`Self::mount_move_axis`] at one of the mount's fixed move rates:
+    /// a start selects the rate at `rate_index` first, and the mount then
+    /// takes only the sign of `rate`. A stop selects nothing.
+    pub async fn mount_move_axis_at(
+        &self,
+        device_id: &str,
+        axis: i32,
+        rate: f64,
+        rate_index: Option<u32>,
+    ) -> Result<(), DeviceOpError> {
         tracing::debug!(
-            "mount_move_axis called: device_id={}, axis={}, rate={}",
+            "mount_move_axis called: device_id={}, axis={}, rate={}, rate_index={:?}",
             device_id,
             axis,
-            rate
+            rate,
+            rate_index
         );
         crate::device_manager::motion_guard::record_command(
             device_id,
@@ -192,7 +206,9 @@ impl DeviceManager {
         );
 
         let mount = self.mount(device_id).await?;
-
+        if let Some(index) = rate_index.filter(|_| rate != 0.0) {
+            mount.select_move_rate(index).await?;
+        }
         mount.move_axis(axis, rate).await
     }
 }

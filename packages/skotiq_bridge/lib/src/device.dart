@@ -611,6 +611,40 @@ class MountTimeInfo {
           utcOffsetHours == other.utcOffsetHours;
 }
 
+/// One rate a mount reports for moving an axis by hand: a range of speeds,
+/// or one fixed speed the driver names. A speed the driver does not state is
+/// `None`.
+class MoveRate {
+  /// The driver's own name for the rate.
+  final String? label;
+
+  /// Degrees per second.
+  final double? minDegS;
+
+  /// Degrees per second.
+  final double? maxDegS;
+
+  /// The position of a fixed rate in the driver's list; a move at this
+  /// rate names it.
+  final int? index;
+
+  const MoveRate({this.label, this.minDegS, this.maxDegS, this.index});
+
+  @override
+  int get hashCode =>
+      label.hashCode ^ minDegS.hashCode ^ maxDegS.hashCode ^ index.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MoveRate &&
+          runtimeType == other.runtimeType &&
+          label == other.label &&
+          minDegS == other.minDegS &&
+          maxDegS == other.maxDegS &&
+          index == other.index;
+}
+
 /// Side of pier for German Equatorial mounts
 enum PierSide { east, west, unknown }
 

@@ -10,3 +10,10 @@ import 'device_capabilities.dart';
 import 'device_status_bridge.dart' show trackingRateFromBridge;
 
 part 'device_capabilities_bridge.g.dart';
+
+MountMoveRate mountMoveRateFromBridge(bridge.MoveRate b) => MountMoveRate(
+  label: b.label,
+  minDegS: b.minDegS,
+  maxDegS: b.maxDegS,
+  index: b.index,
+);

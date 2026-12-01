@@ -297,6 +297,24 @@ pub enum _TrackingRate {
     Custom,
 }
 
+pub use skotiq_device::MoveRate;
+
+/// One rate a mount reports for moving an axis by hand: a range of speeds,
+/// or one fixed speed the driver names. A speed the driver does not state is
+/// `None`.
+#[flutter_rust_bridge::frb(mirror(MoveRate))]
+pub struct _MoveRate {
+    /// The driver's own name for the rate.
+    pub label: Option<String>,
+    /// Degrees per second.
+    pub min_deg_s: Option<f64>,
+    /// Degrees per second.
+    pub max_deg_s: Option<f64>,
+    /// The position of a fixed rate in the driver's list; a move at this
+    /// rate names it.
+    pub index: Option<u32>,
+}
+
 /// Current status of a focuser
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FocuserStatus {

@@ -6961,6 +6961,7 @@ fn wire__crate__api__devices__mount__mount_move_axis_impl(
     device_id: impl CstDecode<String>,
     axis: impl CstDecode<i32>,
     rate: impl CstDecode<f64>,
+    rate_index: impl CstDecode<Option<u32>>,
 ) {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
@@ -6972,6 +6973,7 @@ fn wire__crate__api__devices__mount__mount_move_axis_impl(
             let api_device_id = device_id.cst_decode();
             let api_axis = axis.cst_decode();
             let api_rate = rate.cst_decode();
+            let api_rate_index = rate_index.cst_decode();
             move |context| async move {
                 transform_result_dco::<_, _, crate::error::SkotiqError>(
                     (move || async move {
@@ -6979,6 +6981,7 @@ fn wire__crate__api__devices__mount__mount_move_axis_impl(
                             api_device_id,
                             api_axis,
                             api_rate,
+                            api_rate_index,
                         )
                         .await?;
                         Ok(output_ok)
@@ -7334,14 +7337,24 @@ fn wire__crate__api__imaging__stars__star_detection_config_api_default_impl(
 
 #[allow(clippy::unnecessary_literal_unwrap)]
 const _: fn() = || {
-    let AssignedDevices = None::<crate::api::sequencer::runtime_config::AssignedDevices>.unwrap();
-    let _: Option<String> = AssignedDevices.camera_id;
-    let _: Option<String> = AssignedDevices.mount_id;
-    let _: Option<String> = AssignedDevices.focuser_id;
-    let _: Option<String> = AssignedDevices.filterwheel_id;
-    let _: Option<String> = AssignedDevices.rotator_id;
-    let _: Option<String> = AssignedDevices.dome_id;
-    let _: Option<String> = AssignedDevices.cover_calibrator_id;
+    {
+        let AssignedDevices =
+            None::<crate::api::sequencer::runtime_config::AssignedDevices>.unwrap();
+        let _: Option<String> = AssignedDevices.camera_id;
+        let _: Option<String> = AssignedDevices.mount_id;
+        let _: Option<String> = AssignedDevices.focuser_id;
+        let _: Option<String> = AssignedDevices.filterwheel_id;
+        let _: Option<String> = AssignedDevices.rotator_id;
+        let _: Option<String> = AssignedDevices.dome_id;
+        let _: Option<String> = AssignedDevices.cover_calibrator_id;
+    }
+    {
+        let MoveRate = None::<crate::device::MoveRate>.unwrap();
+        let _: Option<String> = MoveRate.label;
+        let _: Option<f64> = MoveRate.min_deg_s;
+        let _: Option<f64> = MoveRate.max_deg_s;
+        let _: Option<u32> = MoveRate.index;
+    }
 };
 
 // Section: dart2rust
@@ -11099,6 +11112,18 @@ impl SseDecode for Vec<crate::api::mount_guard::MountGuardStatus> {
     }
 }
 
+impl SseDecode for Vec<crate::device::MoveRate> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::device::MoveRate>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<f64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -11376,7 +11401,7 @@ impl SseDecode for crate::device_capabilities::types::MountCapabilities {
         let mut var_canGetPointingState = <bool>::sse_decode(deserializer);
         let mut var_canFindHome = <bool>::sse_decode(deserializer);
         let mut var_canAbortSlew = <bool>::sse_decode(deserializer);
-        let mut var_maxSlewRate = <Option<f64>>::sse_decode(deserializer);
+        let mut var_moveRates = <Vec<crate::device::MoveRate>>::sse_decode(deserializer);
         let mut var_canMoveAxis = <bool>::sse_decode(deserializer);
         let mut var_axisCount = <u32>::sse_decode(deserializer);
         let mut var_minPulseGuideMs = <Option<f64>>::sse_decode(deserializer);
@@ -11399,7 +11424,7 @@ impl SseDecode for crate::device_capabilities::types::MountCapabilities {
             can_get_pointing_state: var_canGetPointingState,
             can_find_home: var_canFindHome,
             can_abort_slew: var_canAbortSlew,
-            max_slew_rate: var_maxSlewRate,
+            move_rates: var_moveRates,
             can_move_axis: var_canMoveAxis,
             axis_count: var_axisCount,
             min_pulse_guide_ms: var_minPulseGuideMs,
@@ -11619,6 +11644,22 @@ impl SseDecode for crate::device::MountTimeInfo {
         return crate::device::MountTimeInfo {
             utc_unix_seconds: var_utcUnixSeconds,
             utc_offset_hours: var_utcOffsetHours,
+        };
+    }
+}
+
+impl SseDecode for crate::device::MoveRate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_label = <Option<String>>::sse_decode(deserializer);
+        let mut var_minDegS = <Option<f64>>::sse_decode(deserializer);
+        let mut var_maxDegS = <Option<f64>>::sse_decode(deserializer);
+        let mut var_index = <Option<u32>>::sse_decode(deserializer);
+        return crate::device::MoveRate {
+            label: var_label,
+            min_deg_s: var_minDegS,
+            max_deg_s: var_maxDegS,
+            index: var_index,
         };
     }
 }
@@ -16968,7 +17009,7 @@ impl flutter_rust_bridge::IntoDart for crate::device_capabilities::types::MountC
             self.can_get_pointing_state.into_into_dart().into_dart(),
             self.can_find_home.into_into_dart().into_dart(),
             self.can_abort_slew.into_into_dart().into_dart(),
-            self.max_slew_rate.into_into_dart().into_dart(),
+            self.move_rates.into_into_dart().into_dart(),
             self.can_move_axis.into_into_dart().into_dart(),
             self.axis_count.into_into_dart().into_dart(),
             self.min_pulse_guide_ms.into_into_dart().into_dart(),
@@ -17228,6 +17269,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device::MountTimeInfo>
 {
     fn into_into_dart(self) -> crate::device::MountTimeInfo {
         self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::device::MoveRate> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.label.into_into_dart().into_dart(),
+            self.0.min_deg_s.into_into_dart().into_dart(),
+            self.0.max_deg_s.into_into_dart().into_dart(),
+            self.0.index.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::device::MoveRate>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::device::MoveRate>>
+    for crate::device::MoveRate
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::device::MoveRate> {
+        self.into()
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -21551,6 +21615,16 @@ impl SseEncode for Vec<crate::api::mount_guard::MountGuardStatus> {
     }
 }
 
+impl SseEncode for Vec<crate::device::MoveRate> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::device::MoveRate>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<f64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -21767,7 +21841,7 @@ impl SseEncode for crate::device_capabilities::types::MountCapabilities {
         <bool>::sse_encode(self.can_get_pointing_state, serializer);
         <bool>::sse_encode(self.can_find_home, serializer);
         <bool>::sse_encode(self.can_abort_slew, serializer);
-        <Option<f64>>::sse_encode(self.max_slew_rate, serializer);
+        <Vec<crate::device::MoveRate>>::sse_encode(self.move_rates, serializer);
         <bool>::sse_encode(self.can_move_axis, serializer);
         <u32>::sse_encode(self.axis_count, serializer);
         <Option<f64>>::sse_encode(self.min_pulse_guide_ms, serializer);
@@ -21912,6 +21986,16 @@ impl SseEncode for crate::device::MountTimeInfo {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <i64>::sse_encode(self.utc_unix_seconds, serializer);
         <f64>::sse_encode(self.utc_offset_hours, serializer);
+    }
+}
+
+impl SseEncode for crate::device::MoveRate {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.label, serializer);
+        <Option<f64>>::sse_encode(self.min_deg_s, serializer);
+        <Option<f64>>::sse_encode(self.max_deg_s, serializer);
+        <Option<u32>>::sse_encode(self.index, serializer);
     }
 }
 
@@ -26304,6 +26388,16 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
+    impl CstDecode<Vec<crate::device::MoveRate>> for *mut wire_cst_list_move_rate {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::device::MoveRate> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
     impl CstDecode<Vec<f64>> for *mut wire_cst_list_prim_f_64_strict {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<f64> {
@@ -26562,7 +26656,7 @@ mod io {
                 can_get_pointing_state: self.can_get_pointing_state.cst_decode(),
                 can_find_home: self.can_find_home.cst_decode(),
                 can_abort_slew: self.can_abort_slew.cst_decode(),
-                max_slew_rate: self.max_slew_rate.cst_decode(),
+                move_rates: self.move_rates.cst_decode(),
                 can_move_axis: self.can_move_axis.cst_decode(),
                 axis_count: self.axis_count.cst_decode(),
                 min_pulse_guide_ms: self.min_pulse_guide_ms.cst_decode(),
@@ -26709,6 +26803,17 @@ mod io {
             crate::device::MountTimeInfo {
                 utc_unix_seconds: self.utc_unix_seconds.cst_decode(),
                 utc_offset_hours: self.utc_offset_hours.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::device::MoveRate> for wire_cst_move_rate {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::device::MoveRate {
+            crate::device::MoveRate {
+                label: self.label.cst_decode(),
+                min_deg_s: self.min_deg_s.cst_decode(),
+                max_deg_s: self.max_deg_s.cst_decode(),
+                index: self.index.cst_decode(),
             }
         }
     }
@@ -29223,7 +29328,7 @@ mod io {
                 can_get_pointing_state: Default::default(),
                 can_find_home: Default::default(),
                 can_abort_slew: Default::default(),
-                max_slew_rate: core::ptr::null_mut(),
+                move_rates: core::ptr::null_mut(),
                 can_move_axis: Default::default(),
                 axis_count: Default::default(),
                 min_pulse_guide_ms: core::ptr::null_mut(),
@@ -29399,6 +29504,21 @@ mod io {
         }
     }
     impl Default for wire_cst_mount_time_info {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_move_rate {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                label: core::ptr::null_mut(),
+                min_deg_s: core::ptr::null_mut(),
+                max_deg_s: core::ptr::null_mut(),
+                index: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_move_rate {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -32838,8 +32958,11 @@ mod io {
         device_id: *mut wire_cst_list_prim_u_8_strict,
         axis: i32,
         rate: f64,
+        rate_index: *mut u32,
     ) {
-        wire__crate__api__devices__mount__mount_move_axis_impl(port_, device_id, axis, rate)
+        wire__crate__api__devices__mount__mount_move_axis_impl(
+            port_, device_id, axis, rate, rate_index,
+        )
     }
 
     #[unsafe(no_mangle)]
@@ -33678,6 +33801,20 @@ mod io {
         let wrap = wire_cst_list_mount_guard_status {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
                 <wire_cst_mount_guard_status>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_list_move_rate(
+        len: i32,
+    ) -> *mut wire_cst_list_move_rate {
+        let wrap = wire_cst_list_move_rate {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_move_rate>::new_with_null_ptr(),
                 len,
             ),
             len,
@@ -35695,6 +35832,12 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_list_move_rate {
+        ptr: *mut wire_cst_move_rate,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_list_prim_f_64_strict {
         ptr: *mut f64,
         len: i32,
@@ -35853,7 +35996,7 @@ mod io {
         can_get_pointing_state: bool,
         can_find_home: bool,
         can_abort_slew: bool,
-        max_slew_rate: *mut f64,
+        move_rates: *mut wire_cst_list_move_rate,
         can_move_axis: bool,
         axis_count: u32,
         min_pulse_guide_ms: *mut f64,
@@ -35972,6 +36115,14 @@ mod io {
     pub struct wire_cst_mount_time_info {
         utc_unix_seconds: i64,
         utc_offset_hours: f64,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_move_rate {
+        label: *mut wire_cst_list_prim_u_8_strict,
+        min_deg_s: *mut f64,
+        max_deg_s: *mut f64,
+        index: *mut u32,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

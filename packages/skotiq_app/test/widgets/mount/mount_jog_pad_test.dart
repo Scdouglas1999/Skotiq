@@ -53,14 +53,21 @@ class _ConnectedMountNotifier extends MountStateNotifier {
 /// Records the axis traffic the pad produces. Everything else on the backend
 /// contract is irrelevant here and throws loudly if reached.
 class _RecordingBackend implements DeviceBackend {
-  final List<({String deviceId, int axis, double rate})> moveAxisCalls = [];
+  final List<({String deviceId, int axis, double rate, int? rateIndex})>
+      moveAxisCalls = [];
 
   @override
-  Future<void> mountMoveAxis(String deviceId, int axis, double rate) async {
+  Future<void> mountMoveAxis(
+    String deviceId,
+    int axis,
+    double rate, {
+    int? rateIndex,
+  }) async {
     // Recorded, not asserted: this can run from an async continuation outside
     // the test's expect zone, where a matcher throws "Guarded function
     // conflict" instead of failing the test.
-    moveAxisCalls.add((deviceId: deviceId, axis: axis, rate: rate));
+    moveAxisCalls.add(
+        (deviceId: deviceId, axis: axis, rate: rate, rateIndex: rateIndex));
   }
 
   @override
@@ -110,8 +117,8 @@ class _Recorders {
   final _RecordingMountCommands commands;
   final ProviderContainer container;
 
-  List<({String deviceId, int axis, double rate})> get moveAxisCalls =>
-      backend.moveAxisCalls;
+  List<({String deviceId, int axis, double rate, int? rateIndex})>
+      get moveAxisCalls => backend.moveAxisCalls;
   List<({String direction, int durationMs})> get pulseCalls =>
       commands.pulseCalls;
 }
@@ -183,7 +190,7 @@ void main() {
   const slewCapable = MountCapabilities(
     canMoveAxis: true,
     canPulseGuide: true,
-    maxSlewRate: 4.0,
+    moveRates: [MountMoveRate(minDegS: 0, maxDegS: 4)],
   );
 
   testWidgets('holding an arrow slews the axis and releasing stops it',
@@ -229,8 +236,7 @@ void main() {
     );
     backend.moveAxisCalls.clear();
 
-    await tester.tap(find.byKey(const ValueKey<String>('mountJog.rate.64×')));
-    await tester.pump();
+    await _pickRate(tester, '64×');
 
     gesture = await tester.startGesture(tester.getCenter(_eastButton));
     await tester.pump(const Duration(milliseconds: 50));
@@ -320,8 +326,7 @@ void main() {
       findsOneWidget,
       reason: 'a pad that guide-pulses must not look like a slew pad',
     );
-    expect(
-        find.byKey(const ValueKey<String>('mountJog.rate.4×')), findsNothing);
+    expect(find.byKey(mountJogRateKey), findsNothing);
 
     final gesture = await tester.startGesture(tester.getCenter(_eastButton));
     await tester.pump(const Duration(milliseconds: 50));
@@ -513,22 +518,130 @@ void main() {
     });
   });
 
-  group('rate ladder', () {
-    test('drops rates the driver cannot reach and offers its real maximum', () {
-      final rates = mountJogRates(0.5);
-      expect(rates.map((r) => r.label), ['0.5×', '4×', '16×', '64×', 'Max']);
-      expect(rates.last.degPerSec, 0.5);
+  testWidgets('a rate the driver names selects it by index with the move',
+      (tester) async {
+    final backend = await _pump(
+      tester,
+      const MountCapabilities(
+        canMoveAxis: true,
+        moveRates: [
+          MountMoveRate(label: 'Guide', index: 0),
+          MountMoveRate(label: 'Centering', index: 1),
+          MountMoveRate(label: 'Find', index: 2),
+          MountMoveRate(label: 'Max', index: 3),
+        ],
+      ),
+    );
+    expect(find.text('Centering'), findsOneWidget,
+        reason: 'the pad starts on the centering rate, never Max');
+
+    await _pickRate(tester, 'Find');
+    final gesture = await tester
+        .startGesture(tester.getCenter(find.byKey(mountJogButtonKey('west'))));
+    await tester.pump(const Duration(milliseconds: 50));
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(backend.moveAxisCalls.first.axis, 0);
+    expect(backend.moveAxisCalls.first.rate, lessThan(0));
+    expect(backend.moveAxisCalls.first.rateIndex, 2);
+  });
+
+  testWidgets('a driver that reports no rates says the steps are standard',
+      (tester) async {
+    await _pump(tester, const MountCapabilities(canMoveAxis: true));
+    expect(find.text('Rates not reported by the driver: standard steps'),
+        findsOneWidget);
+  });
+
+  testWidgets('reported rates carry no standard-steps caption', (tester) async {
+    await _pump(tester, slewCapable);
+    expect(find.textContaining('standard steps'), findsNothing);
+    // The closed dropdown shows the rate and its speed.
+    expect(find.text('4×  ·  0.017°/s', findRichText: true), findsOneWidget);
+  });
+
+  group('rate list', () {
+    test('a 0 to 4 °/s range offers the steps inside it and its Max', () {
+      final list = mountJogRates(const [MountMoveRate(minDegS: 0, maxDegS: 4)]);
+      final shown = [for (final r in list.rates) '$r'];
+      expect(list.reported, isTrue);
+      expect(shown, [
+        '0.5× · 0.002°/s',
+        '1× · 0.004°/s',
+        '2× · 0.008°/s',
+        '4× · 0.017°/s',
+        '8× · 0.033°/s',
+        '16× · 0.067°/s',
+        '32× · 0.134°/s',
+        '64× · 0.267°/s',
+        '128× · 0.535°/s',
+        '256× · 1.07°/s',
+        '512× · 2.14°/s',
+        '720× · 3.01°/s',
+        'Max · 957× · 4.00°/s',
+      ]);
+      expect(defaultMountJogRate(list.rates).label, '4×');
     });
 
-    test('offers the full ladder when the driver reports no ceiling', () {
+    test('no entry is ever faster than the fastest rate reported', () {
+      for (final max in [0.001, 0.01, 0.5, 1.07, 4.0, 9.5]) {
+        final rates =
+            mountJogRates([MountMoveRate(minDegS: 0, maxDegS: max)]).rates;
+        for (final rate in rates) {
+          expect(rate.degPerSec, lessThanOrEqualTo(max), reason: '$rate');
+        }
+        expect(rates.last.degPerSec, max);
+      }
+    });
+
+    test('steps follow the ranges the mount reports, not the gaps', () {
+      final rates = mountJogRates(const [
+        MountMoveRate(minDegS: 0, maxDegS: 0.01),
+        MountMoveRate(minDegS: 0.5, maxDegS: 2),
+      ]).rates;
+      expect(rates.map((r) => r.label),
+          ['0.5×', '1×', '2×', '128×', '256×', 'Max']);
+      expect(defaultMountJogRate(rates).label, '0.5×');
+    });
+
+    test('INDI standard names read as words', () {
+      final rates = mountJogRates(const [
+        MountMoveRate(label: 'SLEW_GUIDE', index: 0),
+        MountMoveRate(label: 'SLEW_CENTERING', index: 1),
+        MountMoveRate(label: '', index: 2),
+      ]).rates;
+      expect(rates.map((r) => r.label), ['Guide', 'Centering', 'Rate 3']);
+      expect(defaultMountJogRate(rates).index, 1);
+    });
+
+    test('nothing reported falls back to standard steps, said so', () {
+      final list = mountJogRates(const []);
+      expect(list.reported, isFalse);
       expect(
-        mountJogRates(null).map((r) => r.label),
-        ['0.5×', '4×', '16×', '64×', '256×'],
-      );
+          list.rates.map((r) => r.label), ['0.5×', '4×', '16×', '64×', '256×']);
+    });
+
+    test('the pulse fallback keeps to the pulse range the mount reports', () {
+      expect(mountJogPulseMs(null), kMountJogPulseMs);
+      expect(
+          mountJogPulseMs(const MountCapabilities(maxPulseGuideMs: 200)), 200);
+      expect(
+          mountJogPulseMs(const MountCapabilities(minPulseGuideMs: 900)), 900);
     });
 
     test('unknown capabilities fail closed rather than guessing', () {
       expect(mountJogModeFor(null), MountJogMode.unavailable);
     });
   });
+}
+
+/// Opens the Move rate dropdown and picks [label].
+Future<void> _pickRate(WidgetTester tester, String label) async {
+  await tester.tap(find.byKey(mountJogRateKey));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(find.text(label).last);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }

@@ -1,10 +1,11 @@
-// The Mount tab's move pad: hold an arrow to move an axis, release to stop.
+// The mount move pad of Tonight and Imaging: hold an arrow to move an axis,
+// release to stop, at a rate from the Move rate dropdown.
 //
-// The hold logic came from the dashboard's mount card. A MoveAxis that never
-// receives its matching stop drives the mount into the pier, so three things
-// end every move: the pointer coming up, the [kMountJogMaxHold] watchdog, and
-// the pad leaving the tree. A keyboard or screen-reader activation cannot
-// hold, so it sends one bounded nudge (start, then stop) instead.
+// A MoveAxis that never receives its matching stop drives the mount into the
+// pier, so three things end every move: the pointer coming up, the
+// [kMountJogMaxHold] watchdog, and the pad leaving the tree. A keyboard or
+// screen-reader activation cannot hold, so it sends one bounded nudge (start,
+// then stop) instead.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -19,7 +20,6 @@ import '../../localization/skotiq_localizations.dart';
 import '../../services/mount_command_service.dart';
 import '../../utils/snackbar_helper.dart';
 import 'mount_jog.dart';
-import '../../screens/night_control/panel/panel_widgets.dart';
 
 /// Identity for the pad's Stop all motion button.
 const ValueKey<String> mountJogStopKey = ValueKey<String>('mountJog.stop');
@@ -30,7 +30,7 @@ const Duration kMountJogNudge = Duration(milliseconds: 400);
 /// Edge of one pad button.
 const double _cell = 40;
 
-/// The N / E / STOP / W / S pad and its rate selector.
+/// The Move rate dropdown over the N / E / STOP / W / S pad.
 class MountMovePad extends ConsumerStatefulWidget {
   const MountMovePad({
     super.key,
@@ -98,11 +98,11 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
 
   MountJogMode get _mode => mountJogModeFor(widget.capabilities);
 
-  List<MountJogRate> get _rates =>
-      mountJogRates(widget.capabilities?.maxSlewRate);
+  MountJogRates get _rateList =>
+      mountJogRates(widget.capabilities?.moveRates ?? const []);
 
   MountJogRate get _selectedRate {
-    final rates = _rates;
+    final rates = _rateList.rates;
     final current = _rate;
     if (current != null && rates.contains(current)) return current;
     return defaultMountJogRate(rates);
@@ -172,37 +172,47 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
       ),
     );
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        // Dim the whole pad when it is inert: a dimmed letter alone is not
-        // readable as "disabled" on the dark theme.
-        if (enabled)
-          pad
-        else
-          Opacity(key: mountJogDisabledVeilKey, opacity: 0.45, child: pad),
-        const SizedBox(width: SkotiqTokens.spaceMd),
-        Expanded(child: _rateColumn(l10n, colors, inert)),
+        _rateColumn(l10n, colors, inert),
+        const SizedBox(height: SkotiqTokens.spaceSm),
+        Center(
+          // Dim the whole pad when it is inert: a dimmed letter alone is not
+          // readable as "disabled" on the dark theme.
+          child: enabled
+              ? pad
+              : Opacity(
+                  key: mountJogDisabledVeilKey, opacity: 0.45, child: pad),
+        ),
       ],
     );
   }
 
-  /// Beside the pad: the reason it is inert, the rate selector when it really
-  /// moves an axis, or what the arrows do instead.
+  /// Over the pad: the reason it is inert, the Move rate dropdown when it
+  /// really moves an axis, or what the arrows do instead.
   Widget _rateColumn(
     SkotiqLocalizations l10n,
     SkotiqColors colors,
     String? inert,
   ) {
-    if (inert != null) return NightPanelNote(inert);
+    Widget note(String text) => Text(
+          text,
+          style: SkotiqTypography.captionSm.copyWith(color: colors.textMuted),
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+        );
+    if (inert != null) return note(inert);
     if (_mode == MountJogMode.pulse) {
-      return NightPanelNote(
+      return note(
         l10n.text(
           'nightScopeJogPulses',
-          params: {'ms': '$kMountJogPulseMs'},
+          params: {'ms': '${mountJogPulseMs(widget.capabilities)}'},
         ),
       );
     }
+    final rateList = _rateList;
     final selected = _selectedRate;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,23 +220,32 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
       children: [
         Text(
           l10n.text('nightScopeJogRate'),
-          style:
-              SkotiqTypography.readoutLabel.copyWith(color: colors.textMuted),
+          style: SkotiqTypography.readoutLabel.copyWith(
+            color: colors.textMuted,
+          ),
         ),
-        const SizedBox(height: kNightPanelRowGap),
-        NightPanelButtonGrid(
-          columns: 2,
-          buttons: [
-            for (final rate in _rates)
-              NightPanelButtonSpec(
-                key: ValueKey<String>('mountJog.rate.${rate.label}'),
-                label: rate.label,
-                selected: rate == selected,
-                tooltip: '${rate.degPerSec.toStringAsFixed(3)}°/s',
-                onPressed: () => setState(() => _rate = rate),
-              ),
-          ],
+        const SizedBox(height: SkotiqTokens.spaceXs),
+        SkotiqDropdown(
+          key: mountJogRateKey,
+          dense: true,
+          isExpanded: true,
+          value: selected.key,
+          items: [for (final rate in rateList.rates) rate.key],
+          itemLabels: [for (final rate in rateList.rates) rate.label],
+          itemDetails: [for (final rate in rateList.rates) rate.detail],
+          onChanged: _held != null
+              ? null
+              : (key) => setState(() {
+                    _rate = rateList.rates.firstWhere(
+                      (rate) => rate.key == key,
+                      orElse: () => selected,
+                    );
+                  }),
         ),
+        if (!rateList.reported) ...[
+          const SizedBox(height: SkotiqTokens.spaceXs),
+          note(l10n.text('nightScopeJogRatesGuessed')),
+        ],
       ],
     );
   }
@@ -289,7 +308,7 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
           switch (_mode) {
             MountJogMode.slew => l10n.text(
                 'nightScopeJogHoldSlew',
-                params: {'direction': name, 'rate': _selectedRate.label},
+                params: {'direction': name, 'rate': '$_selectedRate'},
               ),
             MountJogMode.pulse => l10n.text(
                 'nightScopeJogHoldPulse',
@@ -387,14 +406,20 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
 
     switch (_mode) {
       case MountJogMode.slew:
-        final move = mountJogAxis(direction, _selectedRate.degPerSec);
+        final rate = _selectedRate;
+        final move = mountJogAxis(direction, rate.degPerSec);
         // Hold the backend that received the start. `ref` is unusable by the
         // time dispose() runs, and the stop belongs to the same authority the
         // start went to, not to whatever the app has switched to since.
         final backend = ref.read(deviceBackendProvider);
         _jogBackend = backend;
         try {
-          await backend.mountMoveAxis(deviceId, move.axis, move.rate);
+          await backend.mountMoveAxis(
+            deviceId,
+            move.axis,
+            move.rate,
+            rateIndex: rate.index,
+          );
         } catch (error) {
           if (mounted) {
             context.showErrorSnackBar(
@@ -466,11 +491,9 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
     while (mounted && _held == direction) {
       // One pulse per pulse length: a host whose pulse returns once it is
       // over is not paced twice, one that returns at once does not spin.
-      final paced = Future<void>.delayed(
-        const Duration(milliseconds: kMountJogPulseMs),
-      );
-      final result =
-          await service.pulseGuide(direction, durationMs: kMountJogPulseMs);
+      final pulseMs = mountJogPulseMs(widget.capabilities);
+      final paced = Future<void>.delayed(Duration(milliseconds: pulseMs));
+      final result = await service.pulseGuide(direction, durationMs: pulseMs);
       if (!result.isSuccess) {
         if (mounted) context.showCommandActionResult(result);
         await _stopJog();

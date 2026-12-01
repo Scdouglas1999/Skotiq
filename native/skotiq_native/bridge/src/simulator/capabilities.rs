@@ -1,6 +1,8 @@
 //! What the simulated camera and mount say they can do.
 
-use skotiq_device::{CameraCapabilities, CameraDescription, MountDescription, SensorInfo};
+use skotiq_device::{
+    CameraCapabilities, CameraDescription, MountDescription, MoveRate, SensorInfo,
+};
 
 /// The simulated camera `device_id` names: the guide camera, a DSLR that
 /// shoots at ISO speeds, or the imaging camera with the traits it was given.
@@ -105,7 +107,16 @@ pub(crate) fn mount_description() -> MountDescription {
         is_equatorial: true,
         can_find_home: true,
         can_abort_slew: true,
+        can_move_axis: true,
         axis_count: 2,
+        // A range as an ASCOM driver reports it in `AxisRates`, so the move
+        // pad offers its rate list.
+        move_rates: vec![MoveRate {
+            label: None,
+            min_deg_s: Some(0.0),
+            max_deg_s: Some(4.0),
+            index: None,
+        }],
         // Simulator advertises a representative pulse-guide duration range
         // (1 ms minimum tick to 8 s, the common INDI TIMED_GUIDE ceiling) so
         // the guide-pulse UI and its range validation are exercised.

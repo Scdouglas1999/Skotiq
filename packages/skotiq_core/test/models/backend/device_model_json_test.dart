@@ -101,7 +101,10 @@ final _inputs = <String, List<Map<String, dynamic>>>{
       'tracking': false,
       'trackingRate': 'Solar',
       'canAbortSlew': true,
-      'maxSlewRate': 4,
+      'moveRates': [
+        {'label': 'Find', 'index': 2},
+        {'minDegS': 0, 'maxDegS': 4},
+      ],
       'canMoveAxis': true,
       'axisCount': 3,
       'minPulseGuideMs': 10,
@@ -279,9 +282,9 @@ const _expected = <String, List<String>>{
     r'{"bayerPattern":"RGGB","bitDepth":14,"canAbortExposure":true,"canAsymmetricBin":true,"canBin":true,"canGetCoolerPower":true,"canSetCcdTemperature":true,"canSetCooler":true,"canSetGain":true,"canSetOffset":true,"canStopExposure":true,"canSubframe":true,"coolerMaxTempC":30.0,"coolerMinTempC":-40.0,"exposureMax":3600.0,"exposureMin":0.001,"gainMax":570,"gainMin":0,"hasFastReadout":true,"hasShutter":true,"isColor":true,"isoSpeeds":[100,200],"maxBinX":4,"maxBinY":3,"maxHeight":2822,"maxWidth":4144,"offsetMax":80,"offsetMin":1,"pixelSizeX":4.0,"pixelSizeY":4.63,"readoutModes":["Normal","Fast"],"sensorType":"CMOS"}',
   ],
   'MountCapabilities': [
-    r'{"axisCount":2,"canAbortSlew":false,"canFindHome":false,"canGetPointingState":false,"canGetSideOfPier":false,"canMoveAxis":false,"canPark":false,"canPulseGuide":false,"canSetPark":false,"canSetSideOfPier":false,"canSetTracking":false,"canSetTrackingRate":false,"canSlew":false,"canSlewAsync":false,"canSync":false,"canUnpark":false,"isEquatorial":false,"maxPulseGuideMs":null,"maxSlewRate":null,"minPulseGuideMs":null,"supportedTrackingRates":[],"supportsAltAz":false}',
-    r'{"axisCount":3,"canAbortSlew":true,"canFindHome":true,"canGetPointingState":true,"canGetSideOfPier":true,"canMoveAxis":true,"canPark":true,"canPulseGuide":true,"canSetPark":true,"canSetSideOfPier":true,"canSetTracking":true,"canSetTrackingRate":true,"canSlew":true,"canSlewAsync":true,"canSync":true,"canUnpark":true,"isEquatorial":true,"maxPulseGuideMs":5000.5,"maxSlewRate":4.0,"minPulseGuideMs":10.0,"supportedTrackingRates":["sidereal","lunar","king","sidereal","custom"],"supportsAltAz":true}',
-    r'{"axisCount":2,"canAbortSlew":false,"canFindHome":false,"canGetPointingState":false,"canGetSideOfPier":false,"canMoveAxis":false,"canPark":false,"canPulseGuide":false,"canSetPark":false,"canSetSideOfPier":false,"canSetTracking":false,"canSetTrackingRate":false,"canSlew":false,"canSlewAsync":false,"canSync":false,"canUnpark":false,"isEquatorial":false,"maxPulseGuideMs":null,"maxSlewRate":null,"minPulseGuideMs":null,"supportedTrackingRates":[],"supportsAltAz":false}',
+    r'{"axisCount":2,"canAbortSlew":false,"canFindHome":false,"canGetPointingState":false,"canGetSideOfPier":false,"canMoveAxis":false,"canPark":false,"canPulseGuide":false,"canSetPark":false,"canSetSideOfPier":false,"canSetTracking":false,"canSetTrackingRate":false,"canSlew":false,"canSlewAsync":false,"canSync":false,"canUnpark":false,"isEquatorial":false,"maxPulseGuideMs":null,"minPulseGuideMs":null,"moveRates":[],"supportedTrackingRates":[],"supportsAltAz":false}',
+    r'{"axisCount":3,"canAbortSlew":true,"canFindHome":true,"canGetPointingState":true,"canGetSideOfPier":true,"canMoveAxis":true,"canPark":true,"canPulseGuide":true,"canSetPark":true,"canSetSideOfPier":true,"canSetTracking":true,"canSetTrackingRate":true,"canSlew":true,"canSlewAsync":true,"canSync":true,"canUnpark":true,"isEquatorial":true,"maxPulseGuideMs":5000.5,"minPulseGuideMs":10.0,"moveRates":[{"index":2,"label":"Find","maxDegS":null,"minDegS":null},{"index":null,"label":null,"maxDegS":4.0,"minDegS":0.0}],"supportedTrackingRates":["sidereal","lunar","king","sidereal","custom"],"supportsAltAz":true}',
+    r'{"axisCount":2,"canAbortSlew":false,"canFindHome":false,"canGetPointingState":false,"canGetSideOfPier":false,"canMoveAxis":false,"canPark":false,"canPulseGuide":false,"canSetPark":false,"canSetSideOfPier":false,"canSetTracking":false,"canSetTrackingRate":false,"canSlew":false,"canSlewAsync":false,"canSync":false,"canUnpark":false,"isEquatorial":false,"maxPulseGuideMs":null,"minPulseGuideMs":null,"moveRates":[],"supportedTrackingRates":[],"supportsAltAz":false}',
   ],
   'FocuserCapabilities': [
     r'{"absolute":false,"canHalt":false,"canReverse":false,"maxIncrement":0,"maxPosition":0,"stepSize":null,"tempCompAvailable":false}',

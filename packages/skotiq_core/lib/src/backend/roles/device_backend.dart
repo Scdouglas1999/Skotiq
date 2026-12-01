@@ -485,7 +485,14 @@ abstract class DeviceBackend implements BackendRole {
   /// Move mount axis at specified rate (degrees/second)
   /// axis: 0=RA/Azimuth (primary), 1=Dec/Altitude (secondary)
   /// rate: degrees per second (positive = N/E, negative = S/W), 0 to stop
-  Future<void> mountMoveAxis(String deviceId, int axis, double rate);
+  /// rateIndex: one of the mount's fixed move rates
+  /// ([MountMoveRate.index]); the mount then takes only the sign of [rate]
+  Future<void> mountMoveAxis(
+    String deviceId,
+    int axis,
+    double rate, {
+    int? rateIndex,
+  });
 
   /// Slew mount to alt/az coordinates (altitude in degrees, azimuth in
   /// degrees), under the same guider rule as [mountSlewToCoordinates].

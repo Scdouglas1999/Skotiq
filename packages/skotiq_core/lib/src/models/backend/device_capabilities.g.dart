@@ -276,8 +276,9 @@ class MountCapabilities {
   /// Whether the mount can abort slews
   final bool canAbortSlew;
 
-  /// Maximum slew rate in degrees/second, if known
-  final double? maxSlewRate;
+  /// The rates the mount reports for moving an axis by hand, slowest
+  /// first; empty when it reports none
+  final List<MountMoveRate> moveRates;
 
   /// Whether the mount supports move axis commands
   final bool canMoveAxis;
@@ -314,7 +315,7 @@ class MountCapabilities {
     this.canGetPointingState = false,
     this.canFindHome = false,
     this.canAbortSlew = false,
-    this.maxSlewRate,
+    this.moveRates = const [],
     this.canMoveAxis = false,
     this.axisCount = 2,
     this.minPulseGuideMs,
@@ -339,7 +340,7 @@ class MountCapabilities {
     canGetPointingState: json['canGetPointingState'] as bool? ?? false,
     canFindHome: json['canFindHome'] as bool? ?? false,
     canAbortSlew: json['canAbortSlew'] as bool? ?? false,
-    maxSlewRate: (json['maxSlewRate'] as num?)?.toDouble(),
+    moveRates: _parseMoveRates(json['moveRates']),
     canMoveAxis: json['canMoveAxis'] as bool? ?? false,
     axisCount: json['axisCount'] as int? ?? 2,
     minPulseGuideMs: (json['minPulseGuideMs'] as num?)?.toDouble(),
@@ -364,7 +365,7 @@ class MountCapabilities {
     'canGetPointingState': canGetPointingState,
     'canFindHome': canFindHome,
     'canAbortSlew': canAbortSlew,
-    'maxSlewRate': maxSlewRate,
+    'moveRates': moveRates.map((rate) => rate.toJson()).toList(),
     'canMoveAxis': canMoveAxis,
     'axisCount': axisCount,
     'minPulseGuideMs': minPulseGuideMs,

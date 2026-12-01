@@ -8,7 +8,7 @@ use crate::{IndiClient, IndiError, IndiMount, IndiPermission};
 use async_trait::async_trait;
 use skotiq_device::{
     DeviceDriver, DriverError, GuideDirection, MountClock, MountDescription, MountDriver,
-    MountReadings, MountSiteInfo, PierSide, TrackingRate, Vendor,
+    MountReadings, MountSiteInfo, MoveRate, PierSide, TrackingRate, Vendor,
 };
 
 impl std::fmt::Debug for IndiMount {
@@ -313,6 +313,12 @@ impl MountDriver for IndiMount {
         }
     }
 
+    async fn select_move_rate(&mut self, index: u32) -> Result<(), DriverError> {
+        self.select_slew_rate(index)
+            .await
+            .map_err(DriverError::from)
+    }
+
     async fn set_tracking(&mut self, enabled: bool) -> Result<(), DriverError> {
         IndiMount::set_tracking(self, enabled)
             .await
@@ -423,8 +429,10 @@ impl MountDriver for IndiMount {
         })
     }
 
-    /// From the properties the driver defines; a pulse length or slew rate
-    /// range is the number limits it publishes, the widest over the axes.
+    /// From the properties the driver defines; a pulse length range is the
+    /// number limits it publishes, the widest over the axes. The move rates
+    /// are the `TELESCOPE_SLEW_RATE` switches, named by their labels: INDI
+    /// gives them no speed.
     async fn describe(&self) -> MountDescription {
         let device = self.device_name();
         let properties = crate::kind::defined_properties(self.client(), device).await;
@@ -435,12 +443,9 @@ impl MountDriver for IndiMount {
         let can_move_ns = defines(TELESCOPE_MOTION_NS);
         let can_move_we = defines(TELESCOPE_MOTION_WE);
         let client = self.client().read().await;
-        let mut slew_rate: Option<f64> = None;
         let mut pulse: (Option<f64>, Option<f64>) = (None, None);
         for prop in &properties {
-            let is_pulse =
-                prop.name == TELESCOPE_TIMED_GUIDE_NS || prop.name == TELESCOPE_TIMED_GUIDE_WE;
-            if prop.name != TELESCOPE_SLEW_RATE && !is_pulse {
+            if prop.name != TELESCOPE_TIMED_GUIDE_NS && prop.name != TELESCOPE_TIMED_GUIDE_WE {
                 continue;
             }
             for element in &prop.elements {
@@ -448,15 +453,23 @@ impl MountDriver for IndiMount {
                 else {
                     continue;
                 };
-                if is_pulse {
-                    pulse.0 = widest(pulse.0, limits.min, f64::min);
-                    pulse.1 = widest(pulse.1, limits.max, f64::max);
-                } else {
-                    slew_rate = widest(slew_rate, limits.max, f64::max);
-                }
+                pulse.0 = widest(pulse.0, limits.min, f64::min);
+                pulse.1 = widest(pulse.1, limits.max, f64::max);
             }
         }
         drop(client);
+        let move_rates: Vec<MoveRate> = properties
+            .iter()
+            .filter(|p| p.name == TELESCOPE_SLEW_RATE)
+            .flat_map(|p| {
+                p.elements.iter().enumerate().map(|(index, name)| MoveRate {
+                    label: Some(p.element_labels.get(index).unwrap_or(name).clone()),
+                    min_deg_s: None,
+                    max_deg_s: None,
+                    index: u32::try_from(index).ok(),
+                })
+            })
+            .collect();
         MountDescription {
             can_slew: equatorial || alt_az,
             can_slew_async: equatorial || alt_az,
@@ -479,7 +492,7 @@ impl MountDriver for IndiMount {
             can_abort_slew: defines(TELESCOPE_ABORT_MOTION),
             can_move_axis: can_move_ns || can_move_we,
             axis_count: u32::from(can_move_ns) + u32::from(can_move_we),
-            max_slew_rate: slew_rate,
+            move_rates,
             min_pulse_guide_ms: pulse.0,
             max_pulse_guide_ms: pulse.1,
         }

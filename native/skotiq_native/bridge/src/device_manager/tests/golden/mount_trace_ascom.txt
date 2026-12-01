@@ -33,6 +33,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get TrackingRate
@@ -53,6 +55,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
 < ok true
@@ -68,6 +72,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
 < ok true
@@ -103,6 +109,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get TrackingRate
@@ -131,6 +139,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get TrackingRate
@@ -160,6 +170,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get TrackingRate
@@ -201,6 +213,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get RightAscension
@@ -224,6 +238,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get TrackingRate
@@ -250,6 +266,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get RightAscension
@@ -273,6 +291,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get TrackingRate
@@ -305,6 +325,8 @@
   call CanMoveAxis 1
   get CanSetPark
   get CanFindHome
+  call AxisRates 0
+  call AxisRates 1
   get AlignmentMode
   get CanPark
   get TrackingRate

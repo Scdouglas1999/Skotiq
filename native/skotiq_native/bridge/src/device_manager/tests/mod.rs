@@ -38,6 +38,7 @@ mod mount_ops;
 mod mount_set_park;
 mod mount_trace;
 mod move_holds;
+mod move_rate_select;
 mod native_accessories;
 mod native_camera_probe;
 mod native_mount_probe;

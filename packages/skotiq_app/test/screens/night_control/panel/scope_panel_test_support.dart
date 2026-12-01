@@ -76,7 +76,7 @@ const MountCapabilities kFullMount = MountCapabilities(
   canAbortSlew: true,
   canMoveAxis: true,
   canPulseGuide: true,
-  maxSlewRate: 4.0,
+  moveRates: [MountMoveRate(minDegS: 0, maxDegS: 4)],
 );
 
 /// A mount that is connected, unparked and tracking at sidereal.

@@ -261,8 +261,7 @@ macro_rules! ascom_telescope_members {
             get can_set_declination_rate() -> bool = "CanSetDeclinationRate";
             call can_move_axis(axis: i32 = "Axis") -> bool = "CanMoveAxis"
                 [com_wrapped(can_move_axis_unchecked)];
-            call axis_rates_for_axis(axis: i32 = "Axis") -> Vec<$crate::ascom::AxisRate> = "AxisRates"
-                [alpaca_only];
+            call axis_rates_for_axis(axis: i32 = "Axis") -> Vec<$crate::ascom::AxisRate> = "AxisRates";
 
             get guide_rate_right_ascension() -> f64 = "GuideRateRightAscension";
             set set_guide_rate_right_ascension(rate: f64) = "GuideRateRightAscension";

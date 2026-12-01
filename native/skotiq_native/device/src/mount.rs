@@ -172,12 +172,30 @@ pub struct MountDescription {
     pub can_abort_slew: bool,
     pub can_move_axis: bool,
     pub axis_count: u32,
-    /// The fastest slew rate the mount publishes, in its own unit.
-    pub max_slew_rate: Option<f64>,
+    /// The rates the mount reports for moving an axis by hand, slowest
+    /// first; empty when it reports none.
+    pub move_rates: Vec<MoveRate>,
     /// The guide pulse lengths the mount accepts, in milliseconds, when it
     /// publishes them.
     pub min_pulse_guide_ms: Option<f64>,
     pub max_pulse_guide_ms: Option<f64>,
+}
+
+/// One rate a mount reports for [`crate::MountDriver::move_axis`]: a range
+/// of speeds (ASCOM `AxisRates`) or one fixed speed the driver names (an INDI
+/// `TELESCOPE_SLEW_RATE` switch). A speed the driver does not state is
+/// `None`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct MoveRate {
+    /// The driver's own name for the rate.
+    pub label: Option<String>,
+    /// Degrees per second.
+    pub min_deg_s: Option<f64>,
+    /// Degrees per second.
+    pub max_deg_s: Option<f64>,
+    /// The position of a fixed rate in the driver's list, which
+    /// [`crate::MountDriver::select_move_rate`] takes.
+    pub index: Option<u32>,
 }
 
 /// Which of site and clock a mount lets a driver read and write.

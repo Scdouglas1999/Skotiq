@@ -1163,6 +1163,18 @@ typedef struct wire_cst_list_tracking_rate {
   int32_t len;
 } wire_cst_list_tracking_rate;
 
+typedef struct wire_cst_move_rate {
+  struct wire_cst_list_prim_u_8_strict *label;
+  double *min_deg_s;
+  double *max_deg_s;
+  uint32_t *index;
+} wire_cst_move_rate;
+
+typedef struct wire_cst_list_move_rate {
+  struct wire_cst_move_rate *ptr;
+  int32_t len;
+} wire_cst_list_move_rate;
+
 typedef struct wire_cst_mount_capabilities {
   bool can_slew;
   bool can_slew_async;
@@ -1181,7 +1193,7 @@ typedef struct wire_cst_mount_capabilities {
   bool can_get_pointing_state;
   bool can_find_home;
   bool can_abort_slew;
-  double *max_slew_rate;
+  struct wire_cst_list_move_rate *move_rates;
   bool can_move_axis;
   uint32_t axis_count;
   double *min_pulse_guide_ms;
@@ -3647,7 +3659,8 @@ void frbgen_skotiq_bridge_wire__crate__api__devices__mount__mount_get_time(int64
 void frbgen_skotiq_bridge_wire__crate__api__devices__mount__mount_move_axis(int64_t port_,
                                                                             struct wire_cst_list_prim_u_8_strict *device_id,
                                                                             int32_t axis,
-                                                                            double rate);
+                                                                            double rate,
+                                                                            uint32_t *rate_index);
 
 void frbgen_skotiq_bridge_wire__crate__api__devices__mount__mount_set_park(int64_t port_,
                                                                            struct wire_cst_list_prim_u_8_strict *device_id);
@@ -3859,6 +3872,8 @@ struct wire_cst_list_frame_card_update *frbgen_skotiq_bridge_cst_new_list_frame_
 
 struct wire_cst_list_mount_guard_status *frbgen_skotiq_bridge_cst_new_list_mount_guard_status(int32_t len);
 
+struct wire_cst_list_move_rate *frbgen_skotiq_bridge_cst_new_list_move_rate(int32_t len);
+
 struct wire_cst_list_prim_f_64_strict *frbgen_skotiq_bridge_cst_new_list_prim_f_64_strict(int32_t len);
 
 struct wire_cst_list_prim_i_32_loose *frbgen_skotiq_bridge_cst_new_list_prim_i_32_loose(int32_t len);
@@ -3984,6 +3999,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_frame_card);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_frame_card_update);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_mount_guard_status);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_move_rate);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_prim_f_64_strict);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_prim_i_32_loose);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_list_prim_i_32_strict);

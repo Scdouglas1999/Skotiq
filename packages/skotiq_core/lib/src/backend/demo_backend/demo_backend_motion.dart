@@ -211,7 +211,12 @@ mixin _DemoMotionOps on _DemoRigCore {
     _mount.pulse(direction, durationMs);
   }
 
-  Future<void> mountMoveAxis(String deviceId, int axis, double rate) async {
+  Future<void> mountMoveAxis(
+    String deviceId,
+    int axis,
+    double rate, {
+    int? rateIndex,
+  }) async {
     _requireMount(deviceId);
     if (rate != 0) _requireUnparked();
     if (axis != 0 && axis != 1) {
@@ -260,7 +265,7 @@ mixin _DemoMotionOps on _DemoRigCore {
 
   Future<MountCapabilities?> getMountCapabilities(String deviceId) async {
     if (deviceId != DemoDeviceIds.mount || !_mount.connected) return null;
-    return MountCapabilities(
+    return const MountCapabilities(
       canSlew: true,
       canSlewAsync: true,
       canSync: true,
@@ -270,7 +275,7 @@ mixin _DemoMotionOps on _DemoRigCore {
       canGetSideOfPier: true,
       canSetTracking: true,
       canSetTrackingRate: true,
-      supportedTrackingRates: const [
+      supportedTrackingRates: [
         TrackingRate.sidereal,
         TrackingRate.lunar,
         TrackingRate.solar,
@@ -280,7 +285,7 @@ mixin _DemoMotionOps on _DemoRigCore {
       supportsAltAz: true,
       canFindHome: true,
       canAbortSlew: true,
-      maxSlewRate: 8,
+      moveRates: [MountMoveRate(minDegS: 0, maxDegS: 4)],
       canMoveAxis: true,
       minPulseGuideMs: 0,
       maxPulseGuideMs: 10000,

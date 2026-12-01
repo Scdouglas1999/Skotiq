@@ -557,8 +557,9 @@ class MountCapabilities {
   /// Whether the mount can abort slews
   final bool canAbortSlew;
 
-  /// Maximum slew rate in degrees/second, if known
-  final double? maxSlewRate;
+  /// The rates the mount reports for moving an axis by hand, slowest
+  /// first; empty when it reports none
+  final List<MoveRate> moveRates;
 
   /// Whether the mount supports move axis commands
   final bool canMoveAxis;
@@ -595,7 +596,7 @@ class MountCapabilities {
     required this.canGetPointingState,
     required this.canFindHome,
     required this.canAbortSlew,
-    this.maxSlewRate,
+    required this.moveRates,
     required this.canMoveAxis,
     required this.axisCount,
     this.minPulseGuideMs,
@@ -621,7 +622,7 @@ class MountCapabilities {
       canGetPointingState.hashCode ^
       canFindHome.hashCode ^
       canAbortSlew.hashCode ^
-      maxSlewRate.hashCode ^
+      moveRates.hashCode ^
       canMoveAxis.hashCode ^
       axisCount.hashCode ^
       minPulseGuideMs.hashCode ^
@@ -649,7 +650,7 @@ class MountCapabilities {
           canGetPointingState == other.canGetPointingState &&
           canFindHome == other.canFindHome &&
           canAbortSlew == other.canAbortSlew &&
-          maxSlewRate == other.maxSlewRate &&
+          moveRates == other.moveRates &&
           canMoveAxis == other.canMoveAxis &&
           axisCount == other.axisCount &&
           minPulseGuideMs == other.minPulseGuideMs &&

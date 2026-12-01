@@ -524,28 +524,20 @@ impl IndiMount {
             .await
     }
 
-    /// Set slew rate index using driver-advertised `TELESCOPE_SLEW_RATE` element names.
-    ///
-    /// Prefers standard INDI names (`SLEW_GUIDE`, `SLEW_CENTERING`, `SLEW_FIND`, `SLEW_MAX`)
-    /// instead of hard-coded `1x`/`MAX` labels.
-    pub async fn set_slew_rate(&self, rate: i32) -> IndiResult<()> {
+    /// Switch `TELESCOPE_SLEW_RATE` to its element at `index`, in the order
+    /// the driver defines them.
+    pub async fn select_slew_rate(&self, index: u32) -> IndiResult<()> {
         let mut client = self.client.write().await;
-        let rate_clamped = rate.max(0);
-
-        if let Some(prop) = client
+        let element = client
             .get_property(&self.device_name, TELESCOPE_SLEW_RATE)
             .await
-        {
-            if let Some(element) = pick_slew_rate_element(rate_clamped, &prop.elements) {
-                return client
-                    .set_switch_exclusive(&self.device_name, TELESCOPE_SLEW_RATE, &element)
-                    .await;
-            }
-        }
-
-        let mode = format!("SLEW{rate_clamped}");
+            .and_then(|prop| prop.elements.get(index as usize).cloned())
+            .ok_or_else(|| IndiError::PropertyNotFound {
+                device: self.device_name.clone(),
+                property: format!("{TELESCOPE_SLEW_RATE} element {index}"),
+            })?;
         client
-            .set_switch(&self.device_name, SLEWMODE, &mode, true)
+            .set_switch_exclusive(&self.device_name, TELESCOPE_SLEW_RATE, &element)
             .await
     }
 
@@ -639,39 +631,6 @@ impl IndiMount {
     }
 }
 
-/// Map a logical slew-rate index to a driver element name.
-fn pick_slew_rate_element(rate: i32, elements: &[String]) -> Option<String> {
-    if elements.is_empty() {
-        return None;
-    }
-
-    let idx = usize::try_from(rate.max(0)).unwrap_or(0);
-    const STANDARD: [&str; 4] = [SLEW_GUIDE, SLEW_CENTERING, SLEW_FIND, SLEW_MAX];
-
-    if let Some(name) = STANDARD.get(idx) {
-        if elements.iter().any(|e| e == name) {
-            return Some((*name).to_string());
-        }
-    }
-    for name in STANDARD.iter().skip(idx) {
-        if elements.iter().any(|e| e == name) {
-            return Some((*name).to_string());
-        }
-    }
-
-    const LEGACY: [&str; 8] = ["1x", "2x", "4x", "8x", "16x", "32x", "64x", "MAX"];
-    if let Some(name) = LEGACY.get(idx) {
-        if elements.iter().any(|e| e == name) {
-            return Some((*name).to_string());
-        }
-    }
-
-    elements
-        .get(idx)
-        .cloned()
-        .or_else(|| elements.last().cloned())
-}
-
 indi_device!(IndiMount);
 
 #[cfg(test)]
@@ -679,28 +638,6 @@ mod tests {
     use super::*;
     use crate::IndiClient;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-
-    #[test]
-    fn pick_slew_rate_element_prefers_standard_names() {
-        let elements = vec![
-            "SLEW_GUIDE".to_string(),
-            "SLEW_CENTERING".to_string(),
-            "SLEW_FIND".to_string(),
-            "SLEW_MAX".to_string(),
-        ];
-        assert_eq!(
-            pick_slew_rate_element(2, &elements).as_deref(),
-            Some("SLEW_FIND")
-        );
-    }
-
-    #[test]
-    fn pick_slew_rate_element_falls_back_to_legacy_multiplier_labels() {
-        let elements = vec!["1x".to_string(), "4x".to_string(), "MAX".to_string()];
-        assert_eq!(pick_slew_rate_element(0, &elements).as_deref(), Some("1x"));
-        assert_eq!(pick_slew_rate_element(1, &elements).as_deref(), Some("4x"));
-        assert_eq!(pick_slew_rate_element(7, &elements).as_deref(), Some("MAX"));
-    }
 
     #[test]
     fn resolve_equatorial_coord_property_prefers_eod_when_both_defined() {
