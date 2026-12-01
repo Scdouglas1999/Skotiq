@@ -11,6 +11,7 @@ import '../models/imaging/stack_and_share_models.dart';
 import '../utils/logging_service.dart';
 import '../services/live_stacking_service.dart'
     show liveStackReferenceRefusalOf;
+import '../services/stack_and_share_runner.dart';
 import '../services/stack_and_share_service.dart';
 import '../services/stack_light_selector.dart' show NoLightsToStackException;
 import 'backend_provider.dart';
@@ -18,7 +19,6 @@ import 'logging_service_provider.dart';
 import 'stack_and_share_service_provider.dart';
 import 'stack_share_export_service_provider.dart';
 import '../models/backend/remote_stacked_result.dart';
-import '../models/imaging/live_stacking_state.dart';
 
 /// Why a Stack & Share run failed, for a failure whose cause the operator can
 /// act on.
@@ -50,16 +50,10 @@ StackAndShareFailureKind? stackAndShareFailureKindOf(Object error) =>
       _ => null,
     };
 
-/// UI-facing state for the **Stack-and-Share Loop** orchestrator (component C7).
-///
-/// Wraps the live [StackAndShareProgress] emitted by [StackAndShareService.run]
-/// together with the terminal artifacts of the most recent run: the persisted
-/// [StackAndShareResult] provenance record (with its DB id), the auto-stretched
-/// RGBA display buffer, and the integrated raw u16 mono buffer. A failed run
-/// surfaces its cause in [errorMessage] and leaves the buffers null.
-///
-/// This is a plain immutable value class (const constructor + [copyWith]),
-/// matching the style of [LiveStackingState] in `live_stacking_provider.dart`.
+/// What the Stack & Share launcher shows: the live [StackAndShareProgress] of
+/// the run, and of the most recent run its saved [StackAndShareResult] and,
+/// when it stacked in this process, the integrated and stretched buffers. A
+/// failed run surfaces its cause in [errorMessage] and leaves the buffers null.
 class StackAndShareState {
   /// Live progress of the current (or most recent) run. Starts at
   /// [StackAndSharePhase.idle].
@@ -159,35 +153,21 @@ class StackAndShareState {
   }
 }
 
-/// Orchestrator [StateNotifier] that drives the Stack-and-Share pipeline and
-/// exposes its progress + result to the UI.
-///
-/// [runForSession] calls [StackAndShareService.run] with an `onProgress`
-/// callback that publishes each phase transition into [state], guarded by the
-/// `mounted` check required here so a disposed notifier never mutates
-/// state. On success it captures the persisted result plus the retained RGBA /
-/// mono buffers from the service; on failure it records the error message and
-/// leaves a terminal [StackAndSharePhase.error] progress so the UI can render a
-/// banner. Errors are rethrow-free at this layer (the notifier owns the failure
-/// presentation), but they are never silently dropped — the message is always
-/// surfaced into [state].
+/// Runs Stack & Share through [stackAndShareRunnerProvider] and publishes its
+/// progress and outcome. A failure is recorded in [state] with its cause,
+/// never rethrown.
 class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
   StackAndShareNotifier(this._ref) : super(const StackAndShareState());
 
   final Ref _ref;
   Future<void>? _runInFlight;
 
-  StackAndShareService get _service => _ref.read(stackAndShareServiceProvider);
+  StackAndShareRunner get _runner => _ref.read(stackAndShareRunnerProvider);
   LoggingService get _logger => _ref.read(loggingServiceProvider);
 
   /// Run the full Stack-and-Share pipeline for [sessionId].
   ///
-  /// Resets to a fresh in-flight state, streams progress into [state] (with a
-  /// `mounted` guard on every update), and on completion captures the persisted
-  /// [StackAndShareResult] together with the integrated mono buffer and the
-  /// auto-stretched RGBA buffer the service retained. Any thrown error is caught
-  /// and recorded in [StackAndShareState.errorMessage]; it is not rethrown so
-  /// the calling widget does not need a try/catch around `ref.read(...).run`.
+  /// A second call while a run is in flight waits for that run.
   Future<void> runForSession(
     int sessionId, {
     StackAndShareConfig? config,
@@ -210,29 +190,16 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
     int sessionId, {
     StackAndShareConfig? config,
   }) async {
-    if (_ref.read(isRemoteModeProvider)) {
-      state = const StackAndShareState(
-        progress: StackAndShareProgress(phase: StackAndSharePhase.error),
-        errorMessage:
-            'Stack & Share runs on the imaging host. Open Skotiq '
-            'on that computer to stack a completed session.',
-      );
-      return;
-    }
-
     final effectiveConfig = config ?? StackAndShareConfig.defaults;
 
-    // Begin a fresh run: clear any prior result/buffers/error and start at the
-    // first real phase the service emits.
     state = const StackAndShareState(
       progress: StackAndShareProgress(
         phase: StackAndSharePhase.selectingLights,
       ),
     );
 
-    final service = _service;
     try {
-      final result = await service.run(
+      final run = await _runner.run(
         sessionId: sessionId,
         config: effectiveConfig,
         onProgress: (p) {
@@ -243,33 +210,22 @@ class StackAndShareNotifier extends StateNotifier<StackAndShareState> {
 
       if (!mounted) return;
 
-      // Capture the terminal artifacts from the service's retained buffers. The
-      // service guarantees [lastRawResult] is set on success; the RGBA buffer is
-      // present only when the run auto-stretched.
-      final raw = service.lastRawResult;
-      final rgba = service.lastRgbaResult;
-
+      final result = run.result;
+      final raw = run.raw;
       state = StackAndShareState(
-        // The service emits the terminal `complete` phase via onProgress, so
-        // `state.progress` is already complete here; reuse it to keep the frame
-        // counts the service reported.
+        // The run reports its terminal `complete` phase through onProgress;
+        // keeping that progress keeps the frame counts it reported.
         progress: state.progress,
         result: result,
         resultWidth: raw?.width ?? result.width,
         resultHeight: raw?.height ?? result.height,
         resultMono: raw?.data,
-        // Carry the integration's channel layout (1=mono, 3=interleaved RGB16)
-        // so the viewer renders an OSC result as colour rather than
-        // misinterpreting interleaved bytes as a mono plane. Mono runs (and the
-        // missing-buffer fallback) keep the default of 1.
         resultChannels: raw?.channels ?? 1,
-        resultRgba: rgba?.rgba,
+        resultRgba: run.rgba?.rgba,
       );
       _ref.invalidate(recentStackedResultsProvider);
     } catch (e, st) {
       if (!mounted) return;
-      // Ensure the terminal error phase is reflected even if the failure
-      // happened before the service emitted its own error progress event.
       state = state.copyWith(
         progress: state.progress.phase == StackAndSharePhase.error
             ? state.progress

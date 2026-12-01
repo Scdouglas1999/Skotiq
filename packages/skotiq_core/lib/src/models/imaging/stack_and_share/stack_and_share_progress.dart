@@ -223,6 +223,15 @@ class StackSelectionSummary {
 
   int get excludedCount => excluded.length;
 
+  /// What the launcher shows of this selection; no file paths.
+  StackSelectionCounts get counts => StackSelectionCounts(
+    targetName: targetName,
+    perFilterCounts: perFilterCounts,
+    totalIntegrationSecs: totalIntegrationSecs,
+    selectedCount: selectedCount,
+    excludedCount: excludedCount,
+  );
+
   StackSelectionSummary copyWith({
     List<StackedFrameSelection>? selected,
     List<StackedFrameSelection>? excluded,

@@ -216,7 +216,7 @@ Future<_FakeStackAndShareNotifier> _pumpDialog(
                 onPressed: () => StackAndShareDialog.show(
                   context,
                   sessionId: 42,
-                  selection: selection,
+                  selection: selection.counts,
                 ),
                 child: const Text('open'),
               ),

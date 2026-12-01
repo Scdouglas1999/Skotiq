@@ -498,11 +498,10 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
 
   /// Entry point for the **Stack-and-Share Loop** (component C10).
   ///
-  /// Resolves the selection summary for [sessionId] up front so the launcher
+  /// Resolves what a run of [sessionId] would stack up front so the launcher
   /// dialog can render the per-filter / integration preview the operator
-  /// confirms, then opens [StackAndShareDialog]. Selection runs against the
-  /// shared Drift instance via [stackLightSelectorProvider]; the dialog's own
-  /// orchestrator re-selects internally when the run starts.
+  /// confirms, then opens [StackAndShareDialog]. The run selects again when it
+  /// starts.
   ///
   /// Errors are surfaced, never swallowed: a session with no qualifying lights
   /// ([NoLightsToStackException]) or any other selection failure is shown via an
@@ -518,10 +517,10 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     final opening = _stackAndShareOpenings.beginLatest();
     setState(() => _isOpeningStackAndShare = true);
 
-    StackSelectionSummary? selection;
+    StackSelectionCounts? selection;
     Object? selectionError;
     try {
-      selection = await ref.read(stackLightSelectorProvider).selectForSession(
+      selection = await ref.read(stackAndShareRunnerProvider).selection(
             sessionId: sessionId,
             config: StackAndShareConfig.defaults,
           );

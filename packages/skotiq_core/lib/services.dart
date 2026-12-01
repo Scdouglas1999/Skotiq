@@ -247,6 +247,7 @@ export 'src/services/live_stack_master_saver.dart';
 // Broadcast endpoint for EAA / outreach live-stack viewing.
 export 'src/services/live_stacking_broadcast_service.dart';
 // Stack-and-Share Loop (components C6/C8): orchestrator + share/export service.
+export 'src/services/stack_and_share_runner.dart';
 export 'src/services/stack_and_share_service.dart';
 export 'src/services/stack_light_selector.dart'
     show NoLightsToStackException, StackLightSelector;

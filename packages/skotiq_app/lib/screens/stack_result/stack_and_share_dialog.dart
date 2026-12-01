@@ -6,6 +6,8 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show StackSelectionCounts;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../widgets/osc_stacking_controls.dart';
@@ -29,11 +31,9 @@ import '../../utils/snackbar_helper.dart';
 class StackAndShareDialog extends ConsumerStatefulWidget {
   final int sessionId;
 
-  /// Pre-computed selection summary for [sessionId], used to render the summary
-  /// well (target, per-filter counts, integration, frame count) before the run
-  /// starts. The orchestrator re-selects internally; this is purely the
-  /// human-facing preview the operator confirms.
-  final StackSelectionSummary selection;
+  /// What a run of [sessionId] would stack, shown before the run starts. The
+  /// run selects again when it starts.
+  final StackSelectionCounts selection;
 
   const StackAndShareDialog({
     super.key,
@@ -44,7 +44,7 @@ class StackAndShareDialog extends ConsumerStatefulWidget {
   static Future<void> show(
     BuildContext context, {
     required int sessionId,
-    required StackSelectionSummary selection,
+    required StackSelectionCounts selection,
   }) {
     return showDialog<void>(
       context: context,
@@ -479,7 +479,7 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
 }
 
 class _SelectionSummary extends StatelessWidget {
-  final StackSelectionSummary selection;
+  final StackSelectionCounts selection;
 
   const _SelectionSummary({required this.selection});
 
