@@ -12,23 +12,11 @@ import 'widgets/darkroom_pass_banner.dart';
 import 'widgets/growth_curve_panel.dart';
 import 'widgets/improvement_curve_panel.dart';
 import '../../widgets/master_preview/master_overlay_view.dart';
-import 'widgets/night_report_panel.dart';
+import 'widgets/night_report_view.dart';
 import 'widgets/session_interruption_banner.dart';
 
-/// The *narrative* rendering of the one [SessionReviewController] state: a
-/// top-to-bottom story of the night, read like a morning report.
-///
-/// Order: hero master (with overlays) → Night-Doctor verdict
-/// (headline + score) → "proof it's optimal" integration-improvement curve →
-/// the ranked finding cards ("what I fixed/found") → multi-night growth curve →
-/// the way into the Darkroom to finish the master. The verdict and findings
-/// are two slots of `NightReportPanel` (`NightReportSection.verdict` then
-/// `.findings`) so the findings sit *after* the curve, not bundled with the
-/// verdict before it.
-///
-/// This view computes nothing; it reads the same provider the workbench reads,
-/// so the two are two renderings of one model. Panels are composed by their
-/// contract constructor signatures and are design-system pure.
+/// The Report tab of the imaging host's review: the one [NightReportView]
+/// over the [SessionReviewController] state the Workbench tab also reads.
 class NarrativeView extends ConsumerWidget {
   final SessionReviewScope scope;
 
@@ -38,80 +26,40 @@ class NarrativeView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = SkotiqColors.of(context);
     final state = ref.watch(sessionReviewControllerProvider(scope));
-
     final report = state.nightReport;
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // ── A pass a process exit cut off. ───────────────────────────────
-          // First, because it outranks every ending below it: the row that
-          // banner reads has been re-queued since, so it no longer says the
-          // machine died mid-run.
-          SessionInterruptionBanner(notice: state.interruptedPassNotice),
-
-          // ── A Darkroom pass that failed or was stopped. ──────────────────
-          // Above the hero: it is the reason the drafts and the delivery this
-          // page would otherwise be read as reporting are not there.
-          DarkroomPassBanner(job: state.darkroomJob),
-
-          // ── Hero: the finished master with toggleable overlays. ──────────
-          _HeroSection(state: state),
-          const SizedBox(height: SkotiqTokens.spaceLg),
-
-          // ── Verdict: big headline + 0..100 score ring. ───────────────────
-          // Verdict header only here; the ranked finding cards render after the
-          // improvement curve. A null report degrades to the
-          // "analysis pending" placeholder in this slot.
-          NightReportPanel(
-            report: report,
-            section: NightReportSection.verdict,
-            onEvidenceTap: (id) =>
-                FrameDetailDialog.showForFrame(context, imageId: id),
-          ),
-          _GradedSubsDisagreement(subs: state.lights, report: report),
-          _CalibrationRecordDisagreement(master: state.reviewedMaster),
-          const SizedBox(height: SkotiqTokens.spaceLg),
-
-          const SectionTitle(title: 'How deep is deep enough?'),
-          const SizedBox(height: SkotiqTokens.spaceSm),
-          ImprovementCurvePanel(curve: state.improvementCurve),
-          const SizedBox(height: SkotiqTokens.spaceLg),
-
-          if (report != null && report.findings.isNotEmpty) ...[
-            const SectionTitle(title: 'What I fixed and found'),
-            const SizedBox(height: SkotiqTokens.spaceSm),
-            NightReportPanel(
-              report: report,
-              section: NightReportSection.findings,
-              onEvidenceTap: (id) =>
-                  FrameDetailDialog.showForFrame(context, imageId: id),
-            ),
-            const SizedBox(height: SkotiqTokens.spaceLg),
-          ],
-
-          const SectionTitle(title: 'This project over time'),
-          const SizedBox(height: SkotiqTokens.spaceSm),
-          GrowthCurvePanel(
-            points: state.growthPoints,
-            best: state.bestNight,
-          ),
-          const SizedBox(height: SkotiqTokens.spaceLg),
-
-          if (state.reviewedMaster case final master?) ...[
-            const SectionTitle(title: 'Finishing'),
-            const SizedBox(height: SkotiqTokens.spaceSm),
-            _FinishInDarkroomCard(master: master),
-          ],
-          // Bottom breathing room so the last card clears the progress bar.
-          SizedBox(
-            height: SkotiqTokens.spaceXl,
-            child: ColoredBox(color: colors.background),
-          ),
-        ],
+    return NightReportView(
+      report: report,
+      onEvidenceTap: (id) =>
+          FrameDetailDialog.showForFrame(context, imageId: id),
+      banners: [
+        // A pass a process exit cut off outranks every ending below it.
+        SessionInterruptionBanner(notice: state.interruptedPassNotice),
+        DarkroomPassBanner(job: state.darkroomJob),
+      ],
+      hero: _HeroSection(state: state),
+      verdictNotes: [
+        _GradedSubsDisagreement(subs: state.lights, report: report),
+        _CalibrationRecordDisagreement(master: state.reviewedMaster),
+      ],
+      curve: ImprovementCurvePanel(curve: state.improvementCurve),
+      growth: GrowthCurvePanel(
+        points: state.growthPoints,
+        best: state.bestNight,
       ),
+      footer: [
+        const SizedBox(height: SkotiqTokens.spaceLg),
+        if (state.reviewedMaster case final master?) ...[
+          const SectionTitle(title: 'Finishing'),
+          const SizedBox(height: SkotiqTokens.spaceSm),
+          _FinishInDarkroomCard(master: master),
+        ],
+        // Room for the last card to clear the progress bar.
+        SizedBox(
+          height: SkotiqTokens.spaceXl,
+          child: ColoredBox(color: colors.background),
+        ),
+      ],
     );
   }
 }
