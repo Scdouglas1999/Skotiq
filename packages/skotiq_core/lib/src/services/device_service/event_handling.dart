@@ -569,7 +569,7 @@ extension _DeviceServiceEventHandling on DeviceService {
         case DeviceType.filterWheel:
           _filterWheelVerifyGeneration++;
         case DeviceType.rotator:
-          _rotatorVerifyGeneration++;
+          rotator.cancelVerify();
         default:
           break;
       }

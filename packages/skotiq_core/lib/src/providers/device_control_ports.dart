@@ -10,6 +10,7 @@ import '../utils/logging_service.dart';
 import 'equipment/device_slots.dart';
 import 'equipment/guider_silent_move.dart';
 import 'equipment/mount_state_provider.dart';
+import 'equipment/rotator_state_provider.dart';
 import 'logging_service_provider.dart';
 import 'mount_home_watcher_provider.dart';
 import 'mount_slew_watcher_providers.dart';
@@ -70,4 +71,10 @@ class _RefDeviceControlPorts implements DeviceControlPorts {
   @override
   MountHomeWatcherFactory get homeWatchers =>
       _ref.read(mountHomeWatcherFactoryProvider);
+
+  @override
+  RotatorState get rotator => _ref.read(rotatorStateProvider);
+
+  @override
+  RotatorStateSink get rotatorSink => _ref.read(rotatorStateProvider.notifier);
 }

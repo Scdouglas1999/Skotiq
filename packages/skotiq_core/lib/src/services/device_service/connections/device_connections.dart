@@ -196,7 +196,7 @@ extension _DeviceServiceConnections on DeviceService {
       case DeviceType.focuser:
         _focuserVerifyGeneration++;
       case DeviceType.rotator:
-        _rotatorVerifyGeneration++;
+        rotator.cancelVerify();
       case DeviceType.filterWheel:
         _filterWheelVerifyGeneration++;
       default:

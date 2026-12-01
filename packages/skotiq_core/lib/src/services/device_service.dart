@@ -55,6 +55,7 @@ import 'device_service_lifecycle.dart';
 import 'device_service/profile_device_resolution.dart';
 import 'device_service/device_ports.dart';
 import 'device_service/mount_controller.dart';
+import 'device_service/rotator_controller.dart';
 import '../models/focuser_backlash_calibration.dart';
 import '../models/mount_site_reconciliation.dart';
 import '../providers/mount_site_provider.dart';
@@ -118,6 +119,7 @@ class DeviceService {
   late final SwitchChannelService _switchChannels;
 
   final MountController mount;
+  final RotatorController rotator;
 
   static const Duration _filterWheelVerifyTimeout = Duration(seconds: 60);
 
@@ -154,7 +156,6 @@ class DeviceService {
   }
 
   int _focuserVerifyGeneration = 0;
-  int _rotatorVerifyGeneration = 0;
   int _filterWheelVerifyGeneration = 0;
   Timer? _environmentPollTimer;
   bool _environmentPollInFlight = false;
@@ -189,7 +190,6 @@ class DeviceService {
   /// from driving the same focuser at the same time.
   bool _isFocuserMoveRunning = false;
   bool _isFilterWheelCommandRunning = false;
-  bool _isRotatorCommandRunning = false;
 
   /// Tracks the last applied filter focus offset per filter wheel so that
   /// multiple wheels do not clobber each other's delta calculations.
@@ -283,7 +283,8 @@ class DeviceService {
        _hostDevices = hostDevices,
        _notices = notices,
        _autofocusSucceeded = autofocusSucceeded,
-       mount = MountController(backend: _backend, ports: ports) {
+       mount = MountController(backend: _backend, ports: ports),
+       rotator = RotatorController(backend: _backend, ports: ports) {
     _temperaturePoller = CameraTemperaturePoller(
       ref: _ref,
       backend: _backend,
@@ -395,7 +396,7 @@ class DeviceService {
       await _cancelFocuserBacklashCalibration();
     }
     _focuserVerifyGeneration++;
-    _rotatorVerifyGeneration++;
+    rotator.cancelVerify();
     mount.releaseSlewWatch();
     _filterWheelVerifyGeneration++;
     _lastAppliedFilterOffsetByWheel.clear();
@@ -423,6 +424,7 @@ class DeviceService {
   void dispose() {
     _disposed = true;
     mount.dispose();
+    rotator.dispose();
     DeviceServiceLifecycle.unregister(this);
     _eventSubscription?.cancel();
     _environmentPollTimer?.cancel();
@@ -603,14 +605,14 @@ class DeviceService {
       _trackInFlight(() => _moveFocuserRelative(delta));
   Future<void> haltFocuser() => _trackInFlight(_haltFocuser);
   Future<void> moveRotatorTo(double angle) =>
-      _trackInFlight(() => _moveRotatorTo(angle));
+      _trackInFlight(() => rotator.moveTo(angle));
   Future<void> moveRotatorRelative(double delta) =>
-      _trackInFlight(() => _moveRotatorRelative(delta));
-  Future<void> haltRotator() => _trackInFlight(_haltRotator);
+      _trackInFlight(() => rotator.moveRelative(delta));
+  Future<void> haltRotator() => _trackInFlight(rotator.halt);
   Future<void> setRotatorReversed(bool reversed) =>
-      _trackInFlight(() => _setRotatorReversed(reversed));
+      _trackInFlight(() => rotator.setReversed(reversed));
   Future<void> syncRotatorToPa(double positionAngle) =>
-      _trackInFlight(() => _syncRotatorToPa(positionAngle));
+      _trackInFlight(() => rotator.syncToPa(positionAngle));
   Future<AutofocusResult> runAutofocus({
     required double exposureTime,
     required int stepSize,

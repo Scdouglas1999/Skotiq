@@ -22,6 +22,35 @@ abstract interface class DevicePorts {
   OperationsSink get operations;
 }
 
+/// The slot checks every controller makes before it commands a device.
+extension DeviceSlotChecks on DevicePorts {
+  /// The id of the device of [type] that is connected right now, or null.
+  ///
+  /// An equipment profile is connection intent, not live command authority:
+  /// falling back to it while disconnected can send a command to a stale device
+  /// on the current backend. So this reads only live connection state, and an
+  /// empty id counts as no device.
+  String? connectedDeviceId(DeviceType type) {
+    final slot = this.slot(type);
+    final deviceId = slot.deviceId;
+    if (slot.connectionState == DeviceConnectionState.connected &&
+        deviceId != null &&
+        deviceId.isNotEmpty) {
+      return deviceId;
+    }
+    return null;
+  }
+
+  /// Whether [deviceId] is still the connected device of [type]: the guard a
+  /// long-running move or verify loop re-checks between polls, so a
+  /// disconnect (or another device in the same slot) stops it.
+  bool isStillConnectedTo(DeviceType type, String deviceId) {
+    final slot = this.slot(type);
+    return slot.connectionState == DeviceConnectionState.connected &&
+        slot.deviceId == deviceId;
+  }
+}
+
 /// Where the mount's state is written.
 abstract interface class MountStateSink {
   void setSlewing(bool slewing);
@@ -33,7 +62,7 @@ abstract interface class MountStateSink {
   void updatePosition(double ra, double dec, double? alt, double? az);
 }
 
-/// What [MountController] reads and writes.
+/// What `MountController` reads and writes.
 abstract interface class MountPorts implements DevicePorts {
   MountState get mount;
   MountStateSink get mountSink;
@@ -53,5 +82,19 @@ abstract interface class MountPorts implements DevicePorts {
   MountHomeWatcherFactory get homeWatchers;
 }
 
+/// Where the rotator's state is written.
+abstract interface class RotatorStateSink {
+  void updatePosition(double position, {double? mechanicalPosition});
+  void setMoving(bool moving);
+  void setReversed(bool reversed);
+}
+
+/// What [RotatorController] reads and writes.
+abstract interface class RotatorPorts implements DevicePorts {
+  RotatorState get rotator;
+  RotatorStateSink get rotatorSink;
+}
+
 /// Every port the device controllers take.
-abstract interface class DeviceControlPorts implements MountPorts {}
+abstract interface class DeviceControlPorts
+    implements MountPorts, RotatorPorts {}
