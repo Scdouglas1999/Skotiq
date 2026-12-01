@@ -12,14 +12,8 @@ import 'phone_run_snapshot.dart';
 /// Bridges the run ([phoneRunSnapshotProvider]) and the weather safety
 /// state to the Apple Watch complication.
 ///
-/// Throttles publishes to at most one per [_minPublishInterval] to keep
-/// WidgetKit's reload-timeline budget well-behaved. Sequence progress
-/// can fire several times per second during dithering / fast download;
-/// the watch face does not need (and the OS does not appreciate) that
-/// cadence.
-///
-/// Non-iOS platforms instantiate the controller as a no-op so the same
-/// `ref.watch(...)` in `main.dart` is safe across desktop / Android.
+/// Publishes at most once per [_minPublishInterval], for WidgetKit's
+/// reload-timeline budget. Elsewhere than iOS the controller does nothing.
 class WatchComplicationLifecycleController {
   WatchComplicationLifecycleController(
     this._ref, {
@@ -34,8 +28,6 @@ class WatchComplicationLifecycleController {
   final WatchComplicationService _service;
   final DateTime Function() _now;
 
-  /// Captured at construction so tests can simulate iOS without
-  /// touching the global `Platform.isIOS`.
   final bool _platformIsIos;
 
   DateTime? _lastPublishAt;
@@ -52,9 +44,6 @@ class WatchComplicationLifecycleController {
   /// operator: exposures run for minutes, dither pauses for tens of seconds.
   static const Duration _minPublishInterval = Duration(seconds: 30);
 
-  /// Install Riverpod listeners. Idempotent — calling twice is a
-  /// programming error and will assert in debug. On non-iOS platforms
-  /// this is a no-op so the provider can be eagerly read everywhere.
   void start() {
     if (!_platformIsIos) {
       return;
@@ -98,23 +87,13 @@ class WatchComplicationLifecycleController {
     }
   }
 
-  /// Public for tests — drive a schedule cycle synchronously from a
-  /// listener callback. Production code should not call this directly.
+  /// Runs one schedule cycle, as a listener would.
   void scheduleFromCurrentStateForTest() {
     _scheduleFromCurrentState();
   }
 
-  /// Public for tests — submit a pre-built snapshot through the same
-  /// throttle / equality short-circuit / publish path the production
-  /// listeners use, without requiring the test to spin up the four
-  /// upstream providers (sequenceProgressProvider, weatherSafetyProvider,
-  /// etc). Allows the throttle-policy test to assert that many event
-  /// firings produce at most one publish per [_minPublishInterval]
-  /// without dragging in Drift, FFI, or scheduler fixtures.
-  ///
-  /// Production code MUST NOT use this — it would bypass the
-  /// `_platformIsIos` guard and the snapshot-building logic in
-  /// `_buildSnapshot()`.
+  /// Sends [snapshot] through the throttle and publish path the listeners
+  /// use, bypassing the platform guard and [_buildSnapshot].
   void submitSnapshotForTest(WatchComplicationSnapshot snapshot) {
     if (_disposed) return;
     if (_lastPublishedSnapshot == snapshot && _pendingPublishTimer == null) {
@@ -129,10 +108,7 @@ class WatchComplicationLifecycleController {
     if (!_platformIsIos) return;
 
     final snapshot = _buildSnapshot();
-    // Skip if the snapshot hasn't changed since the last publish. Saves
-    // a host-bridge round-trip and a WidgetKit reload when listeners
-    // fire because of a sibling state change that doesn't actually
-    // affect the complication.
+    // Every publish costs a WidgetKit reload.
     if (_lastPublishedSnapshot == snapshot && _pendingPublishTimer == null) {
       return;
     }
@@ -151,8 +127,6 @@ class WatchComplicationLifecycleController {
       return;
     }
     if (_pendingPublishTimer != null && _pendingPublishTimer!.isActive) {
-      // Already queued — _pendingSnapshot has been updated to the latest
-      // value, so the eventual flush will carry it.
       return;
     }
     final wait = _minPublishInterval - elapsed;
@@ -204,12 +178,7 @@ class WatchComplicationLifecycleController {
       _pendingPublishTimer != null && _pendingPublishTimer!.isActive;
 }
 
-/// Provider for the watch-complication lifecycle controller.
-///
-/// Built eagerly — `main.dart` calls `ref.watch(watchComplicationLifecycleProvider)`
-/// after the connection succeeds, which calls [start] to install the
-/// Riverpod listeners. On non-iOS platforms the controller installs no
-/// listeners and owns no resources.
+/// Started with the app by `mobilePlatformServices`.
 final watchComplicationLifecycleProvider =
     Provider<WatchComplicationLifecycleController>((ref) {
       final controller = WatchComplicationLifecycleController(ref);

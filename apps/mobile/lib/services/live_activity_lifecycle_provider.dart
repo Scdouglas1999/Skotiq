@@ -28,16 +28,11 @@ class LiveActivityLifecycleController {
 
   String? _activityId;
   DateTime? _lastUpdateAt;
-  DateTime? _activityStartedAt;
-  String? _activeSequenceId;
   Timer? _pendingUpdateTimer;
   bool _disposed = false;
 
-  /// Throttling floor. ActivityKit's frequent-updates budget is shared
-  /// across all activities the app owns, so we keep this conservative at
-  /// 1 update / 2 s. Sequence progress events fire at most every few
-  /// hundred ms in normal operation, so this still gives near-realtime
-  /// lock-screen behaviour while staying far below the daily budget.
+  /// ActivityKit's frequent-updates budget is shared across all activities
+  /// the app owns.
   static const Duration _minUpdateInterval = Duration(seconds: 2);
 
   bool _starting = false;
@@ -120,9 +115,7 @@ class LiveActivityLifecycleController {
         state: liveActivityState(run, hfr: _ref.read(phoneRunHfrProvider)),
       );
       _activityId = id;
-      _activeSequenceId = sequenceId;
-      _activityStartedAt = DateTime.now();
-      _lastUpdateAt = _activityStartedAt;
+      _lastUpdateAt = DateTime.now();
       _logger.info(
         'LiveActivity started (id=$id, sequence=$sequenceId, target=${run.target})',
         source: 'LiveActivityLifecycle',
@@ -192,22 +185,11 @@ class LiveActivityLifecycleController {
         fields: <String, Object?>{'activityId': id, 'error': e.toString()},
       );
     } finally {
-      _activeSequenceId = null;
-      _activityStartedAt = null;
       _lastUpdateAt = null;
     }
   }
 
-  /// Best-effort lookup so consumers (tests, debug overlays) can confirm
-  /// the controller currently owns an activity.
-  String? get currentActivityId => _activityId;
-
-  /// Sequence id of the activity currently displayed (if any).
-  String? get currentActivitySequenceId => _activeSequenceId;
-
   LoggingService get _logger {
-    // Read lazily — the provider container has to exist by the time any
-    // listener fires, and the LoggingService is created during app start.
     return _ref.read(loggingServiceProvider);
   }
 
@@ -216,9 +198,7 @@ class LiveActivityLifecycleController {
     _disposed = true;
     _pendingUpdateTimer?.cancel();
     _pendingUpdateTimer = null;
-    // Best-effort cleanup. If the controller is being torn down (provider
-    // disposal, e.g. backend disconnect) we end the activity so the
-    // lock-screen banner doesn't outlive the app.
+    // The lock-screen banner must not outlive the controller.
     final id = _activityId;
     _activityId = null;
     if (id != null && _platformIsIos) {
@@ -249,13 +229,7 @@ LiveActivityState liveActivityState(PhoneRunSnapshot run, {double? hfr}) =>
       jobState: run.jobState,
     );
 
-/// Provider for the Live Activity lifecycle controller.
-///
-/// Constructed eagerly (the consumer in `main.dart` does
-/// `ref.watch(liveActivityLifecycleProvider)`), which calls [start] to
-/// install the Riverpod listeners. The controller hangs around for the
-/// app's lifetime; `ref.onDispose` only fires if the provider container
-/// itself is torn down (test teardown, hot restart).
+/// Started with the app by `mobilePlatformServices`.
 final liveActivityLifecycleProvider = Provider<LiveActivityLifecycleController>(
   (ref) {
     final controller = LiveActivityLifecycleController(ref);

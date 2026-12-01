@@ -42,13 +42,10 @@ class ImagingForegroundService {
         isOnceEvent: false,
         autoRunOnBoot: false,
         allowWakeLock: true,
-        // some OEM aggressive battery firmware
-        // (Xiaomi, Huawei, Samsung) releases WiFi when the screen is off
-        // even with a foreground service running, which silently kills
-        // the WS mid-sequence. Holding a WiFi lock for the lifetime of
-        // the foreground service prevents that. The CHANGE_WIFI_STATE +
-        // WAKE_LOCK manifest permissions are required for this to take
-        // effect; both are declared in AndroidManifest.xml.
+        // Some OEM battery firmware (Xiaomi, Huawei, Samsung) releases WiFi
+        // when the screen is off even with a foreground service running,
+        // which drops the rig link mid-run. Needs the CHANGE_WIFI_STATE and
+        // WAKE_LOCK manifest permissions.
         allowWifiLock: true,
       ),
     );
@@ -66,9 +63,8 @@ class ImagingForegroundService {
     try {
       return await FlutterForegroundTask.requestIgnoreBatteryOptimization();
     } catch (e, st) {
-      // Don't silently swallow — surface and treat as denied. The
-      // foreground service still runs without the whitelist; it's
-      // just more likely to be killed on aggressive OEMs.
+      // The service still runs without the exemption; aggressive OEMs are
+      // just more likely to kill it.
       Log.error(
         'requestIgnoreBatteryOptimization failed: $e',
         source: 'ImagingForegroundService',
@@ -178,26 +174,14 @@ class ImagingTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, SendPort? sendPort) async {
     ImagingForegroundService().setRunning(true);
-    // Deliberately do not call updateService here with a placeholder
-    // notification text — the main isolate's [ImagingForegroundService.
-    // startService] already wrote "Starting sequence... (0/N)" via the
-    // service start call, and [updateProgress] from the sequence-event
-    // listener will overwrite it the moment the first progress event
-    // lands. Writing a hardcoded placeholder from this handler would
-    // race with the main isolate and clobber the real progress text.
+    // The notification text is written from the main isolate only; a
+    // placeholder from here would race it.
   }
 
   @override
   Future<void> onRepeatEvent(DateTime timestamp, SendPort? sendPort) async {
-    // Intentionally a no-op; kept because the plugin's [TaskHandler]
-    // interface requires the override.
-    //
-    // The notification text is the run's real progress, written from the main
-    // isolate by the sequence event listener (see
-    // `ImagingForegroundService.updateProgress` in this file, called from
-    // `MobileSequenceHooks._handleProgressUpdate`). A periodic overwrite from
-    // this isolate would replace it with a generic placeholder every few
-    // seconds.
+    // The main isolate writes the run's progress; a periodic write from here
+    // would overwrite it.
   }
 
   @override

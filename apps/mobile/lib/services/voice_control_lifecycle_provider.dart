@@ -23,7 +23,8 @@ import 'phone_run_snapshot.dart';
 import 'voice_control_service.dart';
 import 'package:skotiq_core/utils.dart';
 
-/// Bridges Riverpod sequence state -> native voice cache and back.
+/// Bridges the run ([phoneRunSnapshotProvider]) to the native voice cache,
+/// and the assistants' actions back to the executor.
 class VoiceControlLifecycleController {
   VoiceControlLifecycleController(this._ref, {VoiceControlService? service})
     : _service = service ?? VoiceControlService();
@@ -31,11 +32,7 @@ class VoiceControlLifecycleController {
   final Ref _ref;
   final VoiceControlService _service;
 
-  /// Lower bound between publishes. The voice assistants don't need
-  /// sub-second freshness — they read the cache when the user asks a
-  /// question, not on every executor tick. 1 second is a sensible
-  /// floor that keeps the App Group write rate down for battery
-  /// (UserDefaults sync is cheap but not free).
+  /// The assistants read the cache only when asked.
   static const Duration _minPublishInterval = Duration(seconds: 1);
 
   /// The cache is written again after this long even when it would say the
@@ -52,19 +49,11 @@ class VoiceControlLifecycleController {
   bool _disposed = false;
   bool _started = false;
 
-  /// Install the listeners. Idempotent — repeated calls are no-ops.
-  /// On platforms with no voice integration (anything but iOS/Android)
-  /// we install no listeners and own no resources, so the provider is
-  /// safe to construct unconditionally from shared code.
   void start() {
     if (_started) return;
     _started = true;
 
     if (!Platform.isIOS && !Platform.isAndroid) {
-      // No voice integration on this platform. Don't bind anything; the
-      // service itself would throw if called. Constructing this
-      // controller is still legal so callers can keep their providers
-      // platform-agnostic.
       return;
     }
 
@@ -74,7 +63,6 @@ class VoiceControlLifecycleController {
       fireImmediately: false,
     );
 
-    // Inbound: handle assistant-triggered actions.
     _actionSubscription = _service.actionStream.listen(
       _handleInboundAction,
       onError: (Object error, StackTrace stack) {
@@ -87,9 +75,7 @@ class VoiceControlLifecycleController {
       },
     );
 
-    // Immediate first publish so the cache is populated even before the
-    // first state-change event — e.g. after a hot restart while a
-    // sequence is already running.
+    // A run already under way changes nothing the listener would hear.
     _scheduleSync();
   }
 
@@ -105,7 +91,7 @@ class VoiceControlLifecycleController {
       return;
     }
     if (_pendingTimer != null && _pendingTimer!.isActive) {
-      return; // Already deferred; the deferred fire will see latest state.
+      return;
     }
     final wait = _minPublishInterval - elapsed;
     _pendingTimer = Timer(wait, () {
@@ -186,9 +172,6 @@ class VoiceControlLifecycleController {
     switch (action) {
       case VoiceControlAction.pauseSequence:
         if (execState != SequenceExecutionState.running) {
-          // Loudly note the no-op. Without this an operator who said
-          // "Hey Siri, pause Skotiq" while paused would have no
-          // feedback about why nothing happened.
           _logInfo(
             'Voice action pauseSequence ignored: execution state is '
             '$execState (need running).',
@@ -220,9 +203,6 @@ class VoiceControlLifecycleController {
         break;
 
       case VoiceControlAction.refreshStatus:
-        // Force a publish so the next Siri / Assistant query sees the
-        // freshest cache. Bypass throttling for this explicit user
-        // request.
         _pendingTimer?.cancel();
         _pendingTimer = null;
         _lastPublishedAt = null;
