@@ -1436,20 +1436,20 @@ packages/skotiq_app/lib/screens/equipment/equipment_screen/layout_rail.dart	buil
 packages/skotiq_app/lib/screens/equipment/focuser_backlash/focuser_backlash_calibration_dialog.dart	_optionalCameraField	literal_null_coalesce	1	V0800	authoritativeValue: value?.toString() ?? '',
 packages/skotiq_app/lib/screens/equipment/focuser_backlash/focuser_backlash_calibration_dialog.dart	build	literal_null_coalesce	1	V0800	final parsed = int.tryParse(value ?? '');
 packages/skotiq_app/lib/screens/equipment/tabs/settings_tab.dart	build	literal_null_coalesce	1	V0121	equipmentFocuserCapabilitiesProvider(focuserState.deviceId ?? ''));
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_ConnectedDeviceActionsAndTelemetry	literal_null_coalesce	1	V0121	'${snapshot.brightness ?? 0} / '
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_ConnectedDeviceActionsAndTelemetry	literal_null_coalesce	1	V0121	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_ConnectedDeviceActionsAndTelemetry	literal_null_coalesce	1	R9-090	ref.watch(equipmentCameraCapabilitiesProvider(state.deviceId ?? '')),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_buildDeviceActions	literal_null_coalesce	1	V0121	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_buildDeviceActions	literal_null_coalesce	1	V0121	equipmentDomeCapabilitiesProvider(state.deviceId ?? ''),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_buildDeviceActions	literal_null_coalesce	1	V0121	equipmentMountCapabilitiesProvider(state.deviceId ?? ''),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_buildDeviceActions	literal_null_coalesce	1	V0121	equipmentRotatorCapabilitiesProvider(state.deviceId ?? ''),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_cameraCanCool	literal_null_coalesce	1	R9-090	ref.watch(equipmentCameraCapabilitiesProvider(deviceId ?? '')),
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_and_telemetry.dart	_resolveSettingsAction	literal_null_coalesce	1	V0121	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dialogs_and_settings.dart	_showRotatorSettingsDialog	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dialogs_and_settings.dart	_showCoverCalibratorSettingsDialog	literal_null_coalesce	1	V0121	final currentBrightness = capabilities.brightness ?? 0;
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dialogs_and_settings.dart	_showRotatorSettingsDialog	literal_null_coalesce	1	V0121	canReverse = caps?.canReverse ?? false;
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/status_and_display.dart	_getMetrics	literal_null_coalesce	1	V0232	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/status_and_display.dart	_getMetrics	literal_null_coalesce	1	R9-091	ref.watch(equipmentDomeCapabilitiesProvider(state.deviceId ?? '')),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/camera.dart	_CameraCard	literal_null_coalesce	1	R9-090	ref.watch(equipmentCameraCapabilitiesProvider(state.deviceId ?? '')),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/camera.dart	_cameraCanCool	literal_null_coalesce	1	R9-090	ref.watch(equipmentCameraCapabilitiesProvider(deviceId ?? '')),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/cover_calibrator.dart	_CoverCalibratorCard	literal_null_coalesce	1	V0121	'${snapshot.brightness ?? 0} / '
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/cover_calibrator.dart	_CoverCalibratorCard	literal_null_coalesce	1	V0121	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/cover_calibrator.dart	_coverCalibratorActions	literal_null_coalesce	1	V0121	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/cover_calibrator.dart	_coverCalibratorMetrics	literal_null_coalesce	1	V0232	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/cover_calibrator.dart	_showCoverCalibratorSettingsDialog	literal_null_coalesce	1	V0121	final currentBrightness = capabilities.brightness ?? 0;
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dome.dart	_domeActions	literal_null_coalesce	1	V0121	equipmentDomeCapabilitiesProvider(state.deviceId ?? ''),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dome.dart	_domeMetrics	literal_null_coalesce	1	R9-091	ref.watch(equipmentDomeCapabilitiesProvider(state.deviceId ?? '')),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/mount.dart	_mountActions	literal_null_coalesce	1	V0121	equipmentMountCapabilitiesProvider(state.deviceId ?? ''),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/rotator.dart	_showRotatorSettingsDialog	empty_catch	1	V0121	} catch (_) {
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/rotator.dart	_rotatorActions	literal_null_coalesce	1	V0121	equipmentRotatorCapabilitiesProvider(state.deviceId ?? ''),
+packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/rotator.dart	_showRotatorSettingsDialog	literal_null_coalesce	1	V0121	canReverse = caps?.canReverse ?? false;
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/status_and_display.dart	_readoutWidth	literal_null_coalesce	1	V0232	final text = '${metric.value ?? kReadoutUnknown}${metric.unit ?? ''}';
 packages/skotiq_app/lib/screens/equipment/widgets/profile_sidebar.dart	build	literal_null_coalesce	1	V0121	final hasConnectedDevices = selectedStatus?.hasConnectedCore ?? false;
 packages/skotiq_app/lib/screens/equipment/widgets/profile_sidebar.dart	build	literal_null_coalesce	1	V0121	final hasDisconnectedDevices = selectedStatus?.hasDisconnectedCore ?? false;
@@ -1468,8 +1468,8 @@ packages/skotiq_app/lib/screens/framing/widgets/framing_sidebar/controls_and_sta
 packages/skotiq_app/lib/screens/framing/widgets/framing_sidebar/mosaic_and_actions.dart	build	literal_null_coalesce	1	V0121	final hasEquipment = result?.isReady ?? false;
 packages/skotiq_app/lib/screens/framing/widgets/hips_tile_layer.dart	_resolvePlateScale	literal_null_coalesce	1	V0121	centerDecDegrees: target?.decDegrees ?? 0,
 packages/skotiq_app/lib/screens/framing/widgets/hips_tile_layer.dart	_resolvePlateScale	literal_null_coalesce	1	V0121	centerRaHours: target?.raHours ?? 0,
-packages/skotiq_app/lib/screens/guiding/guiding_screen_parts/desktop_sections.dart	_buildTargetDisplayPanel	literal_null_coalesce	1	U2-08	currentDecError: shown(currentError?.decError ?? 0),
-packages/skotiq_app/lib/screens/guiding/guiding_screen_parts/desktop_sections.dart	_buildTargetDisplayPanel	literal_null_coalesce	1	U2-08	currentRaError: shown(currentError?.raError ?? 0),
+packages/skotiq_app/lib/screens/guiding/guiding_screen_parts/sections.dart	_buildTargetDisplayPanel	literal_null_coalesce	1	U2-08	currentDecError: shown(currentError?.decError ?? 0),
+packages/skotiq_app/lib/screens/guiding/guiding_screen_parts/sections.dart	_buildTargetDisplayPanel	literal_null_coalesce	1	U2-08	currentRaError: shown(currentError?.raError ?? 0),
 packages/skotiq_app/lib/screens/guiding/widgets/brain_settings_panel.dart	collect	literal_null_coalesce	1	V0258	final raw = _controllers['${axis}_${param.name}']?.text.trim() ?? '';
 packages/skotiq_app/lib/screens/imaging/tabs/mount_tab.dart	build	literal_null_coalesce	1	V0002	.watch(equipmentMountCapabilitiesProvider(mountState.deviceId ?? ''));
 packages/skotiq_app/lib/screens/imaging/widgets/annotation_panel_parts/objects_panel.dart	_countForFilterType	literal_null_coalesce	1	V0121	(typeCounts[ObjectType.asterism] ?? 0);
