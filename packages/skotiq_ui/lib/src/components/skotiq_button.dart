@@ -628,13 +628,13 @@ class SkotiqSplitButton<T> extends StatelessWidget {
 
   /// The width of the chevron segment and its gap, which a layout that
   /// measures the label with [SkotiqButton.measureWidth] adds.
-  static double chevronExtent(ButtonSize size) =>
+  static double chevronExtent(BuildContext context, ButtonSize size) =>
       gap +
-      switch (size) {
+      math.max(switch (size) {
         ButtonSize.small => _buttonHeightSm,
         ButtonSize.medium => _buttonHeightMd,
         ButtonSize.large => _buttonHeightLg,
-      };
+      }, SkotiqTouchTarget.minExtent(context));
 
   @override
   Widget build(BuildContext context) {

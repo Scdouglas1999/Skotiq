@@ -145,22 +145,36 @@ void main() {
         find.text('No alignment on record for this profile'), findsOneWidget);
   });
 
-  testWidgets('the stop actions share one row at the side panel width',
-      (tester) async {
+  testWidgets(
+      'at the side panel width every action keeps its icon and its words, '
+      'the stop actions first', (tester) async {
     // 244 is the content width the 320 px side panel gives the section.
     await _pumpAt(tester, 244);
 
     final tracking = _topLeftOf(tester, 'Start tracking');
     final abort = _topLeftOf(tester, 'Abort slew');
-    expect(abort.dy, tracking.dy, reason: 'two columns share one line');
-    expect(abort.dx, greaterThan(tracking.dx));
     final park = _topLeftOf(tester, 'Unpark');
     final home = _topLeftOf(tester, 'Home');
     final polar = _topLeftOf(tester, 'Polar alignment');
-    expect(home.dy, park.dy, reason: 'Home shares the Park row');
-    expect(home.dx, greaterThan(park.dx));
-    expect(park.dy, greaterThan(tracking.dy));
     expect(polar.dy, lessThan(tracking.dy));
+    expect(abort.dy, greaterThanOrEqualTo(tracking.dy));
+    expect(park.dy, greaterThan(abort.dy));
+    expect(home.dy, greaterThanOrEqualTo(park.dy));
+    for (final label in <String>[
+      'Start tracking',
+      'Abort slew',
+      'Unpark',
+      'Home',
+      'Polar alignment',
+    ]) {
+      expect(
+        tester
+            .widget<SkotiqButton>(find.widgetWithText(SkotiqButton, label))
+            .icon,
+        isNotNull,
+        reason: '$label keeps its icon',
+      );
+    }
     expect(_buttonLabels(tester).every(((String, bool) e) => !e.$2), isTrue);
   });
 

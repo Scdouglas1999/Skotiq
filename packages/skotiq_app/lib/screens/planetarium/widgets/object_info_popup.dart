@@ -605,7 +605,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
     // At most two actions per row. Three-up crammed 'Framing' and 'Sequence'
     // into ~87 px each inside a 300 px popup, which rendered them as 'Frami…'
     // and 'Sequ…' — and 'Sequ…' at 2am is genuinely ambiguous. Slew keeps its
-    // own row because it carries a dropdown caret as well as a label.
+    // own row because it carries a chevron segment as well as a label.
     final mountConnected = ref.watch(mountStateProvider).connectionState ==
         DeviceConnectionState.connected;
     final slewRefusal =
@@ -642,23 +642,22 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
           Row(
             children: [
               Expanded(
-                child: PopupActionButton(
+                child: SkotiqButton(
                   key: TourTarget.planetariumSendToFraming.key,
                   icon: SkotiqIcons.frame,
                   label: 'Framing',
-                  colors: widget.colors,
-                  onTap: widget.onSendToFraming,
+                  variant: ButtonVariant.secondary,
+                  onPressed: widget.onSendToFraming,
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: PopupActionButton(
+                child: SkotiqButton(
                   key: TourTarget.planetariumAddToSequence.key,
                   icon: LucideIcons.listPlus,
                   label: 'Sequence',
-                  colors: widget.colors,
-                  isPrimary: true,
-                  onTap: widget.onAddToSequencer,
+                  variant: ButtonVariant.secondary,
+                  onPressed: widget.onAddToSequencer,
                 ),
               ),
             ],
@@ -666,11 +665,11 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
           const SizedBox(height: 8),
           // 'Log observation' is the longest label in the popup, so it takes a
           // full row rather than half of one.
-          PopupActionButton(
+          SkotiqButton(
             icon: SkotiqIcons.book,
             label: 'Log observation',
-            colors: widget.colors,
-            onTap: () async {
+            variant: ButtonVariant.secondary,
+            onPressed: () async {
               final saved = await showDialog<bool>(
                 context: context,
                 builder: (context) => ObservationLogDialog(
@@ -690,23 +689,23 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
           Row(
             children: [
               Expanded(
-                child: PopupActionButton(
+                child: SkotiqButton(
                   icon: LucideIcons.listPlus,
                   label: 'Add to list',
-                  colors: widget.colors,
-                  onTap: () {
+                  variant: ButtonVariant.secondary,
+                  onPressed: () {
                     _showAddToListDialog(context);
                   },
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: PopupActionButton(
+                child: SkotiqButton(
                   key: const ValueKey('popup_add_to_target_queue'),
                   icon: LucideIcons.listChecks,
                   label: 'Target queue',
-                  colors: widget.colors,
-                  onTap: widget.onAddToQueue,
+                  variant: ButtonVariant.secondary,
+                  onPressed: widget.onAddToQueue,
                 ),
               ),
             ],

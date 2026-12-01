@@ -31,12 +31,6 @@ import '../../../widgets/mount/mount_move_pad.dart';
 import '../../night_control/panel/mount/night_mount_tab.dart'
     show watchNightMountFacts;
 
-/// The trailing half of [SlewDropdownButton]: a 4px gap and the popup that
-/// opens the slew alternatives, which is an `IconButton` at Material's minimum
-/// interactive size. It is not part of the label measurement, so a cell that
-/// holds one has to reserve it or "Slew" is the label that ellipsises.
-const double _slewMenuAffordance = 4 + kMinInteractiveDimension;
-
 /// Polar alignment's door on the Mount section, first because it is set up
 /// before anything else here is used, with the profile's last result.
 class _PolarAlignmentEntry extends ConsumerWidget {
@@ -50,11 +44,10 @@ class _PolarAlignmentEntry extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        _LabelFirstButton(
+        _MountButton(
           key: const ValueKey<String>('mount-polar-alignment-button'),
           label: 'Polar alignment',
           icon: AppRoute.polarAlignment.icon!,
-          size: ButtonSize.small,
           variant: ButtonVariant.secondary,
           onPressed: () => context.push(AppRoute.polarAlignment.path),
         ),
@@ -135,20 +128,14 @@ class _MountTabState extends ConsumerState<MountTab> {
     context.showCommandActionResult(result);
   }
 
-  /// One cell of the Actions grid. Its floor is the label's width WITHOUT
-  /// the icon: [_LabelFirstButton] gives the glyph up before the words, so
-  /// two compact buttons can share a row the icons alone would have stacked.
+  /// One cell of the Actions grid: as wide as its label beside its icon.
   AdaptiveCell _actionCell(
     BuildContext context, {
     required String label,
     required Widget child,
   }) {
     return AdaptiveCell(
-      minWidth: SkotiqButton.measureWidth(
-        context,
-        label: label,
-        size: ButtonSize.small,
-      ),
+      minWidth: _MountButton.measure(context, label),
       child: child,
     );
   }
@@ -255,10 +242,9 @@ class _MountTabState extends ConsumerState<MountTab> {
                 _actionCell(
                   context,
                   label: trackingLabel,
-                  child: _LabelFirstButton(
+                  child: _MountButton(
                     label: trackingLabel,
                     icon: SkotiqIcons.activity,
-                    size: ButtonSize.small,
                     variant: mountState.isTracking
                         ? ButtonVariant.secondary
                         : ButtonVariant.primary,
@@ -283,10 +269,9 @@ class _MountTabState extends ConsumerState<MountTab> {
                   // The panic button keeps the destructive face: it is the
                   // one control here the operator reaches for without
                   // reading.
-                  child: _LabelFirstButton(
+                  child: _MountButton(
                     label: 'Abort slew',
                     icon: LucideIcons.octagon,
-                    size: ButtonSize.small,
                     variant: ButtonVariant.destructive,
                     // Gate on canAbortSlew. Drivers without abort support
                     // would otherwise stall the user when a runaway slew
@@ -306,10 +291,9 @@ class _MountTabState extends ConsumerState<MountTab> {
                 _actionCell(
                   context,
                   label: parkLabel,
-                  child: _LabelFirstButton(
+                  child: _MountButton(
                     label: parkLabel,
                     icon: LucideIcons.parkingSquare,
-                    size: ButtonSize.small,
                     variant: ButtonVariant.secondary,
                     // Gate on canPark/canUnpark with fail-closed capability
                     // lookup — see gateCapability above.
@@ -333,11 +317,10 @@ class _MountTabState extends ConsumerState<MountTab> {
                 _actionCell(
                   context,
                   label: 'Home',
-                  child: _LabelFirstButton(
+                  child: _MountButton(
                     key: const ValueKey<String>('mount-home-button'),
                     label: 'Home',
                     icon: LucideIcons.home,
-                    size: ButtonSize.small,
                     variant: ButtonVariant.secondary,
                     tooltip: homeBlockedReason ??
                         'Send the mount to its home position. It stays '
@@ -387,23 +370,28 @@ class _MountTabState extends ConsumerState<MountTab> {
                 AdaptiveColumns(
                   cells: <AdaptiveCell>[
                     AdaptiveCell(
-                      minWidth: SkotiqButton.measureWidth(
+                      minWidth: _MountButton.measure(context, 'Slew') +
+                          SkotiqSplitButton.chevronExtent(
                             context,
-                            label: 'Slew',
-                            hasIcon: true,
-                          ) +
-                          _slewMenuAffordance,
+                            ButtonSize.small,
+                          ),
+                      // Without a target the same split button shows,
+                      // disabled.
                       child: !hasValidTarget
-                          ? const _LabelFirstButton(
+                          ? const SkotiqSplitButton<SlewMode>(
                               label: 'Slew',
                               icon: SkotiqIcons.move,
-                              onPressed: null,
+                              size: ButtonSize.small,
+                              menuTooltip: 'More slew options',
+                              entries: <SkotiqMenuEntry<SlewMode>>[],
+                              onSelected: null,
                             )
                           : SlewDropdownButton(
                               ra: targetRa,
                               dec: targetDec,
                               targetName: 'Manual Coordinates',
                               targetRotation: null,
+                              size: ButtonSize.small,
                               isEnabled: isConnected &&
                                   canSlew &&
                                   !mountState.isParked &&
@@ -412,12 +400,8 @@ class _MountTabState extends ConsumerState<MountTab> {
                             ),
                     ),
                     AdaptiveCell(
-                      minWidth: SkotiqButton.measureWidth(
-                        context,
-                        label: 'Sync',
-                        hasIcon: true,
-                      ),
-                      child: _LabelFirstButton(
+                      minWidth: _MountButton.measure(context, 'Sync'),
+                      child: _MountButton(
                         label: 'Sync',
                         icon: SkotiqIcons.refresh,
                         variant: ButtonVariant.secondary,
@@ -529,22 +513,15 @@ class _ActionPairs extends StatelessWidget {
   }
 }
 
-/// A button that would rather lose its icon than its label.
-///
-/// The glyph plus its gap is 22px of a 32px-tall control and says nothing the
-/// words do not. Below the width the label needs, `SkotiqButton` spends
-/// that 22px on the icon and ellipsises the words instead — which is how this
-/// panel came to offer "U…" and "St…". The icon is therefore the part that
-/// gives way, and only in the last few pixels: at the 320px side panel every
-/// label here keeps its glyph.
-class _LabelFirstButton extends StatelessWidget {
-  const _LabelFirstButton({
+/// Every button of this section: small, with its icon, and a tooltip when
+/// there is one.
+class _MountButton extends StatelessWidget {
+  const _MountButton({
     super.key,
     required this.label,
     required this.icon,
     required this.onPressed,
-    this.variant = ButtonVariant.primary,
-    this.size = ButtonSize.medium,
+    this.variant = ButtonVariant.secondary,
     this.tooltip,
     this.semanticsHint,
   });
@@ -553,7 +530,6 @@ class _LabelFirstButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
   final ButtonVariant variant;
-  final ButtonSize size;
 
   /// Shown on hover or long-press; for a disabled button, why it is disabled.
   final String? tooltip;
@@ -561,31 +537,28 @@ class _LabelFirstButton extends StatelessWidget {
   /// Read after the label by assistive tech; see [SkotiqButton.semanticsHint].
   final String? semanticsHint;
 
+  /// The width the button needs to say its label in full beside its icon.
+  static double measure(BuildContext context, String label) =>
+      SkotiqButton.measureWidth(
+        context,
+        label: label,
+        hasIcon: true,
+        size: ButtonSize.small,
+      );
+
   @override
   Widget build(BuildContext context) {
-    final withIcon = SkotiqButton.measureWidth(
-      context,
+    final button = SkotiqButton(
       label: label,
-      hasIcon: true,
-      size: size,
+      icon: icon,
+      variant: variant,
+      size: ButtonSize.small,
+      onPressed: onPressed,
+      semanticsHint: semanticsHint,
     );
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final fits =
-            !constraints.hasBoundedWidth || constraints.maxWidth >= withIcon;
-        final button = SkotiqButton(
-          label: label,
-          icon: fits ? icon : null,
-          variant: variant,
-          size: size,
-          onPressed: onPressed,
-          semanticsHint: semanticsHint,
-        );
-        final message = tooltip;
-        if (message == null) return button;
-        return SkotiqTooltip(message: message, child: button);
-      },
-    );
+    final message = tooltip;
+    if (message == null) return button;
+    return SkotiqTooltip(message: message, child: button);
   }
 }
 
