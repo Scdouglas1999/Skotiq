@@ -89,7 +89,7 @@ class NightTargetSection extends ConsumerWidget {
         ),
         (
           l10n.text('nightCtlDec'),
-          CoordinateFormat.decDense(target.decDegrees).replaceFirst('-', '−'),
+          nightDec(target.decDegrees),
         ),
         (
           l10n.text('nightCtlRotation'),

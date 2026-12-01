@@ -96,6 +96,10 @@ String nightHfrClause(double hfr) => ' · HFR ${nightFixed(hfr, 2)} px';
 /// `−5.4°`: an angle or a temperature short enough for a quarter of a panel.
 String nightDegrees(double value) => '${nightFixed(value, 1)}°';
 
+/// `−05°23'06"`: a declination with a true minus sign.
+String nightDec(double degrees) =>
+    CoordinateFormat.decDense(degrees).replaceFirst('-', _minus);
+
 /// `−10.0 °C`.
 String nightCelsius(double value) => '${nightFixed(value, 1)} °C';
 

@@ -338,7 +338,7 @@ class _PositionSectionState extends ConsumerState<_PositionSection> {
             ),
             MetricGridItem(
               label: l10n.text('nightScopeDecJNow'),
-              value: dec == null ? null : CoordinateFormat.decDense(dec),
+              value: dec == null ? null : nightDec(dec),
             ),
           ],
         ),

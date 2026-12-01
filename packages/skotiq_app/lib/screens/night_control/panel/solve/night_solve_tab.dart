@@ -19,6 +19,7 @@ import '../../../../services/night_actions/manual_action_gating.dart';
 import '../../../../services/night_actions/night_action_controller.dart';
 import '../../night_control_contracts.dart';
 import '../../../../services/run_dashboard_providers.dart';
+import '../../night_format.dart';
 import '../panel_widgets.dart';
 import '../../../../services/night_session/night_recent_solves.dart';
 import 'solve_sections.dart';
@@ -171,7 +172,7 @@ class _LastSolveSection extends ConsumerWidget {
             ),
             MetricGridItem(
               label: l10n.text('nightScopeDec'),
-              value: dec == null ? null : CoordinateFormat.decDense(dec),
+              value: dec == null ? null : nightDec(dec),
             ),
             MetricGridItem(
               label: l10n.text('nightScopeSolveRotation'),

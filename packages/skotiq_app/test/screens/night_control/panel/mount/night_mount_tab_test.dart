@@ -100,7 +100,8 @@ void main() {
 
   testWidgets(
       'position values read as every Tonight number does: a true minus, '
-      'and an hour angle under an hour in minutes', (tester) async {
+      'Dec included, and an hour angle under an hour in minutes',
+      (tester) async {
     const site = LocationSettings(latitude: 40, longitude: -74);
     final handle =
         await pumpPanelTab(tester, const NightMountTab(), overrides: [
@@ -115,6 +116,7 @@ void main() {
         as PanelMountNotifier;
     mount.put(kTrackingMount.copyWith(
       ra: (lst + 0.5) % 24,
+      dec: -5.385,
       altitude: -5.4,
       azimuth: 171.2,
     ));
@@ -122,6 +124,7 @@ void main() {
 
     expect(find.text('−5.4°'), findsOneWidget);
     expect(find.text('−30m'), findsOneWidget);
+    expect(find.text("−05°23'06\""), findsOneWidget);
   });
 
   testWidgets('past the flip point the countdown reads past due',
