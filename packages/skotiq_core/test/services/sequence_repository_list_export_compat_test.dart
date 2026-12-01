@@ -109,6 +109,27 @@ void main() {
     );
   });
 
+  test('two old list exports open with roots of their own', () async {
+    final first = await writeListExport([
+      ('Orion Nebula', 5.588, -5.391, 'M42'),
+    ]);
+    final second = await writeListExport([
+      ('Andromeda Galaxy', 0.712, 41.269, null),
+    ]);
+
+    final a = (await repo.loadSequence(first))!;
+    final b = (await repo.loadSequence(second))!;
+
+    expect(a.rootNodeId, isNot(b.rootNodeId));
+    await repo.saveSequence(a);
+    await repo.saveSequence(b);
+    final rows = await db.sequencesDao.getNodesForSequence(second);
+    expect(
+      rows.where((r) => r.parentNodeId == b.rootNodeId).map((r) => r.name),
+      ['Andromeda Galaxy'],
+    );
+  });
+
   test('an unknown node type still refuses the whole sequence', () async {
     final dao = db.sequencesDao;
     final id = await dao.createSequence(
