@@ -29,7 +29,8 @@ class LiveStackFramesHandlers implements RouteSource {
 
   /// POST `/api/stacking/frames` — body [LiveStackFramesRequest]. A
   /// `stacking.add-frames` job whose result is [LiveStackFramesDone]; 409
-  /// `no_active_stack` before the stack has a reference.
+  /// `no_active_stack` before the stack has a reference, 409
+  /// `frames_already_adding` while an earlier batch is still being added.
   Future<Response> handleAddFrames(Request request) async {
     final body = await readJsonObject(request);
     final raw = body['imagePaths'];
@@ -55,6 +56,16 @@ class LiveStackFramesHandlers implements RouteSource {
       return jsonError(
         code: 'no_active_stack',
         message: 'Live stacking has no reference frame to add frames to.',
+        statusCode: 409,
+      );
+    }
+    final adding = jobManager.list(
+      operation: JobOperation.liveStackAddFrames.wire,
+    );
+    if (adding.any((job) => !job.state.isTerminal)) {
+      return jsonError(
+        code: 'frames_already_adding',
+        message: 'The live stack is still adding the frames it was sent.',
         statusCode: 409,
       );
     }

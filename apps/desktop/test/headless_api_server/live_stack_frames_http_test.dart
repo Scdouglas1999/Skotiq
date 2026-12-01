@@ -25,6 +25,7 @@ class _HostStacker extends LocalLiveStackingService {
   _HostStacker(super.logger);
 
   final added = <String>[];
+  Completer<void>? gate;
   bool _active = false;
 
   @override
@@ -59,6 +60,7 @@ class _HostStacker extends LocalLiveStackingService {
     String imagePath, {
     String? filterKey,
   }) async {
+    await gate?.future;
     added.add(imagePath);
     return _result;
   }
@@ -81,7 +83,9 @@ class _CountingClient extends http.BaseClient {
 
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) {
-    if (request.url.path == '/api/stacking/preview') previewDownloads++;
+    if (request.url.path.endsWith('/preview')) {
+      previewDownloads++;
+    }
     return _inner.send(request);
   }
 
@@ -172,8 +176,49 @@ void main() {
         client.read(liveStackingProvider).status,
         LiveStackingStatus.running,
       );
+
+      // The host's runtime channel then describes the grown stack: the
+      // client shows it after one more download.
+      client
+          .read(liveStackingProvider.notifier)
+          .applyHostStack(
+            LiveStackSummary.of(host.read(liveStackingProvider)),
+            client.read(backendProvider),
+          );
+      final shown = DateTime.now().add(const Duration(seconds: 10));
+      while (http.previewDownloads < 2 && DateTime.now().isBefore(shown)) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(
+        client.read(liveStackingProvider).stats.stackedFrameCount,
+        frames.length + 1,
+      );
+      expect(http.previewDownloads, 2);
     },
   );
+
+  test('a second batch waits for the first to be added', () async {
+    await client
+        .read(liveStackingProvider.notifier)
+        .startFromFrames('/host/M31/Light_001.fits', const []);
+    stacker.gate = Completer<void>();
+    addTearDown(() {
+      if (!stacker.gate!.isCompleted) stacker.gate!.complete();
+    });
+
+    await backend.stackingAddFrames(['/host/M31/Light_002.fits']);
+    await expectLater(
+      backend.stackingAddFrames(['/host/M31/Light_003.fits']),
+      throwsA(
+        isA<ServerError>().having(
+          (e) => e.code,
+          'code',
+          'frames_already_adding',
+        ),
+      ),
+    );
+  });
 
   test('frames for a stack with no reference are refused', () async {
     await expectLater(
