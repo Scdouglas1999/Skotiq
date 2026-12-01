@@ -335,7 +335,11 @@ void main() {
     expect(autofocus.afterFrame, 10 + every);
   });
 
-  test('one frame per filter visit never reaches a Smart Exposure dither', () {
+  // The cadence counts the node's frames across its filters, and a dither
+  // that falls due at the end of a visit runs at the next one, so a rotation
+  // one frame at a time dithers every second frame (the runtime's
+  // rotation_dithers_every_n_frames_across_filters).
+  test('one frame per filter visit still dithers on the node\'s cadence', () {
     final smart = SmartExposureNode(
       id: 'smart',
       parentId: 'root',
@@ -366,10 +370,10 @@ void main() {
     );
     addTearDown(container.dispose);
 
-    expect(
-      container.read(nightUpcomingProvider).map((i) => i.kind),
-      isNot(contains(UpcomingKind.dither)),
-    );
+    final dither = container
+        .read(nightUpcomingProvider)
+        .singleWhere((i) => i.kind == UpcomingKind.dither);
+    expect(dither.everyFrames, 2);
   });
 
   test(

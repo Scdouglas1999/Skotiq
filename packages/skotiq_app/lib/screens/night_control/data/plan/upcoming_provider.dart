@@ -201,25 +201,17 @@ UpcomingItemVm? _nextDither(Ref ref, NightPlanTree? tree) {
       );
     }
   }
-  // A Smart Exposure dithers on each filter's own cadence; the filter
-  // exposing now says which one. The cadence counts inside one burst, and
-  // the executor never dithers after a burst's last frame, so it only ever
-  // fires when a burst is longer than it: rotating filters one frame at a
-  // time, a plan's "dither every 2" never dithers.
+  // A Smart Exposure dithers on the cadence of the filter exposing now.
   if (active is SmartExposureNode) {
     final filter =
         ref.watch(sequenceProgressProvider.select((p) => p.currentFilter));
-    final plan = active.plans.where((p) => p.filterName == filter).firstOrNull;
-    final every = plan?.ditherEvery;
-    if (plan != null && every != null && every > 0) {
-      final burst = active.loopUntilStopped
-          ? 1
-          : active.rotateFilters || plan.depthGoal != null
-              ? active.batchSize
-              : plan.count;
-      if (burst > every) {
-        return UpcomingItemVm(kind: UpcomingKind.dither, everyFrames: every);
-      }
+    final every = ditherCadenceFor(
+      active,
+      ref.watch(appSettingsProvider).valueOrNull,
+      filter: filter,
+    );
+    if (every != null) {
+      return UpcomingItemVm(kind: UpcomingKind.dither, everyFrames: every);
     }
   }
   final trigger = tree?.entries
