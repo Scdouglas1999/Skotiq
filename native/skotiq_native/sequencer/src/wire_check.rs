@@ -179,9 +179,9 @@ pub fn check_sequence_wire(json: &str) -> Vec<WireIssue> {
                 .and_then(Value::as_str)
                 .unwrap_or(""),
             config,
-            // serde reads an absent `enabled` as true, so a node without the
-            // key runs.
-            enabled: raw.get("enabled").and_then(Value::as_bool).unwrap_or(true),
+            // Only an explicit `false` disables a node; serde reads an absent
+            // `enabled` as true.
+            enabled: !matches!(raw.get("enabled"), Some(Value::Bool(false))),
             children: match raw.get("children") {
                 Some(Value::Array(children)) => children.iter().filter_map(Value::as_str).collect(),
                 _ => Vec::new(),

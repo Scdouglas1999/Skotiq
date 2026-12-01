@@ -7,47 +7,27 @@
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart'
-    show ApiSequenceWireIssue, NativeBridge, apiSequencerCheckWireJson;
+import 'package:skotiq_core/backend.dart'
+    show SequenceWireIssue, nativeSequenceWireCheck;
 
 /// The native wire check's findings against a sequence's wire JSON.
 final sequenceWireCheckProvider =
-    Provider<List<ApiSequenceWireIssue> Function(String json)>(
-      (ref) => (json) {
-        NativeBridge.requireNative('check a sequence before loading it');
-        return apiSequencerCheckWireJson(json: json);
-      },
+    Provider<List<SequenceWireIssue> Function(String json)>(
+      (ref) => nativeSequenceWireCheck,
       name: 'sequenceWireCheckProvider',
     );
 
-/// One finding against a wire sequence, in the shape of
-/// `SequenceValidationException.toJsonBody`'s `issues` entries.
-class SequenceWireIssue {
-  final bool isError;
-  final String title;
-  final String description;
-  final String code;
-  final String? affectedNodeId;
-  final String? resolutionHint;
-
-  SequenceWireIssue.fromNative(ApiSequenceWireIssue issue)
-    : isError = issue.isError,
-      title = issue.title,
-      description = issue.description,
-      code = issue.code,
-      affectedNodeId = issue.affectedNodeId,
-      resolutionHint = issue.resolutionHint;
-
-  Map<String, Object?> toJson() => {
-    'severity': isError ? 'error' : 'warning',
-    'category': 'targets',
-    'title': title,
-    'description': description,
-    'code': code,
-    if (affectedNodeId != null) 'affectedNodeId': affectedNodeId,
-    if (resolutionHint != null) 'resolutionHint': resolutionHint,
-  };
-}
+/// [issue] as one of `SequenceValidationException.toJsonBody`'s `issues`
+/// entries.
+Map<String, Object?> sequenceWireIssueJson(SequenceWireIssue issue) => {
+  'severity': issue.isError ? 'error' : 'warning',
+  'category': 'targets',
+  'title': issue.title,
+  'description': issue.description,
+  'code': issue.code,
+  if (issue.affectedNodeId != null) 'affectedNodeId': issue.affectedNodeId,
+  if (issue.resolutionHint != null) 'resolutionHint': issue.resolutionHint,
+};
 
 /// The 400 body for a refused sequence, shaped like
 /// `SequenceValidationException.toJsonBody()` so both start paths answer
@@ -65,6 +45,6 @@ Map<String, Object?> sequenceWireValidationBody(
         '${errors.map((e) => e.title).join('; ')}',
     'errorCount': errors.length,
     'warningCount': issues.length - errors.length,
-    'issues': issues.map((i) => i.toJson()).toList(growable: false),
+    'issues': issues.map(sequenceWireIssueJson).toList(growable: false),
   };
 }

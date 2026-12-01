@@ -158,10 +158,7 @@ extension _SequencerStartPreflight on SequencerHandlers {
   /// answer a remote dashboard identically. Returns null when the sequence may
   /// proceed; warnings are logged, never blocking.
   Response? _rejectInvalidWireSequence(String json) {
-    final issues = [
-      for (final issue in container.read(sequenceWireCheckProvider)(json))
-        SequenceWireIssue.fromNative(issue),
-    ];
+    final issues = container.read(sequenceWireCheckProvider)(json);
     if (issues.isEmpty) return null;
     final errors = issues.where((i) => i.isError).toList(growable: false);
     for (final issue in issues.where((i) => !i.isError)) {

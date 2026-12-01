@@ -1,7 +1,7 @@
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart' show ApiSequenceWireIssue;
+import 'package:skotiq_core/backend.dart' show SequenceWireIssue;
 import 'package:skotiq_desktop/headless_api/sequence_wire_validation.dart';
 import 'package:skotiq_desktop/headless_api_server/http_middleware.dart';
 import 'package:skotiq_core/database.dart';
@@ -20,7 +20,7 @@ ProviderContainer createHeadlessTestContainer({
 
 /// Stands in for the native wire check of `POST /api/sequencer/load`: every
 /// document gets [findings].
-Override wireCheckAnswering(List<ApiSequenceWireIssue> Function() findings) =>
+Override wireCheckAnswering(List<SequenceWireIssue> Function() findings) =>
     sequenceWireCheckProvider.overrideWithValue((_) => findings());
 
 /// [response] as the host's error translation answers it.

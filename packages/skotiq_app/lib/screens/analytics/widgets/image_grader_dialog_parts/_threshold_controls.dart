@@ -372,7 +372,10 @@ class _PreviewSummary extends StatelessWidget {
                 colors: colors,
                 label: 'Will reject',
                 value: '${rejected ?? '…'}',
-                tone: (rejected ?? 0) == 0 ? colors.textMuted : colors.warning,
+                tone: switch (rejected) {
+                  final n? when n > 0 => colors.warning,
+                  _ => colors.textMuted,
+                },
               ),
               const SizedBox(width: SkotiqTokens.spaceMd),
               _Chip(

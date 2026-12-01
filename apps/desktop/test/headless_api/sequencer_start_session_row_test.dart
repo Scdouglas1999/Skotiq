@@ -13,7 +13,7 @@ import 'package:shelf/shelf.dart';
 import 'handler_test_helpers.dart';
 
 /// What the stand-in native wire check finds in every loaded document.
-var wireFindings = const <bridge_error.ApiSequenceWireIssue>[];
+var wireFindings = const <SequenceWireIssue>[];
 
 /// The `load -> start` path the appliance uses re-implements a subset of
 /// `SequenceExecutor.start()`, so it must carry both host-side steps that make
@@ -770,7 +770,7 @@ void main() {
 
       // The wire check refuses the next load before it reaches the executor.
       wireFindings = const [
-        bridge_error.ApiSequenceWireIssue(
+        SequenceWireIssue(
           isError: true,
           title: 'Target Coordinates Not Set',
           description: 'Target "Unset" is still at the placeholder.',

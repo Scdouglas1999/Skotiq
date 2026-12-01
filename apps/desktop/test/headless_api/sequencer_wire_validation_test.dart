@@ -8,7 +8,6 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/sequencer_handlers.dart';
-import 'package:skotiq_bridge/skotiq_bridge.dart' show ApiSequenceWireIssue;
 import 'package:skotiq_desktop/headless_api/sequence_wire_validation.dart';
 import 'package:shelf/shelf.dart';
 
@@ -21,7 +20,7 @@ class _MockSequenceExecutor extends Mock implements SequenceExecutor {}
 
 /// The native wire check's findings, as `sequence_wire_checks/cases.json`
 /// pins them for each document the native check is held to there.
-List<ApiSequenceWireIssue> pinnedWireCheck(String json) {
+List<SequenceWireIssue> pinnedWireCheck(String json) {
   final cases = (fixture('sequence_wire_checks/cases.json') as List)
       .cast<Map>()
       .where((c) => c['json'] == json);
@@ -32,7 +31,7 @@ List<ApiSequenceWireIssue> pinnedWireCheck(String json) {
   }
   return [
     for (final issue in (cases.first['issues'] as List).cast<Map>())
-      ApiSequenceWireIssue(
+      SequenceWireIssue(
         isError: issue['severity'] == 'error',
         title: issue['title'] as String,
         description: issue['description'] as String,
