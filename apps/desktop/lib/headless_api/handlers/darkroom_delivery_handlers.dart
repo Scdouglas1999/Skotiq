@@ -86,7 +86,7 @@ class DarkroomDeliveryHandlers implements RouteSource {
     Request request,
     String jobId,
   ) async {
-    final id = _parseJobId(jobId);
+    final id = requirePathInt(jobId, 'jobId', positive: true);
     final peerId = _requirePeerId(request);
     _logger.info(
       '[API] GET /api/darkroom/delivery/manifest/$id peer=$peerId',
@@ -130,7 +130,7 @@ class DarkroomDeliveryHandlers implements RouteSource {
     String jobId,
     String artifactId,
   ) async {
-    final id = _parseJobId(jobId);
+    final id = requirePathInt(jobId, 'jobId', positive: true);
     final peerId = _requirePeerId(request);
     _logger.info(
       '[API] GET /api/darkroom/delivery/artifact/$id/$artifactId peer=$peerId',
@@ -251,7 +251,7 @@ class DarkroomDeliveryHandlers implements RouteSource {
     Request request,
     String jobId,
   ) async {
-    final id = _parseJobId(jobId);
+    final id = requirePathInt(jobId, 'jobId', positive: true);
     final body = await readJsonObject(request);
     final peerId = requireString(body, 'peerId');
     final artifactId = requireString(body, 'artifactId');
@@ -303,12 +303,6 @@ class DarkroomDeliveryHandlers implements RouteSource {
 
   /// Parse the job id out of the path, so a malformed segment is the caller's
   /// 400 rather than an opaque 500 from the middleware.
-  int _parseJobId(String value) => requirePathInt(
-    value,
-    'jobId',
-    positive: true,
-    message: 'Path segment is not a valid job id',
-  );
 
   String _requirePeerId(Request request) {
     final peerId = request.url.queryParameters['peer']?.trim();

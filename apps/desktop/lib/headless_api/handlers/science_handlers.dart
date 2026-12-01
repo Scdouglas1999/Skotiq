@@ -61,14 +61,13 @@ class ScienceHandlers implements RouteSource {
   // otherwise reach `int.parse` and a malformed id would surface as
   // FormatException -> HTTP 500. Translate at the boundary into a 400 via
   // BadRequestError (handled by errorTranslationMiddleware).
-  int _parsePathId(String raw, String field) => requirePathInt(raw, field);
 
   Future<Response> handleGetSessionBundle(
     Request request,
     String sessionId,
   ) async {
     _logInfo('[API] ${request.method} /api/science/session/$sessionId/bundle');
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final database = container.read(databaseProvider);
     final scienceDao = database.scienceDao;
 
@@ -139,7 +138,7 @@ class ScienceHandlers implements RouteSource {
     String sessionId,
   ) async {
     _logInfo('[API] POST /api/science/session/$sessionId/reprocess');
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final payload = await readJsonObjectOrEmpty(request);
     final force = optionalBool(payload, 'force') ?? false;
     final lightOnly = optionalBool(payload, 'lightOnly') ?? true;
@@ -161,7 +160,7 @@ class ScienceHandlers implements RouteSource {
     Request request,
     String sessionId,
   ) async {
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final progress = container
         .read(scienceReprocessServiceProvider)
         .progress(sid);
@@ -292,7 +291,7 @@ class ScienceHandlers implements RouteSource {
     Request request,
     String sessionId,
   ) async {
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final row = await container
         .read(databaseProvider)
         .scienceDao
@@ -306,7 +305,7 @@ class ScienceHandlers implements RouteSource {
     String sessionId,
   ) async {
     _logInfo('[API] POST /api/science/session/$sessionId/config');
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final payload = await readJsonObject(request);
     final configJson = optionalObject(payload, 'config') ?? const {};
     // Validate every caller-controlled field before model construction.
@@ -407,7 +406,7 @@ class ScienceHandlers implements RouteSource {
     String sessionId,
   ) async {
     _logInfo('[API] POST /api/science/session/$sessionId/generate-line-ratios');
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final frames = await container
         .read(scienceProcessingServiceProvider)
         .generateSessionLineRatios(sid);
@@ -424,7 +423,7 @@ class ScienceHandlers implements RouteSource {
 
   Future<Response> handleExportAavso(Request request, String sessionId) async {
     _logInfo('[API] POST /api/science/session/$sessionId/export/aavso');
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final payload = await readJsonObject(request);
     final targetStarName =
         optionalString(payload, 'targetStarName', allowEmpty: true) ?? '';
@@ -468,7 +467,7 @@ class ScienceHandlers implements RouteSource {
     Request request,
     String sessionId,
   ) async {
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final filePath = await container
         .read(observationReportServiceProvider)
         .generateReport(sessionId: sid);
@@ -505,7 +504,7 @@ class ScienceHandlers implements RouteSource {
     Request request,
     String sessionId,
   ) async {
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final payload = await readJsonObject(request);
     final PeriodFinding? period;
     try {
@@ -532,7 +531,7 @@ class ScienceHandlers implements RouteSource {
     String imageId,
   ) async {
     _logInfo('[API] POST /api/science/calibration/image/$imageId/match-stars');
-    final iid = _parsePathId(imageId, 'imageId');
+    final iid = requirePathInt(imageId, 'imageId');
     final database = container.read(databaseProvider);
     final image = await database.imagesDao.getImageById(iid);
     if (image == null) {

@@ -130,12 +130,6 @@ class CalibrationHandlers implements RouteSource {
   void _logWarning(String message) =>
       _logger.warning(message, source: 'CalibrationHandlers');
 
-  int _parsePathId(String value, String field) => requirePathInt(
-    value,
-    field,
-    message: 'Path segment is not a valid integer',
-  );
-
   /// Resolve the calibration directory ($DATA_DIR/calibration/darks).
   /// Created on first use. Honors `SKOTIQ_DATA_DIR` (see
   /// `desktop_logging_init.dart`) so headless deployments under custom
@@ -233,34 +227,6 @@ class CalibrationHandlers implements RouteSource {
       fileSize: fileSize,
       fileExists: fileExists,
     );
-  }
-
-  int? _parseIntParam(Map<String, String> params, String name) {
-    final raw = params[name];
-    if (raw == null || raw.isEmpty) return null;
-    final value = int.tryParse(raw);
-    if (value == null) {
-      throw BadRequestError(
-        field: name,
-        expected: 'integer',
-        message: '$name must be an integer, got "$raw"',
-      );
-    }
-    return value;
-  }
-
-  double? _parseDoubleParam(Map<String, String> params, String name) {
-    final raw = params[name];
-    if (raw == null || raw.isEmpty) return null;
-    final value = double.tryParse(raw);
-    if (value == null) {
-      throw BadRequestError(
-        field: name,
-        expected: 'number',
-        message: '$name must be a number, got "$raw"',
-      );
-    }
-    return value;
   }
 
   DateTime? _parseDateParam(Map<String, String> params, String name) {

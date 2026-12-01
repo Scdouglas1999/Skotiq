@@ -6,8 +6,8 @@ extension CalibrationFlatHistoryHandlers on CalibrationHandlers {
     final params = request.url.queryParameters;
 
     final filter = params['filter'];
-    final equipmentProfileId = _parseIntParam(params, 'equipmentProfileId');
-    final gain = _parseIntParam(params, 'gain');
+    final equipmentProfileId = optionalQueryInt(params, 'equipmentProfileId');
+    final gain = optionalQueryInt(params, 'gain');
     final since = _parseDateParam(params, 'since');
     final limit = _parseListLimit(params);
 
@@ -27,7 +27,7 @@ extension CalibrationFlatHistoryHandlers on CalibrationHandlers {
 
   /// GET /api/calibration/flats/{id}
   Future<Response> handleGetFlat(Request request, String id) async {
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
     final entry = await _database.flatHistoryDao.getById(iid);
     if (entry == null) {
       return jsonNotFound({
@@ -86,7 +86,7 @@ extension CalibrationFlatHistoryHandlers on CalibrationHandlers {
 
   /// DELETE /api/calibration/flats/{id}
   Future<Response> handleDeleteFlat(Request request, String id) async {
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
     _logInfo('[API] DELETE /api/calibration/flats/$iid');
     final rows = await _database.flatHistoryDao.deleteById(iid);
     if (rows == 0) {
@@ -109,8 +109,8 @@ extension CalibrationFlatHistoryHandlers on CalibrationHandlers {
         message: 'filter query parameter is required',
       );
     }
-    final equipmentProfileId = _parseIntParam(params, 'equipmentProfileId');
-    final gain = _parseIntParam(params, 'gain');
+    final equipmentProfileId = optionalQueryInt(params, 'equipmentProfileId');
+    final gain = optionalQueryInt(params, 'gain');
 
     final entry = await _database.flatHistoryDao.findMostRecentMatch(
       filterName: filter,

@@ -6,7 +6,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
     Request request,
     String imageId,
   ) async {
-    final iid = _parsePathId(imageId, 'imageId');
+    final iid = requirePathInt(imageId, 'imageId');
     final database = container.read(databaseProvider);
     final dbImage = await database.imagesDao.getImageById(iid);
     if (dbImage == null) {
@@ -82,7 +82,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
   /// `x-image-meta`. For a linked device that cannot decode a FITS itself (a
   /// phone); `maxWidth` asks for a smaller bitmap.
   Future<Response> handleGetImageJpeg(Request request, String imageId) async {
-    final iid = _parsePathId(imageId, 'imageId');
+    final iid = requirePathInt(imageId, 'imageId');
     final database = container.read(databaseProvider);
     final dbImage = await database.imagesDao.getImageById(iid);
     if (dbImage == null) {
@@ -218,7 +218,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
     String imageId,
   ) async {
     _logInfo('[API] POST /api/images/$imageId/regenerate-thumbnail');
-    final iid = _parsePathId(imageId, 'imageId');
+    final iid = requirePathInt(imageId, 'imageId');
     final database = container.read(databaseProvider);
     final dbImage = await database.imagesDao.getImageById(iid);
     if (dbImage == null) {
@@ -402,7 +402,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
   /// Multi-range (`bytes=0-499,1000-1499`) is explicitly rejected with
   /// 416 — out of scope.
   Future<Response> handleDownloadImage(Request request, String imageId) async {
-    final iid = _parsePathId(imageId, 'imageId');
+    final iid = requirePathInt(imageId, 'imageId');
 
     final database = container.read(databaseProvider);
     final imagesDao = database.imagesDao;

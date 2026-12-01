@@ -69,11 +69,6 @@ class SessionHandlers implements RouteSource {
   /// Parse an integer ID from a URL path segment, raising BadRequestError on
   /// malformed input. Without this, `int.parse` throws FormatException and the
   /// middleware would surface a 500 — but the caller's mistake is a 400.
-  int _parsePathId(String value, String field) => requirePathInt(
-    value,
-    field,
-    message: 'Path segment is not a valid integer',
-  );
 
   Future<Response> handleStartPolarAlignment(Request request) async {
     _logInfo('[API] POST /api/polar-alignment/start');
@@ -194,7 +189,7 @@ class SessionHandlers implements RouteSource {
     Request request,
     String sessionId,
   ) async {
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final database = container.read(databaseProvider);
     final images = await database.imagesDao.getImagesForSession(sid);
     final imagesJson = images.map((image) => image.toJson()).toList();
@@ -265,7 +260,7 @@ class SessionHandlers implements RouteSource {
   }
 
   Future<Response> handleGetImageById(Request request, String imageId) async {
-    final iid = _parsePathId(imageId, 'imageId');
+    final iid = requirePathInt(imageId, 'imageId');
     final database = container.read(databaseProvider);
     final image = await database.imagesDao.getImageById(iid);
     if (image == null) {
@@ -369,7 +364,7 @@ class SessionHandlers implements RouteSource {
 
   Future<Response> handleUpdateImage(Request request, String imageId) async {
     _logInfo('[API] PUT /api/images/$imageId');
-    final iid = _parsePathId(imageId, 'imageId');
+    final iid = requirePathInt(imageId, 'imageId');
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
     final imagesDao = database.imagesDao;
@@ -577,7 +572,7 @@ class SessionHandlers implements RouteSource {
     exportAction,
     required String contentType,
   }) async {
-    final sid = _parsePathId(sessionId, 'sessionId');
+    final sid = requirePathInt(sessionId, 'sessionId');
     final filePath = await exportAction(
       container.read(sessionExportServiceProvider),
       sid,

@@ -84,7 +84,6 @@ class AnalyticsHandlers implements RouteSource {
   // Why: URL path segments like `/api/sessions/{id}` would otherwise reach
   // `int.parse` and a malformed id (e.g. `/api/sessions/foo`) would surface
   // as FormatException → HTTP 500. Translate at the boundary into a 400.
-  int _parsePathId(String raw, String field) => requirePathInt(raw, field);
 
   DateTime? _optionalDateQuery(Request request, String field) {
     final raw = request.url.queryParameters[field];
@@ -174,7 +173,7 @@ class AnalyticsHandlers implements RouteSource {
   }
 
   Future<Response> handleGetSessionById(Request request, String id) async {
-    final sessionId = _parsePathId(id, 'id');
+    final sessionId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     final session = await database.sessionsDao.getSessionById(sessionId);
 
@@ -306,7 +305,7 @@ class AnalyticsHandlers implements RouteSource {
 
   Future<Response> handleUpdateSession(Request request, String id) async {
     _logInfo('[API] PUT /api/sessions/$id');
-    final sessionId = _parsePathId(id, 'id');
+    final sessionId = requirePathInt(id, 'id');
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
 
@@ -370,7 +369,7 @@ class AnalyticsHandlers implements RouteSource {
 
   Future<Response> handleEndSession(Request request, String id) async {
     _logInfo('[API] POST /api/sessions/$id/end');
-    final sessionId = _parsePathId(id, 'id');
+    final sessionId = requirePathInt(id, 'id');
     final payload = await readJsonObject(request);
     final status = _sessionStatus(
       optionalString(payload, 'status') ?? SessionStatus.completed.token,
@@ -396,7 +395,7 @@ class AnalyticsHandlers implements RouteSource {
 
   Future<Response> handleDeleteSession(Request request, String id) async {
     _logInfo('[API] DELETE /api/sessions/$id');
-    final sessionId = _parsePathId(id, 'id');
+    final sessionId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
 
     final deleted = await database.sessionsDao.deleteSession(sessionId);
@@ -427,7 +426,7 @@ class AnalyticsHandlers implements RouteSource {
   /// `avgHfrAllLights`, a DIFFERENT question with its own name and its own
   /// sample count, never as a second value for `avgHfr`.
   Future<Response> handleGetSessionStats(Request request, String id) async {
-    final sessionId = _parsePathId(id, 'id');
+    final sessionId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     final session = await database.sessionsDao.getSessionById(sessionId);
 
@@ -510,7 +509,7 @@ class AnalyticsHandlers implements RouteSource {
   }
 
   Future<Response> handleGetSessionPsfTiles(Request request, String id) async {
-    final sessionId = _parsePathId(id, 'id');
+    final sessionId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     final psfTiles = await database.scienceDao.getPsfTilesForSession(sessionId);
 
@@ -518,7 +517,7 @@ class AnalyticsHandlers implements RouteSource {
   }
 
   Future<Response> handleGetSessionResiduals(Request request, String id) async {
-    final sessionId = _parsePathId(id, 'id');
+    final sessionId = requirePathInt(id, 'id');
     final database = container.read(databaseProvider);
     final residuals = await database.scienceDao.getResidualsForSession(
       sessionId,
@@ -555,7 +554,7 @@ class AnalyticsHandlers implements RouteSource {
     Request request,
     String targetId,
   ) async {
-    final tid = _parsePathId(targetId, 'targetId');
+    final tid = requirePathInt(targetId, 'targetId');
     final database = container.read(databaseProvider);
     final stats = await database.sessionsDao.getTargetStatistics(tid);
 
@@ -595,7 +594,7 @@ class AnalyticsHandlers implements RouteSource {
     Request request,
     String targetId,
   ) async {
-    final tid = _parsePathId(targetId, 'targetId');
+    final tid = requirePathInt(targetId, 'targetId');
     final database = container.read(databaseProvider);
     final sessions = await database.sessionsDao.getSessionsForTarget(tid);
 

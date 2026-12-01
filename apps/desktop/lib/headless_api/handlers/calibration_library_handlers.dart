@@ -377,7 +377,7 @@ class CalibrationLibraryHandlers implements RouteSource {
     String idRaw,
   ) async {
     final type = _requireType(typeRaw);
-    final id = _requireId(idRaw);
+    final id = requirePathInt(idRaw, 'id', positive: true);
     _logger.info(
       '[API] PUT /api/calibration-library/$typeRaw/$id/tags',
       source: 'CalibrationLibraryHandlers',
@@ -412,7 +412,7 @@ class CalibrationLibraryHandlers implements RouteSource {
     String idRaw,
   ) async {
     final type = _requireType(typeRaw);
-    final id = _requireId(idRaw);
+    final id = requirePathInt(idRaw, 'id', positive: true);
     final record = await _service.getRecord(type, id);
     if (record == null) {
       throw HandlerFailure(
@@ -443,7 +443,7 @@ class CalibrationLibraryHandlers implements RouteSource {
     String idRaw,
   ) async {
     final type = _requireType(typeRaw);
-    final id = _requireId(idRaw);
+    final id = requirePathInt(idRaw, 'id', positive: true);
     final deleteFile =
         optionalQueryBool(request.url.queryParameters, 'deleteFile') ?? false;
     _logger.info(
@@ -478,8 +478,6 @@ class CalibrationLibraryHandlers implements RouteSource {
     }
     return type;
   }
-
-  int _requireId(String raw) => requirePathInt(raw, 'id', positive: true);
 
   static CalibrationMasterType? _typeParam(String? raw) {
     if (raw == null || raw.isEmpty) return null;

@@ -653,18 +653,15 @@ Map<String, Map<String, double>> optionalNestedDoubleMap(
 /// A whole-number path parameter. [raw] is the segment as routed; [field]
 /// names it in the 400 a malformed one gets. A [positive] id refuses zero and
 /// below.
-int requirePathInt(
-  String raw,
-  String field, {
-  bool positive = false,
-  String? message,
-}) {
+int requirePathInt(String raw, String field, {bool positive = false}) {
   final parsed = int.tryParse(raw);
   if (parsed == null || (positive && parsed < 1)) {
     throw BadRequestError(
       field: field,
       expected: positive ? 'positive integer' : 'integer',
-      message: message,
+      message:
+          '$field must be ${positive ? 'a positive integer' : 'an integer'}, '
+          'got "$raw"',
     );
   }
   return parsed;
@@ -696,7 +693,11 @@ double requireQueryDouble(
   }
   final parsed = double.tryParse(raw);
   if (parsed == null) {
-    throw BadRequestError(field: field, expected: 'number');
+    throw BadRequestError(
+      field: field,
+      expected: 'number',
+      message: '$field must be a number, got "$raw"',
+    );
   }
   if (!parsed.isFinite) {
     throw BadRequestError(
@@ -738,7 +739,11 @@ int requireQueryInt(
   }
   final parsed = int.tryParse(raw);
   if (parsed == null) {
-    throw BadRequestError(field: field, expected: 'integer');
+    throw BadRequestError(
+      field: field,
+      expected: 'integer',
+      message: '$field must be an integer, got "$raw"',
+    );
   }
   _checkRange(field, parsed.toDouble(), min?.toDouble(), max?.toDouble());
   return parsed;

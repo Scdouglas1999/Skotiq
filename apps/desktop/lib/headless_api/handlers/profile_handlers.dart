@@ -68,13 +68,6 @@ class ProfileHandlers implements RouteSource {
   EquipmentProfilesDao get _profilesDao =>
       container.read(equipmentProfilesDaoProvider);
 
-  int _parseProfileId(String value) => requirePathInt(
-    value,
-    'profileId',
-    positive: true,
-    message: 'profileId must be a positive integer',
-  );
-
   Future<Response?> _profileNotFound(int profileId) async {
     final profile = await _profilesDao.getProfileById(profileId);
     if (profile != null) return null;
@@ -218,7 +211,7 @@ class ProfileHandlers implements RouteSource {
     String profileId,
   ) async {
     _logInfo('[API] DELETE /api/profiles/$profileId');
-    final parsedId = _parseProfileId(profileId);
+    final parsedId = requirePathInt(profileId, 'profileId', positive: true);
     final notFound = await _profileNotFound(parsedId);
     if (notFound != null) return notFound;
     await _profilesDao.deleteProfile(parsedId);
@@ -233,7 +226,7 @@ class ProfileHandlers implements RouteSource {
 
   Future<Response> handleLoadProfile(Request request, String profileId) async {
     _logInfo('[API] POST /api/profiles/$profileId/load');
-    final parsedId = _parseProfileId(profileId);
+    final parsedId = requirePathInt(profileId, 'profileId', positive: true);
     final notFound = await _profileNotFound(parsedId);
     if (notFound != null) return notFound;
     await activateProfileStrictTransactional(
@@ -263,7 +256,7 @@ class ProfileHandlers implements RouteSource {
     String profileId,
   ) async {
     _logInfo('[API] POST /api/profiles/$profileId/default');
-    final parsedId = _parseProfileId(profileId);
+    final parsedId = requirePathInt(profileId, 'profileId', positive: true);
     final notFound = await _profileNotFound(parsedId);
     if (notFound != null) return notFound;
     await activateProfileStrictTransactional(

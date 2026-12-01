@@ -274,9 +274,9 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
   Future<Response> handleListDarks(Request request) async {
     final params = request.url.queryParameters;
 
-    final exposureSeconds = _parseDoubleParam(params, 'exposureSeconds');
-    final temperatureC = _parseDoubleParam(params, 'temperatureC');
-    final gain = _parseIntParam(params, 'gain');
+    final exposureSeconds = optionalQueryDouble(params, 'exposureSeconds');
+    final temperatureC = optionalQueryDouble(params, 'temperatureC');
+    final gain = optionalQueryInt(params, 'gain');
     final limit = _parseListLimit(params);
 
     final entries = await _database.darkLibraryDao.listFiltered(
@@ -295,7 +295,7 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
 
   /// GET /api/calibration/darks/{id}
   Future<Response> handleGetDark(Request request, String id) async {
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
     final entry = await _database.darkLibraryDao.getEntryById(iid);
     if (entry == null) {
       return jsonNotFound({
@@ -535,7 +535,7 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
 
   /// GET /api/calibration/darks/{id}/download — stream with Range support.
   Future<Response> handleDownloadDark(Request request, String id) async {
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
 
     final entry = await _database.darkLibraryDao.getEntryById(iid);
     if (entry == null) {
@@ -559,7 +559,7 @@ extension CalibrationDarkLibraryHandlers on CalibrationHandlers {
   /// DELETE /api/calibration/darks/{id}?deleteFile=true
   Future<Response> handleDeleteDark(Request request, String id) async {
     _logInfo('[API] DELETE /api/calibration/darks/$id');
-    final iid = _parsePathId(id, 'id');
+    final iid = requirePathInt(id, 'id');
     final deleteFile =
         request.url.queryParameters['deleteFile']?.toLowerCase() == 'true';
 
