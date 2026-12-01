@@ -152,9 +152,9 @@ mixin _MobileConnectActions on ConsumerState<SkotiqMobileApp> {
       return;
     }
 
-    final ManualServerEndpoint endpoint;
+    final RigAddress address;
     try {
-      endpoint = parseManualServerEndpoint(input);
+      address = RigAddress.parse(input);
     } on FormatException catch (error) {
       _connection.report(ConnectAddressInvalid(error.message.toString()));
       return;
@@ -162,10 +162,7 @@ mixin _MobileConnectActions on ConsumerState<SkotiqMobileApp> {
 
     final token = _accessTokenController.text.trim();
     await _connection.connectAddress(
-      host: endpoint.host,
-      port: endpoint.port,
-      scheme: endpoint.scheme,
-      authority: endpoint.authority,
+      address,
       authToken: token.isEmpty ? null : token,
     );
   }

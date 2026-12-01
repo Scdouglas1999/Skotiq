@@ -12,6 +12,8 @@ export 'src/services/catalog_target_types.dart';
 export 'src/services/target_library_service.dart' show TargetLibraryService;
 export 'src/services/sequence_rollup.dart';
 export 'src/services/linked_rig/linked_rig_store.dart';
+export 'src/services/linked_rig/paired_host.dart';
+export 'src/services/linked_rig/rig_address.dart';
 export 'src/services/linked_rig/rig_connection_service.dart';
 export 'src/services/linked_rig/rig_link_service.dart';
 export 'src/services/host_mutation_event_hub.dart';

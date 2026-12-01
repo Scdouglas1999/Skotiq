@@ -1,28 +1,17 @@
-// Multi-server roaming on the mobile companion.
-//
-// Persists a list of previously-paired Skotiq hosts so an operator
-// who manages multiple rigs (e.g. observatory + travel scope + backyard
-// pier) can roam between them without re-pairing each time.
-//
-// Why a dedicated service (rather than just extending
-// EnhancedSkotiqDiscovery): the existing discovery layer was built
-// around a single "last server" slot — host/port/auth-token/fingerprint
-// pairs all share one SharedPreferences key set. Adding multi-server
-// support there would force every consumer to either accept a list
-// signature or pick an index, breaking the QR/manual-entry seam.
-// Keeping the multi-server list separate means:
+// The rigs this phone paired with, so an operator with several rigs
+// (observatory, travel scope, backyard pier) moves between them without
+// pairing again.
 //
 //   1. `SavedServersService` is a pure data store; it does not
 //      drive backend connections directly.
-//   2. After a connect succeeds the rig connection service saves the
-//      server as the last one (`EnhancedSkotiqDiscovery.saveLastServer`)
-//      and the phone mirrors it into this list (`upsert`). Readers of
-//      `loadLastServer()` (auto-reconnect on startup, LAN push receiver)
-//      read that slot.
-//   3. Migration is one-way: on first read of `SavedServersService` we
-//      look at `loadLastServer()` and ensure its record exists in the
-//      list. Removing a saved server also clears the "current/last" slot
-//      when it names the same host, so the removed pairing is forgotten.
+//   2. After a connect succeeds the rig connection service records the
+//      server here (`upsert` or `touchLastConnected`) and marks it as the
+//      current rig (`markCurrent`): the row plus the address it was reached
+//      at. The start-up search and the LAN push receiver read `current()`.
+//   3. Older releases kept the last rig in a start-up slot of their own
+//      (`EnhancedSkotiqDiscovery.loadLastServer`). The first read moves it
+//      here: it becomes the current pointer (imported as a row on an install
+//      that never had a list) and the slot is cleared.
 //
 // Auth tokens are sensitive — the desktop's PairingService issues bearer
 // tokens that are equivalent to a password against the headless API.
@@ -42,6 +31,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:skotiq_relay/client.dart';
 import 'package:skotiq_remote_protocol/client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skotiq_core/services.dart'
+    show HostIdentityMatch, PairedHost, PairedHostIdentity;
 import 'package:skotiq_core/utils.dart';
 
 /// One row in the persisted saved-server list.
@@ -54,10 +45,8 @@ import 'package:skotiq_core/utils.dart';
 /// Equality compares every field (including [authToken]) so the screen
 /// can rebuild only when something actually changed.
 @immutable
-class SavedServer {
-  /// Stable, opaque identifier. Uniqueness is enforced by the service —
-  /// the random generator below produces 128 bits of entropy, so a
-  /// collision in a list of < ~1e15 entries is statistically impossible.
+class SavedServer implements PairedHost {
+  /// Stable, opaque identifier: 128 random bits.
   final String id;
 
   /// Operator-editable label. Defaults to the server's discovery name
@@ -67,11 +56,13 @@ class SavedServer {
 
   /// Hostname or IP. Stored verbatim from the discovery / manual entry
   /// path; the dashboard handles `host[:port]` parsing before saving.
+  @override
   final String host;
 
   /// Headless API port. Defaults to 8080 in the discovery seed but a
   /// user-overridden port (e.g. 8443 for TLS, 9090 for a side-by-side
   /// dev server) is honoured here.
+  @override
   final int port;
 
   /// Bearer token minted by the desktop's `PairingService.verifyCode`.
@@ -100,13 +91,10 @@ class SavedServer {
   /// layer so it cannot bloat the JSON blob.
   final String notes;
 
-  /// Transport scheme the host speaks — `'http'` (plain) or `'https'`
-  /// (TLS). A TLS-fronted host (the typical Tailscale remote-observatory
-  /// topology) answers only on `https`; probing it over plain `http`
-  /// reads as unreachable, so we persist the scheme learned at pairing
-  /// time and pass it through to `testServerConnection` /
-  /// `BackendNotifier.connect`. Defaults to `'http'` for entries written
-  /// by pre-2.6 builds that didn't carry a scheme.
+  /// `'http'` or `'https'`, as learned at pairing. A TLS-fronted host (a
+  /// Tailscale remote observatory) answers only on https; a row with no
+  /// scheme reads as `'http'`.
+  @override
   final String scheme;
 
   /// The OTHER address for a dual-homed rig: [host] holds whichever address
@@ -141,6 +129,9 @@ class SavedServer {
   /// toggle in the connect dialog so a relay fronted by a self-signed cert
   /// reconnects without re-prompting. Ignored for non-relay entries.
   final bool relayAllowInsecureTls;
+
+  @override
+  String? get fingerprint => pinnedFingerprint;
 
   const SavedServer({
     required this.id,
@@ -440,10 +431,14 @@ class SavedServersStorageKeys {
   /// so an older blob deserialises cleanly under the same key.
   static const list = 'skotiq.saved_servers.v1';
 
-  /// One-shot migration latch. Set after we've folded the legacy
-  /// "last server" record into the list so we don't re-import on every
-  /// startup.
+  /// Set once the list exists, so a legacy start-up slot found later is
+  /// never imported as a new row (it may name a rig the operator removed).
   static const migrated = 'skotiq.saved_servers.migrated.v1';
+
+  /// The rig this phone linked to last: `{"id": <row id>, "host": <address
+  /// it was reached at>}`. The host differs from the row's when the row was
+  /// reached over its tailnet address.
+  static const current = 'skotiq.saved_servers.current.v1';
 
   /// Secure-storage key prefix for per-row bearer tokens. The full key
   /// is `<tokenKeyPrefix><id>`.
@@ -505,10 +500,8 @@ class SavedServersService {
   /// entry first, then alphabetically by [SavedServer.displayName] for
   /// rows that have never been connected.
   ///
-  /// Side effect: on the first call after install, folds the legacy
-  /// `loadLastServer()` record into the list (migration). The
-  /// migration is gated by [SavedServersStorageKeys.migrated] so it
-  /// runs exactly once.
+  /// The first call moves the start-up slot of older releases into this
+  /// store ([_migrateLegacyIfNeeded]).
   Future<List<SavedServer>> loadAll() async {
     final prefs = await _prefsLoader();
     await (_migrationFuture ??= _migrateLegacyIfNeeded(prefs));
@@ -734,8 +727,7 @@ class SavedServersService {
     final hostChanged =
         authToken == null &&
         pinnedFingerprint != null &&
-        pinnedFingerprint.toLowerCase() !=
-            existing.pinnedFingerprint?.toLowerCase();
+        existing.identityOf(pinnedFingerprint) != HostIdentityMatch.same;
     if (hostChanged) {
       await _secureStorage.delete(
         key: '${SavedServersStorageKeys.tokenKeyPrefix}${existing.id}',
@@ -879,23 +871,28 @@ class SavedServersService {
     throw StateError('SavedServersService.setNotes: no row with id $id');
   }
 
-  /// Stamp `lastConnectedAt` to `DateTime.now()` for [id]. Called by
-  /// the screen after a successful `/api/info` ping or after the user
-  /// taps a row and the backend connect completes.
-  Future<void> touchLastConnected(String id) =>
-      _serializeMutation(() => _touchLastConnectedUnqueued(id));
+  /// Stamps row [id] as connected now and, when [authToken] is given, keeps
+  /// it as the row's token (a row that paired again when it was opened). A
+  /// removed row is not brought back.
+  Future<void> touchLastConnected(String id, {String? authToken}) =>
+      _serializeMutation(
+        () => _touchLastConnectedUnqueued(id, authToken: authToken),
+      );
 
-  Future<void> _touchLastConnectedUnqueued(String id) async {
+  Future<void> _touchLastConnectedUnqueued(
+    String id, {
+    String? authToken,
+  }) async {
     final all = await loadAll();
     for (var i = 0; i < all.length; i++) {
       if (all[i].id == id) {
-        final updated = all[i].copyWith(lastConnectedAt: DateTime.now());
-        await _persistList(_replaceAt(all, i, updated));
+        await _writeRow(
+          all[i].copyWith(lastConnectedAt: DateTime.now()),
+          authToken: authToken,
+        );
         return;
       }
     }
-    // No-op if the row was removed underneath us — touching a deleted
-    // entry shouldn't resurrect it.
   }
 
   /// Delete a row + its bearer token from secure storage. Idempotent.
@@ -910,16 +907,49 @@ class SavedServersService {
     await _secureStorage.delete(
       key: '${SavedServersStorageKeys.tokenKeyPrefix}$id',
     );
-    // The start-up search tries the last linked rig with its own copy of the
-    // token; a removed pairing must not come back through it.
-    final last = await EnhancedSkotiqDiscovery.loadLastServer();
-    if (last != null &&
-        !removed.isRelay &&
-        last.host == removed.host &&
-        last.webPort == removed.port &&
-        last.scheme == removed.scheme) {
-      await EnhancedSkotiqDiscovery.clearLastServer();
+    final prefs = await _prefsLoader();
+    if (_readCurrent(prefs)?.id == id) {
+      await prefs.remove(SavedServersStorageKeys.current);
     }
+  }
+
+  /// Marks row [id], reached at [host], as the rig this phone linked to
+  /// last.
+  Future<void> markCurrent(String id, String host) => _serializeMutation(
+    () async => (await _prefsLoader()).setString(
+      SavedServersStorageKeys.current,
+      jsonEncode({'id': id, 'host': host}),
+    ),
+  );
+
+  /// The rig this phone linked to last, at the address it was reached at and
+  /// with the row's token; null when there is none or its row is gone.
+  Future<DiscoveredServer?> current() async {
+    await loadAll();
+    final pointer = _readCurrent(await _prefsLoader());
+    if (pointer == null) return null;
+    final server = await toDiscoveredServer(pointer.id);
+    return server?.copyWith(host: pointer.host);
+  }
+
+  static ({String id, String host})? _readCurrent(SharedPreferences prefs) {
+    final raw = prefs.getString(SavedServersStorageKeys.current);
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded case {
+        'id': final String id,
+        'host': final String host,
+      } when id.isNotEmpty && host.isNotEmpty) {
+        return (id: id, host: host);
+      }
+    } on FormatException catch (e) {
+      Log.warning(
+        'saved_servers: current rig pointer unreadable: $e',
+        source: 'SavedServersService',
+      );
+    }
+    return null;
   }
 
   /// Drop the bearer token for [id] without removing the row. Useful
@@ -942,10 +972,8 @@ class SavedServersService {
     }
   }
 
-  /// Convenience for the screen's "open server" flow: returns a
-  /// [DiscoveredServer] suitable for `BackendNotifier.connect` /
-  /// `EnhancedSkotiqDiscovery.saveLastServer`. The auth token is
-  /// loaded from secure storage on demand.
+  /// Row [id] as a server to connect to, with its token from secure
+  /// storage; null when there is no such row.
   Future<DiscoveredServer?> toDiscoveredServer(String id) async {
     final row = await findById(id);
     if (row == null) return null;
@@ -1085,19 +1113,18 @@ class SavedServersService {
     });
   }
 
-  /// migration: read the legacy single-server record (if any)
-  /// and append it to the list as entry zero. Idempotent — gated by
-  /// `migrated_v1` so an empty list across app restarts doesn't keep
-  /// re-importing.
+  /// Moves the start-up slot older releases kept into this store: it points
+  /// [SavedServersStorageKeys.current] at the matching row (by address, or
+  /// by its tailnet address), imports it as a row when no list was ever
+  /// seeded, and clears the slot.
   Future<void> _migrateLegacyIfNeeded(SharedPreferences prefs) async {
-    if (prefs.getBool(SavedServersStorageKeys.migrated) == true) return;
+    final seeded = prefs.getBool(SavedServersStorageKeys.migrated) == true;
     DiscoveredServer? legacy;
     try {
       legacy = await EnhancedSkotiqDiscovery.loadLastServer();
     } catch (e, st) {
-      // Don't block the rest of the app over a one-shot migration: log
-      // and mark migrated so we don't keep retrying. The user can still
-      // re-pair manually.
+      // The rest of the app does not wait on this: the operator can pair
+      // again.
       Log.error(
         'saved_servers: legacy import failed: $e',
         source: 'SavedServersService',
@@ -1108,78 +1135,87 @@ class SavedServersService {
       return;
     }
     if (legacy == null) {
-      await prefs.setBool(SavedServersStorageKeys.migrated, true);
+      if (!seeded) await prefs.setBool(SavedServersStorageKeys.migrated, true);
       return;
     }
-    // Read whatever may already be there (e.g. an upgrade path where
-    // the list was seeded by a prior version) so we don't clobber it.
-    final existingRaw = prefs.getString(SavedServersStorageKeys.list);
-    final existingList = <SavedServer>[];
-    if (existingRaw != null && existingRaw.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(existingRaw);
-        if (decoded is List) {
-          for (final entry in decoded) {
-            if (entry is Map) {
-              try {
-                existingList.add(
-                  SavedServer.fromJsonNonSecret(entry.cast<String, dynamic>()),
-                );
-              } on FormatException catch (_) {
-                // Drop malformed rows quietly during migration — the
-                // loadAll path above re-logs them on the next read.
-              }
-            }
-          }
-        }
-      } on FormatException catch (_) {
-        // Bad JSON — treat as empty.
+    final rows = _decodeRowsQuietly(
+      prefs.getString(SavedServersStorageKeys.list),
+    );
+    SavedServer? row;
+    for (final candidate in rows) {
+      if (!candidate.isRelay &&
+          candidate.port == legacy.webPort &&
+          (candidate.host == legacy.host ||
+              candidate.tailscaleHost == legacy.host)) {
+        row = candidate;
+        if (candidate.host == legacy.host) break;
       }
     }
-    final alreadyPresent = existingList.any(
-      (s) => s.host == legacy!.host && s.port == legacy.webPort,
-    );
-    if (alreadyPresent) {
-      await prefs.setBool(SavedServersStorageKeys.migrated, true);
-      return;
-    }
-    final id = _generateId();
-    final imported = SavedServer(
-      id: id,
-      displayName: (legacy.name.isNotEmpty)
-          ? legacy.name
-          : '${legacy.host}:${legacy.webPort}',
-      host: legacy.host,
-      port: legacy.webPort,
-      authToken: legacy.authToken,
-      pinnedFingerprint: legacy.fingerprint,
-      // We don't know when the legacy entry was last connected, but
-      // the very fact that it was the "last server" implies it was
-      // most recently used — stamp `now` so it sorts to the top.
-      lastConnectedAt: DateTime.now(),
-      notes: '',
-      // Carry the transport scheme the legacy record was paired over so a
-      // TLS-fronted tailnet host doesn't get probed over plain http after
-      // the migration.
-      scheme: legacy.scheme,
-    );
-    existingList.add(imported);
-    final encoded = jsonEncode(
-      existingList.map((r) => r.toJsonNonSecret()).toList(growable: false),
-    );
-    await prefs.setString(SavedServersStorageKeys.list, encoded);
-    if (imported.authToken != null && imported.authToken!.isNotEmpty) {
-      await _secureStorage.write(
-        key: '${SavedServersStorageKeys.tokenKeyPrefix}$id',
-        value: imported.authToken,
+    if (row == null && !seeded) {
+      final imported = SavedServer(
+        id: _generateId(),
+        displayName: legacy.name.isNotEmpty
+            ? legacy.name
+            : '${legacy.host}:${legacy.webPort}',
+        host: legacy.host,
+        port: legacy.webPort,
+        authToken: legacy.authToken,
+        pinnedFingerprint: legacy.fingerprint,
+        // It was the rig this phone linked to last, so it sorts first.
+        lastConnectedAt: DateTime.now(),
+        scheme: legacy.scheme,
+      );
+      rows.add(imported);
+      await prefs.setString(
+        SavedServersStorageKeys.list,
+        jsonEncode(rows.map((r) => r.toJsonNonSecret()).toList()),
+      );
+      final token = imported.authToken;
+      if (token != null && token.isNotEmpty) {
+        await _secureStorage.write(
+          key: '${SavedServersStorageKeys.tokenKeyPrefix}${imported.id}',
+          value: token,
+        );
+      }
+      row = imported;
+      Log.debug(
+        'saved_servers: imported legacy server ${imported.host}:'
+        '${imported.port} as ${imported.id}',
+        source: 'SavedServersService',
       );
     }
+    if (row != null) {
+      await prefs.setString(
+        SavedServersStorageKeys.current,
+        jsonEncode({'id': row.id, 'host': legacy.host}),
+      );
+    }
+    await EnhancedSkotiqDiscovery.clearLastServer();
     await prefs.setBool(SavedServersStorageKeys.migrated, true);
-    Log.debug(
-      'saved_servers: imported legacy server ${imported.host}:${imported.port} '
-      'as $id',
-      source: 'SavedServersService',
-    );
+  }
+
+  /// The rows of a stored list; malformed rows and a malformed blob read as
+  /// absent ([loadAll] logs them).
+  static List<SavedServer> _decodeRowsQuietly(String? raw) {
+    final rows = <SavedServer>[];
+    if (raw == null || raw.isEmpty) return rows;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return rows;
+      for (final entry in decoded) {
+        if (entry is! Map) continue;
+        try {
+          rows.add(
+            SavedServer.fromJsonNonSecret(entry.cast<String, dynamic>()),
+          );
+        } on FormatException {
+          continue;
+        }
+      }
+    } on FormatException {
+      return rows;
+    }
+    return rows;
   }
 }
 

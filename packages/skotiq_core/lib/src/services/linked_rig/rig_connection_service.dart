@@ -6,21 +6,17 @@ import 'package:skotiq_remote_protocol/client.dart';
 import '../../backend/roles/host_data/host_link.dart';
 import '../../models/backend/backend_connection_state.dart';
 import '../../utils/logging_service.dart';
+import 'paired_host.dart';
+import 'rig_address.dart';
 import 'rig_connection_state.dart';
 import 'rig_pairing_service.dart';
 
 export 'rig_connection_state.dart';
 
 /// Delay before the Nth automatic re-attach attempt after the connection
-/// monitor has declared a session lost (attempt is 0-based).
-///
-/// Ramps 5 s → 10 s → 20 s → 30 s and then holds at 30 s forever. Retrying
-/// without end is the point: without it, losing WiFi for longer than the grace
-/// period is terminal — the app drops to the connection screen and stays
-/// there, so restoring the network minutes later still leaves "Please
-/// reconnect" on screen even though a cold start reconnects instantly from the
-/// same saved server. A 30 s idle poll costs far less than a user who wakes to
-/// an app that quit watching their run hours ago.
+/// monitor has declared a session lost (attempt is 0-based): 5 s, 10 s, 20 s,
+/// then 30 s for as long as the session stays lost, so a phone back on the
+/// network reconnects without the operator.
 Duration lostSessionRetryDelay(int attempt) {
   const schedule = <Duration>[
     Duration(seconds: 5),
@@ -32,7 +28,8 @@ Duration lostSessionRetryDelay(int attempt) {
   return attempt < schedule.length ? schedule[attempt] : schedule.last;
 }
 
-/// Whether a successful connect should be written as the startup last server.
+/// Whether a successful connect is remembered as the rig this device linked
+/// to last.
 ///
 /// The relay tunnel listens on 127.0.0.1 at an ephemeral port. Saving that
 /// endpoint makes the next launch retry a port that is gone. Any other host
@@ -77,12 +74,15 @@ final class PairingPromptCode extends PairingPromptAnswer {
 
 /// A pairing this device saved for an address: the token, and the fingerprint
 /// the host had when it was paired.
-class SavedPairing {
+class SavedPairing implements PairedHost {
   const SavedPairing({
     required this.savedServerId,
     required this.name,
+    required this.host,
+    required this.port,
+    required this.scheme,
     required this.token,
-    required this.fingerprint,
+    required String this.fingerprint,
   });
 
   /// The saved-server row the pairing belongs to.
@@ -90,16 +90,20 @@ class SavedPairing {
 
   /// The name the operator gave the row.
   final String name;
+  @override
+  final String host;
+  @override
+  final int port;
+  @override
+  final String scheme;
   final String token;
-  final String fingerprint;
+  @override
+  final String? fingerprint;
 
-  /// Whether [advertised] is the fingerprint this pairing was made with,
-  /// compared without case. A host that advertises none is not the same host.
-  bool isSameHost(String? advertised) {
-    final live = advertised?.trim();
-    if (live == null || live.isEmpty) return false;
-    return live.toLowerCase() == fingerprint.trim().toLowerCase();
-  }
+  /// Whether [advertised] is the fingerprint this pairing was made with. A
+  /// host that advertises none is not the same host.
+  bool isSameHost(String? advertised) =>
+      identityOf(advertised) == HostIdentityMatch.same;
 }
 
 /// The loopback tunnel a relay connect rides on.
@@ -171,11 +175,16 @@ abstract interface class RigConnectionDevice {
     required String scheme,
   });
 
-  /// Adds or refreshes [server] in the saved servers. Never throws.
-  Future<void> rememberServer(DiscoveredServer server);
+  /// The rig this device linked to last, with its token, for the start-up
+  /// search; null when there is none. Never throws.
+  Future<DiscoveredServer?> lastServer();
 
-  /// Stamps the saved server [id] as just connected. Never throws.
-  Future<void> touchSavedServer(String id);
+  /// Remembers [server], reached at its host and port, as the rig this device
+  /// linked to last: the saved row [savedServerId] the operator picked is
+  /// stamped as just connected and keeps its own name and address, and with
+  /// no row [server] is added to the saved servers or refreshes its row.
+  /// Never throws.
+  Future<void> rememberLinked(DiscoveredServer server, {String? savedServerId});
 
   /// Adds or refreshes the saved relay row. May throw.
   Future<void> rememberRelay({
@@ -223,14 +232,15 @@ class RigConnectionNetwork {
     this.discover = EnhancedSkotiqDiscovery.discoverWithFallback,
     this.read = _readServer,
     this.probe = _probeServer,
-    this.saveLastServer = EnhancedSkotiqDiscovery.saveLastServer,
   });
 
-  final Future<DiscoveredServer?> Function({DiscoveryStatusCallback? onStatus})
+  final Future<DiscoveredServer?> Function({
+    DiscoveredServer? lastServer,
+    DiscoveryStatusCallback? onStatus,
+  })
   discover;
   final Future<ServerRead> Function(DiscoveredServer server) read;
   final Future<ServerProbeOutcome> Function(DiscoveredServer server) probe;
-  final Future<void> Function(DiscoveredServer server) saveLastServer;
 
   static Future<ServerRead> _readServer(DiscoveredServer server) =>
       EnhancedSkotiqDiscovery.readServer(server);
@@ -364,6 +374,7 @@ class RigConnectionService extends ChangeNotifier {
       Log.debug('Starting enhanced auto-discovery...', source: 'Discovery');
 
       final server = await network.discover(
+        lastServer: await device.lastServer(),
         onStatus: (stage) {
           if (!_disposed) {
             _update(_state.copyWith(activity: () => ConnectDiscovering(stage)));
@@ -492,35 +503,34 @@ class RigConnectionService extends ChangeNotifier {
     );
   }
 
-  /// Links to an address the operator typed; [authority] is how it is shown.
-  /// With no typed token, a pairing this device saved for the address is
-  /// reused when the host there shows the fingerprint it was paired with.
-  /// Answers whether the phone is now linked.
-  Future<bool> connectAddress({
-    required String host,
-    required int port,
-    required String scheme,
-    required String authority,
+  /// Links to an [address] the operator typed. With no typed token, a
+  /// pairing this device saved for the address is reused when the host there
+  /// shows the fingerprint it was paired with. Answers whether the phone is
+  /// now linked.
+  Future<bool> connectAddress(
+    RigAddress address, {
     required String? authToken,
   }) async {
     _update(
       _state.copyWith(
         busy: true,
         problem: () => null,
-        activity: () => ConnectLinking(authority),
+        activity: () => ConnectLinking(address.authority),
       ),
     );
 
-    final read = await network.read(
+    final read = await readTypedAddress(
       DiscoveredServer(
         name: 'Skotiq Server',
-        host: host,
-        webPort: port,
+        host: address.host,
+        webPort: address.port,
         mode: 'headless',
-        scheme: scheme,
+        scheme: address.scheme,
         authToken: authToken,
         pairingSupported: true,
       ),
+      schemeTyped: address.schemeTyped,
+      read: network.read,
     );
     final problem = read.problem;
     if (problem != null && problem.kind != LinkProblemKind.mismatch) {
@@ -534,7 +544,11 @@ class RigConnectionService extends ChangeNotifier {
       return false;
     }
     final saved = authToken == null
-        ? await device.savedPairingFor(host: host, port: port, scheme: scheme)
+        ? await device.savedPairingFor(
+            host: address.host,
+            port: address.port,
+            scheme: read.server.scheme,
+          )
         : null;
     // connect pairs when the host needs it: one tap on the home network,
     // else the code dialog, the same as for a host found by searching.
@@ -692,7 +706,7 @@ class RigConnectionService extends ChangeNotifier {
   // --------------------------------------------------------------- connect
 
   /// Links this phone to [server]: the compatibility check, pairing when the
-  /// rig asks for it, the session, the start-up and saved-server records, the
+  /// rig asks for it, the session, the saved-server record, the
   /// link watch and push registration. Answers whether the phone is now
   /// linked to it. [savedServerId] names the Saved Servers row the operator
   /// picked, which keeps its own name and address.
@@ -876,8 +890,8 @@ class RigConnectionService extends ChangeNotifier {
 
         // Persistence is secondary to the live session: a disk or keychain
         // failure must not turn it into a connection error. The relay
-        // tunnel's loopback endpoint is ephemeral and must not replace the
-        // last server; a different host is still saved while a tunnel is open.
+        // tunnel's loopback endpoint is ephemeral and is not remembered;
+        // [connectViaRelay] saves the relay row under its relay identity.
         final tunnel = _activeRelayTunnel;
         final persistServer = shouldPersistConnectedServer(
           host: enrichedServer.host,
@@ -886,27 +900,10 @@ class RigConnectionService extends ChangeNotifier {
           tunnelPort: tunnel?.localPort,
         );
         if (persistServer) {
-          try {
-            await network.saveLastServer(enrichedServer);
-          } catch (e, stackTrace) {
-            Log.error(
-              'Could not cache connected server for startup reconnect: $e',
-              source: 'Discovery',
-              error: e,
-              stackTrace: stackTrace,
-            );
-          }
-        }
-        if (!_isCurrentOperation(operation) || !session.isCurrent(handle)) {
-          return false;
-        }
-        // A saved row keeps the name and address the operator gave it. Relay
-        // sessions are saved by [connectViaRelay] under their relay identity,
-        // not their loopback port.
-        if (savedServerId != null) {
-          await device.touchSavedServer(savedServerId);
-        } else if (persistServer) {
-          await device.rememberServer(enrichedServer);
+          await device.rememberLinked(
+            enrichedServer,
+            savedServerId: savedServerId,
+          );
         }
         if (!_isCurrentOperation(operation) || !session.isCurrent(handle)) {
           return false;

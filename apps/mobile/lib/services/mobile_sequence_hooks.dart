@@ -21,6 +21,7 @@ import 'mobile_event_notifier.dart';
 import 'mobile_preferences.dart';
 import 'notification_service.dart';
 import 'power_service.dart';
+import 'saved_servers_service.dart';
 import 'package:skotiq_core/utils.dart';
 
 /// Mobile-specific hooks for sequence execution
@@ -237,10 +238,9 @@ class MobileSequenceHooks {
     unawaited(_rebuildLanPushReceiver());
   }
 
-  /// (Re)build the LAN UDP push receiver. Reads the saved server
-  /// fingerprint from EnhancedSkotiqDiscovery — that's the same
-  /// fingerprint the desktop's broadcaster stamps into every frame and
-  /// derives its HMAC key from. Without a fingerprint we can't verify
+  /// (Re)build the LAN UDP push receiver. Reads the linked rig's
+  /// fingerprint (else the saved one), the same fingerprint the desktop's
+  /// broadcaster stamps into every frame and derives its HMAC key from. Without a fingerprint we can't verify
   /// anything, so we skip the start entirely instead of running a
   /// receiver that would reject every frame.
   Future<void> _rebuildLanPushReceiver() async {
@@ -260,7 +260,7 @@ class MobileSequenceHooks {
 
     final fingerprint = lanPushFingerprint(
       connected: _ref.read(connectedRigProvider),
-      saved: await EnhancedSkotiqDiscovery.loadLastServer(),
+      saved: await _ref.read(savedServersServiceProvider).current(),
     );
     if (fingerprint == null || fingerprint.isEmpty) {
       Log.warning(

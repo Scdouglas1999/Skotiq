@@ -164,6 +164,9 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
         return SavedPairing(
           savedServerId: row.id,
           name: row.displayName,
+          host: row.host,
+          port: row.port,
+          scheme: row.scheme,
           token: token,
           fingerprint: fingerprint,
         );
@@ -179,47 +182,63 @@ class PhoneRigConnectionDevice implements RigConnectionDevice {
     return null;
   }
 
-  /// Mirrors a connected direct (LAN / Tailscale) server into the Saved
-  /// Servers list, keyed on host:port. The rig's advertised tailnet address is
-  /// recorded when it is a real tailnet endpoint, so "Connect over Tailscale"
-  /// can prefill it later.
   @override
-  Future<void> rememberServer(DiscoveredServer server) async {
-    final tailscaleHost = server.tailscaleHost;
-    final validTailscaleHost =
-        tailscaleHost != null &&
-            tailscaleHost.isNotEmpty &&
-            SavedServer.isTailscaleEndpoint(tailscaleHost)
-        ? tailscaleHost
-        : null;
+  Future<DiscoveredServer?> lastServer() async {
     try {
-      await _savedServers().upsert(
-        displayName: server.name,
-        host: server.host,
-        port: server.webPort,
-        authToken: server.authToken,
-        pinnedFingerprint: server.fingerprint,
-        scheme: server.scheme,
-        lastConnectedAt: DateTime.now(),
-        tailscaleHost: validTailscaleHost,
-      );
+      return await _savedServers().current();
     } catch (e, st) {
       Log.error(
-        'saved_servers: failed to upsert connected server: $e',
+        'saved_servers: reading the last linked rig failed: $e',
         source: 'Discovery',
         error: e,
         stackTrace: st,
       );
+      return null;
     }
   }
 
+  /// Records a connected direct (LAN / Tailscale) server in the Saved
+  /// Servers list, keyed on host:port unless the operator picked a row, and
+  /// marks it as the current rig. The rig's advertised tailnet address is
+  /// recorded when it is a real tailnet endpoint, so "Connect over Tailscale"
+  /// can prefill it later.
   @override
-  Future<void> touchSavedServer(String id) async {
+  Future<void> rememberLinked(
+    DiscoveredServer server, {
+    String? savedServerId,
+  }) async {
+    final saved = _savedServers();
     try {
-      await _savedServers().touchLastConnected(id);
+      final String id;
+      if (savedServerId != null) {
+        await saved.touchLastConnected(
+          savedServerId,
+          authToken: server.authToken,
+        );
+        id = savedServerId;
+      } else {
+        final tailscaleHost = server.tailscaleHost;
+        final row = await saved.upsert(
+          displayName: server.name,
+          host: server.host,
+          port: server.webPort,
+          authToken: server.authToken,
+          pinnedFingerprint: server.fingerprint,
+          scheme: server.scheme,
+          lastConnectedAt: DateTime.now(),
+          tailscaleHost:
+              tailscaleHost != null &&
+                  tailscaleHost.isNotEmpty &&
+                  SavedServer.isTailscaleEndpoint(tailscaleHost)
+              ? tailscaleHost
+              : null,
+        );
+        id = row.id;
+      }
+      await saved.markCurrent(id, server.host);
     } catch (e, st) {
       Log.error(
-        'saved_servers: failed to stamp $id as connected: $e',
+        'saved_servers: failed to record the linked server: $e',
         source: 'Discovery',
         error: e,
         stackTrace: st,

@@ -1,45 +1,62 @@
-// Widget tests for SavedServersScreen.
-//
-// We exercise:
-//   1. Three fake saved-server entries render with display name + host
-//      + relative time.
-//   2. Long-press surfaces the rename / notes / remove actions.
-//   3. Removing a row through the bottom sheet + confirmation dialog
-//      calls SavedServersService.removeById, and the row disappears.
-//   4. The FAB invokes the supplied onAddServer callback.
-//
-// We do NOT exercise the row-tap connect path: it goes through
-// EnhancedSkotiqDiscovery.testServerConnection (a static http.get)
-// and BackendNotifier.connect (which spins up a real NetworkBackend).
-// Those edges are integration territory and would require shimming the
-// remote-protocol package, which the saved-servers tests don't need to
-// own — the row's tap binding is verified separately by:
-//   * service tests (loadAll / touchLastConnected) — round-trip happens
-//     here.
-//   * the rendering assertions below (correct id passed to the screen).
+// Widget tests for SavedServersScreen: the rows, the row menu (rename,
+// notes, remove), the add action, and the row tap handing the row to the
+// connect flow.
+
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
+import 'package:skotiq_remote_protocol/client.dart';
 import 'package:skotiq_mobile/screens/servers/saved_servers_screen.dart';
 import 'package:skotiq_mobile/services/saved_servers_service.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class _Device extends Mock implements RigConnectionDevice {}
+
+class _Session extends Mock implements RigConnectionSession {}
+
+/// The connect flow, recording the rows handed to it.
+class _Connection extends RigConnectionService {
+  _Connection() : super(device: _Device(), session: _Session());
+
+  final handed = <String>[];
+
+  @override
+  Future<bool> connect(
+    DiscoveredServer server, {
+    String? savedServerId,
+    SavedPairing? savedPairing,
+  }) async {
+    handed.add('${server.host}:${server.webPort} $savedServerId');
+    return false;
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester, {
   required SavedServersService service,
   Future<SavedServer?> Function(BuildContext)? onAddServer,
+  _Connection? connection,
+  void Function()? onSelected,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [savedServersServiceProvider.overrideWithValue(service)],
+      overrides: [
+        savedServersServiceProvider.overrideWithValue(service),
+        if (connection != null)
+          rigConnectionProvider.overrideWith((ref) => connection),
+      ],
       child: MaterialApp(
         theme: ThemeData(extensions: const [SkotiqColors.dark]),
         home: SavedServersScreen(
           onAddServer: onAddServer,
-          onServerSelected: (_, __) {},
+          onServerSelected: (_, __) => onSelected?.call(),
         ),
       ),
     ),
@@ -103,6 +120,52 @@ void main() {
     final service = SavedServersService();
     await _pump(tester, service: service);
     expect(find.text('No saved servers yet'), findsOneWidget);
+  });
+
+  testWidgets('a row whose host refuses its token goes to the connect flow, '
+      'which offers pairing again, and the list closes onto it', (
+    tester,
+  ) async {
+    // A live host that refuses the saved token.
+    final host = (await tester.runAsync(
+      () => HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+    ))!;
+    addTearDown(() => host.close(force: true));
+    host.listen((request) async {
+      request.response.statusCode = HttpStatus.unauthorized;
+      await request.response.close();
+    });
+    final service = SavedServersService();
+    final row = (await tester.runAsync(
+      () => service.add(
+        displayName: 'Backyard',
+        host: '127.0.0.1',
+        port: host.port,
+        authToken: 'revoked-token',
+      ),
+    ))!;
+    final connection = _Connection();
+    var selected = 0;
+    await _pump(
+      tester,
+      service: service,
+      connection: connection,
+      onSelected: () => selected++,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    expect(find.text('Backyard'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Backyard'));
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pump();
+
+    expect(connection.handed, ['127.0.0.1:${host.port} ${row.id}']);
+    expect(selected, 1);
   });
 
   testWidgets('long-press surfaces rename / notes / remove menu', (

@@ -451,12 +451,29 @@ void main() {
   });
 
   test('an address typed with its port is split', () {
-    expect(splitHostAndPort(' 192.168.1.50:8099 '),
-        (host: '192.168.1.50', port: 8099));
-    expect(splitHostAndPort('observatory-pi'),
-        (host: 'observatory-pi', port: null));
-    expect(splitHostAndPort('fe80::1'), (host: 'fe80::1', port: null));
-    expect(splitHostAndPort('[fe80::1]:8080'), (host: 'fe80::1', port: 8080));
+    RigAddress typed(String host, [String port = '8080']) =>
+        typedRigAddress(host, port);
+    expect(typed(' 192.168.1.50:8099 ').authority, '192.168.1.50:8099');
+    expect(typed(' 192.168.1.50:8099 ').portTyped, isTrue);
+    expect(typed('observatory-pi', '8099').authority, 'observatory-pi:8099');
+    expect(typed('observatory-pi').portTyped, isFalse);
+    expect(typed('fe80::1').host, 'fe80::1');
+    expect(typed('fe80::1').port, 8080);
+    expect(typed('[fe80::1]:8099').host, 'fe80::1');
+    expect(typed('[fe80::1]:8099').port, 8099);
+    expect(() => typed('  '), throwsFormatException);
+    expect(() => typed('observatory-pi', '70000'), throwsFormatException);
+  });
+
+  test('an address pasted as a URL is asked over its own scheme', () {
+    final typed = typedRigAddress('https://rig.tail1234.ts.net', '8443');
+    expect(typed.host, 'rig.tail1234.ts.net');
+    expect(typed.port, 8443);
+    expect(typed.scheme, 'https');
+    expect(typed.schemeTyped, isTrue);
+    final withPort = typedRigAddress('https://rig.tail1234.ts.net:9443/', '');
+    expect(withPort.port, 9443);
+    expect(withPort.scheme, 'https');
   });
 
   test('where a headless host put its code', () {

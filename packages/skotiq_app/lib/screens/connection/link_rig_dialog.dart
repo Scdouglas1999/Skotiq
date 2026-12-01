@@ -188,48 +188,44 @@ class _LinkRigDialogState extends ConsumerState<LinkRigDialog> {
   }
 
   Future<void> _checkManualAddress() async {
+    final RigAddress address;
+    try {
+      address = typedRigAddress(_manualHost.text, _manualPort.text);
+    } on FormatException catch (e) {
+      setState(() => _manualError = e.message);
+      return;
+    }
     // "192.168.1.50:8099" typed whole: the port goes to its own field.
-    final typed = splitHostAndPort(_manualHost.text);
-    if (typed.port != null) {
-      _manualHost.text = typed.host;
-      _manualPort.text = '${typed.port}';
-    }
-    final host = _manualHost.text.trim();
-    final port = int.tryParse(_manualPort.text.trim());
-    if (host.isEmpty) {
-      setState(() => _manualError = 'Enter the computer name or IP address.');
-      return;
-    }
-    if (port == null || !PortRange.any.contains(port)) {
-      setState(() => _manualError = 'The port is a number from 1 to 65535.');
-      return;
+    if (address.portTyped) {
+      _manualHost.text = address.host;
+      _manualPort.text = '${address.port}';
     }
     setState(() {
       _checkingManual = true;
       _manualError = null;
     });
-    var read = await RigDiscovery.probeAddress(host, port);
-    if (!_answered(read)) {
-      // A TLS-only host answers plain HTTP with a 400.
-      final secure = await RigDiscovery.probeAddress(
-        host,
-        port,
-        scheme: 'https',
-      );
-      if (_answered(secure)) read = secure;
-    }
+    final read = await readTypedAddress(
+      DiscoveredServer(
+        host: address.host,
+        webPort: address.port,
+        name: address.host,
+        scheme: address.scheme,
+      ),
+      schemeTyped: address.schemeTyped,
+      read: (seed) => RigDiscovery.probeAddress(
+        seed.host,
+        seed.webPort,
+        scheme: seed.scheme,
+      ),
+    );
     if (!mounted) return;
     setState(() => _checkingManual = false);
-    if (!_answered(read)) {
+    if (!read.answered) {
       setState(() => _manualError = read.problem!.message);
       return;
     }
     await _openHost(read.server);
   }
-
-  /// Whether a Skotiq host answered, of this release or another.
-  static bool _answered(ServerRead read) =>
-      read.problem == null || read.problem!.kind == LinkProblemKind.mismatch;
 
   // ---------------------------------------------------------------- pair
 
@@ -257,15 +253,13 @@ class _LinkRigDialogState extends ConsumerState<LinkRigDialog> {
     if (!mounted) return;
     setState(() {
       _loadingHost = false;
-      if (_answered(read)) {
+      if (read.answered) {
         final fresh = read.server;
         _host = fresh;
         _hostMismatch = read.problem?.mismatch;
         _fullAccess = widget.request.fullAccess || !fresh.lanPairing;
-        final before = remembered?.fingerprint;
-        _identityChanged = before != null &&
-            fresh.fingerprint != null &&
-            before.toLowerCase() != fresh.fingerprint!.toLowerCase();
+        _identityChanged = remembered?.identityOf(fresh.fingerprint) ==
+            HostIdentityMatch.different;
       } else {
         _error = read.problem!.message;
       }
@@ -822,15 +816,25 @@ class _LinkRigDialogState extends ConsumerState<LinkRigDialog> {
   }
 }
 
-/// `host:port` typed into the address field, split. An address with more than
-/// one colon is IPv6 and is left whole unless written `[address]:port`.
+/// The address typed into the dialog's host and port fields
+/// ([RigAddress.parse]). A port typed with the host wins over the port field.
 @visibleForTesting
-({String host, int? port}) splitHostAndPort(String raw) {
-  final text = raw.trim();
-  final match = RegExp(r'^\[(.+)\]:(\d{1,5})$').firstMatch(text) ??
-      RegExp(r'^([^:]+):(\d{1,5})$').firstMatch(text);
-  if (match == null) return (host: text, port: null);
-  return (host: match.group(1)!, port: int.parse(match.group(2)!));
+RigAddress typedRigAddress(String hostText, String portText) {
+  if (hostText.trim().isEmpty) {
+    throw const FormatException('Enter the computer name or IP address.');
+  }
+  final typed = RigAddress.parse(hostText);
+  if (typed.portTyped) return typed;
+  final port = int.tryParse(portText.trim());
+  if (port == null || !PortRange.any.contains(port)) {
+    throw const FormatException('The port is a number from 1 to 65535.');
+  }
+  return RigAddress(
+    host: typed.host,
+    port: port,
+    scheme: typed.scheme,
+    schemeTyped: typed.schemeTyped,
+  );
 }
 
 /// "Windows · Skotiq 8.2.1 · 192.168.1.50:8099"

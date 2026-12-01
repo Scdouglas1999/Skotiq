@@ -21,13 +21,11 @@ import 'wire/routes/system_api.dart';
 
 final _enhancedDiscoveryLog = Logger('skotiq.EnhancedDiscovery');
 
-/// SharedPreferences keys for server persistence.
-///
-/// The auth-token key has been split: [lastServerAuthToken] is the legacy
-/// plaintext SharedPreferences slot we read once on first launch and then
-/// purge. The live token now lives in [_secureAuthTokenKey] inside
-/// flutter_secure_storage (Keychain on iOS, EncryptedSharedPreferences on
-/// Android, libsecret/DPAPI on desktop).
+/// SharedPreferences keys of the start-up slot older releases kept for the
+/// last linked rig. The phone reads it once into its saved servers
+/// ([EnhancedSkotiqDiscovery.loadLastServer]) and clears it. The token sits in
+/// [_secureAuthTokenKey] in flutter_secure_storage; [lastServerAuthToken] is
+/// the plaintext slot still older releases wrote.
 class _DiscoveryPrefs {
   static const lastServerHost = 'skotiq_last_server_host';
   static const lastServerPort = 'skotiq_last_server_port';
@@ -456,6 +454,10 @@ class ServerRead {
 
   /// Why this device cannot link to it, or null when it can.
   final LinkProblem? problem;
+
+  /// A Skotiq host answered, of this release or another.
+  bool get answered =>
+      problem == null || problem!.kind == LinkProblemKind.mismatch;
 }
 
 /// Why a server probe succeeded or failed.
@@ -480,62 +482,8 @@ enum ServerProbeOutcome {
 }
 
 class EnhancedSkotiqDiscovery {
-  /// Save successful connection for future reconnects.
-  ///
-  /// Host/port/version metadata stays in SharedPreferences — none of it is
-  /// secret and reading it on the cold path doesn't need a Keychain unlock.
-  /// The bearer token is written exclusively to secure storage.
-  static Future<void> saveLastServer(DiscoveredServer server) async {
-    final prefs = await SharedPreferences.getInstance();
-    await _migrateAuthTokenIfNeeded(prefs);
-    await prefs.setString(_DiscoveryPrefs.lastServerHost, server.host);
-    await prefs.setInt(_DiscoveryPrefs.lastServerPort, server.webPort);
-    await prefs.setInt(
-      _DiscoveryPrefs.lastServerSignalingPort,
-      server.signalingPort,
-    );
-    await prefs.setString(_DiscoveryPrefs.lastServerName, server.name);
-    final version = server.version;
-    if (version != null) {
-      await prefs.setString(_DiscoveryPrefs.lastServerVersion, version);
-    } else {
-      await prefs.remove(_DiscoveryPrefs.lastServerVersion);
-    }
-    await prefs.setString(_DiscoveryPrefs.lastServerMode, server.mode);
-    await prefs.setBool(
-      _DiscoveryPrefs.lastServerAuthRequired,
-      server.authRequired,
-    );
-    await prefs.setString(
-      _DiscoveryPrefs.lastServerAuthMode,
-      server.authenticationMode,
-    );
-    await prefs.setBool(
-      _DiscoveryPrefs.lastServerPairingSupported,
-      server.pairingSupported,
-    );
-    await prefs.setString(_DiscoveryPrefs.lastServerScheme, server.scheme);
-    final fp = server.fingerprint;
-    if (fp != null && fp.isNotEmpty) {
-      await prefs.setString(_DiscoveryPrefs.lastServerFingerprint, fp);
-    } else {
-      await prefs.remove(_DiscoveryPrefs.lastServerFingerprint);
-    }
-    if (server.authToken != null && server.authToken!.isNotEmpty) {
-      await _secureStorage.write(
-        key: _secureAuthTokenKey,
-        value: server.authToken,
-      );
-    } else {
-      await _secureStorage.delete(key: _secureAuthTokenKey);
-    }
-    _enhancedDiscoveryLog.fine(
-      'Saved server: ${server.name} at ${server.host}',
-    );
-  }
-
-  /// Load last server from preferences. Migrates the auth token out of
-  /// plaintext SharedPreferences on first call.
+  /// The rig older releases kept in the start-up slot, with its token, or
+  /// null when the slot is empty.
   static Future<DiscoveredServer?> loadLastServer() async {
     final prefs = await SharedPreferences.getInstance();
     await _migrateAuthTokenIfNeeded(prefs);
@@ -571,7 +519,7 @@ class EnhancedSkotiqDiscovery {
     );
   }
 
-  /// Clear saved server (and wipe the secure-storage token).
+  /// Empties the start-up slot, its token included.
   static Future<void> clearLastServer() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_DiscoveryPrefs.lastServerHost);
@@ -600,25 +548,7 @@ class EnhancedSkotiqDiscovery {
   static DiscoveredServer mergeServerInfo(
     DiscoveredServer seed,
     Map<String, dynamic> info,
-  ) {
-    final advert = HostAdvertRead.fromJson(info);
-    return seed.copyWith(
-      name: advert.name ?? seed.name,
-      version: advert.version ?? seed.version,
-      mode: advert.mode ?? seed.mode,
-      authRequired: advert.authRequired ?? seed.authRequired,
-      authenticationMode: advert.authenticationMode ?? seed.authenticationMode,
-      pairingSupported: advert.pairingSupported ?? seed.pairingSupported,
-      fingerprint: advert.fingerprint ?? seed.fingerprint,
-      lanPairing: advert.lanPairing ?? seed.lanPairing,
-      scheme: advert.scheme ?? seed.scheme,
-      tailscaleHost: advert.tailscaleHost ?? seed.tailscaleHost,
-      relayApplianceId: advert.relayApplianceId ?? seed.relayApplianceId,
-      hostName: advert.hostName ?? seed.hostName,
-      platform: advert.platform ?? seed.platform,
-      hostMode: advert.hostMode ?? seed.hostMode,
-    );
-  }
+  ) => seed.withAdvert(HostAdvertRead.fromJson(info));
 
   /// Ask [server] who it is (`GET /api/info`) and merge the answer. The
   /// result says why this device cannot link to it, if it cannot
@@ -779,18 +709,12 @@ class EnhancedSkotiqDiscovery {
     return other;
   }
 
-  /// Try to reconnect to last saved server
-  static Future<DiscoveredServer?> tryLastServer({
+  /// [server], the rig this device linked to last, when it still answers
+  /// with its token.
+  static Future<DiscoveredServer?> tryLastServer(
+    DiscoveredServer server, {
     Duration timeout = const Duration(seconds: 2),
-    DiscoveryStatusCallback? onStatus,
   }) async {
-    onStatus?.call(DiscoveryStage.lastServer);
-    final server = await loadLastServer();
-    if (server == null) {
-      _enhancedDiscoveryLog.fine('No saved server found');
-      return null;
-    }
-
     _enhancedDiscoveryLog.fine(
       'Testing saved server: ${server.host}:${server.webPort}',
     );
@@ -915,21 +839,16 @@ class EnhancedSkotiqDiscovery {
     String? serviceName,
     Map<String, Object?>? txt,
   }) {
-    final advert = HostTxt.parse({
+    final txtRead = HostTxt.parse({
       for (final record in (txt ?? const <String, Object?>{}).entries)
         if (_decodeTxtValue(record.value) case final value?) record.key: value,
     });
-    return DiscoveredServer(
+    return DiscoveredServer.fromAdvert(
+      txtRead.advert,
       host: host,
       webPort: port,
-      signalingPort: advert.signalingPort ?? kDefaultSignalingPort,
-      name: advert.name ?? serviceName ?? 'Skotiq',
-      version: advert.version,
-      scheme: advert.scheme ?? 'http',
-      fingerprint: advert.fingerprint,
-      pairingSupported: advert.pairingSupported,
-      hostName: advert.hostName,
-      hostMode: advert.hostMode,
+      signalingPort: txtRead.signalingPort ?? kDefaultSignalingPort,
+      name: serviceName ?? 'Skotiq',
     );
   }
 
@@ -949,22 +868,28 @@ class EnhancedSkotiqDiscovery {
   static QrConnectionData parseQrCodeStrict(String qrData) =>
       QrConnectionData.parseStrict(qrData);
 
-  /// Full discovery flow with cascading fallbacks
-  /// Order: Last server (2s) → mDNS (3s) → UDP broadcast (3s) → null
+  /// Full discovery flow with cascading fallbacks: [lastServer], the rig
+  /// this device linked to last (2 s), then mDNS (3 s), then the UDP
+  /// broadcast (3 s).
   static Future<DiscoveredServer?> discoverWithFallback({
+    DiscoveredServer? lastServer,
     DiscoveryStatusCallback? onStatus,
   }) async {
     _enhancedDiscoveryLog.fine('Starting cascading discovery...');
 
     // 1. Try last saved server (2s timeout)
     onStatus?.call(DiscoveryStage.lastServer);
-    final lastServer = await tryLastServer(
-      timeout: const Duration(seconds: 2),
-      onStatus: onStatus,
-    );
-    if (lastServer != null) {
-      _enhancedDiscoveryLog.fine('Connected via saved server');
-      return lastServer;
+    if (lastServer == null) {
+      _enhancedDiscoveryLog.fine('No saved server found');
+    } else {
+      final reached = await tryLastServer(
+        lastServer,
+        timeout: const Duration(seconds: 2),
+      );
+      if (reached != null) {
+        _enhancedDiscoveryLog.fine('Connected via saved server');
+        return reached;
+      }
     }
 
     // 2. Try mDNS discovery (3s timeout)

@@ -99,6 +99,42 @@ class DiscoveredServer {
     this.hostMode,
   });
 
+  /// A host as one of its adverts describes it, reached at [host]:[webPort].
+  /// What the advert does not carry comes from [name], [hostName] and
+  /// [signalingPort], else the defaults.
+  factory DiscoveredServer.fromAdvert(
+    HostAdvertRead advert, {
+    required String host,
+    required int webPort,
+    required String name,
+    String? hostName,
+    int signalingPort = kDefaultSignalingPort,
+  }) => DiscoveredServer(
+    host: host,
+    webPort: webPort,
+    signalingPort: signalingPort,
+    name: name,
+    hostName: hostName,
+  ).withAdvert(advert);
+
+  /// This server with each key [advert] carries in place of its own.
+  DiscoveredServer withAdvert(HostAdvertRead advert) => copyWith(
+    name: advert.name,
+    version: advert.version,
+    mode: advert.mode,
+    authRequired: advert.authRequired,
+    authenticationMode: advert.authenticationMode,
+    pairingSupported: advert.pairingSupported,
+    fingerprint: advert.fingerprint,
+    lanPairing: advert.lanPairing,
+    scheme: advert.scheme,
+    tailscaleHost: advert.tailscaleHost,
+    relayApplianceId: advert.relayApplianceId,
+    hostName: advert.hostName,
+    platform: advert.platform,
+    hostMode: advert.hostMode,
+  );
+
   /// The name a person recognizes: the computer name when it is known, else
   /// the advertised name when it says more than the product name, else the
   /// address.
@@ -538,20 +574,12 @@ class SkotiqDiscovery {
         return null;
       }
 
-      final advert = HostAdvertRead.fromJson(info);
-      return DiscoveredServer(
+      return DiscoveredServer.fromAdvert(
+        HostAdvertRead.fromBeacon(info),
         host: host,
         webPort: info['webPort'] as int,
         signalingPort: info['signalingPort'] as int,
-        name: advert.name ?? 'Skotiq',
-        version: advert.version,
-        scheme: advert.scheme ?? 'http',
-        authRequired: advert.authRequired == true,
-        authenticationMode: advert.authenticationMode ?? 'none',
-        pairingSupported: advert.pairingSupported == true,
-        fingerprint: advert.fingerprint,
-        hostName: advert.hostName,
-        hostMode: advert.hostMode,
+        name: 'Skotiq',
       );
     } catch (_) {
       return null;

@@ -334,30 +334,22 @@ void main() {
       },
     );
 
-    test('removing the rig this phone linked to last also forgets the token '
-        'the start-up search reconnects with', () async {
+    test('removing the rig this phone linked to last also forgets it as the '
+        'one the start-up search reconnects to', () async {
       final service = SavedServersService(random: fixedRandom());
-      // The migration reads the last slot once; let it run before the link.
-      await service.loadAll();
-      final linked = DiscoveredServer(
-        host: '10.0.0.1',
-        webPort: 8080,
-        name: 'NYX',
-        authRequired: true,
-        authToken: 'control-token',
-      );
-      await EnhancedSkotiqDiscovery.saveLastServer(linked);
       final row = await service.upsert(
         displayName: 'NYX',
         host: '10.0.0.1',
         port: 8080,
         authToken: 'control-token',
       );
+      await service.markCurrent(row.id, '10.0.0.1');
+      expect((await service.current())?.authToken, 'control-token');
 
       await service.removeById(row.id);
 
       expect(
-        await EnhancedSkotiqDiscovery.loadLastServer(),
+        await service.current(),
         isNull,
         reason: 'Search again must not relink with the removed pairing',
       );
@@ -365,15 +357,13 @@ void main() {
 
     test('removing another rig keeps the last one', () async {
       final service = SavedServersService(random: fixedRandom());
-      await service.loadAll();
-      await EnhancedSkotiqDiscovery.saveLastServer(
-        DiscoveredServer(
-          host: '10.0.0.2',
-          webPort: 8080,
-          name: 'Backyard',
-          authToken: 'token-b',
-        ),
+      final last = await service.add(
+        displayName: 'Backyard',
+        host: '10.0.0.2',
+        port: 8080,
+        authToken: 'token-b',
       );
+      await service.markCurrent(last.id, '10.0.0.2');
       final other = await service.add(
         displayName: 'A',
         host: '10.0.0.1',
@@ -383,10 +373,49 @@ void main() {
 
       await service.removeById(other.id);
 
-      final last = await EnhancedSkotiqDiscovery.loadLastServer();
-      expect(last?.host, '10.0.0.2');
-      expect(last?.authToken, 'token-b');
+      final current = await service.current();
+      expect(current?.host, '10.0.0.2');
+      expect(current?.authToken, 'token-b');
     });
+
+    test('the last rig reached over its tailnet address is dialled there, '
+        'with the row\'s token', () async {
+      final service = SavedServersService(random: fixedRandom());
+      final row = await service.add(
+        displayName: 'NYX',
+        host: '192.168.1.20',
+        port: 8443,
+        scheme: 'https',
+        authToken: 'tok',
+        tailscaleHost: 'nyx.tail1234.ts.net',
+      );
+      await service.markCurrent(row.id, 'nyx.tail1234.ts.net');
+      final current = await service.current();
+      expect(current?.host, 'nyx.tail1234.ts.net');
+      expect(current?.webPort, 8443);
+      expect(current?.scheme, 'https');
+      expect(current?.authToken, 'tok');
+    });
+
+    test(
+      'a token dropped from the last rig\'s row is not reconnected with',
+      () async {
+        final service = SavedServersService(random: fixedRandom());
+        final row = await service.add(
+          displayName: 'NYX',
+          host: '10.0.0.1',
+          port: 8080,
+          authToken: 'leaked-token',
+        );
+        await service.markCurrent(row.id, '10.0.0.1');
+
+        await service.removeToken(row.id);
+
+        final current = await service.current();
+        expect(current?.host, '10.0.0.1');
+        expect(current?.authToken, isNull);
+      },
+    );
 
     test('removeToken keeps the row but clears the stored secret', () async {
       final service = SavedServersService(random: fixedRandom());
@@ -479,6 +508,93 @@ void main() {
         expect(all, isEmpty);
         final prefs = await SharedPreferences.getInstance();
         expect(prefs.getBool(SavedServersStorageKeys.migrated), isTrue);
+      },
+    );
+
+    // The start-up slot as releases before the paired-hosts store wrote it.
+    Map<String, Object> oldSlot({
+      String host = '100.64.0.5',
+      int port = 8443,
+    }) => {
+      'skotiq_last_server_host': host,
+      'skotiq_last_server_port': port,
+      'skotiq_last_server_signaling_port': port,
+      'skotiq_last_server_name': 'Skotiq Headless',
+      'skotiq_last_server_version': '9.5.0',
+      'skotiq_last_server_mode': 'headless',
+      'skotiq_last_server_auth_required': true,
+      'skotiq_last_server_auth_mode': 'token',
+      'skotiq_last_server_pairing_supported': true,
+      'skotiq_last_server_scheme': 'https',
+      'skotiq_last_server_fingerprint': 'abcdef1234567890',
+      'skotiq_auth_token_migrated_v1': true,
+    };
+
+    test('an install that only had the start-up slot gets it as its one row, '
+        'current, with its token, and the slot is cleared', () async {
+      SharedPreferences.setMockInitialValues(oldSlot());
+      FlutterSecureStorage.setMockInitialValues({
+        'skotiq_last_server_auth_token': 'slot-token',
+      });
+      final service = SavedServersService(random: fixedRandom());
+
+      final row = (await service.loadAll()).single;
+      expect(row.host, '100.64.0.5');
+      expect(row.port, 8443);
+      expect(row.scheme, 'https');
+      expect(row.pinnedFingerprint, 'abcdef1234567890');
+      expect(await service.tokenFor(row.id), 'slot-token');
+      final current = await service.current();
+      expect(current?.host, '100.64.0.5');
+      expect(current?.authToken, 'slot-token');
+      expect(await EnhancedSkotiqDiscovery.loadLastServer(), isNull);
+    });
+
+    test('a slot naming a saved rig by its tailnet address points at that '
+        'row and is reached there', () async {
+      final service = SavedServersService(random: fixedRandom());
+      final row = await service.add(
+        displayName: 'NYX',
+        host: '192.168.1.20',
+        port: 8443,
+        scheme: 'https',
+        authToken: 'row-token',
+        tailscaleHost: '100.64.0.5',
+      );
+      final prefs = await SharedPreferences.getInstance();
+      for (final MapEntry(:key, :value) in oldSlot().entries) {
+        switch (value) {
+          case final String text:
+            await prefs.setString(key, text);
+          case final int number:
+            await prefs.setInt(key, number);
+          case final bool flag:
+            await prefs.setBool(key, flag);
+        }
+      }
+
+      final fresh = SavedServersService(random: fixedRandom());
+      expect(await fresh.loadAll(), hasLength(1));
+      final current = await fresh.current();
+      expect(current?.host, '100.64.0.5');
+      expect(current?.authToken, 'row-token');
+      expect(current?.name, row.displayName);
+    });
+
+    test(
+      'a slot for a rig removed from an existing list is not brought back',
+      () async {
+        SharedPreferences.setMockInitialValues({
+          ...oldSlot(),
+          SavedServersStorageKeys.migrated: true,
+        });
+        FlutterSecureStorage.setMockInitialValues({
+          'skotiq_last_server_auth_token': 'slot-token',
+        });
+        final service = SavedServersService(random: fixedRandom());
+        expect(await service.loadAll(), isEmpty);
+        expect(await service.current(), isNull);
+        expect(await EnhancedSkotiqDiscovery.loadLastServer(), isNull);
       },
     );
 
