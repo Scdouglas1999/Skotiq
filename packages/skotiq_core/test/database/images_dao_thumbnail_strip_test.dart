@@ -2,6 +2,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/daos/images_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
+import 'package:skotiq_core/src/models/imaging/frame_grade.dart';
 
 /// Thumbnail — unit tests for the producing-node provenance
 /// helpers added to `ImagesDao` in v30.
@@ -61,7 +62,7 @@ void main() {
       expect(row.hfr, closeTo(2.1, 1e-9));
       expect(row.eccentricity, closeTo(0.32, 1e-9));
       expect(row.starCount, 145);
-      expect(row.gradeKind, 'pass');
+      expect(row.grade, FrameGrade.pass);
     });
 
     test('returns multiple rows ordered by captured_at ascending', () async {
@@ -112,7 +113,7 @@ void main() {
       );
       expect(rows.single.isAccepted, isFalse);
       expect(rows.single.rejectionReason, contains('HFR'));
-      expect(rows.single.gradeKind, 'reject');
+      expect(rows.single.grade, FrameGrade.reject);
     });
 
     test('producing_run_id filter narrows the result set', () async {

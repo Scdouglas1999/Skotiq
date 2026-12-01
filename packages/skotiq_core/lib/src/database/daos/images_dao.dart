@@ -6,6 +6,7 @@ import 'package:drift/drift.dart';
 
 import '../../utils/logging_service.dart';
 import '../../models/imaging/gain_kind.dart';
+import '../../models/imaging/frame_grade.dart';
 import '../database.dart';
 import '../tables/captured_images.dart';
 import '../tables/imaging_sessions.dart';
@@ -29,9 +30,8 @@ typedef StoredWcsDistortion = ({
 /// stays narrow and so consumers don't have to depend on the full
 /// `CapturedImage` data class.
 ///
-/// `runtimeGrade` is one of `'pass'`, `'reject'`, `'pending'`, or `null`
-/// when grading didn't run. Border colour mapping happens at the widget
-/// level (sequence_tree.dart) — this struct is colour-agnostic.
+/// `runtimeGrade` is the stored [FrameGrade] value, or `null` when grading
+/// did not run; read it through [ProducingNodeThumbnail.grade].
 class ProducingNodeThumbnail {
   final int id;
   final String filePath;
@@ -69,27 +69,10 @@ class ProducingNodeThumbnail {
     required this.producingRunId,
   });
 
-  /// Convenience: convert the runtime grade text into the strip's color
-  /// "kind". Returns `'pass' | 'reject' | 'pending' | 'unknown'`.
-  String get gradeKind {
-    if (!isAccepted) return 'reject';
-    final g = runtimeGrade;
-    if (g == null || g.isEmpty) return 'unknown';
-    switch (g.toLowerCase()) {
-      case 'pass':
-      case 'accepted':
-        return 'pass';
-      case 'reject':
-      case 'rejected':
-        return 'reject';
-      case 'pending':
-      case 'borderline':
-      case 'review':
-        return 'pending';
-      default:
-        return 'unknown';
-    }
-  }
+  /// The frame's grade: rejected when the frame is not kept, else what
+  /// [runtimeGrade] names; null when grading did not run.
+  FrameGrade? get grade =>
+      isAccepted ? FrameGrade.fromRecord(runtimeGrade) : FrameGrade.reject;
 }
 
 /// Reads and writes for captured_images and image_metadata.

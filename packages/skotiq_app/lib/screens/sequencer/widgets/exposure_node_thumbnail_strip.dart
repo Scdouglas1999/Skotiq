@@ -20,13 +20,8 @@ import 'package:skotiq_core/models.dart';
 /// ExposureNode in the sequence tree.
 ///
 /// Each tile is a square (size driven by [ThumbnailStripPrefs]) with a
-/// coloured border encoding the runtime grade verdict:
-///   * green  — accepted (grader passed all thresholds)
-///   * yellow — borderline (HFR above the running baseline but still inside
-///              the reject threshold — surfaced via `runtimeGrade='pending'`
-///              or via the FrameQuality advisor's "needsReview" level)
-///   * red    — rejected (`isAccepted=false` or runtime grade == reject)
-///   * grey   — ungraded / pending
+/// colored border for the frame's [FrameGrade]: green pass, yellow pending,
+/// red reject, gray when grading did not run.
 ///
 /// Hover (desktop) or long-press (mobile) surfaces an HFR / eccentricity
 /// / exposure / filter / timestamp tooltip. Tap opens the frame at full
@@ -307,17 +302,12 @@ class _ThumbnailTileState extends ConsumerState<_ThumbnailTile> {
   }
 
   Color _borderColor() {
-    final kind = widget.thumbnail.gradeKind;
-    switch (kind) {
-      case 'pass':
-        return widget.colors.success;
-      case 'reject':
-        return widget.colors.error;
-      case 'pending':
-        return widget.colors.warning;
-      default:
-        return widget.colors.textMuted;
-    }
+    return switch (widget.thumbnail.grade) {
+      FrameGrade.pass => widget.colors.success,
+      FrameGrade.reject => widget.colors.error,
+      FrameGrade.pending => widget.colors.warning,
+      null => widget.colors.textMuted,
+    };
   }
 
   String _tooltip() {
@@ -334,24 +324,18 @@ class _ThumbnailTileState extends ConsumerState<_ThumbnailTile> {
       parts.add(
           'REJECTED${t.rejectionReason == null ? '' : ': ${t.rejectionReason!}'}');
     } else {
-      parts.add(_gradeLabel(t.gradeKind));
+      parts.add(_gradeLabel(t.grade));
     }
     parts.add(t.capturedAt.toLocal().toString().split('.').first);
     return parts.join('\n');
   }
 
-  String _gradeLabel(String kind) {
-    switch (kind) {
-      case 'pass':
-        return 'Accepted';
-      case 'reject':
-        return 'Rejected';
-      case 'pending':
-        return 'Borderline / pending review';
-      default:
-        return 'Not graded';
-    }
-  }
+  String _gradeLabel(FrameGrade? grade) => switch (grade) {
+        FrameGrade.pass => 'Accepted',
+        FrameGrade.reject => 'Rejected',
+        FrameGrade.pending => 'Borderline / pending review',
+        null => 'Not graded',
+      };
 
   @override
   Widget build(BuildContext context) {

@@ -10,6 +10,7 @@ import '../../../backend/skotiq_backend.dart';
 import '../../../models/backend/host_mutation_event.dart';
 import '../../host_mutation_event_provider.dart';
 import '../../database_provider.dart' show campaignsDaoProvider;
+import '../../../models/imaging/frame_grade.dart';
 import '../../../models/imaging/gain_kind.dart';
 import '../../../models/imaging/imaging_models.dart';
 import '../../../services/capture_preview_loader.dart';
@@ -363,7 +364,7 @@ class RunFrameRecorder {
   /// the science pipeline (see [RunFrameScience]). Fire-and-forget;
   /// failures are logged and never block the run. A frame with no producing
   /// node (a wizard capture) has nothing to hang a row off and is skipped.
-  void register(FrameVerdict event, {required String grade}) {
+  void register(FrameVerdict event, {required FrameGrade grade}) {
     final isAccepted = event.accepted;
     final nodeId = event.nodeId;
     if (nodeId.isEmpty) return;
@@ -473,7 +474,7 @@ class RunFrameRecorder {
           isAccepted: isAccepted,
           producingNodeId: nodeId,
           producingRunId: runIdString,
-          runtimeGrade: grade,
+          runtimeGrade: grade.recordName,
           rejectionReason: rejectionReason,
           filter: filter,
           frameType: frameType,
@@ -585,7 +586,7 @@ class RunFrameRecorder {
       } catch (e) {
         logger.warning(
           'Thumbnail: failed to register sequence frame for '
-          'node $nodeId ($grade): $e',
+          'node $nodeId (${grade.recordName}): $e',
           source: 'SequenceExecutor',
         );
       }
