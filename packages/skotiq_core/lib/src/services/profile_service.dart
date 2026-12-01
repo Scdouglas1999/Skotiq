@@ -87,15 +87,18 @@ class ProfileService {
   /// it back its default and active flags. Returns the new id.
   Future<int> restoreDeleted(EquipmentProfileModel deleted) async {
     final authority = _authority;
-    final profiles = _profilesNotifier;
-    final id = await profiles.saveProfile(
+    final id = await _profilesNotifier.saveProfile(
       deleted.toInsertionCopy(name: deleted.name),
     );
     _requireAuthority(authority);
+    // Asked for again after each write: a write rebuilds the profile list.
     if (deleted.isDefault) {
-      await profiles.setDefaultProfile(id, makeActive: true);
+      await _profilesNotifier.setDefaultProfile(
+        id,
+        makeActive: deleted.isActive,
+      );
     } else if (deleted.isActive) {
-      await profiles.setActiveProfile(id);
+      await _profilesNotifier.setActiveProfile(id);
     }
     return id;
   }

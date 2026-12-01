@@ -105,6 +105,18 @@ void main() {
       expect(find.text('Profile restored'), findsOneWidget);
     });
 
+    testWidgets(
+        'on $where a default profile that was not active stays '
+        'inactive', (tester) async {
+      final writer = await undo(
+        tester,
+        rig.copyWith(isActive: false),
+        linked: linked,
+      );
+
+      expect(writer.calls, ['default 11 makeActive false']);
+    });
+
     testWidgets('on $where an active profile comes back active',
         (tester) async {
       final writer = await undo(
