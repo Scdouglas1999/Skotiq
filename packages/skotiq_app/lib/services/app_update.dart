@@ -8,7 +8,6 @@ import 'package:skotiq_core/providers.dart'
         mountStateProvider,
         sequenceExecutionStateProvider,
         sequencerBackendProvider;
-import 'package:skotiq_core/utils.dart' show resolveSkotiqDataDirectory;
 import 'package:skotiq_updater/skotiq_updater.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -59,6 +58,76 @@ bool isSequenceActiveForUpdate(SequenceExecutionState state) {
       state == SequenceExecutionState.recovering;
 }
 
+/// One thing the rig is doing that an update waits for.
+class UpdateHold {
+  const UpdateHold({
+    required this.promptReason,
+    required this.applyRefusal,
+    this.holdsPrompt = true,
+    this.isRun = false,
+  });
+
+  /// Completes "the update prompt is held back because ...".
+  final String promptReason;
+
+  /// Why an apply is refused.
+  final String applyRefusal;
+
+  /// False for what only an apply waits for: swapping the running binary
+  /// needs a parked mount and a warm camera, while telling someone a release
+  /// exists only must not talk over an observing run.
+  final bool holdsPrompt;
+
+  /// The hold is the run itself; an apply checkpoints it before refusing.
+  final bool isRun;
+}
+
+/// Everything the rig is doing now that an update waits for, in the order an
+/// operator is told.
+List<UpdateHold> updateHolds(UpdateApplySafetyReader read) {
+  final sequenceState = read(sequenceExecutionStateProvider);
+  final camera = read(cameraStateProvider);
+  final cameraConnected =
+      camera.connectionState == DeviceConnectionState.connected;
+  final mount = read(mountStateProvider);
+  final mountConnected =
+      mount.connectionState == DeviceConnectionState.connected;
+  return [
+    if (isSequenceActiveForUpdate(sequenceState))
+      UpdateHold(
+        promptReason: 'a sequence is ${sequenceState.name}',
+        applyRefusal:
+            'Cannot apply an update while a sequence is ${sequenceState.name}. '
+            'Stop the sequence before applying the update.',
+        isRun: true,
+      ),
+    if (cameraConnected && camera.isExposing)
+      const UpdateHold(
+        promptReason: 'the camera is exposing',
+        applyRefusal: 'Cannot apply an update while the camera is exposing.',
+      ),
+    if (cameraConnected && camera.coolerActive)
+      const UpdateHold(
+        promptReason: 'the camera cooler is active',
+        applyRefusal: 'Cannot apply an update while the camera cooler is '
+            'active. Warm the camera and wait for cooler power to reach 0% '
+            'first.',
+        holdsPrompt: false,
+      ),
+    if (mountConnected && mount.isSlewing)
+      const UpdateHold(
+        promptReason: 'the mount is slewing',
+        applyRefusal: 'Cannot apply an update while the mount is slewing.',
+      ),
+    if (mountConnected && !mount.isParked)
+      const UpdateHold(
+        promptReason: 'the mount is not parked',
+        applyRefusal: 'Cannot apply an update until the mount is parked.',
+        holdsPrompt: false,
+      ),
+  ];
+}
+
 Future<void> _checkpointIfSessionLoaded(UpdateApplySafetyReader read) async {
   final sequenceState = read(sequenceExecutionStateProvider);
   if (sequenceState == SequenceExecutionState.idle) {
@@ -77,51 +146,21 @@ Future<void> _checkpointIfSessionLoaded(UpdateApplySafetyReader read) async {
 Future<void> defaultUpdateApplySafetyCheckWithReader(
   UpdateApplySafetyReader read,
 ) async {
-  final sequenceState = read(sequenceExecutionStateProvider);
-  if (isSequenceActiveForUpdate(sequenceState)) {
-    try {
-      await read(sequencerBackendProvider).saveCheckpoint();
-    } catch (e, stackTrace) {
-      Log.error(
-        'Failed to save checkpoint before refusing update apply: $e',
-        source: 'UpdateNotifier',
-        error: e,
-        stackTrace: stackTrace,
-      );
+  final hold = updateHolds(read).firstOrNull;
+  if (hold != null) {
+    if (hold.isRun) {
+      try {
+        await read(sequencerBackendProvider).saveCheckpoint();
+      } catch (e, stackTrace) {
+        Log.error(
+          'Failed to save checkpoint before refusing update apply: $e',
+          source: 'UpdateNotifier',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
     }
-    throw UpdateException(
-      'Cannot apply an update while a sequence is ${sequenceState.name}. '
-      'Stop the sequence before applying the update.',
-    );
-  }
-
-  final cameraState = read(cameraStateProvider);
-  if (cameraState.connectionState == DeviceConnectionState.connected) {
-    if (cameraState.isExposing) {
-      throw UpdateException(
-        'Cannot apply an update while the camera is exposing.',
-      );
-    }
-    if (cameraState.coolerActive) {
-      throw UpdateException(
-        'Cannot apply an update while the camera cooler is active. '
-        'Warm the camera and wait for cooler power to reach 0% first.',
-      );
-    }
-  }
-
-  final mountState = read(mountStateProvider);
-  if (mountState.connectionState == DeviceConnectionState.connected) {
-    if (mountState.isSlewing) {
-      throw UpdateException(
-        'Cannot apply an update while the mount is slewing.',
-      );
-    }
-    if (!mountState.isParked) {
-      throw UpdateException(
-        'Cannot apply an update until the mount is parked.',
-      );
-    }
+    throw UpdateException(hold.applyRefusal);
   }
 
   try {
@@ -156,31 +195,14 @@ final updatePromptHoldProvider = Provider<String?>((ref) {
 /// Why an update prompt is being held back right now, or null when it may be
 /// shown.
 ///
-/// Deliberately weaker than the apply gate. Applying swaps the running binary
-/// and so demands a parked mount and a cold camera; merely telling someone a
-/// release exists demands only that the app not talk over the top of an
-/// observing run. Requiring the apply conditions here would mean the prompt
-/// never appeared on a rig that is doing its job.
+/// The apply gate's holds without those only an apply waits for
+/// ([UpdateHold.holdsPrompt]).
 ///
 /// Suppressing the prompt never suppresses the check: the update is found and
 /// held in state, so it is waiting in Settings the moment the operator looks.
 String? updatePromptHeldBackReason(UpdateApplySafetyReader read) {
-  final sequenceState = read(sequenceExecutionStateProvider);
-  if (isSequenceActiveForUpdate(sequenceState)) {
-    return 'a sequence is ${sequenceState.name}';
+  for (final hold in updateHolds(read)) {
+    if (hold.holdsPrompt) return hold.promptReason;
   }
-
-  final cameraState = read(cameraStateProvider);
-  if (cameraState.connectionState == DeviceConnectionState.connected &&
-      cameraState.isExposing) {
-    return 'the camera is exposing';
-  }
-
-  final mountState = read(mountStateProvider);
-  if (mountState.connectionState == DeviceConnectionState.connected &&
-      mountState.isSlewing) {
-    return 'the mount is slewing';
-  }
-
   return null;
 }
