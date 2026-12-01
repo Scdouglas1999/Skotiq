@@ -79,6 +79,18 @@ function skotiqQuery(query) {
   return parts.length ? '?' + parts.join('&') : '';
 }
 
+/// A guide distance (an RMS, a peak) of [px] guide-camera pixels, as both
+/// pages show it: arcseconds (`0.42″`) when the guider reports its pixel
+/// scale [arcsecPerPixel], pixels (`0.31 px`) otherwise. Both guiders report
+/// guide errors in pixels; this is the desktop's rule (`guideDistanceText`).
+function skotiqGuideDistanceText(px, arcsecPerPixel) {
+  const scale = typeof arcsecPerPixel === 'number' && isFinite(arcsecPerPixel) &&
+    arcsecPerPixel > 0 ? arcsecPerPixel : null;
+  return scale == null
+    ? px.toFixed(2) + ' px'
+    : (px * scale).toFixed(2) + '″';
+}
+
 class SkotiqClient {
   /**
    * [policy] is what a page does differently:

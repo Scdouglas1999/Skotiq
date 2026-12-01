@@ -363,12 +363,27 @@ test('a disconnected guider reports no RMS at all', () => {
   const snap = runningSnapshot();
   snap.guiding = {
     state: 'Guiding', connected: true,
-    rmsRa: 0.41, rmsDec: 0.38, rmsTotal: 0.56, snr: 22.5,
+    rmsRa: 0.41, rmsDec: 0.38, rmsTotal: 0.56, snr: 22.5, pixelScale: null,
   };
   api.applySnapshot(snap);
-  assert.equal(doc.getElementById('guide-ra').textContent, '0.41″');
-  assert.equal(doc.getElementById('guide-total').textContent, '0.56″');
+  assert.equal(doc.getElementById('guide-ra').textContent, '0.41 px');
+  assert.equal(doc.getElementById('guide-total').textContent, '0.56 px');
   assert.equal(doc.getElementById('guide-snr').textContent, '22.5');
+});
+
+// The snapshot's guide RMS is guide-camera pixels; the guider's pixel scale
+// makes it arcseconds.
+test('a guider with a pixel scale shows its RMS in arcseconds on the phone', () => {
+  const { doc, api } = loadRunWatch();
+  const snap = runningSnapshot();
+  snap.guiding = {
+    state: 'Guiding', connected: true,
+    rmsRa: 0.4, rmsDec: 0.2, rmsTotal: 0.5, snr: 22.5, pixelScale: 1.5,
+  };
+  api.applySnapshot(snap);
+  assert.equal(doc.getElementById('guide-ra').textContent, '0.60″');
+  assert.equal(doc.getElementById('guide-dec').textContent, '0.30″');
+  assert.equal(doc.getElementById('guide-total').textContent, '0.75″');
 });
 
 // `dataSource: 'unavailable'` means nothing has looked at the sky. The
@@ -1412,7 +1427,7 @@ test('a wrongly-typed number states no reading rather than painting NaN', () => 
   // The name IS a string on the wire and stays readable — only the arithmetic
   // fields lose their reading.
   assert.equal(read('target-name'), 'Poisoned Field');
-  assert.equal(read('guide-dec'), '0.38″', 'a well-typed neighbour is unharmed');
+  assert.equal(read('guide-dec'), '0.38 px', 'a well-typed neighbour is unharmed');
 });
 
 test('one poisoned field does not abort the fields under it', () => {

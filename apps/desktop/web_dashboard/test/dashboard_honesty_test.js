@@ -19,8 +19,8 @@ const { makeDocument } = require('./dom_shim');
 const ROOT = path.join(__dirname, '..');
 const APP = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
 // The page loads the route table and the shared client before api.js.
-const API = ROUTES_SOURCE +
-  fs.readFileSync(path.join(ROOT, '..', 'web_common', 'client.js'), 'utf8') +
+const CLIENT = fs.readFileSync(path.join(ROOT, '..', 'web_common', 'client.js'), 'utf8');
+const API = ROUTES_SOURCE + CLIENT +
   fs.readFileSync(path.join(ROOT, 'js', 'api.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
@@ -101,7 +101,8 @@ function guidingPanel(guidingStatus) {
   ]);
   const badges = [];
   const render = build(
-    ['document', 'state', 'renderBadge', 'updateGuidingButtons'],
+    ['document', 'state', 'renderBadge', 'updateGuidingButtons',
+      'skotiqGuideDistanceText'],
     [fn('renderGuidingPanel')],
     'renderGuidingPanel',
   )(
@@ -109,6 +110,8 @@ function guidingPanel(guidingStatus) {
     { guidingStatus },
     (el, label, cls) => { badges.push({ label, cls }); el.textContent = label; },
     () => {},
+    // eslint-disable-next-line no-new-func
+    new Function(CLIENT + ';return skotiqGuideDistanceText;')(),
   );
   render();
   return { doc, badges };
@@ -128,14 +131,38 @@ test('a disconnected guider shows no RMS in any row', () => {
   assert.equal(doc.getElementById('guide-total-rms').textContent, '--');
 });
 
+// Both guiders report the RMS in guide-camera pixels. It is arcseconds only
+// through the guider's pixel scale, which the status carries when the guider
+// has one.
 test('a connected guider shows all three RMS rows from the real keys', () => {
   const { doc } = guidingPanel({
     state: 'Guiding', connected: true,
-    rmsRa: 0.41, rmsDec: 0.38, rmsTotal: 0.56, snr: 22.5,
+    rmsRa: 0.41, rmsDec: 0.38, rmsTotal: 0.56, snr: 22.5, pixelScale: null,
   });
-  assert.equal(doc.getElementById('guide-ra-rms').textContent, '0.41"');
-  assert.equal(doc.getElementById('guide-dec-rms').textContent, '0.38"');
-  assert.equal(doc.getElementById('guide-total-rms').textContent, '0.56"');
+  assert.equal(doc.getElementById('guide-ra-rms').textContent, '0.41 px');
+  assert.equal(doc.getElementById('guide-dec-rms').textContent, '0.38 px');
+  assert.equal(doc.getElementById('guide-total-rms').textContent, '0.56 px');
+});
+
+test('a guider with a pixel scale shows its RMS in arcseconds', () => {
+  const { doc } = guidingPanel({
+    state: 'Guiding', connected: true,
+    rmsRa: 0.4, rmsDec: 0.2, rmsTotal: 0.5, snr: 22.5, pixelScale: 1.5,
+  });
+  assert.equal(doc.getElementById('guide-ra-rms').textContent, '0.60″');
+  assert.equal(doc.getElementById('guide-dec-rms').textContent, '0.30″');
+  assert.equal(doc.getElementById('guide-total-rms').textContent, '0.75″');
+});
+
+test('a pixel scale that is not a positive number leaves the RMS in pixels', () => {
+  for (const pixelScale of [0, -1.2, 'x', undefined]) {
+    const { doc } = guidingPanel({
+      state: 'Guiding', connected: true,
+      rmsRa: 0.4, rmsDec: 0.2, rmsTotal: 0.5, snr: 22.5, pixelScale,
+    });
+    assert.equal(doc.getElementById('guide-total-rms').textContent, '0.50 px',
+      String(pixelScale));
+  }
 });
 
 test('the RA row reads the key the server sends', () => {

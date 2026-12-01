@@ -4191,17 +4191,13 @@
     }
     updateGuidingButtons(g.state || g.appState || 'unknown');
 
-    // RMS values. Two corrections live here:
-    //
-    //  * The key is `rmsRa`, not `rmsRA` (GET /api/guider/status). The capitalised
-    //    spelling matched nothing, so the RA row never left "--" even while
-    //    guiding.
-    //  * A disconnected guider reports 0.0 for all three. Rendering that gave a
-    //    dead guider a flawless 0.00" RMS — the most reassuring possible
-    //    reading of no data at all. Only a connected guider's numbers show.
+    // The key is `rmsRa`, not `rmsRA` (GET /api/guider/status). A
+    // disconnected guider reports 0.0 for all three, which is no reading at
+    // all, so only a connected guider's numbers show. They are guide-camera
+    // pixels, arcseconds through the guider's own pixel scale.
     const connected = g.connected === true;
     const rms = (v) => (connected && typeof v === 'number' && isFinite(v))
-      ? v.toFixed(2) + '"'
+      ? skotiqGuideDistanceText(v, g.pixelScale)
       : '--';
     if (raRmsEl) raRmsEl.textContent = rms(g.rmsRa);
     if (decRmsEl) decRmsEl.textContent = rms(g.rmsDec);

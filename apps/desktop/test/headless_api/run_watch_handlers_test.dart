@@ -95,6 +95,9 @@ void main() {
       expect(guiding['state'], 'Guiding');
       expect(guiding['connected'], isTrue);
       expect(guiding['rmsTotal'], 0.62);
+      // The RMS is guide-camera pixels; the page shows arcseconds through the
+      // guider's own scale.
+      expect(guiding['pixelScale'], 1.3);
     });
 
     test('the sequencer block is the sequencer status block', () async {
@@ -654,6 +657,7 @@ class _BuiltinGuidingBackend extends DisconnectedBackend {
     rmsRa: 0.41,
     rmsDec: 0.47,
     rmsTotal: 0.62,
+    pixelScale: 1.3,
   );
 }
 

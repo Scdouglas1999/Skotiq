@@ -197,6 +197,7 @@ class RunWatchHandlers implements RouteSource {
         'snr': status.snr,
         'starMass': status.starMass,
         'avgDistance': status.avgDistance,
+        'pixelScale': status.pixelScale,
       };
     } catch (e) {
       _logWarning('snapshot: guider status fetch failed: $e');
@@ -209,6 +210,7 @@ class RunWatchHandlers implements RouteSource {
         'snr': null,
         'starMass': null,
         'avgDistance': null,
+        'pixelScale': null,
       };
     }
 

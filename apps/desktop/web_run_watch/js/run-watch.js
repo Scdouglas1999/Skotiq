@@ -1315,9 +1315,10 @@ function renderSnapshot(data) {
   $('guide-state').textContent = guideConnected
     ? (guiding.state || 'connected')
     : 'disconnected';
-  $('guide-ra').textContent = guideConnected ? formatRms(guiding.rmsRa) : '--';
-  $('guide-dec').textContent = guideConnected ? formatRms(guiding.rmsDec) : '--';
-  $('guide-total').textContent = guideConnected ? formatRms(guiding.rmsTotal) : '--';
+  const guideRms = (raw) => formatGuideDistance(raw, guiding.pixelScale);
+  $('guide-ra').textContent = guideConnected ? guideRms(guiding.rmsRa) : '--';
+  $('guide-dec').textContent = guideConnected ? guideRms(guiding.rmsDec) : '--';
+  $('guide-total').textContent = guideConnected ? guideRms(guiding.rmsTotal) : '--';
   const snr = wireNumber(guiding.snr);
   $('guide-snr').textContent = guideConnected && snr != null
     ? snr.toFixed(1)
@@ -1548,10 +1549,11 @@ function formatDeg(rawDeg) {
   return deg.toFixed(1) + '°';
 }
 
-function formatRms(rawV) {
-  const v = wireNumber(rawV);
-  if (v == null) return '--';
-  return v.toFixed(2) + '″';
+/// A guide distance in guide-camera pixels ([skotiqGuideDistanceText]).
+function formatGuideDistance(rawPx, arcsecPerPixel) {
+  const px = wireNumber(rawPx);
+  if (px == null) return '--';
+  return skotiqGuideDistanceText(px, arcsecPerPixel);
 }
 
 function formatDuration(rawSecs) {
