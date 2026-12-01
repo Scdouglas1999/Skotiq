@@ -313,10 +313,15 @@ void main() {
         (tester) async {
       await _pumpRow(tester, ready: true, bodyHeight: 700, textScale: scale);
       _expectEverythingInside(tester, 'ready, 96 px row, ${scale}x');
-      final text = _texts(tester);
-      expect(text, contains('3.4'));
-      expect(text, contains(nightGrouped(45200)));
-      expect(text, contains(nightGrouped(45600)));
+      final chart = tester.widget<SkotiqChart>(find.byType(SkotiqChart));
+      final y = chart.y;
+      expect(y.min, lessThanOrEqualTo(2.0));
+      expect(y.max, greaterThanOrEqualTo(3.4));
+      expect(<String>[for (final v in y.ticks!) y.format!(v)], hasLength(2));
+      expect(
+        <String>[for (final v in chart.x.ticks!) chart.x.format!(v)],
+        <String>[nightGrouped(45200), nightGrouped(45600)],
+      );
     });
   }
 }

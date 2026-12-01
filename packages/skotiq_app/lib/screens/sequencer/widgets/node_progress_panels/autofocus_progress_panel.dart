@@ -79,14 +79,30 @@ class _AutofocusProgressPanelState
                             BorderRadius.circular(SkotiqTokens.radiusXs),
                         border: Border.all(color: widget.colors.border),
                       ),
-                      child: CustomPaint(
-                        painter: _VCurvePainter(
-                          colors: widget.colors,
-                          points: sweep.vcurvePoints,
-                          focusRange: focusRange,
-                        ),
-                        size: const Size(double.infinity, 120),
-                      ),
+                      child: sweep.vcurvePoints.isEmpty
+                          ? Center(
+                              child: Text(
+                                'Collecting data...',
+                                style: TextStyle(
+                                  color: widget.colors.textMuted,
+                                  fontSize: SkotiqTypography.fontSize11,
+                                ),
+                              ),
+                            )
+                          : VCurveChart(
+                              density: VCurveChartDensity.compact,
+                              series: <VCurveSeries>[
+                                VCurveSeries(
+                                  points: sweep.vcurvePoints.toChartSamples(),
+                                  color: widget.colors.primary,
+                                  vertexPosition: sweep.vcurvePoints
+                                      .reduce((a, b) => a.hfr < b.hfr ? a : b)
+                                      .position,
+                                  vertexColor: widget.colors.success,
+                                ),
+                              ],
+                              focusRange: focusRange.toChartRange(),
+                            ),
                     ),
                   ),
                   if (starCrops.isNotEmpty)

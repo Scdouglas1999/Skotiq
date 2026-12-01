@@ -303,26 +303,19 @@ class _AutofocusProgressOverlayState
                               ),
                             ),
                     )
-                  : CustomPaint(
-                      // The shared V-curve painter (skotiq_ui). One series,
-                      // the run accent, best sampled point ringed in success.
-                      painter: VCurvePainter(
-                        series: [
-                          VCurveSeries(
-                            points: overlayState.vcurvePoints.toChartSamples(),
-                            color: colors.primary,
-                            label: 'Autofocus',
-                            vertexPosition: overlayState.result?.bestPosition,
-                            vertexColor: colors.success,
-                            highlightLatest: overlayState.isRunning,
-                          ),
-                        ],
-                        focusRange: overlayState.focusRange?.toChartRange(),
-                        gridColor: colors.border,
-                        textColor: colors.textMuted,
-                        repaintTick: overlayState.currentPoint,
-                      ),
-                      size: Size.infinite,
+                  : VCurveChart(
+                      density: VCurveChartDensity.compact,
+                      series: [
+                        VCurveSeries(
+                          points: overlayState.vcurvePoints.toChartSamples(),
+                          color: colors.primary,
+                          label: 'Autofocus',
+                          vertexPosition: overlayState.result?.bestPosition,
+                          vertexColor: colors.success,
+                          highlightLatest: overlayState.isRunning,
+                        ),
+                      ],
+                      focusRange: overlayState.focusRange?.toChartRange(),
                     ),
             ),
           ),

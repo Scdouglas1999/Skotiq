@@ -530,7 +530,6 @@ class _ProgressPanel extends StatelessWidget {
               FocuserBacklashApproach.fromAbove,
             _ => null,
           },
-          repaintTick: state.currentPoint,
         ),
       ],
     );
@@ -959,7 +958,6 @@ class _ScanChartPanel extends StatelessWidget {
     this.aboveVertex,
     this.scanRange,
     this.liveApproach,
-    this.repaintTick = 0,
   });
 
   final List<VCurvePoint> belowPoints;
@@ -970,8 +968,6 @@ class _ScanChartPanel extends StatelessWidget {
 
   /// The scan currently acquiring, whose newest point is ringed.
   final FocuserBacklashApproach? liveApproach;
-
-  final int repaintTick;
 
   /// Chart height. Tall enough that a shallow V still reads as a V at the
   /// dialog's 720px width.
@@ -1012,9 +1008,6 @@ class _ScanChartPanel extends StatelessWidget {
             height: _chartHeight,
             child: VCurveChart(
               focusRange: scanRange?.toChartRange(),
-              gridColor: colors.border,
-              textColor: colors.textMuted,
-              repaintTick: repaintTick,
               series: [
                 VCurveSeries(
                   points: belowPoints.toChartSamples(),

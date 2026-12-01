@@ -51,7 +51,8 @@ enum ChartMarkShape {
   /// A diamond outline.
   diamond,
 
-  /// A filled triangle pointing up, its tip at the point.
+  /// A filled triangle pointing up, its base centered on the point: a
+  /// position marked on the horizontal axis.
   triangle,
 }
 
@@ -851,7 +852,9 @@ class ChartLayout {
         ? (dense ? 0.0 : gap)
         : rightLabelWidth + gap;
     final bottom =
-        labelHeight + gap + (x.title == null ? 0 : labelHeight + gap);
+        labelHeight +
+        xLabelGap(labelHeight) +
+        (x.title == null ? 0 : labelHeight + gap);
     final valueTitled = y.title != null || y2?.title != null;
     final top =
         (labelHeight / 2).ceilToDouble() +
@@ -863,6 +866,13 @@ class ChartLayout {
       math.max(top, size.height - bottom),
     );
   }
+
+  /// The space between the plot's bottom edge and the horizontal labels.
+  /// A dense chart keeps it at least half a label tall, so the lowest value
+  /// label, centered on the bottom edge, never runs into the first position
+  /// label below it.
+  double xLabelGap(double labelHeight) =>
+      dense ? math.max(3.0, (labelHeight / 2).ceilToDouble()) : 6.0;
 
   double xOf(double value, Rect plot) =>
       plot.left + (value - xMin) / (xMax - xMin) * plot.width;
@@ -1026,6 +1036,7 @@ class _ChartPainter extends CustomPainter {
       canvas.save();
       canvas.clipRect(Offset.zero & size);
       _paintData(canvas, plot, size);
+      _paintMarks(canvas, plot);
       canvas.restore();
       return;
     }
@@ -1108,7 +1119,10 @@ class _ChartPainter extends CustomPainter {
       final left = (x - tp.width / 2).clamp(0.0, size.width - tp.width);
       if (left < lastRight + 4) continue;
       lastRight = left + tp.width;
-      tp.paint(canvas, Offset(left, plot.bottom + (layout.dense ? 3 : 6)));
+      tp.paint(
+        canvas,
+        Offset(left, plot.bottom + layout.xLabelGap(labels.lineHeight)),
+      );
     }
     final title = layout.x.title;
     if (title != null) {
@@ -1133,6 +1147,7 @@ class _ChartPainter extends CustomPainter {
     canvas.clipRect(plot.inflate(1));
     _paintData(canvas, plot, size);
     canvas.restore();
+    _paintMarks(canvas, plot);
   }
 
   void _paintData(Canvas canvas, Rect plot, Size size) {
@@ -1142,6 +1157,12 @@ class _ChartPainter extends CustomPainter {
     for (final s in layout.series) {
       _paintSeries(canvas, plot, s);
     }
+  }
+
+  /// Marks are drawn whole: a sample on the plot's edge keeps its full dot
+  /// or ring rather than being cut in half by the plot clip. A mark whose
+  /// point lies off the plot is not drawn.
+  void _paintMarks(Canvas canvas, Rect plot) {
     for (final m in layout.marks) {
       _paintMark(canvas, plot, m);
     }
@@ -1152,6 +1173,7 @@ class _ChartPainter extends CustomPainter {
     final y = layout.yOf(m.at.dy, m.axis, plot);
     if (y == null) return;
     final at = Offset(layout.xOf(m.at.dx, plot), y);
+    if (!plot.inflate(0.5).contains(at)) return;
     final color = SkotiqChart.resolveColor(colors, m.tone, m.color, ink: m.ink);
     final r = m.radius;
     switch (m.shape) {
@@ -1182,9 +1204,9 @@ class _ChartPainter extends CustomPainter {
       case ChartMarkShape.triangle:
         canvas.drawPath(
           Path()
-            ..moveTo(at.dx, at.dy)
-            ..lineTo(at.dx - r, at.dy + r * 2)
-            ..lineTo(at.dx + r, at.dy + r * 2)
+            ..moveTo(at.dx, at.dy - r * 2)
+            ..lineTo(at.dx - r, at.dy)
+            ..lineTo(at.dx + r, at.dy)
             ..close(),
           Paint()..color = color,
         );
