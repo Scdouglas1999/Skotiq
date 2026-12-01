@@ -258,10 +258,7 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
                   ),
                 const SizedBox(height: SkotiqTokens.spaceMd),
 
-                const FocuserControls(
-                  compact: true,
-                  showAutofocus: false,
-                ),
+                const FocuserControls(compact: true),
                 const SizedBox(height: SkotiqTokens.spaceMd),
 
                 // Step size: one row of equal segments, label and control
