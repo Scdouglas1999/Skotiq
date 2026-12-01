@@ -388,7 +388,8 @@ void main() {
         severity: EventSeverity.info,
         category: EventCategory.equipment,
         eventType: 'Connected',
-        data: {'device_type': 'Filter Wheel', 'device_id': 'native:zwo_efw:0'},
+        data: {'device_type': 'Filter Wheel'},
+        deviceId: 'native:zwo_efw:0',
       ),
     );
     expect(event, isNotNull);
