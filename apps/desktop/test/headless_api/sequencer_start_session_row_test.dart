@@ -255,6 +255,19 @@ void main() {
       },
     );
 
+    test(
+      'a server rebuilt between load and start still labels the run',
+      () async {
+        await load(_wireSequence());
+        handlers = SequencerHandlers(container);
+        expect((await start()).statusCode, 200);
+
+        final session = container.read(sessionStateProvider);
+        expect(session.dbSessionId, isNotNull);
+        expect(session.targetName, 'M42 Overnight');
+      },
+    );
+
     Future<Map<String, dynamic>> editorSequence() async {
       final response = await translateHandlerErrors(
         handlers.handleSequencerEditorSequence(
