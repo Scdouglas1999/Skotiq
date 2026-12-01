@@ -1319,9 +1319,9 @@ packages/skotiq_app/lib/router/app_router.dart	_screen	literal_null_coalesce	1	O
 packages/skotiq_app/lib/router/app_routes.dart	fromQuery	literal_null_coalesce	1	U2-17	final dec = double.tryParse(query['dec'] ?? '');
 packages/skotiq_app/lib/router/app_routes.dart	fromQuery	literal_null_coalesce	1	U2-17	final ra = double.tryParse(query['ra'] ?? '');
 packages/skotiq_app/lib/screens/analytics/analytics_screen/session_tab.dart	build	literal_null_coalesce	1	V0487	(standaloneAsync.valueOrNull?.isNotEmpty ?? false);
-packages/skotiq_app/lib/screens/analytics/session_elapsed.dart	-	literal_null_coalesce	1	V0262	accepted: accepted[id] ?? 0,
-packages/skotiq_app/lib/screens/analytics/session_elapsed.dart	-	literal_null_coalesce	1	V0262	bucket[sessionId] = (bucket[sessionId] ?? 0) + 1;
-packages/skotiq_app/lib/screens/analytics/session_elapsed.dart	-	literal_null_coalesce	1	V0262	rejected: rejected[id] ?? 0,
+packages/skotiq_app/lib/screens/analytics/session_history_facts.dart	-	literal_null_coalesce	1	V0262	accepted: accepted[id] ?? 0,
+packages/skotiq_app/lib/screens/analytics/session_history_facts.dart	-	literal_null_coalesce	1	V0262	bucket[sessionId] = (bucket[sessionId] ?? 0) + 1;
+packages/skotiq_app/lib/screens/analytics/session_history_facts.dart	-	literal_null_coalesce	1	V0262	rejected: rejected[id] ?? 0,
 packages/skotiq_app/lib/screens/analytics/widgets/campaign_rollup_dialog.dart	build	literal_null_coalesce	1	V0086	// service's `?? 0.0` turns "nothing to measure" into a measured 0%.
 packages/skotiq_app/lib/screens/analytics/widgets/campaign_rollup_dialog.dart	build	literal_null_coalesce	1	V0086	goal: rollup.totalGoalIntegrationSecs ?? 0,
 packages/skotiq_app/lib/screens/analytics/widgets/image_thumbnail_strip_parts/_chips.dart	build	literal_null_coalesce	1	V0800	label ?? '',
@@ -1784,12 +1784,10 @@ packages/skotiq_app/lib/screens/transients/transients_screen.dart	_run	empty_cat
 packages/skotiq_app/lib/screens/weather/weather_screen.dart	_buildRadarBody	literal_null_coalesce	1	V0002	alertRadiusKm: alertRadiusKm ?? 0,
 packages/skotiq_app/lib/screens/weather/weather_screen.dart	build	literal_null_coalesce	1	V0002	final latitude = appSettings?.latitude ?? 0.0;
 packages/skotiq_app/lib/screens/weather/weather_screen.dart	build	literal_null_coalesce	1	V0002	final longitude = appSettings?.longitude ?? 0.0;
-packages/skotiq_app/lib/screens/weather/weather_screen/safety_and_settings.dart	weatherSafetyStatusText	guessed_now_timestamp	1	V0265	final remaining = snoozeUntil.difference(now ?? DateTime.now());
 packages/skotiq_app/lib/screens/weather/widgets/weather_radar_map.dart	_buildRadarTileLayer	comment_best_effort	1	V0747	// placeholder tiles at the closer default map zooms.
 packages/skotiq_app/lib/services/command_action_result.dart	hasMessage	literal_null_coalesce	1	V0001	bool get hasMessage => (message ?? '').trim().isNotEmpty;
 packages/skotiq_app/lib/services/equipment_fov_binding.dart	telescopeSpecsFromOpticalConfig	literal_null_coalesce	1	V0267	apertureMm: config.aperture ?? 0,
 packages/skotiq_app/lib/services/host_folders.dart	notWritableReason	literal_null_coalesce	1	V0504	final reason = error.osError?.message.trim() ?? '';
-packages/skotiq_app/lib/services/observation_report_service.dart	_buildHeaderSection	guessed_now_timestamp	1	V0009	(session.endTime ?? DateTime.now())
 packages/skotiq_app/lib/services/observation_report_service.dart	_buildPhotometricCalibrationSection	literal_null_coalesce	1	V0009	calibrated.map<double>((c) => c.zeroPoint ?? 0.0).toList();
 packages/skotiq_app/lib/services/run_dashboard_providers.dart	-	guessed_now_timestamp	1	V0088	final now = tickAsync.valueOrNull ?? DateTime.now();
 packages/skotiq_app/lib/services/site_detection.dart	detectSite	literal_null_coalesce	1	V0493	final googleKey = ref.read(googleGeolocationKeyProvider).value ?? '';
