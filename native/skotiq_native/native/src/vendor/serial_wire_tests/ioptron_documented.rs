@@ -69,6 +69,12 @@ struct DocMount {
     /// What `:SHE0#` and `:SHE1#` answer.
     hemisphere_reply: u8,
     pulses: Vec<Pulse>,
+    /// The `:SRn#` digit: the arrow-key speed, 64x at power up.
+    move_rate_digit: u8,
+    /// Per axis, a manual move as the document names it (v3.10 "RA+",
+    /// "Dec-"; v2.5 the compass letter) and the rate digit it started at.
+    moves: [Option<(&'static str, u8)>; 2],
+    received: Vec<String>,
     unanswered: Vec<String>,
 }
 
@@ -105,6 +111,9 @@ impl DocMount {
             slew_reply: b'1',
             hemisphere_reply: b'1',
             pulses: Vec::new(),
+            move_rate_digit: b'5',
+            moves: [None; 2],
+            received: Vec::new(),
             unanswered: Vec::new(),
         }
     }
@@ -155,7 +164,44 @@ impl DocMount {
     fn answer(&mut self, command: &str) -> Option<String> {
         let v3 = self.language == Language::V3;
         let one = || Some("1".to_string());
+        self.received.push(command.to_string());
         match command {
+            ":SR1#" | ":SR2#" | ":SR3#" | ":SR4#" | ":SR5#" | ":SR6#" | ":SR7#" | ":SR8#"
+            | ":SR9#" => {
+                self.move_rate_digit = command.as_bytes()[3];
+                return one();
+            }
+            ":mn#" | ":ms#" | ":me#" | ":mw#" => {
+                // `:MP1#`: a parked mount cannot "perform any movement".
+                if self.system == b'6' {
+                    self.unanswered.push(command.to_string());
+                    return None;
+                }
+                let (axis, motion) = match (v3, command) {
+                    (true, ":mn#") => (1, "Dec-"),
+                    (true, ":ms#") => (1, "Dec+"),
+                    (true, ":me#") => (0, "RA-"),
+                    (true, ":mw#") => (0, "RA+"),
+                    (false, ":mn#") => (1, "n"),
+                    (false, ":ms#") => (1, "s"),
+                    (false, ":me#") => (0, "e"),
+                    _ => (0, "w"),
+                };
+                self.moves[axis] = Some((motion, self.move_rate_digit));
+                return None;
+            }
+            ":qR#" => {
+                self.moves[0] = None;
+                return one();
+            }
+            ":qD#" => {
+                self.moves[1] = None;
+                return one();
+            }
+            ":q#" if !v3 => {
+                self.moves = [None; 2];
+                return one();
+            }
             _ if !self.parks
                 && [":MP1#", ":MP0#", ":SPA", ":SPH"]
                     .iter()
@@ -173,10 +219,11 @@ impl DocMount {
                 let lon = (self.longitude_deg.abs() * units).round() as i64;
                 let lat = ((self.latitude_deg + 90.0) * units).round() as i64;
                 return Some(format!(
-                    "{}{lon:0width$}{lat:0width$}0{}{}51{}#",
+                    "{}{lon:0width$}{lat:0width$}0{}{}{}1{}#",
                     Self::sign(self.longitude_deg),
                     system as char,
                     self.rate_digit as char,
+                    self.move_rate_digit as char,
                     self.hemisphere_digit as char
                 ));
             }
@@ -247,6 +294,12 @@ impl DocMount {
             ":Q#" => {
                 if self.system == b'2' {
                     self.system = if self.tracking { b'1' } else { b'0' };
+                }
+                // v3.10 stops "all kinds of slewing operation regardless the
+                // source"; v2.5 "slewing only. Tracking and moving by arrow
+                // keys will not be affected."
+                if v3 {
+                    self.moves = [None; 2];
                 }
                 return one();
             }
@@ -927,4 +980,184 @@ async fn a_scan_finds_mounts_of_both_languages() {
         assert_eq!(found[0].baud_rate, baud);
         assert_eq!(found[0].model, expected);
     }
+}
+
+fn received_since(state: &Shared, from: usize) -> Vec<String> {
+    state.lock().unwrap().received[from..]
+        .iter()
+        .filter(|command| command.as_str() != ":GLS#")
+        .cloned()
+        .collect()
+}
+
+/// Lets the fake take a command that has no reply before its state is read.
+async fn settle() {
+    tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+}
+
+/// Start, rate change and stop on both axes, in each language: the fake
+/// decodes each command into the axis, sign and speed its document gives.
+#[tokio::test]
+async fn moves_start_change_rate_and_stop_on_both_axes() {
+    for (language, baud, east, west, north, south) in [
+        (Language::V25, 9600, "e", "w", "n", "s"),
+        (Language::V3, 115200, "RA+", "RA-", "Dec+", "Dec-"),
+    ] {
+        let (fake, state) = spawn(DocMount::new(language, "0045", baud, true));
+        let mut mount = connected(&fake, &state).await;
+        let from = state.lock().unwrap().received.len();
+
+        mount.select_move_rate(2).await.unwrap();
+        mount.move_axis(0, 0.1).await.unwrap();
+        settle().await;
+        assert_eq!(state.lock().unwrap().moves, [Some((east, b'3')), None]);
+        mount.move_axis(0, 0.0).await.unwrap();
+        mount.select_move_rate(4).await.unwrap();
+        mount.move_axis(0, -0.1).await.unwrap();
+        settle().await;
+        assert_eq!(state.lock().unwrap().moves, [Some((west, b'5')), None]);
+        mount.move_axis(0, 0.0).await.unwrap();
+
+        mount.select_move_rate(0).await.unwrap();
+        mount.move_axis(1, 0.1).await.unwrap();
+        settle().await;
+        assert_eq!(state.lock().unwrap().moves, [None, Some((north, b'1'))]);
+        mount.move_axis(1, 0.0).await.unwrap();
+        mount.select_move_rate(8).await.unwrap();
+        mount.move_axis(1, -0.1).await.unwrap();
+        settle().await;
+        assert_eq!(state.lock().unwrap().moves, [None, Some((south, b'9'))]);
+        mount.move_axis(1, 0.0).await.unwrap();
+
+        let (me, mw, mn, ms) = match language {
+            Language::V25 => (":me#", ":mw#", ":mn#", ":ms#"),
+            Language::V3 => (":mw#", ":me#", ":ms#", ":mn#"),
+        };
+        assert_eq!(
+            received_since(&state, from),
+            [":SR3#", me, ":qR#", ":SR5#", mw, ":qR#", ":SR1#", mn, ":qD#", ":SR9#", ms, ":qD#",],
+            "{language:?}"
+        );
+        let m = state.lock().unwrap();
+        assert_eq!(m.moves, [None, None]);
+        assert!(m.unanswered.is_empty(), "{:?}", m.unanswered);
+    }
+}
+
+/// Rates 1 to 9 at the documents' multiples of sidereal; 9 depends on the
+/// model and on `:MSRn#`, so its speed is not stated. An alt-azimuth mount
+/// lists none.
+#[tokio::test]
+async fn the_move_rates_are_the_documents_nine() {
+    let sidereal = skotiq_astro_math::SIDEREAL_DEGREES_PER_SECOND;
+    let (fake, state) = spawn(DocMount::new(Language::V3, "0045", 115200, true));
+    let mount = connected(&fake, &state).await;
+    let described = mount.describe().await;
+    assert!(described.can_move_axis);
+    let rates: Vec<(String, Option<f64>, Option<u32>)> = described
+        .move_rates
+        .iter()
+        .map(|r| (r.label.clone().unwrap(), r.max_deg_s, r.index))
+        .collect();
+    let mut expected: Vec<(String, Option<f64>, Option<u32>)> =
+        [1.0, 2.0, 8.0, 16.0, 64.0, 128.0, 256.0, 512.0]
+            .iter()
+            .enumerate()
+            .map(|(i, m)| {
+                (
+                    format!("Rate {}", i + 1),
+                    Some(m * sidereal),
+                    Some(i as u32),
+                )
+            })
+            .collect();
+    expected.push(("Max".to_string(), None, Some(8)));
+    assert_eq!(rates, expected);
+
+    let (fake, state) = spawn(DocMount::new(Language::V25, "0046", 9600, false));
+    let mut mount = connected(&fake, &state).await;
+    let described = mount.describe().await;
+    assert!(!described.can_move_axis && described.move_rates.is_empty());
+    assert!(matches!(
+        mount.move_axis(0, 0.1).await,
+        Err(DriverError::NotSupported)
+    ));
+    assert!(matches!(
+        mount.select_move_rate(0).await,
+        Err(DriverError::NotSupported)
+    ));
+}
+
+/// A parked mount never starts a move; the stop still goes out. A start
+/// with no rate chosen for it is refused before anything is sent.
+#[tokio::test]
+async fn a_parked_mount_refuses_a_start_and_takes_a_stop() {
+    let (fake, state) = spawn(DocMount::new(Language::V3, "0045", 115200, true));
+    let mut mount = connected(&fake, &state).await;
+    let from = state.lock().unwrap().received.len();
+    assert!(matches!(
+        mount.move_axis(0, 0.1).await,
+        Err(DriverError::InvalidParameter(_))
+    ));
+    mount.park().await.unwrap();
+    mount.select_move_rate(4).await.unwrap();
+    let refused = mount.move_axis(0, 0.1).await;
+    assert!(
+        matches!(&refused, Err(DriverError::InvalidParameter(why)) if why.contains("parked")),
+        "{refused:?}"
+    );
+    mount.move_axis(0, 0.0).await.unwrap();
+    settle().await;
+    let sent = received_since(&state, from);
+    assert!(
+        !sent.iter().any(|c| c.starts_with(":m")),
+        "a move went to a parked mount: {sent:?}"
+    );
+    assert_eq!(sent.last().map(String::as_str), Some(":qR#"));
+}
+
+/// The pad's watchdog (and a recovery) sends a stop that may reach a
+/// driver that never saw the start, after a reconnect: it is sent anyway.
+#[tokio::test]
+async fn a_stop_with_no_start_on_record_is_sent() {
+    let (fake, state) = spawn(DocMount::new(Language::V25, "0045", 9600, true));
+    let mut mount = connected(&fake, &state).await;
+    mount.select_move_rate(3).await.unwrap();
+    mount.move_axis(1, 0.1).await.unwrap();
+    drop(mount);
+    let mut again = connected(&fake, &state).await;
+    let from = state.lock().unwrap().received.len();
+    again.move_axis(1, 0.0).await.unwrap();
+    assert_eq!(received_since(&state, from), [":qD#"]);
+    assert_eq!(state.lock().unwrap().moves, [None, None]);
+}
+
+/// v2.5 `:Q#` leaves arrow moves running, so an abort and a disconnect stop
+/// the moves this driver started with `:qR#`/`:qD#`. A move the hand
+/// controller started is left to it.
+#[tokio::test]
+async fn abort_and_disconnect_stop_the_drivers_own_moves_only() {
+    let (fake, state) = spawn(DocMount::new(Language::V25, "0045", 9600, true));
+    let mut mount = connected(&fake, &state).await;
+    mount.select_move_rate(5).await.unwrap();
+    mount.move_axis(0, -0.1).await.unwrap();
+    settle().await;
+    mount.abort_slew().await.unwrap();
+    assert_eq!(state.lock().unwrap().moves, [None, None]);
+
+    mount.select_move_rate(5).await.unwrap();
+    mount.move_axis(1, 0.1).await.unwrap();
+    settle().await;
+    let from = state.lock().unwrap().received.len();
+    mount.disconnect().await.unwrap();
+    assert_eq!(received_since(&state, from), [":qD#", ":Q#"]);
+    assert_eq!(state.lock().unwrap().moves, [None, None]);
+
+    let mut mount = connected(&fake, &state).await;
+    state.lock().unwrap().moves[0] = Some(("e", b'7'));
+    let from = state.lock().unwrap().received.len();
+    mount.abort_slew().await.unwrap();
+    mount.disconnect().await.unwrap();
+    assert_eq!(received_since(&state, from), [":Q#", ":Q#"]);
+    assert_eq!(state.lock().unwrap().moves[0], Some(("e", b'7')));
 }
