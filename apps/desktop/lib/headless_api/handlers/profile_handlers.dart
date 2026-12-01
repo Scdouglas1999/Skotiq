@@ -620,14 +620,14 @@ class ProfileHandlers implements RouteSource {
     });
   }
 
-  Future<Map<String, dynamic>> _homeAssistantHostSettingsJson() async {
+  Future<Map<String, Object?>> _homeAssistantHostSettingsJson() async {
     final config = await container.read(homeAssistantConfigProvider.future);
     final broker = await container.read(mqttTransportConfigProvider.future);
-    return {
-      'config': config.toJson(),
-      'broker': broker.copyWith(clearPassword: true).toJson(),
-      'brokerPasswordConfigured': broker.password?.isNotEmpty ?? false,
-    };
+    return HomeAssistantHostSettings(
+      config: config,
+      broker: broker.copyWith(clearPassword: true),
+      brokerPasswordConfigured: broker.password?.isNotEmpty ?? false,
+    ).toJson();
   }
 
   /// Host-owned Home Assistant auto-discovery configuration. This is separate
@@ -1140,11 +1140,7 @@ class ProfileHandlers implements RouteSource {
   Future<Response> handleGetLocationFromInternet(Request request) async {
     final backend = container.read(diagnosticsBackendProvider);
     final location = await backend.getLocationFromInternet();
-    return jsonOk({
-      "latitude": location.latitude,
-      "longitude": location.longitude,
-      "elevation": location.elevation,
-    });
+    return jsonOk(location.toJson());
   }
 }
 

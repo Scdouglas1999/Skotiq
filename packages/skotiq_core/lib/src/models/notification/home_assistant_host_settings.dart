@@ -15,6 +15,14 @@ class HomeAssistantHostSettings {
     required this.brokerPasswordConfigured,
   });
 
+  /// The body of `GET` and `POST /api/settings/home-assistant`. [broker]
+  /// carries no password.
+  Map<String, Object?> toJson() => {
+    'config': config.toJson(),
+    'broker': broker.toJson(),
+    'brokerPasswordConfigured': brokerPasswordConfigured,
+  };
+
   factory HomeAssistantHostSettings.fromJson(Map<String, dynamic> json) {
     final configJson = json['config'];
     final brokerJson = json['broker'];

@@ -21,4 +21,12 @@ class LocationSettings {
       elevation: elevation ?? this.elevation,
     );
   }
+
+  /// The body of `GET /api/location`: where the host is by its internet
+  /// address.
+  Map<String, Object?> toJson() => {
+    'latitude': latitude,
+    'longitude': longitude,
+    'elevation': elevation,
+  };
 }
