@@ -11,6 +11,7 @@ import '../mount_move.dart';
 import '../response_helpers.dart';
 import '../validation.dart';
 import 'centering_request.dart';
+import 'host_mount.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
 import 'package:skotiq_core/utils.dart';
@@ -54,19 +55,13 @@ class FramingHandlers implements RouteSource {
 
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
-
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
     final guider = await mountMoveFields(
       'GoTo',
       () => backend.mountSlewToCoordinates(
-        mount.id,
+        mountId,
         ra,
         dec,
         guiderSilentOk: guiderSilentOk(payload),
@@ -149,16 +144,10 @@ class FramingHandlers implements RouteSource {
 
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
-
-    await backend.mountSync(mount.id, ra, dec);
+    await backend.mountSync(mountId, ra, dec);
 
     return jsonOk({'status': 'synced', 'ra': ra, 'dec': dec});
   }
@@ -166,16 +155,10 @@ class FramingHandlers implements RouteSource {
   Future<Response> handleGetCurrentPosition(Request request) async {
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
-
-    final status = await backend.getMountStatus(mount.id);
+    final status = await backend.getMountStatus(mountId);
 
     return jsonOk({
       'ra': status.rightAscension,
@@ -199,16 +182,12 @@ class FramingHandlers implements RouteSource {
 
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final rotator = connectedDevices
-        .where((d) => d.deviceType == DeviceType.rotator)
-        .firstOrNull;
-
-    if (rotator == null) {
+    final rotatorId = await rigDeviceId(container.read, DeviceType.rotator);
+    if (rotatorId == null) {
       return jsonBadRequest({'error': 'No rotator connected'});
     }
 
-    await backend.rotatorMoveTo(rotator.id, angle);
+    await backend.rotatorMoveTo(rotatorId, angle);
 
     return jsonOk({'status': 'rotating', 'targetAngle': angle});
   }
@@ -217,14 +196,8 @@ class FramingHandlers implements RouteSource {
     _logInfo('[API] POST /api/framing/abort-slew');
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
-
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
     // Shared stop/abort no-op contract — see [kWasRunningField]. An operator
     // hitting abort in a hurry reads a bare {"status":"aborted"} as "the mount
@@ -235,11 +208,11 @@ class FramingHandlers implements RouteSource {
     // status read still issues the abort.
     var wasRunning = true;
     try {
-      final status = await backend.getMountStatus(mount.id);
+      final status = await backend.getMountStatus(mountId);
       wasRunning = status.slewing;
     } catch (error) {
       _logInfo(
-        'abort-slew precondition check skipped for ${mount.id}: '
+        'abort-slew precondition check skipped for $mountId: '
         'mount status read failed ($error)',
       );
     }
@@ -254,7 +227,7 @@ class FramingHandlers implements RouteSource {
       });
     }
 
-    await backend.mountAbort(mount.id);
+    await backend.mountAbort(mountId);
 
     return jsonOk({'status': 'aborted', kWasRunningField: true});
   }
@@ -263,18 +236,12 @@ class FramingHandlers implements RouteSource {
     _logInfo('[API] POST /api/framing/park');
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
-
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
     final guider = await mountMoveFields(
       'park',
-      () => backend.mountPark(mount.id),
+      () => backend.mountPark(mountId),
     );
 
     return jsonOk({'status': 'parking', ...guider});
@@ -284,16 +251,10 @@ class FramingHandlers implements RouteSource {
     _logInfo('[API] POST /api/framing/unpark');
     final backend = container.read(deviceBackendProvider);
 
-    final connectedDevices = await backend.getConnectedDevices();
-    final mount = connectedDevices
-        .where((d) => d.deviceType == DeviceType.mount)
-        .firstOrNull;
+    final mountId = await resolveMount(container);
+    if (mountId == null) return noMountConnected();
 
-    if (mount == null) {
-      return jsonBadRequest({'error': 'No mount connected'});
-    }
-
-    await backend.mountUnpark(mount.id);
+    await backend.mountUnpark(mountId);
 
     return jsonOk({'status': 'unparking'});
   }
