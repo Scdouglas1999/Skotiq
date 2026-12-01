@@ -57,7 +57,8 @@ final class NotCovered extends LibraryCover {
 /// A master or a frame group covers [need] by [covers]: type (a dark flat is
 /// a dark), exposure to the millisecond (not for bias), gain and offset
 /// (a missing one only by a missing one), binning, read mode (compared when
-/// both state one; light rows record none) and the set-point, within
+/// both state one; light rows record none), the [camera] the need is for
+/// (compared when both name one) and the set-point, within
 /// [CalibrationReuse.toleranceC]. A master or frames without a set-point
 /// stand at their recorded temperature; one without any temperature covers
 /// only a need without a set-point. A dark is used only within
@@ -68,13 +69,14 @@ final class NotCovered extends LibraryCover {
 /// the set-point covers: its master is built rather than the frames retaken.
 LibraryCover libraryCover(
   CalibrationFrameSetting need, {
+  required String? camera,
   required Iterable<CalibrationMasterRecord> masters,
   required Iterable<CalibrationFrameGroup> frameGroups,
   required int frameCount,
   required CalibrationReuse reuse,
   required DateTime now,
 }) {
-  final want = CalibrationKey.ofSetting(need);
+  final want = CalibrationKey.ofSetting(need, camera: camera);
   final expires = want.type == CalibrationMasterType.bias
       ? null
       : now.subtract(reuse.darkValidFor);
@@ -99,7 +101,11 @@ LibraryCover libraryCover(
     for (final g in frameGroups)
       if (g.frames.isNotEmpty &&
           want.coveredBy(
-            CalibrationKey.ofSetting(g.setting, temperatureC: g.temperatureC),
+            CalibrationKey.ofSetting(
+              g.setting,
+              temperatureC: g.temperatureC,
+              camera: g.camera,
+            ),
             rule,
           ))
         g,

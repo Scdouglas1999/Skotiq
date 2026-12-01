@@ -65,6 +65,7 @@ class CalibrationBacklogGroup {
     required this.temperature,
     this.setPointC,
     this.readMode,
+    this.camera,
     this.offSetPoint = const [],
     this.missingFiles = 0,
   });
@@ -91,6 +92,10 @@ class CalibrationBacklogGroup {
   /// and for a camera that was not cooling.
   final double? setPointC;
   final String? readMode;
+
+  /// The camera the dark or bias frames name (`INSTRUME`); null for flats
+  /// and when the frames name none or more than one.
+  final String? camera;
 
   /// Frames of this setting whose sensor read further than the dark
   /// library's tolerance from the set-point; never built into the master.
@@ -488,6 +493,7 @@ class CalibrationBacklogService {
             temperature: group.temperatureC,
             setPointC: s.setPointC,
             readMode: s.readMode,
+            camera: group.camera,
             offSetPoint: group.offSetPoint,
             missingFiles: missingOf(all),
           ),

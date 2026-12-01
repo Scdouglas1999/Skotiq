@@ -245,6 +245,7 @@ class ProviderEonRig implements EonRig {
               ),
               frames: g.frames,
               offSetPoint: g.offSetPoint,
+              camera: g.camera,
             ),
       ],
     );

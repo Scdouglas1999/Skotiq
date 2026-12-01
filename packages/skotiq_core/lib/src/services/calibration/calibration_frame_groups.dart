@@ -28,20 +28,22 @@ String flatSetupKey(
 /// What a dark or bias frame's own header says about how it was taken,
 /// beyond what its `captured_images` row records.
 class CalibrationFrameFacts {
-  const CalibrationFrameFacts({this.setPointC, this.readMode});
+  const CalibrationFrameFacts({this.setPointC, this.readMode, this.camera});
 
-  /// The facts in [header]: the cooler set-point (`SET-TEMP`) and the read
-  /// mode (`READOUTM`).
+  /// The facts in [header]: the cooler set-point (`SET-TEMP`), the read
+  /// mode (`READOUTM`) and the camera (`INSTRUME`).
   factory CalibrationFrameFacts.fromHeader(FrameHeader header) =>
       CalibrationFrameFacts(
         setPointC: header.setPointC,
         readMode: header.readMode,
+        camera: header.instrument,
       );
 
   /// The cooler set-point the frame was taken at; null for a camera that was
   /// not cooling to one.
   final double? setPointC;
   final String? readMode;
+  final String? camera;
 }
 
 /// The capture setting one master is built for: frame type, exposure (darks
@@ -108,9 +110,14 @@ class CalibrationFrameGroup {
     required this.setting,
     required this.frames,
     required this.offSetPoint,
+    this.camera,
   });
 
   final CalibrationFrameSetting setting;
+
+  /// The camera the frames name (`INSTRUME`); null when none names one or
+  /// they name more than one.
+  final String? camera;
 
   /// Oldest first.
   final List<DbCapturedImage> frames;
@@ -147,6 +154,7 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
   required double toleranceC,
 }) {
   final bySetting = <CalibrationFrameSetting, List<DbCapturedImage>>{};
+  final cameraOf = <DbCapturedImage, String?>{};
   for (final (frame, facts) in frames) {
     final type = FrameType.fromRecord(frame.frameType.trim().toLowerCase());
     if (type != FrameType.dark && type != FrameType.bias) continue;
@@ -161,7 +169,16 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
       setPointC: facts.setPointC,
     );
     (bySetting[setting] ??= []).add(frame);
+    cameraOf[frame] = facts.camera?.trim();
   }
+  String? cameraNamedBy(List<DbCapturedImage> members) {
+    final named = {
+      for (final f in members)
+        if (cameraOf[f] case final camera? when camera.isNotEmpty) camera,
+    };
+    return named.length == 1 ? named.single : null;
+  }
+
   final groups = <CalibrationFrameGroup>[];
   for (final MapEntry(key: setting, value: members) in bySetting.entries) {
     members.sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
@@ -173,6 +190,7 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
             setting: setting,
             frames: cluster,
             offSetPoint: const [],
+            camera: cameraNamedBy(cluster),
           ),
         );
       }
@@ -185,6 +203,7 @@ List<CalibrationFrameGroup> groupCalibrationFrames(
         setting: setting,
         frames: [...members.where(at)],
         offSetPoint: [...members.where((f) => !at(f))],
+        camera: cameraNamedBy(members),
       ),
     );
   }

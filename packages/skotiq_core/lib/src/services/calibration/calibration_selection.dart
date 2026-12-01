@@ -182,11 +182,12 @@ class CalibrationKey {
     );
   }
 
-  /// The setting [s] of dark or bias frames, standing at [temperatureC] when
-  /// it has no set-point.
+  /// The setting [s] of dark or bias frames from [camera], standing at
+  /// [temperatureC] when it has no set-point.
   factory CalibrationKey.ofSetting(
     CalibrationFrameSetting s, {
     double? temperatureC,
+    String? camera,
   }) => CalibrationKey(
     type: calibrationMasterTypeOf(s.type)!,
     exposureSecs: s.exposureSecs,
@@ -195,6 +196,7 @@ class CalibrationKey {
     binX: s.binX,
     binY: s.binY,
     readMode: s.readMode,
+    camera: _named(camera),
     setPointC: s.setPointC,
     temperatureC: temperatureC,
   );
