@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_app/router/app_router.dart';
 import 'package:skotiq_app/startup/database_recovery_launcher.dart';
@@ -114,7 +115,7 @@ void main() {
     expect(find.text('Database recovered'), findsOneWidget);
     expect(acknowledgements, 0);
 
-    await tester.tap(find.widgetWithText(TextButton, 'OK'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'OK'));
     await tester.pumpAndSettle();
 
     expect(acknowledgements, 1);
@@ -210,7 +211,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Restore my database'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Restore my database'));
     await tester.pumpAndSettle();
 
     expect(staged, equals(['/tmp/skotiq-corrupt-1-skotiq.db']));
@@ -218,7 +219,7 @@ void main() {
     // exactly what has to happen next instead of being left guessing.
     expect(find.text('Restart to finish restoring'), findsOneWidget);
 
-    await tester.tap(find.widgetWithText(TextButton, 'OK'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'OK'));
     await tester.pumpAndSettle();
     expect(acknowledgements, 1);
   });
@@ -288,7 +289,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Restore my database'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Restore my database'));
     await tester.pumpAndSettle();
 
     expect(find.text('Restart to finish restoring'), findsNothing);

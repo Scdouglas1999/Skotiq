@@ -405,9 +405,10 @@ class _RemoteBrowserDialogState extends State<_RemoteBrowserDialog> {
         child: _buildBody(colors),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Close',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
         ),
       ],
     );
@@ -494,9 +495,10 @@ class _RemoteBrowserDialogState extends State<_RemoteBrowserDialog> {
               color: colors.textSecondary,
             ),
           ),
-          trailing: TextButton(
+          trailing: SkotiqButton(
+            label: 'Restore',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(context).pop((machine, bundle)),
-            child: const Text('Restore'),
           ),
         );
       },

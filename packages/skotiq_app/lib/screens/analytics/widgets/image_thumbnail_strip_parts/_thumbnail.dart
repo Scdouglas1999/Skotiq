@@ -569,9 +569,10 @@ class _ImageThumbnailState extends ConsumerState<_ImageThumbnail> {
           ),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Close',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
           ),
         ],
       ),

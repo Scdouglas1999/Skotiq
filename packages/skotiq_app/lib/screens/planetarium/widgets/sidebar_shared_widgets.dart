@@ -379,32 +379,20 @@ class _TargetCardState extends State<TargetCard> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (widget.onSendToFraming != null)
-                      Tooltip(
-                        message: 'Frame target',
-                        child: IconButton(
-                          icon: const Icon(SkotiqIcons.frame, size: 15),
-                          color: widget.colors.primary,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 28,
-                            height: 28,
-                          ),
-                          onPressed: widget.onSendToFraming,
-                        ),
+                      SkotiqIconButton(
+                        icon: SkotiqIcons.frame,
+                        tooltip: 'Frame target',
+                        size: IconButtonSize.sm,
+                        color: widget.colors.primary,
+                        onPressed: widget.onSendToFraming,
                       ),
                     if (widget.onAddToSequencer != null)
-                      Tooltip(
-                        message: 'Add to sequencer',
-                        child: IconButton(
-                          icon: const Icon(LucideIcons.listPlus, size: 15),
-                          color: widget.colors.primary,
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(
-                            width: 28,
-                            height: 28,
-                          ),
-                          onPressed: widget.onAddToSequencer,
-                        ),
+                      SkotiqIconButton(
+                        icon: LucideIcons.listPlus,
+                        tooltip: 'Add to sequencer',
+                        size: IconButtonSize.sm,
+                        color: widget.colors.primary,
+                        onPressed: widget.onAddToSequencer,
                       ),
                   ],
                 ),

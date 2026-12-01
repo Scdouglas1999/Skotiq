@@ -191,15 +191,10 @@ class _SubDownloadButtonState extends ConsumerState<_SubDownloadButton> {
               padding: const EdgeInsets.all(8),
               child: SkotiqMark(size: 16, color: widget.colors.textMuted),
             )
-          : IconButton(
-              padding: EdgeInsets.zero,
-              iconSize: 18,
-              visualDensity: VisualDensity.compact,
+          : SkotiqIconButton(
+              icon: SkotiqIcons.download,
               tooltip: 'Download to this device',
-              icon: Icon(
-                SkotiqIcons.download,
-                color: widget.colors.textSecondary,
-              ),
+              size: IconButtonSize.sm,
               onPressed: _download,
             ),
     );

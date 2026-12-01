@@ -239,7 +239,6 @@ class _TransientCardState extends State<TransientCard> {
       _iconAction(
         icon: SkotiqIcons.science,
         color: colors.info,
-        background: colors.surfaceAlt,
         tooltip: 'Open Science tab',
         onPressed: widget.onOpenScience,
       ),
@@ -247,8 +246,6 @@ class _TransientCardState extends State<TransientCard> {
         const SizedBox(width: SkotiqTokens.spaceSm),
         _iconAction(
           icon: SkotiqIcons.close,
-          color: colors.textMuted,
-          background: colors.surfaceAlt,
           tooltip: 'Dismiss',
           onPressed: widget.onDismiss,
         ),
@@ -336,24 +333,15 @@ class _TransientCardState extends State<TransientCard> {
 
   Widget _iconAction({
     required IconData icon,
-    required Color color,
-    required Color background,
+    Color? color,
     required String tooltip,
     required VoidCallback onPressed,
   }) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(
-        minWidth: SkotiqTokens.minTouchTarget,
-        minHeight: SkotiqTokens.minTouchTarget,
-      ),
-      child: IconButton(
-        icon: Icon(icon, size: SkotiqTokens.iconMd, color: color),
-        onPressed: onPressed,
-        tooltip: tooltip,
-        style: IconButton.styleFrom(
-          backgroundColor: background,
-        ),
-      ),
+    return SkotiqIconButton(
+      icon: icon,
+      tooltip: tooltip,
+      color: color,
+      onPressed: onPressed,
     );
   }
 

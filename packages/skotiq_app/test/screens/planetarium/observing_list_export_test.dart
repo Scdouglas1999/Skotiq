@@ -228,7 +228,7 @@ void main() {
       find.widgetWithText(TextField, 'List name'),
       'Launch targets',
     );
-    await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Create'));
     await tester.pumpAndSettle();
 
     expect(find.text('Create observing list'), findsOneWidget);

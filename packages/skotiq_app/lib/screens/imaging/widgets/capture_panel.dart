@@ -583,24 +583,12 @@ class _CaptureSavePathButtonState extends ConsumerState<CaptureSavePathButton> {
       }
     });
 
-    return IconButton(
+    return SkotiqIconButton(
+      icon: SkotiqIcons.folderOpen,
       tooltip: widget.isRemote
           ? 'Choose host capture folder'
           : 'Choose capture folder',
-      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-      padding: EdgeInsets.zero,
       onPressed: _busy ? null : _choosePath,
-      icon: _busy
-          ? const SkotiqCircularProgress(
-              value: 0,
-              indeterminate: true,
-              size: 14,
-            )
-          : Icon(
-              SkotiqIcons.folderOpen,
-              size: 14,
-              color: widget.colors.textSecondary,
-            ),
     );
   }
 

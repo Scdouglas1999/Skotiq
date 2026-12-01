@@ -137,7 +137,7 @@ void main() {
       expect(find.textContaining('Bad state:'), findsNothing);
       expect(attempts, 1);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+      await tester.tap(find.widgetWithText(SkotiqButton, 'Retry'));
       await tester.pumpAndSettle();
       expect(attempts, 2);
     },

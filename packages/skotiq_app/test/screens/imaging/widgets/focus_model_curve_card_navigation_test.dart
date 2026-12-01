@@ -175,7 +175,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.enterText(find.widgetWithText(TextField, 'HFR'), '1.8');
-    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Save'));
     await tester.pumpAndSettle();
 
     verify(

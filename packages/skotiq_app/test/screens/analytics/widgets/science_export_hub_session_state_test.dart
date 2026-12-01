@@ -73,7 +73,7 @@ void main() {
     expect(reportButton.onPressed, isNull);
     expect(attempts, 1);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Retry'));
     await tester.pumpAndSettle();
     expect(attempts, 2);
   });

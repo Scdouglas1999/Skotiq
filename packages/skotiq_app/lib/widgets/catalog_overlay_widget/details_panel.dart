@@ -47,9 +47,8 @@ class CatalogOverlayDetailsPanel extends ConsumerWidget {
                     ),
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(LucideIcons.x, size: 18),
-                  color: colors.textMuted,
+                SkotiqIconButton(
+                  icon: LucideIcons.x,
                   tooltip: 'Close',
                   onPressed: () => ref
                       .read(selectedCatalogOverlayObjectProvider.notifier)

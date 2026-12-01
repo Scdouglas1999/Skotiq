@@ -70,10 +70,11 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
                     children: [
                       const Text('Could not load weather safety settings.'),
                       const SizedBox(height: 8),
-                      TextButton(
+                      SkotiqButton(
+                        label: 'Retry',
+                        variant: ButtonVariant.secondary,
                         onPressed: () =>
                             ref.invalidate(weatherSettingsDataProvider),
-                        child: const Text('Retry'),
                       ),
                     ],
                   )

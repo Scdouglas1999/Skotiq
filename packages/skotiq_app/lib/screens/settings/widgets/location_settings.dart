@@ -490,38 +490,22 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                     spacing: 8,
                     runSpacing: 4,
                     children: [
-                      TextButton.icon(
-                        icon: _isImportingHorizon
-                            ? SizedBox.square(
-                                dimension: 14,
-                                child: SkotiqSpinner(
-                                    size: 14,
-                                    color: SkotiqColors.of(context).primary),
-                              )
-                            : Icon(
-                                LucideIcons.upload,
-                                size: 14,
-                                color: SkotiqColors.of(context).primary,
-                              ),
-                        label: Text(
-                            _isImportingHorizon
-                                ? 'Importing horizon...'
-                                : 'Import .hor / CSV',
-                            style: SkotiqTypography.caption.copyWith(
-                              color: _isImportingHorizon
-                                  ? SkotiqColors.of(context).textMuted
-                                  : SkotiqColors.of(context).primary,
-                            )),
+                      SkotiqButton(
+                        label: _isImportingHorizon
+                            ? 'Importing horizon...'
+                            : 'Import .hor / CSV',
+                        icon: LucideIcons.upload,
+                        variant: ButtonVariant.ghost,
+                        size: ButtonSize.small,
+                        isLoading: _isImportingHorizon,
                         onPressed:
                             _isImportingHorizon ? null : _importHorizonFile,
                       ),
-                      TextButton.icon(
-                        icon: Icon(LucideIcons.rotateCcw,
-                            size: 14, color: SkotiqColors.of(context).primary),
-                        label: Text('Reset All to 0\u00B0',
-                            style: SkotiqTypography.caption.copyWith(
-                              color: SkotiqColors.of(context).primary,
-                            )),
+                      SkotiqButton(
+                        label: 'Reset All to 0\u00B0',
+                        icon: LucideIcons.rotateCcw,
+                        variant: ButtonVariant.ghost,
+                        size: ButtonSize.small,
                         onPressed: () => _resetHorizon(horizonProfile),
                       ),
                     ],

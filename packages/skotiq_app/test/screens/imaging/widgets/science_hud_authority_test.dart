@@ -152,7 +152,7 @@ void main() {
     }
     expect(attempts, 1);
 
-    await tester.tap(find.widgetWithText(TextButton, 'Retry'));
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Retry'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(attempts, 2);

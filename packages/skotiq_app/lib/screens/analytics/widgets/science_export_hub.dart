@@ -524,9 +524,10 @@ class _ScienceExportHubState extends ConsumerState<ScienceExportHub>
                 style: SkotiqTypography.caption.copyWith(color: colors.error),
               ),
             ),
-            TextButton(
+            SkotiqButton(
+              label: 'Retry',
+              variant: ButtonVariant.secondary,
               onPressed: () => ref.invalidate(allSessionsProvider),
-              child: const Text('Retry'),
             ),
           ],
         ),

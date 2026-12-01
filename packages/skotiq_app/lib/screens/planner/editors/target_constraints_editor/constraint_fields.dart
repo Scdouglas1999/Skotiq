@@ -65,19 +65,21 @@ class _TimeWindowField extends StatelessWidget {
     final colors = SkotiqColors.of(context);
     return Row(
       children: [
-        OutlinedButton.icon(
-          icon: const Icon(LucideIcons.clock, size: 14),
+        SkotiqButton(
+          label: ClockFormat.minutesOfDay(window.startMinutes),
+          icon: LucideIcons.clock,
+          variant: ButtonVariant.secondary,
           onPressed: () => _pickStart(context),
-          label: Text(ClockFormat.minutesOfDay(window.startMinutes)),
         ),
         const SizedBox(width: SkotiqTokens.spaceSm),
         Text('to',
             style: SkotiqTypography.body.copyWith(color: colors.textSecondary)),
         const SizedBox(width: SkotiqTokens.spaceSm),
-        OutlinedButton.icon(
-          icon: const Icon(LucideIcons.clock, size: 14),
+        SkotiqButton(
+          label: ClockFormat.minutesOfDay(window.endMinutes),
+          icon: LucideIcons.clock,
+          variant: ButtonVariant.secondary,
           onPressed: () => _pickEnd(context),
-          label: Text(ClockFormat.minutesOfDay(window.endMinutes)),
         ),
         if (window.endMinutes < window.startMinutes) ...[
           const SizedBox(width: SkotiqTokens.spaceSm),
@@ -253,18 +255,20 @@ class _ScheduledWindowField extends StatelessWidget {
           runSpacing: SkotiqTokens.spaceSm,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            OutlinedButton.icon(
-              icon: const Icon(LucideIcons.calendar, size: 14),
+            SkotiqButton(
+              label: 'Start ${ClockFormat.monthDayHm(startLocal)}',
+              icon: LucideIcons.calendar,
+              variant: ButtonVariant.secondary,
               onPressed: () => _pickStart(context),
-              label: Text('Start ${ClockFormat.monthDayHm(startLocal)}'),
             ),
             Text('to',
                 style: SkotiqTypography.body
                     .copyWith(color: colors.textSecondary)),
-            OutlinedButton.icon(
-              icon: const Icon(LucideIcons.calendar, size: 14),
+            SkotiqButton(
+              label: 'End ${ClockFormat.monthDayHm(endLocal)}',
+              icon: LucideIcons.calendar,
+              variant: ButtonVariant.secondary,
               onPressed: () => _pickEnd(context),
-              label: Text('End ${ClockFormat.monthDayHm(endLocal)}'),
             ),
           ],
         ),

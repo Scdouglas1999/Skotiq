@@ -539,24 +539,22 @@ class _FieldQualityCardState extends ConsumerState<_FieldQualityCard> {
                 ),
               ),
               if (subs.isNotEmpty) ...[
-                IconButton(
-                  iconSize: SkotiqTokens.iconSm,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _index > 0 ? () => _step(-1) : null,
-                  icon: const Icon(SkotiqIcons.chevronLeft),
+                SkotiqIconButton(
+                  icon: SkotiqIcons.chevronLeft,
                   tooltip: 'Previous sub',
+                  size: IconButtonSize.sm,
+                  onPressed: _index > 0 ? () => _step(-1) : null,
                 ),
                 Text(
                   'sub ${_index + 1} / ${subs.length}',
                   style: SkotiqTypography.labelSm
                       .copyWith(color: colors.textSecondary),
                 ),
-                IconButton(
-                  iconSize: SkotiqTokens.iconSm,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _index < _maxIndex ? () => _step(1) : null,
-                  icon: const Icon(SkotiqIcons.chevronRight),
+                SkotiqIconButton(
+                  icon: SkotiqIcons.chevronRight,
                   tooltip: 'Next sub',
+                  size: IconButtonSize.sm,
+                  onPressed: _index < _maxIndex ? () => _step(1) : null,
                 ),
               ],
             ],

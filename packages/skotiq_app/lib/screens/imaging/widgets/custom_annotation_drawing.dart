@@ -752,23 +752,15 @@ class CustomAnnotationToolbar extends ConsumerWidget {
           ),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              'Cancel',
-              style: SkotiqTypography.button.copyWith(
-                color: context.skotiqColors.textSecondary,
-              ),
-            ),
           ),
-          TextButton(
+          SkotiqButton(
+            label: 'Clear all',
+            variant: ButtonVariant.destructive,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              'Clear all',
-              style: SkotiqTypography.button.copyWith(
-                color: context.skotiqColors.error,
-              ),
-            ),
           ),
         ],
       ),

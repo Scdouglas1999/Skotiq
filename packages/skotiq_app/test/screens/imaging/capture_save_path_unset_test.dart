@@ -81,7 +81,7 @@ Future<String?> _tapAndCaptureInitialPath(
   addTearDown(container.dispose);
 
   await tester.pumpWidget(_surface(container, currentPath));
-  await tester.tap(find.byType(IconButton));
+  await tester.tap(find.byType(SkotiqIconButton));
   await tester.pump();
   await tester.pump();
 

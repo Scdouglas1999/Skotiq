@@ -137,15 +137,15 @@ extension _CenteringPresentationWidgets on _CenteringDialogState {
                             color: colors.textPrimary,
                             fontWeight: FontWeight.w600),
                       )),
-                      IconButton(
+                      SkotiqIconButton(
+                        icon: LucideIcons.maximize2,
                         tooltip: 'Restore centering',
-                        icon: const Icon(LucideIcons.maximize2, size: 18),
                         onPressed: _restore,
                       ),
                       if (!_isCentering)
-                        IconButton(
+                        SkotiqIconButton(
+                          icon: LucideIcons.x,
                           tooltip: 'Close centering',
-                          icon: const Icon(LucideIcons.x, size: 18),
                           onPressed: _close,
                         ),
                     ]),
@@ -166,10 +166,10 @@ extension _CenteringPresentationWidgets on _CenteringDialogState {
                               color: colors.textSecondary,
                               fontSize: SkotiqTypography.fontSize12),
                         )),
-                        TextButton(
+                        SkotiqButton(
+                          label: 'Abort',
+                          variant: ButtonVariant.destructive,
                           onPressed: _abortInFlight ? null : _abortCentering,
-                          child: Text('Abort',
-                              style: TextStyle(color: colors.error)),
                         ),
                       ]),
                     ],

@@ -57,15 +57,13 @@ class FullscreenImageViewer extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 child: Material(
                   color: colors.surface.withValues(alpha: 0.72),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: Icon(
-                      SkotiqIcons.close,
-                      color: colors.textPrimary,
-                      // The tooltip alone does not reach assistive tech.
-                      semanticLabel: 'Close fullscreen image',
-                    ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: SkotiqTokens.borderRadiusButton,
+                  ),
+                  child: SkotiqIconButton(
+                    icon: SkotiqIcons.close,
                     tooltip: 'Close',
+                    semanticLabel: 'Close fullscreen image',
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                 ),

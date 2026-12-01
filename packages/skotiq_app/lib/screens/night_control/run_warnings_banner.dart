@@ -148,8 +148,10 @@ class _NightRunWarningsBannerState
                       ),
                     ),
                   ],
-                  IconButton(
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
                     tooltip: 'Hide until the next warning',
+                    size: IconButtonSize.sm,
                     onPressed: () {
                       final acks =
                           ref.read(noticeAcknowledgmentsProvider.notifier);
@@ -157,12 +159,6 @@ class _NightRunWarningsBannerState
                           acks.state.hidingRunWarnings(runStart, warnings);
                       setState(() => _expanded = false);
                     },
-                    icon: const Icon(LucideIcons.x, size: 16),
-                    color: colors.textSecondary,
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 28, minHeight: 28),
                   ),
                 ],
               ),

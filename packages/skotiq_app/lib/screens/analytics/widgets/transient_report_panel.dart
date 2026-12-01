@@ -579,13 +579,15 @@ class _TransientReportPanelState extends ConsumerState<TransientReportPanel> {
                   'submit a genuine, confirmed discovery.',
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
           ),
-          TextButton(
+          SkotiqButton(
+            label: sandbox ? 'Submit (sandbox)' : 'Submit live',
+            variant: ButtonVariant.primary,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(sandbox ? 'Submit (sandbox)' : 'Submit live'),
           ),
         ],
       ),
