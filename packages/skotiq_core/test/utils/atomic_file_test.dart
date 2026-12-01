@@ -48,4 +48,104 @@ void main() {
     expect(target.readAsStringSync(), 'old');
     expect(names(), ['state.json']);
   });
+
+  FileSystemException refused(int code) =>
+      FileSystemException('Cannot rename file', 'x', OSError('refused', code));
+
+  group('renameReplacing', () {
+    test(
+      'on Windows a target held open is renamed onto once it is let go',
+      () async {
+        var calls = 0;
+        await renameReplacing(
+          File('${dir.path}/a.tmp'),
+          '${dir.path}/a',
+          windows: true,
+          pause: Duration.zero,
+          rename: (_, _) async {
+            calls++;
+            if (calls == 1) throw refused(5);
+            if (calls == 2) throw refused(32);
+          },
+        );
+        expect(calls, 3);
+      },
+    );
+
+    test(
+      'on Windows a target held past the budget reports the refusal',
+      () async {
+        var calls = 0;
+        await expectLater(
+          renameReplacing(
+            File('${dir.path}/a.tmp'),
+            '${dir.path}/a',
+            windows: true,
+            budget: const Duration(milliseconds: 40),
+            pause: const Duration(milliseconds: 10),
+            rename: (_, _) async {
+              calls++;
+              throw refused(32);
+            },
+          ),
+          throwsA(
+            isA<FileSystemException>().having(
+              (e) => e.osError?.errorCode,
+              'errorCode',
+              32,
+            ),
+          ),
+        );
+        expect(calls, greaterThan(1));
+      },
+    );
+
+    test('other failures, and other platforms, are not tried again', () async {
+      for (final (windows, code) in [(true, 2), (false, 5), (false, 32)]) {
+        var calls = 0;
+        await expectLater(
+          renameReplacing(
+            File('${dir.path}/a.tmp'),
+            '${dir.path}/a',
+            windows: windows,
+            pause: Duration.zero,
+            rename: (_, _) async {
+              calls++;
+              throw refused(code);
+            },
+          ),
+          throwsA(isA<FileSystemException>()),
+        );
+        expect(calls, 1, reason: 'windows=$windows errno=$code');
+      }
+    });
+  });
+
+  test(
+    'replaces a file another process holds open for a moment',
+    () async {
+      final target = File('${dir.path}\\settings.json')
+        ..writeAsStringSync('old');
+      final ready = File('${dir.path}\\held.txt');
+      final holder = await Process.start('powershell', [
+        '-NoProfile',
+        '-Command',
+        "\$f=[IO.File]::Open('${target.path}','Open','Read','ReadWrite'); "
+            "Set-Content -Path '${ready.path}' -Value ok; "
+            'Start-Sleep -Milliseconds 500; \$f.Close()',
+      ]);
+      addTearDown(holder.kill);
+      for (var i = 0; i < 300 && !ready.existsSync(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(ready.existsSync(), isTrue, reason: 'the holder opened the file');
+
+      await writeStringAtomically(target, 'new');
+
+      expect(target.readAsStringSync(), 'new');
+      expect(names(), ['held.txt', 'settings.json']);
+      await holder.exitCode;
+    },
+    skip: Platform.isWindows ? false : 'Windows only',
+  );
 }
