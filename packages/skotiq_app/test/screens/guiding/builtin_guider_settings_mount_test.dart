@@ -68,6 +68,17 @@ void main() {
     expect(find.text('Active'), findsOneWidget);
   });
 
+  testWidgets('the phone header settings button opens the Settings tab',
+      (tester) async {
+    await _pumpGuiding(tester, const Size(360, 780));
+    expect(find.byType(BuiltinGuiderSettings), findsNothing);
+
+    await tester.tap(find.byTooltip('Guider settings'));
+    await _frames(tester);
+
+    expect(find.byType(BuiltinGuiderSettings), findsOneWidget);
+  });
+
   testWidgets("Imaging's guiding panel holds the same built-in settings",
       (tester) async {
     await pumpAppScreen(

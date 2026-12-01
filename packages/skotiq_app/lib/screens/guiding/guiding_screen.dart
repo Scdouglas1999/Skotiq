@@ -85,7 +85,7 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
   /// the side panel otherwise.
   void _showBuiltinSettings(bool narrow) {
     if (narrow) {
-      _tabController.animateTo(_GuidingNarrowLayout._settingsTab);
+      _selectTab(_GuidingNarrowLayout._settingsTab);
     } else {
       setState(() => _showSettingsPanel = true);
     }
