@@ -382,7 +382,10 @@ void main() {
       ],
     );
 
-    expect(find.text('Setpoint °C (−35 to 20)'), findsOneWidget);
+    expect(
+      find.text('This camera takes setpoints from −35 to 20 °C.'),
+      findsOneWidget,
+    );
     await tester.enterText(find.widgetWithText(TextField, '−10'), '−50');
     await tester.tap(_button('Cool to the setpoint'));
     await tester.pump();
@@ -404,7 +407,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Setpoint °C'), findsOneWidget);
+    expect(find.textContaining('takes setpoints'), findsNothing);
     await tester.enterText(find.widgetWithText(TextField, '−10'), '−50');
     await tester.tap(_button('Cool to the setpoint'));
     await tester.pump();

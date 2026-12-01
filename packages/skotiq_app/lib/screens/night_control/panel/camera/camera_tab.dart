@@ -224,15 +224,7 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
             Expanded(
               child: SkotiqTextField(
                 controller: _setpoint,
-                label: range == null
-                    ? l10n.text('nightPanelSetpointField')
-                    : l10n.text(
-                        'nightPanelSetpointFieldRange',
-                        params: <String, String>{
-                          'min': nightSetpointText(range.min),
-                          'max': nightSetpointText(range.max),
-                        },
-                      ),
+                label: l10n.text('nightPanelSetpointField'),
                 dense: true,
                 mono: true,
                 enabled: blocked == null,
@@ -287,6 +279,16 @@ class _NightCoolerSectionState extends ConsumerState<NightCoolerSection> {
             ),
           ],
         ),
+        if (range != null)
+          NightPanelNote(
+            l10n.text(
+              'nightPanelSetpointRange',
+              params: <String, String>{
+                'min': nightSetpointText(range.min),
+                'max': nightSetpointText(range.max),
+              },
+            ),
+          ),
         NightPanelNote(
           l10n.text(
             'nightPanelWarmUpNote',
