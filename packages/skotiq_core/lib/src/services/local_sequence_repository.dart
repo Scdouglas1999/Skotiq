@@ -260,7 +260,7 @@ final class LocalSequenceRepository implements SequenceRepository {
     var rootNodeId = dbSequence.rootNodeId;
     if (rootNodeId == null &&
         dbNodes.any((n) => n.specificType == _listExportTargetType)) {
-      rootNodeId = _listExportRootId;
+      rootNodeId = 'list_export_root_$sequenceId';
       nodes[rootNodeId] = InstructionSetNode(id: rootNodeId, name: 'Sequence');
       for (final dbNode in dbNodes) {
         if (dbNode.parentNodeId == null) {
@@ -573,7 +573,6 @@ final class LocalSequenceRepository implements SequenceRepository {
   /// target headers: one row per list item, `{ra, dec, catalogId}` in its
   /// properties, under no root.
   static const _listExportTargetType = 'target';
-  static const _listExportRootId = 'list_export_root';
 
   TargetHeaderNode? _listExportTarget(db.DbSequenceNode dbNode) {
     if (dbNode.specificType != _listExportTargetType) return null;
