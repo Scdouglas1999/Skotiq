@@ -1,7 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+
+/// The connection troubleshooter for a failure: the caught error, or the
+/// message a device reported. True when the user asked to retry.
+///
+/// [statesReason] puts what the device said above the steps.
+Future<bool> showConnectFailureHelp(
+  BuildContext context, {
+  required DeviceType deviceType,
+  required DriverType driverType,
+  required Object? failure,
+  required bool statesReason,
+}) =>
+    ConnectionTroubleshooterDialog.show(
+      context,
+      deviceType: deviceType,
+      driverType: driverType,
+      rawError: failure?.toString(),
+      reason: statesReason && failure != null
+          ? connectFailureReason(failure)
+          : null,
+    );
 
 /// A first-light-friendly dialog that turns a hostile raw driver error into a
 /// plain-language explanation plus an ordered, hardware-aware remediation

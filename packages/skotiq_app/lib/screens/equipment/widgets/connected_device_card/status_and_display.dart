@@ -171,11 +171,12 @@ extension _ConnectedDeviceStatusAndDisplay on _ConnectedDeviceCardState {
     required DriverType driverType,
     required String rawError,
   }) async {
-    final retry = await ConnectionTroubleshooterDialog.show(
+    final retry = await showConnectFailureHelp(
       context,
       deviceType: widget.type,
       driverType: driverType,
-      rawError: rawError,
+      failure: rawError,
+      statesReason: false,
     );
     if (retry && mounted) await _retryConnect();
   }

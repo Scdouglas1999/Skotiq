@@ -2,12 +2,16 @@ part of '../discovery_panel.dart';
 
 class _DeviceRowItem extends ConsumerStatefulWidget {
   final KnownDevice known;
+
+  /// A connect started from this row is in flight.
+  final bool connecting;
   final Future<void> Function() onConnect;
   final Future<void> Function() onDisconnect;
   final ValueChanged<(DeviceInfo, int)>? onAssignDevice;
 
   const _DeviceRowItem({
     required this.known,
+    required this.connecting,
     required this.onConnect,
     required this.onDisconnect,
     this.onAssignDevice,
@@ -18,7 +22,6 @@ class _DeviceRowItem extends ConsumerStatefulWidget {
 }
 
 class _DeviceRowItemState extends ConsumerState<_DeviceRowItem> {
-  bool _isConnecting = false;
   bool _isAssigning = false;
 
   /// The assignment in progress; a newer one or a host change drops it.
@@ -31,19 +34,12 @@ class _DeviceRowItemState extends ConsumerState<_DeviceRowItem> {
     // repaints as "Disconnect" would issue a second connect to a device that
     // is already connected.
     final state = widget.known.state;
-    if (_isConnecting ||
+    if (widget.connecting ||
         state == DeviceConnectionState.connected ||
         state == DeviceConnectionState.connecting) {
       return;
     }
-    setState(() => _isConnecting = true);
-    try {
-      await widget.onConnect();
-    } finally {
-      if (mounted) {
-        setState(() => _isConnecting = false);
-      }
-    }
+    await widget.onConnect();
   }
 
   Future<void> _handleAssign(AssignAction action) async {
@@ -227,7 +223,7 @@ class _DeviceRowItemState extends ConsumerState<_DeviceRowItem> {
         constraints.maxWidth < _discoveryRowCompactWidth;
     final isConnected = known.isConnected;
     final busy =
-        _isConnecting || known.state == DeviceConnectionState.connecting;
+        widget.connecting || known.state == DeviceConnectionState.connecting;
     final (stateLabel, stateColor) = _stateText(colors);
     final secondary = SkotiqTypography.bodySm.copyWith(color: colors.textMuted);
     return Container(
