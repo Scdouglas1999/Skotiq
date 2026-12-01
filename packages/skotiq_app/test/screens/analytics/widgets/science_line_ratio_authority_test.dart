@@ -57,14 +57,12 @@ void main() {
       (tester) async {
     final hostA = _MockNetworkBackend();
     final hostB = _MockNetworkBackend();
-    final oldHostCommand = Completer<Map<String, dynamic>>();
+    final oldHostCommand = Completer<LineRatiosGenerated>();
     late _SwappableBackendNotifier backendNotifier;
     when(() => hostA.host.science.generateSessionLineRatios(42))
         .thenAnswer((_) => oldHostCommand.future);
     when(() => hostB.host.science.generateSessionLineRatios(42)).thenAnswer(
-      (_) async => {
-        'files': ['host-b-ratios.fits'],
-      },
+      (_) async => const LineRatiosGenerated(['host-b-ratios.fits']),
     );
 
     final handle = await pumpAppScreen(
@@ -144,9 +142,7 @@ void main() {
       findsOneWidget,
     );
 
-    oldHostCommand.complete({
-      'files': ['host-a-ratios.fits'],
-    });
+    oldHostCommand.complete(const LineRatiosGenerated(['host-a-ratios.fits']));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.textContaining('host-a-ratios.fits'), findsNothing);

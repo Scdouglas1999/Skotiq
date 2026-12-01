@@ -145,9 +145,7 @@ final class _HostAnalyticsExports implements AnalyticsExports {
   Future<String> generateLineRatios(int sessionId) async {
     final result = await _host.science.generateSessionLineRatios(sessionId);
     _ref.invalidate(sessionLineRatioProductsProvider(sessionId));
-    final files = result['files'];
-    return _lineRatioSentence(
-        files is List ? [for (final file in files) '$file'] : null);
+    return _lineRatioSentence(result.files);
   }
 
   Future<String> _saveExport(String fileName, List<int> bytes) async {

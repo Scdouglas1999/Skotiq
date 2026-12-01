@@ -79,33 +79,21 @@ class HostScience extends _HostDomain implements FrameReview {
       path: {'sessionId': sessionId},
       body: {if (period != null) 'period': period.toJson()},
     );
-    final markdown = response['markdown'];
-    if (markdown is! String) {
-      throw FormatException(
-        'POST /api/science/session/$sessionId/report has no markdown',
-      );
-    }
-    return markdown;
+    return ScienceReportText.fromJson(response).markdown;
   }
 
-  Future<int?> scienceDefaultSession() async {
-    final response = await _get(ScienceApi.defaultSession);
-    final sessionId = response['sessionId'];
-    if (sessionId != null && sessionId is! int) {
-      throw const FormatException(
-        'GET /api/science/default-session: sessionId is not a number',
-      );
-    }
-    return sessionId as int?;
-  }
+  Future<int?> scienceDefaultSession() async => ScienceDefaultSession.fromJson(
+    await _get(ScienceApi.defaultSession),
+  ).sessionId;
 
-  Future<Map<String, dynamic>> generateSessionLineRatios(int sessionId) async {
-    return _post(
-      ScienceApi.generateLineRatios,
-      path: {'sessionId': sessionId},
-      body: {},
-    );
-  }
+  Future<LineRatiosGenerated> generateSessionLineRatios(int sessionId) async =>
+      LineRatiosGenerated.fromJson(
+        await _post(
+          ScienceApi.generateLineRatios,
+          path: {'sessionId': sessionId},
+          body: {},
+        ),
+      );
 
   /// True pixel dimensions of a host FITS file. Used by the photometric
   /// calibration wizard to size images exactly on a remote client instead of

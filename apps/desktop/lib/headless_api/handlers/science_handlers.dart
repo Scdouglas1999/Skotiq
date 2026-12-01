@@ -417,15 +417,17 @@ class ScienceHandlers implements RouteSource {
     final frames = await container
         .read(scienceProcessingServiceProvider)
         .generateSessionLineRatios(sid);
-    if (frames == null) return jsonOk({'status': 'missingFrames'});
-    return jsonOk({
-      'status': 'generated',
-      'files': [
-        frames.hAlpha.fileName,
-        frames.oiii.fileName,
-        frames.sii.fileName,
-      ],
-    });
+    return jsonOk(
+      LineRatiosGenerated(
+        frames == null
+            ? null
+            : [
+                frames.hAlpha.fileName,
+                frames.oiii.fileName,
+                frames.sii.fileName,
+              ],
+      ).toJson(),
+    );
   }
 
   Future<Response> handleExportAavso(Request request, String sessionId) async {
@@ -496,13 +498,15 @@ class ScienceHandlers implements RouteSource {
   /// same night as the host.
   Future<Response> handleDefaultSession(Request request) async {
     final database = container.read(databaseProvider);
-    return jsonOk({
-      'sessionId': await scienceDefaultSessionId(
-        sessions: database.sessionsDao,
-        science: database.scienceDao,
-        images: database.imagesDao,
-      ),
-    });
+    return jsonOk(
+      ScienceDefaultSession(
+        await scienceDefaultSessionId(
+          sessions: database.sessionsDao,
+          science: database.scienceDao,
+          images: database.imagesDao,
+        ),
+      ).toJson(),
+    );
   }
 
   /// The Science tab's report of a session, as Markdown; the period search
@@ -530,7 +534,7 @@ class ScienceHandlers implements RouteSource {
     final markdown = await container
         .read(scienceReportExporterProvider)
         .buildMarkdown(sid, period: period);
-    return jsonOk({'markdown': markdown});
+    return jsonOk(ScienceReportText(markdown).toJson());
   }
 
   Future<Response> handleMatchPhotometricCalibrationStars(
