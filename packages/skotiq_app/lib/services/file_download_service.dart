@@ -110,8 +110,11 @@ Future<FileDownloadOutcome> downloadFileToDevice({
       return const FileDownloadOutcome.shared();
     }
 
-    // `getSaveLocation` throws UnimplementedError on Android/iOS;
-    // [PathPicker.chooseExportTarget] never opens it on a phone.
+    // [PathPicker.chooseExportTarget], not `getSaveLocation`: the latter
+    // throws UnimplementedError on Android/iOS, so this branch must never be
+    // the one a phone reaches. The mobile share path above already returned,
+    // but going through the shared helper keeps that true if the branch is
+    // ever restructured.
     final target = await pathPicker.chooseExportTarget(suggestedName: safeName);
     if (target == null) {
       await _deleteQuietly(tempPath);
