@@ -189,7 +189,6 @@ final class CalibrationField<T> {
     autoFlatFromLibrary,
   ];
 
-  /// [settings] with this field set to [value].
   CalibrationSettings withValue(CalibrationSettings settings, T value) =>
       _write(settings, value);
 

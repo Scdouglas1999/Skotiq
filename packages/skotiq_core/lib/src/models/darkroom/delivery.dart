@@ -67,7 +67,6 @@ enum ArtifactContent {
   /// FITS rendered at an intermediate recipe step.
   stageExports('stage_exports'),
 
-  /// The night report.
   nightReport('night_report');
 
   const ArtifactContent(this.wire);

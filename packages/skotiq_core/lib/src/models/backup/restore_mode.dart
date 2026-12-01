@@ -6,7 +6,6 @@ enum RestoreMode {
   /// Make this database the backup.
   replace;
 
-  /// The name on the wire.
   String get wireName => name;
 
   static RestoreMode fromWire(Object? value) =>

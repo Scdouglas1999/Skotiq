@@ -228,7 +228,6 @@ class DeviceMatchingService {
       return 0.9; // Strong match if model numbers are identical
     }
 
-    // Fall back to Levenshtein distance
     final distance = _levenshteinDistance(a, b);
     final maxLen = math.max(a.length, b.length);
 

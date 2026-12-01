@@ -67,8 +67,8 @@ class GoesSatelliteProvider extends RadarProvider {
 
   @override
   (Duration, Duration) getAvailableTimeRange() {
-    // GOES provides near real-time imagery, no forecast
-    // Historical imagery available but we'll just use current
+    // GOES provides near-real-time imagery and no forecast; only the current
+    // image is used.
     return (const Duration(hours: 1), Duration.zero);
   }
 

@@ -90,14 +90,14 @@ class CatalogOverlayResult {
   /// Objects intersecting the frame after magnitude / count limits.
   final List<CatalogOverlayObject> objects;
 
-  /// Total objects matched in the FOV before [requestedMaxObjects] cap.
+  /// Total objects matched in the FOV before the requested object-count cap.
   /// `objects.length <= totalInFov` always holds.
   final int totalInFov;
 
   /// The mag limit actually used (mirrors the request unless clamped).
   final double appliedMagnitudeLimit;
 
-  /// Mag limit at which objects were dropped to satisfy [requestedMaxObjects].
+  /// Mag limit at which objects were dropped to satisfy the requested object-count cap.
   /// Null when nothing was downsampled.
   final double? downsampleMagnitudeCutoff;
 

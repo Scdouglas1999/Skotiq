@@ -12,7 +12,7 @@ enum TriggerConditionType { guidingRms, hfr, drift }
 ///
 /// HFR, guiding RMS and drift are the software's judgment of the frames, and
 /// that judgment can be wrong, so a new trigger notifies and keeps imaging
-/// (owner decision 2026-10-06: only a risk to the hardware stops a run by
+/// (owner rule: only a risk to the hardware stops a run by
 /// itself). Pausing and ending the run stay available for the operator who
 /// picks them.
 enum TriggerActionType { notify, pauseAndRecalibrate, autofocus, abort }
@@ -24,7 +24,7 @@ enum TriggerActionType { notify, pauseAndRecalibrate, autofocus, abort }
 /// unit boundary silently changes what the trigger means.
 ///
 ///   * `guidingRms` 2.0".
-///   * `hfr` 4.0 px matches `default_hfr_threshold` in the Rust quality module.
+///   * `hfr` 4.0 px (pixels).
 ///   * `drift` 3.0 px is PER AXIS: the Rust executor
 ///     (`TriggerCondition::DriftAbove`) compares each axis independently with
 ///     OR semantics, so 3 px catches real tracking drift without firing on

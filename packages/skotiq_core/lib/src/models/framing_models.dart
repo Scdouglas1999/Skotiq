@@ -146,10 +146,8 @@ class FramingEquipment {
     focalLengthMm: effectiveFocalLength,
   );
 
-  /// FOV width in degrees
   double get fovWidthDeg => _fovDegrees.$1;
 
-  /// FOV height in degrees
   double get fovHeightDeg => _fovDegrees.$2;
 
   /// Image scale in arcsec/pixel

@@ -666,12 +666,10 @@ class TransientAlertService {
   /// - [alert]: The alert to check
   /// - [settings]: Current alert settings
   bool shouldNotify(TransientAlert alert, TransientAlertSettings settings) {
-    // Must be a monitored type
     if (!settings.typesToMonitor.contains(alert.type)) {
       return false;
     }
 
-    // Must be from an enabled source
     if (!settings.enabledSources.contains(alert.source)) {
       return false;
     }

@@ -13,7 +13,7 @@ part 'transient_detections_dao.g.dart';
 /// Feeds read **newest-first**: a fresh detection is the one a user wants to
 /// triage. Dismissed rows are kept (never deleted) so the difference pipeline
 /// can suppress a residual a human has already judged an artefact rather than
-/// re-announcing it every clear night — [dismissedTileSignatures] exposes that
+/// re-announcing it every clear night — [dismissedDetections] exposes that
 /// suppression set.
 @DriftAccessor(tables: [TransientDetections])
 class TransientDetectionsDao extends DatabaseAccessor<SkotiqDatabase>

@@ -195,8 +195,8 @@ class CameraDefaultsPreset {
   final String brand;
   final String model;
 
-  /// Alternate names the driver might report (used by name-matching that
-  /// mirrors `HardwareSpecsService.matchCamera`).
+  /// Alternate names the driver might report (used by
+  /// `HardwarePresetsService.matchCameraByName`).
   final List<String> aliases;
 
   final double pixelSizeMicrons;

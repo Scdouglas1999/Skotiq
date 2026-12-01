@@ -202,8 +202,8 @@ class DeviceId {
 
   /// Whether this id matches [other] as "the same assigned device".
   ///
-  /// Equality is decided in two stages, preserving the historical behavior of
-  /// `profile_sidebar.dart`'s `_deviceIdsMatch`:
+  /// Equality is decided in two stages (the fuzzy stage keeps
+  /// drifted profile ids matching):
   ///   1. Canonical equality (collapses PHD2 variants, ignores case/space).
   ///   2. The legacy FUZZY token/normalize matcher, so a profile id that
   ///      drifted from the connected id by index/format still matches (e.g.

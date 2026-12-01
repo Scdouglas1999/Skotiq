@@ -34,7 +34,6 @@ class FlipMonitorProgress {
     required this.error,
   });
 
-  /// No flip.
   static const none = FlipMonitorProgress(
     state: FlipExecutionState.idle,
     attempt: 0,

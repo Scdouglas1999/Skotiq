@@ -686,7 +686,6 @@ class FlatWizardService {
       exposure = nextExposure;
     }
 
-    // Max iterations reached
     Log.warning(
       'FlatWizardService: Max iterations reached. Best result: '
       '${QuantityFormat.exposure(exposure, space: false)} (ADU: ${lastAdu?.toStringAsFixed(0) ?? "N/A"})',

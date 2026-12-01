@@ -88,7 +88,6 @@ sealed class MeridianFlipEvent extends Equatable {
   }
 }
 
-/// The flip is starting.
 class MeridianFlipStarting extends MeridianFlipEvent {
   const MeridianFlipStarting({this.targetName});
   final String? targetName;
@@ -160,7 +159,6 @@ class MeridianFlipFailed extends MeridianFlipEvent {
   List<Object?> get props => [error, actionTaken];
 }
 
-/// The flip was aborted.
 class MeridianFlipAborted extends MeridianFlipEvent {
   const MeridianFlipAborted({this.reason});
   final String? reason;

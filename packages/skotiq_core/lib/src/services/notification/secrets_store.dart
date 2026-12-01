@@ -12,7 +12,7 @@
 //     Manager on Windows, libsecret on Linux, EncryptedSharedPreferences
 //     on Android.
 //
-// Migration: on first run after this change, the legacy plaintext
+// Migration: on the first run with the secure store, the legacy plaintext
 // blobs (which stored the secret inside the JSON) are split:
 //   1. The secret is moved into the secure store under a stable key.
 //   2. The blob is rewritten without the secret field.
@@ -290,7 +290,7 @@ class SecretsStore {
     return v.isNotEmpty;
   }
 
-  /// One-shot migration of plaintext secrets that pre-date this change.
+  /// One-shot migration of plaintext secrets that pre-date the secure store.
   ///
   /// The contract:
   ///   * Read each transport's blob from [dao].

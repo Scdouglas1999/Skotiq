@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 /// Durable "an integration is in flight" marker for the post-session pass.
 ///
 /// WHY A FILE, next to the database, rather than a row: the pass this covers
-/// runs BEFORE any `darkroom_jobs` row exists. `AutoIntegrationService`
+/// runs BEFORE any `darkroom_jobs` row exists. `PostSessionIntegrationService`
 /// integrates or folds every filter bucket first and only then enqueues the
 /// Darkroom job, so a kill during the integrate — the longest, most
 /// interruptible stretch of the night — left nothing at all behind: no job row

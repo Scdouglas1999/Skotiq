@@ -7,12 +7,10 @@ extension _SkotiqDatabaseMigrationV50 on SkotiqDatabase {
   /// and eccentricity; persisting it lets the auto-grader's max-FWHM rule act
   /// on the measured value rather than re-deriving it from PSF tiles.
   ///
-  /// Like `eccentricity`, `fwhm` is a raw-DDL column (not declared on the
-  /// Drift [CapturedImages] table), so it is retrofitted with a guarded
+  /// The column is declared on the Drift [CapturedImages] table, so a fresh
+  /// install creates it; an upgrade retrofits it with a guarded
   /// `ALTER TABLE ... ADD COLUMN`. The add is guarded by [_columnExists]
-  /// because fresh installs add the same column in
-  /// `_ensureCapturedImagesProducingNodeColumns`, and the v2–v17 chain can
-  /// recreate `captured_images` mid-upgrade.
+  /// because the v2–v17 chain can recreate `captured_images` mid-upgrade.
   Future<void> _upgradeSchemaV50(Migrator m, int from) async {
     if (from < 50) {
       if (!await _columnExists('captured_images', 'fwhm')) {

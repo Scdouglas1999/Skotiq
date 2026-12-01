@@ -243,9 +243,9 @@ abstract class NetworkBackendTransport {
   late final HttpClient _httpClient;
 
   /// `package:http` client used by the JSON HTTP helpers (`_get`, `_post`,
-  /// `_put`, `_delete`, `_downloadBytes`, `_postRaw`, `_postRawBytes`, and
-  /// `_checkServerCompatibility`). Injectable so tests can substitute a
-  /// `MockClient` without spinning up a real HTTP server.
+  /// `_put`, `_delete`, `_downloadBytes`, `_postRaw`, `_postRawBytes`).
+  /// Injectable so tests can substitute a `MockClient` without spinning up a
+  /// real HTTP server.
   final http.Client _http;
 
   /// Whether `_http` was constructed internally and therefore must be closed

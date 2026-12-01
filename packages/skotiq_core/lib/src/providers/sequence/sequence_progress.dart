@@ -120,7 +120,7 @@ final sequenceStopEvidenceProvider = runRecordProvider.select(
 ///
 /// Both producers of the terminal message (the DeviceService pump and
 /// [SequenceExecutor]) read this one vocabulary, the same one
-/// `sequenceStopDecision` gives the bridge-typed surfaces.
+/// `sequenceStopDecisionOf` gives the bridge-typed surfaces.
 SequenceStopDecision? runEventStopEvidence(SequencerEvent event) {
   switch (event) {
     case SequencerEvent_TriggerFired(

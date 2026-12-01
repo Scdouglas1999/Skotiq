@@ -72,7 +72,6 @@ final availableWeatherProvider = FutureProvider<List<DeviceInfo>>((ref) {
   return ref.watch(deviceServiceProvider).discoverDevices(DeviceType.weather);
 });
 
-/// Provider for available safety monitors
 final availableSafetyMonitorsProvider = FutureProvider<List<DeviceInfo>>((ref) {
   return ref
       .watch(deviceServiceProvider)

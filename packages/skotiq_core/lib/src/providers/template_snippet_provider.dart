@@ -113,7 +113,6 @@ class CustomSnippetsNotifier extends StateNotifier<List<TemplateSnippet>> {
   }
 
   Future<void> addSnippet(TemplateSnippet snippet) async {
-    // Ensure the snippet is not marked as built-in
     final snippetToAdd = snippet.isBuiltIn
         ? snippet.copyWith(isBuiltIn: false)
         : snippet;

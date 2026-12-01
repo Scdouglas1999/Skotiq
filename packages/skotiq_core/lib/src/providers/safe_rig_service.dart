@@ -172,7 +172,7 @@ class SafeRigException implements Exception {
 /// safety path that must put the hardware into a non-imaging, non-tracking,
 /// weather-protected state.
 ///
-/// Why this exists: three independent P0 paths — weather-safety enforcement,
+/// Why this exists: three independent paths — weather-safety enforcement,
 /// the low-disk watchdog, and end-of-night handling — each need the same
 /// missing capability: pause the running sequence (preserving its
 /// checkpoint), park the mount so it stops tracking into the ground/clouds,

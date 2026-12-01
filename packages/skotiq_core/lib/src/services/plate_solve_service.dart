@@ -310,7 +310,7 @@ class PlateSolveService {
   }
 
   /// Persist plate-solver UX configuration. Invalidates the solver-
-  /// availability cache so the next `is_plate_solver_available` call
+  /// availability cache so the next `is_solver_available` call
   /// re-probes the filesystem with the new paths.
   ///
   /// Routed through the backend so the phone writes config to the HOST (the

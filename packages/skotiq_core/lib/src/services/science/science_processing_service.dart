@@ -304,7 +304,7 @@ class ScienceProcessingService {
   /// Build the `photometry_measurements` rows for one frame: the target,
   /// the optional check star, and every comparison star.
   ///
-  /// `uncertainty` is a magnitude for EVERY role. [standardMagnitudeFor] is
+  /// `uncertainty` is a magnitude for EVERY role. The standard magnitude is
   /// folded in via [transform]/[airmass]/[exposureSeconds] rather than a
   /// callback, so the exposure normalization stays in one place.
   static List<db.PhotometryMeasurementsCompanion>

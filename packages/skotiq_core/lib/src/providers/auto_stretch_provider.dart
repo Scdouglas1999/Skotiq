@@ -460,7 +460,6 @@ _StfParams _calculateStfParams(
     1.0,
   );
 
-  // Ensure valid range
   if (highlights <= shadows) {
     shadows = 0.0;
     highlights = 1.0;

@@ -49,8 +49,7 @@ class ProfileDeviceConnection {
     return deviceIdsMatch(pid, cid);
   }
 
-  /// The connection state of this slot *as seen by the profile* — exactly the
-  /// value the sidebar's `_getDeviceConnectionState` returned.
+  /// The connection state of this slot *as seen by the profile*.
   ///
   /// Unassigned slots are not represented here (the matrix omits them). For an
   /// assigned slot: if nothing matches, the slot reads as `disconnected`;

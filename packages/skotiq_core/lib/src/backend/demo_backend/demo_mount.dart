@@ -15,7 +15,7 @@ double _signedHours(double hours) {
 
 /// The demo mount: an equatorial mount whose pointing is worked out from the
 /// clock whenever it is read. A slew moves it in a straight line from where
-/// it was to the target over [slewDuration]; with tracking off the sky turns
+/// it was to the target over the time [slewTo] returns; with tracking off the sky turns
 /// under it, so its right ascension advances at the sidereal rate.
 class DemoMount {
   DemoMount({

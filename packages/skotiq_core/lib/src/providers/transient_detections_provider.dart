@@ -22,12 +22,12 @@ import 'logging_service_provider.dart';
 import 'science/photometric_catalog_service_provider.dart';
 import 'transients/difference_image_seam_provider.dart';
 
-/// Riverpod surface for Pillar B ("First Light") — difference-imaging transients.
+/// Riverpod surface for Pillar B ("First Light") — difference-imaging
+/// transients.
 ///
 /// [firstLightServiceProvider] builds the scan orchestrator from the transient
-/// DAO + FFI seam + photometric catalog; [transientDetectionsProvider] is the
-/// reactive newest-first feed the transient gallery and the Narrator's transient
-/// surface render, scoped to a session.
+/// DAO + FFI seam + photometric catalog; the detection feeds below read
+/// newest-first and share one live DAO watch.
 
 /// Bound on the reactive First Light feeds: the most-recent N detections,
 /// newest-first. Large enough that the visible recent set is unchanged across a

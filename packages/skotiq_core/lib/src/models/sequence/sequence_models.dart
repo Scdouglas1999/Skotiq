@@ -350,7 +350,7 @@ enum RecoveryActionType {
   // Tell the operator and keep imaging: once per episode on a trigger, and
   // after the retries on a node whose steps keep failing. What a quality
   // trigger gets in the editor (see [RecoveryNode.withTriggerType]); owner
-  // decision 2026-10-06: only a risk to the hardware stops a run by itself.
+  // rule: only a risk to the hardware stops a run by itself.
   notify,
 }
 
@@ -390,12 +390,11 @@ enum TriggerType {
   cloudArrivingIn,
   cloudOpeningIn,
   cloudCoverThreshold,
-  // Science — transparency-adaptive trigger backed by the live
-  // sky transparency sampler. The runtime sample data is pushed from
-  // the Dart science pipeline via `backend.sequencerUpdateTransparency`.
-  // Paired with [RecoveryActionType.switchTargetOrFilter] for the
-  // "swap from faint RGB target to a brighter Lum backup when the sky
-  // goes hazy" workflow.
+  // Science — transparency-adaptive trigger backed by the live sky transparency
+  // sampler. The executor takes samples through `update_transparency`; no Dart
+  // caller pushes them yet. Paired with
+  // [RecoveryActionType.switchTargetOrFilter] for the "swap from a faint RGB
+  // target to a brighter Lum backup when the sky goes hazy" workflow.
   transparencyDropped,
 }
 
