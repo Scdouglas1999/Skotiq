@@ -264,9 +264,9 @@ pub(super) fn build_progress_callback(
                         // Completion is synthesized from the SAME sighting
                         // that advances the counter, because every producer
                         // reports a frame only AFTER it finished
-                        // (`instructions.rs` calls the per-frame callback
-                        // right after `completed_exposures += 1`;
-                        // smart-exposure emits after `frames_just_taken`).
+                        // (the exposure instruction calls the per-frame
+                        // callback right after `completed_exposures += 1`;
+                        // smart exposure emits after the frames are taken).
                         // Waiting for a second sighting of the same frame
                         // number would emit nothing: the next per-frame
                         // callback ADVANCES the number, and the one duplicate

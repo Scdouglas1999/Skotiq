@@ -765,10 +765,10 @@ impl InstructionContext {
     ///
     /// Unlike the other role accessors this one falls back to
     /// [`DeviceOps::active_dome_id`] when the context carries no assignment:
-    /// nothing in the Dart→FFI runtime-config path ever calls
-    /// `SequenceExecutor::set_dome`, so `self.dome_id` is `None` on every real
-    /// run and the seven dome/cover node types were unconditionally dead. The
-    /// device layer knows what is connected; ask it before declaring failure.
+    /// nothing in the Dart→FFI runtime-config path fills the dome slot of
+    /// `SequenceExecutor::set_devices`, so the assigned dome is `None` on every
+    /// real run. The device layer knows what is connected; ask it before
+    /// declaring failure.
     pub async fn dome_id(&self) -> Result<String, InstructionResult> {
         run_dome_id(self.run.rig.dome_id.as_deref(), &self.run.device_ops)
             .await

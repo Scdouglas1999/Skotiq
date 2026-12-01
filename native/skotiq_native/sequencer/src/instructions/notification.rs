@@ -2,8 +2,6 @@
 
 use super::*;
 
-// Notification instruction
-
 pub async fn execute_notification(
     config: &NotificationConfig,
     ctx: &InstructionContext,

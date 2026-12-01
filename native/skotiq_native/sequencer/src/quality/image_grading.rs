@@ -422,7 +422,7 @@ pub fn grade_frame_with_baselines(
     // `Some(0)` and `None` are emphatically different: `None` means the
     // detector never ran (the caller skips it for darks/flats/bias) and
     // stays honest ignorance, while `Some(0)` is a measurement.
-    // `run_exposure_loop` only grades light frames, so a calibration burst
+    // The exposure instruction only grades light frames, so a calibration burst
     // can never reach this branch.
     if metrics.star_count == Some(0) {
         return FrameGrade::Reject {

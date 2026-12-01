@@ -2419,7 +2419,6 @@ mod tests {
     use std::sync::atomic::AtomicI32;
     use std::sync::Mutex;
 
-    /// Test step sequence building with all options enabled
     #[test]
     fn test_build_step_sequence_all_options() {
         let config = MeridianFlipConfig {
@@ -2444,7 +2443,6 @@ mod tests {
         assert_eq!(steps[8], FlipStep::Settling);
     }
 
-    /// Test step sequence building with minimal options
     #[test]
     fn test_build_step_sequence_minimal() {
         let config = MeridianFlipConfig {

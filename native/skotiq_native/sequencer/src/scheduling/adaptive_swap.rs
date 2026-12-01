@@ -33,7 +33,7 @@
 //! 1. Read the latest `ConditionsScore` (pushed from Dart via
 //!    `ExecutorCommand::UpdateConditionsScore`; the score is the 0..=100
 //!    composite of transparency / seeing / clouds / wind).
-//! 2. Filter scored candidates to only those whose `brightness_tier` accepts
+//! 2. Filter scored candidates to only those whose brightness `tier` accepts
 //!    the live score.
 //! 3. If the candidate currently running is still acceptable, prefer it
 //!    (no thrashing).
@@ -54,8 +54,6 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::scheduling::TargetScore;
-
-// Public types
 
 /// Hint on a TargetHeader telling the scheduler which brightness tier this
 /// target belongs to. `None` lets the scheduler infer the tier or fall back
@@ -268,8 +266,6 @@ impl AdaptiveSwapDecision {
         }
     }
 }
-
-// Decision entry point
 
 /// Pure decision function. Caller supplies:
 ///

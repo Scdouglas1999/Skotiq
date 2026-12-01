@@ -567,10 +567,10 @@ pub(super) async fn run_recovery_driver(
                 &event_tx,
             )
             .await;
-            // `sequencer_get_status()` reports `progress.message`, and it was
-            // stamped "Recovered — resuming sequence" above BEFORE the restore
-            // ran. A restore that failed then left the status line claiming a
-            // clean recovery while every subsequent frame trailed. Overwrite it
+            // The status API reports `progress.message`, and it is stamped
+            // "Recovered — resuming sequence" above BEFORE the restore runs.
+            // A failed restore would leave the status line claiming a clean
+            // recovery while every later frame trails. Overwrite it
             // with the helper's verdict so the poll surface and the event
             // stream tell the same story.
             if let Some(warning) = &tracking_warning {

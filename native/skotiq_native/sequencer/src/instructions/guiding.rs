@@ -3,8 +3,6 @@
 
 use super::*;
 
-// Guiding START/STOP instructions
-
 pub(crate) struct GuiderStartupCleanupGuard {
     device_ops: SharedDeviceOps,
     armed: bool,

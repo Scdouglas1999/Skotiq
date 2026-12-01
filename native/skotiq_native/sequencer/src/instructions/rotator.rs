@@ -92,8 +92,6 @@ pub(crate) async fn rotator_move_to_verified(
     }
 }
 
-// Rotator instruction
-
 pub async fn execute_rotator_move(
     config: &RotatorConfig,
     ctx: &InstructionContext,

@@ -22,7 +22,7 @@
 //! The legacy `start_after` / `end_before` / `min_altitude` / `max_altitude`
 //! fields are kept for serialization back-compat. At load time the runtime
 //! translates them into a normalised [`TargetTrigger`] expression via
-//! [`TargetTriggerExt::from_legacy_fields`] when an explicit `start_when`
+//! [`legacy_to_triggers`] when an explicit `start_when`
 //! / `end_when` is absent. This means existing sequences round-trip without
 //! editing.
 
@@ -243,7 +243,7 @@ fn utc_instant(ts: i64) -> String {
 /// Translate the legacy `start_after` / `end_before` / `min_altitude` /
 /// `max_altitude` fields into the new trigger model. Returns
 /// `(start_when, end_when)`. Used as a fallback in
-/// [`crate::TargetHeaderConfig::effective_triggers`] when the explicit
+/// `TargetHeaderConfig::effective_start_when` / `effective_end_when` when the explicit
 /// fields are absent. Pure function; no side effects.
 pub fn legacy_to_triggers(
     start_after: Option<i64>,

@@ -26,7 +26,7 @@ pub const DEFAULT_MAX_SUN_ALTITUDE_DEGREES: f64 = -12.0;
 ///
 /// Dart's `TargetCoordinatesUnsetRule` blocks this on the GUI start path, but
 /// pre-flight validation is not the only way into a run — the headless
-/// `POST /api/sequencer/start`, `sequencer_load_json` and every checkpoint
+/// `POST /api/sequencer/start`, `api_sequencer_load_json` and every checkpoint
 /// resume reach the executor without it, and a checkpoint written before that
 /// rule existed resumes straight into the same slew. Gating the two nodes that
 /// actually command the mount holds for all of those entry points at once.

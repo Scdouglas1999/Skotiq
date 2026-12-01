@@ -63,7 +63,7 @@ pub fn fit_rotation_axis(points: &[(f64, f64)], is_north: bool) -> Option<Rotati
 /// same distance from the axis; a declination move of `d` brings the point `d`
 /// closer to the pole of the operator's hemisphere. Ignoring a move the mount
 /// did make puts the whole move into the fitted axis, amplified by the short
-/// arc (on 2026-11-07 a 384" move put the axis about 1° off).
+/// arc (on the owner's rig a 384" move put the axis about 1° off).
 pub fn fit_rotation_axis_with_dec_moves(
     points: &[(f64, f64)],
     dec_moves_degrees: &[f64],
@@ -248,7 +248,7 @@ impl MountAxisFit {
 /// telescope points where they appear, higher by about an arcminute at 45°
 /// and by different amounts at the three altitudes. The axis is then the
 /// geometric one and is compared with the true pole. Leaving it out moved the
-/// axis 30-70" in altitude on the 2026-11-07 runs.
+/// axis 30-70" in altitude on the owner's runs.
 pub fn fit_mount_axis(
     points: &[AlignmentPoint],
     is_north: bool,

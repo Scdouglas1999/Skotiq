@@ -23,7 +23,7 @@ pub const BASELINE_MIN_SAMPLES: usize = 3;
 /// How fast the detected star count falls with airmass: `count(X)` is taken
 /// as proportional to `exp(-k * X)`. Extinction and the brighter sky lower in
 /// the sky both cut the count; on the owner's 10" Newtonian the LRGB counts
-/// roughly doubled between airmass 1.55 and 1.03 (NGC 891, 2026-10-24), which
+/// roughly doubled between airmass 1.55 and 1.03 (NGC 891), which
 /// is k of about 1.3 with focus and seeing changes mixed in. 1.0 keeps the
 /// correction on the conservative side of that.
 pub const STAR_COUNT_EXTINCTION_PER_AIRMASS: f64 = 1.0;

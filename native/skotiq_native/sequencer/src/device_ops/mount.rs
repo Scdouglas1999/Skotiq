@@ -13,7 +13,6 @@ pub trait MountOps: Send + Sync {
         dec_degrees: f64,
     ) -> DeviceResult<()>;
 
-    /// Abort mount slew
     async fn mount_abort_slew(&self, mount_id: &str) -> DeviceResult<()>;
 
     /// Get current mount coordinates (returns RA hours, Dec degrees)
@@ -76,10 +75,8 @@ pub trait MountOps: Send + Sync {
     async fn mount_sync(&self, mount_id: &str, ra_hours: f64, dec_degrees: f64)
         -> DeviceResult<()>;
 
-    /// Park the mount
     async fn mount_park(&self, mount_id: &str) -> DeviceResult<()>;
 
-    /// Unpark the mount
     async fn mount_unpark(&self, mount_id: &str) -> DeviceResult<()>;
 
     /// Send the mount to its mechanical home position.

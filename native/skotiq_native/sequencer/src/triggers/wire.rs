@@ -295,15 +295,6 @@ mod recovery_action_serde_tests {
     use super::RecoveryAction;
     use crate::NodeType;
 
-    /// `RecoveryAction::Retry` is a STRUCT variant `Retry { max_attempts }`, so
-    /// serde's externally-tagged default requires the object form
-    /// `{"Retry": {"max_attempts": N}}`. The Dart serialiser
-    /// (`serialization_operations.dart` `_recoveryActionToRust`) emits this
-    /// shape. This test pins the exact node-level JSON the bridge feeds to
-    /// `serde_json::from_str::<NodeType>` (bridge/src/api/sequencer.rs:212) for
-    /// a Recovery node whose action is Retry, so a regression that reverts to a
-    /// bare `"Retry"` string fails here instead of silently aborting the whole
-    /// sequence load with InvalidInput.
     /// A Recovery node saved before the flip action lost its config copy
     /// carries the config twice: in its trigger and in its action. It still
     /// loads, and the flip runs on the trigger's copy.
@@ -368,6 +359,15 @@ mod recovery_action_serde_tests {
         assert_eq!(written, serde_json::json!({ "MeridianFlip": {} }));
     }
 
+    /// `RecoveryAction::Retry` is a STRUCT variant `Retry { max_attempts }`, so
+    /// serde's externally-tagged default requires the object form
+    /// `{"Retry": {"max_attempts": N}}`. The Dart serializer
+    /// (`sequence_serializer.dart` `_recoveryActionToRust`) emits this
+    /// shape. This test pins the exact node-level JSON the bridge's
+    /// `api_sequencer_load_json` reads for
+    /// a Recovery node whose action is Retry, so a regression that reverts to a
+    /// bare `"Retry"` string fails here instead of silently aborting the whole
+    /// sequence load with InvalidInput.
     #[test]
     fn recovery_node_with_retry_struct_variant_deserializes() {
         // Mirrors the Dart `_nodeToConfig` Recovery case: internally `type`-

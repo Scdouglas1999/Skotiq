@@ -3,8 +3,6 @@
 use super::*;
 use crate::frame_naming::{FrameSavePathRenderer, FrameToName};
 
-// Exposure instruction
-
 /// Arms an asynchronous camera abort while an exposure future is in flight.
 ///
 /// Cancellation normally takes the explicit `tokio::select!` branch below,

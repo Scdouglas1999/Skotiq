@@ -27,8 +27,7 @@
 //! `ProgressDetail::Scheduler` payload (added in `node/progress.rs`). The
 //! existing bridge layer already pipes structured `ProgressUpdate`s to Dart
 //! as `SequencerEvent::InstructionProgress`, so the Run Dashboard can
-//! subscribe without adding a new bridge channel. This sidesteps the
-//! "cannot modify executor.rs" constraint cleanly.
+//! subscribe without adding a new bridge channel.
 //!
 //! ## Checkpointing
 //!
@@ -577,9 +576,7 @@ async fn write_checkpoint(
     if let Some(id) = picked_target_id {
         // Pipe the picked id through the existing meridian-target slot so the
         // next checkpoint write captures it. Decision counter and exposure
-        // tally are surfaced via tracing for now — extending the trigger
-        // state would intersect with triggers.rs, which is owned by another
-        // agent.
+        // tally go to tracing only; the trigger state has no slot for them.
         guard.set_meridian_target(id.clone());
         tracing::debug!(
             "[SCHEDULER] checkpoint mirror: target={} decision={} exposures_in_target={}",
@@ -1360,7 +1357,7 @@ mod tests {
 
     /// Walk the rotation manually, mimicking exactly what SmartExposure
     /// would do once the override is applied. Returns the order in which
-    /// filter names were visited. `frames_taken_per_visit` simulates the
+    /// filter names were visited. Each visit's count simulates the
     /// per-visit batch and matches what the real instruction emits.
     fn drive_rotation(plans: Vec<FilterPlan>, rotate: bool, batch_size: u32) -> Vec<(String, u32)> {
         let cfg = SmartExposureConfig {

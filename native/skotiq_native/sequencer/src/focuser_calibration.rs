@@ -18,9 +18,9 @@
 //!          - optimum_measured_approaching_from_above
 //! ```
 //!
-//! Measured on the owner's ZWO EAF on 2026-09-14 near position 6600: 6620
-//! from below, 6515 from above, so 105 steps. An earlier measurement lower in
-//! the travel (2026-09-08, near 2500) gave ~83, so backlash is a function of
+//! Measured on the owner's ZWO EAF near position 6600: 6620 from below, 6515
+//! from above, so 105 steps. A measurement lower in the travel (near 2500)
+//! gave ~83, so backlash is a function of
 //! where in the travel it is measured — every record here therefore carries
 //! the position and temperature it was taken at, and nothing presents the
 //! figure as exact everywhere.
