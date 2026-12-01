@@ -617,30 +617,13 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                 ),
               ),
               const SizedBox(width: 8),
-              GestureDetector(
-                onTap: () => setState(() => _showFilters = !_showFilters),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: filters.hasActiveFilters
-                        ? widget.colors.accent.withValues(alpha: 0.2)
-                        : widget.colors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                    border: Border.all(
-                      color: filters.hasActiveFilters
-                          ? widget.colors.accent.withValues(alpha: 0.5)
-                          : widget.colors.border,
-                    ),
-                  ),
-                  child: Icon(
-                    LucideIcons.slidersHorizontal,
-                    size: 14,
-                    color: filters.hasActiveFilters
-                        ? widget.colors.accent
-                        : widget.colors.textMuted,
-                  ),
-                ),
+              SkotiqIconButton(
+                icon: LucideIcons.slidersHorizontal,
+                tooltip:
+                    _showFilters ? 'Hide search filters' : 'Search filters',
+                size: IconButtonSize.strip,
+                selected: filters.hasActiveFilters,
+                onPressed: () => setState(() => _showFilters = !_showFilters),
               ),
             ],
           ),
