@@ -261,8 +261,8 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
       if (_rules.maxEccentricity != null)
         'ecc ≤ ${_rules.maxEccentricity!.toStringAsFixed(2)}',
       if (_rules.minStars != null) 'stars ≥ ${_rules.minStars}',
-      if (_rules.maxGuidingRmsTotalArcsec != null)
-        'RMS ≤ ${_rules.maxGuidingRmsTotalArcsec!.toStringAsFixed(2)} px',
+      if (_rules.maxGuidingRmsTotalPx != null)
+        'RMS ≤ ${_rules.maxGuidingRmsTotalPx!.toStringAsFixed(2)} px',
     ];
     return parts.isEmpty ? 'No active rules' : parts.join('  ·  ');
   }

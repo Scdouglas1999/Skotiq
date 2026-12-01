@@ -276,7 +276,10 @@ impl TriggerState {
     /// `self.trigger_config.guiding_rms_retention_secs`, the window set by
     /// `set_guiding_rms_retention_secs` from the GuidingFailed trigger
     /// configuration (default 300 s).
-    pub fn update_guiding_rms(&mut self, rms: f64) {
+    /// `rms` is in guide-camera pixels; `pixel_scale` is what the guider
+    /// reported with it.
+    pub fn update_guiding_rms(&mut self, rms: f64, pixel_scale: Option<f64>) {
+        self.latches.guide_pixel_scale = pixel_scale.filter(|s| s.is_finite() && *s > 0.0);
         if self.latches.guiding_rms_history.is_none() {
             self.latches.guiding_rms_history = Some(Vec::new());
         }

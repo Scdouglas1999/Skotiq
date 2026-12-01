@@ -655,7 +655,14 @@ async fn a_frame_records_the_guide_rms_the_guider_shows_in_arcseconds() {
     let ops = ScriptedDomeRotatorOps::new()
         .with_guiding(true)
         .with_guider_rms(0.7)
-        .with_guider_shown_rms_arcsec(1.25);
+        .with_guider_shown_rms(
+            crate::GuideRmsPx {
+                ra: 0.3,
+                dec: 0.4,
+                total: 0.5,
+            },
+            2.5,
+        );
     let rig = crate::RunRig::default();
     let identity = crate::FrameIdentity::default();
     let ctx = crate::instructions::sample_frame_context(
@@ -675,4 +682,12 @@ async fn a_frame_records_the_guide_rms_the_guider_shows_in_arcseconds() {
     )
     .await;
     assert_eq!(ctx.guide_rms_arcsec, Some(1.25));
+    assert_eq!(
+        ctx.guide_rms,
+        Some(crate::GuideRmsPx {
+            ra: 0.3,
+            dec: 0.4,
+            total: 0.5,
+        })
+    );
 }

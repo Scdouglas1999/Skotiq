@@ -148,8 +148,33 @@ pub(crate) fn axis_rms(samples: &[Vec2]) -> (f64, f64, f64) {
     )
 }
 
-/// Append a per-axis arcsec error sample, capped to the rolling window.
-pub(crate) fn push_arcsec_sample(samples: &mut Vec<Vec2>, sample: Vec2) {
+/// Count a guide frame's offset from the lock position, guide-camera pixels,
+/// in the RMS the guider reports, and record the frame's pixel scale. A
+/// dither is a commanded move, not a guiding error, so its frames are left
+/// out while its settle is pending, as PHD2 leaves them out.
+pub(crate) fn record_guide_offset(
+    guard: &mut BuiltinGuiderState,
+    offset: Vec2,
+    pixel_scale: f64,
+) -> Result<(), SkotiqError> {
+    if !pixel_scale.is_finite() || pixel_scale <= 0.0 {
+        return Err(SkotiqError::operation_failed(
+            "Built-in guider has no valid guide-camera pixel scale".to_string(),
+        ));
+    }
+    if !guard.dither_pending {
+        push_offset_sample(&mut guard.rms_samples_px, offset);
+    }
+    let (rms_ra, rms_dec, rms_total) = axis_rms(&guard.rms_samples_px);
+    guard.last_status.rms_ra = rms_ra;
+    guard.last_status.rms_dec = rms_dec;
+    guard.last_status.rms_total = rms_total;
+    guard.last_status.pixel_scale = pixel_scale;
+    Ok(())
+}
+
+/// Append a per-axis guide error sample, capped to the rolling window.
+pub(crate) fn push_offset_sample(samples: &mut Vec<Vec2>, sample: Vec2) {
     if !sample.x.is_finite() || !sample.y.is_finite() {
         return;
     }

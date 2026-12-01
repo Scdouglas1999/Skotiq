@@ -55,16 +55,18 @@ impl NodeTriggerLatches {
 }
 
 impl TriggerState {
-    /// The guiding RMS a node-scoped trigger judges: the latest sample, and
-    /// none while the run images unguided after the guide-star recovery ran
-    /// out.
-    pub fn node_trigger_guiding_rms(&self) -> Option<f64> {
+    /// The guiding RMS a node-scoped trigger judges, in arcseconds (the unit
+    /// its limit is typed in): the latest sample at the guider's pixel scale.
+    /// None while the run images unguided after the guide-star recovery ran
+    /// out, or when the guider reports no pixel scale.
+    pub fn node_trigger_guiding_rms_arcsec(&self) -> Option<f64> {
+        let scale = self.latches.guide_pixel_scale?;
         self.latches
             .guiding_rms_history
             .as_ref()
             .filter(|_| !self.guiding.is_unguided())
             .and_then(|history| history.last())
-            .map(|(_, rms)| *rms)
+            .map(|(_, rms)| rms * scale)
     }
 
     /// Judge the node-scoped trigger `id` after a frame measured `frame_hfr`,
@@ -154,6 +156,27 @@ mod tests {
         assert!(!state.judge_node_trigger(&id, &pause, Some(4.0), None, soon));
         let later = start + chrono::Duration::seconds(61);
         assert!(state.judge_node_trigger(&id, &pause, Some(4.0), None, later));
+    }
+
+    /// A guiding RMS trigger's limit is typed in arcseconds; the run's
+    /// guiding samples are pixels at the guider's pixel scale.
+    #[test]
+    fn a_guiding_rms_trigger_judges_arcseconds() {
+        let mut state = TriggerState::new();
+        let rms_trigger = ExposureTrigger {
+            condition: TriggerCondition::GuidingRmsAbove(2.0),
+            action: TriggerAction::Notify,
+            debounce_secs: 0.0,
+        };
+        let id = node_trigger_id("lights", 2);
+        let now = Utc::now();
+        state.update_guiding_rms(1.0, Some(2.5));
+        assert_eq!(state.node_trigger_guiding_rms_arcsec(), Some(2.5));
+        let rms = state.node_trigger_guiding_rms_arcsec();
+        assert!(state.judge_node_trigger(&id, &rms_trigger, None, rms, now));
+
+        state.update_guiding_rms(1.0, None);
+        assert_eq!(state.node_trigger_guiding_rms_arcsec(), None);
     }
 
     #[test]

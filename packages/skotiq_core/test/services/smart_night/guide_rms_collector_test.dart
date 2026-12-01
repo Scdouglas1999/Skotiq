@@ -65,9 +65,12 @@ void main() {
       guideRmsTotal: null,
     );
 
+    // Frames record guide RMS in guide-camera pixels; the history is in
+    // arcseconds at the guider's pixel scale.
     final insertedId = await collector.collectSession(
       sessionId: sessionId,
       mountId: 'mount-a',
+      guidePixelScale: 2.0,
       recordedAt: now.add(const Duration(hours: 1)),
     );
 
@@ -75,7 +78,7 @@ void main() {
     final history = await db.guideRmsHistoryDao.recentForMount('mount-a');
     expect(history, hasLength(1));
     expect(history.single.sessionId, sessionId.toString());
-    expect(history.single.totalRmsArcsec, closeTo(0.9, 1e-9));
+    expect(history.single.totalRmsArcsec, closeTo(1.8, 1e-9));
     expect(history.single.sampleCount, 2);
     expect(history.single.exposureSeconds, closeTo(150, 1e-9));
     expect(history.single.targetId, isNull);
@@ -92,11 +95,40 @@ void main() {
     );
 
     expect(
-      await collector.collectSession(sessionId: sessionId, mountId: 'mount-a'),
+      await collector.collectSession(
+        sessionId: sessionId,
+        mountId: 'mount-a',
+        guidePixelScale: 2.0,
+      ),
       isNull,
     );
     expect(
-      await collector.collectSession(sessionId: sessionId, mountId: '  '),
+      await collector.collectSession(
+        sessionId: sessionId,
+        mountId: '  ',
+        guidePixelScale: 2.0,
+      ),
+      isNull,
+    );
+    expect(await db.guideRmsHistoryDao.recentForMount('mount-a'), isEmpty);
+  });
+
+  test('writes nothing when the guider gave no pixel scale', () async {
+    final now = DateTime.utc(2026, 5, 22, 4);
+    final sessionId = await db.sessionsDao.startSession(name: 'No scale');
+    await addImage(
+      sessionId: sessionId,
+      capturedAt: now,
+      exposureSeconds: 120,
+      guideRmsTotal: 0.8,
+    );
+
+    expect(
+      await collector.collectSession(
+        sessionId: sessionId,
+        mountId: 'mount-a',
+        guidePixelScale: null,
+      ),
       isNull,
     );
     expect(await db.guideRmsHistoryDao.recentForMount('mount-a'), isEmpty);

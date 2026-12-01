@@ -2911,7 +2911,8 @@ mod tests {
                         .unwrap()
                         .unwrap_or(FAKE_GUIDER_DEFAULT_RMS)
                 },
-                shown_rms_arcsec: None,
+                pixel_scale: None,
+                shown_rms: None,
             })
         }
 

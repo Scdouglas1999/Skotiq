@@ -301,13 +301,6 @@ impl FrameWatchStage {
                 continue;
             }
             let state = dispatcher.rig.trigger_state.read().await;
-            let window = std::time::Duration::from_secs_f64(capture.exposure_secs.max(0.0) + 10.0);
-            let (guide_rms, guide_rms_samples) = state
-                .latches
-                .guiding_rms_history
-                .as_deref()
-                .map(|history| assess::guide_rms_over(history, window))
-                .unwrap_or((None, 0));
             // A frame saved as its target ended is reported after the run has
             // moved on: judge it against the target it was taken on.
             let (target_name, target_ra_deg, target_dec_deg) = self.frame_target(
@@ -337,8 +330,7 @@ impl FrameWatchStage {
                 target_dec_deg,
                 field_short_side_arcmin: None,
                 background_adu: None,
-                guide_rms,
-                guide_rms_samples,
+                guide_rms: capture.guide_rms,
                 guiding_lost: guiding_lost(&state),
                 mount_not_tracking: state.telemetry.mount_is_tracking == Some(false),
             };
@@ -435,8 +427,9 @@ impl FrameWatchStage {
             solved_rotation_deg,
             solved_pixel_scale,
             offset_arcmin: verdict.offset_arcmin,
-            guide_rms_total: obs.guide_rms,
-            guide_rms_samples: obs.guide_rms_samples,
+            guide_rms_ra: obs.guide_rms.map(|rms| rms.ra),
+            guide_rms_dec: obs.guide_rms.map(|rms| rms.dec),
+            guide_rms_total: obs.guide_rms.map(|rms| rms.total),
             background_adu: obs.background_adu,
             star_count: obs.star_count,
             altitude_deg: obs.altitude_deg,
@@ -448,7 +441,7 @@ impl FrameWatchStage {
         };
         tracing::info!(
             "[FRAME_WATCH] {}: solved={} offset={:?} arcmin stars={:?} ratio={:?} bg={:?} \
-             guide_rms={:?} ({} samples){}",
+             guide_rms={:?} px{}",
             assessed.save_path,
             assessed.plate_solved,
             assessed.offset_arcmin.map(|o| (o * 10.0).round() / 10.0),
@@ -456,7 +449,6 @@ impl FrameWatchStage {
             verdict.star_ratio.map(|r| (r * 100.0).round() / 100.0),
             assessed.background_adu,
             assessed.guide_rms_total,
-            assessed.guide_rms_samples,
             assessed
                 .exclusion_reason
                 .as_deref()

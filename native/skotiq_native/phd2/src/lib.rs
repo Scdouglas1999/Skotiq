@@ -380,6 +380,12 @@ pub enum Phd2Event {
         x: f64,
         y: f64,
     },
+    /// PHD2 moved its lock position for a dither, whoever asked for it
+    /// (`GuidingDithered`): the offset in guide-camera pixels.
+    Dithered {
+        dx: f64,
+        dy: f64,
+    },
     CalibrationComplete,
     Alert {
         message: String,
@@ -2068,6 +2074,17 @@ fn parse_phd2_event(msg: &Phd2EventMessage) -> Option<Phd2Event> {
             Some(Phd2Event::StarSelected { x, y })
         }
         "SettleBegin" => Some(Phd2Event::SettleBegin),
+        "GuidingDithered" => {
+            let offset = |key| msg.extra.get(key).and_then(|v| v.as_f64());
+            let (Some(dx), Some(dy)) = (offset("dx"), offset("dy")) else {
+                tracing::warn!(
+                    "PHD2: GuidingDithered event missing dx/dy — dropping ({})",
+                    msg.extra
+                );
+                return None;
+            };
+            Some(Phd2Event::Dithered { dx, dy })
+        }
         "Settling" => Some(Phd2Event::StateChanged(Phd2State::Settling)),
         "SettleDone" => {
             // Why: the `Status` field is LOAD-BEARING for unattended dithering.

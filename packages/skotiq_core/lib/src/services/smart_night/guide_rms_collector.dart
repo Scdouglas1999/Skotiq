@@ -22,16 +22,24 @@ class GuideRmsCollector {
 
   /// Collect a single history sample for [sessionId].
   ///
-  /// Returns the inserted row id, or `null` when there is no mount id or no
-  /// usable guiding telemetry. Invalid RMS values are ignored instead of
+  /// Frames record their guide RMS in guide-camera pixels; the history is in
+  /// arcseconds, at [guidePixelScale] (arcseconds per pixel). Returns the
+  /// inserted row id, or `null` when there is no mount id, no pixel scale or
+  /// no usable guiding telemetry. Invalid RMS values are ignored instead of
   /// poisoning the mount model.
   Future<int?> collectSession({
     required int sessionId,
     required String? mountId,
+    required double? guidePixelScale,
     DateTime? recordedAt,
   }) async {
     final trimmedMountId = mountId?.trim();
     if (trimmedMountId == null || trimmedMountId.isEmpty) {
+      return null;
+    }
+    if (guidePixelScale == null ||
+        !guidePixelScale.isFinite ||
+        guidePixelScale <= 0) {
       return null;
     }
 
@@ -64,7 +72,7 @@ class GuideRmsCollector {
         targetId: targetIds.length == 1
             ? Value(targetIds.single)
             : const Value.absent(),
-        totalRmsArcsec: rmsTotal / samples.length,
+        totalRmsArcsec: rmsTotal / samples.length * guidePixelScale,
         sampleCount: samples.length,
         exposureSeconds: Value(exposureTotal / samples.length),
         recordedAt: recordedAt ?? DateTime.now(),

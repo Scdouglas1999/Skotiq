@@ -282,7 +282,8 @@ pub async fn sample_frame_context(
     // Only while guiding: a connected guider that is idle has no RMS.
     if let Some(status) = rig_read("guider status", device_ops.guider_get_status()).await {
         if status.is_guiding {
-            frame_ctx.guide_rms_arcsec = status.shown_rms_arcsec;
+            frame_ctx.guide_rms_arcsec = status.shown_rms_arcsec();
+            frame_ctx.guide_rms = status.shown_rms;
         }
     }
 

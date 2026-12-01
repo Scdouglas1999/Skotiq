@@ -108,7 +108,7 @@ pub async fn execute_conditional(
         ConditionalCheck::TimeAfter(after) => context.run.clock.now_timestamp() > *after,
         ConditionalCheck::GuidingRmsBelow(threshold) => {
             match context.run.device_ops.guider_get_status().await {
-                Ok(status) => status.rms_total < *threshold,
+                Ok(status) => guiding_rms_below(&status, *threshold),
                 Err(e) => {
                     tracing::warn!(
                         "Guiding RMS condition check failed (threshold {:.2}): {}",
@@ -168,6 +168,22 @@ pub async fn execute_conditional(
     } else {
         tracing::info!("Conditional check failed, skipping children");
         NodeStatus::Skipped
+    }
+}
+
+/// Whether the guide RMS sits below `threshold_arcsec`, the arcseconds the
+/// node's field is typed in. A guider with no pixel scale has no RMS in
+/// arcseconds, so the condition is not met.
+fn guiding_rms_below(status: &crate::GuidingStatus, threshold_arcsec: f64) -> bool {
+    match status.arcsec(status.rms_total) {
+        Some(rms) => rms < threshold_arcsec,
+        None => {
+            tracing::warn!(
+                "Guiding RMS condition ({threshold_arcsec:.2}\") not met: the guider reports no \
+                 pixel scale, so its RMS has no value in arcseconds"
+            );
+            false
+        }
     }
 }
 
@@ -395,6 +411,24 @@ mod tests {
     /// Uses the canonical `{"type": "..."}` shape that matches
     /// the Dart serialiser (`#[serde(tag = "type", content = "value")]`
     /// on `ConditionalCheck`).
+    /// The node's limit is typed in arcseconds; the guider reports pixels
+    /// and its pixel scale.
+    #[test]
+    fn guiding_rms_below_judges_the_rms_in_arcseconds() {
+        let status = |pixel_scale| crate::GuidingStatus {
+            is_guiding: true,
+            stop_reason: None,
+            rms_ra: 0.6,
+            rms_dec: 0.8,
+            rms_total: 1.0,
+            pixel_scale,
+            shown_rms: None,
+        };
+        assert!(!super::guiding_rms_below(&status(Some(2.5)), 2.0));
+        assert!(super::guiding_rms_below(&status(Some(1.5)), 2.0));
+        assert!(!super::guiding_rms_below(&status(None), 2.0));
+    }
+
     #[test]
     fn conditional_config_deserializes_json_without_safety_id() {
         use crate::{ConditionalCheck, ConditionalConfig};

@@ -1001,7 +1001,8 @@ fn stepping_is_not_guiding() {
             rms_ra: 56.8,
             rms_dec: 54.4,
             rms_total: measured_rms_total,
-            shown_rms_arcsec: None,
+            pixel_scale: None,
+            shown_rms: None,
         }),
         "RMS of {measured_rms_total:.0} px reported as guiding must not count as recovered"
     );
@@ -1013,7 +1014,8 @@ fn stepping_is_not_guiding() {
         rms_ra: 2.0,
         rms_dec: 2.0,
         rms_total: 2.83,
-        shown_rms_arcsec: None,
+        pixel_scale: None,
+        shown_rms: None,
     }));
 
     // A real lock.
@@ -1023,7 +1025,8 @@ fn stepping_is_not_guiding() {
         rms_ra: 0.5,
         rms_dec: 0.4,
         rms_total: 0.64,
-        shown_rms_arcsec: None,
+        pixel_scale: None,
+        shown_rms: None,
     }));
 
     // Guiding with an empty statistics window (restarted, no guide step yet)
@@ -1034,7 +1037,8 @@ fn stepping_is_not_guiding() {
         rms_ra: 0.0,
         rms_dec: 0.0,
         rms_total: 0.0,
-        shown_rms_arcsec: None,
+        pixel_scale: None,
+        shown_rms: None,
     }));
 
     // Not guiding at all is never settled, however small the (stale) RMS.
@@ -1044,7 +1048,8 @@ fn stepping_is_not_guiding() {
         rms_ra: 0.1,
         rms_dec: 0.1,
         rms_total: 0.14,
-        shown_rms_arcsec: None,
+        pixel_scale: None,
+        shown_rms: None,
     }));
 }
 

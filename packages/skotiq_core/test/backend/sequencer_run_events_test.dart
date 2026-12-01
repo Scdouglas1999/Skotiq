@@ -137,8 +137,9 @@ void main() {
         'solved_rotation_deg': null,
         'solved_pixel_scale': 1.12,
         'offset_arcmin': 31.6,
+        'guide_rms_ra': 0.44,
+        'guide_rms_dec': 0.59,
         'guide_rms_total': 0.74,
-        'guide_rms_samples': 58,
         'background_adu': 801.5,
         'star_count': 640,
         'altitude_deg': 66.1,
@@ -155,7 +156,9 @@ void main() {
       expect(assessment.exposureSecs, 120.0);
       expect(assessment.solvedRaDeg, 35.64);
       expect(assessment.solvedRotationDeg, isNull);
-      expect(assessment.guideRmsSamples, 58);
+      expect(assessment.guideRmsRa, 0.44);
+      expect(assessment.guideRmsDec, 0.59);
+      expect(assessment.guideRmsTotal, 0.74);
       expect(assessment.offTarget, isTrue);
       expect(assessment.isExcluded, isTrue);
     }

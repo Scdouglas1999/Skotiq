@@ -62,6 +62,9 @@ pub(crate) struct FrameHeader {
     pub focuser_temperature: Option<f64>,
     pub rotator_angle: Option<f64>,
     pub guide_rms_arcsec: Option<f64>,
+    /// Total guide RMS in guide-camera pixels, written only when there is no
+    /// arcsecond value.
+    pub guide_rms_px: Option<f64>,
     pub solved_ra_hours: Option<f64>,
     pub solved_dec_degrees: Option<f64>,
     pub plate_solve_pixel_scale_arcsec: Option<f64>,
@@ -158,6 +161,7 @@ impl FrameHeader {
             focuser_temperature: ctx.focuser_temperature_c,
             rotator_angle: ctx.rotator_angle_deg,
             guide_rms_arcsec: ctx.guide_rms_arcsec,
+            guide_rms_px: ctx.guide_rms.map(|rms| rms.total),
             solved_ra_hours: ctx.plate_solve_ra_hours,
             solved_dec_degrees: ctx.plate_solve_dec_degrees,
             plate_solve_pixel_scale_arcsec: ctx.plate_solve_pixel_scale_arcsec,
@@ -297,8 +301,15 @@ impl FrameHeader {
         if let Some(angle) = self.rotator_angle {
             header.set_float("ROTATPOS", angle);
         }
-        if let Some(rms) = self.guide_rms_arcsec {
-            header.set_float("GUIDERMS", rms);
+        // `GUIDERMS` is arcseconds; a guider without a pixel scale gets its
+        // own card so no reader takes pixels for arcseconds.
+        match (self.guide_rms_arcsec, self.guide_rms_px) {
+            (Some(rms), _) => header.set_float("GUIDERMS", rms),
+            (None, Some(px)) => {
+                header.set_float("GUIDRMPX", px);
+                header.set_comment("GUIDRMPX", "[px] guide RMS; the guider gave no pixel scale");
+            }
+            (None, None) => {}
         }
 
         // Where the field landed, beside where the telescope was pointed.

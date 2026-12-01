@@ -52,7 +52,7 @@ void main() {
     expect(saved.maxFwhm, 2.4);
     expect(suggested.maxHfr, frame.hfr);
     expect(suggested.minStars, frame.starCount);
-    expect(suggested.maxGuidingRmsTotalArcsec, frame.guidingRmsTotal);
+    expect(suggested.maxGuidingRmsTotalPx, frame.guidingRmsTotal);
   });
 }
 

@@ -532,6 +532,8 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
   Future<void> applyFrameAssessment(
     int id, {
     double? background,
+    double? guidingRmsRa,
+    double? guidingRmsDec,
     double? guidingRmsTotal,
     String? pierSide,
     String? exclusionReason,
@@ -553,6 +555,12 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
           background: background == null
               ? const Value.absent()
               : Value(background),
+          guidingRmsRa: guidingRmsRa == null
+              ? const Value.absent()
+              : Value(guidingRmsRa),
+          guidingRmsDec: guidingRmsDec == null
+              ? const Value.absent()
+              : Value(guidingRmsDec),
           guidingRmsTotal: guidingRmsTotal == null
               ? const Value.absent()
               : Value(guidingRmsTotal),

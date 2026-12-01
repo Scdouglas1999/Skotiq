@@ -48,10 +48,12 @@ pub struct FrameAssessed {
     pub solved_pixel_scale: Option<f64>,
     /// Distance of the solved center from the target, arcminutes.
     pub offset_arcmin: Option<f64>,
-    /// Root mean square of the guider's total-RMS samples during the exposure,
-    /// in the guider's units.
+    /// The guide RMS the guider showed when the frame was saved (PHD2's
+    /// graph rule), guide-camera pixels, per axis and total: the RMS the
+    /// frame's guide RMS header card states.
+    pub guide_rms_ra: Option<f64>,
+    pub guide_rms_dec: Option<f64>,
     pub guide_rms_total: Option<f64>,
-    pub guide_rms_samples: u32,
     /// Median sky level, ADU.
     pub background_adu: Option<f64>,
     pub star_count: Option<u32>,

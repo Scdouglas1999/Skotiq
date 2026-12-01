@@ -20,13 +20,13 @@ use crate::builtin_guider::loop_runner::{
 };
 use crate::builtin_guider::metrics::{
     apply_settle_state, axis_rms, compute_pulse_durations, crop_raw_u16_image, measure_offset,
-    nearest_star, push_arcsec_sample, record_per_star_residuals, select_reference_stars,
-    settle_timeout_message, PulseDebt,
+    nearest_star, push_offset_sample, record_guide_offset, record_per_star_residuals,
+    select_reference_stars, settle_timeout_message, PulseDebt,
 };
 use crate::builtin_guider::state::{
-    build_tracked_stars, guide_offset_arcsec, guide_pixel_scale_arcsec, op_lock, state,
-    BuiltinGuideStatus, BuiltinGuiderState, DecDirection, GuideCalibration, GuideReferenceStar,
-    GuideSnapshot, SettleSpec, RMS_HISTORY_LEN,
+    build_tracked_stars, guide_pixel_scale_arcsec, op_lock, state, BuiltinGuideStatus,
+    BuiltinGuiderState, DecDirection, GuideCalibration, GuideReferenceStar, GuideSnapshot,
+    SettleSpec, RMS_HISTORY_LEN,
 };
 use crate::device::DeviceKind;
 use crate::error::SkotiqError;
@@ -127,14 +127,14 @@ fn a_single_spike_barely_moves_the_windowed_rms() {
 /// The window is bounded, and keeps the NEWEST samples — an RMS that never
 /// forgets would keep reporting a bad patch long after guiding recovered.
 #[test]
-fn arcsec_window_is_capped_and_keeps_the_newest_samples() {
+fn rms_window_is_capped_and_keeps_the_newest_samples() {
     let mut samples = Vec::new();
     for _ in 0..RMS_HISTORY_LEN * 2 {
-        push_arcsec_sample(&mut samples, Vec2 { x: 5.0, y: 5.0 });
+        push_offset_sample(&mut samples, Vec2 { x: 5.0, y: 5.0 });
     }
     assert_eq!(samples.len(), RMS_HISTORY_LEN);
     for _ in 0..RMS_HISTORY_LEN {
-        push_arcsec_sample(&mut samples, Vec2 { x: 0.1, y: 0.1 });
+        push_offset_sample(&mut samples, Vec2 { x: 0.1, y: 0.1 });
     }
     assert_eq!(samples.len(), RMS_HISTORY_LEN);
     let (_, _, total) = axis_rms(&samples);
@@ -150,14 +150,14 @@ fn arcsec_window_is_capped_and_keeps_the_newest_samples() {
 #[test]
 fn non_finite_samples_are_rejected() {
     let mut samples = Vec::new();
-    push_arcsec_sample(
+    push_offset_sample(
         &mut samples,
         Vec2 {
             x: f64::NAN,
             y: 0.0,
         },
     );
-    push_arcsec_sample(
+    push_offset_sample(
         &mut samples,
         Vec2 {
             x: 0.0,
@@ -165,9 +165,23 @@ fn non_finite_samples_are_rejected() {
         },
     );
     assert!(samples.is_empty(), "non-finite samples must not be stored");
-    push_arcsec_sample(&mut samples, Vec2 { x: 0.5, y: 0.5 });
+    push_offset_sample(&mut samples, Vec2 { x: 0.5, y: 0.5 });
     let (_, _, total) = axis_rms(&samples);
     assert!(total.is_finite() && total > 0.0);
+}
+
+/// The built-in guider reports its guide RMS in guide-camera pixels, the
+/// unit PHD2 reports and every settle and recovery bound is typed in, with
+/// its pixel scale beside it for arcseconds.
+#[test]
+fn the_reported_guide_rms_is_in_guide_camera_pixels() {
+    let mut guard = BuiltinGuiderState::default();
+    record_guide_offset(&mut guard, Vec2 { x: 3.0, y: 4.0 }, 2.0).expect("a valid pixel scale");
+    assert_eq!(guard.last_status.rms_ra, 3.0);
+    assert_eq!(guard.last_status.rms_dec, 4.0);
+    assert_eq!(guard.last_status.rms_total, 5.0);
+    assert_eq!(guard.last_status.pixel_scale, 2.0);
+    assert!(record_guide_offset(&mut guard, Vec2 { x: 1.0, y: 1.0 }, 0.0).is_err());
 }
 
 #[test]
@@ -195,17 +209,11 @@ fn measure_offset_uses_matched_star_delta() {
 }
 
 #[test]
-fn guide_rms_conversion_reports_arcseconds() {
+fn guide_pixel_scale_follows_pixel_size_focal_length_and_binning() {
     // 3.76um pixels at 206.265mm give 3.76 arcsec/native pixel; 2x binning
     // therefore gives a known 7.52 arcsec/centroid-pixel scale.
     let pixel_scale = guide_pixel_scale_arcsec(3.76, 206.265, 2).expect("valid guide pixel scale");
     assert!((pixel_scale - 7.52).abs() < 1e-12);
-
-    let offset =
-        guide_offset_arcsec(Vec2 { x: 3.0, y: 4.0 }, pixel_scale).expect("valid angular offset");
-    assert!((offset.x - 22.56).abs() < 1e-12);
-    assert!((offset.y - 30.08).abs() < 1e-12);
-    assert!((offset.magnitude() - 37.6).abs() < 1e-12);
 }
 
 #[test]

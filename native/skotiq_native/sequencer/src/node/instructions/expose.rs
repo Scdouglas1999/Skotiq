@@ -651,7 +651,10 @@ pub(crate) async fn check_exposure_triggers(
     }
 
     let trigger_state_lock = context.run.trigger_state.clone()?;
-    let latest_guiding_rms = trigger_state_lock.read().await.node_trigger_guiding_rms();
+    let latest_guiding_rms = trigger_state_lock
+        .read()
+        .await
+        .node_trigger_guiding_rms_arcsec();
 
     for (index, trigger) in config.triggers.iter().enumerate() {
         let episode_key = crate::triggers::node_trigger_id(node_id, index);

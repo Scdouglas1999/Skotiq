@@ -269,6 +269,13 @@ impl Sim {
                     self.config.dither_settle_status
                 };
                 drop(state);
+                if !guiding {
+                    // PHD2 reports every dither it makes, whoever asked.
+                    self.event(
+                        "GuidingDithered",
+                        serde_json::json!({"dx": 1.5, "dy": -2.0}),
+                    );
+                }
                 self.settle(status, guiding);
                 Ok(serde_json::json!(0))
             }
@@ -649,6 +656,57 @@ fn guiding_notices(published: &[EventPayload]) -> Vec<String> {
             _ => None,
         })
         .collect()
+}
+
+fn dithers(published: &[EventPayload]) -> Vec<f64> {
+    published
+        .iter()
+        .filter_map(|p| match p {
+            EventPayload::Guiding(GuidingEvent::DitherStarted { pixels }) => Some(*pixels),
+            _ => None,
+        })
+        .collect()
+}
+
+/// PHD2 reports every dither it makes with `GuidingDithered`, also one another
+/// program asked for. The bridge publishes each as a dither, so the guide RMS
+/// on every screen leaves its step out as PHD2's graph does.
+#[tokio::test]
+async fn a_dither_another_program_asks_phd2_for_is_published() {
+    let _slot = sim_singleton_test_lock().lock().await;
+    let (sim, done) = connect(SimConfig {
+        initial: Capture::Guiding,
+        ..SimConfig::default()
+    })
+    .await;
+    let published = published_after(|| {
+        sim.event("GuidingDithered", serde_json::json!({"dx": 3.0, "dy": 4.0}));
+    })
+    .await;
+    finish(done).await;
+    assert_eq!(dithers(&published), vec![5.0], "{published:?}");
+}
+
+/// Skotiq's own dither is one dither on the bus: the one PHD2 reports, with
+/// the offset PHD2 moved its lock position by.
+#[tokio::test]
+async fn a_dither_skotiq_asks_for_is_published_once() {
+    let _slot = sim_singleton_test_lock().lock().await;
+    let (_sim, done) = connect(SimConfig {
+        initial: Capture::Guiding,
+        ..SimConfig::default()
+    })
+    .await;
+    let mut events = get_state().event_bus.subscribe();
+    let dithered = dither(3.0, false, 2.0, 0.1, 5.0).await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    let mut published = Vec::new();
+    while let Ok(event) = events.try_recv() {
+        published.push(event.payload);
+    }
+    finish(done).await;
+    assert!(dithered.is_ok(), "{dithered:?}");
+    assert_eq!(dithers(&published), vec![2.5], "{published:?}");
 }
 
 /// A guide step at PHD2 time `at` (seconds) with the given raw RA error and

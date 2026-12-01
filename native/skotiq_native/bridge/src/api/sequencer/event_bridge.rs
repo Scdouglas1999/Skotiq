@@ -900,6 +900,11 @@ mod frame_event_capture_tests {
             focuser_position: Some(31_705),
             focuser_temperature_c: Some(4.25),
             rotator_angle_deg: Some(212.5),
+            guide_rms: Some(skotiq_sequencer::GuideRmsPx {
+                ra: 0.4,
+                dec: 0.3,
+                total: 0.5,
+            }),
             exposure_secs: 120.0,
             bin_x: 2,
             bin_y: 2,

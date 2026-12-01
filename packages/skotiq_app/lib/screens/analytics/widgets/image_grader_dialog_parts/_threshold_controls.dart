@@ -98,13 +98,12 @@ class _ThresholdSliders extends StatelessWidget {
           // Frames record their guiding RMS in guide-camera pixels.
           unit: 'px',
           metric: 'guiding',
-          value: rules.maxGuidingRmsTotalArcsec,
+          value: rules.maxGuidingRmsTotalPx,
           available: guiding,
           rangeMin: 0,
           rangeMax:
               guiding.isEmpty ? 3.0 : guiding.reduce((a, b) => a > b ? a : b),
-          onChanged: (v) =>
-              onChanged(rules.copyWith(maxGuidingRmsTotalArcsec: v)),
+          onChanged: (v) => onChanged(rules.copyWith(maxGuidingRmsTotalPx: v)),
           onCleared: () => onChanged(rules.copyWith(clearGuiding: true)),
         ),
       ],
