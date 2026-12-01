@@ -83,24 +83,19 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   /// it, and a host change drops them all.
   late final _profileOperations = ref.backendScopes(alive: () => mounted);
 
-  void bumpProfileMutationEpoch() {
-    ref.read(profileMutationEpochProvider.notifier).state++;
-  }
-
   /// Call from `build`: an operation started against one imaging host must
   /// not report against the next.
   void watchProfileAuthority() {
     ref.listen<SkotiqBackend>(backendProvider, (previous, next) {
       if (previous == null || identical(previous, next)) return;
       _profileOperations.cancelAll();
-      bumpProfileMutationEpoch();
+      ref.read(profileMutationEpochProvider.notifier).state++;
     });
   }
 
   Future<void> showProfileEditor(
       BuildContext context, EquipmentProfileModel? profile) async {
-    final saved = await ProfileEditorDialog.show(context, profile: profile);
-    if (saved == true) bumpProfileMutationEpoch();
+    await ProfileEditorDialog.show(context, profile: profile);
   }
 
   Future<void> createEmptyProfile() async {
@@ -115,7 +110,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
             ),
           ));
       if (operation.isStale) return;
-      bumpProfileMutationEpoch();
       ref.read(selectedEquipmentProfileIdProvider.notifier).state = profileId;
     } catch (e) {
       if (operation.isStale) return;
@@ -142,7 +136,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .setActiveProfile(profileId);
       if (operation.isStale) return;
       if (!mounted) return;
-      bumpProfileMutationEpoch();
       context.showSuccessSnackBar('Now using "${profile.name}"');
     } catch (e) {
       if (operation.isStale) return;
@@ -169,7 +162,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .setDefaultProfile(profile.id, makeActive: false);
       if (operation.isStale) return;
       if (!mounted) return;
-      bumpProfileMutationEpoch();
       context.showSuccessSnackBar(
         context.l10n.text('equipmentDefaultProfileSet'),
       );
@@ -200,7 +192,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .read(equipmentProfilesProvider.notifier)
           .duplicateProfile(profileId, newName);
       if (operation.isStale) return;
-      bumpProfileMutationEpoch();
       ref.read(selectedEquipmentProfileIdProvider.notifier).state = newId;
       if (!mounted) return;
       context.showSuccessSnackBar(
@@ -244,7 +235,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .read(equipmentProfilesProvider.notifier)
           .deleteProfile(profileId);
       if (operation.isStale) return;
-      bumpProfileMutationEpoch();
       final epochAtDelete = ref.read(profileMutationEpochProvider);
 
       final selectedId = ref.read(selectedEquipmentProfileIdProvider);
@@ -326,9 +316,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       await ref
           .read(equipmentProfilesProvider.notifier)
           .reorderProfiles(orderedIds);
-      if (operation.isCurrent) {
-        bumpProfileMutationEpoch();
-      }
     } catch (e) {
       if (operation.isStale) return;
       if (!mounted) return;
@@ -358,7 +345,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
           .read(equipmentProfilesProvider.notifier)
           .importProfiles(json);
       if (operation.isStale) return;
-      bumpProfileMutationEpoch();
       if (ids.isNotEmpty) {
         ref.read(selectedEquipmentProfileIdProvider.notifier).state = ids.first;
       }

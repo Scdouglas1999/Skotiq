@@ -64,8 +64,19 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
     }
   }
 
+  /// Held from [build]: after a write, a read through this ref trips
+  /// Riverpod's rebuild guard (see [_local]).
+  late StateController<int> _epoch;
+
+  /// Every write ends here.
+  void _profilesChanged() {
+    _epoch.state++;
+    ref.invalidateSelf();
+  }
+
   @override
   Future<EquipmentProfilesState> build() async {
+    _epoch = ref.read(profileMutationEpochProvider.notifier);
     ref.rereadsWithTheHost();
     final host = ref.watch(linkedHostProfilesProvider);
     if (host != null) {
@@ -178,7 +189,7 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
         writeThrough: !(defaultChanged && profile.isDefault),
       );
     }
-    ref.invalidateSelf();
+    _profilesChanged();
     return id;
   }
 
@@ -260,13 +271,13 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
     if (remote != null) {
       await remote.host.deleteProfile(profileId.toString());
       _requireSameHost(remote);
-      ref.invalidateSelf();
+      _profilesChanged();
       return;
     }
 
     final dao = ref.read(equipmentProfilesDaoProvider);
     await dao.deleteProfile(profileId);
-    ref.invalidateSelf();
+    _profilesChanged();
   }
 
   /// Set a profile as active.
@@ -317,7 +328,7 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
       // needs on a remote companion. No slave-local SQLite/native write.
       await remote.host.loadProfile(profileId.toString());
       _requireSameHost(remote);
-      ref.invalidateSelf();
+      _profilesChanged();
       return;
     }
 
@@ -335,7 +346,7 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
       );
       _announceProfileChange(local.hub, HostMutationAction.loaded, profileId);
     } finally {
-      ref.invalidateSelf();
+      _profilesChanged();
     }
   }
 
@@ -367,7 +378,7 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
     } else {
       await _setDefaultHere(_local, profileId, makeActive: makeActive);
     }
-    ref.invalidateSelf();
+    _profilesChanged();
   }
 
   /// The host's own endpoints set and clear its default, and setting one
@@ -427,13 +438,13 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
         orderedIds.map((id) => id.toString()).toList(),
       );
       _requireSameHost(remote);
-      ref.invalidateSelf();
+      _profilesChanged();
       return;
     }
 
     final dao = ref.read(equipmentProfilesDaoProvider);
     await dao.reorderProfiles(orderedIds);
-    ref.invalidateSelf();
+    _profilesChanged();
   }
 
   @override
@@ -461,20 +472,20 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
         source.toInsertionCopy(name: newName).toRemoteProfile(),
       );
       _requireSameHost(remote);
-      ref.invalidateSelf();
+      _profilesChanged();
       return id;
     }
 
     final dao = ref.read(equipmentProfilesDaoProvider);
     final id = await dao.duplicateProfile(sourceId, newName);
-    ref.invalidateSelf();
+    _profilesChanged();
     return id;
   }
 
   Future<List<int>> importProfiles(String json) async {
     final service = ref.read(profileServiceProvider);
     final ids = await service.importAllProfilesFromJson(json);
-    ref.invalidateSelf();
+    _profilesChanged();
     return ids;
   }
 
