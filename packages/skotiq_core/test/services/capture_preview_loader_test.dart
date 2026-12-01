@@ -185,6 +185,20 @@ void main() {
     expect(stats.hfr, 2.0);
     expect(stats.fwhm, 4.71);
     expect(stats.starCount, 120);
+  });
+
+  test('a frame\'s statistics name no background, noise or SNR the decoder '
+      'did not measure', () {
+    final stats = imageStatsFromResult(
+      const ImageStatsResult(
+        min: 100,
+        max: 60000,
+        mean: 5000,
+        median: 4800,
+        stdDev: 500,
+        starCount: 120,
+      ),
+    );
     expect(stats.background, isNull);
     expect(stats.noise, isNull);
     expect(stats.snr, isNull);
