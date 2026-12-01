@@ -569,10 +569,10 @@ class _AfCadenceSelector extends StatelessWidget {
       runSpacing: 6,
       children: [
         for (final c in SmartNightAfCadence.values)
-          ChoiceChip(
-            label: Text(_labelFor(c)),
+          SkotiqChip(
+            label: _labelFor(c),
             selected: value.afCadence == c,
-            onSelected: (_) => onChanged(value.copyWith(afCadence: c)),
+            onTap: () => onChanged(value.copyWith(afCadence: c)),
           ),
       ],
     );
