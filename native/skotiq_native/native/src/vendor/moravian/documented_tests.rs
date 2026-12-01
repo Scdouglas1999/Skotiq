@@ -767,8 +767,7 @@ fn the_bayer_cell_follows_the_flags_the_row_direction_and_the_region_origin() {
 }
 
 /// The capture pipeline selects a read mode by index before every frame only
-/// when the camera offers any (imaging_service/exposure_state.dart
-/// `_resolveReadoutModeIndex`). A camera whose library lists no read modes
+/// when the camera offers any. A camera whose library lists no read modes
 /// offers none and names none on its frames, and its frames start without one.
 #[tokio::test]
 async fn a_camera_that_lists_no_read_modes_offers_none() {

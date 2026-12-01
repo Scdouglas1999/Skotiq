@@ -49,7 +49,6 @@ use skotiq_native::vendor::zwo;
 
 // SDK loading (no hardware required)
 
-/// Test that ZWO ASI Camera SDK status can be checked
 #[test]
 fn test_zwo_camera_sdk_status() {
     let (available, message) = zwo::get_sdk_status();
@@ -61,7 +60,6 @@ fn test_zwo_camera_sdk_status() {
     assert!(!message.is_empty());
 }
 
-/// Test that ZWO EAF SDK status can be checked
 #[test]
 fn test_zwo_eaf_sdk_status() {
     let (available, message) = zwo::get_eaf_sdk_status();
@@ -69,7 +67,6 @@ fn test_zwo_eaf_sdk_status() {
     assert!(!message.is_empty());
 }
 
-/// Test that ZWO EFW SDK status can be checked
 #[test]
 fn test_zwo_efw_sdk_status() {
     let (available, message) = zwo::get_efw_sdk_status();
@@ -77,7 +74,6 @@ fn test_zwo_efw_sdk_status() {
     assert!(!message.is_empty());
 }
 
-/// Test that SVBony Camera SDK status can be checked
 #[test]
 fn test_svbony_camera_sdk_status() {
     let (available, message) = svbony::get_sdk_status();
@@ -535,7 +531,6 @@ async fn test_qhy_cfw_operations() {
 
 // Unified discovery
 
-/// Test that the unified discovery finds all device types
 #[tokio::test]
 async fn test_unified_discovery() {
     use skotiq_device::DeviceKind as DeviceType;
@@ -575,7 +570,6 @@ async fn test_unified_discovery() {
 
 // Mount discovery (no hardware required; scans serial ports)
 
-/// Test that Sky-Watcher mount discovery doesn't crash
 #[tokio::test]
 async fn test_skywatcher_mount_discovery_no_crash() {
     let result = skywatcher::discover_mounts(Vec::new()).await;
@@ -590,7 +584,6 @@ async fn test_skywatcher_mount_discovery_no_crash() {
     }
 }
 
-/// Test that iOptron mount discovery doesn't crash
 #[tokio::test]
 async fn test_ioptron_mount_discovery_no_crash() {
     let result = ioptron::discover_mounts(Vec::new()).await;
@@ -605,7 +598,6 @@ async fn test_ioptron_mount_discovery_no_crash() {
     }
 }
 
-/// Test that LX200 mount discovery doesn't crash
 #[tokio::test]
 async fn test_lx200_mount_discovery_no_crash() {
     let result = lx200::discover_mounts(Vec::new()).await;
@@ -623,7 +615,6 @@ async fn test_lx200_mount_discovery_no_crash() {
     }
 }
 
-/// Test that unified discovery includes mounts
 #[tokio::test]
 async fn test_unified_discovery_includes_mounts() {
     use skotiq_device::DeviceKind as DeviceType;

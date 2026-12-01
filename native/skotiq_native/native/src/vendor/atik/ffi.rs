@@ -165,13 +165,11 @@ pub(crate) enum AtikColourDecision {
 
 /// Decide what an `ArtemisColourProperties` outcome means for the connect.
 ///
-/// Three different answers hide behind "not RGGB", and collapsing them was a
-/// defect in both directions. Reading a failed call's untouched `0` seed as
-/// monochrome published a claim the SDK refused to make, and every frame of a
-/// one-shot-colour night lost its BAYERPAT card. Refusing every one of them
-/// instead made bodies that have no such property — older mono cameras and
-/// older AtikCameras builds answer `NotImplemented` — impossible to connect at
-/// all, where they had imaged as mono for years.
+/// Three different answers hide behind "not RGGB", and none may stand for
+/// another. A failed call's untouched `0` seed is not monochrome: read as mono,
+/// a one-shot-colour camera's frames lose their BAYERPAT card. Bodies that have
+/// no such property (older mono cameras and older AtikCameras builds answer
+/// `NotImplemented`) must still connect.
 ///
 /// So: a body that cannot answer connects as mono and says why (mono is not a
 /// guess there — a camera with no colour property is not a CFA sensor, and

@@ -2,10 +2,9 @@
 
 use super::*;
 
-//
 // Path search + library open + per-symbol resolution + OnceLock storage is
 // delegated to the shared `vendor::sdk_loader` infrastructure via the
-// `load_vendor_sdk!` macro. Adding a new ZWO SDK function pointer is now a
+// `load_vendor_sdk!` macro. Adding a new ZWO SDK function pointer is a
 // single-line change in the `symbols: { ... }` block below.
 
 use crate::load_vendor_sdk;

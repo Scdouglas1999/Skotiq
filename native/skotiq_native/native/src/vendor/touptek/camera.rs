@@ -71,7 +71,6 @@ impl TouptekCamera {
             .await
     }
 
-    /// Create a new Touptek camera instance for a specific brand
     pub fn new(device_index: usize, brand: &str) -> Self {
         let sdk_device_id = discovered_device_ids()
             .lock()

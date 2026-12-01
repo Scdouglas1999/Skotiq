@@ -128,7 +128,6 @@ pub fn set_qhy_discovery_enabled(enabled: bool) {
 pub(crate) fn get_discovery_config() -> QhyDiscoveryConfig {
     let mut timeout_ms = DEFAULT_DISCOVERY_TIMEOUT_MS;
 
-    // Check quirks database for QHY-specific discovery settings
     let vendor_quirks = crate::quirks::get_quirks_for_vendor(&skotiq_device::Vendor::Qhy);
     for quirk in vendor_quirks {
         if let crate::quirks::Quirk::Discovery(crate::quirks::DiscoveryQuirk::DiscoveryTimeoutMs(
