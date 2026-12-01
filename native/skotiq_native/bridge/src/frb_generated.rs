@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.11.1";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1060366057;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2077273658;
 
 // Section: executor
 
@@ -5145,6 +5145,63 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_clear_checkpoint_impl(
         },
     )
 }
+fn wire__crate__api__sequencer__device_loss__api_sequencer_device_back_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    device_type: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_sequencer_device_back",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_device_type = device_type.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, crate::error::SkotiqError>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::sequencer::device_loss::api_sequencer_device_back(
+                                api_device_type,
+                            )
+                            .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__sequencer__device_loss__api_sequencer_device_lost_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    device_type: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "api_sequencer_device_lost",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_device_type = device_type.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, ()>(
+                    (move || async move {
+                        let output_ok = Result::<_, ()>::Ok(
+                            crate::api::sequencer::device_loss::api_sequencer_device_lost(
+                                api_device_type,
+                            )
+                            .await,
+                        )?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__sequencer__lifecycle__api_sequencer_end_action_hold_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     holder: impl CstDecode<String>,
@@ -7114,6 +7171,27 @@ fn wire__crate__api__devices__mount__mount_slew_alt_az_impl(
                     })()
                     .await,
                 )
+            }
+        },
+    )
+}
+fn wire__crate__api__sequencer__device_loss__run_device_loss_default_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::DcoCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "run_device_loss_default",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| {
+                transform_result_dco::<_, _, ()>((move || {
+                    let output_ok = Result::<_, ()>::Ok(
+                        crate::api::sequencer::device_loss::RunDeviceLoss::default(),
+                    )?;
+                    Ok(output_ok)
+                })())
             }
         },
     )
@@ -12446,6 +12524,18 @@ impl SseDecode for crate::device::RotatorStatus {
     }
 }
 
+impl SseDecode for crate::api::sequencer::device_loss::RunDeviceLoss {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_checkpointError = <Option<String>>::sse_decode(deserializer);
+        let mut var_pauseError = <Option<String>>::sse_decode(deserializer);
+        return crate::api::sequencer::device_loss::RunDeviceLoss {
+            checkpoint_error: var_checkpointError,
+            pause_error: var_pauseError,
+        };
+    }
+}
+
 impl SseDecode for crate::event::system::SafetyEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -17676,6 +17766,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::device::RotatorStatus>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::sequencer::device_loss::RunDeviceLoss {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.checkpoint_error.into_into_dart().into_dart(),
+            self.pause_error.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::sequencer::device_loss::RunDeviceLoss
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sequencer::device_loss::RunDeviceLoss>
+    for crate::api::sequencer::device_loss::RunDeviceLoss
+{
+    fn into_into_dart(self) -> crate::api::sequencer::device_loss::RunDeviceLoss {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::event::system::SafetyEvent {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self {
@@ -22480,6 +22591,14 @@ impl SseEncode for crate::device::RotatorStatus {
     }
 }
 
+impl SseEncode for crate::api::sequencer::device_loss::RunDeviceLoss {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<String>>::sse_encode(self.checkpoint_error, serializer);
+        <Option<String>>::sse_encode(self.pause_error, serializer);
+    }
+}
+
 impl SseEncode for crate::event::system::SafetyEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -26896,6 +27015,15 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::sequencer::device_loss::RunDeviceLoss> for wire_cst_run_device_loss {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sequencer::device_loss::RunDeviceLoss {
+            crate::api::sequencer::device_loss::RunDeviceLoss {
+                checkpoint_error: self.checkpoint_error.cst_decode(),
+                pause_error: self.pause_error.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::event::system::SafetyEvent> for wire_cst_safety_event {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::event::system::SafetyEvent {
@@ -29668,6 +29796,19 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_run_device_loss {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                checkpoint_error: core::ptr::null_mut(),
+                pause_error: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_run_device_loss {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_safety_event {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -31931,6 +32072,22 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__api_sequencer_device_back(
+        port_: i64,
+        device_type: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__sequencer__device_loss__api_sequencer_device_back_impl(port_, device_type)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__api_sequencer_device_lost(
+        port_: i64,
+        device_type: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__sequencer__device_loss__api_sequencer_device_lost_impl(port_, device_type)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_end_action_hold(
         port_: i64,
         holder: *mut wire_cst_list_prim_u_8_strict,
@@ -32737,6 +32894,13 @@ mod io {
             azimuth,
             guider_silent_ok,
         )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__run_device_loss_default(
+        port_: i64,
+    ) {
+        wire__crate__api__sequencer__device_loss__run_device_loss_default_impl(port_)
     }
 
     #[unsafe(no_mangle)]
@@ -36032,6 +36196,12 @@ mod io {
         mechanical_position: f64,
         is_moving: bool,
         can_reverse: bool,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_run_device_loss {
+        checkpoint_error: *mut wire_cst_list_prim_u_8_strict,
+        pause_error: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

@@ -52,6 +52,7 @@ import 'api/polar_alignment/run_loop.dart';
 import 'api/post_session/entrypoints.dart';
 import 'api/secondary_rig.dart';
 import 'api/sequencer.dart';
+import 'api/sequencer/device_loss.dart';
 import 'api/sequencer/lifecycle.dart';
 import 'api/sequencer/runtime_config.dart';
 import 'api/sky_atlas.dart';
@@ -1005,6 +1006,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RotatorStatus dco_decode_rotator_status(dynamic raw);
+
+  @protected
+  RunDeviceLoss dco_decode_run_device_loss(dynamic raw);
 
   @protected
   SafetyEvent dco_decode_safety_event(dynamic raw);
@@ -2266,6 +2270,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RotatorStatus sse_decode_rotator_status(SseDeserializer deserializer);
+
+  @protected
+  RunDeviceLoss sse_decode_run_device_loss(SseDeserializer deserializer);
 
   @protected
   SafetyEvent sse_decode_safety_event(SseDeserializer deserializer);
@@ -7050,6 +7057,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_run_device_loss(
+    RunDeviceLoss apiObj,
+    wire_cst_run_device_loss wireObj,
+  ) {
+    wireObj.checkpoint_error = cst_encode_opt_String(apiObj.checkpointError);
+    wireObj.pause_error = cst_encode_opt_String(apiObj.pauseError);
+  }
+
+  @protected
   void cst_api_fill_to_wire_safety_event(
     SafetyEvent apiObj,
     wire_cst_safety_event wireObj,
@@ -9600,6 +9616,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_rotator_status(RotatorStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_run_device_loss(RunDeviceLoss self, SseSerializer serializer);
 
   @protected
   void sse_encode_safety_event(SafetyEvent self, SseSerializer serializer);
@@ -15146,6 +15165,60 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__sequencer__lifecycle__api_sequencer_clear_checkpointPtr
           .asFunction<void Function(int)>();
 
+  void wire__crate__api__sequencer__device_loss__api_sequencer_device_back(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> device_type,
+  ) {
+    return _wire__crate__api__sequencer__device_loss__api_sequencer_device_back(
+      port_,
+      device_type,
+    );
+  }
+
+  late final _wire__crate__api__sequencer__device_loss__api_sequencer_device_backPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__api_sequencer_device_back',
+      );
+  late final _wire__crate__api__sequencer__device_loss__api_sequencer_device_back =
+      _wire__crate__api__sequencer__device_loss__api_sequencer_device_backPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__sequencer__device_loss__api_sequencer_device_lost(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> device_type,
+  ) {
+    return _wire__crate__api__sequencer__device_loss__api_sequencer_device_lost(
+      port_,
+      device_type,
+    );
+  }
+
+  late final _wire__crate__api__sequencer__device_loss__api_sequencer_device_lostPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >(
+        'frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__api_sequencer_device_lost',
+      );
+  late final _wire__crate__api__sequencer__device_loss__api_sequencer_device_lost =
+      _wire__crate__api__sequencer__device_loss__api_sequencer_device_lostPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   void wire__crate__api__sequencer__lifecycle__api_sequencer_end_action_hold(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> holder,
@@ -17390,6 +17463,22 @@ class RustLibWire implements BaseWire {
               bool,
             )
           >();
+
+  void wire__crate__api__sequencer__device_loss__run_device_loss_default(
+    int port_,
+  ) {
+    return _wire__crate__api__sequencer__device_loss__run_device_loss_default(
+      port_,
+    );
+  }
+
+  late final _wire__crate__api__sequencer__device_loss__run_device_loss_defaultPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_skotiq_bridge_wire__crate__api__sequencer__device_loss__run_device_loss_default',
+      );
+  late final _wire__crate__api__sequencer__device_loss__run_device_loss_default =
+      _wire__crate__api__sequencer__device_loss__run_device_loss_defaultPtr
+          .asFunction<void Function(int)>();
 
   void wire__crate__api__secondary_rig__secondary_rig_status_api_default(
     int port_,
@@ -23507,6 +23596,12 @@ final class wire_cst_rotator_status extends ffi.Struct {
 
   @ffi.Bool()
   external bool can_reverse;
+}
+
+final class wire_cst_run_device_loss extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> checkpoint_error;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> pause_error;
 }
 
 final class wire_cst_safety_status extends ffi.Struct {

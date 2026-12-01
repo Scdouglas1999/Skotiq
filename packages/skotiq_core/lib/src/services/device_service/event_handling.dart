@@ -549,12 +549,7 @@ extension _DeviceServiceEventHandling on DeviceService {
     // the guider reports. It is not the imaging camera and has no slot.
     if (_isGuideCameraEvent(deviceType, deviceId)) return;
 
-    final isCriticalDevice =
-        deviceType.toLowerCase() == 'camera' ||
-        deviceType.toLowerCase() == 'mount';
-    if (isCriticalDevice) {
-      _handleCriticalDeviceDisconnect(deviceType, deviceId);
-    }
+    unawaited(_reconnectCoordinator.onDeviceDisconnected(deviceType, deviceId));
 
     // Update connection state based on device type. Unknown wire types fall
     // out here having only cleared heartbeat health and logged, exactly as the
@@ -718,14 +713,6 @@ extension _DeviceServiceEventHandling on DeviceService {
       severity: severity,
     );
   }
-
-  Future<void> _handleCriticalDeviceDisconnect(
-    String deviceType,
-    String deviceId,
-  ) => _reconnectCoordinator.handleCriticalDeviceDisconnect(
-    deviceType,
-    deviceId,
-  );
 
   void _handleSequencerEvent(SkotiqEvent event) {
     applySequencerEventToSequenceProviders(_ref.read, event);

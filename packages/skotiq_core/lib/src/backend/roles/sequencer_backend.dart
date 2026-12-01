@@ -5,6 +5,10 @@ import '../../models/sequence/sequence_models.dart'
     show AdaptiveSwapSnapshot, ConditionsScore;
 import 'backend_role.dart';
 
+/// What a run did about a lost device: why its checkpoint was not saved, and
+/// why it could not be paused; both null when it did all it does.
+typedef DeviceLossOutcome = ({String? checkpointError, String? pauseError});
+
 /// Backend-agnostic adapter for pushing the composed score into the
 /// Rust executor and reading the dashboard snapshot back. Implemented
 /// by `FfiBackend` (local Rust), `NetworkBackend` (remote control), and
@@ -272,6 +276,16 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
   Future<void> discardCheckpoint();
 
   Future<void> saveCheckpoint();
+
+  /// Tell the run a [deviceType] device (its wire name) was lost. The run
+  /// decides: a run under way writes a checkpoint and pauses for a lost camera
+  /// or mount. Says why the checkpoint or the pause did not happen.
+  Future<DeviceLossOutcome> sequencerDeviceLost(String deviceType);
+
+  /// Tell the run a [deviceType] device is connected again. The run lifts the
+  /// pause it placed for a lost camera or mount once both are back; returns
+  /// whether it did.
+  Future<bool> sequencerDeviceBack(String deviceType);
 
   /// Ask the RUNNING sequence to flip at its next safe point, through its own
   /// meridian trigger (wait for the frame in flight, stop guiding, flip,

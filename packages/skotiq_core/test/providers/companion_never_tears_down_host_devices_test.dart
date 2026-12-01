@@ -173,6 +173,7 @@ void main() {
         expectNoHostCommands();
         verifyNever(() => backend.saveCheckpoint());
         verifyNever(() => backend.sequencerPause(origin: any(named: 'origin')));
+        verifyNever(() => backend.sequencerDeviceLost(any()));
         container.dispose();
       });
     },

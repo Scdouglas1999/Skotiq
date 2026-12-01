@@ -52,6 +52,7 @@ import 'api/polar_alignment/run_loop.dart';
 import 'api/post_session/entrypoints.dart';
 import 'api/secondary_rig.dart';
 import 'api/sequencer.dart';
+import 'api/sequencer/device_loss.dart';
 import 'api/sequencer/lifecycle.dart';
 import 'api/sequencer/runtime_config.dart';
 import 'api/sky_atlas.dart';
@@ -133,7 +134,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => -1060366057;
+  int get rustContentHash => -2077273658;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -994,6 +995,14 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiSequencerLifecycleApiSequencerClearCheckpoint();
 
+  Future<bool> crateApiSequencerDeviceLossApiSequencerDeviceBack({
+    required String deviceType,
+  });
+
+  Future<RunDeviceLoss> crateApiSequencerDeviceLossApiSequencerDeviceLost({
+    required String deviceType,
+  });
+
   Future<bool> crateApiSequencerLifecycleApiSequencerEndActionHold({
     required String holder,
   });
@@ -1339,6 +1348,8 @@ abstract class RustLibApi extends BaseApi {
     required double azimuth,
     required bool guiderSilentOk,
   });
+
+  Future<RunDeviceLoss> crateApiSequencerDeviceLossRunDeviceLossDefault();
 
   Future<SecondaryRigStatusApi>
   crateApiSecondaryRigSecondaryRigStatusApiDefault();
@@ -7727,6 +7738,70 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<bool> crateApiSequencerDeviceLossApiSequencerDeviceBack({
+    required String deviceType,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(deviceType);
+          return wire
+              .wire__crate__api__sequencer__device_loss__api_sequencer_device_back(
+                port_,
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_bool,
+          decodeErrorData: dco_decode_skotiq_error,
+        ),
+        constMeta: kCrateApiSequencerDeviceLossApiSequencerDeviceBackConstMeta,
+        argValues: [deviceType],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiSequencerDeviceLossApiSequencerDeviceBackConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_sequencer_device_back",
+        argNames: ["deviceType"],
+      );
+
+  @override
+  Future<RunDeviceLoss> crateApiSequencerDeviceLossApiSequencerDeviceLost({
+    required String deviceType,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(deviceType);
+          return wire
+              .wire__crate__api__sequencer__device_loss__api_sequencer_device_lost(
+                port_,
+                arg0,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_run_device_loss,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSequencerDeviceLossApiSequencerDeviceLostConstMeta,
+        argValues: [deviceType],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiSequencerDeviceLossApiSequencerDeviceLostConstMeta =>
+      const TaskConstMeta(
+        debugName: "api_sequencer_device_lost",
+        argNames: ["deviceType"],
+      );
+
+  @override
   Future<bool> crateApiSequencerLifecycleApiSequencerEndActionHold({
     required String holder,
   }) {
@@ -10426,6 +10501,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "mount_slew_alt_az",
         argNames: ["deviceId", "altitude", "azimuth", "guiderSilentOk"],
       );
+
+  @override
+  Future<RunDeviceLoss> crateApiSequencerDeviceLossRunDeviceLossDefault() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire
+              .wire__crate__api__sequencer__device_loss__run_device_loss_default(
+                port_,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_run_device_loss,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSequencerDeviceLossRunDeviceLossDefaultConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSequencerDeviceLossRunDeviceLossDefaultConstMeta =>
+      const TaskConstMeta(debugName: "run_device_loss_default", argNames: []);
 
   @override
   Future<SecondaryRigStatusApi>
@@ -14197,6 +14296,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       mechanicalPosition: dco_decode_f_64(arr[3]),
       isMoving: dco_decode_bool(arr[4]),
       canReverse: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  RunDeviceLoss dco_decode_run_device_loss(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return RunDeviceLoss(
+      checkpointError: dco_decode_opt_String(arr[0]),
+      pauseError: dco_decode_opt_String(arr[1]),
     );
   }
 
@@ -19833,6 +19944,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RunDeviceLoss sse_decode_run_device_loss(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_checkpointError = sse_decode_opt_String(deserializer);
+    var var_pauseError = sse_decode_opt_String(deserializer);
+    return RunDeviceLoss(
+      checkpointError: var_checkpointError,
+      pauseError: var_pauseError,
+    );
+  }
+
+  @protected
   SafetyEvent sse_decode_safety_event(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -25156,6 +25278,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.mechanicalPosition, serializer);
     sse_encode_bool(self.isMoving, serializer);
     sse_encode_bool(self.canReverse, serializer);
+  }
+
+  @protected
+  void sse_encode_run_device_loss(
+    RunDeviceLoss self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.checkpointError, serializer);
+    sse_encode_opt_String(self.pauseError, serializer);
   }
 
   @protected

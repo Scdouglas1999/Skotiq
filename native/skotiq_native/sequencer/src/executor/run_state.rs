@@ -28,6 +28,10 @@ struct Inner {
     action_hold: Mutex<Option<ActionHold>>,
     /// The cause of the pause that last turned the run paused.
     pause_cause: Mutex<Option<PauseCause>>,
+    /// The run is paused because its camera or mount was lost, and that pause
+    /// is the one to lift when they are back. Cleared once the run leaves
+    /// `Paused`: a later pause is someone else's.
+    device_loss_pause: AtomicBool,
     /// Why the run ended itself as failed (an exposure trigger set to end
     /// the run fired). Read by the run's verdict.
     ended_failed: Mutex<Option<String>>,
@@ -150,6 +154,7 @@ impl RunCell {
                 stopped_by_operator: AtomicBool::new(false),
                 action_hold: Mutex::new(None),
                 pause_cause: Mutex::new(None),
+                device_loss_pause: AtomicBool::new(false),
                 ended_failed: Mutex::new(None),
             }),
         }
@@ -212,11 +217,14 @@ impl RunCell {
         state: ExecutorState,
         edit: impl FnOnce(&mut SequenceProgress),
     ) -> Unannounced {
-        {
+        let left = {
             let mut progress = self.inner.progress.write();
             edit(&mut progress);
+            let left = progress.state;
             progress.state = state;
-        }
+            left
+        };
+        self.changed(left, state);
         if !state.is_under_way() {
             self.end_action_hold();
         }
@@ -274,6 +282,7 @@ impl RunCell {
             progress.state = to;
             progress.message = Some(message.to_string());
         }
+        self.changed(from, to);
         if !to.is_under_way() {
             self.end_action_hold();
         }
@@ -291,6 +300,7 @@ impl RunCell {
             }
             progress.state = ExecutorState::Stopping;
         }
+        self.inner.device_loss_pause.store(false, Ordering::Release);
         self.end_action_hold();
         let _ = self
             .inner
@@ -388,6 +398,25 @@ impl RunCell {
         }
     }
 
+    /// The pause asked for a lost camera or mount is the run's pause to lift
+    /// when they are back, for as long as the run stays paused.
+    pub(crate) fn note_device_loss_pause(&self) {
+        self.inner.device_loss_pause.store(true, Ordering::Release);
+    }
+
+    /// Whether the run is paused for a lost camera or mount (see
+    /// [`Self::note_device_loss_pause`]).
+    pub(crate) fn paused_for_device_loss(&self) -> bool {
+        self.get() == ExecutorState::Paused && self.inner.device_loss_pause.load(Ordering::Acquire)
+    }
+
+    /// The state moved from `left` to `entered`.
+    fn changed(&self, left: ExecutorState, entered: ExecutorState) {
+        if left != entered && entered != ExecutorState::Paused {
+            self.inner.device_loss_pause.store(false, Ordering::Release);
+        }
+    }
+
     /// The cause of the pause that last turned the run paused.
     pub(crate) fn pause_cause(&self) -> Option<PauseCause> {
         self.inner.pause_cause.lock().clone()
@@ -409,6 +438,7 @@ impl RunCell {
     /// being recycled, not run.
     pub(crate) fn reset(&self) {
         *self.inner.progress.write() = SequenceProgress::default();
+        self.inner.device_loss_pause.store(false, Ordering::Release);
         self.clear_stop();
     }
 
