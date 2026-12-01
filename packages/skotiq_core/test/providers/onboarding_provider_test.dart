@@ -303,6 +303,16 @@ void main() {
       expect(await dao.read(AppSettingDefs.longitude), 0);
     });
 
+    test('clearing both coordinates clears the elevation too', () async {
+      await seedSite(45.5, -73.6, 30);
+      final notifier = await walkTo(const SiteEntry(elevation: '120'));
+      await notifier.complete();
+
+      final dao = container.read(settingsDaoProvider);
+      expect(await dao.read(AppSettingDefs.latitude), 0);
+      expect(await dao.read(AppSettingDefs.elevation), 0);
+    });
+
     test('a blocked entry is not stored', () async {
       await seedSite(45.5, -73.6, 30);
       final notifier = await walkTo(

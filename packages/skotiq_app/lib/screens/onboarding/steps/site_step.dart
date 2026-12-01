@@ -542,12 +542,12 @@ class _DraftSiteTarget implements SiteTarget {
 
   @override
   Future<ObserverLocation?> stored() async {
-    final entry = _step._entry;
-    if (!entry.hasSite) return null;
+    final site = _step._entry.site;
+    if (site == null) return null;
     return ObserverLocation(
-      latitude: entry.latitudeDeg!,
-      longitude: entry.longitudeDeg!,
-      elevation: entry.elevationM ?? 0.0,
+      latitude: site.latitude,
+      longitude: site.longitude,
+      elevation: site.elevation,
     );
   }
 

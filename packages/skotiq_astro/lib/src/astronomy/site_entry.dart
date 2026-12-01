@@ -62,14 +62,16 @@ class SiteEntry {
   /// Both coordinates are blank: no site.
   bool get isCleared => _lat.isEmpty && _lon.isEmpty;
 
-  /// The latitude in decimal degrees, or null unless [hasSite].
-  double? get latitudeDeg => hasSite ? parseSiteLatitude(_lat) : null;
-
-  /// The longitude in decimal degrees, or null unless [hasSite].
-  double? get longitudeDeg => hasSite ? parseSiteLongitude(_lon) : null;
-
-  /// The elevation in meters, or null when blank or unreadable.
-  double? get elevationM => _elev.isEmpty ? null : parseSiteElevation(_elev);
+  /// The site this entry stands for, or null unless [hasSite] and the
+  /// elevation reads. A blank elevation is 0 m, the app's "not set" elevation.
+  ({double latitude, double longitude, double elevation})? get site {
+    if (!hasSite || elevationError != null) return null;
+    return (
+      latitude: parseSiteLatitude(_lat)!,
+      longitude: parseSiteLongitude(_lon)!,
+      elevation: _elev.isEmpty ? 0.0 : parseSiteElevation(_elev)!,
+    );
+  }
 
   SiteEntry copyWith({
     String? latitude,

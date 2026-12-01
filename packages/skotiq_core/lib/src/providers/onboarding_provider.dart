@@ -501,19 +501,22 @@ class OnboardingNotifier extends StateNotifier<OnboardingDraft> {
   }
 
   /// Store the site typed at the site step. A blank elevation is 0 m, the
-  /// app's "not set"; clearing both coordinates clears the site. An untouched
-  /// step leaves the site on record alone.
+  /// app's "not set"; clearing both coordinates clears the site (0/0 is the
+  /// app's "no site"). An untouched step leaves the site on record alone.
   Future<void> _persistSite(OnboardingDraft draft) async {
     final entry = draft.siteEntry;
     if (entry == null || entry.blockingReason != null) return;
-    if (!entry.hasSite && !entry.isCleared) return;
+    final site = entry.isCleared
+        ? (latitude: 0.0, longitude: 0.0, elevation: 0.0)
+        : entry.site;
+    if (site == null) return;
     await _ref.read(appSettingsProvider.future);
     await _ref
         .read(appSettingsProvider.notifier)
         .updateLocation(
-          latitude: entry.latitudeDeg ?? 0.0,
-          longitude: entry.longitudeDeg ?? 0.0,
-          elevation: entry.elevationM ?? 0.0,
+          latitude: site.latitude,
+          longitude: site.longitude,
+          elevation: site.elevation,
         );
   }
 

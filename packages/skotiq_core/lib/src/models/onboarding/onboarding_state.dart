@@ -383,17 +383,14 @@ class OnboardingDraft {
   ObserverLocation? siteOver(ObserverLocation? stored) {
     final entry = siteEntry;
     if (entry == null) return stored;
-    final latitude = entry.latitudeDeg;
-    final longitude = entry.longitudeDeg;
-    if (latitude == null ||
-        longitude == null ||
-        !siteLocationIsSet(latitude, longitude)) {
+    final site = entry.site;
+    if (site == null || !siteLocationIsSet(site.latitude, site.longitude)) {
       return null;
     }
     return ObserverLocation(
-      latitude: latitude,
-      longitude: longitude,
-      elevation: entry.elevationM ?? 0.0,
+      latitude: site.latitude,
+      longitude: site.longitude,
+      elevation: site.elevation,
     );
   }
 
@@ -523,13 +520,23 @@ class OnboardingDraft {
       defaultCoolingTempC: (json['defaultCoolingTempC'] as num?)?.toDouble(),
       coolOnConnect: json['coolOnConnect'] as bool? ?? false,
       downloadSkyCatalogs: json['downloadSkyCatalogs'] as bool? ?? false,
-      siteEntry: json['siteLatitude'] is String
-          ? SiteEntry(
-              latitude: json['siteLatitude'] as String,
-              longitude: json['siteLongitude'] as String? ?? '',
-              elevation: json['siteElevation'] as String? ?? '',
-            )
-          : null,
+      siteEntry: switch ((
+        json['siteLatitude'],
+        json['siteLongitude'],
+        json['siteElevation'],
+      )) {
+        (
+          final String latitude,
+          final String longitude,
+          final String elevation,
+        ) =>
+          SiteEntry(
+            latitude: latitude,
+            longitude: longitude,
+            elevation: elevation,
+          ),
+        _ => null,
+      },
     );
   }
 
