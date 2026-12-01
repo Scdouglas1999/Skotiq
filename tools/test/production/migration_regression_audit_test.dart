@@ -1,70 +1,90 @@
 import 'dart:convert';
 import 'dart:io';
 
-Future<void> main() async {
-  final repoRoot = Directory.current;
-  final script = File(
-    '${repoRoot.path}/tools/production/migration_regression_audit.dart',
-  );
-  if (!script.existsSync()) {
-    throw StateError('Migration regression audit not found: ${script.path}');
-  }
+import 'package:test/test.dart';
 
-  final temp = await Directory.systemTemp.createTemp(
-    'skotiq_migration_regression_audit_self_test_',
-  );
-  try {
-    await _writePassingFixture(temp);
-    // Presence-only cases skip the behavioral run; the behavioral path is
-    // exercised separately below against a real runnable test.
-    await _runAudit(script, temp, skipTestRun: true);
-    final passing = _readJson(
-      temp,
-      'docs/production-readiness/migration-regression-audit.json',
-    );
-    _expect(passing['passed'] == true, 'passing fixture should pass');
-    _expect(
-      passing['issueCount'] == 0,
-      'passing fixture should have no issues',
-    );
-    _expect(
-      passing['manualRealArtifactGatePreserved'] == true,
-      'passing fixture should preserve manual real-artifact gate',
-    );
+import '../support/tool_harness.dart';
 
-    await _writeFailingFixture(temp);
-    final failingResult = await _runAudit(
-      script,
-      temp,
-      allowFailure: true,
-      skipTestRun: true,
-    );
-    _expect(failingResult.exitCode == 1, 'failing fixture should fail');
-    final failing = _readJson(
-      temp,
-      'docs/production-readiness/migration-regression-audit.json',
-    );
-    _expect(failing['passed'] == false, 'failing report should not pass');
-    final issues = (failing['issues'] as List? ?? const []).join('\n');
-    _expect(
-      issues.contains('synthetic_old_profile_fixtures.dart is missing'),
-      'failing report should include fixture coverage issue',
-    );
-    _expect(
-      issues.contains('database_migration_test.dart is missing'),
-      'failing report should include migration test coverage issue',
-    );
-    _expect(
-      issues.contains('production_migration_probe.dart is missing'),
-      'failing report should include manual probe separation issue',
-    );
+void main() {
+  test('migration regression audit', () async {
+    final script = File(toolPath('migration_regression_audit'));
+    if (!script.existsSync()) {
+      throw StateError('Migration regression audit not found: ${script.path}');
+    }
 
-    await _runBehavioralCases(script);
+    final temp = await Directory.systemTemp.createTemp(
+      'skotiq_migration_regression_audit_self_test_',
+    );
+    try {
+      await _writePassingFixture(temp);
+      // Presence-only cases skip the behavioral run; the behavioral path is
+      // exercised separately below against a real runnable test.
+      await _runAudit(script, temp, skipTestRun: true);
+      final passing = _readJson(
+        temp,
+        'docs/production-readiness/migration-regression-audit.json',
+      );
+      expect(
+        passing['passed'] == true,
+        isTrue,
+        reason: 'passing fixture should pass',
+      );
+      expect(
+        passing['issueCount'] == 0,
+        isTrue,
+        reason: 'passing fixture should have no issues',
+      );
+      expect(
+        passing['manualRealArtifactGatePreserved'] == true,
+        isTrue,
+        reason: 'passing fixture should preserve manual real-artifact gate',
+      );
 
-    stdout.writeln('Migration regression audit self-test passed.');
-  } finally {
-    await temp.delete(recursive: true);
-  }
+      await _writeFailingFixture(temp);
+      final failingResult = await _runAudit(
+        script,
+        temp,
+        allowFailure: true,
+        skipTestRun: true,
+      );
+      expect(
+        failingResult.exitCode == 1,
+        isTrue,
+        reason: 'failing fixture should fail',
+      );
+      final failing = _readJson(
+        temp,
+        'docs/production-readiness/migration-regression-audit.json',
+      );
+      expect(
+        failing['passed'] == false,
+        isTrue,
+        reason: 'failing report should not pass',
+      );
+      final issues = (failing['issues'] as List? ?? const []).join('\n');
+      expect(
+        issues.contains('synthetic_old_profile_fixtures.dart is missing'),
+        isTrue,
+        reason: 'failing report should include fixture coverage issue',
+      );
+      expect(
+        issues.contains('database_migration_test.dart is missing'),
+        isTrue,
+        reason: 'failing report should include migration test coverage issue',
+      );
+      expect(
+        issues.contains('production_migration_probe.dart is missing'),
+        isTrue,
+        reason: 'failing report should include manual probe separation issue',
+      );
+
+      await _runBehavioralCases(script);
+
+      stdout.writeln('Migration regression audit self-test passed.');
+    } finally {
+      await temp.delete(recursive: true);
+    }
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
 /// Verifies the behavioral guarantee: the audit runs the referenced migration
@@ -78,7 +98,7 @@ Future<void> _runBehavioralCases(File script) async {
   );
   try {
     await _writePassingFixture(temp);
-    await _writeFile(temp, 'pubspec.yaml', '''
+    await writeFile(temp, 'pubspec.yaml', '''
 name: skotiq_migration_audit_behavioral_fixture
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -89,9 +109,10 @@ dev_dependencies:
       'pub',
       'get',
     ], workingDirectory: temp.path);
-    _expect(
+    expect(
       getResult.exitCode == 0,
-      'behavioral fixture pub get should succeed:\n${getResult.stderr}',
+      isTrue,
+      reason: 'behavioral fixture pub get should succeed:\n${getResult.stderr}',
     );
 
     Future<Map<String, dynamic>> runWithMigrationTest(String body) async {
@@ -99,7 +120,7 @@ dev_dependencies:
       // and the behavioral run, so the runnable test must also carry the
       // required named cases to keep the presence check green and isolate the
       // behavioral signal under test.
-      await _writeFile(
+      await writeFile(
         temp,
         'packages/skotiq_core/test/services/database_migration_test.dart',
         '$body\n${_requiredTestPresenceLiterals()}',
@@ -133,17 +154,20 @@ void main() {
 ''');
     final greenBehavioral =
         greenReport['behavioral'] as Map<String, dynamic>? ?? const {};
-    _expect(
+    expect(
       greenBehavioral['ran'] == true,
-      'behavioral run should execute when not skipped',
+      isTrue,
+      reason: 'behavioral run should execute when not skipped',
     );
-    _expect(
+    expect(
       greenBehavioral['passed'] == true,
-      'intact migration test should keep the behavioral run green',
+      isTrue,
+      reason: 'intact migration test should keep the behavioral run green',
     );
-    _expect(
+    expect(
       (greenBehavioral['passedCount'] as num? ?? 0) >= 1,
-      'intact migration test should report at least one passing test',
+      isTrue,
+      reason: 'intact migration test should report at least one passing test',
     );
 
     // Gut the assertion: the same test now fails, so the audit must fail too.
@@ -157,24 +181,28 @@ void main() {
   });
 }
 ''');
-    _expect(
+    expect(
       redReport['passed'] == false,
-      'gutting the migration test assertion must fail the audit',
+      isTrue,
+      reason: 'gutting the migration test assertion must fail the audit',
     );
     final redBehavioral =
         redReport['behavioral'] as Map<String, dynamic>? ?? const {};
-    _expect(
+    expect(
       redBehavioral['passed'] == false,
-      'gutted migration test should fail the behavioral run',
+      isTrue,
+      reason: 'gutted migration test should fail the behavioral run',
     );
-    _expect(
+    expect(
       (redBehavioral['exitCode'] as num? ?? 0) != 0,
-      'gutted migration test should yield a non-zero test exit code',
+      isTrue,
+      reason: 'gutted migration test should yield a non-zero test exit code',
     );
     final redIssues = (redReport['issues'] as List? ?? const []).join('\n');
-    _expect(
+    expect(
       redIssues.contains('Behavioral migration tests failed'),
-      'gutted migration test should surface a behavioral failure issue',
+      isTrue,
+      reason: 'gutted migration test should surface a behavioral failure issue',
     );
   } finally {
     await temp.delete(recursive: true);
@@ -182,7 +210,7 @@ void main() {
 }
 
 Future<void> _writePassingFixture(Directory root) async {
-  await _writeFile(
+  await writeFile(
     root,
     'packages/skotiq_core/test/fixtures/synthetic_old_profile_fixtures.dart',
     '''
@@ -217,7 +245,7 @@ class SyntheticOldProfileFixture {
 }
 ''',
   );
-  await _writeFile(
+  await writeFile(
     root,
     'packages/skotiq_core/test/services/database_migration_test.dart',
     '''
@@ -251,7 +279,7 @@ void main() {
 }
 ''',
   );
-  await _writeFile(
+  await writeFile(
     root,
     'packages/skotiq_core/tool/production_migration_probe.dart',
     '''
@@ -271,17 +299,17 @@ void main() {
 }
 
 Future<void> _writeFailingFixture(Directory root) async {
-  await _writeFile(
+  await writeFile(
     root,
     'packages/skotiq_core/test/fixtures/synthetic_old_profile_fixtures.dart',
     'class SyntheticOldProfileFixture {}',
   );
-  await _writeFile(
+  await writeFile(
     root,
     'packages/skotiq_core/test/services/database_migration_test.dart',
     'void main() {}',
   );
-  await _writeFile(
+  await writeFile(
     root,
     'packages/skotiq_core/tool/production_migration_probe.dart',
     'void main() {}',
@@ -352,26 +380,10 @@ String _requiredTestPresenceLiterals() {
   return required.map((line) => '// $line').join('\n');
 }
 
-Future<void> _writeFile(
-  Directory root,
-  String relativePath,
-  String content,
-) async {
-  final file = File('${root.path}/$relativePath');
-  await file.parent.create(recursive: true);
-  await file.writeAsString(content);
-}
-
 Map<String, dynamic> _readJson(Directory root, String relativePath) {
   final file = File('${root.path}/$relativePath');
   if (!file.existsSync()) {
     throw StateError('Expected report was not written: ${file.path}');
   }
   return jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-}
-
-void _expect(bool condition, String message) {
-  if (!condition) {
-    throw StateError(message);
-  }
 }

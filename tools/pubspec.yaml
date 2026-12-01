@@ -1,0 +1,14 @@
+name: skotiq_tools
+description: The production audits, the gate and the release smokes (tools/production), and their tests.
+publish_to: 'none'
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dependencies:
+  skotiq_remote_protocol:
+    path: ../packages/skotiq_remote_protocol
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  test: ^1.25.0

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
+
 const _jsonOutputPath = 'docs/production-readiness/release-docs-audit.json';
 const _markdownOutputPath = 'docs/production-readiness/release-docs-audit.md';
 
@@ -102,9 +104,9 @@ const _requiredDocs = <_RequiredDoc>[
 ];
 
 Future<void> main(List<String> args) async {
-  final root = Directory(_argValue(args, '--root') ?? Directory.current.path);
-  final jsonOut = _argValue(args, '--json-out') ?? _jsonOutputPath;
-  final markdownOut = _argValue(args, '--md-out') ?? _markdownOutputPath;
+  final root = Directory(argValue(args, '--root') ?? Directory.current.path);
+  final jsonOut = argValue(args, '--json-out') ?? _jsonOutputPath;
+  final markdownOut = argValue(args, '--md-out') ?? _markdownOutputPath;
   final failOnIssue = !args.contains('--no-fail-on-issue');
 
   final docReports = <_DocReport>[];
@@ -210,19 +212,6 @@ String _renderMarkdown({
   }
 
   return buffer.toString();
-}
-
-String? _argValue(List<String> args, String name) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == name && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$name=')) {
-      return arg.substring(name.length + 1);
-    }
-  }
-  return null;
 }
 
 class _RequiredDoc {

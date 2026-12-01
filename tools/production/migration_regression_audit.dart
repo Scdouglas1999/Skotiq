@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
+
 const _defaultJsonOutputPath =
     'docs/production-readiness/migration-regression-audit.json';
 const _defaultMarkdownOutputPath =
@@ -79,12 +81,12 @@ const _defaultTestCommand = 'flutter test --reporter json';
 const _defaultTestWorkdir = 'packages/skotiq_core';
 
 Future<void> main(List<String> args) async {
-  final root = Directory(_argValue(args, '--root') ?? Directory.current.path);
-  final jsonOut = _argValue(args, '--json-out') ?? _defaultJsonOutputPath;
-  final markdownOut = _argValue(args, '--md-out') ?? _defaultMarkdownOutputPath;
+  final root = Directory(argValue(args, '--root') ?? Directory.current.path);
+  final jsonOut = argValue(args, '--json-out') ?? _defaultJsonOutputPath;
+  final markdownOut = argValue(args, '--md-out') ?? _defaultMarkdownOutputPath;
   final failOnIssue = !args.contains('--no-fail-on-issue');
-  final testCommand = _argValue(args, '--test-command') ?? _defaultTestCommand;
-  final testWorkdir = _argValue(args, '--test-workdir') ?? _defaultTestWorkdir;
+  final testCommand = argValue(args, '--test-command') ?? _defaultTestCommand;
+  final testWorkdir = argValue(args, '--test-workdir') ?? _defaultTestWorkdir;
   final skipTestRun = args.contains('--skip-test-run');
 
   final fixture = _auditFile(
@@ -135,12 +137,9 @@ Future<void> main(List<String> args) async {
         'Synthetic migration fixtures reduce upgrade risk, while the checked-in v4.3.0 release-authentic database exercises the real tagged schema. The manual probe must migrate that artifact (or an older user profile) successfully.',
   };
 
-  await File(jsonOut).parent.create(recursive: true);
-  await File(
-    jsonOut,
-  ).writeAsString(const JsonEncoder.withIndent('  ').convert(report));
-  await File(markdownOut).parent.create(recursive: true);
-  await File(markdownOut).writeAsString(
+  writeJsonReport(jsonOut, report);
+  writeTextReport(
+    markdownOut,
     _renderMarkdown(
       passed: passed,
       issues: issues,
@@ -433,19 +432,6 @@ String _renderMarkdown({
   }
 
   return buffer.toString();
-}
-
-String? _argValue(List<String> args, String name) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == name && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$name=')) {
-      return arg.substring(name.length + 1);
-    }
-  }
-  return null;
 }
 
 class _FileAudit {

@@ -1,40 +1,31 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/audit_scope.dart';
+import 'src/cli.dart';
+import 'src/dart_imports.dart';
 
 const _jsonOutputPath = 'docs/production-readiness/dependency-hygiene.json';
 const _markdownOutputPath = 'docs/production-readiness/dependency-hygiene.md';
 
 const _workspaceRoots = <String>['apps', 'packages'];
-const _dependencySections = <String>{
-  'dependencies',
-  'dev_dependencies',
-  'dependency_overrides',
-};
-
-final _packageImportPattern = RegExp(
-  r'''(?:import|export)\s+['"]package:([A-Za-z0-9_]+)/''',
-);
-
 void main(List<String> args) {
   final failOnViolation = !args.contains('--no-fail-on-violation');
-  final packageDirs = _findPackageDirs();
+  final scope = AuditScope.fromArgs(args);
   final violations = <_DependencyViolation>[];
   final packageReports = <_PackageReport>[];
 
-  for (final packageDir in packageDirs) {
-    final pubspec = File(
-      '${packageDir.path}${Platform.pathSeparator}pubspec.yaml',
-    );
-    if (!pubspec.existsSync()) {
-      continue;
-    }
-
-    final parsed = _parsePubspec(pubspec.readAsLinesSync());
+  for (final packageDir in dartPackageDirs(_workspaceRoots)) {
+    final pubspecPath = '$packageDir/pubspec.yaml';
+    final parsed = Pubspec.read(pubspecPath);
+    final declaredDependencies = {
+      ...parsed.dependencies.keys,
+      ...parsed.overrides,
+    };
     final packageName = parsed.name;
     if (packageName == null || packageName.isEmpty) {
       violations.add(
         _DependencyViolation(
-          pubspecPath: _normalize(pubspec.path),
+          pubspecPath: pubspecPath,
           packageName: 'unknown',
           dependencyName: 'name',
           reason: 'missing package name',
@@ -43,14 +34,13 @@ void main(List<String> args) {
       continue;
     }
 
-    final libDir = Directory('${packageDir.path}${Platform.pathSeparator}lib');
-    if (!libDir.existsSync()) {
+    if (!Directory('$packageDir/lib').existsSync()) {
       packageReports.add(
         _PackageReport(
           packageName: packageName,
-          path: _normalize(packageDir.path),
+          path: packageDir,
           importedPackageCount: 0,
-          declaredDependencyCount: parsed.declaredDependencies.length,
+          declaredDependencyCount: declaredDependencies.length,
           missingDirectDependencies: const [],
         ),
       );
@@ -58,16 +48,14 @@ void main(List<String> args) {
     }
 
     final importedPackages = <String>{};
-    for (final entity in libDir.listSync(recursive: true, followLinks: false)) {
-      if (entity is! File || !entity.path.endsWith('.dart')) {
-        continue;
-      }
-      final contents = entity.readAsStringSync();
-      for (final match in _packageImportPattern.allMatches(contents)) {
-        final dep = match.group(1);
-        if (dep != null && dep.isNotEmpty) {
-          importedPackages.add(dep);
-        }
+    for (final path in scope.files(
+      ['$packageDir/lib'],
+      extensions: const {'.dart'},
+      excludeDirs: const {},
+      generated: true,
+    )) {
+      for (final d in dartDirectives(File(path).readAsLinesSync())) {
+        if (!d.isPart && d.package != null) importedPackages.add(d.package!);
       }
     }
 
@@ -78,7 +66,7 @@ void main(List<String> args) {
                   pkg != packageName &&
                   pkg != 'flutter' &&
                   pkg != 'flutter_test' &&
-                  !parsed.declaredDependencies.contains(pkg),
+                  !declaredDependencies.contains(pkg),
             )
             .toList()
           ..sort();
@@ -86,7 +74,7 @@ void main(List<String> args) {
     for (final dep in missing) {
       violations.add(
         _DependencyViolation(
-          pubspecPath: _normalize(pubspec.path),
+          pubspecPath: pubspecPath,
           packageName: packageName,
           dependencyName: dep,
           reason: 'missing direct dependency imported from lib/',
@@ -97,9 +85,9 @@ void main(List<String> args) {
     packageReports.add(
       _PackageReport(
         packageName: packageName,
-        path: _normalize(packageDir.path),
+        path: packageDir,
         importedPackageCount: importedPackages.length,
-        declaredDependencyCount: parsed.declaredDependencies.length,
+        declaredDependencyCount: declaredDependencies.length,
         missingDirectDependencies: missing,
       ),
     );
@@ -117,12 +105,9 @@ void main(List<String> args) {
     'violations': violations.map((violation) => violation.toJson()).toList(),
     'packages': packageReports.map((report) => report.toJson()).toList(),
   };
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).parent.createSync(recursive: true);
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     _renderMarkdown(packageReports: packageReports, violations: violations),
   );
 
@@ -144,75 +129,6 @@ void main(List<String> args) {
   if (failOnViolation) {
     exit(1);
   }
-}
-
-List<Directory> _findPackageDirs() {
-  final dirs = <Directory>[];
-  for (final root in _workspaceRoots) {
-    final rootDir = Directory(root);
-    if (!rootDir.existsSync()) {
-      continue;
-    }
-    for (final entity in rootDir.listSync(followLinks: false)) {
-      if (entity is! Directory) {
-        continue;
-      }
-      final pubspec = File(
-        '${entity.path}${Platform.pathSeparator}pubspec.yaml',
-      );
-      if (pubspec.existsSync()) {
-        dirs.add(entity);
-      }
-    }
-  }
-  return dirs;
-}
-
-_ParsedPubspec _parsePubspec(List<String> lines) {
-  String? name;
-  String currentRoot = '';
-  final deps = <String>{};
-
-  for (final rawLine in lines) {
-    final line = rawLine.replaceAll('\t', '  ');
-    final trimmed = line.trim();
-    if (trimmed.isEmpty || trimmed.startsWith('#')) {
-      continue;
-    }
-
-    final indent = line.length - line.trimLeft().length;
-    if (indent == 0 && trimmed.contains(':')) {
-      final colon = trimmed.indexOf(':');
-      final key = trimmed.substring(0, colon).trim();
-      final value = trimmed.substring(colon + 1).trim();
-      if (key == 'name') {
-        name = _stripQuotes(value);
-      }
-      currentRoot = trimmed.endsWith(':') ? key : '';
-      continue;
-    }
-
-    if (_dependencySections.contains(currentRoot) && indent == 2) {
-      final colon = trimmed.indexOf(':');
-      if (colon > 0) {
-        final depName = trimmed.substring(0, colon).trim();
-        if (depName.isNotEmpty) {
-          deps.add(depName);
-        }
-      }
-    }
-  }
-
-  return _ParsedPubspec(name: name, declaredDependencies: deps);
-}
-
-String _stripQuotes(String value) {
-  if (value.length >= 2 &&
-      ((value.startsWith('"') && value.endsWith('"')) ||
-          (value.startsWith("'") && value.endsWith("'")))) {
-    return value.substring(1, value.length - 1);
-  }
-  return value;
 }
 
 String _renderMarkdown({
@@ -256,18 +172,6 @@ String _renderMarkdown({
   }
 
   return buffer.toString();
-}
-
-String _normalize(String path) => path.replaceAll('\\', '/');
-
-class _ParsedPubspec {
-  final String? name;
-  final Set<String> declaredDependencies;
-
-  const _ParsedPubspec({
-    required this.name,
-    required this.declaredDependencies,
-  });
 }
 
 class _DependencyViolation {

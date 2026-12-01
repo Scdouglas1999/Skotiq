@@ -1,52 +1,80 @@
 import 'dart:convert';
 import 'dart:io';
 
-Future<void> main() async {
-  final repoRoot = Directory.current;
-  final script = File(
-    '${repoRoot.path}/tools/production/release_docs_audit.dart',
-  );
-  if (!script.existsSync()) {
-    throw StateError('Release docs audit script not found: ${script.path}');
-  }
+import 'package:test/test.dart';
 
-  final temp = await Directory.systemTemp.createTemp(
-    'skotiq_release_docs_audit_self_test_',
-  );
-  try {
-    await _writeCompleteFixture(temp);
-    final jsonPath =
-        '${temp.path}/docs/production-readiness/release-docs-audit.json';
-    final markdownPath =
-        '${temp.path}/docs/production-readiness/release-docs-audit.md';
+import '../support/tool_harness.dart';
 
-    final passing = await _run(script, temp, jsonPath, markdownPath);
-    _expect(passing.exitCode == 0, 'complete fixture should pass');
-    var report =
-        jsonDecode(File(jsonPath).readAsStringSync()) as Map<String, dynamic>;
-    _expect(report['passed'] == true, 'complete report should pass');
-    _expect(report['issueCount'] == 0, 'complete report should have no issues');
-    _expect(report['documentCount'] == 6, 'should audit 6 required docs');
+void main() {
+  test('release docs audit', () async {
+    final script = File(toolPath('release_docs_audit'));
+    if (!script.existsSync()) {
+      throw StateError('Release docs audit script not found: ${script.path}');
+    }
 
-    await File(
-      '${temp.path}/docs/troubleshooting/firewall.md',
-    ).writeAsString('# Firewall\n');
-    final failing = await _run(script, temp, jsonPath, markdownPath);
-    _expect(failing.exitCode != 0, 'incomplete fixture should fail');
-    report =
-        jsonDecode(File(jsonPath).readAsStringSync()) as Map<String, dynamic>;
-    _expect(report['passed'] == false, 'incomplete report should fail');
-    _expect(
-      (report['issues'] as List).any(
-        (issue) => issue.toString().contains('firewall.md'),
-      ),
-      'incomplete report should name the deficient doc',
+    final temp = await Directory.systemTemp.createTemp(
+      'skotiq_release_docs_audit_self_test_',
     );
+    try {
+      await _writeCompleteFixture(temp);
+      final jsonPath =
+          '${temp.path}/docs/production-readiness/release-docs-audit.json';
+      final markdownPath =
+          '${temp.path}/docs/production-readiness/release-docs-audit.md';
 
-    stdout.writeln('Release docs audit self-test passed.');
-  } finally {
-    await temp.delete(recursive: true);
-  }
+      final passing = await _run(script, temp, jsonPath, markdownPath);
+      expect(
+        passing.exitCode == 0,
+        isTrue,
+        reason: 'complete fixture should pass',
+      );
+      var report =
+          jsonDecode(File(jsonPath).readAsStringSync()) as Map<String, dynamic>;
+      expect(
+        report['passed'] == true,
+        isTrue,
+        reason: 'complete report should pass',
+      );
+      expect(
+        report['issueCount'] == 0,
+        isTrue,
+        reason: 'complete report should have no issues',
+      );
+      expect(
+        report['documentCount'] == 6,
+        isTrue,
+        reason: 'should audit 6 required docs',
+      );
+
+      await File(
+        '${temp.path}/docs/troubleshooting/firewall.md',
+      ).writeAsString('# Firewall\n');
+      final failing = await _run(script, temp, jsonPath, markdownPath);
+      expect(
+        failing.exitCode != 0,
+        isTrue,
+        reason: 'incomplete fixture should fail',
+      );
+      report =
+          jsonDecode(File(jsonPath).readAsStringSync()) as Map<String, dynamic>;
+      expect(
+        report['passed'] == false,
+        isTrue,
+        reason: 'incomplete report should fail',
+      );
+      expect(
+        (report['issues'] as List).any(
+          (issue) => issue.toString().contains('firewall.md'),
+        ),
+        isTrue,
+        reason: 'incomplete report should name the deficient doc',
+      );
+
+      stdout.writeln('Release docs audit self-test passed.');
+    } finally {
+      await temp.delete(recursive: true);
+    }
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
 
 Future<ProcessResult> _run(
@@ -66,7 +94,7 @@ Future<ProcessResult> _run(
       '--md-out',
       markdownPath,
     ],
-    workingDirectory: Directory.current.path,
+    workingDirectory: Directory(repoRoot).path,
     runInShell: Platform.isWindows,
   );
 }
@@ -158,10 +186,4 @@ Future<void> _writeDoc(
   final file = File('${root.path}/$relativePath');
   await file.parent.create(recursive: true);
   await file.writeAsString(contents);
-}
-
-void _expect(bool condition, String message) {
-  if (!condition) {
-    throw StateError(message);
-  }
 }

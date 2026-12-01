@@ -1,12 +1,19 @@
 import 'dart:io';
 
+import 'cli.dart';
+
 const defaultScopePath = 'docs/production-readiness/audit-scope.yaml';
 
-/// The scan scope shared by the production audit gates, loaded from
-/// `docs/production-readiness/audit-scope.yaml`. All paths are relative to
-/// the current directory (the repository root) with forward slashes.
+/// Which test files a [AuditScope.files] query returns.
+enum TestFiles { include, exclude }
+
+/// The scan scope shared by the production audits, loaded from
+/// `docs/production-readiness/audit-scope.yaml`. Every audit walks the tree
+/// through it. All paths are relative to [root] (the repository root, the
+/// current directory unless an audit takes `--root`) with forward slashes.
 class AuditScope {
   final String path;
+  final String root;
   final List<String> runtimeInclude;
   final Set<String> runtimeExcludeDirs;
   final List<String> runtimeExcludeGlobs;
@@ -14,9 +21,12 @@ class AuditScope {
   final Set<String> policyExcludeDirs;
   final List<String> policyExcludeGlobs;
   final List<String> outOfScope;
+  final List<String> generatedGlobs;
+  final List<RegExp> _generated;
 
   AuditScope._({
     required this.path,
+    required this.root,
     required this.runtimeInclude,
     required this.runtimeExcludeDirs,
     required this.runtimeExcludeGlobs,
@@ -24,14 +34,19 @@ class AuditScope {
     required this.policyExcludeDirs,
     required this.policyExcludeGlobs,
     required this.outOfScope,
-  });
+    required this.generatedGlobs,
+  }) : _generated = generatedGlobs.map(globToRegExp).toList();
 
   /// Loads the scope named by `--scope`, or the default file. A missing or
   /// empty scope is a configuration error: the gates carry no built-in copy.
   static AuditScope fromArgs(List<String> args) =>
       load(argValue(args, '--scope') ?? defaultScopePath);
 
-  static AuditScope load(String path) {
+  /// The scope of the tree at [root], read from its own scope file.
+  static AuditScope ofTree(String root) =>
+      load('$root/$defaultScopePath', root: root);
+
+  static AuditScope load(String path, {String root = '.'}) {
     final file = File(path);
     if (!file.existsSync()) {
       stderr.writeln('Audit scope file not found: $path');
@@ -42,6 +57,7 @@ class AuditScope {
         doc[section]?[key] ?? const <String>[];
     final scope = AuditScope._(
       path: path,
+      root: root,
       runtimeInclude: list('runtime', 'include'),
       runtimeExcludeDirs: list('runtime', 'exclude_dirs').toSet(),
       runtimeExcludeGlobs: list('runtime', 'exclude_globs'),
@@ -49,6 +65,7 @@ class AuditScope {
       policyExcludeDirs: list('policy', 'exclude_dirs').toSet(),
       policyExcludeGlobs: list('policy', 'exclude_globs'),
       outOfScope: list('coverage', 'out_of_scope'),
+      generatedGlobs: list('generated', 'globs'),
     );
     if (scope.runtimeInclude.isEmpty || scope.policyRoots.isEmpty) {
       stderr.writeln(
@@ -59,13 +76,110 @@ class AuditScope {
     return scope;
   }
 
+  /// Files under [roots], sorted. A root is a directory or a file and may
+  /// hold `*` segments (`packages/*/lib`). Directories named in [excludeDirs]
+  /// (by default the policy's `exclude_dirs`) are not entered. Generated
+  /// files are left out unless [generated] is true, and test files when
+  /// [tests] is [TestFiles.exclude].
+  List<String> files(
+    Iterable<String> roots, {
+    Set<String>? extensions,
+    Set<String>? excludeDirs,
+    bool generated = false,
+    TestFiles tests = TestFiles.include,
+  }) {
+    final prune = excludeDirs ?? policyExcludeDirs;
+    final out = <String>{};
+    void accept(String path) {
+      if (extensions != null && !extensions.contains(extensionOf(path))) {
+        return;
+      }
+      if (!generated && isGenerated(path)) return;
+      if (tests == TestFiles.exclude && isTestPath(path)) return;
+      out.add(path);
+    }
+
+    for (final start in roots.expand(_expand)) {
+      if (File(resolve(start)).existsSync()) {
+        accept(start);
+      } else {
+        _walkUnder(start, prune, accept);
+      }
+    }
+    return out.toList()..sort();
+  }
+
+  /// The existing paths a root glob names, its `*` segments matched against
+  /// the directory listing one level at a time.
+  List<String> _expand(String glob) {
+    var paths = <String>['.'];
+    for (final segment in glob.split('/')) {
+      if (!segment.contains('*') && !segment.contains('?')) {
+        paths = [for (final p in paths) p == '.' ? segment : '$p/$segment'];
+        continue;
+      }
+      final pattern = globToRegExp(segment);
+      paths = [
+        for (final p in paths)
+          if (Directory(resolve(p)).existsSync())
+            for (final entity in Directory(
+              resolve(p),
+            ).listSync()..sort((a, b) => a.path.compareTo(b.path)))
+              if (pattern.hasMatch(_basename(entity.path)))
+                p == '.'
+                    ? _basename(entity.path)
+                    : '$p/${_basename(entity.path)}',
+      ];
+    }
+    return [
+      for (final p in paths)
+        if (FileSystemEntity.typeSync(resolve(p), followLinks: false) !=
+            FileSystemEntityType.notFound)
+          p,
+    ];
+  }
+
+  /// Whether a code generator wrote [path] (the scope's `generated` globs).
+  bool isGenerated(String path) => _generated.any((g) => g.hasMatch(path));
+
+  /// A file under a `test`/`tests` directory or named `*_test.dart`.
+  static bool isTestPath(String path) {
+    final segments = path.split('/');
+    return segments.last.endsWith('_test.dart') ||
+        segments.any((s) => s == 'test' || s == 'tests');
+  }
+
+  /// [relative] as a path from the current directory.
+  String resolve(String relative) =>
+      root == '.' ? relative : (relative == '.' ? root : '$root/$relative');
+
+  void _walkUnder(
+    String relative,
+    Set<String> excludeDirs,
+    void Function(String path) onFile,
+  ) {
+    final dir = Directory(resolve(relative));
+    if (!dir.existsSync()) return;
+    for (final entity in dir.listSync(followLinks: false)) {
+      final name = _basename(entity.path);
+      final path = relative == '.' ? name : '$relative/$name';
+      if (entity is Directory) {
+        if (!excludeDirs.contains(name)) {
+          _walkUnder(path, excludeDirs, onFile);
+        }
+      } else if (entity is File) {
+        onFile(path);
+      }
+    }
+  }
+
   /// Runtime files, sorted. [extensions] are lower-case with the dot.
   List<String> runtimeFiles({Set<String>? extensions}) {
     final include = runtimeInclude.map(globToRegExp).toList();
     final exclude = runtimeExcludeGlobs.map(globToRegExp).toList();
     final out = <String>[];
     for (final root in runtimeInclude.map(_literalPrefix).toSet()) {
-      _walk(root, runtimeExcludeDirs, (path) {
+      _walkUnder(root, runtimeExcludeDirs, (path) {
         if (extensions != null && !extensions.contains(extensionOf(path))) {
           return;
         }
@@ -85,7 +199,7 @@ class AuditScope {
     final exclude = policyExcludeGlobs.map(globToRegExp).toList();
     final out = <String>[];
     for (final root in policyRoots) {
-      _walk(root, policyExcludeDirs, (path) {
+      _walkUnder(root, policyExcludeDirs, (path) {
         if (!exclude.any((g) => g.hasMatch(path))) {
           out.add(path);
         }
@@ -185,28 +299,6 @@ class AuditScope {
     }
   }
 
-  static void _walk(
-    String root,
-    Set<String> excludeDirs,
-    void Function(String path) onFile,
-  ) {
-    final dir = Directory(root);
-    if (!dir.existsSync()) {
-      return;
-    }
-    for (final entity in dir.listSync(followLinks: false)) {
-      final name = _basename(entity.path);
-      final path = '$root/$name';
-      if (entity is Directory) {
-        if (!excludeDirs.contains(name)) {
-          _walk(path, excludeDirs, onFile);
-        }
-      } else if (entity is File) {
-        onFile(path);
-      }
-    }
-  }
-
   static String _basename(String path) {
     final normalized = path.replaceAll('\\', '/');
     return normalized.substring(normalized.lastIndexOf('/') + 1);
@@ -297,17 +389,4 @@ RegExp globToRegExp(String glob) {
 String extensionOf(String path) {
   final dot = path.lastIndexOf('.');
   return dot < 0 ? '' : path.substring(dot).toLowerCase();
-}
-
-String? argValue(List<String> args, String key) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == key && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$key=')) {
-      return arg.substring(key.length + 1);
-    }
-  }
-  return null;
 }

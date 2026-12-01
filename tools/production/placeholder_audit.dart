@@ -3,6 +3,7 @@ import 'dart:io';
 import 'src/audit_scope.dart';
 import 'src/behavioral_scan.dart'
     show behavioralScanExtensions, readLinesLenient;
+import 'src/cli.dart';
 import 'src/site_register.dart';
 
 /// Placeholder/stub marker audit.

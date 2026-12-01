@@ -1,5 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/audit_scope.dart';
+import 'src/cli.dart';
+import 'src/dart_imports.dart';
 
 /// Bridge-boundary audit.
 ///
@@ -18,15 +21,13 @@ import 'dart:io';
 /// exception is attached to the import, so it follows the code when a file
 /// moves or is renamed; an id no import uses is reported as prunable.
 ///
-/// It complements `dependency_hygiene.dart`, which only verifies that imported
-/// packages are *declared* in pubspec — that check would happily allow a UI
-/// package to import `skotiq_bridge` so long as the dependency is declared.
-/// This audit enforces the *direction* the dependency-hygiene check does not.
+/// The architecture rules audit reads the same imports (src/dart_imports.dart)
+/// and the same whitelist for its package-direction rule; this audit is the
+/// report of every bridge importer and the exception it carries.
 ///
 /// Output: docs/production-readiness/bridge-boundary.{json,md}
 /// Exit code: 1 when un-whitelisted violations exist (unless
 /// --no-fail-on-violation).
-const _defaultWhitelistPath = 'tools/production/bridge_boundary_whitelist.json';
 const _jsonOutputPath = 'docs/production-readiness/bridge-boundary.json';
 const _markdownOutputPath = 'docs/production-readiness/bridge-boundary.md';
 
@@ -38,16 +39,10 @@ const _allowedPackagePrefixes = <String>[
   'packages/skotiq_bridge/',
 ];
 
-final _bridgeImportPattern = RegExp(
-  r'''(?:import|export)\s+['"]package:skotiq_bridge/[^'"]+['"]''',
-);
-
-final _markerPattern = RegExp(r'^\s*//\s*bridge-boundary:\s*([\w.-]+)\s*$');
-
 void main(List<String> args) {
   final failOnViolation = !args.contains('--no-fail-on-violation');
-  final root = _argValue(args, '--root') ?? Directory.current.path;
-  final whitelistArg = _argValue(args, '--whitelist');
+  final root = argValue(args, '--root') ?? Directory.current.path;
+  final whitelistArg = argValue(args, '--whitelist');
 
   final rootDir = Directory(root);
   if (!rootDir.existsSync()) {
@@ -57,8 +52,8 @@ void main(List<String> args) {
 
   final whitelistPath = whitelistArg != null
       ? _resolve(root, whitelistArg)
-      : _resolve(root, _defaultWhitelistPath);
-  final whitelist = _loadWhitelist(whitelistPath);
+      : _resolve(root, defaultBridgeExceptionsPath);
+  final whitelist = loadBridgeExceptions(whitelistPath);
 
   final importers = _findBridgeImporters(root);
 
@@ -114,13 +109,9 @@ void main(List<String> args) {
     'whitelisted': whitelisted.map((v) => v.toJson()).toList(),
   };
 
-  final jsonOut = File(_resolve(root, _jsonOutputPath));
-  jsonOut.parent.createSync(recursive: true);
-  jsonOut.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-
-  final mdOut = File(_resolve(root, _markdownOutputPath));
-  mdOut.parent.createSync(recursive: true);
-  mdOut.writeAsStringSync(
+  writeJsonReport(_resolve(root, _jsonOutputPath), report);
+  writeTextReport(
+    _resolve(root, _markdownOutputPath),
     _renderMarkdown(
       importerCount: importers.length,
       violations: violations,
@@ -161,47 +152,35 @@ void main(List<String> args) {
 
 List<_Importer> _findBridgeImporters(String root) {
   final importers = <_Importer>[];
-  for (final rootName in _workspaceRoots) {
-    final rootDir = Directory(_resolve(root, rootName));
-    if (!rootDir.existsSync()) {
-      continue;
-    }
-    for (final pkg in rootDir.listSync(followLinks: false)) {
-      if (pkg is! Directory) {
-        continue;
-      }
-      for (final sub in const ['lib', 'bin']) {
-        final dir = Directory('${pkg.path}${Platform.pathSeparator}$sub');
-        if (!dir.existsSync()) {
-          continue;
-        }
-        for (final entity in dir.listSync(
-          recursive: true,
-          followLinks: false,
-        )) {
-          if (entity is! File || !entity.path.endsWith('.dart')) {
-            continue;
-          }
-          final rel = _relative(root, entity.path);
-          if (_isAllowed(rel) || _isTest(rel)) {
-            continue;
-          }
-          final contents = entity.readAsStringSync();
-          if (!_bridgeImportPattern.hasMatch(contents)) {
-            continue;
-          }
-          importers.add(
-            _Importer(
-              relativePath: rel,
-              symbols: _extractSymbols(contents),
-              markerIds: _markerIds(contents),
-            ),
-          );
-        }
-      }
-    }
+  final files = AuditScope.ofTree(root).files(
+    [
+      for (final r in _workspaceRoots)
+        for (final sub in const ['lib', 'bin']) '$r/*/$sub',
+    ],
+    extensions: const {'.dart'},
+    excludeDirs: const {},
+    generated: true,
+    tests: TestFiles.exclude,
+  );
+  for (final rel in files) {
+    if (_isAllowed(rel)) continue;
+    final contents = File(_resolve(root, rel)).readAsStringSync();
+    final lines = contents.split('\n');
+    final imports = [
+      for (final d in dartDirectives(lines))
+        if (!d.isPart && d.package == 'skotiq_bridge') d,
+    ];
+    if (imports.isEmpty) continue;
+    importers.add(
+      _Importer(
+        relativePath: rel,
+        symbols: _extractSymbols(contents, [
+          for (final d in imports) lines[d.line - 1],
+        ]),
+        markerIds: [for (final d in imports) d.boundaryMarker],
+      ),
+    );
   }
-  importers.sort((a, b) => a.relativePath.compareTo(b.relativePath));
   return importers;
 }
 
@@ -210,14 +189,9 @@ List<_Importer> _findBridgeImporters(String root) {
 /// Handles both `show A, B` imports (symbols are explicit) and prefixed
 /// `as foo` imports (collect `foo.Symbol` references in the body). Falls back
 /// to `<unresolved-import>` so an importer is never silently dropped.
-List<String> _extractSymbols(String contents) {
+List<String> _extractSymbols(String contents, List<String> importLines) {
   final symbols = <String>{};
-  final lines = contents.split('\n');
-  for (final line in lines) {
-    final match = _bridgeImportPattern.firstMatch(line);
-    if (match == null) {
-      continue;
-    }
+  for (final line in importLines) {
     final showMatch = RegExp(r'\bshow\s+([^;]+)').firstMatch(line);
     if (showMatch != null) {
       for (final s in showMatch.group(1)!.split(',')) {
@@ -253,40 +227,6 @@ List<String> _extractSymbols(String contents) {
   return sorted;
 }
 
-/// The exception id written above each bridge import, null where there is
-/// none.
-List<String?> _markerIds(String contents) {
-  final lines = contents.split('\n');
-  final ids = <String?>[];
-  for (var i = 0; i < lines.length; i++) {
-    if (!_bridgeImportPattern.hasMatch(lines[i])) {
-      continue;
-    }
-    final marker = i == 0 ? null : _markerPattern.firstMatch(lines[i - 1]);
-    ids.add(marker?.group(1));
-  }
-  return ids;
-}
-
-/// Exception id -> reason.
-Map<String, String> _loadWhitelist(String path) {
-  final file = File(path);
-  if (!file.existsSync()) {
-    return const {};
-  }
-  final decoded = jsonDecode(file.readAsStringSync());
-  final result = <String, String>{};
-  if (decoded is Map && decoded['allow'] is List) {
-    for (final entry in decoded['allow'] as List) {
-      if (entry is Map && entry['id'] is String) {
-        result[entry['id'] as String] =
-            (entry['reason'] as String?) ?? 'no reason given';
-      }
-    }
-  }
-  return result;
-}
-
 bool _isAllowed(String relativePath) {
   for (final prefix in _allowedPackagePrefixes) {
     if (relativePath.startsWith(prefix)) {
@@ -295,9 +235,6 @@ bool _isAllowed(String relativePath) {
   }
   return false;
 }
-
-bool _isTest(String relativePath) =>
-    relativePath.contains('/test/') || relativePath.endsWith('_test.dart');
 
 String _renderMarkdown({
   required int importerCount,
@@ -345,28 +282,11 @@ String _renderMarkdown({
   return buffer.toString();
 }
 
-String? _argValue(List<String> args, String flag) {
-  final index = args.indexOf(flag);
-  if (index >= 0 && index + 1 < args.length) {
-    return args[index + 1];
-  }
-  return null;
-}
-
 String _resolve(String root, String relative) {
   if (relative.startsWith('/') || RegExp(r'^[A-Za-z]:').hasMatch(relative)) {
     return relative;
   }
   return '$root${Platform.pathSeparator}$relative';
-}
-
-String _relative(String root, String path) {
-  final normRoot = _normalize(root);
-  final normPath = _normalize(path);
-  if (normPath.startsWith('$normRoot/')) {
-    return normPath.substring(normRoot.length + 1);
-  }
-  return normPath;
 }
 
 String _normalize(String path) => path.replaceAll('\\', '/');

@@ -3,8 +3,9 @@
 // enforcing them is tested.
 //
 //   dart run tools/production/headless_route_policy_audit.dart [--no-fail-on-policy-issue]
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/cli.dart';
 
 // ignore: avoid_relative_lib_imports
 import '../../packages/skotiq_remote_protocol/lib/routes.dart';
@@ -78,11 +79,9 @@ void main(List<String> args) {
     ],
   };
 
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     [
       '# Headless route policy audit',
       '',

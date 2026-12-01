@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'src/audit_scope.dart';
+import 'src/cli.dart';
+import 'src/dart_imports.dart';
 
 /// Architecture rules audit: the structural rules of the codebase that a
 /// machine can check, each failure naming where the change belongs instead.
@@ -9,7 +11,10 @@ import 'src/audit_scope.dart';
 /// Rules:
 ///   package-direction   A Dart package or Rust crate uses only the packages
 ///                       below it (`_dartPackages`, `_rustCrates`), and
-///                       skotiq_astro stays pure Dart.
+///                       skotiq_astro stays pure Dart. Library code outside
+///                       skotiq_core imports skotiq_bridge only under a
+///                       reviewed `// bridge-boundary: <id>` exception that
+///                       the bridge-boundary whitelist lists.
 ///   backend-class       Only the backend files test or cast a backend's
 ///                       class (`is NetworkBackend`, `as FfiBackend`, ...).
 ///   src-import          No file imports another package's `src/` files.
@@ -63,7 +68,7 @@ import 'src/audit_scope.dart';
 /// Usage (from the repository root):
 ///   dart run tools/production/architecture_rules_audit.dart
 ///       [--baseline <file>] [--scope <audit-scope.yaml>] [--sync-baseline]
-///       [--list-sites]
+///       [--bridge-exceptions <whitelist.json>] [--list-sites]
 ///
 /// `--list-sites` prints every counted site (location -> baseline key) as
 /// JSON and exits, for reviewing the baseline.
@@ -88,10 +93,20 @@ const _dispatchThreshold = 8;
 const _isChainGap = 60;
 
 class _DartPackage {
-  const _DartPackage(this.mayUse, {this.pureDart = false, this.instead = ''});
+  const _DartPackage(
+    this.mayUse, {
+    this.mayUseByException = const {},
+    this.pureDart = false,
+    this.instead = '',
+  });
 
   /// Workspace packages this package may depend on and import.
   final Set<String> mayUse;
+
+  /// Workspace packages this package may depend on, whose import in library
+  /// code needs a reviewed exception: a `// bridge-boundary: <id>` comment
+  /// above it whose id tools/production/bridge_boundary_whitelist.json lists.
+  final Set<String> mayUseByException;
 
   /// Library code may not import Flutter (`package:flutter/`, `dart:ui`).
   final bool pureDart;
@@ -99,6 +114,10 @@ class _DartPackage {
   /// What to do instead when the package reaches above itself.
   final String instead;
 }
+
+/// skotiq_core is the only package that talks to the Rust bridge; the apps'
+/// reviewed exceptions are the bridge-boundary audit's whitelist.
+const _bridge = {'skotiq_bridge'};
 
 /// The layering of the Dart workspace, lowest first. A package may use only
 /// the packages listed for it. Adding a package: add its row here with the
@@ -164,7 +183,6 @@ const _dartPackages = <String, _DartPackage>{
   'skotiq_app': _DartPackage(
     {
       'skotiq_astro',
-      'skotiq_bridge',
       'skotiq_core',
       'skotiq_design',
       'skotiq_planetarium',
@@ -173,6 +191,7 @@ const _dartPackages = <String, _DartPackage>{
       'skotiq_ui',
       'skotiq_updater',
     },
+    mayUseByException: _bridge,
     instead:
         'skotiq_app is shared UI; desktop- or phone-only entry code goes in '
         'apps/desktop or apps/mobile.',
@@ -180,7 +199,6 @@ const _dartPackages = <String, _DartPackage>{
   'skotiq_desktop': _DartPackage({
     'skotiq_app',
     'skotiq_astro',
-    'skotiq_bridge',
     'skotiq_core',
     'skotiq_design',
     'skotiq_planetarium',
@@ -189,11 +207,10 @@ const _dartPackages = <String, _DartPackage>{
     'skotiq_remote_protocol',
     'skotiq_ui',
     'skotiq_updater',
-  }),
+  }, mayUseByException: _bridge),
   'skotiq_mobile': _DartPackage({
     'skotiq_app',
     'skotiq_astro',
-    'skotiq_bridge',
     'skotiq_core',
     'skotiq_design',
     'skotiq_planetarium',
@@ -202,7 +219,7 @@ const _dartPackages = <String, _DartPackage>{
     'skotiq_remote_protocol',
     'skotiq_ui',
     'skotiq_updater',
-  }),
+  }, mayUseByException: _bridge),
   'skotiq_mobile_e2e': _DartPackage({
     'skotiq_app',
     'skotiq_astro',
@@ -530,7 +547,6 @@ List<_Violation> _checkHandExposureLabels(List<String> files) {
   final out = <_Violation>[];
   for (final path in files) {
     if (!_libraryCode.hasMatch(path)) continue;
-    if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) continue;
     if (_handExposureExempt.contains(path)) continue;
     final lines = _readLines(path);
     for (var i = 0; i < lines.length; i++) {
@@ -570,7 +586,6 @@ List<_Violation> _checkOneHelper(List<String> files) {
     );
     for (final path in files) {
       if (!_libraryCode.hasMatch(path)) continue;
-      if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) continue;
       if (path == helper.owners.first) continue;
       final lines = _readLines(path);
       for (var i = 0; i < lines.length; i++) {
@@ -608,22 +623,31 @@ void main(List<String> args) {
             (p.startsWith('apps/') || p.startsWith('packages/')),
       )
       .toList();
+  final handWritten = dartFiles.where((p) => !scope.isGenerated(p)).toList();
   final runtimeDart = scope
       .runtimeFiles(extensions: {'.dart'})
-      .where((p) => !p.endsWith('.g.dart') && !p.endsWith('.freezed.dart'))
+      .where((p) => !scope.isGenerated(p))
       .toList();
   final runtimeRust = scope.runtimeFiles(extensions: {'.rs'});
 
   final violations = <_Violation>[];
-  violations.addAll(_checkDartDirection(dartPackages, dartFiles));
+  violations.addAll(
+    _checkDartDirection(
+      dartPackages,
+      dartFiles,
+      loadBridgeExceptions(
+        argValue(args, '--bridge-exceptions') ?? defaultBridgeExceptionsPath,
+      ),
+    ),
+  );
   violations.addAll(_checkRustDirection());
   violations.addAll(_checkCoreBarrels(dartFiles));
   violations.addAll(_checkAppShared(dartFiles));
   violations.addAll(_checkHostScreens(dartFiles));
   violations.addAll(_checkAppFeedback(dartFiles));
-  violations.addAll(_checkLeafLogger(dartFiles));
-  violations.addAll(_checkOneHelper(dartFiles));
-  violations.addAll(_checkHandExposureLabels(dartFiles));
+  violations.addAll(_checkLeafLogger(handWritten));
+  violations.addAll(_checkOneHelper(handWritten));
+  violations.addAll(_checkHandExposureLabels(handWritten));
   violations.addAll(_checkMainListens(dartFiles));
 
   final backendSites = _backendClassSites(runtimeDart);
@@ -864,44 +888,13 @@ class _Site {
 /// `packages/*` and the relay (the `packages` globs of `melos.yaml`).
 Map<String, String> _findDartPackages() {
   final out = <String, String>{};
-  void add(Directory directory) {
-    final pubspec = File('${directory.path}/pubspec.yaml');
-    if (!pubspec.existsSync()) return;
-    final name = _yamlName(pubspec.readAsLinesSync());
-    if (name != null) out[name] = _norm(directory.path);
-  }
-
-  for (final root in const ['apps', 'packages']) {
-    final dir = Directory(root);
-    if (!dir.existsSync()) continue;
-    dir.listSync().whereType<Directory>().forEach(add);
-  }
-  add(Directory('tools/skotiq_relay'));
-  return out;
-}
-
-String? _yamlName(List<String> lines) {
-  for (final line in lines) {
-    final m = RegExp(r'^name:\s*([\w]+)').firstMatch(line);
-    if (m != null) return m.group(1);
-  }
-  return null;
-}
-
-/// Dependency name -> pubspec line, from `dependencies` and
-/// `dev_dependencies`.
-Map<String, int> _pubspecDependencies(List<String> lines) {
-  final out = <String, int>{};
-  var inDeps = false;
-  for (var i = 0; i < lines.length; i++) {
-    final line = lines[i];
-    if (RegExp(r'^\S').hasMatch(line)) {
-      inDeps = RegExp(r'^(dependencies|dev_dependencies):').hasMatch(line);
-      continue;
-    }
-    if (!inDeps) continue;
-    final m = RegExp(r'^  ([a-z_][a-z0-9_]*):').firstMatch(line);
-    if (m != null) out[m.group(1)!] = i + 1;
+  for (final dir in [
+    ...dartPackageDirs(const ['apps', 'packages']),
+    if (File('tools/skotiq_relay/pubspec.yaml').existsSync())
+      'tools/skotiq_relay',
+  ]) {
+    final name = Pubspec.read('$dir/pubspec.yaml').name;
+    if (name != null) out[name] = dir;
   }
   return out;
 }
@@ -918,16 +911,13 @@ String? _packageOf(String path, Map<String, String> packages) {
   return best;
 }
 
-final _packageImport = RegExp(
-  r'''^\s*(?:import|export)\s+['"]package:([a-z_][a-z0-9_]*)/([^'"]*)['"]''',
-);
-final _flutterImport = RegExp(
-  r'''^\s*(?:import|export)\s+['"](?:package:flutter/|dart:ui['"])''',
-);
+bool _importsFlutter(DartDirective d) =>
+    d.uri.startsWith('package:flutter/') || d.uri == 'dart:ui';
 
 List<_Violation> _checkDartDirection(
   Map<String, String> packages,
   List<String> files,
+  Map<String, String> bridgeExceptions,
 ) {
   final out = <_Violation>[];
   final workspace = packages.keys.toSet();
@@ -946,12 +936,10 @@ List<_Violation> _checkDartDirection(
       );
       continue;
     }
-    final deps = _pubspecDependencies(
-      File('$dir/pubspec.yaml').readAsLinesSync(),
-    );
+    final deps = Pubspec.read('$dir/pubspec.yaml').dependencies;
     for (final MapEntry(key: dep, value: line) in deps.entries) {
       if (!workspace.contains(dep) || dep == name) continue;
-      if (!rule.mayUse.contains(dep)) {
+      if (!rule.mayUse.contains(dep) && !rule.mayUseByException.contains(dep)) {
         out.add(_directionViolation('$dir/pubspec.yaml:$line', name, dep));
       }
     }
@@ -971,25 +959,28 @@ List<_Violation> _checkDartDirection(
     if (name == null) continue;
     final rule = _dartPackages[name];
     if (rule == null) continue;
-    final lines = _readLines(path);
     final isLib =
         path.startsWith('${packages[name]}/lib/') ||
         path.startsWith('${packages[name]}/bin/');
-    for (var i = 0; i < lines.length; i++) {
-      final m = _packageImport.firstMatch(lines[i]);
-      if (m != null) {
-        final dep = m.group(1)!;
-        if (workspace.contains(dep) &&
-            dep != name &&
-            !rule.mayUse.contains(dep)) {
-          out.add(_directionViolation('$path:${i + 1}', name, dep));
+    for (final d in dartDirectives(_readLines(path))) {
+      if (d.isPart) continue;
+      final dep = d.package;
+      if (dep != null && workspace.contains(dep) && dep != name) {
+        if (rule.mayUseByException.contains(dep)) {
+          if (isLib &&
+              !AuditScope.isTestPath(path) &&
+              !bridgeExceptions.containsKey(d.boundaryMarker)) {
+            out.add(_exceptionViolation('$path:${d.line}', name, dep, d));
+          }
+        } else if (!rule.mayUse.contains(dep)) {
+          out.add(_directionViolation('$path:${d.line}', name, dep));
         }
       }
-      if (rule.pureDart && isLib && _flutterImport.hasMatch(lines[i])) {
+      if (rule.pureDart && isLib && _importsFlutter(d)) {
         out.add(
           _Violation(
             _Rule.packageDirection,
-            '$path:${i + 1}',
+            '$path:${d.line}',
             '$name is pure Dart and may not import Flutter',
             rule.instead,
           ),
@@ -1016,6 +1007,22 @@ _Violation _directionViolation(String location, String from, String to) {
     ].join(' '),
   );
 }
+
+_Violation _exceptionViolation(
+  String location,
+  String from,
+  String to,
+  DartDirective d,
+) => _Violation(
+  _Rule.packageDirection,
+  location,
+  d.boundaryMarker == null
+      ? '$from imports $to without a reviewed exception'
+      : '$from imports $to under the unknown exception "${d.boundaryMarker}"',
+  'Reach $to through a skotiq_core backend or role. A reviewed exception '
+  'is a `// bridge-boundary: <id>` comment above the import whose id '
+  '$defaultBridgeExceptionsPath lists with its reason.',
+);
 
 List<_Violation> _checkRustDirection() {
   final out = <_Violation>[];
@@ -1278,15 +1285,14 @@ List<_Site> _srcImportSites(Map<String, String> packages, List<String> files) {
   for (final path in files) {
     final from = _packageOf(path, packages);
     if (from == null) continue;
-    final lines = _readLines(path);
-    for (var i = 0; i < lines.length; i++) {
-      final m = _packageImport.firstMatch(lines[i]);
-      if (m == null) continue;
-      final pkg = m.group(1)!;
+    for (final d in dartDirectives(_readLines(path))) {
+      final pkg = d.package;
+      if (d.isPart || pkg == null) continue;
       if (pkg == from || !workspace.contains(pkg)) continue;
-      if (!m.group(2)!.startsWith('src/')) continue;
-      final uri = 'package:$pkg/${m.group(2)}';
-      out.add(_Site('$from -> $uri', '$path:${i + 1}', 'imports $uri'));
+      if (!d.packagePath!.startsWith('src/')) continue;
+      out.add(
+        _Site('$from -> ${d.uri}', '$path:${d.line}', 'imports ${d.uri}'),
+      );
     }
   }
   return out;
@@ -1295,8 +1301,6 @@ List<_Site> _srcImportSites(Map<String, String> packages, List<String> files) {
 // ---------------------------------------------------------------------------
 // core-layers
 
-final _directiveUri = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''');
-
 List<_Site> _coreLayerSites(List<String> files) {
   final out = <_Site>[];
   for (final path in files) {
@@ -1304,11 +1308,9 @@ List<_Site> _coreLayerSites(List<String> files) {
     final layer = path.substring(_coreSrc.length).split('/').first;
     final rank = _coreLayers.indexOf(layer);
     if (rank < 0) continue;
-    final lines = _readLines(path);
-    for (var i = 0; i < lines.length; i++) {
-      final m = _directiveUri.firstMatch(lines[i]);
-      if (m == null) continue;
-      final target = _coreTarget(path, m.group(1)!);
+    for (final d in dartDirectives(_readLines(path))) {
+      if (d.isPart) continue;
+      final target = _coreTarget(path, d.uri);
       if (target == null) continue;
       final targetLayer = _coreLayerOf(target);
       if (targetLayer == null || _coreLayers.indexOf(targetLayer) <= rank) {
@@ -1317,7 +1319,7 @@ List<_Site> _coreLayerSites(List<String> files) {
       out.add(
         _Site(
           '$layer/${_basename(path)}',
-          '$path:${i + 1}',
+          '$path:${d.line}',
           'imports ${target.substring(_coreLib.length)} '
               '($layer/ is below $targetLayer/)',
         ),
@@ -1332,16 +1334,14 @@ List<_Site> _coreServicesRiverpodSites(List<String> files) {
   final out = <_Site>[];
   for (final path in files) {
     if (!path.startsWith(services)) continue;
-    final lines = _readLines(path);
-    for (var i = 0; i < lines.length; i++) {
-      final m = _directiveUri.firstMatch(lines[i]);
-      if (m == null) continue;
-      final uri = m.group(1)!;
-      if (!uri.startsWith('package:')) continue;
-      final package = uri.substring('package:'.length).split('/').first;
-      if (!_riverpodPackages.contains(package)) continue;
+    for (final d in dartDirectives(_readLines(path))) {
+      if (d.isPart || !_riverpodPackages.contains(d.package)) continue;
       out.add(
-        _Site('services/${_basename(path)}', '$path:${i + 1}', 'imports $uri'),
+        _Site(
+          'services/${_basename(path)}',
+          '$path:${d.line}',
+          'imports ${d.uri}',
+        ),
       );
     }
   }
@@ -1495,7 +1495,6 @@ List<_Violation> _checkLeafLogger(List<String> files) {
   final out = <_Violation>[];
   for (final path in files) {
     if (!_libraryCode.hasMatch(path)) continue;
-    if (path.endsWith('.g.dart') || path.endsWith('.freezed.dart')) continue;
     final lines = _readLines(path);
     for (var i = 0; i < lines.length; i++) {
       final code = lines[i].split('//').first;
@@ -1530,10 +1529,6 @@ List<_Violation> _checkLeafLogger(List<String> files) {
 // ---------------------------------------------------------------------------
 // app-shared
 
-final _appDirectiveUri = RegExp(
-  r'''^\s*(?:import|export|part)\s+['"]([^'"]+)['"]''',
-);
-
 bool _isAppShared(String path) {
   if (!path.startsWith(_appLib) || _appComposition.contains(path)) return false;
   final folder = path.substring(_appLib.length).split('/').first;
@@ -1549,16 +1544,13 @@ List<_Violation> _checkAppShared(List<String> files) {
   final out = <_Violation>[];
   for (final path in files) {
     if (!_isAppShared(path)) continue;
-    final lines = _readLines(path);
-    for (var i = 0; i < lines.length; i++) {
-      final m = _appDirectiveUri.firstMatch(lines[i]);
-      if (m == null) continue;
-      final target = _appTarget(path, m.group(1)!);
+    for (final d in dartDirectives(_readLines(path))) {
+      final target = _appTarget(path, d.uri);
       if (target == null || !_isAboveAppShared(target)) continue;
       out.add(
         _Violation(
           _Rule.appShared,
-          '$path:${i + 1}',
+          '$path:${d.line}',
           'imports ${target.substring(_appLib.length)}',
           _appSharedInstead,
         ),
@@ -1594,17 +1586,13 @@ List<_Violation> _checkHostScreens(List<String> files) {
   final out = <_Violation>[];
   for (final path in files) {
     if (!path.startsWith('apps/desktop/')) continue;
-    final lines = _readLines(path);
-    for (var i = 0; i < lines.length; i++) {
-      final m = _appDirectiveUri.firstMatch(lines[i]);
-      if (m == null) continue;
-      final uri = m.group(1)!;
-      if (!uri.startsWith('package:skotiq_app/screens/')) continue;
+    for (final d in dartDirectives(_readLines(path))) {
+      if (!d.uri.startsWith('package:skotiq_app/screens/')) continue;
       out.add(
         _Violation(
           _Rule.hostScreens,
-          '$path:${i + 1}',
-          'imports ${uri.substring('package:skotiq_app/'.length)}',
+          '$path:${d.line}',
+          'imports ${d.uri.substring('package:skotiq_app/'.length)}',
           _hostScreensInstead,
         ),
       );
@@ -2196,8 +2184,6 @@ class _Baseline {
   }
 
   void save(String path) {
-    File(path).writeAsStringSync(
-      '${const JsonEncoder.withIndent('  ').convert(_doc)}\n',
-    );
+    writeJsonReport(path, _doc, trailingNewline: true);
   }
 }

@@ -7,8 +7,10 @@
 // only when the page calls it, or a path written by hand past the table.
 //
 //   dart run tools/production/headless_api_contract_audit.dart [--no-fail-on-drift]
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/audit_scope.dart';
+import 'src/cli.dart';
 
 // ignore: avoid_relative_lib_imports
 import '../../packages/skotiq_remote_protocol/lib/routes.dart';
@@ -50,11 +52,9 @@ void main(List<String> args) {
     'browserUndeclaredRouteNames': undeclared,
     'browserHandWrittenPaths': scan.handWrittenPaths,
   };
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     [
       '# Headless API contract audit',
       '',
@@ -109,22 +109,23 @@ final _trailingComment = RegExp(r'\s//\s.*$');
 _scanBrowserSources() {
   final routeNames = <String>{};
   final handWritten = <String>[];
+  final scope = AuditScope.load(defaultScopePath);
   for (final source in _browserSources) {
-    final files = FileSystemEntity.isDirectorySync(source)
-        ? Directory(source)
-              .listSync(recursive: true)
-              .whereType<File>()
-              .where((file) => file.path.endsWith('.js'))
-        : [File(source)];
-    for (final file in files) {
-      final lines = file.readAsLinesSync();
+    final files = scope.files(
+      [source],
+      extensions: source.endsWith('.dart') ? null : const {'.js'},
+      excludeDirs: const {},
+      generated: true,
+    );
+    for (final path in files) {
+      final lines = File(path).readAsLinesSync();
       for (var i = 0; i < lines.length; i++) {
         if (_commentLine.hasMatch(lines[i])) continue;
         final code = lines[i].replaceFirst(_trailingComment, '');
         for (final match in _routeName.allMatches(code)) {
           routeNames.add(match.group(1)!);
         }
-        if (_apiPath.hasMatch(code)) handWritten.add('${file.path}:${i + 1}');
+        if (_apiPath.hasMatch(code)) handWritten.add('$path:${i + 1}');
       }
     }
   }

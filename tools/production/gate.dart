@@ -82,22 +82,18 @@ List<String> _tool(String name, [List<String> args = const []]) => [
   ...args,
 ];
 
+/// A self-test check: the package:test file of a tool under tools/test.
+Check _toolTest(String stage, String check, String file) => Check(
+  stage,
+  '$check:self-test',
+  ['dart', 'test', 'test/production/${file}_test.dart'],
+  workingDirectory: 'tools',
+);
+
 final List<Check> checks = [
   // Analyze job.
-  Check('analyze', 'ui-tokens', [
-    'python3',
-    'tools/production/ui_tokens/audit_ui_tokens.py',
-  ]),
-  Check('analyze', 'ui-tokens:self-test', [
-    'python3',
-    '-m',
-    'unittest',
-    'discover',
-    '-s',
-    'tools/production/ui_tokens',
-    '-p',
-    'test_audit_ui_tokens.py',
-  ]),
+  Check('analyze', 'ui-tokens', _tool('ui_consistency_audit', ['--tokens'])),
+  _toolTest('analyze', 'ui-tokens', 'ui_tokens'),
   Check('analyze', 'nebula-light', [
     'python3',
     'tools/catalog_prep/nebula_light/test_build_nebula_light.py',
@@ -124,11 +120,7 @@ final List<Check> checks = [
   ]),
   Check('analyze', 'dependency-hygiene', _tool('dependency_hygiene')),
   Check('analyze', 'version-consistency', _tool('version_consistency_audit')),
-  Check(
-    'analyze',
-    'version-consistency:self-test',
-    _tool('version_consistency_audit_self_test'),
-  ),
+  _toolTest('analyze', 'version-consistency', 'version_consistency_audit'),
   Check('analyze', 'analyze-production', _tool('analyzer_rollup')),
   // Every workspace folder, tests and tools included (analyze-production
   // judges shipped code only, with its own policy; the hub stage analyzes
@@ -161,29 +153,13 @@ final List<Check> checks = [
     ]),
   ),
   Check('audits', 'fail-closed', _tool('fail_closed_check')),
-  Check('audits', 'behavioral:self-test', _tool('behavioral_audit_self_test')),
-  Check(
-    'audits',
-    'placeholders:self-test',
-    _tool('placeholder_audit_self_test'),
-  ),
-  Check(
-    'audits',
-    'fail-closed:self-test',
-    _tool('fail_closed_check_self_test'),
-  ),
+  _toolTest('audits', 'behavioral', 'behavioral_audit'),
+  _toolTest('audits', 'placeholders', 'placeholder_audit'),
+  _toolTest('audits', 'fail-closed', 'fail_closed_check'),
   Check('audits', 'bridge-boundary', _tool('bridge_boundary_audit')),
-  Check(
-    'audits',
-    'bridge-boundary:self-test',
-    _tool('bridge_boundary_audit_self_test'),
-  ),
+  _toolTest('audits', 'bridge-boundary', 'bridge_boundary_audit'),
   Check('audits', 'architecture', _tool('architecture_rules_audit')),
-  Check(
-    'audits',
-    'architecture:self-test',
-    _tool('architecture_rules_audit_self_test'),
-  ),
+  _toolTest('audits', 'architecture', 'architecture_rules_audit'),
   Check(
     'audits',
     'headless-api-contract',
@@ -199,72 +175,39 @@ final List<Check> checks = [
     'headless-response-helpers',
     _tool('headless_response_helper_audit'),
   ),
-  Check(
+  _toolTest(
     'audits',
-    'headless-response-helpers:self-test',
-    _tool('headless_response_helper_audit_self_test'),
+    'headless-response-helpers',
+    'headless_response_helper_audit',
   ),
   Check('audits', 'migration-regression', _tool('migration_regression_audit')),
-  Check(
-    'audits',
-    'migration-regression:self-test',
-    _tool('migration_regression_audit_self_test'),
-  ),
+  _toolTest('audits', 'migration-regression', 'migration_regression_audit'),
   Check('audits', 'docs-links', _tool('docs_link_audit')),
-  Check('audits', 'docs-links:self-test', _tool('docs_link_audit_self_test')),
+  _toolTest('audits', 'docs-links', 'docs_link_audit'),
   Check('audits', 'release-docs', _tool('release_docs_audit')),
-  Check(
+  _toolTest('audits', 'release-docs', 'release_docs_audit'),
+  _toolTest('audits', 'analyzer-rollup', 'analyzer_rollup'),
+  _toolTest('audits', 'dependency-hygiene', 'dependency_hygiene'),
+  _toolTest('audits', 'ui-consistency', 'ui_consistency_audit'),
+  _toolTest('audits', 'oversized-files', 'oversized_file_audit'),
+  _toolTest('audits', 'narrative-comments', 'narrative_comment_audit'),
+  _toolTest('audits', 'windows-bundle', 'windows_bundle_audit'),
+  _toolTest('audits', 'headless-windows-smoke', 'headless_windows_smoke'),
+  _toolTest(
     'audits',
-    'release-docs:self-test',
-    _tool('release_docs_audit_self_test'),
+    'linux-release-package-metadata',
+    'linux_release_package_metadata',
   ),
-  Check(
-    'audits',
-    'analyzer-rollup:self-test',
-    _tool('analyzer_rollup_self_test'),
-  ),
-  Check(
-    'audits',
-    'dependency-hygiene:self-test',
-    _tool('dependency_hygiene_self_test'),
-  ),
-  Check(
-    'audits',
-    'ui-consistency:self-test',
-    _tool('ui_consistency_audit_self_test'),
-  ),
-  Check(
-    'audits',
-    'oversized-files:self-test',
-    _tool('oversized_file_audit_self_test'),
-  ),
-  Check(
-    'audits',
-    'narrative-comments:self-test',
-    _tool('narrative_comment_audit_self_test'),
-  ),
-  Check(
-    'audits',
-    'windows-bundle:self-test',
-    _tool('windows_bundle_audit_self_test'),
-  ),
-  Check(
-    'audits',
-    'headless-windows-smoke:self-test',
-    _tool('headless_windows_smoke_self_test'),
-  ),
-  Check(
-    'audits',
-    'linux-release-package-metadata:self-test',
-    _tool('linux_release_package_metadata_self_test'),
-  ),
-  Check(
-    'audits',
-    'settings-search-index:self-test',
-    _tool('settings_search_index_gen_self_test'),
-  ),
+  _toolTest('audits', 'settings-search-index', 'settings_search_index_gen'),
+  _toolTest('audits', 'gate', 'gate'),
+  _toolTest('audits', 'audit-scope', 'audit_scope'),
   // Reports: these print counts for review and exit 0 unless given a budget.
-  Check('audits', 'design-tokens', _tool('design_tokens_audit')),
+  Check(
+    'audits',
+    'design-tokens',
+    _tool('ui_consistency_audit', ['--adoption']),
+  ),
+  Check('audits', 'semantics', _tool('semantics_audit')),
   Check('audits', 'ui-consistency', _tool('ui_consistency_audit')),
   Check('audits', 'oversized-files', _tool('oversized_file_audit')),
   Check('audits', 'narrative-comments', _tool('narrative_comment_audit')),
@@ -298,6 +241,8 @@ final List<Check> checks = [
     '--concurrency=1',
     '--no-flutter',
     '--dir-exists=test',
+    // The tools' own tests run as the :self-test checks.
+    '--ignore=skotiq_tools',
     '--',
     'dart',
     'test',

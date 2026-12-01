@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/audit_scope.dart';
+import 'src/cli.dart';
+import 'src/ui_literals.dart';
+
 const _defaultReportPath = '.ui_consistency_audit.txt';
 const _jsonOutputPath = 'docs/production-readiness/ui-consistency-audit.json';
 
@@ -11,14 +15,7 @@ const _scanRoots = <String>[
   'packages/skotiq_ui/lib',
 ];
 
-const _excludedSegments = <String>[
-  '/.dart_tool/',
-  '/build/',
-  '/generated/',
-  '.g.dart',
-  '.freezed.dart',
-  'frb_generated',
-];
+const _excludedDirs = {'.dart_tool', 'build', 'generated'};
 
 class _Rule {
   final String id;
@@ -98,69 +95,77 @@ final _rules = <_Rule>[
   ),
 ];
 
+/// The UI-literal audit, in three modes:
+///
+///   (default)   the UI consistency report: raw button styles, raw colors,
+///               large radii, deprecated design-system members, dead
+///               callbacks, unadvertised headless routes and gallery gaps,
+///               written to `--out` (.ui_consistency_audit.txt) and
+///               docs/production-readiness/ui-consistency-audit.json.
+///               `--fail-on-any` / `--max-findings N` make it a gate.
+///   --tokens    the token gate: a UI consumer carries no visual literal
+///               (src/ui_literals.dart); exits 1 on any.
+///   --adoption  the screen layer's token-adoption tracker, informational
+///               unless `--max-radii=N` / `--max-textstyles=N` /
+///               `--max-colors=N` / `--strict` set a budget; `--root=<path>`
+///               moves the scan root.
 void main(List<String> args) {
-  final reportPath = _argValue(args, '--out') ?? _defaultReportPath;
+  if (args.contains('--tokens')) {
+    exit(runTokenGate(AuditScope.fromArgs(_without(args, ['--tokens']))));
+  }
+  if (args.contains('--adoption')) {
+    exit(_adoption(_without(args, ['--adoption'])));
+  }
+  final reportPath = argValue(args, '--out') ?? _defaultReportPath;
   final failOnAny = args.contains('--fail-on-any');
-  final maxFindings = int.tryParse(_argValue(args, '--max-findings') ?? '');
+  final maxFindings = int.tryParse(argValue(args, '--max-findings') ?? '');
 
   final findings = <String>[];
   final countsByRule = <String, int>{};
   final rawColorClassifications = <String, int>{};
 
-  for (final root in _scanRoots) {
-    final rootDir = Directory(root);
-    if (!rootDir.existsSync()) {
-      continue;
-    }
-
-    for (final entity in rootDir.listSync(
-      recursive: true,
-      followLinks: false,
-    )) {
-      if (entity is! File) {
-        continue;
-      }
-      final path = _normalize(entity.path);
-      if (!path.endsWith('.dart') || _shouldSkip(path)) {
-        continue;
-      }
-
-      final lines = _readLinesSafe(entity);
-      for (var i = 0; i < lines.length; i++) {
-        final line = lines[i];
-        for (final rule in _rules) {
-          if (!rule.pattern.hasMatch(line)) {
-            continue;
-          }
-          if (_isScopedOutFinding(path: path, ruleId: rule.id)) {
-            continue;
-          }
-          countsByRule[rule.id] = (countsByRule[rule.id] ?? 0) + 1;
-          if (rule.id == 'raw_material_color') {
-            final classification = _classifyRawMaterialColor(
-              path: path,
-              line: line,
-            );
-            rawColorClassifications[classification] =
-                (rawColorClassifications[classification] ?? 0) + 1;
-            findings.add(
-              '$path:${i + 1}:${rule.id}:$classification:${line.trimRight()}',
-            );
-          } else {
-            findings.add('$path:${i + 1}:${rule.id}:${line.trimRight()}');
-          }
+  final scope = AuditScope.fromArgs(args);
+  for (final path in scope.files(
+    _scanRoots,
+    extensions: const {'.dart'},
+    excludeDirs: _excludedDirs,
+  )) {
+    final entity = File(path);
+    final lines = _readLinesSafe(entity);
+    for (var i = 0; i < lines.length; i++) {
+      final line = lines[i];
+      for (final rule in _rules) {
+        if (!rule.pattern.hasMatch(line)) {
+          continue;
+        }
+        if (_isScopedOutFinding(path: path, ruleId: rule.id)) {
+          continue;
+        }
+        countsByRule[rule.id] = (countsByRule[rule.id] ?? 0) + 1;
+        if (rule.id == 'raw_material_color') {
+          final classification = _classifyRawMaterialColor(
+            path: path,
+            line: line,
+          );
+          rawColorClassifications[classification] =
+              (rawColorClassifications[classification] ?? 0) + 1;
+          findings.add(
+            '$path:${i + 1}:${rule.id}:$classification:${line.trimRight()}',
+          );
+        } else {
+          findings.add('$path:${i + 1}:${rule.id}:${line.trimRight()}');
         }
       }
+    }
 
-      final stubCallbackFindings = _stubCallbackFindings(
-        path: path,
-        lines: lines,
-      );
-      if (stubCallbackFindings.isNotEmpty) {
-        countsByRule['stub_callback'] =
-            (countsByRule['stub_callback'] ?? 0) + stubCallbackFindings.length;
-        findings.addAll(stubCallbackFindings);
-      }
+    final stubCallbackFindings = _stubCallbackFindings(
+      path: path,
+      lines: lines,
+    );
+    if (stubCallbackFindings.isNotEmpty) {
+      countsByRule['stub_callback'] =
+          (countsByRule['stub_callback'] ?? 0) + stubCallbackFindings.length;
+      findings.addAll(stubCallbackFindings);
     }
   }
 
@@ -189,18 +194,15 @@ void main(List<String> args) {
     rawColorClassifications: rawColorClassifications,
     galleryEvidence: galleryEvidence,
   );
-  File(reportPath).parent.createSync(recursive: true);
-  Directory('docs/production-readiness').createSync(recursive: true);
-  File(reportPath).writeAsStringSync(report);
-  File(_jsonOutputPath).writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert(
-      _buildJsonReport(
-        reportPath: reportPath,
-        findings: findings,
-        countsByRule: countsByRule,
-        rawColorClassifications: rawColorClassifications,
-        galleryEvidence: galleryEvidence,
-      ),
+  writeTextReport(reportPath, report);
+  writeJsonReport(
+    _jsonOutputPath,
+    _buildJsonReport(
+      reportPath: reportPath,
+      findings: findings,
+      countsByRule: countsByRule,
+      rawColorClassifications: rawColorClassifications,
+      galleryEvidence: galleryEvidence,
     ),
   );
 
@@ -222,6 +224,52 @@ void main(List<String> args) {
     stderr.writeln('UI consistency findings exceed max-findings=$maxFindings.');
     exit(1);
   }
+}
+
+List<String> _without(List<String> args, List<String> flags) => [
+  for (final a in args)
+    if (!flags.contains(a)) a,
+];
+
+/// The adoption tracker's flags: `--root=<path>`, `--max-radii=N`,
+/// `--max-textstyles=N`, `--max-colors=N`, `--strict`, plus `--scope`.
+int _adoption(List<String> args) {
+  var root = defaultAdoptionRoot;
+  var strict = false;
+  final budgets = <String, int>{};
+  final rest = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    final budget = RegExp(r'^--max-(radii|textstyles|colors)=(.*)$');
+    if (arg == '--strict') {
+      strict = true;
+    } else if (arg.startsWith('--root=')) {
+      root = arg.substring('--root='.length);
+    } else if (budget.firstMatch(arg) case final m?) {
+      final value = int.tryParse(m.group(2)!);
+      if (value == null || value < 0) {
+        stderr.writeln(
+          'design-tokens-audit: invalid value for --max-${m.group(1)}: '
+          '"${m.group(2)}"',
+        );
+        return 2;
+      }
+      budgets[m.group(1)!] = value;
+    } else if (arg == '--scope' && i + 1 < args.length) {
+      rest.addAll([arg, args[++i]]);
+    } else if (arg.startsWith('--scope=')) {
+      rest.add(arg);
+    } else {
+      stderr.writeln('design-tokens-audit: unknown argument: $arg');
+      return 2;
+    }
+  }
+  return runAdoptionTracker(
+    AuditScope.fromArgs(rest),
+    root: root,
+    budgets: budgets,
+    strict: strict,
+  );
 }
 
 Map<String, Object?> _buildJsonReport({
@@ -600,28 +648,6 @@ Map<String, Object?> _designSystemGalleryEvidence() {
   };
 }
 
-String? _argValue(List<String> args, String key) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == key && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$key=')) {
-      return arg.substring(key.length + 1);
-    }
-  }
-  return null;
-}
-
-bool _shouldSkip(String normalizedPath) {
-  for (final segment in _excludedSegments) {
-    if (normalizedPath.contains(segment)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 bool _isScopedOutFinding({required String path, required String ruleId}) {
   if (ruleId == 'raw_button_style' &&
       path == 'packages/skotiq_ui/lib/src/theme/skotiq_theme.dart') {
@@ -653,6 +679,3 @@ List<String> _readLinesSafe(File file) {
     }
   }
 }
-
-String _normalize(String path) =>
-    path.replaceAll('\\', '/').replaceAll(RegExp(r'/+'), '/');
