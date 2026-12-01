@@ -529,19 +529,15 @@ mixin _GuidingDesktopSections
     );
   }
 
-  /// The guider in use is not PHD2, so PHD2's calibration and Brain controls do
-  /// not exist for it. One empty state, one button (05 §12).
+  /// An external guider has no PHD2 calibration or Brain controls; Equipment
+  /// configures it.
   Widget _buildNonPhd2GuiderInfo(SkotiqColors colors) {
-    final isBuiltin = ref.watch(guiderKindProvider) == GuiderKind.builtin;
     return SingleChildScrollView(
       child: EmptyState.compact(
-        icon: isBuiltin ? SkotiqIcons.guider : SkotiqIcons.settings,
-        title: isBuiltin ? 'Built-in guider' : 'External guider',
-        body: isBuiltin
-            ? 'Skotiq calibrates this guider itself. Pulse and multi-star '
-                'settings live under Equipment.'
-            : 'This guider exposes no PHD2 calibration or Brain controls. '
-                'Configure it from Equipment.',
+        icon: SkotiqIcons.settings,
+        title: 'External guider',
+        body: 'This guider exposes no PHD2 calibration or Brain controls. '
+            'Configure it from Equipment.',
         action: SkotiqButton(
           label: 'Open equipment',
           icon: SkotiqIcons.settings,

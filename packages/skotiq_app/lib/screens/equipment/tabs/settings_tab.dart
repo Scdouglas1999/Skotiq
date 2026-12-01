@@ -306,65 +306,17 @@ class _FocuserSettingsCard extends ConsumerWidget {
   }
 }
 
-/// The built-in multi-star guider's settings. The guider runs inside Skotiq
-/// on the imaging camera and pulse-guides the mount; its settings can be set
-/// before it is connected.
-class _BuiltinGuiderSettingsCard extends ConsumerWidget {
+class _BuiltinGuiderSettingsCard extends StatelessWidget {
   const _BuiltinGuiderSettingsCard();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = SkotiqColors.of(context);
-    final isConnected = ref.watch(isBuiltinGuiderProvider);
-    return SkotiqPanel(
-      key: const ValueKey('builtin-guider-settings-card'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Built-in guider',
-                    style: SkotiqTypography.sectionTitle
-                        .copyWith(color: colors.textPrimary),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: SkotiqDecorations.tintedBadge(
-                    isConnected ? colors.success : colors.textMuted,
-                    borderRadius:
-                        BorderRadius.circular(SkotiqTokens.radiusInline4),
-                  ),
-                  child: Text(
-                    isConnected ? 'Active' : 'Standby',
-                    style: SkotiqTypography.eyebrow.copyWith(
-                      letterSpacing: 0,
-                      color:
-                          isConnected ? colors.success : colors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Multi-star software guider that uses the imaging camera and mount '
-              'pulse-guide. No second guide camera required. These values are '
-              'sent to the guider together when you press Apply.',
-              style: SkotiqTypography.caption.copyWith(color: colors.textMuted),
-            ),
-            const SizedBox(height: 16),
-            const BuiltinGuiderConfigForm(),
-          ],
+  Widget build(BuildContext context) => const SkotiqPanel(
+        key: ValueKey('builtin-guider-settings-card'),
+        child: Padding(
+          padding: EdgeInsets.all(16),
+          child: BuiltinGuiderSettings(),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _SettingRow extends StatelessWidget {
