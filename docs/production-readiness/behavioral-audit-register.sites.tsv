@@ -1563,7 +1563,6 @@ packages/skotiq_app/lib/screens/planetarium/widgets/info_tab.dart	_buildHistoryS
 packages/skotiq_app/lib/screens/planetarium/widgets/lists_tab.dart	build	literal_null_coalesce	1	V0002	final itemCount = itemsAsync.valueOrNull?.length ?? 0;
 packages/skotiq_app/lib/screens/planner/editors/target_constraints_editor/constraint_fields.dart	build	literal_null_coalesce	1	V0121	value: constraint.moonIlluminationMax ?? 0.5,
 packages/skotiq_app/lib/screens/planner/planner_screen_parts/_candidate_observing_list.dart	_CandidateSkeleton	comment_best_effort	1	V0733	/// Placeholder heights, in logical pixels.
-packages/skotiq_app/lib/screens/planner/planner_screen_parts/_candidate_observing_list.dart	_loadExistingMembership	empty_catch	1	V0505	} catch (_) {
 packages/skotiq_app/lib/screens/planner/planner_screen_parts/_primary_target_card.dart	build	literal_null_coalesce	1	U2-19	h / (math.max(field.$2, size ?? 0) * _margin),
 packages/skotiq_app/lib/screens/planner/planner_screen_parts/_primary_target_card.dart	build	literal_null_coalesce	1	U2-19	w / (math.max(field.$1, size ?? 0) * _margin),
 packages/skotiq_app/lib/screens/planner/planner_screen_parts/_range_controls.dart	build	literal_null_coalesce	1	V0734	double seed = value ?? 0.0;
