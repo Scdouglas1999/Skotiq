@@ -282,25 +282,20 @@ impl AlpacaTelescope {
         );
 
         Ok(TelescopeFullStatus {
-            // Connection state - critical
             connected: connected?,
-            // Current position - critical
             right_ascension: right_ascension?,
             declination: declination?,
             altitude: altitude?,
             azimuth: azimuth?,
-            // Motion state - critical
             slewing: slewing?,
             tracking: tracking?,
             tracking_rate: tracking_rate?,
             // Why: surface unsupported/parse failures as `None`
             // rather than silently reporting "not pulse-guiding".
             is_pulse_guiding: is_pulse_guiding.ok(),
-            // Position state - critical
             at_home: at_home?,
             at_park: at_park?,
             side_of_pier: side_of_pier?,
-            // Time - critical
             sidereal_time: sidereal_time?,
             // Target coordinates - may not be set if no target
             target_right_ascension: target_right_ascension.ok(),

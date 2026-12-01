@@ -651,7 +651,6 @@ impl AlpacaClient {
             });
         }
 
-        // Consume the response body
         let _: AlpacaResponse<bool> = response.json().await?;
 
         let elapsed = start.elapsed();
