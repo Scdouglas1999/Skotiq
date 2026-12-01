@@ -208,6 +208,23 @@ void main() {
     expect(find.text('±0.5 px'), findsOneWidget, reason: 'scatter scale');
   });
 
+  testWidgets('the RMS says it is PHD2\'s, over PHD2\'s default window', (
+    tester,
+  ) async {
+    await pumpPanelTab(tester, const NightGuideTab(), overrides: _connected());
+    final hint = find.byWidgetPredicate(
+      (w) =>
+          w is Tooltip &&
+          (w.message ?? '').contains('RMS as PHD2 shows it') &&
+          (w.message ?? '').contains('last 100 guide steps'),
+    );
+    expect(hint, findsOneWidget);
+    expect(
+      find.descendant(of: hint, matching: find.text('RA RMS')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('guide error reads in arcseconds once the scale is reported', (
     tester,
   ) async {
