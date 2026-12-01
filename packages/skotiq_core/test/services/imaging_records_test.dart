@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +10,7 @@ import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/database/daos/images_dao.dart';
 import 'package:skotiq_core/src/database/daos/sessions_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
+import 'package:skotiq_core/src/database/rows/frame_row.dart';
 import 'package:skotiq_core/src/services/local_imaging_records.dart';
 import 'package:skotiq_core/src/services/restored_frame_path.dart';
 
@@ -124,11 +124,10 @@ void main() {
     test('createImage and rejectImage update row', () async {
       final sessionId = await repository.startSession();
       final imageId = await repository.createImage(
-        CapturedImagesCompanion.insert(
+        FrameRow(
           filePath: '/data/light.fits',
-          fileName: 'light.fits',
-          sessionId: Value(sessionId),
-          frameType: const Value('light'),
+          sessionId: sessionId,
+          frameType: FrameType.light,
           exposureDuration: 300,
           capturedAt: DateTime.utc(2025, 1, 1),
         ),
@@ -177,10 +176,9 @@ void main() {
         final frame = await File('${reject.path}/f.fits').writeAsString('x');
         final thumb = await File('${frame.path}.thumb.jpg').writeAsString('t');
         final id = await repository.createImage(
-          CapturedImagesCompanion.insert(
+          FrameRow(
             filePath: frame.path,
-            fileName: 'f.fits',
-            frameType: const Value('light'),
+            frameType: FrameType.light,
             exposureDuration: 120,
             capturedAt: DateTime.utc(2025, 1, 1),
           ),
@@ -232,10 +230,9 @@ void main() {
       fake.setResponse('/api/images', method: 'POST', body: '{"id": 7}');
 
       final imageId = await repository.createImage(
-        CapturedImagesCompanion.insert(
+        FrameRow(
           filePath: '/host/light.fits',
-          fileName: 'light.fits',
-          frameType: const Value('light'),
+          frameType: FrameType.light,
           exposureDuration: 120,
           capturedAt: DateTime.utc(2025, 6, 1, 12),
         ),

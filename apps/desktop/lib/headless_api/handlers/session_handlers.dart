@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
@@ -300,29 +299,29 @@ class SessionHandlers implements RouteSource {
     final payload = await readJsonObject(request);
     final database = container.read(databaseProvider);
 
-    final capturedAtMs = payload['capturedAt'];
-    final capturedAt = capturedAtMs is int
-        ? DateTime.fromMillisecondsSinceEpoch(capturedAtMs, isUtc: true)
-        : (DateTime.tryParse(capturedAtMs?.toString() ?? '') ?? DateTime.now())
-              .toUtc();
+    _checkFrameBounds(payload);
+    final FrameRow posted;
+    try {
+      posted = frameRowFromWire(payload);
+    } on FormatException catch (e) {
+      throw BadRequestError(
+        field: 'body',
+        expected: 'frame row',
+        message: e.message,
+      );
+    }
 
-    // #2 — honour fileSize from the payload if supplied; otherwise
-    // try to stat the on-disk file. The latter only succeeds when the
-    // POSTed filePath happens to be local to the server (e.g. a sidecar
-    // helper that wrote the FITS via NFS and then registered the row);
-    // when it doesn't exist we leave NULL and the row still goes in.
-    int? fileSize = optionalInt(payload, 'fileSize');
-    final postedPath = requireString(payload, 'filePath');
-    if (fileSize == null && postedPath.isNotEmpty) {
+    // A size the client did not send is read from the file when the path is
+    // on this machine; otherwise the row goes in without one.
+    final postedPath = posted.filePath;
+    var row = posted;
+    if (row.fileSize == null && postedPath.isNotEmpty) {
       try {
         final f = File(postedPath);
         if (await f.exists()) {
-          fileSize = await f.length();
+          row = row.withFileSize(await f.length());
         }
       } catch (e) {
-        // The file exists check passed but length() still failed —
-        // unusual enough to log so the operator knows the row went in
-        // without a size.
         _logger.warning(
           'handleCreateImage: failed to stat $postedPath: $e — row will '
           'be inserted with NULL file_size',
@@ -331,89 +330,7 @@ class SessionHandlers implements RouteSource {
       }
     }
 
-    final id = await database.imagesDao.createImage(
-      CapturedImagesCompanion.insert(
-        filePath: postedPath,
-        fileName: requireString(payload, 'fileName'),
-        fileFormat: Value(optionalString(payload, 'fileFormat') ?? 'fits'),
-        fileSize: Value(fileSize),
-        sessionId: Value(optionalInt(payload, 'sessionId')),
-        targetId: Value(optionalInt(payload, 'targetId')),
-        frameType: Value(_frameTypeRecord(payload)),
-        // Every numeric below is PERSISTED into captured_images and then read by
-        // analytics, image grading, the dark/flat matcher and plate-solve
-        // history. Unbounded, this endpoint accepted (and would have stored)
-        // mountRa 9999, mountAltitude -4000, coolerPower 5000, binX 0,
-        // exposureDuration -60 and gain -500 — execution ran past all of them
-        // and only tripped on an unrelated FK. Bounds mirror the ones already
-        // applied to the same quantities elsewhere in this file (gain/offset
-        // min: 0) and in db_read_handlers (ra 0..24, dec -90..90).
-        exposureDuration: requireDouble(payload, 'exposureDuration', min: 0),
-        gain: Value(optionalInt(payload, 'gain', min: 0)),
-        offset: Value(optionalInt(payload, 'offset', min: 0)),
-        binX: Value(optionalInt(payload, 'binX', min: 1, max: 16) ?? 1),
-        binY: Value(optionalInt(payload, 'binY', min: 1, max: 16) ?? 1),
-        filter: Value(optionalString(payload, 'filter')),
-        sensorTemp: Value(
-          optionalDouble(payload, 'sensorTemp', min: -100, max: 100),
-        ),
-        coolerPower: Value(
-          optionalDouble(payload, 'coolerPower', min: 0, max: 100),
-        ),
-        hfr: Value(optionalDouble(payload, 'hfr', min: 0, max: 1000)),
-        starCount: Value(optionalInt(payload, 'starCount', min: 0)),
-        background: Value(optionalDouble(payload, 'background', min: 0)),
-        noise: Value(optionalDouble(payload, 'noise', min: 0)),
-        qualityScore: Value(
-          optionalDouble(payload, 'qualityScore', min: 0, max: 100),
-        ),
-        guidingRmsRa: Value(optionalDouble(payload, 'guidingRmsRa', min: 0)),
-        guidingRmsDec: Value(optionalDouble(payload, 'guidingRmsDec', min: 0)),
-        guidingRmsTotal: Value(
-          optionalDouble(payload, 'guidingRmsTotal', min: 0),
-        ),
-        mountRa: Value(optionalDouble(payload, 'mountRa', min: 0, max: 24)),
-        mountDec: Value(optionalDouble(payload, 'mountDec', min: -90, max: 90)),
-        mountAltitude: Value(
-          optionalDouble(payload, 'mountAltitude', min: -90, max: 90),
-        ),
-        mountAzimuth: Value(
-          optionalDouble(payload, 'mountAzimuth', min: 0, max: 360),
-        ),
-        focuserPosition: Value(optionalInt(payload, 'focuserPosition', min: 0)),
-        focuserTemp: Value(
-          optionalDouble(payload, 'focuserTemp', min: -100, max: 100),
-        ),
-        rotatorAngle: Value(
-          optionalDouble(payload, 'rotatorAngle', min: -360, max: 360),
-        ),
-        isPlateSolved: Value(optionalBool(payload, 'isPlateSolved') ?? false),
-        solvedRa: Value(optionalDouble(payload, 'solvedRa', min: 0, max: 24)),
-        solvedDec: Value(
-          optionalDouble(payload, 'solvedDec', min: -90, max: 90),
-        ),
-        solvedRotation: Value(
-          optionalDouble(payload, 'solvedRotation', min: -360, max: 360),
-        ),
-        solvedPixelScale: Value(
-          optionalDouble(payload, 'solvedPixelScale', min: 0),
-        ),
-        capturedAt: capturedAt,
-        isAccepted: Value(optionalBool(payload, 'isAccepted') ?? true),
-        rejectionReason: Value(optionalString(payload, 'rejectionReason')),
-      ),
-    );
-
-    final producingNodeId = optionalString(payload, 'producingNodeId');
-    if (producingNodeId != null && producingNodeId.isNotEmpty) {
-      await database.imagesDao.stampProducingNode(
-        imageId: id,
-        producingNodeId: producingNodeId,
-        producingRunId: optionalString(payload, 'producingRunId'),
-        runtimeGrade: optionalString(payload, 'runtimeGrade'),
-        eccentricity: optionalDouble(payload, 'eccentricity'),
-      );
-    }
+    final id = await database.imagesDao.createImage(row.toCompanion());
 
     await _addToSessionFrames(database, id);
 
@@ -677,6 +594,36 @@ class SessionHandlers implements RouteSource {
       contentLength: fileLength,
     );
   }
+}
+
+/// Refuses a frame whose readings are out of range. Every number checked here
+/// is stored in `captured_images` and read by analytics, grading, the
+/// calibration matcher and plate-solve history.
+void _checkFrameBounds(Map<String, dynamic> payload) {
+  requireString(payload, 'filePath');
+  _frameTypeRecord(payload);
+  requireDouble(payload, 'exposureDuration', min: 0);
+  optionalInt(payload, 'gain', min: 0);
+  optionalInt(payload, 'offset', min: 0);
+  optionalInt(payload, 'binX', min: 1, max: 16);
+  optionalInt(payload, 'binY', min: 1, max: 16);
+  optionalDouble(payload, 'sensorTemp', min: -100, max: 100);
+  optionalDouble(payload, 'coolerPower', min: 0, max: 100);
+  optionalDouble(payload, 'hfr', min: 0, max: 1000);
+  optionalInt(payload, 'starCount', min: 0);
+  optionalDouble(payload, 'background', min: 0);
+  optionalDouble(payload, 'noise', min: 0);
+  optionalDouble(payload, 'qualityScore', min: 0, max: 100);
+  optionalDouble(payload, 'guidingRmsRa', min: 0);
+  optionalDouble(payload, 'guidingRmsDec', min: 0);
+  optionalDouble(payload, 'guidingRmsTotal', min: 0);
+  optionalDouble(payload, 'mountRa', min: 0, max: 24);
+  optionalDouble(payload, 'mountDec', min: -90, max: 90);
+  optionalDouble(payload, 'mountAltitude', min: -90, max: 90);
+  optionalDouble(payload, 'mountAzimuth', min: 0, max: 360);
+  optionalInt(payload, 'focuserPosition', min: 0);
+  optionalDouble(payload, 'focuserTemp', min: -100, max: 100);
+  optionalDouble(payload, 'rotatorAngle', min: -360, max: 360);
 }
 
 /// The payload's `frameType` in the spelling every image row uses; a name

@@ -401,11 +401,15 @@ void main() {
           'POST',
           Uri.parse('http://localhost/api/images'),
           body: jsonEncode({
-            'filePath': '/nowhere/frame.fits',
-            'fileName': 'frame.fits',
+            ...frameRowToWire(
+              FrameRow(
+                filePath: '/nowhere/frame.fits',
+                frameType: FrameType.light,
+                exposureDuration: 60,
+                capturedAt: DateTime.utc(2026, 11, 13),
+              ),
+            ),
             'frameType': frameType,
-            'exposureDuration': 60,
-            'capturedAt': DateTime.utc(2026, 11, 13).toIso8601String(),
           }),
         ),
       ),
@@ -427,14 +431,17 @@ void main() {
         Request(
           'POST',
           Uri.parse('http://localhost/api/images'),
-          body: jsonEncode({
-            'filePath': path,
-            'fileName': path.split('/').last,
-            'frameType': 'light',
-            'exposureDuration': 2,
-            'capturedAt': capturedAt.toUtc().toIso8601String(),
-            'isAccepted': isAccepted,
-          }),
+          body: jsonEncode(
+            frameRowToWire(
+              FrameRow(
+                filePath: path,
+                frameType: FrameType.light,
+                exposureDuration: 2,
+                capturedAt: capturedAt,
+                isAccepted: isAccepted,
+              ),
+            ),
+          ),
         ),
       ),
     );

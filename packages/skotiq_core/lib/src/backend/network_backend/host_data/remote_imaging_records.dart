@@ -1,5 +1,4 @@
 import '../../../models/imaging/session_status.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart' show listEquals;
 
 import '../../../database/daos/images_dao.dart'
@@ -8,6 +7,7 @@ import '../../../database/database.dart' as db;
 import '../../network_backend.dart';
 import '../../roles/host_data/imaging_records.dart';
 import 'host_poll.dart';
+import '../../../database/rows/frame_row.dart';
 import '../../../database/rows/link_rows.dart';
 
 /// The sessions and captured-image rows of a linked host, read and written
@@ -142,8 +142,8 @@ final class RemoteImagingRecords implements ImagingRecords {
       );
 
   @override
-  Future<int> createImage(db.CapturedImagesCompanion image) =>
-      _host.createCapturedImage(_companionToCreateJson(image));
+  Future<int> createImage(FrameRow row) =>
+      _host.createCapturedImage(frameRowToWire(row));
 
   @override
   Future<void> updateImageFilePath(int id, String filePath) =>
@@ -262,61 +262,6 @@ final class RemoteImagingRecords implements ImagingRecords {
     );
     return rows.length;
   }
-}
-
-Map<String, dynamic> _companionToCreateJson(
-  db.CapturedImagesCompanion companion,
-) {
-  T? read<T>(Value<T?> field) => field.present ? field.value : null;
-
-  final capturedAt = read(companion.capturedAt);
-  if (capturedAt == null) {
-    throw ArgumentError(
-      'capturedAt is required when creating a captured image',
-    );
-  }
-
-  return {
-    'filePath': read(companion.filePath)!,
-    'fileName': read(companion.fileName)!,
-    'fileFormat': read(companion.fileFormat) ?? 'fits',
-    'fileSize': read(companion.fileSize),
-    'sessionId': read(companion.sessionId),
-    'targetId': read(companion.targetId),
-    'frameType': read(companion.frameType)!,
-    'exposureDuration': read(companion.exposureDuration)!,
-    'gain': read(companion.gain),
-    'offset': read(companion.offset),
-    'binX': read(companion.binX) ?? 1,
-    'binY': read(companion.binY) ?? 1,
-    'filter': read(companion.filter),
-    'sensorTemp': read(companion.sensorTemp),
-    'coolerPower': read(companion.coolerPower),
-    'hfr': read(companion.hfr),
-    'starCount': read(companion.starCount),
-    'background': read(companion.background),
-    'noise': read(companion.noise),
-    'qualityScore': read(companion.qualityScore),
-    'guidingRmsRa': read(companion.guidingRmsRa),
-    'guidingRmsDec': read(companion.guidingRmsDec),
-    'guidingRmsTotal': read(companion.guidingRmsTotal),
-    'mountRa': read(companion.mountRa),
-    'mountDec': read(companion.mountDec),
-    'mountAltitude': read(companion.mountAltitude),
-    'mountAzimuth': read(companion.mountAzimuth),
-    'pierSide': read(companion.pierSide),
-    'focuserPosition': read(companion.focuserPosition),
-    'focuserTemp': read(companion.focuserTemp),
-    'rotatorAngle': read(companion.rotatorAngle),
-    'isPlateSolved': read(companion.isPlateSolved) ?? false,
-    'solvedRa': read(companion.solvedRa),
-    'solvedDec': read(companion.solvedDec),
-    'solvedRotation': read(companion.solvedRotation),
-    'solvedPixelScale': read(companion.solvedPixelScale),
-    'capturedAt': capturedAt.millisecondsSinceEpoch,
-    'isAccepted': read(companion.isAccepted) ?? true,
-    'rejectionReason': read(companion.rejectionReason),
-  };
 }
 
 bool _thumbnailListsEqual(

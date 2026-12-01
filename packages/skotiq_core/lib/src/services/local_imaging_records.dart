@@ -1,4 +1,5 @@
 import '../models/imaging/session_status.dart';
+import '../database/rows/frame_row.dart';
 import '../database/rows/frame_type_record.dart';
 import 'dart:async';
 import 'dart:io';
@@ -167,8 +168,8 @@ final class LocalImagingRecords implements ImagingRecords, ImagingBookkeeping {
       _imagesDao.watchImagesForSession(sessionId);
 
   @override
-  Future<int> createImage(db.CapturedImagesCompanion image) =>
-      _imagesDao.createImage(image);
+  Future<int> createImage(FrameRow row) =>
+      _imagesDao.createImage(row.toCompanion());
 
   @override
   void scheduleThumbnail({required int imageId, required String fitsPath}) {

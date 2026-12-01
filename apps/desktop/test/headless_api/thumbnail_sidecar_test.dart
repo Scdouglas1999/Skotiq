@@ -20,6 +20,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/models.dart' show FrameType;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_desktop/headless_api/handlers/session_handlers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
@@ -159,13 +160,16 @@ void main() {
           Request(
             'POST',
             Uri.parse('http://localhost/api/images'),
-            body: jsonEncode({
-              'filePath': newFits.path,
-              'fileName': 'new.fits',
-              'frameType': 'light',
-              'exposureDuration': 45.0,
-              'capturedAt': DateTime.utc(2026, 1, 2).millisecondsSinceEpoch,
-            }),
+            body: jsonEncode(
+              frameRowToWire(
+                FrameRow(
+                  filePath: newFits.path,
+                  frameType: FrameType.light,
+                  exposureDuration: 45.0,
+                  capturedAt: DateTime.utc(2026, 1, 2),
+                ),
+              ),
+            ),
           ),
         ),
       );
