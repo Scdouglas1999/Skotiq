@@ -8,6 +8,7 @@ import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/equipment_provider.dart';
 import 'package:skotiq_core/src/services/switch_channel_service.dart';
+import 'package:skotiq_remote_protocol/wire_models.dart';
 import '../harness/linked_host.dart';
 
 class _MockNetworkBackend extends MockLinkedBackend {}
@@ -261,7 +262,7 @@ void main() {
     );
 
     when(
-      () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
+      () => backend.host.devices.getSwitchStatus(deviceId: 'remote:switch:1'),
     ).thenAnswer((_) async => status(heater: 80));
     notifier.setChannels(
       count: 2,
@@ -275,7 +276,7 @@ void main() {
     expect(state.channelStates, [true, true]);
 
     when(
-      () => backend.getSwitchStatus(deviceId: 'remote:switch:1'),
+      () => backend.host.devices.getSwitchStatus(deviceId: 'remote:switch:1'),
     ).thenAnswer((_) async => status(heater: null));
     await service.refreshChannels();
     state = container.read(switchStateProvider);
