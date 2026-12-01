@@ -95,7 +95,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     try {
       final json = stamped.toJson();
       return jsonEncode(
-        _eventJsonSafe({'type': 'event', if (replay) 'replay': true, ...json}),
+        _eventJsonSafe(eventSocketEventFrame(json, replay: replay)),
       );
     } catch (e) {
       _logError('Error encoding event for broadcast: $e');
@@ -110,7 +110,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     String jsonEvent;
     try {
       if (event is Map<String, dynamic>) {
-        jsonEvent = jsonEncode(_eventJsonSafe({'type': 'event', ...event}));
+        jsonEvent = jsonEncode(_eventJsonSafe(eventSocketEventFrame(event)));
       } else {
         jsonEvent = jsonEncode(_eventJsonSafe(event));
       }
@@ -151,10 +151,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
 
   void _broadcastCollaborationState(LiveCollaborationState state) {
     if (_sockets.isEmpty) return;
-    final payload = jsonEncode({
-      'type': 'collaboration_state',
-      'state': state.toJson(),
-    });
+    final payload = jsonEncode(CollaborationStateFrame(state).toJson());
     for (final socket in List.of(_sockets)) {
       try {
         socket.sink.add(payload);

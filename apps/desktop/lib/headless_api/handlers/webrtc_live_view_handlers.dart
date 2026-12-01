@@ -50,15 +50,9 @@
 //     30s no-ICE-progress timer fires or the peer connection enters
 //     `failed` / `disconnected`.
 //
-// Datachannel:
-//   * Label: `live-view-frames`
-//   * Ordered, reliable (default). The producer rate is at most ~10 fps
-//     and a JPEG is a few-tens-of-KB; ordering preserves frame_meta →
-//     binary pairing without needing per-message sequence numbers.
-//   * Server → client messages:
-//       - String: JSON `frame_meta` envelope, identical to the WS
-//         protocol so the client-side parser is shared.
-//       - Binary: the JPEG bytes for the most recent envelope.
+// Datachannel [liveViewDataChannelLabel]: ordered and reliable, so each
+// [LiveViewFrameMeta] text message stays paired with the binary JPEG after
+// it. The host-to-client messages are the WS path's (live_view_frames.dart).
 //
 // 30-second startup expiry: if the peer connection has not progressed
 // beyond `new`/`checking` within 30 s the session is reaped — the
@@ -106,10 +100,6 @@ const Duration _kSessionStartupTimeout = Duration(seconds: 30);
 /// misbehaving client cannot drive the server out of memory by opening
 /// peer connections it never closes.
 const int _kMaxConcurrentSessions = 64;
-
-/// Datachannel label. Mirrored on the client side; both sides must
-/// agree or the channel will never open.
-const String kLiveViewDataChannelLabel = 'live-view-frames';
 
 /// Builder used by tests to swap the real `flutter_webrtc` factory for
 /// an in-memory mock. Production callers leave this null and the real
@@ -281,7 +271,7 @@ class WebRtcLiveViewHandlers implements RouteSource {
         'sdp': {'type': answer.type, 'sdp': answer.sdp},
         'iceServers': iceServers,
         'expiresAt': session.expiresAt.toUtc().toIso8601String(),
-        'dataChannelLabel': kLiveViewDataChannelLabel,
+        'dataChannelLabel': liveViewDataChannelLabel,
       });
     } catch (e, st) {
       _logger.warning(
@@ -487,7 +477,7 @@ class WebRtcLiveViewHandlers implements RouteSource {
     // negotiation either way as long as both sides offer/answer the
     // application m-line.
     final dc = await pc.createDataChannel(
-      kLiveViewDataChannelLabel,
+      liveViewDataChannelLabel,
       RTCDataChannelInit()
         ..ordered = true
         // Reliable channel (default); explicit so the intent is clear.
@@ -627,15 +617,6 @@ class _WebRtcLiveViewSession {
   /// half-closed data channel).
   StreamController<dynamic>? _hubInbound;
 
-  /// Live-view streaming parameters chosen for this WebRTC session.
-  /// They mirror the defaults the WS path uses; phones with tighter
-  /// bandwidth budgets can override these via subsequent control
-  /// messages on the datachannel in a future revision (out of scope
-  /// for ).
-  int liveViewMaxDim = 1024;
-  double liveViewMaxFps = 2.0;
-  int liveViewJpegQuality = 70;
-
   /// Attach this session to the [LiveViewStreamHub]. The hub's
   /// `attachRaw` entry point keys subscriptions on an arbitrary
   /// `Object` so our [_hubIdentity] keeps server→client writes routed to
@@ -655,19 +636,9 @@ class _WebRtcLiveViewSession {
       },
     );
     _attachedToHub = true;
-    // Synthesize a subscribe message so the hub's producer loop starts
-    // immediately. The signalling layer already carried `deviceId`, so
-    // the WebRTC client does not need to send a separate subscribe
-    // message over the data channel.
-    inbound.add(
-      jsonEncode({
-        'type': 'subscribe',
-        'deviceId': deviceId,
-        'maxDim': liveViewMaxDim,
-        'maxFps': liveViewMaxFps,
-        'jpegQuality': liveViewJpegQuality,
-      }),
-    );
+    // The offer named the device, so the session subscribes at the hub's
+    // default settings without a subscribe message on the data channel.
+    hub.subscribe(_hubIdentity, LiveViewSubscribe(deviceId: deviceId));
   }
 
   /// Sink adapter passed to [LiveViewStreamHub.attachRaw]. The hub
