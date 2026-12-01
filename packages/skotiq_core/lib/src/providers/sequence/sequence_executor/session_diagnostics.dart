@@ -279,6 +279,9 @@ class SessionDiagnostics {
               .collectSession(
                 sessionId: dbSessionId,
                 mountId: mountId,
+                guidePixelScale: _ref
+                    .read(guiderStateProvider)
+                    .pixelScaleArcsecPerPixel,
                 recordedAt: DateTime.now(),
               )
               .catchError((Object e, StackTrace st) {
