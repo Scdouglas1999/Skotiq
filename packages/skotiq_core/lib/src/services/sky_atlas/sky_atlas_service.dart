@@ -625,7 +625,7 @@ class SkyAtlasService {
   /// sidecars.
   ///
   /// Every scalar the heat overlay / contribution bar reads
-  /// (`coverageMean`/`totalFrames`/`integrationSeconds`/`channels`/centre) is
+  /// (`coverageMean`/`totalFrames`/`integrationSeconds`/`channels`/center) is
   /// mirrored into the [SkyTiles] index row on each fold, so this indexed read
   /// returns the SAME numbers as the native [coverage] full-scan while opening
   /// zero sidecars. The rows are already ordered deepest-first by the DAO

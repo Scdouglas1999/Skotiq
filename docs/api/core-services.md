@@ -25,7 +25,7 @@ Future<CapturedImageData?> captureImage({
 - `targetName` - Optional target name
 - `frameNumber` - Optional frame number
 
-**Returns:** Captured image data or null if cancelled
+**Returns:** Captured image data or null if canceled
 
 **Example:**
 ```dart
