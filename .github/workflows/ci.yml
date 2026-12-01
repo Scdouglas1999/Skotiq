@@ -72,9 +72,9 @@ jobs:
         run: melos bootstrap
 
       - name: Analyze gate
-        # Token audit, release-script and catalog tests, dependency hygiene,
-        # version consistency, the production analyzer gate and a whole-tree
-        # dart analyze.
+        # Token audit, release-script and catalog tests, the generated Dart,
+        # dependency hygiene, version consistency, the production analyzer
+        # gate and a whole-tree dart analyze.
         run: melos run gate -- --stage analyze
 
   launch-gate:

@@ -25,13 +25,13 @@ call `scripts/rust_checks.sh`, which the gate's `rust` stage runs too.
 
 | CI job (check name) | Gate stage |
 |---|---|
-| Analyze | `analyze`: UI token audit and its tests, nebula light tests, the `scripts/test_*.py` release-script tests, the live-rig API driver against the route table, dependency hygiene, version consistency and its self-test, analyzer rollup, `dart analyze packages apps tools` |
+| Analyze | `analyze`: UI token audit and its tests, nebula light tests, the `scripts/test_*.py` release-script tests, the live-rig API driver against the route table, the generated Dart (`scripts/build.dart generate --check`), dependency hygiene, version consistency and its self-test, analyzer rollup, `dart analyze packages apps tools` |
 | Launch Gate | `audits`: the audit gates below, every audit self-test, and four reports that print counts and do not fail (design tokens, UI consistency, oversized files, narrative comments) |
 | Dart Tests | `dart-tests`, in parts: `Dart Tests (skotiq_app 1/4)` … `(skotiq_core 4/4)` run `flutter-tests:skotiq_app` and `flutter-tests:skotiq_core` with `--shard i/4`, and `Dart Tests (other packages)` runs the rest of the stage. `Dart Tests` itself is green only when every part is. |
 | Constellation Hub | `hub` |
 | Format Check | `format` |
 | Rust Tests (linux), Rust Tests (windows), Cargo Duplicate Versions | `rust` (via `scripts/rust_checks.sh`) |
-| (none: the runners have no codegen) | `codegen`: `scripts/check_bridge_codegen.sh` regenerates the bridge and fails when that changed the generated files or the event wire codec is stale; skipped where `flutter_rust_bridge_codegen` is not installed |
+| (none: the runners have no codegen) | `codegen`: `scripts/check_bridge_codegen.sh` regenerates the bridge and fails when that changed the generated files or the Dart generated from them is stale; skipped where `flutter_rust_bridge_codegen` is not installed |
 | Rust License Audit | `rust` → `rust-licenses` (CI uses cargo-deny-action; the gate skips it, saying so, where cargo-deny is not installed) |
 
 Build Test (Desktop) is CI only. `audit:windows-bundle` is not in the gate:

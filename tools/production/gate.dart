@@ -118,6 +118,14 @@ final List<Check> checks = [
     '-p',
     'test_*.py',
   ]),
+  // The Dart generated from the bridge bindings and the native fixtures
+  // (event wire codec, device models, step facts, word tables) is current.
+  Check('analyze', 'generated-code', [
+    'dart',
+    'scripts/build.dart',
+    'generate',
+    '--check',
+  ]),
   Check('analyze', 'dependency-hygiene', _tool('dependency_hygiene')),
   Check('analyze', 'version-consistency', _tool('version_consistency_audit')),
   _toolTest('analyze', 'version-consistency', 'version_consistency_audit'),
