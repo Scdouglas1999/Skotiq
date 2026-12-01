@@ -18,7 +18,8 @@ import '../../data/plan/plan_steps_provider.dart';
 import '../../data/session/guide_series_provider.dart';
 
 /// The guide RMS PHD2 shows ([guideStatsProvider]) and the peak and count of
-/// the recent guide samples. Null fields when there are no samples.
+/// the recent guide samples. Null fields when there are no samples; a null
+/// RMS while guiding has not measured a step since it started.
 @immutable
 class NightGuideRms {
   const NightGuideRms(
@@ -37,15 +38,16 @@ final nightGuideRmsProvider = Provider<NightGuideRms>((ref) {
   final samples = ref.watch(nightGuideRecentSamplesProvider);
   if (samples.isEmpty) return const NightGuideRms();
   final stats = ref.watch(guideStatsProvider);
+  final measured = stats.frameCount > 0;
   final peak = samples.fold<double>(
     0,
     (worst, s) =>
         math.max(worst, math.sqrt(s.raPx * s.raPx + s.decPx * s.decPx)),
   );
   return NightGuideRms(
-    ra: stats.rmsRa,
-    dec: stats.rmsDec,
-    total: stats.rmsTotal,
+    ra: measured ? stats.rmsRa : null,
+    dec: measured ? stats.rmsDec : null,
+    total: measured ? stats.rmsTotal : null,
     peak: peak,
     count: samples.length,
   );

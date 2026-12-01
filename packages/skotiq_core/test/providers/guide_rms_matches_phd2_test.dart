@@ -24,6 +24,16 @@ class _FixedBackendNotifier extends BackendNotifier {
   }
 }
 
+class _BuiltinGuider extends GuiderStateNotifier {
+  _BuiltinGuider(super.ref) {
+    state = const GuiderState(
+      connectionState: DeviceConnectionState.connected,
+      deviceId: builtinGuiderDeviceId,
+      isGuiding: true,
+    );
+  }
+}
+
 /// The GuidingEvent the bridge publishes for a PHD2 event line, or null for
 /// one it does not forward to the stats.
 bridge.GuidingEvent? _published(Map<String, Object?> line) {
@@ -80,4 +90,36 @@ void main() {
       expect(stats.rmsTotal, closeTo(expected['totalPx'] as num, 1e-5));
     });
   }
+
+  // The built-in guider abandons a dither that will not settle without a
+  // settle event, so PHD2's settle exclusion would hide every later step.
+  test('the built-in guider keeps steps after a settle with no end', () async {
+    final events = StreamController<SkotiqEvent>.broadcast();
+    addTearDown(events.close);
+    final backend = _MockNetworkBackend();
+    when(() => backend.eventStream).thenAnswer((_) => events.stream);
+    final container = ProviderContainer(
+      overrides: [
+        backendProvider.overrideWith(
+          (ref) => _FixedBackendNotifier(ref, backend),
+        ),
+        guiderStateProvider.overrideWith(_BuiltinGuider.new),
+        loggingServiceProvider.overrideWithValue(LoggingService()),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.read(guideStatsProvider);
+    for (final event in const [
+      bridge.GuidingEvent.ditherStarted(pixels: 3),
+      bridge.GuidingEvent.settling(),
+      bridge.GuidingEvent.correction(ra: 1, dec: 0, raRaw: 1, decRaw: 0),
+      bridge.GuidingEvent.correction(ra: 3, dec: 0, raRaw: 3, decRaw: 0),
+    ]) {
+      events.add(
+        wireEventOver(EventPath.ffi, bridge.EventPayload.guiding(event)),
+      );
+    }
+    await Future<void>.delayed(Duration.zero);
+    expect(container.read(guideStatsProvider).rmsRa, closeTo(1, 1e-9));
+  });
 }

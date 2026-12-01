@@ -168,9 +168,11 @@ class GuideStatsNotifier extends StateNotifier<Phd2GuideStats> {
           _loopFrameCount++;
         }
         updateStarData(snr, starMass);
-      case GuidingEvent_DitherStarted():
+      // PHD2's graph leaves dither and settling steps out. The built-in
+      // guider ends some settles without an event, so its window keeps them.
+      case GuidingEvent_DitherStarted() when _guiderIsPhd2:
         _window.dithered();
-      case GuidingEvent_Settling():
+      case GuidingEvent_Settling() when _guiderIsPhd2:
         _window.settleBegan();
       case GuidingEvent_Settled() || GuidingEvent_SettleTimedOut():
         _window.settleDone();
@@ -220,13 +222,16 @@ class GuideStatsNotifier extends StateNotifier<Phd2GuideStats> {
   /// and so its RMS window, for the next start; the other guiders start a
   /// new window with each session.
   void _endGuidingSession() {
-    final place = ref.read(backendProvider).hostPlace;
-    if (guiderKindOf(ref.read(guiderStateProvider).deviceId, place) !=
-        GuiderKind.phd2) {
-      _window.clear();
-    }
+    if (!_guiderIsPhd2) _window.clear();
     _clearShown();
   }
+
+  bool get _guiderIsPhd2 =>
+      guiderKindOf(
+        ref.read(guiderStateProvider).deviceId,
+        ref.read(backendProvider).hostPlace,
+      ) ==
+      GuiderKind.phd2;
 
   void reset() {
     _window.clear();

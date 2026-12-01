@@ -208,6 +208,20 @@ void main() {
     expect(find.text('±0.5 px'), findsOneWidget, reason: 'scatter scale');
   });
 
+  testWidgets('a stopped guider\'s RMS is a dash, not 0.00', (tester) async {
+    await pumpPanelTab(
+      tester,
+      const NightGuideTab(),
+      overrides: [
+        ..._connected(),
+        guideStatsProvider.overrideWith(GuideStatsNotifier.new),
+      ],
+    );
+    expectCleanLayout(tester);
+    expect(find.text('0.00 px'), findsNothing);
+    expect(find.text('0.50 px'), findsOneWidget, reason: 'peak of the samples');
+  });
+
   testWidgets('the RMS says it is PHD2\'s, over PHD2\'s default window', (
     tester,
   ) async {

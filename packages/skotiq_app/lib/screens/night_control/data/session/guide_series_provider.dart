@@ -212,10 +212,13 @@ final nightGuideSeriesProvider = Provider<NightSeriesVm>((ref) {
   // Pixels stay pixels when the guider has not reported a scale.
   double shown(double px) => scale == null ? px : px * scale;
   String distance(double px) => guideDistanceText(px, scale);
+  final stats = ref.watch(guideStatsProvider);
+  // No RMS until guiding measures a step: a stopped guider's zeros are not
+  // a measurement.
+  String? rms(double px) => stats.frameCount > 0 ? distance(px) : null;
   final dithers = ref.watch(
     nightSessionEventsProvider.select((events) => events.dithers),
   );
-  final stats = ref.watch(guideStatsProvider);
   if (samples.isEmpty) {
     return const NightSeriesVm(
       lines: <SeriesLineVm>[
@@ -270,15 +273,15 @@ final nightGuideSeriesProvider = Provider<NightSeriesVm>((ref) {
     legend: <MetricVm>[
       MetricVm(
         label: const NightText('nightSessionGuideRms'),
-        value: distance(stats.rmsTotal),
+        value: rms(stats.rmsTotal),
       ),
       MetricVm(
         label: const NightText('nightSessionGuideRa'),
-        value: distance(stats.rmsRa),
+        value: rms(stats.rmsRa),
       ),
       MetricVm(
         label: const NightText('nightSessionGuideDec'),
-        value: distance(stats.rmsDec),
+        value: rms(stats.rmsDec),
       ),
       MetricVm(
         label: const NightText('nightSessionGuidePeak'),

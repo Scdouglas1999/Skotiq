@@ -719,7 +719,7 @@ class _GuideChart extends ConsumerWidget {
               )
             else
               l10n.text(unit('nightCtrSemGuideNoSpan')),
-            if (ra.isNotEmpty)
+            if (ra.isNotEmpty && stats.frameCount > 0)
               l10n.text(
                 unit('nightCtrSemRms'),
                 params: <String, String>{
@@ -727,7 +727,7 @@ class _GuideChart extends ConsumerWidget {
                   'value': rms(stats.rmsRa),
                 },
               ),
-            if (dec.isNotEmpty)
+            if (dec.isNotEmpty && stats.frameCount > 0)
               l10n.text(
                 unit('nightCtrSemRms'),
                 params: <String, String>{
