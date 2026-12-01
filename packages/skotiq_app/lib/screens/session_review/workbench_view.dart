@@ -7,7 +7,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../diagnostics/diagnostics_screen/psf_field_map_view.dart';
+import '../analytics/diagnostics/diagnostics_screen/psf_field_map_view.dart';
 import '../analytics/widgets/frame_detail_dialog.dart';
 import '../../utils/confirm_dialog.dart';
 import '../../utils/darkroom_navigation.dart';

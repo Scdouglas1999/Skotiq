@@ -19,7 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../../harness/harness.dart';
+import '../../../harness/harness.dart';
 import 'optics_host.dart';
 
 List<Override> _overrides() => [

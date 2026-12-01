@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_app/screens/analytics/quick_capture_selection.dart';
-import 'package:skotiq_app/screens/diagnostics/diagnostics_screen.dart';
+import 'package:skotiq_app/screens/analytics/diagnostics/diagnostics_screen.dart';
 import 'package:skotiq_core/providers.dart';
 
 /// Hosts [OpticsDiagnosticsView] the way Analytics > Session does: on the

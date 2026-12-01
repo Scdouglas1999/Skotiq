@@ -7,9 +7,9 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../localization/skotiq_localizations.dart';
-import '../analytics/quick_capture_selection.dart';
-import '../analytics/widgets/analytics_empty_state.dart';
+import '../../../localization/skotiq_localizations.dart';
+import '../quick_capture_selection.dart';
+import '../widgets/analytics_empty_state.dart';
 import 'diagnostics_screen/psf_field_map_view.dart';
 part 'diagnostics_screen/content_layout.dart';
 part 'diagnostics_screen/health_summary_cards.dart';

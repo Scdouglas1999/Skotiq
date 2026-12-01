@@ -42,7 +42,7 @@ import 'package:skotiq_core/providers.dart';
 
 import '../../harness/harness.dart';
 import 'package:skotiq_app/screens/analytics/quick_capture_selection.dart';
-import 'optics_host.dart';
+import '../analytics/diagnostics/optics_host.dart';
 
 /// Drive several frames so the StreamProvider override (`allSessionsProvider`)
 /// emits its single value and the dropdown selector lays out. We avoid
