@@ -1019,7 +1019,7 @@ async fn test_parser_recovers_from_unbalanced_end_tag() {
 async fn test_parser_does_not_retain_blob_base64_in_property_values() {
     // Why: `property_values` is only cleared on disconnect, so storing the
     // base64 body of a BLOB there pins ~1.33x the frame size for the whole
-    // session on top of the decoded copy in `latest_blobs`.
+    // session on top of the decoded copy in the BLOB store.
     let xml = r#"
         <setBLOBVector device="CCD" name="CCD1">
             <oneBLOB name="Image" size="6" format=".fits">/9j/4AAA</oneBLOB>
