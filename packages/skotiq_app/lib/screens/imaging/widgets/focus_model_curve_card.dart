@@ -253,8 +253,9 @@ class _FocusModelCurveCardState extends ConsumerState<FocusModelCurveCard> {
         ref,
         ref.read(deviceServiceProvider),
         onStarted: () {
-          if (messenger.mounted)
+          if (messenger.mounted) {
             messenger.showInfoSnackBar('Autofocus started');
+          }
         },
       ).then<void>((_) {
         if (messenger.mounted) messenger.showInfoSnackBar('Autofocus complete');
