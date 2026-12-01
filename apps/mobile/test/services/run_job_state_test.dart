@@ -13,7 +13,8 @@ import 'package:skotiq_bridge/events.dart'
 String runJobState(
   SequenceExecutionState exec, {
   required SequenceProgress progress,
-}) => PhoneRunSnapshot.of(exec, progress).jobState;
+  Sequence? plan,
+}) => PhoneRunSnapshot.of(exec, progress, plan: plan).jobState;
 
 void main() {
   test('every run state has its word', () {
@@ -88,7 +89,34 @@ void main() {
     });
   });
 
-  test('a running step names what it does', () {
+  group('a step the plan holds is read by its type, not its name', () {
+    String word(SequenceNode node) => runJobState(
+      SequenceExecutionState.running,
+      progress: SequenceProgress(
+        currentNodeId: node.id,
+        currentNodeName: node.name,
+      ),
+      plan: Sequence.create(name: 'Plan', nodes: {node.id: node}),
+    );
+
+    test('a centering step under any name is centering', () {
+      expect(word(CenterNode(id: 'c', name: 'Frame up M31')), 'centering');
+    });
+
+    test('an exposure step named for focusing is exposing', () {
+      expect(word(ExposureNode(id: 'e', name: 'Ha focus field')), 'exposing');
+    });
+
+    test('a dither is guiding', () {
+      expect(word(DitherNode(id: 'd')), 'guiding');
+    });
+
+    test('an autofocus step under any name is focusing', () {
+      expect(word(AutofocusNode(id: 'a', name: 'Before the flip')), 'focusing');
+    });
+  });
+
+  test('a step the plan does not hold names what it does', () {
     String word(String node) => runJobState(
       SequenceExecutionState.running,
       progress: SequenceProgress(currentNodeName: node),

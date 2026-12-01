@@ -52,7 +52,7 @@ class PhoneRunSnapshot {
     remainingSeconds: progress.estimatedRemainingSecs?.round(),
     filter: progress.currentFilter?.trim() ?? '',
     nodeName: progress.currentNodeName?.trim() ?? '',
-    step: runningStepKind(progress),
+    step: runningStepKind(progress, plan: plan),
     pausedFor: pausedFor,
   );
 
