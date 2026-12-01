@@ -80,11 +80,9 @@ extension _PlanetariumScreenSheets on _PlanetariumScreenState {
   /// / Search / Info) on phones as a draggable bottom sheet. The mobile layout
   /// has no room for the always-visible side panel, so it lives behind a FAB.
   ///
-  /// We reuse the exact desktop composition — [SearchHeader] +
-  /// [DefaultTabController] (length 5) hosting [SidebarTabs] and the five tab
-  /// bodies — so there is no divergent mobile state. The tab bodies rely on a
-  /// bounded height (they contain `Expanded`/`ListView`), which the
-  /// [DraggableScrollableSheet]'s sized child provides.
+  /// The tab bodies rely on a bounded height (they contain
+  /// `Expanded`/`ListView`), which the [DraggableScrollableSheet]'s sized child
+  /// provides.
   void _showSidebarPanelSheet(BuildContext context, SkotiqColors colors) {
     // On a very short landscape window (e.g. the Z Fold cover ~369px), open the
     // sheet essentially full-height so the compact header leaves real room for
@@ -108,61 +106,19 @@ extension _PlanetariumScreenSheets on _PlanetariumScreenState {
           ),
           child: SafeArea(
             top: false,
-            child: Column(
-              children: [
-                Center(
-                  child: Container(
-                    margin:
-                        EdgeInsets.symmetric(vertical: shortScreen ? 5 : 12),
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: colors.textMuted,
-                      borderRadius:
-                          BorderRadius.circular(SkotiqTokens.radiusXs),
-                    ),
+            child: _planPanel(
+              colors,
+              leading: Center(
+                child: Container(
+                  margin: EdgeInsets.symmetric(vertical: shortScreen ? 5 : 12),
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.textMuted,
+                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
                   ),
                 ),
-                SearchHeader(
-                  colors: colors,
-                  controller: _searchController,
-                  // The Search tab below renders these results already.
-                  showResultSuggestions: false,
-                  onSearch: (query) {
-                    ref.read(objectSearchProvider.notifier).search(query);
-                  },
-                ),
-                Expanded(
-                  child: DefaultTabController(
-                    length: 5,
-                    child: Column(
-                      children: [
-                        SidebarTabs(colors: colors),
-                        Expanded(
-                          child: TabBarView(
-                            children: [
-                              TonightTab(colors: colors),
-                              CatalogTab(colors: colors),
-                              ListsTab(colors: colors),
-                              SearchResultsTab(colors: colors),
-                              // Live-watch the selection so picking an object in
-                              // Catalog/Search/Tonight immediately populates Info
-                              // without closing the sheet.
-                              Consumer(
-                                builder: (context, ref, _) => InfoTab(
-                                  colors: colors,
-                                  selectedObject:
-                                      ref.watch(selectedObjectProvider),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

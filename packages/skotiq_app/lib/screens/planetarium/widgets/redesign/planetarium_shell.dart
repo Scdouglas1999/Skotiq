@@ -306,10 +306,19 @@ extension _PlanetariumShell on _PlanetariumScreenState {
                       child: _DockedPanel(
                         colors: colors,
                         width: _shellPanelWidth(constraints.maxWidth),
-                        child: _buildPlanPanelContent(
+                        child: _planPanel(
                           colors,
-                          selectedObject,
-                          onClose: () => _update(() => _planPanelOpen = false),
+                          focusNode: _searchFocusNode,
+                          leading: Align(
+                            alignment: Alignment.centerRight,
+                            child: IconButton(
+                              icon: Icon(SkotiqIcons.close,
+                                  size: 18, color: colors.textSecondary),
+                              tooltip: 'Close',
+                              onPressed: () =>
+                                  _update(() => _planPanelOpen = false),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -351,30 +360,34 @@ extension _PlanetariumShell on _PlanetariumScreenState {
     return (maxWidth - 24).clamp(0.0, 460.0);
   }
 
-  /// Plan/object panel content — reuses the exact desktop composition:
-  /// [SearchHeader] + DefaultTabController(5) hosting [SidebarTabs] and the five
-  /// tab bodies.
-  Widget _buildPlanPanelContent(
-    SkotiqColors colors,
-    SelectedObjectState selectedObject, {
-    VoidCallback? onClose,
+  /// The plan panel: [SearchHeader] over the [PlanPanelTab] pills and bodies,
+  /// docked on desktop and in a bottom sheet on a phone. [leading] sits above
+  /// the search field. With a [focusNode] the panel answers Search commands
+  /// ([_searchFocusToken]) by selecting the Search tab and focusing the field.
+  Widget _planPanel(
+    SkotiqColors colors, {
+    Widget? leading,
+    FocusNode? focusNode,
   }) {
+    final tabs = Column(
+      children: [
+        SidebarTabs(colors: colors),
+        Expanded(
+          child: TabBarView(
+            children: [
+              for (final tab in PlanPanelTab.values) tab.body(colors),
+            ],
+          ),
+        ),
+      ],
+    );
     return Column(
       children: [
-        if (onClose != null)
-          Align(
-            alignment: Alignment.centerRight,
-            child: IconButton(
-              icon: Icon(SkotiqIcons.close,
-                  size: 18, color: colors.textSecondary),
-              tooltip: 'Close',
-              onPressed: onClose,
-            ),
-          ),
+        if (leading != null) leading,
         SearchHeader(
           colors: colors,
           controller: _searchController,
-          focusNode: _searchFocusNode,
+          focusNode: focusNode,
           // The Search tab below renders these results already.
           showResultSuggestions: false,
           onSearch: (query) {
@@ -383,33 +396,15 @@ extension _PlanetariumShell on _PlanetariumScreenState {
         ),
         Expanded(
           child: DefaultTabController(
-            length: 5,
-            child: _SearchCommandTarget(
-              token: _searchFocusToken,
-              tabIndex: _searchTabIndex,
-              focusNode: _searchFocusNode,
-              child: Column(
-                children: [
-                  SidebarTabs(colors: colors),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        TonightTab(colors: colors),
-                        CatalogTab(colors: colors),
-                        ListsTab(colors: colors),
-                        SearchResultsTab(colors: colors),
-                        Consumer(
-                          builder: (context, ref, _) => InfoTab(
-                            colors: colors,
-                            selectedObject: ref.watch(selectedObjectProvider),
-                          ),
-                        ),
-                      ],
-                    ),
+            length: PlanPanelTab.values.length,
+            child: focusNode == null
+                ? tabs
+                : _SearchCommandTarget(
+                    token: _searchFocusToken,
+                    tabIndex: PlanPanelTab.search.index,
+                    focusNode: focusNode,
+                    child: tabs,
                   ),
-                ],
-              ),
-            ),
           ),
         ),
       ],
@@ -500,10 +495,6 @@ extension _PlanetariumShell on _PlanetariumScreenState {
 }
 
 enum _ShellPanel { layers, plan }
-
-/// Index of the Search tab inside the plan panel's five-tab controller
-/// (Tonight, Catalog, Lists, Search, Info).
-const int _searchTabIndex = 3;
 
 /// Turns a Search command into what the user asked for: the Search tab
 /// selected and the caret in the search field.

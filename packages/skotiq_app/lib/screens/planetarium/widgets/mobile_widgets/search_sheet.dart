@@ -18,32 +18,30 @@ class MobileSearchSheet extends ConsumerStatefulWidget {
 
 class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
   final _searchController = TextEditingController();
-  Timer? _debounceTimer;
+  late final PlanetariumSearchController _search = PlanetariumSearchController(
+    search: (query) => ref.read(objectSearchProvider.notifier).search(query),
+    // A one-character query cannot be searched. Drop the previous query's
+    // results instead of displaying them under unrelated input.
+    clear: () => ref.read(objectSearchProvider.notifier).clear(),
+    debounce: const Duration(milliseconds: 300),
+    clearsShortQuery: true,
+    parsesCoordinates: false,
+  );
 
   @override
   void dispose() {
     _searchController.dispose();
-    _debounceTimer?.cancel();
+    _search.dispose();
     super.dispose();
   }
 
   void _onSearchChanged(String value) {
-    _debounceTimer?.cancel();
+    _search.textChanged(value);
     if (mounted) setState(() {});
-    if (value.length >= 2) {
-      _debounceTimer = Timer(const Duration(milliseconds: 300), () {
-        if (!mounted) return;
-        ref.read(objectSearchProvider.notifier).search(value);
-      });
-    } else {
-      // A one-character query cannot be searched. Drop the previous query's
-      // results instead of displaying them under unrelated input.
-      ref.read(objectSearchProvider.notifier).clear();
-    }
   }
 
   void _clearSearch() {
-    _debounceTimer?.cancel();
+    _search.cancel();
     _searchController.clear();
     ref.read(objectSearchProvider.notifier).clear();
     if (mounted) setState(() {});
