@@ -39,11 +39,9 @@ api()  { hostapi_curl -sf -m 10 "$@"; }
 Q()    { sqlite3 -cmd ".timeout 10000" "$DBDIR/skotiq.db" "$1"; }
 
 PIDFILE=$D1/app.pid
-# Reap only what a previous run of THIS script left behind. `pkill -f
-# skotiq` kills every instance on the machine — a parallel
-# harness on another port, another agent's sweep, the operator's own rig —
-# so the pid is recorded and re-identified by its command line (the port is
-# unique per leg) before any signal goes out. Same discipline as run.sh.
+# Reap only what a previous run of this script left behind: the recorded pid,
+# and only while its command line still names this port. Other Skotiq
+# instances on the machine (another harness, the operator's rig) are left alone.
 reap_previous() {
   [ -f "$PIDFILE" ] || return 0
   old=$(cat "$PIDFILE" 2>/dev/null)

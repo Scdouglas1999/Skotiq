@@ -35,12 +35,9 @@ ok()   { PASS=$((PASS+1)); echo "[d1]   PASS: $*"; }
 bad()  { FAIL=$((FAIL+1)); echo "[d1]   FAIL: $*"; }
 api()  { hostapi_curl -sf -m 10 "$@"; }
 
-# Reap only what a previous run of THIS script left behind. `pkill -f
-# skotiq` killed every instance on the machine — a parallel harness
-# on another port, another agent's sweep, the operator's own running rig — so
-# the pid is recorded and re-identified by its command line before any signal
-# goes out. A recycled pid belonging to something else does not match and is
-# left alone.
+# Reap only what a previous run of this script left behind: the recorded pid,
+# and only while its command line still names this port. Other Skotiq
+# instances on the machine (another harness, the operator's rig) are left alone.
 reap_previous() {
   [ -f "$PIDFILE" ] || return 0
   old=$(cat "$PIDFILE" 2>/dev/null)

@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
 """Drive a live Skotiq rig over the headless REST API and record what it does.
 
-Why this exists
----------------
-The owner's rule is that no bug gets fixed on the strength of reading code — a
-finding has to be reproduced in the running app first. For hardware-facing
-behaviour that is impossible from a workstation: the only place the ZWO camera,
-the mount, the wheel and the focuser exist is the imaging laptop. This is the
-reproduction harness for that half of the app.
-
-It is deliberately READ-HEAVY and cautious about motion. Every write it performs
-is either reversible (a filter slot, a small focuser step, cooling setpoint) or
-explicitly opted into with a flag. It never slews.
+It reproduces hardware-facing findings on the imaging laptop, where the
+camera, mount, wheel and focuser are. It is read-heavy: every write is
+reversible (a filter slot, a small focuser step) or opted into with a flag, and
+it never slews.
 
 Usage
 -----
-    python3 tools/live_rig/drive_api.py --host 192.168.1.50 --token <token>
+    python3 tools/live_rig/drive_api.py --host <rig address> --token <token>
     python3 tools/live_rig/drive_api.py --host … --token … --expose 2.0
     python3 tools/live_rig/drive_api.py --host … --token … --move-focuser 50
 
