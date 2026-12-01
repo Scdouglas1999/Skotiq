@@ -1871,6 +1871,19 @@ pub fn invalidate_solver_availability_cache() {
         .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
 }
 
+/// The solver a solve runs first under the operator's choice: "ASTAP" or
+/// "Astrometry.net", or `None` when the chosen solver is not installed.
+pub fn first_solver_name() -> Option<&'static str> {
+    let config = PlateSolverConfig::default();
+    let astap = config.astap_path.is_some().then_some("ASTAP");
+    let astrometry = config.astrometry_path.is_some().then_some("Astrometry.net");
+    match config.solver_choice {
+        PlateSolverChoice::Astap => astap,
+        PlateSolverChoice::Astrometry => astrometry,
+        PlateSolverChoice::Auto => astap.or(astrometry),
+    }
+}
+
 pub fn get_solver_path() -> Option<PathBuf> {
     let discovered = discovered_solvers();
     discovered.astap.or(discovered.astrometry)

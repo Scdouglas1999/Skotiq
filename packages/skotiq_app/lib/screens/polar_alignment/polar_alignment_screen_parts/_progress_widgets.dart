@@ -23,36 +23,38 @@ class _ProgressStep extends StatelessWidget {
             ? colors.primary
             : colors.textMuted;
 
-    return Column(
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 32,
-          height: 32,
+          width: 22,
+          height: 22,
           decoration: BoxDecoration(
             color: isComplete || isActive
                 ? color.withValues(alpha: 0.2)
                 : colors.surfaceAlt,
             shape: BoxShape.circle,
-            border: Border.all(color: color, width: 2),
+            border: Border.all(color: color, width: 1.5),
           ),
           child: Center(
             child: isComplete
-                ? Icon(SkotiqIcons.check, size: 16, color: color)
+                ? Icon(SkotiqIcons.check, size: 12, color: color)
                 : Text(
                     number.toString(),
                     style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize12,
+                      fontSize: SkotiqTypography.fontSize10,
                       fontWeight: FontWeight.bold,
                       color: color,
                     ),
                   ),
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(width: SkotiqTokens.spaceXs),
         Text(
           label,
           style: TextStyle(
-            fontSize: SkotiqTypography.fontSize10,
+            fontSize: SkotiqTypography.fontSize11,
+            fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
             color: color,
           ),
         ),
@@ -73,83 +75,10 @@ class _ProgressConnector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 40,
+      width: 16,
       height: 2,
-      margin: const EdgeInsets.only(bottom: 18),
+      margin: const EdgeInsets.symmetric(horizontal: SkotiqTokens.spaceXs),
       color: isComplete ? colors.success : colors.border,
-    );
-  }
-}
-
-class _SolveProgressIndicator extends StatefulWidget {
-  final SkotiqColors colors;
-  final String status;
-
-  const _SolveProgressIndicator({
-    required this.colors,
-    required this.status,
-  });
-
-  @override
-  State<_SolveProgressIndicator> createState() =>
-      _SolveProgressIndicatorState();
-}
-
-class _SolveProgressIndicatorState extends State<_SolveProgressIndicator> {
-  late DateTime _startTime;
-  late Stream<int> _timerStream;
-
-  @override
-  void initState() {
-    super.initState();
-    _startTime = DateTime.now();
-    _timerStream = Stream.periodic(
-      const Duration(seconds: 1),
-      (count) => count + 1,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<int>(
-      stream: _timerStream,
-      builder: (context, snapshot) {
-        final elapsed = DateTime.now().difference(_startTime);
-        final seconds = elapsed.inSeconds;
-
-        return Row(
-          children: [
-            SizedBox(
-              width: 12,
-              height: 12,
-              child: SkotiqSpinner(size: 12, color: widget.colors.primary),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.status,
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize12,
-                      color: widget.colors.textSecondary,
-                    ),
-                  ),
-                  Text(
-                    '${seconds}s elapsed',
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize10,
-                      color: widget.colors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }

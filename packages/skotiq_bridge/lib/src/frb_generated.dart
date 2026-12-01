@@ -11621,6 +11621,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PolarAlignActivity dco_decode_box_autoadd_polar_align_activity(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_polar_align_activity(raw);
+  }
+
+  @protected
   PolarAlignmentEvent dco_decode_box_autoadd_polar_alignment_event(
     dynamic raw,
   ) {
@@ -13727,6 +13733,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PolarAlignActivity? dco_decode_opt_box_autoadd_polar_align_activity(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null
+        ? null
+        : dco_decode_box_autoadd_polar_align_activity(raw);
+  }
+
+  @protected
   SequencerNightEnd? dco_decode_opt_box_autoadd_sequencer_night_end(
     dynamic raw,
   ) {
@@ -13876,6 +13892,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PolarAlignActivity dco_decode_polar_align_activity(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return PolarAlignActivity.values[raw as int];
+  }
+
+  @protected
   PolarAlignStep dco_decode_polar_align_step(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return PolarAlignStep.values[raw as int];
@@ -13919,13 +13941,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PolarAlignmentStatus dco_decode_polar_alignment_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return PolarAlignmentStatus(
       status: dco_decode_String(arr[0]),
       phase: dco_decode_String(arr[1]),
       step: dco_decode_polar_align_step(arr[2]),
       point: dco_decode_i_32(arr[3]),
+      activity: dco_decode_opt_box_autoadd_polar_align_activity(arr[4]),
+      sinceMs: dco_decode_i_64(arr[5]),
+      durationSecs: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      solver: dco_decode_opt_String(arr[7]),
+      iteration: dco_decode_u_32(arr[8]),
+      lastSolvedMs: dco_decode_opt_box_autoadd_i_64(arr[9]),
     );
   }
 
@@ -16231,6 +16259,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_plate_solver_preference(deserializer));
+  }
+
+  @protected
+  PolarAlignActivity sse_decode_box_autoadd_polar_align_activity(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_polar_align_activity(deserializer));
   }
 
   @protected
@@ -19189,6 +19225,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PolarAlignActivity? sse_decode_opt_box_autoadd_polar_align_activity(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_polar_align_activity(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   SequencerNightEnd? sse_decode_opt_box_autoadd_sequencer_night_end(
     SseDeserializer deserializer,
   ) {
@@ -19418,6 +19467,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PolarAlignActivity sse_decode_polar_align_activity(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return PolarAlignActivity.values[inner];
+  }
+
+  @protected
   PolarAlignStep sse_decode_polar_align_step(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_i_32(deserializer);
@@ -19479,11 +19537,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_phase = sse_decode_String(deserializer);
     var var_step = sse_decode_polar_align_step(deserializer);
     var var_point = sse_decode_i_32(deserializer);
+    var var_activity = sse_decode_opt_box_autoadd_polar_align_activity(
+      deserializer,
+    );
+    var var_sinceMs = sse_decode_i_64(deserializer);
+    var var_durationSecs = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_solver = sse_decode_opt_String(deserializer);
+    var var_iteration = sse_decode_u_32(deserializer);
+    var var_lastSolvedMs = sse_decode_opt_box_autoadd_i_64(deserializer);
     return PolarAlignmentStatus(
       status: var_status,
       phase: var_phase,
       step: var_step,
       point: var_point,
+      activity: var_activity,
+      sinceMs: var_sinceMs,
+      durationSecs: var_durationSecs,
+      solver: var_solver,
+      iteration: var_iteration,
+      lastSolvedMs: var_lastSolvedMs,
     );
   }
 
@@ -20929,6 +21001,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int cst_encode_polar_align_activity(PolarAlignActivity raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_i_32(raw.index);
+  }
+
+  @protected
   int cst_encode_polar_align_step(PolarAlignStep raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
@@ -22101,6 +22179,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_plate_solver_preference(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_polar_align_activity(
+    PolarAlignActivity self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_polar_align_activity(self, serializer);
   }
 
   @protected
@@ -24589,6 +24676,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_polar_align_activity(
+    PolarAlignActivity? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_polar_align_activity(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_sequencer_night_end(
     SequencerNightEnd? self,
     SseSerializer serializer,
@@ -24781,6 +24881,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_polar_align_activity(
+    PolarAlignActivity self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_polar_align_step(
     PolarAlignStep self,
     SseSerializer serializer,
@@ -24829,6 +24938,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.phase, serializer);
     sse_encode_polar_align_step(self.step, serializer);
     sse_encode_i_32(self.point, serializer);
+    sse_encode_opt_box_autoadd_polar_align_activity(self.activity, serializer);
+    sse_encode_i_64(self.sinceMs, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.durationSecs, serializer);
+    sse_encode_opt_String(self.solver, serializer);
+    sse_encode_u_32(self.iteration, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.lastSolvedMs, serializer);
   }
 
   @protected

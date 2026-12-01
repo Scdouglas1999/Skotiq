@@ -18,7 +18,7 @@ extension _LivePanel on _PolarAlignmentScreenState {
       polarAlignmentUiStateProvider.select((s) => s.showHistoryPanel),
     );
     return PolarAlignmentLiveLayout(
-      rail: _buildProgressSteps(colors, state),
+      rail: _buildRunStrip(colors, state),
       frame: _buildLiveFrame(colors, state),
       side: _buildLiveSide(colors, state, config),
       settings:
@@ -34,9 +34,11 @@ extension _LivePanel on _PolarAlignmentScreenState {
     // The run's own settings when it carries them: a run started from the API
     // or another window has its own threshold, not this window's.
     final config = state.config ?? localConfig;
+    // What the run is doing is the strip over the frame; the card is the
+    // adjustment's instructions.
     final card = state.phase == PolarAlignPhase.adjusting
         ? _buildAdjustCard(colors, state, config)
-        : _buildMeasuringCard(colors, state);
+        : null;
     final errorHistory = ref.watch(polarAlignmentErrorHistoryProvider);
     final trend =
         state.phase == PolarAlignPhase.adjusting && errorHistory.length > 2
@@ -110,8 +112,10 @@ extension _LivePanel on _PolarAlignmentScreenState {
                   bullseye(_liveSideBullseyeHeight),
                   const SizedBox(height: SkotiqTokens.spaceSm),
                   readouts(inner),
-                  const SizedBox(height: SkotiqTokens.spaceLg),
-                  card,
+                  if (card != null) ...[
+                    const SizedBox(height: SkotiqTokens.spaceLg),
+                    card,
+                  ],
                   if (trend != null) ...[
                     const SizedBox(height: SkotiqTokens.spaceLg),
                     trend,
@@ -124,8 +128,10 @@ extension _LivePanel on _PolarAlignmentScreenState {
           if (constraints.maxWidth >= _liveStripRowMinWidth) {
             const bullseyeWidth = 170.0;
             const cardWidth = 280.0;
-            final middle =
-                inner - bullseyeWidth - cardWidth - 2 * SkotiqTokens.spaceMd;
+            final middle = inner -
+                bullseyeWidth -
+                SkotiqTokens.spaceMd -
+                (card == null ? 0 : cardWidth + SkotiqTokens.spaceMd);
             return SingleChildScrollView(
               padding: const EdgeInsets.all(pad),
               child: Row(
@@ -146,8 +152,10 @@ extension _LivePanel on _PolarAlignmentScreenState {
                       ],
                     ),
                   ),
-                  const SizedBox(width: SkotiqTokens.spaceMd),
-                  SizedBox(width: cardWidth, child: card),
+                  if (card != null) ...[
+                    const SizedBox(width: SkotiqTokens.spaceMd),
+                    SizedBox(width: cardWidth, child: card),
+                  ],
                 ],
               ),
             );
@@ -172,8 +180,10 @@ extension _LivePanel on _PolarAlignmentScreenState {
                     ),
                   ],
                 ),
-                const SizedBox(height: SkotiqTokens.spaceMd),
-                card,
+                if (card != null) ...[
+                  const SizedBox(height: SkotiqTokens.spaceMd),
+                  card,
+                ],
               ],
             ),
           );

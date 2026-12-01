@@ -80,8 +80,11 @@ extension _ScreenShell on _PolarAlignmentScreenState {
       // them to a row of their own. Between the two the header row has no
       // width left for a strip once the title and the actions are placed, so
       // the tabs share the chips' strip under it.
-      tabs: roomy || narrow ? modeTabs : null,
-      bottom: roomy
+      //
+      // A run owns its method and its devices, so while it runs the tabs and
+      // the strip under the header are left out and the frame gets the room.
+      tabs: !isRunning && (roomy || narrow) ? modeTabs : null,
+      bottom: roomy || isRunning
           ? null
           : Container(
               color: colors.background,

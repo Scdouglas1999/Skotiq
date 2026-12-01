@@ -63,6 +63,8 @@ SkotiqEvent _statusEvent(String phase, {String status = ''}) => SkotiqEvent(
     'phase': phase,
     'step': _wireStep(phase, status),
     'point': 0,
+    'since_ms': 0,
+    'iteration': 0,
   },
 );
 
@@ -249,6 +251,10 @@ void main() {
             phase: phase,
             step: bridge.PolarAlignStep.solve,
             point: 2,
+            activity: bridge.PolarAlignActivity.solving,
+            sinceMs: 1700000000000,
+            solver: 'ASTAP',
+            iteration: 0,
           ),
         ),
       'image': bridge.EventPayload.polarAlignmentImage(

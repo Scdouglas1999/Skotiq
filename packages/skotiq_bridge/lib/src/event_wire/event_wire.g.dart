@@ -1593,6 +1593,14 @@ Map<String, Object?> encodePolarAlignmentStatus(PolarAlignmentStatus value) =>
       'phase': value.phase,
       'step': encodePolarAlignStep(value.step),
       'point': value.point,
+      'activity': value.activity == null
+          ? null
+          : encodePolarAlignActivity(value.activity!),
+      'since_ms': value.sinceMs,
+      'duration_secs': value.durationSecs,
+      'solver': value.solver,
+      'iteration': value.iteration,
+      'last_solved_ms': value.lastSolvedMs,
     };
 
 PolarAlignmentStatus decodePolarAlignmentStatus(Map<String, Object?> d) =>
@@ -1601,6 +1609,12 @@ PolarAlignmentStatus decodePolarAlignmentStatus(Map<String, Object?> d) =>
       phase: wireString(d, 'phase'),
       step: wireRequired(decodePolarAlignStep(d['step']), 'step'),
       point: wireInt(d, 'point'),
+      activity: decodePolarAlignActivity(d['activity']),
+      sinceMs: wireInt(d, 'since_ms'),
+      durationSecs: wireOptDouble(d, 'duration_secs'),
+      solver: wireOptString(d, 'solver'),
+      iteration: wireInt(d, 'iteration'),
+      lastSolvedMs: wireOptInt(d, 'last_solved_ms'),
     );
 
 Map<String, Object?> encodeFrameCaptureMetadata(FrameCaptureMetadata value) =>
@@ -1952,6 +1966,27 @@ HeartbeatStatus? decodeHeartbeatStatus(Object? raw) => switch (raw) {
   'disconnected' => HeartbeatStatus.disconnected,
   'reconnecting' => HeartbeatStatus.reconnecting,
   'reconnected' => HeartbeatStatus.reconnected,
+  _ => null,
+};
+
+String encodePolarAlignActivity(PolarAlignActivity value) => switch (value) {
+  PolarAlignActivity.exposing => 'exposing',
+  PolarAlignActivity.downloading => 'downloading',
+  PolarAlignActivity.solving => 'solving',
+  PolarAlignActivity.slewing => 'slewing',
+  PolarAlignActivity.rotatingByHand => 'rotating_by_hand',
+  PolarAlignActivity.calculating => 'calculating',
+  PolarAlignActivity.retrying => 'retrying',
+};
+
+PolarAlignActivity? decodePolarAlignActivity(Object? raw) => switch (raw) {
+  'exposing' => PolarAlignActivity.exposing,
+  'downloading' => PolarAlignActivity.downloading,
+  'solving' => PolarAlignActivity.solving,
+  'slewing' => PolarAlignActivity.slewing,
+  'rotating_by_hand' => PolarAlignActivity.rotatingByHand,
+  'calculating' => PolarAlignActivity.calculating,
+  'retrying' => PolarAlignActivity.retrying,
   _ => null,
 };
 

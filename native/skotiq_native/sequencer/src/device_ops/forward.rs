@@ -344,6 +344,9 @@ macro_rules! forward_device_ops {
                 fn astap_catalog_found(&self) -> bool {
                     self.$field.astap_catalog_found()
                 }
+                fn plate_solver_name(&self) -> Option<String> {
+                    self.$field.plate_solver_name()
+                }
                 async fn plate_solve(&self, image_data: &$crate::device_ops::ImageData, hint_ra: Option<f64>, hint_dec: Option<f64>, hint_scale: Option<f64>) -> $crate::device_ops::DeviceResult<$crate::device_ops::PlateSolveResult> {
                     self.$field.plate_solve(image_data, hint_ra, hint_dec, hint_scale).await
                 }

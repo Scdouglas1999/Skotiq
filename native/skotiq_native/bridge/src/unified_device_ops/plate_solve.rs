@@ -15,6 +15,10 @@ impl PlateSolveOps for UnifiedDeviceOps {
         skotiq_platesolve::detect_astap_catalog(None, None).is_some()
     }
 
+    fn plate_solver_name(&self) -> Option<String> {
+        skotiq_platesolve::first_solver_name().map(str::to_string)
+    }
+
     async fn plate_solve(
         &self,
         image_data: &ImageData,

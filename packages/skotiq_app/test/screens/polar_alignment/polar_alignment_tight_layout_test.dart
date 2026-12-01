@@ -100,6 +100,8 @@ SkotiqEvent _status(String phase, String status, int point) => SkotiqEvent(
         'status': status,
         'step': _wireStep(phase, status),
         'point': point,
+        'since_ms': 0,
+        'iteration': 0,
       },
     );
 
@@ -249,7 +251,7 @@ void main() {
 
     backend.emitEvent(_status('measuring', 'Capturing point 1', 1));
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('Capture 1'), findsOneWidget);
+    expect(find.text('Point 1'), findsOneWidget);
     expect(find.text('Capturing point 1 of 3'), findsOneWidget);
     expect(tester.takeException(), isNull);
 

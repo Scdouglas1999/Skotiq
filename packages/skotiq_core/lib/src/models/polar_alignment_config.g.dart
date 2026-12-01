@@ -67,42 +67,51 @@ Map<String, dynamic> _$PolarAlignmentErrorToJson(
   'timestamp': instance.timestamp.toIso8601String(),
 };
 
-_PolarAlignmentState _$PolarAlignmentStateFromJson(Map<String, dynamic> json) =>
-    _PolarAlignmentState(
-      phase:
-          $enumDecodeNullable(_$PolarAlignPhaseEnumMap, json['phase']) ??
-          PolarAlignPhase.idle,
-      currentPoint: (json['currentPoint'] as num?)?.toInt() ?? 0,
-      statusMessage:
-          json['statusMessage'] as String? ?? 'Ready to start polar alignment',
-      step: $enumDecodeNullable(_$PolarAlignStepEnumMap, json['step']),
-      currentError: json['currentError'] == null
-          ? null
-          : PolarAlignmentError.fromJson(
-              json['currentError'] as Map<String, dynamic>,
-            ),
-      initialError: json['initialError'] == null
-          ? null
-          : PolarAlignmentError.fromJson(
-              json['initialError'] as Map<String, dynamic>,
-            ),
-      imageData: const NullableUint8ListConverter().fromJson(
-        json['imageData'] as List<int>?,
-      ),
-      imageWidth: (json['imageWidth'] as num?)?.toInt(),
-      imageHeight: (json['imageHeight'] as num?)?.toInt(),
-      solvedRa: (json['solvedRa'] as num?)?.toDouble(),
-      solvedDec: (json['solvedDec'] as num?)?.toDouble(),
-      errorMessage: json['errorMessage'] as String?,
-      config: json['config'] == null
-          ? null
-          : PolarAlignmentConfig.fromJson(
-              json['config'] as Map<String, dynamic>,
-            ),
-      startedAt: json['startedAt'] == null
-          ? null
-          : DateTime.parse(json['startedAt'] as String),
-    );
+_PolarAlignmentState _$PolarAlignmentStateFromJson(
+  Map<String, dynamic> json,
+) => _PolarAlignmentState(
+  phase:
+      $enumDecodeNullable(_$PolarAlignPhaseEnumMap, json['phase']) ??
+      PolarAlignPhase.idle,
+  currentPoint: (json['currentPoint'] as num?)?.toInt() ?? 0,
+  statusMessage:
+      json['statusMessage'] as String? ?? 'Ready to start polar alignment',
+  step: $enumDecodeNullable(_$PolarAlignStepEnumMap, json['step']),
+  activity: $enumDecodeNullable(_$PolarAlignActivityEnumMap, json['activity']),
+  activitySince: json['activitySince'] == null
+      ? null
+      : DateTime.parse(json['activitySince'] as String),
+  activityDurationSecs: (json['activityDurationSecs'] as num?)?.toDouble(),
+  solver: json['solver'] as String?,
+  iteration: (json['iteration'] as num?)?.toInt(),
+  lastSolvedAt: json['lastSolvedAt'] == null
+      ? null
+      : DateTime.parse(json['lastSolvedAt'] as String),
+  currentError: json['currentError'] == null
+      ? null
+      : PolarAlignmentError.fromJson(
+          json['currentError'] as Map<String, dynamic>,
+        ),
+  initialError: json['initialError'] == null
+      ? null
+      : PolarAlignmentError.fromJson(
+          json['initialError'] as Map<String, dynamic>,
+        ),
+  imageData: const NullableUint8ListConverter().fromJson(
+    json['imageData'] as List<int>?,
+  ),
+  imageWidth: (json['imageWidth'] as num?)?.toInt(),
+  imageHeight: (json['imageHeight'] as num?)?.toInt(),
+  solvedRa: (json['solvedRa'] as num?)?.toDouble(),
+  solvedDec: (json['solvedDec'] as num?)?.toDouble(),
+  errorMessage: json['errorMessage'] as String?,
+  config: json['config'] == null
+      ? null
+      : PolarAlignmentConfig.fromJson(json['config'] as Map<String, dynamic>),
+  startedAt: json['startedAt'] == null
+      ? null
+      : DateTime.parse(json['startedAt'] as String),
+);
 
 Map<String, dynamic> _$PolarAlignmentStateToJson(
   _PolarAlignmentState instance,
@@ -111,6 +120,12 @@ Map<String, dynamic> _$PolarAlignmentStateToJson(
   'currentPoint': instance.currentPoint,
   'statusMessage': instance.statusMessage,
   'step': _$PolarAlignStepEnumMap[instance.step],
+  'activity': _$PolarAlignActivityEnumMap[instance.activity],
+  'activitySince': instance.activitySince?.toIso8601String(),
+  'activityDurationSecs': instance.activityDurationSecs,
+  'solver': instance.solver,
+  'iteration': instance.iteration,
+  'lastSolvedAt': instance.lastSolvedAt?.toIso8601String(),
   'currentError': instance.currentError,
   'initialError': instance.initialError,
   'imageData': const NullableUint8ListConverter().toJson(instance.imageData),
@@ -142,6 +157,16 @@ const _$PolarAlignStepEnumMap = {
   PolarAlignStep.complete: 'complete',
   PolarAlignStep.stopped: 'stopped',
   PolarAlignStep.failed: 'failed',
+};
+
+const _$PolarAlignActivityEnumMap = {
+  PolarAlignActivity.exposing: 'exposing',
+  PolarAlignActivity.downloading: 'downloading',
+  PolarAlignActivity.solving: 'solving',
+  PolarAlignActivity.slewing: 'slewing',
+  PolarAlignActivity.rotatingByHand: 'rotatingByHand',
+  PolarAlignActivity.calculating: 'calculating',
+  PolarAlignActivity.retrying: 'retrying',
 };
 
 _PolarAlignmentResult _$PolarAlignmentResultFromJson(

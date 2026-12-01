@@ -1,62 +1,6 @@
 part of '../polar_alignment_screen.dart';
 
 extension _MeasurementPanel on _PolarAlignmentScreenState {
-  /// The step card of the measuring phase: what the run is doing now, and the
-  /// run's own status line or the solve timer under it.
-  Widget _buildMeasuringCard(SkotiqColors colors, PolarAlignmentState state) {
-    final status = state.statusMessage;
-
-    return SkotiqCard(
-      variant: CardVariant.subtle,
-      borderRadius: SkotiqTokens.radiusInline8,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // What the run is doing now leads the card; the run's own status
-          // line, or the solve timer, is the detail under it.
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: colors.surfaceAlt,
-              borderRadius: SkotiqTokens.borderRadiusMd,
-            ),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: SkotiqSpinner(size: 14, color: colors.primary),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    polarRunActivityLabel(state.step, state.currentPoint),
-                    style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize11,
-                      color: colors.textPrimary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: SkotiqTokens.spaceMd),
-          if (polarRunIsSolving(state))
-            _SolveProgressIndicator(colors: colors, status: status)
-          else
-            Text(
-              status,
-              style: SkotiqTypography.bodySm.copyWith(
-                color: colors.textSecondary,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   /// The live frame: the screen's main element while a run is in progress.
   ///
   /// No bullseye is drawn over it. The readout column carries the bullseye; a

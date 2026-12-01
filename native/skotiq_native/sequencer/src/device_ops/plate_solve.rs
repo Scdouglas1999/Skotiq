@@ -54,6 +54,12 @@ pub trait PlateSolveOps: Send + Sync {
     /// Whether ASTAP's star catalog was found where ASTAP looks for it.
     fn astap_catalog_found(&self) -> bool;
 
+    /// The name of the solver a solve runs first ("ASTAP"), or `None` when
+    /// none is set up.
+    fn plate_solver_name(&self) -> Option<String> {
+        None
+    }
+
     async fn plate_solve(
         &self,
         image_data: &ImageData,

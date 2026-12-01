@@ -752,6 +752,8 @@ void main() {
                 ? sk.PolarAlignStep.failed
                 : sk.PolarAlignStep.capture,
             point: 0,
+            sinceMs: 0,
+            iteration: 0,
           ),
         );
 

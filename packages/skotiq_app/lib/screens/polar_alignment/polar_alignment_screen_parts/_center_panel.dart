@@ -1,5 +1,8 @@
 part of '../polar_alignment_screen.dart';
 
+/// Width at which the run strip sets the activity beside the step rail.
+const double _runStripRowMinWidth = 640;
+
 extension _CenterPanel on _PolarAlignmentScreenState {
   /// The idle guide: the first unmet prerequisite, then the setup checklist.
   ///
@@ -112,68 +115,92 @@ extension _CenterPanel on _PolarAlignmentScreenState {
     );
   }
 
-  Widget _buildProgressSteps(SkotiqColors colors, PolarAlignmentState state) {
+  /// The strip over the live frame: the four steps of the run as a compact
+  /// rail, and what the rig is doing now beside it (under it on a narrow
+  /// column).
+  Widget _buildRunStrip(SkotiqColors colors, PolarAlignmentState state) {
     final point = state.currentPoint;
     final phase = state.phase;
+    final measuring = phase == PolarAlignPhase.measuring;
+    final adjusting = phase == PolarAlignPhase.adjusting;
+
+    final rail = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _ProgressStep(
+          colors: colors,
+          number: 1,
+          label: 'Point 1',
+          isActive: measuring && point <= 1,
+          isComplete: point > 1 || adjusting,
+        ),
+        _ProgressConnector(colors: colors, isComplete: point > 1 || adjusting),
+        _ProgressStep(
+          colors: colors,
+          number: 2,
+          label: 'Point 2',
+          isActive: measuring && point == 2,
+          isComplete: point > 2 || adjusting,
+        ),
+        _ProgressConnector(colors: colors, isComplete: point > 2 || adjusting),
+        _ProgressStep(
+          colors: colors,
+          number: 3,
+          label: 'Point 3',
+          isActive: measuring && point == 3,
+          isComplete: adjusting,
+        ),
+        _ProgressConnector(colors: colors, isComplete: adjusting),
+        _ProgressStep(
+          colors: colors,
+          number: 4,
+          label: 'Adjust',
+          isActive: adjusting,
+          isComplete: phase == PolarAlignPhase.complete,
+        ),
+      ],
+    );
+    final activity = PolarRunActivityLine(state: state);
 
     return Container(
       key: TourTarget.polarProgress.key,
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+      padding: const EdgeInsets.symmetric(
+        vertical: SkotiqTokens.spaceSm,
+        horizontal: SkotiqTokens.spaceLg,
+      ),
       decoration: BoxDecoration(
         color: colors.surfaceAlt,
         border: Border(bottom: BorderSide(color: colors.border)),
       ),
-      // Horizontally scrollable so the four-step rail never overflows on a
-      // narrow phone; it stays centered when there's room. The minimum width
-      // is the COLUMN's, not the window's: sized to the window, the rail was
-      // centred on a point off the column's right edge and its last step,
-      // Adjust, was cut off.
       child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const ClampingScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: constraints.maxWidth),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= _runStripRowMinWidth) {
+            return Row(
               children: [
-                _ProgressStep(
-                  colors: colors,
-                  number: 1,
-                  label: 'Capture 1',
-                  isActive: phase == PolarAlignPhase.measuring && point == 1,
-                  isComplete: point > 1 || phase == PolarAlignPhase.adjusting,
-                ),
-                _ProgressConnector(colors: colors, isComplete: point > 1),
-                _ProgressStep(
-                  colors: colors,
-                  number: 2,
-                  label: 'Capture 2',
-                  isActive: phase == PolarAlignPhase.measuring && point == 2,
-                  isComplete: point > 2 || phase == PolarAlignPhase.adjusting,
-                ),
-                _ProgressConnector(colors: colors, isComplete: point > 2),
-                _ProgressStep(
-                  colors: colors,
-                  number: 3,
-                  label: 'Capture 3',
-                  isActive: phase == PolarAlignPhase.measuring && point == 3,
-                  isComplete: phase == PolarAlignPhase.adjusting,
-                ),
-                _ProgressConnector(
-                    colors: colors,
-                    isComplete: phase == PolarAlignPhase.adjusting),
-                _ProgressStep(
-                  colors: colors,
-                  number: 4,
-                  label: 'Adjust',
-                  isActive: phase == PolarAlignPhase.adjusting,
-                  isComplete: phase == PolarAlignPhase.complete,
-                ),
+                rail,
+                const SizedBox(width: SkotiqTokens.spaceLg),
+                Container(width: 1, height: 28, color: colors.border),
+                const SizedBox(width: SkotiqTokens.spaceLg),
+                Expanded(child: activity),
               ],
-            ),
-          ),
-        ),
+            );
+          }
+          // A narrow column: the rail scrolls rather than overflow, and the
+          // activity takes the full width under it.
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const ClampingScrollPhysics(),
+                child: rail,
+              ),
+              const SizedBox(height: SkotiqTokens.spaceSm),
+              activity,
+            ],
+          );
+        },
       ),
     );
   }

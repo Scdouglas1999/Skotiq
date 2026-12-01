@@ -14,7 +14,7 @@ pub struct PolarAlignmentEvent {
     pub target_dec: f64,
 }
 
-pub use skotiq_sequencer::PolarAlignStep;
+pub use skotiq_sequencer::{PolarAlignActivity, PolarAlignStep};
 
 /// What a polar alignment run is doing.
 #[frb(mirror(PolarAlignStep))]
@@ -31,6 +31,18 @@ pub enum _PolarAlignStep {
     Failed,
 }
 
+/// What the rig is doing for a polar alignment run.
+#[frb(mirror(PolarAlignActivity))]
+pub enum _PolarAlignActivity {
+    Exposing,
+    Downloading,
+    Solving,
+    Slewing,
+    RotatingByHand,
+    Calculating,
+    Retrying,
+}
+
 /// Polar alignment status update
 #[frb]
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,6 +52,20 @@ pub struct PolarAlignmentStatus {
     /// The step the status names; `point` is the measurement point it is at.
     pub step: PolarAlignStep,
     pub point: i32,
+    /// What the rig is doing; absent on a status that only reports.
+    pub activity: Option<PolarAlignActivity>,
+    /// When the activity began, in milliseconds since the Unix epoch on the
+    /// host's clock (the clock of the event's own timestamp).
+    pub since_ms: i64,
+    /// How long the activity is meant to take: the exposure, the hand
+    /// rotation's wait, the pause before a retry.
+    pub duration_secs: Option<f64>,
+    /// The plate solver a solve runs.
+    pub solver: Option<String>,
+    /// The adjustment frame the status is about, from 1; 0 while measuring.
+    pub iteration: u32,
+    /// When the last adjustment frame solved, on the host's clock.
+    pub last_solved_ms: Option<i64>,
 }
 
 /// Polar alignment image data for UI display

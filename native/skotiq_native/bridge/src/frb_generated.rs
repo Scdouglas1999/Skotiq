@@ -7536,6 +7536,21 @@ impl CstDecode<crate::device::PierSide> for i32 {
         }
     }
 }
+impl CstDecode<crate::event::imaging::PolarAlignActivity> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> crate::event::imaging::PolarAlignActivity {
+        match self {
+            0 => crate::event::imaging::PolarAlignActivity::Exposing,
+            1 => crate::event::imaging::PolarAlignActivity::Downloading,
+            2 => crate::event::imaging::PolarAlignActivity::Solving,
+            3 => crate::event::imaging::PolarAlignActivity::Slewing,
+            4 => crate::event::imaging::PolarAlignActivity::RotatingByHand,
+            5 => crate::event::imaging::PolarAlignActivity::Calculating,
+            6 => crate::event::imaging::PolarAlignActivity::Retrying,
+            _ => unreachable!("Invalid variant for PolarAlignActivity: {}", self),
+        }
+    }
+}
 impl CstDecode<crate::event::imaging::PolarAlignStep> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> crate::event::imaging::PolarAlignStep {
@@ -11793,6 +11808,19 @@ impl SseDecode for Option<crate::device::PierSide> {
     }
 }
 
+impl SseDecode for Option<crate::event::imaging::PolarAlignActivity> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::event::imaging::PolarAlignActivity>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::event::sequencer::SequencerNightEnd> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -12024,6 +12052,23 @@ impl SseDecode for crate::solver::preference::PlateSolverPreference {
     }
 }
 
+impl SseDecode for crate::event::imaging::PolarAlignActivity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::event::imaging::PolarAlignActivity::Exposing,
+            1 => crate::event::imaging::PolarAlignActivity::Downloading,
+            2 => crate::event::imaging::PolarAlignActivity::Solving,
+            3 => crate::event::imaging::PolarAlignActivity::Slewing,
+            4 => crate::event::imaging::PolarAlignActivity::RotatingByHand,
+            5 => crate::event::imaging::PolarAlignActivity::Calculating,
+            6 => crate::event::imaging::PolarAlignActivity::Retrying,
+            _ => unreachable!("Invalid variant for PolarAlignActivity: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::event::imaging::PolarAlignStep {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -12095,11 +12140,24 @@ impl SseDecode for crate::event::imaging::PolarAlignmentStatus {
         let mut var_phase = <String>::sse_decode(deserializer);
         let mut var_step = <crate::event::imaging::PolarAlignStep>::sse_decode(deserializer);
         let mut var_point = <i32>::sse_decode(deserializer);
+        let mut var_activity =
+            <Option<crate::event::imaging::PolarAlignActivity>>::sse_decode(deserializer);
+        let mut var_sinceMs = <i64>::sse_decode(deserializer);
+        let mut var_durationSecs = <Option<f64>>::sse_decode(deserializer);
+        let mut var_solver = <Option<String>>::sse_decode(deserializer);
+        let mut var_iteration = <u32>::sse_decode(deserializer);
+        let mut var_lastSolvedMs = <Option<i64>>::sse_decode(deserializer);
         return crate::event::imaging::PolarAlignmentStatus {
             status: var_status,
             phase: var_phase,
             step: var_step,
             point: var_point,
+            activity: var_activity,
+            since_ms: var_sinceMs,
+            duration_secs: var_durationSecs,
+            solver: var_solver,
+            iteration: var_iteration,
+            last_solved_ms: var_lastSolvedMs,
         };
     }
 }
@@ -17227,6 +17285,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::solver::preference::PlateSolverPre
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::event::imaging::PolarAlignActivity> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self.0 {
+            crate::event::imaging::PolarAlignActivity::Exposing => 0.into_dart(),
+            crate::event::imaging::PolarAlignActivity::Downloading => 1.into_dart(),
+            crate::event::imaging::PolarAlignActivity::Solving => 2.into_dart(),
+            crate::event::imaging::PolarAlignActivity::Slewing => 3.into_dart(),
+            crate::event::imaging::PolarAlignActivity::RotatingByHand => 4.into_dart(),
+            crate::event::imaging::PolarAlignActivity::Calculating => 5.into_dart(),
+            crate::event::imaging::PolarAlignActivity::Retrying => 6.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<crate::event::imaging::PolarAlignActivity>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<crate::event::imaging::PolarAlignActivity>>
+    for crate::event::imaging::PolarAlignActivity
+{
+    fn into_into_dart(self) -> FrbWrapper<crate::event::imaging::PolarAlignActivity> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<crate::event::imaging::PolarAlignStep> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         match self.0 {
@@ -17315,6 +17399,12 @@ impl flutter_rust_bridge::IntoDart for crate::event::imaging::PolarAlignmentStat
             self.phase.into_into_dart().into_dart(),
             self.step.into_into_dart().into_dart(),
             self.point.into_into_dart().into_dart(),
+            self.activity.into_into_dart().into_dart(),
+            self.since_ms.into_into_dart().into_dart(),
+            self.duration_secs.into_into_dart().into_dart(),
+            self.solver.into_into_dart().into_dart(),
+            self.iteration.into_into_dart().into_dart(),
+            self.last_solved_ms.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -21923,6 +22013,16 @@ impl SseEncode for Option<crate::device::PierSide> {
     }
 }
 
+impl SseEncode for Option<crate::event::imaging::PolarAlignActivity> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::event::imaging::PolarAlignActivity>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::event::sequencer::SequencerNightEnd> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -22097,6 +22197,27 @@ impl SseEncode for crate::solver::preference::PlateSolverPreference {
     }
 }
 
+impl SseEncode for crate::event::imaging::PolarAlignActivity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::event::imaging::PolarAlignActivity::Exposing => 0,
+                crate::event::imaging::PolarAlignActivity::Downloading => 1,
+                crate::event::imaging::PolarAlignActivity::Solving => 2,
+                crate::event::imaging::PolarAlignActivity::Slewing => 3,
+                crate::event::imaging::PolarAlignActivity::RotatingByHand => 4,
+                crate::event::imaging::PolarAlignActivity::Calculating => 5,
+                crate::event::imaging::PolarAlignActivity::Retrying => 6,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::event::imaging::PolarAlignStep {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -22154,6 +22275,12 @@ impl SseEncode for crate::event::imaging::PolarAlignmentStatus {
         <String>::sse_encode(self.phase, serializer);
         <crate::event::imaging::PolarAlignStep>::sse_encode(self.step, serializer);
         <i32>::sse_encode(self.point, serializer);
+        <Option<crate::event::imaging::PolarAlignActivity>>::sse_encode(self.activity, serializer);
+        <i64>::sse_encode(self.since_ms, serializer);
+        <Option<f64>>::sse_encode(self.duration_secs, serializer);
+        <Option<String>>::sse_encode(self.solver, serializer);
+        <u32>::sse_encode(self.iteration, serializer);
+        <Option<i64>>::sse_encode(self.last_solved_ms, serializer);
     }
 }
 
@@ -24408,6 +24535,13 @@ mod io {
             CstDecode::<crate::solver::preference::PlateSolverPreference>::cst_decode(*wrap).into()
         }
     }
+    impl CstDecode<crate::event::imaging::PolarAlignActivity> for *mut i32 {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::event::imaging::PolarAlignActivity {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::event::imaging::PolarAlignActivity>::cst_decode(*wrap).into()
+        }
+    }
     impl CstDecode<crate::event::imaging::PolarAlignmentEvent> for *mut wire_cst_polar_alignment_event {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::event::imaging::PolarAlignmentEvent {
@@ -26555,6 +26689,12 @@ mod io {
                 phase: self.phase.cst_decode(),
                 step: self.step.cst_decode(),
                 point: self.point.cst_decode(),
+                activity: self.activity.cst_decode(),
+                since_ms: self.since_ms.cst_decode(),
+                duration_secs: self.duration_secs.cst_decode(),
+                solver: self.solver.cst_decode(),
+                iteration: self.iteration.cst_decode(),
+                last_solved_ms: self.last_solved_ms.cst_decode(),
             }
         }
     }
@@ -29251,6 +29391,12 @@ mod io {
                 phase: core::ptr::null_mut(),
                 step: Default::default(),
                 point: Default::default(),
+                activity: core::ptr::null_mut(),
+                since_ms: Default::default(),
+                duration_secs: core::ptr::null_mut(),
+                solver: core::ptr::null_mut(),
+                iteration: Default::default(),
+                last_solved_ms: core::ptr::null_mut(),
             }
         }
     }
@@ -32972,6 +33118,13 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_polar_align_activity(
+        value: i32,
+    ) -> *mut i32 {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_skotiq_bridge_cst_new_box_autoadd_polar_alignment_event(
     ) -> *mut wire_cst_polar_alignment_event {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
@@ -35718,6 +35871,12 @@ mod io {
         phase: *mut wire_cst_list_prim_u_8_strict,
         step: i32,
         point: i32,
+        activity: *mut i32,
+        since_ms: i64,
+        duration_secs: *mut f64,
+        solver: *mut wire_cst_list_prim_u_8_strict,
+        iteration: u32,
+        last_solved_ms: *mut i64,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]

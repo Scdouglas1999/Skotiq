@@ -23,6 +23,7 @@ import 'package:skotiq_core/src/providers/profiles_provider.dart';
 
 import '../mocks/mock_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
+import 'package:skotiq_core/bridge_events.dart' show PolarAlignActivity;
 
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend initial) : super() {
@@ -46,6 +47,9 @@ SkotiqEvent _statusEvent(String phase, {String status = ''}) => SkotiqEvent(
     'phase': phase,
     'step': _wireStep(phase, status),
     'point': 1,
+    'since_ms': 0,
+    'iteration': 0,
+    if (status.startsWith('Plate solving')) 'activity': 'solving',
   },
 );
 
@@ -121,6 +125,11 @@ void main() {
       'Plate solving point 1/3...',
     );
 
+    expect(
+      container.read(polarAlignmentStateProvider).activity,
+      PolarAlignActivity.solving,
+    );
+
     final stopping = notifier.stopAlignment();
     await _pump();
 
@@ -134,6 +143,11 @@ void main() {
       state.isRunning,
       isTrue,
       reason: 'the run still owns the hardware until the host confirms',
+    );
+    expect(
+      state.activity,
+      isNull,
+      reason: 'the strip must not keep saying the frame is solving',
     );
 
     stopLanded.complete();

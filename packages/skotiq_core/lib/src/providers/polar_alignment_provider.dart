@@ -193,7 +193,10 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       if (generation != _backendGeneration) return; // stale subscription
 
       if (event.category == EventCategory.polarAlignment) {
-        _handlePolarAlignmentEvent(typedEventFromWire(event)?.payload);
+        _handlePolarAlignmentEvent(
+          typedEventFromWire(event)?.payload,
+          hostTimestampMs: event.timestamp,
+        );
       }
     });
 
@@ -202,13 +205,16 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
     previous?.cancel();
   }
 
-  void _handlePolarAlignmentEvent(bridge.EventPayload? payload) {
+  void _handlePolarAlignmentEvent(
+    bridge.EventPayload? payload, {
+    required int hostTimestampMs,
+  }) {
     if (!mounted) return;
     switch (payload) {
       case bridge.EventPayload_PolarAlignment(:final field0):
         _handleErrorUpdate(field0);
       case bridge.EventPayload_PolarAlignmentStatus(:final field0):
-        _handleStatusUpdate(field0);
+        _handleStatusUpdate(field0, hostTimestampMs: hostTimestampMs);
       case bridge.EventPayload_PolarAlignmentImage(:final field0):
         _handleImageUpdate(field0);
       default:
@@ -239,7 +245,10 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
     ref.read(polarAlignmentErrorHistoryProvider.notifier).addError(error);
   }
 
-  void _handleStatusUpdate(bridge.PolarAlignmentStatus status) {
+  void _handleStatusUpdate(
+    bridge.PolarAlignmentStatus status, {
+    required int hostTimestampMs,
+  }) {
     final statusStr = status.status;
     final phaseStr = status.phase;
     final point = status.point;
@@ -309,11 +318,23 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       _capturedInitialError = null;
     }
 
+    // The host stamps its times on its own clock; a linked client's clock
+    // differs, so each is placed by its distance from the event's stamp.
+    final receivedAt = DateTime.now();
+    DateTime onThisClock(int hostMs) =>
+        receivedAt.subtract(Duration(milliseconds: hostTimestampMs - hostMs));
+    final lastSolvedMs = status.lastSolvedMs;
     state = state.copyWith(
       phase: phase,
       currentPoint: point,
       statusMessage: statusStr,
       step: status.step,
+      activity: status.activity,
+      activitySince: onThisClock(status.sinceMs),
+      activityDurationSecs: status.durationSecs,
+      solver: status.solver,
+      iteration: status.iteration > 0 ? status.iteration : null,
+      lastSolvedAt: lastSolvedMs == null ? null : onThisClock(lastSolvedMs),
       // Preserve initial error if we already have it
       initialError: _capturedInitialError ?? state.initialError,
     );
@@ -622,6 +643,9 @@ class PolarAlignmentStateNotifier extends StateNotifier<PolarAlignmentState> {
       state = state.copyWith(
         statusMessage: 'Stopping polar alignment…',
         step: null,
+        activity: null,
+        activitySince: DateTime.now(),
+        activityDurationSecs: null,
       );
     }
 
