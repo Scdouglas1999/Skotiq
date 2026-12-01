@@ -247,7 +247,7 @@ final class LocalSequenceRepository implements SequenceRepository {
 
     final nodes = <String, SequenceNode>{};
     for (final dbNode in dbNodes) {
-      final node = _dbNodeToModel(dbNode);
+      final node = _dbNodeToModel(dbNode) ?? _listExportTarget(dbNode);
       if (node == null) {
         throw StateError(
           'Unsupported sequence node type '
@@ -257,12 +257,27 @@ final class LocalSequenceRepository implements SequenceRepository {
       nodes[node.id] = node;
     }
 
+    var rootNodeId = dbSequence.rootNodeId;
+    if (rootNodeId == null &&
+        dbNodes.any((n) => n.specificType == _listExportTargetType)) {
+      rootNodeId = _listExportRootId;
+      nodes[rootNodeId] = InstructionSetNode(id: rootNodeId, name: 'Sequence');
+      for (final dbNode in dbNodes) {
+        if (dbNode.parentNodeId == null) {
+          nodes[dbNode.nodeId] = nodes[dbNode.nodeId]!.copyWith(
+            parentId: rootNodeId,
+          );
+        }
+      }
+    }
+
     for (final dbNode in dbNodes) {
-      if (dbNode.parentNodeId != null &&
-          nodes.containsKey(dbNode.parentNodeId)) {
-        final parent = nodes[dbNode.parentNodeId!]!;
-        final childIds = [...parent.childIds, dbNode.nodeId];
-        nodes[dbNode.parentNodeId!] = parent.copyWith(childIds: childIds);
+      final parentId = nodes[dbNode.nodeId]!.parentId;
+      final parent = parentId == null ? null : nodes[parentId];
+      if (parent != null) {
+        nodes[parentId!] = parent.copyWith(
+          childIds: [...parent.childIds, dbNode.nodeId],
+        );
       }
     }
 
@@ -272,7 +287,7 @@ final class LocalSequenceRepository implements SequenceRepository {
       name: dbSequence.name,
       description: dbSequence.description ?? '',
       nodes: nodes,
-      rootNodeId: dbSequence.rootNodeId,
+      rootNodeId: rootNodeId,
       isTemplate: dbSequence.isTemplate,
       createdAt: dbSequence.createdAt,
       modifiedAt: dbSequence.updatedAt,
@@ -553,6 +568,33 @@ final class LocalSequenceRepository implements SequenceRepository {
     if (node.comment != null && node.comment!.isNotEmpty)
       'comment': node.comment,
   };
+
+  /// The type Planetarium > Lists > Export to Sequence wrote before it saved
+  /// target headers: one row per list item, `{ra, dec, catalogId}` in its
+  /// properties, under no root.
+  static const _listExportTargetType = 'target';
+  static const _listExportRootId = 'list_export_root';
+
+  TargetHeaderNode? _listExportTarget(db.DbSequenceNode dbNode) {
+    if (dbNode.specificType != _listExportTargetType) return null;
+    final props = decodeJsonObjectString(
+      dbNode.properties,
+      context: 'sequence_nodes.properties for node ${dbNode.nodeId} (target)',
+    );
+    final ra = props['ra'];
+    final dec = props['dec'];
+    if (ra is! num || dec is! num) return null;
+    return TargetHeaderNode(
+      id: dbNode.nodeId,
+      name: dbNode.name,
+      targetName: dbNode.name,
+      raHours: ra.toDouble(),
+      decDegrees: dec.toDouble(),
+      parentId: dbNode.parentNodeId,
+      orderIndex: dbNode.orderIndex,
+      isEnabled: dbNode.isEnabled,
+    );
+  }
 
   SequenceNode? _dbNodeToModel(db.DbSequenceNode dbNode) {
     final kind = NodeKind.forDatabaseName(dbNode.specificType);
