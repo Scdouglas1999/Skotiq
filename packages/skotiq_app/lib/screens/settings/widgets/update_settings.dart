@@ -687,7 +687,7 @@ class _HostUpdatesSectionState extends ConsumerState<HostUpdatesSection> {
                 : () => _run(
                       'Abort',
                       _doAbort,
-                      // The host reports which jobs it actually cancelled, and
+                      // The host reports which jobs it actually canceled, and
                       // an empty list is its answer rather than a failure — so
                       // say which happened instead of "request accepted" over
                       // a no-op.
@@ -762,7 +762,7 @@ class _HostUpdatesSectionState extends ConsumerState<HostUpdatesSection> {
     return host.rollbackUpdate();
   }
 
-  /// The ids of the jobs the host cancelled; empty when nothing was in flight.
+  /// The ids of the jobs the host canceled; empty when nothing was in flight.
   Future<List<String>> _doAbort(HostUpdates host) {
     return host.abortUpdate();
   }

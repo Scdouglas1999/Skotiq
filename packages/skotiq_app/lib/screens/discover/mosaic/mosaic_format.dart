@@ -1,7 +1,7 @@
 /// Presentation helpers for the shared `rows × columns` mosaic convention.
 library;
 
-/// `3 wide × 2 high` — a mosaic's grid dimensions, axis-labelled so the reader
+/// `3 wide × 2 high` — a mosaic's grid dimensions, axis-labeled so the reader
 /// never has to guess the convention.
 ///
 /// Takes named parameters on purpose: a positional `(rows, cols)` pair is

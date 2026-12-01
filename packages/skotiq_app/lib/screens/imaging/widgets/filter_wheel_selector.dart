@@ -40,7 +40,7 @@ class FilterWheelSelector extends ConsumerStatefulWidget {
   /// - Red/R/Ha → Red
   /// - Green/G → Green
   /// - Blue/B → Blue
-  /// - Lum/L/Clear → Grey
+  /// - Lum/L/Clear → Gray
   /// - OIII/O3 → Teal
   /// - SII/S2 → Deep Orange
   /// - NII/N2 → Purple

@@ -450,9 +450,9 @@ class _DarkroomEditorState extends ConsumerState<DarkroomEditor> {
   /// nowhere. A stack of four steps sat beside two panes captioned "A · …" and
   /// "B · …" belonging, as far as anything on screen or in the accessibility
   /// tree went, to neither: the one question the compare exists to answer had
-  /// an unlabelled answer.
+  /// an unlabeled answer.
   ///
-  /// Labelled at this seam because the panel titles do not reach a desktop
+  /// Labeled at this seam because the panel titles do not reach a desktop
   /// screen reader — [AdaptivePanelLayout] renders them only on the phone
   /// segments — so the sentence has to be inside the panel column to be read.
   ///
@@ -550,7 +550,7 @@ class _DarkroomEditorState extends ConsumerState<DarkroomEditor> {
   }
 }
 
-/// The way out of the "nothing to open" empty state, labelled with where it
+/// The way out of the "nothing to open" empty state, labeled with where it
 /// actually goes.
 ///
 /// The master's own session is resolved first, through the fold record that

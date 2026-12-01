@@ -212,7 +212,7 @@ class _WeatherRadarMapState extends ConsumerState<WeatherRadarMap> {
         // is native around zoom 5 (4149 m/px) and already 2x upsampled at
         // zoom 6. This map opens at zoom 9 (259 m/px) for a 30 km alert
         // radius — SIXTEEN times finer than the data exists — and the server
-        // answers by nearest-neighbour upsampling, which is where the hard
+        // answers by nearest-neighbor upsampling, which is where the hard
         // rectangular blocks come from. Capped here, flutter_map requests the
         // coarsest honest tile and scales it smoothly instead: the imagery
         // gets soft, which is what 4 km data honestly looks like up close,

@@ -66,7 +66,7 @@ class SessionReviewState {
   final NightReport? nightReport;
 
   /// The marginal-SNR keep/cull curve for the reviewed master (decoded from the
-  /// master's `improvement_curve_json`), or null when no analysed master is in
+  /// master's `improvement_curve_json`), or null when no analyzed master is in
   /// scope. Read by `ImprovementCurvePanel` and the curve-linked sub cull.
   final IntegrationCurve? improvementCurve;
 

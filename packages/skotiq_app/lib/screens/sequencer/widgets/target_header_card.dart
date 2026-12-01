@@ -633,7 +633,7 @@ class _CoordinateChip extends StatelessWidget {
   final SkotiqColors colors;
 
   /// True when [value] stands in for a coordinate the user has not set. Drawn
-  /// in warning colour so "Not set" cannot be mistaken for a measurement.
+  /// in warning color so "Not set" cannot be mistaken for a measurement.
   final bool isPlaceholder;
 
   const _CoordinateChip({

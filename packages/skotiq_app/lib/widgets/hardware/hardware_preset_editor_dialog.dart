@@ -46,7 +46,7 @@ class HardwarePresetEditorDialog extends ConsumerStatefulWidget {
   /// Opens the editor for a telescope preset. Pass [initial] to edit an
   /// existing preset (including a built-in, which becomes a user override on
   /// save); omit it to create a new one. Resolves to the saved preset, or
-  /// null if the user cancelled.
+  /// null if the user canceled.
   static Future<TelescopePreset?> editTelescope(
     BuildContext context, {
     TelescopePreset? initial,

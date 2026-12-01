@@ -47,7 +47,7 @@ class _SearchField extends StatelessWidget {
 
 // Desktop: the navigation column
 
-/// The 240 px left column: search field, then eyebrow-labelled groups of
+/// The 240 px left column: search field, then eyebrow-labeled groups of
 /// section items (06 §Settings).
 ///
 /// The groups do not collapse. The mockup's nav is a flat, scannable list under

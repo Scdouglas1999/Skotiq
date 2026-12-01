@@ -51,7 +51,7 @@ class CommandEntry {
   final List<String> keywords;
 
   /// Whether this entry is offered at all right now. A disabled action still
-  /// appears, greyed, with [disabledReason] as its hint: an action that
+  /// appears, grayed, with [disabledReason] as its hint: an action that
   /// vanishes when it cannot run leaves the operator searching for something
   /// that is not there.
   final bool enabled;

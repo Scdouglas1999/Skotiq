@@ -19,7 +19,7 @@
 //   * The editor is GATED on `canEditSequenceProvider`: while a sequence is
 //     running/paused/stopping/recovering the popup simply never opens. The
 //     `updateNode` call itself also throws `SequenceLockedException` in that
-//     state, so this is defence-in-depth, not the only guard.
+//     state, so this is defense-in-depth, not the only guard.
 //
 // ERRORS-ARE-A-FEATURE:
 //   * [_expect] casts the node to the type a given [InlineEditKind] requires
@@ -63,7 +63,7 @@ Future<void> showInlineNodeEditor({
   required InlineEditKind kind,
   required RenderBox anchor,
 }) async {
-  // GATE: no inline editing while the sequence is locked. Defence-in-depth —
+  // GATE: no inline editing while the sequence is locked. Defense-in-depth —
   // `updateNode` also throws in this state, but we never even surface the UI.
   if (!ref.read(canEditSequenceProvider)) {
     return;

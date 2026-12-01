@@ -18,7 +18,7 @@ enum ImportDestination {
 }
 
 /// Decision the user made in the dialog. `null` `destination` means the user
-/// cancelled.
+/// canceled.
 class ImportSummaryDecision {
   final ImportDestination? destination;
   final String sequenceName;

@@ -31,7 +31,7 @@ class _ThisMachineUpdateCardState extends ConsumerState<ThisMachineUpdateCard> {
 
   /// Run an unthrottled check through the real updater.
   ///
-  /// Startup uses the throttled path; a button labelled "Check for updates"
+  /// Startup uses the throttled path; a button labeled "Check for updates"
   /// has to actually check, or pressing it after a release lands would sit
   /// there reporting the same stale answer for hours.
   Future<void> _check() async {

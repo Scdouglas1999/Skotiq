@@ -109,7 +109,7 @@ class NightReportPanel extends StatelessWidget {
   }
 }
 
-/// Maps a [NightFindingSeverity] to the matching semantic colour + icon
+/// Maps a [NightFindingSeverity] to the matching semantic color + icon
 /// (info→info, warn→warning, critical→error).
 class _SeverityStyle {
   final Color color;
@@ -133,8 +133,8 @@ class _SeverityStyle {
   }
 }
 
-/// Maps the 0..100 score to a verdict colour band: high→success, mid→warning,
-/// low→error. Keeps the ring + grade colour in lockstep.
+/// Maps the 0..100 score to a verdict color band: high→success, mid→warning,
+/// low→error. Keeps the ring + grade color in lockstep.
 Color _scoreColor(int score, SkotiqColors colors) {
   if (score >= 75) return colors.success;
   if (score >= 50) return colors.warning;
@@ -236,7 +236,7 @@ class _VerdictHeader extends StatelessWidget {
   }
 }
 
-/// A 0..100 score drawn as a ring (sweep ∝ score) with the number centred.
+/// A 0..100 score drawn as a ring (sweep ∝ score) with the number centered.
 class _ScoreRing extends StatelessWidget {
   final int score;
   final Color color;

@@ -13,9 +13,9 @@ import '../../sequencer/widgets/target_node_properties.dart'
     show TargetCoordinateMatch, targetCoordinateLookupProvider;
 
 /// Open the "Start a live co-imaging session" sheet and return the created
-/// [CoImagingSession], or null if the user cancelled.
+/// [CoImagingSession], or null if the user canceled.
 ///
-/// The session-defining fields (target name + centre + radius) can be prefilled
+/// The session-defining fields (target name + center + radius) can be prefilled
 /// from whatever surface launched the sheet — the current framing target on the
 /// Collaborative Sky screen, or a shared target on its detail screen — while
 /// staying fully editable, so this stays a single create surface rather than a
@@ -82,7 +82,7 @@ Future<bool?> ensureCoImagingSharingConsent(
   return sharing;
 }
 
-/// The create-session form: target name + sky centre + pooling radius, opened as
+/// The create-session form: target name + sky center + pooling radius, opened as
 /// an adaptive modal by [showCoImagingCreateSheet].
 class _CoImagingCreateSheet extends ConsumerStatefulWidget {
   const _CoImagingCreateSheet({
@@ -295,7 +295,7 @@ class _CoImagingCreateSheetState extends ConsumerState<_CoImagingCreateSheet> {
     );
   }
 
-  /// Fill the centre from a resolved catalog / library match, adopting its
+  /// Fill the center from a resolved catalog / library match, adopting its
   /// canonical name so the session is advertised under the name other rigs will
   /// search for.
   void _applyMatch(TargetCoordinateMatch match) {
@@ -309,7 +309,7 @@ class _CoImagingCreateSheetState extends ConsumerState<_CoImagingCreateSheet> {
     });
   }
 
-  /// Fill the centre from where the mount is actually pointing. The name is
+  /// Fill the center from where the mount is actually pointing. The name is
   /// left alone: only the operator knows what they are looking at.
   void _applyMountPosition() {
     final mount = ref.read(mountStateProvider);
@@ -375,7 +375,7 @@ class _CoImagingCreateSheetState extends ConsumerState<_CoImagingCreateSheet> {
   }
 }
 
-/// The two ways to fill the centre without typing coordinates: resolve the
+/// The two ways to fill the center without typing coordinates: resolve the
 /// typed name against the installed catalogs / target library, or take the
 /// mount's current pointing.
 class _CoordinateSources extends ConsumerWidget {

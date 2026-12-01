@@ -15,7 +15,7 @@ import 'settings_widgets.dart';
 /// Settings → Plate Solving section and the dedicated `/settings/plate-solving`
 /// screen never diverge. All persist through [AppSettingsNotifier]
 /// (`plate_solve_timeout` / `plate_solve_search_radius` / `blind_solve` /
-/// `centering_sync_mount`); the desktop solve path honours them via
+/// `centering_sync_mount`); the desktop solve path honors them via
 /// `PlateSolveService.solveWithFallback` and the headless handlers read them
 /// directly.
 class PlateSolveParametersSection extends ConsumerStatefulWidget {

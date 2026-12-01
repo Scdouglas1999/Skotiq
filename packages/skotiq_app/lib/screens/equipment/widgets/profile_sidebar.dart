@@ -563,8 +563,8 @@ class _ProfileCardState extends State<_ProfileCard>
                 vertical: SkotiqTokens.spaceXs,
               ),
               padding: SkotiqTokens.paddingMd,
-              // Selection is a primary ring, not a coloured border and a glow:
-              // depth comes from tone (02 §2), and the profile's own colour
+              // Selection is a primary ring, not a colored border and a glow:
+              // depth comes from tone (02 §2), and the profile's own color
               // stays where it belongs — on the profile's dot.
               decoration: widget.isSelected
                   ? SkotiqDecorations.panelSelected(widget.colors)

@@ -52,7 +52,7 @@ class _FeatureToggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
 
-  /// When false the toggle is disabled and greyed — science config is scoped to
+  /// When false the toggle is disabled and grayed — science config is scoped to
   /// an active capture session, so the switch cannot persist without one.
   final bool enabled;
 
@@ -255,7 +255,7 @@ class _OfferTile extends StatelessWidget {
 }
 
 /// Tiny progress indicator that surfaces how many more calibrated frames are
-/// needed before transparency estimates stabilise.
+/// needed before transparency estimates stabilize.
 class _TransparencyUnlockProgress extends ConsumerWidget {
   final SkotiqColors colors;
 

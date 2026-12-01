@@ -81,7 +81,7 @@ class _GuideControlsPanelState extends State<GuideControlsPanel> {
 
   /// Await [action] with local busy + error handling. Stop rides its own lane
   /// (can run even while a positive command is in flight); everything else is
-  /// serialised behind the positive lane. No-ops when the action is
+  /// serialized behind the positive lane. No-ops when the action is
   /// unavailable or the relevant lane is already occupied.
   /// An action that returns a message reports it in the notice banner — the
   /// panel's own persistent surface. Actions with nothing to say return null.

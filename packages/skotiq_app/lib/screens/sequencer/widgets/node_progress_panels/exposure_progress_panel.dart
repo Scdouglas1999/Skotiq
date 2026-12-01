@@ -217,7 +217,7 @@ class _FrameGrid extends StatelessWidget {
 
     if (overflow) {
       final remaining = totalFrames - individualCells;
-      // How many of the remaining (hidden) frames are already done — colours
+      // How many of the remaining (hidden) frames are already done — colors
       // the tally green once the run has advanced past the shown cells.
       final remainingCompleted =
           (completedFrames - individualCells).clamp(0, remaining);

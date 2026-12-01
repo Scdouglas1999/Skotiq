@@ -14,7 +14,7 @@
 ///    once at its end rather than once per frame;
 ///  * a **single-flight latch** so two renders never enter the engine at once;
 ///  * a **generation counter** that rides inside the render id, so a superseded
-///    render is cancelled by that id and its pixels — which describe a recipe
+///    render is canceled by that id and its pixels — which describe a recipe
 ///    the operator has already changed — are dropped rather than painted.
 ///
 /// The generation moves at the EDIT, ahead of the debounce, because the reply
@@ -122,7 +122,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
 
   bool _renderInFlight = false;
 
-  /// The id the in-flight render is cancellable under, null when none is
+  /// The id the in-flight render is cancelable under, null when none is
   /// running.
   String? _inFlightRenderId;
 
@@ -159,7 +159,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
   /// Which control the last edit came from, and when.
   ///
   /// A slider emits a value per frame, so a drag is one intent and sixty edits.
-  /// Journalling each of them would make undo walk back through the drag one
+  /// Journaling each of them would make undo walk back through the drag one
   /// frame at a time; folding consecutive edits from the same control inside
   /// [kDarkroomEditCoalesceWindow] makes one undo step out of one gesture.
   String? _lastEditKey;
@@ -1336,7 +1336,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
   /// second press of the same enabled control, refused for the same reason,
   /// produced a byte-identical string and said nothing at all. The inline
   /// alert stayed up, so the reason remained readable, but the operator got no
-  /// acknowledgement that their second attempt had been refused too.
+  /// acknowledgment that their second attempt had been refused too.
   void _refuseReorder(String message) {
     state = state.copyWith(
       reorderRefusal: message,
@@ -1799,7 +1799,7 @@ class DarkroomController extends StateNotifier<DarkroomViewState> {
 
   /// Ask the running render to stop.
   ///
-  /// Cooperative: the engine honours the request at its next step boundary or
+  /// Cooperative: the engine honors the request at its next step boundary or
   /// pixel-budget poll, so the button reads "Stopping…" until the render
   /// answers rather than pretending the stop was instant.
   Future<void> cancelRender() async {

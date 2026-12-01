@@ -10,7 +10,7 @@ import '../sky_atlas_format.dart';
 import 'atlas_region_cutout.dart';
 
 /// One region in the Your Sky gallery: a deep co-added preview, the region name
-/// + kind, its centre, and the depth / growth rollups. Tapping opens the region
+/// + kind, its center, and the depth / growth rollups. Tapping opens the region
 /// detail (cutout + time-scrub).
 ///
 /// The preview renders the region's co-added cone via [AtlasRegionCutout], which

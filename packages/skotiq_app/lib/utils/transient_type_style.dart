@@ -4,20 +4,20 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// The single presentation of a [TransientType]: one glyph, one severity
-/// colour, one name.
+/// color, one name.
 ///
 /// Every alert surface reads this class, so one type cannot be named or
-/// coloured two ways across screens.
+/// colored two ways across screens.
 ///
 /// ## The severity palette
 ///
 /// [color] is banded off the priority the app already computes in
 /// `TransientAlertService._calculatePriority` (supernova 1, gamma-ray burst 2,
 /// nova 3, cataclysmic 4, comet 5, asteroid 6, variable star 7, other 8), so
-/// the colour a user sees and the ordering the queue applies cannot drift
+/// the color a user sees and the ordering the queue applies cannot drift
 /// apart:
 ///
-/// | Priority | Colour            | Types                        |
+/// | Priority | Color            | Types                        |
 /// |----------|-------------------|------------------------------|
 /// | 1-2      | `error`           | supernova, gamma-ray burst   |
 /// | 3-4      | `warning`         | nova, cataclysmic            |

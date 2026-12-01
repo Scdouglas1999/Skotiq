@@ -4,7 +4,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// How a DepthLock goal reads on screen: the words for each state, the tone
-/// that colours its chip, and the numbers rendered with their units.
+/// that colors its chip, and the numbers rendered with their units.
 ///
 /// Shared by the imaging panel, the on-canvas overlay and the goal editor so a
 /// goal cannot be described one way in one place and another way in the next.
@@ -37,7 +37,7 @@ String depthLockStateLabel(DepthLockState state) => switch (state) {
 ///
 /// The native report carries its own `reason`, which is shown verbatim
 /// alongside this; these captions say what the STATE is, so a goal that has
-/// never been analysed still explains itself.
+/// never been analyzed still explains itself.
 String depthLockStateCaption(DepthLockState state) => switch (state) {
       DepthLockState.insufficientEvidence =>
         'Collecting the first $kDepthLockMinimumEvidenceFrames exposures. '
@@ -55,7 +55,7 @@ String depthLockStateCaption(DepthLockState state) => switch (state) {
 /// The chip tone for [state].
 ///
 /// `confirmationPending` is deliberately NOT success: a provisional crossing
-/// that later frames have not confirmed is not a finished goal, and colouring
+/// that later frames have not confirmed is not a finished goal, and coloring
 /// it green is how an operator stops a filter one night early.
 ChipTone depthLockStateTone(DepthLockState state) => switch (state) {
       DepthLockState.insufficientEvidence => ChipTone.neutral,
@@ -65,7 +65,7 @@ ChipTone depthLockStateTone(DepthLockState state) => switch (state) {
       DepthLockState.unreliable => ChipTone.error,
     };
 
-/// The colour that draws [state]'s rectangles on the preview.
+/// The color that draws [state]'s rectangles on the preview.
 Color depthLockStateColor(DepthLockState state, SkotiqColors colors) =>
     switch (state) {
       DepthLockState.insufficientEvidence => colors.textMuted,
@@ -107,7 +107,7 @@ String depthLockCoverageLabel({
 String depthLockScore(double? score) =>
     score == null ? '—' : score.toStringAsFixed(1);
 
-/// An ADU quantity, labelled.
+/// An ADU quantity, labeled.
 String depthLockAdu(double? adu) =>
     adu == null ? '—' : '${adu.toStringAsFixed(2)} ADU';
 
@@ -127,7 +127,7 @@ String depthLockIngestSummary(String fileName, DepthLockIngestOutcome outcome) {
   return '$fileName: $verdict$reason';
 }
 
-/// A calibration master described the way an operator recognises it, rather
+/// A calibration master described the way an operator recognizes it, rather
 /// than by its path.
 ///
 /// What identifies a master is what went into it — how many frames, at what

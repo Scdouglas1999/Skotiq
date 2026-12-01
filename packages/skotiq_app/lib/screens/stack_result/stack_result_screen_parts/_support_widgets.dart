@@ -12,7 +12,7 @@ enum _StackResultAction { png, jpeg, shareCard, astroBin, darkroom }
 /// A 6000x4000 master is 24 million pixels: two full passes plus a 96 MB
 /// allocation. On the UI isolate, inside `build`, that is a frame stall the
 /// operator sees as the app hanging.
-/// Linear min/max normalisation of a u16 mono buffer to grayscale RGBA.
+/// Linear min/max normalization of a u16 mono buffer to grayscale RGBA.
 Uint8List renderLinearGrayRgba(Uint16List mono) {
   var min = 65535;
   var max = 0;
@@ -33,8 +33,8 @@ Uint8List renderLinearGrayRgba(Uint16List mono) {
   return out;
 }
 
-/// Per-channel linear min/max normalisation of an interleaved RGB16 buffer to
-/// RGBA. Each channel is stretched against its own extent so the colour
+/// Per-channel linear min/max normalization of an interleaved RGB16 buffer to
+/// RGBA. Each channel is stretched against its own extent so the color
 /// balance is preserved rather than dominated by the brightest channel.
 Uint8List renderLinearColorRgba(Uint16List rgb, int pixelCount) {
   var rMin = 65535, gMin = 65535, bMin = 65535;

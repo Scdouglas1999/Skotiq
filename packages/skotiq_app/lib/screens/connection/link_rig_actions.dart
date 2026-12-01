@@ -41,7 +41,7 @@ Future<void> useThisComputerInstead(
     reason: 'Use this computer instead of $name',
   );
   if (!restarted) {
-    // The quit was cancelled: this window keeps running linked, so the record
+    // The quit was canceled: this window keeps running linked, so the record
     // must say so too, or the next launch would silently change role.
     await store.setActive(true);
     ref.invalidate(rememberedRigProvider);

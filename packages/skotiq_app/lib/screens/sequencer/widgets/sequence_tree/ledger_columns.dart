@@ -342,7 +342,7 @@ Duration? _billedDuration(
   return earliest?.duration;
 }
 
-/// The ETA map's pure core, parameterised on the clocks so tests drive it with
+/// The ETA map's pure core, parameterized on the clocks so tests drive it with
 /// fake times.
 ///
 /// The simulation is anchored once at [PreSessionSimulationResult.start] —

@@ -430,7 +430,7 @@ class _FramingCanvasState extends ConsumerState<FramingCanvas> {
         _isRotating = false;
         _isDraggingBox = false;
       },
-      // A cancelled gesture (lost arena) never reaches onPanEnd — without this
+      // A canceled gesture (lost arena) never reaches onPanEnd — without this
       // a stale _isDraggingBox would hijack the NEXT drag's classification.
       onPanCancel: () {
         _isDragging = false;

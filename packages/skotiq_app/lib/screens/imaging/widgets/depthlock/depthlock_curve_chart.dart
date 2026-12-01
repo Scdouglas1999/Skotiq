@@ -17,13 +17,13 @@ import 'depthlock_presentation.dart';
 /// series are the SAME measure at two confidence levels — the conservative
 /// score that must clear the threshold, and the raw score it is derived from —
 /// so they are drawn in one hue at two weights rather than two hues. That is
-/// also what makes them safe for a colour-blind reader without a second
+/// also what makes them safe for a color-blind reader without a second
 /// palette: they are told apart by line weight and by the legend, never by hue
-/// alone. Projection is carried by dash, again not by colour.
+/// alone. Projection is carried by dash, again not by color.
 ///
 /// The threshold and the floor ceiling are annotations, not series: recessive,
-/// labelled where they end, and drawn in the ink tokens rather than in the
-/// series colour.
+/// labeled where they end, and drawn in the ink tokens rather than in the
+/// series color.
 class DepthLockCurveChart extends ConsumerStatefulWidget {
   const DepthLockCurveChart({super.key, required this.goal});
 
@@ -231,7 +231,7 @@ class _ChartFrame extends StatelessWidget {
 }
 
 /// Identity for the three things on the plot, so none of them is carried by
-/// colour alone.
+/// color alone.
 class _CurveLegend extends StatelessWidget {
   const _CurveLegend({required this.hasCeiling});
 
@@ -302,7 +302,7 @@ class _LegendEntry extends StatelessWidget {
         const SizedBox(width: SkotiqTokens.spaceXs),
         Text(
           label,
-          // Legend text is ink, never the series colour — the swatch beside it
+          // Legend text is ink, never the series color — the swatch beside it
           // is what carries identity.
           style: SkotiqTypography.caption.copyWith(
             color: colors.textSecondary,
@@ -689,7 +689,7 @@ class DepthLockCurvePainter extends CustomPainter {
       );
       x += 9;
     }
-    // Labelled where the line ends, so the reader never has to match a colour
+    // Labeled where the line ends, so the reader never has to match a color
     // to a legend to know which rule is which.
     _paintText(canvas, label, Offset(geometry.plot.right + 3, y - 6), color);
   }

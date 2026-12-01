@@ -100,7 +100,7 @@ String weatherSafetyChipLabel({
 }
 
 /// The tone of the header chip. Monitoring-off is neutral, not green: nothing
-/// was measured, so there is no status to colour.
+/// was measured, so there is no status to color.
 @visibleForTesting
 ChipTone weatherSafetyChipTone({
   required WeatherSafetyStatus status,

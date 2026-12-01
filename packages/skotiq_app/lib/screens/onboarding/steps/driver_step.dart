@@ -118,7 +118,7 @@ class _DriverTileState extends State<_DriverTile> {
       // container here, and excluding the now-duplicate inner node, makes the
       // row
       // announce as "Native, <description>, checkbox, checked" and leaves the
-      // pointer/keyboard behaviour untouched.
+      // pointer/keyboard behavior untouched.
       child: Semantics(
         container: true,
         checked: selected,

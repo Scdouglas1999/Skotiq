@@ -19,7 +19,7 @@ class ScienceLadderCard extends ConsumerWidget {
 
   /// Runs rung 1. Named for the action, not a destination: the rung's button
   /// says 'Run calibration', so a host that merely scrolls somewhere is not
-  /// honouring it.
+  /// honoring it.
   final VoidCallback onRunCalibration;
 
   /// Runs rung 2. Same rule as [onRunCalibration]: the button says 'Pick a

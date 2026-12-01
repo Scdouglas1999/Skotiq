@@ -171,7 +171,7 @@ class _StickyAncestorStackState extends State<_StickyAncestorStack> {
               // The pin is a shortcut to a row that is already in the
               // traversal order, and its own contents are excluded from
               // semantics. Left to announce itself the detector would add an
-              // anonymous tappable node per pin — three unlabelled "buttons"
+              // anonymous tappable node per pin — three unlabeled "buttons"
               // ahead of the whole tree.
               excludeFromSemantics: true,
               onTap: () => onTap(row.id),

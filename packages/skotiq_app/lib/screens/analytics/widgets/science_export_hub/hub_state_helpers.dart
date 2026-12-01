@@ -69,7 +69,7 @@ extension _ScienceExportHubStateHelpers on _ScienceExportHubState {
     }
   }
 
-  /// Newest session by start time — the one the Science tab is analysing when
+  /// Newest session by start time — the one the Science tab is analyzing when
   /// the user has not picked another in the filter.
   int? _newestSessionId(List<ImagingSession> sessions) {
     if (sessions.isEmpty) return null;

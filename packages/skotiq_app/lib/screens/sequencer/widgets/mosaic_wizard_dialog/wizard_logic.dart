@@ -67,7 +67,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
   /// Panel positions for the visual planner: the panels the sequence will
   /// have ([MosaicService.generatePanels]), numbered as Framing numbers them.
   ///
-  /// The geometry is memoised on its inputs; the disabled-state overlay is a
+  /// The geometry is memoized on its inputs; the disabled-state overlay is a
   /// cheap per-call post-map (it can change every tap without recomputing the
   /// trig) so it stays outside the cache.
   List<_PanelPosition> _calculatePanels() {
@@ -304,7 +304,7 @@ extension _MosaicWizardLogic on _MosaicWizardDialogState {
 
   /// Snapshot the wizard's current on-screen design into the value object the
   /// persist controller consumes. Nothing is recomputed — these are the same
-  /// centre/grid/overlap/rotation/FOV the visual planner is drawing right now.
+  /// center/grid/overlap/rotation/FOV the visual planner is drawing right now.
   MosaicProjectDesign _currentDesign() => MosaicProjectDesign(
         name: _mosaicName,
         centerRaHours: _centerRa,

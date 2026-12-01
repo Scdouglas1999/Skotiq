@@ -683,7 +683,7 @@ class _QuickStartStep extends StatelessWidget {
 
   /// Optional tap target for the whole card; used by step 1 / step 2 so the
   /// whole row navigates to the install page, matching the "clickable card"
-  /// behaviour called out in the spec.
+  /// behavior called out in the spec.
   final VoidCallback? onTap;
 
   const _QuickStartStep({

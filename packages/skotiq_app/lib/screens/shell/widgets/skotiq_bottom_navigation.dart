@@ -161,9 +161,9 @@ class SkotiqBottomNavigation extends StatelessWidget {
 
 /// One slot: a 48 x 28 pill behind a 21 px glyph, with an 11 px label under it.
 ///
-/// The pill is what carries selection, not a colour change on the glyph alone:
+/// The pill is what carries selection, not a color change on the glyph alone:
 /// at arm's length in the dark a tinted icon and an untinted one are the same
-/// icon, and the filled shape is legible from further away than the colour is.
+/// icon, and the filled shape is legible from further away than the color is.
 class _BottomNavItem extends StatelessWidget {
   final IconData icon;
   final String label;

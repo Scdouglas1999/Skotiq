@@ -149,7 +149,7 @@ class _WeatherConditions extends ConsumerWidget {
     );
   }
 
-  /// The cloud-cover value carries status, so it takes a status colour: a
+  /// The cloud-cover value carries status, so it takes a status color: a
   /// clear sky is `success`, an overcast one is `error`.
   static Color? _cloudCoverTone(SkotiqColors colors, double? percent) {
     if (percent == null) return null;

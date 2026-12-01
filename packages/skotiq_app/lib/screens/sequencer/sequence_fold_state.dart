@@ -25,7 +25,7 @@ final unfoldedGroupIdsProvider =
     StateNotifierProvider.autoDispose<UnfoldedGroupIdsNotifier, Set<String>>(
         (ref) => UnfoldedGroupIdsNotifier());
 
-/// Holds the set of expanded [FoldGroup] ids. Modelled on
+/// Holds the set of expanded [FoldGroup] ids. Modeled on
 /// `_CollapsedNodeIdsNotifier` (the collapse-state sibling in
 /// `sequence_tree_shortcuts.dart`) with the polarity flipped: membership here
 /// means EXPANDED, because the fold is the default.

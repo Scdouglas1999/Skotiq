@@ -592,7 +592,7 @@ class _DepthLockGoalDetailState extends ConsumerState<DepthLockGoalDetail> {
           const SizedBox(height: SkotiqTokens.spaceXs),
           // The estimator's own sentence when it has one — it knows why the
           // state is what it is — and the state's caption otherwise, so a
-          // goal that has never been analysed still explains itself.
+          // goal that has never been analyzed still explains itself.
           Text(
             report?.reason.isNotEmpty == true
                 ? report!.reason

@@ -61,7 +61,7 @@ class RemoteDirectoryPickerDialog extends ConsumerStatefulWidget {
   }
 
   /// Any number of frame files on the imaging host, as the host names them;
-  /// null when the dialog was cancelled.
+  /// null when the dialog was canceled.
   static Future<List<String>?> showFrameFiles(
     BuildContext context, {
     required String title,

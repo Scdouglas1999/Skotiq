@@ -1,6 +1,6 @@
 part of '../settings_widgets.dart';
 
-/// One eyebrow-labelled group of setting rows on a Settings page (06 §Settings).
+/// One eyebrow-labeled group of setting rows on a Settings page (06 §Settings).
 ///
 /// `[EYEBROW]` then a single [SkotiqPanel] run flush, with the rows
 /// separated by hairlines and no hairline after the last one. The panel is

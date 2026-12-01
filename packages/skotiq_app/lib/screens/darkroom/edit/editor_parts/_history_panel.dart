@@ -30,7 +30,7 @@ class _DarkroomHistoryPanel extends StatefulWidget {
     required String coalesceKey,
   }) onParamsChanged;
 
-  /// Takes the step out of the recipe. Journalled, so Undo restores it.
+  /// Takes the step out of the recipe. Journaled, so Undo restores it.
   final void Function(int index) onRemove;
 
   /// Asks the engine whether the candidate order is legal and, when it is,
@@ -884,7 +884,7 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
               // The registry's display name, with the unit it states. The wire
               // key rides in the tooltip rather than on the label: `d`, `b` and
               // `symmetryPoint` are the engine's own field names, and a control
-              // labelled with one asks the operator to know them — while a
+              // labeled with one asks the operator to know them — while a
               // stored recipe is still read in those keys, so they cannot
               // simply be dropped.
               child: Tooltip(

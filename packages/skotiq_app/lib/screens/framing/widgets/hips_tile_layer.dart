@@ -95,7 +95,7 @@ class _HipsTileLayerState extends ConsumerState<HipsTileLayer> {
     required HipsTileFormat format,
   }) {
     final target = framingState.target;
-    if (target == null) return; // Nothing framed: no sky centre to request.
+    if (target == null) return; // Nothing framed: no sky center to request.
     if (canvasSize.isEmpty) return; // Not laid out yet.
 
     final notifier = ref.read(hipsResidentTilesProvider.notifier);

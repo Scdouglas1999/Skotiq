@@ -25,7 +25,7 @@ import '../../../utils/host_only.dart';
 /// Present the consent sheet (license + anonymity opt-in) and, if the user
 /// confirms, upload either one panel ([panelIndex] set) or every
 /// integrated-but-unuploaded panel under the chosen license/attribution. A
-/// cancelled sheet ships nothing — no panel master leaves the device without an
+/// canceled sheet ships nothing — no panel master leaves the device without an
 /// explicit per-upload opt-in.
 Future<void> _uploadMosaicWithConsent(
   BuildContext context,
@@ -91,7 +91,7 @@ Future<void> _confirmForceRelease(
 /// states, and — once the project is complete — the stitched master in the
 /// reused [MasterOverlayView] / [MasterPreviewView].
 ///
-/// Design-system pure: every colour, gap, and type style comes from
+/// Design-system pure: every color, gap, and type style comes from
 /// `skotiq_ui` tokens; the stitched-master hero is the morning-report widget
 /// reused verbatim.
 class MosaicProjectScreen extends ConsumerStatefulWidget {
@@ -391,9 +391,9 @@ class MosaicProjectHeader extends StatelessWidget {
             const _MosaicProjectBackAction(),
           ],
         ),
-        // The grid, the panel counts and the centre were a subtitle sentence
+        // The grid, the panel counts and the center were a subtitle sentence
         // joined by middots. Every one of them is a measurement, so every one
-        // is a Readout (05 §3); the centre keeps prose because it is a
+        // is a Readout (05 §3); the center keeps prose because it is a
         // coordinate pair, not a figure.
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -432,13 +432,13 @@ class MosaicProjectHeader extends StatelessWidget {
     );
   }
 
-  /// The mosaic's centre as a compact "RA · Dec" string, derived from the panel
-  /// centres, or null when there are no panels (or the RA mean is undefined).
+  /// The mosaic's center as a compact "RA · Dec" string, derived from the panel
+  /// centers, or null when there are no panels (or the RA mean is undefined).
   ///
   /// RA is averaged with [meanRaHours] — a CIRCULAR mean. A plain arithmetic
   /// mean is wrong for an angle: a mosaic straddling RA 0h has panels at e.g.
   /// 23.97h and 0.03h, which average to 12.0h and made this header state, with
-  /// full confidence, a centre on the opposite side of the sky. Dec has no
+  /// full confidence, a center on the opposite side of the sky. Dec has no
   /// wraparound (it is bounded by ±90°), so it stays a plain mean.
   static String? _centerLabel(List<MosaicProjectPanel> panels) {
     if (panels.isEmpty) return null;

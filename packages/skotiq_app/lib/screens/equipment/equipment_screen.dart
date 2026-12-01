@@ -166,7 +166,7 @@ class _EquipmentScreenState extends ConsumerState<EquipmentScreen>
             : null;
     // Below DESKTOP width, not the shell breakpoint: this header seats a
     // title, two tabs, a chip and two actions, and measured at 800 px the
-    // labelled buttons overflow the row by 7.7 px — which shows up as a
+    // labeled buttons overflow the row by 7.7 px — which shows up as a
     // truncated screen name, or a yellow overflow stripe in a test. The verbs
     // move into tooltips there.
     final headerWidth = MediaQuery.sizeOf(context).width;

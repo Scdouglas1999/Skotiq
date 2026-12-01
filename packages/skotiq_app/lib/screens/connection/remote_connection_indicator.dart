@@ -342,7 +342,7 @@ class _RemoteConnectionIndicatorState
   /// [showAdaptiveModal], not a bare bottom sheet: on the desktop this opens
   /// from the title bar at the TOP of the window, and a sheet welded to the
   /// opposite edge comes up clipped — the header visible and every control
-  /// under it not. It centres on desktop like every other modal, and still
+  /// under it not. It centers on desktop like every other modal, and still
   /// presents as a sheet on a phone.
   void _showDetails(BuildContext context) {
     unawaited(

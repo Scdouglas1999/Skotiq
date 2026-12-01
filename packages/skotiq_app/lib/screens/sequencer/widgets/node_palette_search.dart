@@ -1,7 +1,7 @@
 // Relevance ranking for the node palette's search.
 //
 // A NAME hit must outrank a DESCRIPTION hit. Filtering on
-// `name.contains(q) || description.contains(q)` in catalogue order puts
+// `name.contains(q) || description.contains(q)` in catalog order puts
 // "Smart Exposure" above the Dither node for "dither", and "Instruction Set"
 // above Loop for "loop" — and the first row is the one people click.
 //
@@ -30,7 +30,7 @@ int? nodePaletteMatchScore(NodePaletteItem item, String query) {
 /// Category grouping is kept (the headers are how a user tells a Guiding
 /// "Dither" from an Imaging one), but a category is hoisted to the top when
 /// it holds the best match, so the first row on screen is the best match
-/// overall. Ties preserve the catalogue's own order, which is curated.
+/// overall. Ties preserve the catalog's own order, which is curated.
 ///
 /// An empty/whitespace-only [query] returns [categories] untouched.
 List<NodePaletteCategory> rankNodePaletteMatches(
@@ -53,7 +53,7 @@ List<NodePaletteCategory> rankNodePaletteMatches(
     }
     if (scored.isEmpty) continue;
 
-    // List.sort is not stable, so the catalogue index is the explicit
+    // List.sort is not stable, so the catalog index is the explicit
     // tie-breaker rather than an assumption about the sort.
     scored.sort(
         (a, b) => a.score != b.score ? b.score - a.score : a.order - b.order);

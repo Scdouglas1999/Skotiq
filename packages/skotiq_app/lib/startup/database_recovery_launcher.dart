@@ -35,7 +35,7 @@ class DatabaseRecoveryLauncher extends ConsumerStatefulWidget {
   /// from a temp directory instead of the real `resolveSkotiqDocumentsDirectory()`.
   final Future<DatabaseRecoveryMarker?> Function()? markerConsumer;
 
-  /// Optional acknowledgement hook for a non-consuming [markerConsumer].
+  /// Optional acknowledgment hook for a non-consuming [markerConsumer].
   /// When omitted alongside a custom consumer, the consumer is treated as the
   /// legacy read-and-delete operation.
   final Future<void> Function(DatabaseRecoveryMarker marker)?

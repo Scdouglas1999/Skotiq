@@ -194,7 +194,7 @@ class _PrepResult {
 /// silently reverting to defaults. Renders the failure detail and a Retry that
 /// re-runs the provider's build. The persisted blob holds only non-secret
 /// fields — credentials live in the OS keyring — so surfacing [error] cannot
-/// leak a secret. Each section resets its controller-initialisation flag before
+/// leak a secret. Each section resets its controller-initialization flag before
 /// showing this, so a retry that loads a changed config re-seeds the fields.
 Widget _transportErrorSection({
   required String title,

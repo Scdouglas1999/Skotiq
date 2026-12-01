@@ -48,7 +48,7 @@ final meridianBannerDismissedSeverityProvider =
 /// [_MeridianCountdownTicker] creates a [Timer.periodic] in `initState`,
 /// cancels it in `dispose`, and invalidates the (timer-free) provider each
 /// tick so the remaining-time readout counts down. Owning the timer in the
-/// widget means it is cancelled synchronously when the tree is torn down, so
+/// widget means it is canceled synchronously when the tree is torn down, so
 /// it cannot leak past disposal the way an autoDispose periodic stream does.
 /// The chip and the banner each own one, so either keeps counting on its own.
 class MeridianFlipCountdownBanner extends ConsumerStatefulWidget {

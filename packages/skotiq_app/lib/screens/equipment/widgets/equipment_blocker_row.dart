@@ -7,7 +7,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// health's insights so the two sections read as one list rather than two
 /// invented layouts.
 class EquipmentBlockerRow extends StatelessWidget {
-  /// The status colour of the leading dot.
+  /// The status color of the leading dot.
   final Color toneColor;
 
   /// The row's headline — one short noun phrase.

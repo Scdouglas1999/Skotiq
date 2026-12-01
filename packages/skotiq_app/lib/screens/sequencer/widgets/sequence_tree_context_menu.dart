@@ -132,7 +132,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     // Insert Above / Insert Below require a parent slot. The root
     // sequence node has no parent, so those entries are permanently
     // disabled on the root with a tooltip explaining why — avoids the
-    // earlier behaviour where clicking them on the root silently
+    // earlier behavior where clicking them on the root silently
     // returned without any feedback.
     final isRoot = node.parentId == null;
     const rootDisabledReason =
@@ -148,7 +148,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     // "Group into Parallel" only makes sense for 2+ adjacent siblings —
     // wrapping a single node in a Parallel container is a no-op semantically
     // (a parallel branch of one). Sequential grouping stays meaningful for a
-    // single node (it's still a labelled container), so it is not gated.
+    // single node (it's still a labeled container), so it is not gated.
     final parallelGroupDisabledReason = groupDisabledReason ??
         (_contiguousSiblingSelectionCount(sequence, node, selectedIds) >= 2
             ? null

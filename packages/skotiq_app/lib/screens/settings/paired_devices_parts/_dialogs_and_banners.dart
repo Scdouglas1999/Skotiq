@@ -111,7 +111,7 @@ class _AccessBadge extends StatelessWidget {
     final (String label, Color color) = switch (spec) {
       // Admin can re-pair, revoke other devices and manage stored
       // credentials, backups, plugins and updates.
-      // Coloured as a warning because it is the grant you look for when you
+      // Colored as a warning because it is the grant you look for when you
       // are deciding what to revoke.
       'admin' => ('Full access', colors.warning),
       'control' => ('Can control the rig', colors.info),

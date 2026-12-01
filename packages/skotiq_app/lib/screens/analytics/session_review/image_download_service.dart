@@ -22,7 +22,7 @@ Future<FileDownloadOutcome> downloadImageToDevice({
   required int imageId,
   required String fileName,
   void Function(double progress)? onProgress,
-  // Test seams — default to the real platform behaviour.
+  // Test seams — default to the real platform behavior.
   PathPicker pathPicker = const PlatformPathPicker(),
   MobileFileShare? mobileShare,
   Future<Directory> Function()? temporaryDirectory,

@@ -18,7 +18,7 @@ class BottomInfoBar extends ConsumerWidget {
     final viewState = ref.watch(skyViewStateProvider);
     // NOT viewState.centerRA/centerDec: in the horizontal (Alt/Az) frame those
     // two fields hold the PRESERVED equatorial pose from before the mode
-    // switch, so the bar reported a centre tens of degrees from where the view
+    // switch, so the bar reported a center tens of degrees from where the view
     // was actually pointing (and never moved as you dragged). This provider
     // converts the live alt/az camera back to RA/Dec in that mode.
     final (centerRA, centerDec) = ref.watch(viewCenterEquatorialProvider);
@@ -153,7 +153,7 @@ class InfoItem extends StatelessWidget {
   /// Defaults to [label]'s first word, which is fine for "FOV (short axis)" but
   /// was actively wrong for the coordinate pair: "Center RA" and "Center Dec"
   /// both compacted to "Center", so a 900 px window printed two adjacent,
-  /// identically-labelled fields holding different quantities. Fields whose
+  /// identically-labeled fields holding different quantities. Fields whose
   /// discriminator is not the first word pass it explicitly.
   final String? compactLabel;
   final String value;

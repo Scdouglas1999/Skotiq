@@ -325,7 +325,7 @@ class _ScaleIndicator extends StatelessWidget {
 
     // Choose the largest nice step that still fits within the target width;
     // fall back to the smallest step when even 1' is wider than the target
-    // (extreme zoom-in) so the bar always represents a real, labelled distance.
+    // (extreme zoom-in) so the bar always represents a real, labeled distance.
     double stepArcmin = _niceArcminSteps.first;
     if (pixelsPerArcmin.isFinite && pixelsPerArcmin > 0) {
       for (final candidate in _niceArcminSteps) {

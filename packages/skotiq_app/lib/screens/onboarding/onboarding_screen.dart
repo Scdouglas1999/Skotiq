@@ -95,7 +95,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   bool _transitioning = false;
 
   /// Re-enables the footer after [_stepInputCooldown]. Held so it can be
-  /// cancelled: a timer that outlives the wizard fires `setState` on a dead
+  /// canceled: a timer that outlives the wizard fires `setState` on a dead
   /// State, and every widget test that leaves the step mid-transition failed
   /// its own tear-down on the pending timer rather than on anything it
   /// asserted.
@@ -470,7 +470,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   /// The wizard's content column: 720 px (06 § Onboarding).
   static const double _contentColumnWidth = 720;
 
-  /// Rail + gutter + content column. The block is centred on `background`;
+  /// Rail + gutter + content column. The block is centered on `background`;
   /// nothing is stretched to fill the canvas, which is what retires the
   /// full-height empty card of audit F5.
   static const double _wizardMaxWidth =
@@ -578,7 +578,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  /// Tablet/desktop layout: a centred block of step rail + content column.
+  /// Tablet/desktop layout: a centered block of step rail + content column.
   ///
   /// The block hugs its content in BOTH axes - the panel is `Flexible` and
   /// loose, so a short step (Welcome) is a short panel and a tall one (a

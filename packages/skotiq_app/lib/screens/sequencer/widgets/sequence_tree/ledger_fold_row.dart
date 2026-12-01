@@ -316,7 +316,7 @@ class _LedgerFoldRowState extends ConsumerState<_LedgerFoldRow> {
   ///
   /// Filter / exp carries the shared sub length only: the filters themselves
   /// are the row's NAME, and repeating them in a 70 px cell would just
-  /// ellipsise them. Count multiplies the shared frame count by the number of
+  /// ellipsize them. Count multiplies the shared frame count by the number of
   /// members, Duration sums the members' own rollups, and ETA is the earliest
   /// member start — the moment the run begins.
   ///

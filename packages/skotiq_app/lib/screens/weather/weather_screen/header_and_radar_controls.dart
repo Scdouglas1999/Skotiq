@@ -239,7 +239,7 @@ class _RadarControlBar extends StatelessWidget {
   }
 }
 
-/// One labelled slider inside the control bar.
+/// One labeled slider inside the control bar.
 ///
 /// The label sits to the LEFT in a [FormRow] (05 §8), not above the control,
 /// and the value reads out on the right so the slider itself keeps the width.

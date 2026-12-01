@@ -76,7 +76,7 @@ class ProfileEditorDialog extends ConsumerStatefulWidget {
   /// On a phone (`width < 600`) this is a full-screen route — the editor is a
   /// long, multi-section form, so a centered dialog would be cramped. On
   /// tablet/desktop it stays the centered, viewport-capped dialog.
-  /// Returns true if a profile was created/updated, false/null if cancelled.
+  /// Returns true if a profile was created/updated, false/null if canceled.
   static Future<bool?> show(BuildContext context,
       {EquipmentProfileModel? profile}) {
     if (Responsive.isPhone(context)) {
@@ -121,7 +121,7 @@ class _ProfileEditorDialogState extends ConsumerState<ProfileEditorDialog> {
   List<String> _formErrors = const <String>[];
 
   /// Clears the inline error for [field] as soon as the user edits it, matching
-  /// the name field's existing behaviour.
+  /// the name field's existing behavior.
   void clearFieldError(String field) {
     if (_fieldErrors[field] == null) return;
     setState(() => _fieldErrors.remove(field));

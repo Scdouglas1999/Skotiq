@@ -217,7 +217,7 @@ class _ReportBody extends ConsumerWidget {
           // that outcome — a run that failed on its own keeps every message.
           // WHY the run ended, above the cascade it ended in. The Errors list
           // is everything the run reported in order, and reading it top-down
-          // is how an operator came to believe a cancelled filter change had
+          // is how an operator came to believe a canceled filter change had
           // ended his night. This states the answer first.
           if (_failureCause != null) ...[
             const SizedBox(height: 20),
@@ -398,7 +398,7 @@ class _ReportBody extends ConsumerWidget {
                     }
 
                     // The far operand needs the same treatment. The executor
-                    // analysed the baseline from the rows that existed at
+                    // analyzed the baseline from the rows that existed at
                     // `capturedAt`, so replay that same cut through the same
                     // service to recover ITS flags. Gating only the near
                     // operand still let a run that first measured collimation
@@ -725,7 +725,7 @@ class _ReportBody extends ConsumerWidget {
 }
 
 /// Re-runs the optical-train analysis over only the science rows that existed
-/// at [asOf] — the cut the executor's session-start hook analysed to produce
+/// at [asOf] — the cut the executor's session-start hook analyzed to produce
 /// the persisted baseline.
 ///
 /// Returns `null` when there is no baseline to reconstruct or the rows are not

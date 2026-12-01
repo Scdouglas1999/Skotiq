@@ -150,7 +150,7 @@ class _TransientAlertBadgeState extends ConsumerState<TransientAlertBadge>
       _handleCountChange(unacknowledgedCount);
     });
 
-    // A bell in the window chrome promises the app's notification centre. This
+    // A bell in the window chrome promises the app's notification center. This
     // is a transient-alert feed — supernovae and other targets of opportunity —
     // and it read "No active alerts" while the Equipment screen was showing an
     // unresolved device-health issue. Same glyph as the popup it opens, and a

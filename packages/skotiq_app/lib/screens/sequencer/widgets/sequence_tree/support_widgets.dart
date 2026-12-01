@@ -451,7 +451,7 @@ final double _childrenFadeFraction = SkotiqTokens.durationQuick.inMilliseconds /
 /// laid out at its full height and clipped, never asked to lay out at an
 /// intermediate one.
 ///
-/// A top-centre `alignment` keeps the block pinned to its top edge, so
+/// A top-center `alignment` keeps the block pinned to its top edge, so
 /// everything ABOVE a collapsing container stays exactly where it is and the
 /// scroll position does not jump.
 class _ChildrenReveal extends StatefulWidget {

@@ -126,7 +126,7 @@ Future<bool> confirmGeolocationLookup(
       // The Align is load-bearing, not decoration: AlertDialog stretches its
       // content to the dialog's own width, which arrives as a TIGHT
       // constraint, and a ConstrainedBox can only narrow a loose one. Align
-      // loosens it, so the body honours the 480 px cap even when the action
+      // loosens it, so the body honors the 480 px cap even when the action
       // row is what decides how wide the dialog ends up.
       content: Align(
         alignment: AlignmentDirectional.centerStart,

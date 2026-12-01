@@ -252,7 +252,7 @@ FoldGroup? foldGroupForNode(Sequence sequence, String nodeId) {
 ///
 /// Groups whose id is in [unfoldedGroupIds] are emitted as their
 /// [SingleEntry] members instead of a [FoldedEntry] — that is the entirety of
-/// the "unfold" behaviour; member rows are ordinary rows.
+/// the "unfold" behavior; member rows are ordinary rows.
 ///
 /// O(children) and allocation-light: one pass, one entry per emitted row, and
 /// [FoldGroup] construction is skipped entirely for unfolded groups. It runs

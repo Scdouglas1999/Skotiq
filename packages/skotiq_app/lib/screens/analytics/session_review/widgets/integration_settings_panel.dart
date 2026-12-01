@@ -4,7 +4,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../reject_algorithm_labels.dart';
 
-/// Editor for [IntegrationSettings]: smart-default presets front-and-centre with
+/// Editor for [IntegrationSettings]: smart-default presets front-and-center with
 /// a collapsible "Advanced" section exposing every knob.
 ///
 /// The panel is a pure controlled widget — it never mutates settings itself;

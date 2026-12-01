@@ -279,7 +279,7 @@ class _CutoutPanel extends ConsumerWidget {
                 // A free 3:2 preview is as tall as the pane is wide: on a
                 // 1600x900 window that is ~1030px, so the coordinates, the
                 // contributing-frames list and the growth chart all started
-                // below the fold and the screen opened on nothing but a grey
+                // below the fold and the screen opened on nothing but a gray
                 // rectangle. Cap it so the card's own facts stay on screen;
                 // BoxFit.cover crops rather than distorts.
                 final height = math.min(
@@ -361,7 +361,7 @@ class _CutoutPanel extends ConsumerWidget {
 /// What the hero preview shows before a single frame has been folded here.
 ///
 /// Matches the parent Your Sky screen: a sentence and a next step. A bare icon
-/// on flat background opens a newly created region on a viewport-filling grey
+/// on flat background opens a newly created region on a viewport-filling gray
 /// rectangle that says nothing about why it is empty.
 class _EmptyCutout extends StatelessWidget {
   final SkotiqColors colors;
@@ -629,7 +629,7 @@ class _ScrubPanel extends ConsumerWidget {
 }
 
 /// "What changed" — the folds active at the current scrub anchor, newest first,
-/// each summarising the frames + integration it added (seeds Pillar B's
+/// each summarizing the frames + integration it added (seeds Pillar B's
 /// discovery view).
 class _ChangedPanel extends StatelessWidget {
   final List<SkyAtlasFoldRow> folds;

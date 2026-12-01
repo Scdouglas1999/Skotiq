@@ -432,7 +432,7 @@ class _ControlChip extends StatelessWidget {
 /// slider parked at 30 deg and the readout showing "30°", so pressing Apply
 /// without touching anything silently changed the filter — live, the chip flipped
 /// to "Moon >= 30" and the candidate count dropped from 1202 to 1174 on a value
-/// the user never picked. [initial] is still honoured as the slider's STARTING
+/// the user never picked. [initial] is still honored as the slider's STARTING
 /// POSITION (a useful hint, and for altitude it is derived from the horizon
 /// profile), but until the slider is actually moved the readout says "Any" and
 /// Apply is disabled, so the only way to set a value is to choose one.

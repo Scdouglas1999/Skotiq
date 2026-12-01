@@ -150,7 +150,7 @@ class FinderChartService {
 
       if (chartConfig.printMode) {
         // Print mode inverts the finished render rather than repainting a
-        // light-on-dark sky onto white. The renderer has no star colour in its
+        // light-on-dark sky onto white. The renderer has no star color in its
         // config — stars, labels and glyphs are all drawn BRIGHT — so a "white
         // background + dark grid" config produces white stars on white paper.
         // Inverting the whole layer turns the sky white and every mark on it
@@ -225,7 +225,7 @@ class FinderChartService {
   ///
   /// The palette stays light-on-dark — [_renderSkyChart] inverts the finished
   /// layer — so the only job here is to drop the large soft washes (ground
-  /// gradient, Milky Way) that invert into grey ink over most of the page, and
+  /// gradient, Milky Way) that invert into gray ink over most of the page, and
   /// to brighten the line work that would otherwise invert to near-white.
   static SkyRenderConfig _buildPrintModeConfig(SkyRenderConfig base) {
     return base.copyWith(

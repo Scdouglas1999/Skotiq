@@ -120,5 +120,5 @@ final sequenceOverviewVisibleProvider = Provider<bool>((ref) {
 String sequenceOverviewToggleLabel({required bool visible}) =>
     visible ? 'Hide the map' : 'Show the map';
 
-/// The one word the labelled tier puts on the overview button.
+/// The one word the labeled tier puts on the overview button.
 const String sequenceOverviewButtonLabel = 'Map';

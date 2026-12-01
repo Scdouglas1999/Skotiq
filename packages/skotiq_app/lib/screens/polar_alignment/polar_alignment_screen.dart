@@ -57,7 +57,7 @@ class _PolarAlignmentScreenState extends ConsumerState<PolarAlignmentScreen>
     with TickerProviderStateMixin {
   late AnimationController _pulseController;
 
-  /// Header width at which the device chips and the labelled Back and History
+  /// Header width at which the device chips and the labeled Back and History
   /// fit on the header row beside the title, the method tabs and the primary.
   static const double headerRoomyWidth = 1200;
 

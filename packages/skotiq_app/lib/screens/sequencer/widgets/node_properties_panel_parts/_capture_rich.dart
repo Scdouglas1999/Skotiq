@@ -400,7 +400,7 @@ class _NotificationProperties extends ConsumerWidget {
   }
 }
 
-/// Chip-based multi-select for NotificationTransportKind. Greyed-out
+/// Chip-based multi-select for NotificationTransportKind. Grayed-out
 /// chips for unconfigured transports so the user knows why their pick
 /// won't fire until they fill in the credentials. Selecting an
 /// unconfigured transport is still allowed — it just won't send until

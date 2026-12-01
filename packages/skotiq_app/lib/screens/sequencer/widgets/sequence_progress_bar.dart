@@ -40,7 +40,7 @@ class SequenceProgressBarState extends ConsumerState<SequenceProgressBar>
 
   /// Test-only accessor for the background-pulse `AnimationController`.
   ///
-  /// Exposed so widget tests can assert pause/resume behaviour without
+  /// Exposed so widget tests can assert pause/resume behavior without
   /// having to walk the subtree's `AnimatedBuilder`s (which now collide
   /// with framework-internal AnimatedBuilders backed by `ValueNotifier`).
   @visibleForTesting

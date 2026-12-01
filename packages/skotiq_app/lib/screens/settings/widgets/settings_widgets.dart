@@ -64,7 +64,7 @@ class SettingsControlBox extends StatelessWidget {
   }
 }
 
-/// The size of a labelled action button on a settings page: medium, or small
+/// The size of a labeled action button on a settings page: medium, or small
 /// in the narrow layout.
 ButtonSize settingsActionButtonSize(BuildContext context) =>
     SettingsFormScope.narrowOf(context) ? ButtonSize.small : ButtonSize.medium;

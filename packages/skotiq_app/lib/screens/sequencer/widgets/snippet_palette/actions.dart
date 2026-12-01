@@ -229,7 +229,7 @@ extension _SnippetPaletteActions on _SnippetPaletteState {
     try {
       final service = ref.read(snippetFileServiceProvider);
       final imported = await service.importSnippet();
-      if (imported == null) return; // user cancelled
+      if (imported == null) return; // user canceled
 
       await ref.read(customSnippetsProvider.notifier).addSnippet(imported);
 
@@ -270,7 +270,7 @@ extension _SnippetPaletteActions on _SnippetPaletteState {
     try {
       final service = ref.read(snippetFileServiceProvider);
       final savedPath = await service.exportSnippet(snippet);
-      if (savedPath == null) return; // user cancelled
+      if (savedPath == null) return; // user canceled
 
       if (!mounted) return;
       // `_handleShareSnippet` routes touch platforms to the share sheet, but

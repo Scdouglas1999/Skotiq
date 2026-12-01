@@ -89,7 +89,7 @@ class _LocationMarkerState extends State<LocationMarker>
     // The marker sits in flutter_map's marker layer, which carries no repaint
     // boundaries of its own, so without this one the 40x40 pulse dirties the
     // layer holding every radar and base tile beneath it and the whole map
-    // re-rasterises on each vsync instead of just the dot.
+    // re-rasterizes on each vsync instead of just the dot.
     //
     // The boundary has to stay OUTSIDE the gate: the gate decides the animation
     // is invisible when its paint observer stops painting, and a boundary

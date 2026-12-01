@@ -398,7 +398,7 @@ class _ImageThumbnailState extends ConsumerState<_ImageThumbnail> {
   Color _getQualityColor(SkotiqColors colors) {
     if (!widget.image.isAccepted) return colors.error;
     final value = widget.assessment;
-    // Unrated frames get a neutral chip, not a quality colour.
+    // Unrated frames get a neutral chip, not a quality color.
     if (value == null) return colors.textMuted;
 
     switch (value.level) {

@@ -35,7 +35,7 @@ class StarFieldPainter extends CustomPainter {
 class CrosshairOverlayPainter extends CustomPainter {
   final Color color;
 
-  /// Radius of the centre ring (`mockups/imaging.html`: 64px across).
+  /// Radius of the center ring (`mockups/imaging.html`: 64px across).
   static const double ringRadius = 32;
 
   /// The ring sits at the top of the 35-50% band the axes sit at the bottom of.
@@ -64,8 +64,8 @@ class CrosshairOverlayPainter extends CustomPainter {
       paint,
     );
 
-    // One centre ring, brighter than the axes (06 §Imaging: "Crosshair and
-    // centre ring in primary 35-50%"). Two concentric rings read as a target
+    // One center ring, brighter than the axes (06 §Imaging: "Crosshair and
+    // center ring in primary 35-50%"). Two concentric rings read as a target
     // reticle the app does not own.
     paint
       ..style = PaintingStyle.stroke

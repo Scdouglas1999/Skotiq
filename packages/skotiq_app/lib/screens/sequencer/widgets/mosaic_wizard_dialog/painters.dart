@@ -45,7 +45,7 @@ class _RaDecGridPainter extends CustomPainter {
       canvas.drawLine(Offset(0, cy + d * pxPerDeg),
           Offset(size.width, cy + d * pxPerDeg), paint);
     }
-    // absolute: RA/Dec centre axes drawn over the dark sky canvas
+    // absolute: RA/Dec center axes drawn over the dark sky canvas
     paint.color = ImageOverlayColors.foreground.withValues(alpha: 0.18);
     paint.strokeWidth = 1.0;
     canvas.drawLine(Offset(cx, 0), Offset(cx, size.height), paint);

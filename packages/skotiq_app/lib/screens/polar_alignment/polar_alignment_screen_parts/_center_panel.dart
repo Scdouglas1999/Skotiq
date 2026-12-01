@@ -6,7 +6,7 @@ const double _runStripRowMinWidth = 640;
 extension _CenterPanel on _PolarAlignmentScreenState {
   /// The idle guide: the first unmet prerequisite, then the setup checklist.
   ///
-  /// It heads the settings column rather than filling a centre column of its
+  /// It heads the settings column rather than filling a center column of its
   /// own.
   Widget _buildIdleGuide(SkotiqColors colors) {
     final first = _startBlockers().firstOrNull;
@@ -87,7 +87,7 @@ extension _CenterPanel on _PolarAlignmentScreenState {
   }
 
   /// A scrolling, width-capped column for the terminal summaries, so their
-  /// copy never runs the full width of a wide centre column nor wraps one
+  /// copy never runs the full width of a wide center column nor wraps one
   /// word per line in a narrow one.
   Widget _cappedScroll(Widget child) {
     return LayoutBuilder(

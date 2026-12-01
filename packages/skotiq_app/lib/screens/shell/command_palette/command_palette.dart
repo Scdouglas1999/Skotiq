@@ -14,7 +14,7 @@ export 'command_entry.dart' show CommandEntry, CommandGroup;
 /// Opens the command palette (04-shell §7).
 ///
 /// `showGeneralDialog` with a top-aligned child rather than `SkotiqDialog`,
-/// which forces a title row, a close button and centre alignment. A palette
+/// which forces a title row, a close button and center alignment. A palette
 /// has none of those: its title is the thing you type, its close is Esc, and
 /// it belongs near the field that opened it, not in the middle of the window.
 Future<void> showCommandPalette(BuildContext context) {

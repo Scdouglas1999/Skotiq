@@ -84,7 +84,7 @@ class PreviewViewport extends StatelessWidget {
   final VoidCallback? onZoomIn;
   final VoidCallback? onZoomOut;
 
-  /// The canvas colour. Defaults to the image-anchored dark ground the live
+  /// The canvas color. Defaults to the image-anchored dark ground the live
   /// view uses, with red night keeping its own palette.
   final Color? background;
 

@@ -520,7 +520,7 @@ class _RelativeMoveButtonState extends State<_RelativeMoveButton> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           // The buttons are laid out in flexible cells, so the box is wider
-          // than its label; centre it rather than letting it hug the left edge.
+          // than its label; center it rather than letting it hug the left edge.
           alignment: Alignment.center,
           decoration: _isHovered && isEnabled
               ? SkotiqDecorations.selectedSurface(

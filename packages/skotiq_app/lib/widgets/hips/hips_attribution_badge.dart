@@ -2,7 +2,7 @@
 //
 // CDS and the survey publishers ask HiPS clients to display the survey's
 // `obs_copyright` credit whenever its imagery is shown (it is part of the data
-// licence, e.g. the STScI Digitized Sky Survey acknowledgement that must
+// license, e.g. the STScI Digitized Sky Survey acknowledgment that must
 // accompany any DSS-derived image). This badge renders that credit, parsed from
 // the survey `properties` document into [HipsProperties.obsCopyright] /
 // [HipsProperties.creator], as one line inside the canvas's glass, and only
@@ -41,11 +41,11 @@ class HipsAttributionBadge extends StatelessWidget {
   final HipsProperties? properties;
 
   /// Whether HiPS imagery is currently visible. The credit is only shown while
-  /// the imagery it credits is on screen (the licence requirement), so the
+  /// the imagery it credits is on screen (the license requirement), so the
   /// screen passes its "layer active and has imagery" condition here.
   final bool visible;
 
-  /// A static publisher acknowledgement to show when no `properties` document
+  /// A static publisher acknowledgment to show when no `properties` document
   /// is resolved (see [HipsSurveyEntry.attributionCredit]).
   ///
   /// Attribution attaches to the IMAGERY, so it cannot be contingent on a

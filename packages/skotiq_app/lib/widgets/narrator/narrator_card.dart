@@ -20,7 +20,7 @@ import 'narrator_detail_sheet.dart';
 ///     `cloudMoon`, equipment `wrench`, quality `gauge`.
 ///   * Severity is a *subtle* left-edge accent — never a filled alarm box.
 ///   * `celebrate` gets a distinct treatment: an accent gradient edge and a
-///     slightly emphasised micro-viz. Tasteful, not gaudy.
+///     slightly emphasized micro-viz. Tasteful, not gaudy.
 class NarratorVisuals {
   const NarratorVisuals._();
 
@@ -34,7 +34,7 @@ class NarratorVisuals {
     };
   }
 
-  /// The accent colour for [severity], drawn from the active palette. Used for
+  /// The accent color for [severity], drawn from the active palette. Used for
   /// the left-edge accent, the category icon tint, and the evidence viz.
   static Color accentFor(NarratorSeverity severity, SkotiqColors colors) {
     return switch (severity) {
@@ -439,7 +439,7 @@ class _MiniChip extends StatelessWidget {
 
 /// Mini line chart. No axes — the trend shape carries the meaning, and the
 /// context (unit, last value) lives in the surrounding copy. Optionally dots
-/// the most recent point in the accent colour.
+/// the most recent point in the accent color.
 class _SparklinePainter extends CustomPainter {
   _SparklinePainter({
     required this.values,

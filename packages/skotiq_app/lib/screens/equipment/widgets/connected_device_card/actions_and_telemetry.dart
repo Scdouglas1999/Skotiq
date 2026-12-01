@@ -82,7 +82,7 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
 
     // A ROW, never a Wrap, and the buttons are NOT flexible: a wrapped action
     // row left a lone icon stranded on a second line, and flexible buttons
-    // split the slack with the Spacer and ellipsised "Cool to -10.0 °C" to
+    // split the slack with the Spacer and ellipsized "Cool to -10.0 °C" to
     // "Cool t…". The row measures instead: buttons keep their natural width
     // and stop being inline the moment the next one would not fit, with
     // everything else behind one `more-vertical` menu.

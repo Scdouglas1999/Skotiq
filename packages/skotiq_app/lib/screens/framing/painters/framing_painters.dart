@@ -65,7 +65,7 @@ class FramingFOVPainter extends CustomPainter {
   /// The handle is drawn as a filled circle of this radius centered
   /// [rotationHandleGap] above the FOV rectangle's top edge. The C6 gesture
   /// hit-test ring is sized from this radius (see [rotationHitTolerance]) so a
-  /// drag that visually lands on the handle is recognised as a rotation gesture.
+  /// drag that visually lands on the handle is recognized as a rotation gesture.
   static const double rotationHandleRadius = 10.0;
 
   /// Slack, in logical pixels, added on either side of the handle radius when

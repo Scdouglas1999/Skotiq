@@ -383,7 +383,7 @@ class _AutopilotSettingsDialogState
   }
 }
 
-/// A labelled slider with its value at the right.
+/// A labeled slider with its value at the right.
 class _SettingSlider extends StatelessWidget {
   const _SettingSlider({
     super.key,

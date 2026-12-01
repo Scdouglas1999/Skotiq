@@ -92,7 +92,7 @@ class _MobileSequenceEditorState extends ConsumerState<MobileSequenceEditor> {
             itemCount: rows.length,
             // Material default long-press is the natural phone gesture for
             // "enter reorder mode"; we keep the standard 500ms hold instead
-            // of a custom recogniser so users get the platform feedback.
+            // of a custom recognizer so users get the platform feedback.
             buildDefaultDragHandles: true,
             onReorderItem: (oldIndex, newIndex) =>
                 _handleReorder(sequence, rows, oldIndex, newIndex),

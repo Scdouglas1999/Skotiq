@@ -193,7 +193,7 @@ class _GuideStarViewState extends State<GuideStarView> {
   Widget _buildEmptyState(BoxConstraints constraints, SkotiqColors colors) {
     // The frame is an image surface, and an astro frame is dark in every
     // theme (05 §14). So its ink comes from the DARK palette, not the active
-    // one: in the light theme `textMuted` is a dark grey and this message
+    // one: in the light theme `textMuted` is a dark gray and this message
     // rendered at about 1.5:1 on the black frame.
     final frame = _frameInk(colors);
     return Container(
@@ -291,14 +291,14 @@ class _GuideStarViewState extends State<GuideStarView> {
 
   /// The SNR badge's text. A guider only reports an SNR once it has MEASURED
   /// one, so a non-positive value is an absence of data, not a reading of
-  /// zero — it renders as an em dash. On a badge whose colours run
+  /// zero — it renders as an em dash. On a badge whose colors run
   /// red-amber-green a fabricated `0.0` is the worst reading in the sky, and
   /// the guiding screen's own readout rule agrees.
   String get _snrLabel => widget.snr > 0 ? widget.snr.toStringAsFixed(1) : '—';
 
-  /// Traffic-light colour for the SNR badge. A non-positive SNR means no star
+  /// Traffic-light color for the SNR badge. A non-positive SNR means no star
   /// has been measured yet — that is an absence of data, not a bad star, so it
-  /// gets the neutral muted colour instead of error red.
+  /// gets the neutral muted color instead of error red.
   Color _getSnrColor(SkotiqColors colors) {
     if (widget.snr <= 0) return colors.textMuted;
     if (widget.snr >= 10) return colors.success;
@@ -306,7 +306,7 @@ class _GuideStarViewState extends State<GuideStarView> {
     return colors.error;
   }
 
-  /// Frame colour. With no image there is nothing to grade, so the frame uses
+  /// Frame color. With no image there is nothing to grade, so the frame uses
   /// the standard neutral border: an error-red frame around an idle guider
   /// reads as an alarm in a dark observing field.
   Color _frameColor(SkotiqColors colors) =>

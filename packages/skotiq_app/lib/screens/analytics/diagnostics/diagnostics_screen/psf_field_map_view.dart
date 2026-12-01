@@ -5,7 +5,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// A public, reusable PSF field-quality heat-grid: each [PsfFieldTileRow] is a
-/// cell coloured by its median HFR (green = sharp → red = bloated), laid out on
+/// cell colored by its median HFR (green = sharp → red = bloated), laid out on
 /// the tile (row, col) grid. The HFR value is printed in cells big enough to
 /// hold it.
 ///

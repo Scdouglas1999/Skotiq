@@ -1,6 +1,6 @@
 // TargetScheduler properties editor.
 //
-// Sliders for the five scoring weights (+ a one-tap normalise button), min
+// Sliders for the five scoring weights (+ a one-tap normalize button), min
 // score-to-run threshold, recompute cadence, and finish-iteration-on-switch
 // toggle. Includes a live preview that ranks the current children with the
 // app's target scorer, as the step will, so the user can see "M42 73 / M101
@@ -287,7 +287,7 @@ class _WeightSliderState extends State<_WeightSlider> {
   @override
   void didUpdateWidget(_WeightSlider oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // When the committed value changes from outside (e.g. Normalise button)
+    // When the committed value changes from outside (e.g. Normalize button)
     // and the user isn't mid-drag, follow it.
     if (_dragValue == null && oldWidget.value != widget.value) {
       // Nothing to do — build reads widget.value directly when not dragging.
@@ -550,7 +550,7 @@ class _AdaptiveSwapSection extends StatelessWidget {
         // The four sub-controls are hidden when the feature is off — both
         // because they would be meaningless (the Rust executor ignores
         // them when `swap_on_conditions_below` is None) and because
-        // showing four greyed-out inputs creates a wall of noise users
+        // showing four grayed-out inputs creates a wall of noise users
         // have to mentally filter past.
         if (enabled) ...[
           NodePropertyField(
@@ -671,7 +671,7 @@ class _AdaptiveSwapSection extends StatelessWidget {
 /// Surface a friendly warning when the user inverts the canonical tier
 /// ordering (faint ≥ medium ≥ bright). The Rust executor still runs in
 /// that case — it just uses whatever the user typed — but the resulting
-/// behaviour is rarely what people intend, so we flag it loudly.
+/// behavior is rarely what people intend, so we flag it loudly.
 class _TierOrderIndicator extends StatelessWidget {
   final SkotiqColors colors;
   final BrightnessTierPreferences prefs;

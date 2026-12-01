@@ -190,7 +190,7 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
   /// and the settings icon button (06 §Guiding).
   ///
   /// Below the shell breakpoint the connect action collapses to an icon
-  /// button: at 360 px the labelled button, the chip and the title cannot
+  /// button: at 360 px the labeled button, the chip and the title cannot
   /// share the row, and 07 says reduce content rather than shrink type.
   List<Widget> _buildHeaderActions(
     bool isConnected,

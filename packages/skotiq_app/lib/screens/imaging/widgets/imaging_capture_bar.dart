@@ -117,7 +117,7 @@ CaptureButtonFace loopButtonFace({
       enabled: connected && !isSingleCapture && !isStoppingCapture,
     );
 
-/// The glass capture bar, docked bottom-centre over the frame (06 §Imaging).
+/// The glass capture bar, docked bottom-center over the frame (06 §Imaging).
 ///
 /// `[primary Snapshot] [secondary Loop] | [2.0 s] [G 100] [filter] | [Save]
 /// Stretch [switch]`, 32 px controls in one [Glass] panel.
@@ -253,7 +253,7 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
       },
       child: Glass(
         padding: const EdgeInsets.all(SkotiqTokens.spaceSm),
-        // The bar sizes to its content and centres, exactly as mocked up at
+        // The bar sizes to its content and centers, exactly as mocked up at
         // 1600. On a narrower canvas — a 900 px window still keeps the side
         // panel and the rail — that content is wider than the room it has, and
         // the rule for that is "reduce content or let it scroll" (07 §What NOT
@@ -262,7 +262,7 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
         //
         // IntrinsicWidth is what keeps both cases right: it sizes the bar to its
         // content, clamped by the room the canvas gives it, so a wide window
-        // gets the centred pill from the mockup and a narrow one gets the same
+        // gets the centered pill from the mockup and a narrow one gets the same
         // pill full width with a scroll inside.
         child: IntrinsicWidth(
           child: Scrollbar(

@@ -493,7 +493,7 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
 /// destroys the cursor position and drops characters during fast typing,
 /// because every rebuild swaps the controller and the framework treats the new
 /// instance as a clean slate. This widget owns the controller across rebuilds
-/// and only resynchronises `.text` from the externally-supplied `value` when
+/// and only resynchronizes `.text` from the externally-supplied `value` when
 /// (a) the field doesn't have focus, i.e. the user isn't actively editing, and
 /// (b) the new value actually differs from the parsed current text.
 class _StableNumberField extends StatefulWidget {
@@ -543,7 +543,7 @@ class _StableNumberFieldState extends State<_StableNumberField> {
   void _onFocusChange() {
     final hadFocus = _hasFocus;
     _hasFocus = _focusNode.hasFocus;
-    // When the user leaves the field, re-canonicalise the displayed text so a
+    // When the user leaves the field, re-canonicalize the displayed text so a
     // partially-typed value like "2." snaps back to a parseable form.
     if (hadFocus && !_hasFocus) {
       final canonical = _format(widget.value);
@@ -556,7 +556,7 @@ class _StableNumberFieldState extends State<_StableNumberField> {
   @override
   void didUpdateWidget(_StableNumberField oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Only resynchronise from the parent when the field is NOT focused — if
+    // Only resynchronize from the parent when the field is NOT focused — if
     // it IS focused, the user is mid-keystroke and overwriting their input
     // would re-introduce the original J-X1 bug.
     if (!_hasFocus && oldWidget.value != widget.value) {

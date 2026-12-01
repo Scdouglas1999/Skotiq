@@ -23,9 +23,9 @@
 // So this file re-derives ONE thing — the per-tile screen mesh — through
 // [SkyProjector], and reuses everything else. It deliberately mirrors
 // `HipsTileSelection._buildMesh` vertex-for-vertex (same fractional intra-face
-// lattice, same `(u, v)` parameterisation, same [HealpixNested.xyfToAng] call)
+// lattice, same `(u, v)` parameterization, same [HealpixNested.xyfToAng] call)
 // so that the painter's verified tile-image transpose (`tx = v, ty = u`) stays
-// valid and neighbouring tiles keep sharing byte-identical boundary sky points,
+// valid and neighboring tiles keep sharing byte-identical boundary sky points,
 // i.e. stay seam-free.
 //
 // ## What is reused, unchanged
@@ -49,12 +49,12 @@ import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
 /// The planetarium view pose resolved into everything the imagery layer needs:
-/// the projector the stars are drawn with, the equatorial centre of the canvas,
+/// the projector the stars are drawn with, the equatorial center of the canvas,
 /// and the on-screen angular scale.
 ///
 /// Built once per frame from the live [SkyViewState] and handed to both halves
 /// of the layer — the half that asks the loader for tiles (which needs a sky
-/// centre and a scale) and the half that draws them (which needs the projector
+/// center and a scale) and the half that draws them (which needs the projector
 /// itself). Sharing one value is what keeps "what we fetched" and "where we
 /// drew it" describing the same view.
 class PlanetariumSkyProjection {
@@ -64,14 +64,14 @@ class PlanetariumSkyProjection {
   /// Logical canvas size the projector was built for.
   final Size canvasSize;
 
-  /// Equatorial coordinate at the centre of the canvas.
+  /// Equatorial coordinate at the center of the canvas.
   ///
-  /// Obtained by *unprojecting* the canvas centre rather than reading
+  /// Obtained by *unprojecting* the canvas center rather than reading
   /// [SkyViewState.centerRA] / [SkyViewState.centerDec] directly, because in
-  /// [SkyViewMode.horizontal] the view is centred on an alt/az pose and its
-  /// equatorial centre depends on sidereal time. Unprojecting handles both
+  /// [SkyViewMode.horizontal] the view is centered on an alt/az pose and its
+  /// equatorial center depends on sidereal time. Unprojecting handles both
   /// frames with one code path, and in the equatorial frame it returns exactly
-  /// the view centre.
+  /// the view center.
   final CelestialCoordinate center;
 
   const PlanetariumSkyProjection({
@@ -152,11 +152,11 @@ class PlanetariumSkyTiles {
   /// pass it sits behind.
   static const int defaultSubdivisions = HipsTileSelection.defaultSubdivisions;
 
-  /// Synthesises the [FramingPlateScale] that makes the shared HiPS loader
+  /// Synthesizes the [FramingPlateScale] that makes the shared HiPS loader
   /// compute *the planetarium's* level of detail and *the planetarium's* field
   /// of view.
   ///
-  /// The loader (and the selection code underneath it) is parameterised on the
+  /// The loader (and the selection code underneath it) is parameterized on the
   /// framing screen's plate-scale value object. Only two scalars actually reach
   /// the decisions this layer depends on:
   ///

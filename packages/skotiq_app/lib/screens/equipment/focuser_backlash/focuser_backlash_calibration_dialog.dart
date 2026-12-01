@@ -113,7 +113,7 @@ class FocuserBacklashCalibrationDialog extends ConsumerWidget {
           SkotiqButton(
             label: 'Measure backlash',
             icon: LucideIcons.play,
-            // Disabled until the plan is in: the run needs a centre position
+            // Disabled until the plan is in: the run needs a center position
             // and travel limits read off the focuser, and starting without
             // them would move it blind. Also gated on the settings: the
             // dialog names the problem inline rather than launching a run
@@ -190,7 +190,7 @@ class FocuserBacklashCalibrationDialog extends ConsumerWidget {
 ///
 /// Resolved once from the state and used by BOTH the body and the footer, so
 /// the panel on screen and the buttons under it can never disagree — the shape
-/// of bug where a cancelled run shows the intro above a "Try again / Close"
+/// of bug where a canceled run shows the intro above a "Try again / Close"
 /// footer.
 enum _Surface { intro, progress, result, refusal, failure }
 

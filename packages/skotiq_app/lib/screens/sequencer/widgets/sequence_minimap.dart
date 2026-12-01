@@ -325,7 +325,7 @@ class SequenceMapPainter extends CustomPainter {
   ///
   /// The fill is [SkotiqTokens.opacityMedium], not the accent tint the
   /// rest of the language uses for a selected surface: this rectangle is read
-  /// across an 80 px strip of primary-coloured row blocks, and at 12 % of the
+  /// across an 80 px strip of primary-colored row blocks, and at 12 % of the
   /// same hue it disappeared into them. The `borderHighlight` hairline just
   /// outside the accent stroke is what stops the two primaries from touching,
   /// so the edge stays an edge wherever the viewport happens to sit.

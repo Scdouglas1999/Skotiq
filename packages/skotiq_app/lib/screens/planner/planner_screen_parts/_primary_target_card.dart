@@ -431,7 +431,7 @@ enum PlannerFieldFitKind { fits, fills, mosaic }
 /// that does lives on the Framing tab and needs its own tile loader — so the
 /// well is a scale drawing of what IS known: the camera's field (the active
 /// profile's sensor and focal length) as the `primary` rectangle, the
-/// target's catalogued size as a circle, and whether it fits.
+/// target's cataloged size as a circle, and whether it fits.
 class _TargetFieldPreview extends ConsumerWidget {
   final TargetSuggestion target;
 

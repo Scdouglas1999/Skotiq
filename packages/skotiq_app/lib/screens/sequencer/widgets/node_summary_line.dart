@@ -42,7 +42,7 @@ import 'node_appearance.dart';
 /// [canEditSequenceProvider] is true.
 ///
 /// [mutedColorOverride] lets the tree pass the status-derived muted color used
-/// for skipped/cancelled rows so the summary dims in lock-step with the rest
+/// for skipped/canceled rows so the summary dims in lock-step with the rest
 /// of the row.
 class NodeSummaryLine extends ConsumerWidget {
   final SequenceNode node;

@@ -14,7 +14,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 ///
 /// [centerPanel] is null while nothing is running: the instructions then live
 /// at the top of the settings column, and the error display takes the space a
-/// centre column would have left as an empty band.
+/// center column would have left as an empty band.
 class PolarAlignmentBodyLayout extends StatelessWidget {
   final Widget leftPanel;
   final Widget? centerPanel;

@@ -242,7 +242,7 @@ class _PreFlightValidationDialogState
       final runs = await ref.read(
         sequenceRunsForSequenceProvider(sequenceDbId).future,
       );
-      // Filter to "completed" runs only; failed / cancelled / running
+      // Filter to "completed" runs only; failed / canceled / running
       // runs are not the operator's reference point for "last known
       // good".
       SequenceRun? lastCompleted;

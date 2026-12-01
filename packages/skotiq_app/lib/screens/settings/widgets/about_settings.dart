@@ -61,7 +61,7 @@ const List<AboutLink> kAboutLinks = [
   ),
 ];
 
-/// The licence this build ships under, verbatim from the repository's LICENSE
+/// The license this build ships under, verbatim from the repository's LICENSE
 /// file. Settings search sends both `license` and `credits` to About, so the
 /// page has to actually carry them.
 const String kSkotiqLicenseName = 'Skotiq Source-Available License v1.2';
@@ -168,7 +168,7 @@ class AboutSettings extends ConsumerWidget {
   }
 }
 
-/// One labelled fact in the System Information card.
+/// One labeled fact in the System Information card.
 class SupportFact {
   const SupportFact(this.label, this.value);
 
@@ -300,7 +300,7 @@ class _SystemInformationCard extends ConsumerWidget {
   }
 }
 
-/// The licence Skotiq ships under, plus the open-source credits.
+/// The license Skotiq ships under, plus the open-source credits.
 ///
 /// Settings search has always routed `license` and `credits` to About, and
 /// About carried neither: the page named a version, a tagline and three links

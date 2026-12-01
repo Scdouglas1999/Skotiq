@@ -14,10 +14,10 @@ class _SentimentPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // The STORED value stays the emoji — `JournalNote.sentiment` persists it
-    // and old notes must keep resolving — but a colour emoji is a bitmap no
+    // and old notes must keep resolving — but a color emoji is a bitmap no
     // theme can retint, so red night could not put it on the red axis and the
     // light theme could not darken it. The glyph is a Lucide icon in the
-    // kit's own colour; only the painting changed, not the data.
+    // kit's own color; only the painting changed, not the data.
     const options = <(String, IconData, String)>[
       ('😊', LucideIcons.smile, 'Good night'),
       ('😐', LucideIcons.meh, 'Mixed night'),

@@ -96,7 +96,7 @@ class SmartNightDialog extends ConsumerStatefulWidget {
 ///
 /// Every "Plan Tonight" affordance across the app (dashboard, sequencer
 /// toolbar, planner Projects tab, cockpit standby) funnels through this single
-/// launcher so the flow, dialog, and behaviour can never drift between
+/// launcher so the flow, dialog, and behavior can never drift between
 /// entrances. Optional [seedTargetIds] / [seedSourceLabel] feed a campaign's
 /// targets into the wizard (used by the Projects tab handoff); omit them for
 /// the generic "best of tonight" plan.
@@ -133,7 +133,7 @@ class _SmartNightDialogState extends ConsumerState<SmartNightDialog>
   String? _windowError;
 
   /// The computed astronomical-twilight (dark) window, cached on
-  /// initialisation so [_validateWindow] can warn when the user narrows their
+  /// initialization so [_validateWindow] can warn when the user narrows their
   /// imaging window wholly outside the dark hours (e.g. into daylight).
   DateTime? _twilightStart;
   DateTime? _twilightEnd;

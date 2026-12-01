@@ -225,7 +225,7 @@ class _ProgressStrip extends StatelessWidget {
   }
 
   /// Map a raw phase token (`registering`, `integrating`, …) to a friendly,
-  /// capitalised label with an ellipsis.
+  /// capitalized label with an ellipsis.
   static String _phaseLabel(String phase) {
     if (phase.isEmpty) return 'Working…';
     final pretty = phase[0].toUpperCase() + phase.substring(1);

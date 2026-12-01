@@ -5,7 +5,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// Shared formatting for observatory devices (dome / cover-calibrator /
 /// switch). Single source of truth so the inline equipment telemetry strip
 /// and the dedicated Observatory cockpit panel render identical labels and
-/// colours. Mirrors the camera/mount helpers in the telemetry strip.
+/// colors. Mirrors the camera/mount helpers in the telemetry strip.
 
 String observatoryDomeShutterLabel(DomeState dome) {
   switch (dome.shutterStatus) {
@@ -142,7 +142,7 @@ class ObservatorySwitchChannel {
 /// Per-channel rows for the switch block. Names come from the driver snapshot
 /// when present; otherwise a "Channel N" label keyed by index. Capped at
 /// [maxRows] so a 16-channel power box doesn't run a card off-screen; the
-/// remainder is summarised in a trailing overflow entry.
+/// remainder is summarized in a trailing overflow entry.
 List<ObservatorySwitchChannel> observatorySwitchChannels(
   SwitchState sw, {
   int maxRows = 8,

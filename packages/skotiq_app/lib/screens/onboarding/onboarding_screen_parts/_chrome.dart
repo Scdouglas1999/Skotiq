@@ -275,7 +275,7 @@ class _StepRail extends ConsumerWidget {
   /// names its own.
   static const double _glyphSize = 18.0;
 
-  /// (40 − 18) / 2, the inset that centres the glyph in the item.
+  /// (40 − 18) / 2, the inset that centers the glyph in the item.
   static const double _glyphInset =
       (ShellChromeMetrics.railItemSize - _glyphSize) / 2;
 

@@ -153,7 +153,7 @@ final depthLockSelectionProvider = Provider<DepthLockSelection>((ref) {
 ///
 /// Mirrors the preview's own frame resolver: paths reach the two sides through
 /// different code (one from the capture pipeline, one from the database), so
-/// they are compared normalised, and a basename match is only accepted when it
+/// they are compared normalized, and a basename match is only accepted when it
 /// is unambiguous.
 int? _capturedImageIdForPath(List<CapturedImage> frames, String path) {
   final String wanted = _normalisePath(path);

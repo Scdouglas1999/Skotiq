@@ -127,7 +127,7 @@ enum _HelpAction { tour, shortcuts, manual }
 ///
 /// Only the bindings the SHELL owns are listed. Screens that carry their own
 /// (the Sequencer's editing keys) keep their own cheat sheet on the screen
-/// that honours them, because a global list of keys that only work somewhere
+/// that honors them, because a global list of keys that only work somewhere
 /// else is a list of things that do not work.
 void showShellShortcuts(BuildContext context) {
   final colors = SkotiqColors.of(context);

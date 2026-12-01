@@ -25,7 +25,7 @@ Rect depthLockNormalizedRect(Offset a, Offset b) => Rect.fromLTRB(
 /// describes, or null when any corner falls on the far hemisphere.
 ///
 /// Corners are returned clockwise from the rectangle's `(−width/2, −height/2)`
-/// corner. The offsets from the centre are computed on the local tangent
+/// corner. The offsets from the center are computed on the local tangent
 /// plane: a goal's rectangle is at most a degree across (the native limit), so
 /// treating arcseconds of separation as flat here costs far less than the
 /// width of the stroke that draws it.
@@ -42,7 +42,7 @@ List<Offset>? depthLockRectangleCorners({
   // corner is then carried through the reference's TAN solution. That keeps
   // a drawn box and its measured apertures on the same pixels whether the
   // solution came from Skotiq's plate solve (tangent point at the image
-  // centre) or from a FITS header (tangent point anywhere).
+  // center) or from a FITS header (tangent point anywhere).
   final double theta = rectangle.rotationDeg * math.pi / 180.0;
   final double cosT = math.cos(theta);
   final double sinT = math.sin(theta);
@@ -131,7 +131,7 @@ Offset? depthLockWorldToPixel(
 }
 
 /// Inverse gnomonic projection: standard coordinates (degrees) about
-/// (ra0, dec0) back to (ra, dec) in degrees, RA normalised to [0, 360).
+/// (ra0, dec0) back to (ra, dec) in degrees, RA normalized to [0, 360).
 (double, double) depthLockTanDeproject(
   double ra0Deg,
   double dec0Deg,
@@ -208,7 +208,7 @@ Offset depthLockHandlePosition(Rect rect, DepthLockHandle handle) => Offset(
 /// [rect] with [handle] dragged to [to].
 ///
 /// Only the edges the handle owns move, so dragging the top edge changes the
-/// height and nothing else. The result is normalised, so pulling an edge past
+/// height and nothing else. The result is normalized, so pulling an edge past
 /// its opposite flips the rectangle rather than producing a negative one the
 /// native converter would refuse.
 Rect depthLockResize(Rect rect, DepthLockHandle handle, Offset to) {

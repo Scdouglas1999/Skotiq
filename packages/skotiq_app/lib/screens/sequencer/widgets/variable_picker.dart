@@ -22,9 +22,9 @@ class VariablePickerButton extends StatelessWidget {
   /// when the user picks a variable.
   final TextEditingController controller;
 
-  /// Whether to use the compact (icon-only) form or the labelled form
+  /// Whether to use the compact (icon-only) form or the labeled form
   /// (`${} Insert variable`). Compact suits inline trailing icons; the
-  /// labelled form suits the small-variant for node-name editors.
+  /// labeled form suits the small-variant for node-name editors.
   final bool compact;
 
   /// Tooltip override; defaults to "Insert variable".

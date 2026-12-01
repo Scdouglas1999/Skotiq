@@ -18,7 +18,7 @@ import '../../framing/widgets/framing_sky_canvas.dart';
 
 /// Public entry point: open the framing assistant for a TargetHeader.
 /// Returns the resulting rotation if the user applied a change, or
-/// `null` if cancelled.
+/// `null` if canceled.
 Future<double?> showFramingAssistantDialog({
   required BuildContext context,
   required WidgetRef ref,

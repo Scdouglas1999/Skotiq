@@ -76,7 +76,7 @@ enum RunHoldAbortReason {
   /// The run is in a state no manual action may act in.
   runNotPausable,
 
-  /// The operator cancelled while waiting.
+  /// The operator canceled while waiting.
   cancelled,
 }
 

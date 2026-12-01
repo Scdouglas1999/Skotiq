@@ -348,7 +348,7 @@ class _ReticlePainter extends CustomPainter {
     // `maxRadius / infinity == 0`, and `infinity * 0` is NaN — which reaches
     // `canvas.drawCircle` and throws "Offset argument contained a NaN value",
     // taking down the whole polar-alignment screen rather than degrading.
-    // Substituting finite fallbacks keeps the marker at the centre, which is
+    // Substituting finite fallbacks keeps the marker at the center, which is
     // the honest rendering when there is no scale or no room to plot against.
     final safeScale = outerScaleArcsec.isFinite && outerScaleArcsec > 0
         ? outerScaleArcsec

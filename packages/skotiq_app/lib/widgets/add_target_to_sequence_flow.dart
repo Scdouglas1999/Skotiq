@@ -98,7 +98,7 @@ List<TargetHeaderNode> bareTargetHeadersForMosaicPanels({
 
 /// Present the destination picker and insert a bare target header for [target].
 ///
-/// Returns `true` when a header was added, `false` when the user cancelled or
+/// Returns `true` when a header was added, `false` when the user canceled or
 /// the editor refused (locked sequence / declined clobber). Mirrors the return
 /// contract of the existing `addTargetHeaderWithPrompt` helper so callers can
 /// gate their success snackbar on it.
@@ -162,7 +162,7 @@ Future<bool> addFramedTargetToExistingSequence({
     context: context,
     // This is a commit surface with its own Cancel. Barrier dismissal made
     // "I pressed Add target and nothing happened" indistinguishable from
-    // "I cancelled": both closed the dialog and returned null, and the caller
+    // "I canceled": both closed the dialog and returned null, and the caller
     // reports nothing on null. A stray click must not be able to throw away a
     // confirmed choice in silence.
     barrierDismissible: false,

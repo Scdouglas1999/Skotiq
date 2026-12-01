@@ -22,7 +22,7 @@ import 'package:skotiq_plugins/skotiq_plugins.dart'
         pushoverCredentialStoreProvider;
 
 /// Build the Riverpod override that makes the bundled-plugin registration
-/// honour the user's persisted enable/disable choices.
+/// honor the user's persisted enable/disable choices.
 ///
 /// Without this override [pluginEnablementStoreProvider] resolves to the
 /// default `DefaultPluginEnablementStore`, which reports each plugin's own

@@ -173,7 +173,7 @@ class LiveStackCanvas extends ConsumerWidget {
               onZoomIn: () => _zoom(ref, zoomStep),
               onZoomOut: () => _zoom(ref, 1 / zoomStep),
               // While the region tool owns the canvas a drag DRAWS. Left
-              // enabled, the viewport's pan recogniser competes with the
+              // enabled, the viewport's pan recognizer competes with the
               // layer's in the same gesture arena, and the rectangle ends
               // up starting wherever the arena happened to resolve rather
               // than where the operator pressed.

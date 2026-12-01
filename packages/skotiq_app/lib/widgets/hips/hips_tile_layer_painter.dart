@@ -13,7 +13,7 @@
 // The single-cutout survey background draws one [ui.Image] into one
 // `drawImageRect`. A HiPS view is a *mosaic* of many small tiles, each a curved
 // HEALPix diamond that must follow the sky's curvature and the field rotation —
-// a single flat quad per tile would leave visible seams between neighbours and
+// a single flat quad per tile would leave visible seams between neighbors and
 // bow the imagery at wide FOV. So each tile is drawn as a fine textured
 // triangle **mesh** (`drawVertices`), warping its image onto the projected sky
 // footprint C3 computed. Adjacent tiles share byte-identical boundary sky points
@@ -32,9 +32,9 @@
 //     single survey snapshot / starfield shows through underneath — the
 //     outermost never-blank fallback.
 //  5. **Seam-free.** Mesh vertices come straight from C3 (shared HEALPix
-//     boundaries); this painter never re-derives geometry, so neighbours stay
+//     boundaries); this painter never re-derives geometry, so neighbors stay
 //     gapless. A 1px overdraw inset on the texture sampling avoids edge-bleed
-//     halos from neighbouring tiles packed in an atlas-less decode while keeping
+//     halos from neighboring tiles packed in an atlas-less decode while keeping
 //     the *position* mesh exact.
 //  6. **GPU compositing only.** Every pixel is moved by `Canvas.drawVertices`
 //     (textured triangles uploaded to the GPU) with [FilterQuality.high] — the
@@ -43,7 +43,7 @@
 //     no `getBytes`, no software blend.
 //  7. **Registration.** Every layer is a textured mesh whose vertices C3 already
 //     projected through the shared framing projection — which bakes in pan,
-//     zoom and rotation about the canvas centre, identically to the survey
+//     zoom and rotation about the canvas center, identically to the survey
 //     background and the FOV/mosaic overlays. So the painter draws the meshes
 //     *verbatim* and never applies its own canvas transform; re-rotating would
 //     double-apply the field rotation and de-register the tiles. Even the coarse
@@ -76,7 +76,7 @@ import 'package:skotiq_core/services.dart';
 /// The painter is a pure function of its inputs: the [snapshot] (what to draw,
 /// produced by the C6 loader) and the survey [allskyOrder] used to address the
 /// correct Allsky cell per visible mesh. The per-tile meshes (primary, fallback
-/// and Allsky-base) already encode pan + rotation about the canvas centre (C3
+/// and Allsky-base) already encode pan + rotation about the canvas center (C3
 /// projected them through the rotated framing projection), so this painter draws
 /// them verbatim and never re-applies a transform — re-rotating would
 /// double-apply the field rotation.
@@ -104,8 +104,8 @@ class HipsTileLayerPainter extends CustomPainter {
   });
 
   /// 1px texture-coordinate inset applied to each tile's interior sampling to
-  /// avoid edge bleed from a neighbouring cell when the decoded tile carries a
-  /// hair of a neighbour at its border. The *position* mesh is never inset (that
+  /// avoid edge bleed from a neighboring cell when the decoded tile carries a
+  /// hair of a neighbor at its border. The *position* mesh is never inset (that
   /// would open seams); only the sampled `uv` rectangle is nudged inward.
   static const double _textureInsetPx = 1.0;
 
@@ -291,7 +291,7 @@ class HipsTileLayerPainter extends CustomPainter {
   /// The shared mesh-draw primitive: builds a textured triangle list from
   /// [mesh] sampling the `[texOriginX, texOriginX + texSpanX] x [texOriginY,
   /// texOriginY + texSpanY]` pixel rectangle of [image] (the whole image for a
-  /// tile, one packed cell for the Allsky), inset 1px to avoid neighbour bleed,
+  /// tile, one packed cell for the Allsky), inset 1px to avoid neighbor bleed,
   /// and draws it with `drawVertices` so all pixel work is on the GPU.
   void _drawMesh(
     Canvas canvas,
@@ -308,8 +308,8 @@ class HipsTileLayerPainter extends CustomPainter {
     final perSide = mesh.verticesPerSide; // n + 1
 
     // Inset the sampled texture sub-rectangle by 1px on every edge to avoid
-    // bleeding a neighbour's border texel into this tile, while leaving the
-    // *position* mesh pixel-exact so neighbours stay seam-free. The inset is
+    // bleeding a neighbor's border texel into this tile, while leaving the
+    // *position* mesh pixel-exact so neighbors stay seam-free. The inset is
     // expressed in normalized uv (relative to the sampled span) so it scales
     // with the cell's pixel size.
     final uInset =
@@ -359,7 +359,7 @@ class HipsTileLayerPainter extends CustomPainter {
 
     // The shader samples the image at the per-vertex texture coordinates (in
     // image pixels). FilterQuality.high gives bilinear sampling so the warped
-    // tile is smooth. TileMode.clamp prevents wrap artefacts at the sampled
+    // tile is smooth. TileMode.clamp prevents wrap artifacts at the sampled
     // sub-rectangle's edge.
     final shader = ui.ImageShader(
       image,
@@ -390,7 +390,7 @@ class HipsTileLayerPainter extends CustomPainter {
   /// The mesh's `(u, v)` lattice runs `u` with the HEALPix intra-face `ix` axis
   /// and `v` with the `iy` axis (see [HipsTileSelection]'s `_buildMesh`), so its
   /// four corners are `(u,v)=(0,0)`->south, `(1,0)`->east, `(0,1)`->west,
-  /// `(1,1)`->north (the [HealpixNested.boundaries] corner labelling).
+  /// `(1,1)`->north (the [HealpixNested.boundaries] corner labeling).
   ///
   /// A HiPS tile *image* is NOT a naive top-left raster of that `(ix, iy)`
   /// lattice, and the pixel convention is fixed against REAL TILE CONTENT, not
@@ -437,7 +437,7 @@ class HipsTileLayerPainter extends CustomPainter {
     // Map the rotated [0,1] coordinate onto the inset [inset, 1-inset] band of
     // its own image axis, then onto the sampled sub-rectangle in image pixels.
     // The inset is applied per *image* axis (uInset on x, vInset on y) so it
-    // nudges sampling away from the very edge texel to avoid neighbour bleed
+    // nudges sampling away from the very edge texel to avoid neighbor bleed
     // while keeping interior sampling exact.
     final ix = uInset + tx * (1.0 - 2.0 * uInset);
     final iy = vInset + ty * (1.0 - 2.0 * vInset);

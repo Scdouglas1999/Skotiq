@@ -207,7 +207,7 @@ class NodePropertiesPanel extends ConsumerWidget {
             _inspectorTabSettings;
         final hasComment = node.comment?.trim().isNotEmpty ?? false;
         return AdaptiveTabBar(
-          // The bar's default squeezes labelled tabs down to icons below
+          // The bar's default squeezes labeled tabs down to icons below
           // 480px — tuned for the 4-tab page header. The inspector is a
           // 300px sidebar where icon-only Settings/Activity/Notes would be
           // cryptic. Text-only tabs keep the full labels inside that width

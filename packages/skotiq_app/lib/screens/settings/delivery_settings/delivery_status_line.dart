@@ -2,7 +2,7 @@ part of '../delivery_settings.dart';
 
 /// What a destination's status line is saying about it.
 ///
-/// The kind drives the dot colour, so a state that is not a delivery cannot
+/// The kind drives the dot color, so a state that is not a delivery cannot
 /// borrow a delivered destination's green.
 enum DeliveryStatusKind {
   /// Delivery to this destination is switched off.
@@ -359,8 +359,8 @@ class DeliveryStatusLine {
   static String _files(int count) => count == 1 ? '1 file' : '$count files';
 }
 
-/// The colour a status line is drawn in. Kept beside the kinds so a new kind
-/// cannot silently inherit the delivered colour.
+/// The color a status line is drawn in. Kept beside the kinds so a new kind
+/// cannot silently inherit the delivered color.
 Color deliveryStatusColor(DeliveryStatusKind kind, SkotiqColors colors) {
   switch (kind) {
     case DeliveryStatusKind.delivered:

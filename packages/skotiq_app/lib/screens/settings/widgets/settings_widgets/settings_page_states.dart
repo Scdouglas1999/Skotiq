@@ -68,7 +68,7 @@ class SettingsPage extends StatelessWidget {
     );
 
     // Cap the reading width on wide monitors. Settings rows are label-left /
-    // control-right, so an unbounded card on a 5120px-wide window put metres of
+    // control-right, so an unbounded card on a 5120px-wide window put meters of
     // empty space between the two and made every line a sentence-long scan.
     // The narrow layout keeps the full width (it is never wider than the cap).
     final bounded = narrow
@@ -111,7 +111,7 @@ const EdgeInsets settingsPagePadding = EdgeInsets.fromLTRB(
 ///
 /// 880 px, from the mockup (`mockups/settings.html` `.page`). Settings rows are
 /// label-left / control-right, so an unbounded column on a wide window put
-/// metres of empty space between the two and made every line a sentence-long
+/// meters of empty space between the two and made every line a sentence-long
 /// scan. The narrow layout keeps the full width (it is never wider than the cap).
 const double settingsContentMaxWidth = 880;
 

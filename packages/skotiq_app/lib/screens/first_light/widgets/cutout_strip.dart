@@ -262,7 +262,7 @@ class _CutoutPainter extends CustomPainter {
         rng.nextDouble() * size.width,
         rng.nextDouble() * size.height,
       );
-      // Skip stars too near the centre so they don't fight the source.
+      // Skip stars too near the center so they don't fight the source.
       if ((p - center).distance < size.width * 0.18) continue;
       canvas.drawCircle(p, 0.6 + rng.nextDouble() * 0.8, star);
     }

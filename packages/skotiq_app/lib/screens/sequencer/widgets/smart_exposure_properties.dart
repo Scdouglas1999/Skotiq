@@ -181,7 +181,7 @@ class SmartExposureProperties extends ConsumerWidget {
                 // round-robin, looping until the target's window ends (or the
                 // integration budget). In this mode the per-filter Counts and
                 // Batch Size are irrelevant — the loop is bounded by time, not
-                // by drained counts. Off → today's count-draining behaviour.
+                // by drained counts. Off → today's count-draining behavior.
                 value: node.loopUntilStopped,
                 onChanged: (v) {
                   ref.read(currentSequenceProvider.notifier).updateNode(
@@ -613,7 +613,7 @@ class _PlanRow extends ConsumerWidget {
   }
 }
 
-/// Two labelled fields side by side, stacked when the pane is too narrow to
+/// Two labeled fields side by side, stacked when the pane is too narrow to
 /// hold both.
 ///
 /// The properties pane is about 230px of content at its default width, which

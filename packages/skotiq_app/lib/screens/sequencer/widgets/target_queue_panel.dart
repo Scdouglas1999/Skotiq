@@ -280,7 +280,7 @@ class _TargetQueuePanelState extends ConsumerState<TargetQueuePanel> {
     final now = tickAsync.valueOrNull ?? DateTime.now();
     final canEdit = ref.watch(canEditSequenceProvider);
 
-    // Compute visibility for every queue entry, memoised on the tick bucket /
+    // Compute visibility for every queue entry, memoized on the tick bucket /
     // location / horizon so sort+filter dropdown changes don't recompute the
     // trig. The snapshots stay in lock-step with the 30s ticker; a separate
     // provider would add cache-coordination work for no real benefit at this

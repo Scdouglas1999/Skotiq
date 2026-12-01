@@ -133,7 +133,7 @@ class _DarkroomZoom {
   ///
   /// A coarse pyramid level cannot reach 1:1 inside the ceiling; the readout
   /// then shows the scale that was actually reached, so the picture is never
-  /// labelled 100% when it is not.
+  /// labeled 100% when it is not.
   void oneToOne(DarkroomPreviewImage? preview) {
     final scale = preview?.scaleFromMaster;
     if (scale == null) return;
@@ -347,7 +347,7 @@ class _DarkroomZoomControls extends StatelessWidget {
     );
   }
 
-  /// One labelled control, disabled with [reason] in its name when it has one.
+  /// One labeled control, disabled with [reason] in its name when it has one.
   ///
   /// The refusal cannot go in [SkotiqButton.label] — that string is painted
   /// — so the disabled branch publishes its own node and excludes the button's,
@@ -461,7 +461,7 @@ class _DarkroomViewportState extends ConsumerState<_DarkroomViewport> {
     //
     // Four glass elements, which is the ceiling 05 §14 sets, in the corners it
     // names: top-left frame stats, top-right the render's status, bottom-left
-    // the display transfer, bottom-centre the controls.
+    // the display transfer, bottom-center the controls.
     return LayoutBuilder(
       builder: (context, constraints) {
         _zoom.box = Size(constraints.maxWidth, constraints.maxHeight);
@@ -671,7 +671,7 @@ class _DarkroomViewportState extends ConsumerState<_DarkroomViewport> {
         // gets the same treatment: the staleness is marked here, on the pixels
         // it is about, and the engine's own reason is stated beside it. The
         // Recipe panel says it too, but at phone width that panel is a segment
-        // the operator is not looking at — a picture is not labelled by a
+        // the operator is not looking at — a picture is not labeled by a
         // sentence in a view that is not on screen.
         if (!state.rendering && failure != null) ...[
           Positioned(
@@ -727,9 +727,9 @@ class _DarkroomViewportState extends ConsumerState<_DarkroomViewport> {
   }
 }
 
-/// A small labelled tag with an explanation behind it.
+/// A small labeled tag with an explanation behind it.
 ///
-/// Deliberately not colour-coded: under the red-night palette every semantic
+/// Deliberately not color-coded: under the red-night palette every semantic
 /// hue collapses toward the same red, so a tag that carried meaning in its fill
 /// alone would say nothing at the telescope.
 class _DarkroomTag extends StatelessWidget {

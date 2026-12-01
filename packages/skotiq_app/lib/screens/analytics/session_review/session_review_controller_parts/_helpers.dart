@@ -227,7 +227,7 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
   /// [SessionReviewState.error], which the session review screen shows as a toast.
   ///
   /// Preferring the stored report unconditionally computes the verdict once per
-  /// session and never again, so a night analysed before a detector fix — or
+  /// session and never again, so a night analyzed before a detector fix — or
   /// while its frames were still being graded — keeps the old answer forever.
   ///
   /// Two ways out, both needed: [forceRecompute] for the operator's own

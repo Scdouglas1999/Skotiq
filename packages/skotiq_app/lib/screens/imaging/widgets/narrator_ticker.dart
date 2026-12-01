@@ -35,7 +35,7 @@ import 'narrator_feed.dart';
 ///     gains no idle clutter before the first insight fires.
 ///
 /// Cost: the widget watches only the feed provider. A single [Timer] drives the
-/// rotation (cancelled on dispose); relative-time labels refresh on the same
+/// rotation (canceled on dispose); relative-time labels refresh on the same
 /// rotation cadence rather than a second timer.
 class NarratorTicker extends ConsumerWidget {
   const NarratorTicker({super.key});

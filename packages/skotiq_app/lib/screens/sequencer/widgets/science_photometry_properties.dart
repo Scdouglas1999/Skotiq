@@ -4,7 +4,7 @@
 // list is rendered as removable chips with a quick-add text field so an
 // operator with an AAVSO comp-star chart can type IDs in sequence.
 //
-// canEdit gating is honoured at the dispatching
+// canEdit gating is honored at the dispatching
 // `_NodeEditor` boundary; this widget therefore receives interaction
 // events only when the sequence is editable.
 

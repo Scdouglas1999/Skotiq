@@ -116,7 +116,7 @@ class _GuidingPanelState extends ConsumerState<GuidingPanel> {
   ///
   /// PHD2 and the built-in guider both report residuals in guide-camera
   /// PIXELS. Convert only when a pixel scale is actually known; otherwise say
-  /// px rather than mislabelling pixels as arcseconds (at a 0.78"/px guide
+  /// px rather than mislabeling pixels as arcseconds (at a 0.78"/px guide
   /// scale the bare suffix swap understates a 0.53 px error by ~28%).
   static String _guideErrorText(
     double value, {

@@ -448,7 +448,7 @@ class _CoImagingCardWiredState extends ConsumerState<_CoImagingCardWired> {
       final participant =
           await ref.read(coImagingSessionServiceProvider).joinSession(
                 widget.session.sessionId,
-                // Carry the session's sky centre into the durable membership so the
+                // Carry the session's sky center into the durable membership so the
                 // framing-offset slew (RA scaled by cos(dec)) and the altitude baton
                 // tick work offline without a follow-up round-trip.
                 targetName: widget.session.targetName,

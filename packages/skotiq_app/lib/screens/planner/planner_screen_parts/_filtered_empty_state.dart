@@ -95,11 +95,11 @@ bool _plannerCatalogMissing(WidgetRef ref) =>
     ref.watch(plannerFilterExclusionProvider).total == 0 &&
     !ref.watch(catalogStateProvider).dsoCatalogStatus.isInstalled;
 
-/// Centres an [EmptyState] when the viewport has room and scrolls it when it
+/// Centers an [EmptyState] when the viewport has room and scrolls it when it
 /// does not.
 ///
 /// A phone in landscape with the software keyboard up leaves this tab under
-/// 150 px, which is shorter than an icon + title + sentence + button. Centred
+/// 150 px, which is shorter than an icon + title + sentence + button. Centered
 /// alone, that overflows and the button becomes unreachable — the state whose
 /// whole job is to offer the ONE fix.
 Widget plannerCentredEmptyState(Widget child) {

@@ -1,10 +1,10 @@
 // The planetarium's sky-survey imagery layer: real DSS imagery streamed behind
-// the star chart at the narrow fields where the catalogue runs out.
+// the star chart at the narrow fields where the catalog runs out.
 //
 // ## The problem it solves
 //
-// The chart is drawn from the HYG catalogue — ~118,000 stars, about 2.9 per
-// square degree. At a 1.5-degree field centred on M42 that is fifteen stars on
+// The chart is drawn from the HYG catalog — ~118,000 stars, about 2.9 per
+// square degree. At a 1.5-degree field centered on M42 that is fifteen stars on
 // an otherwise empty screen. A 1.5-degree field is an ordinary imaging field,
 // so the planetarium was at its least useful exactly where an imager needs it
 // most: deciding how to frame a target. Real imagery fixes that, and the app
@@ -70,7 +70,7 @@ const Duration kPlanetariumSkyImageryOfflineBackoff = Duration(seconds: 60);
 /// The sky view's own opaque background is suppressed while this layer is
 /// showing (that is the point — otherwise it would bury the imagery), so this
 /// layer is responsible for covering the canvas. Matching the sky painter's
-/// astronomical-night zenith colour keeps the transition invisible and means a
+/// astronomical-night zenith color keeps the transition invisible and means a
 /// region the mosaic has not covered yet reads as empty sky rather than as a
 /// hole punched through the app.
 const Color kPlanetariumSkyImageryBackdrop = ImageOverlayColors.skyBackground;
@@ -311,7 +311,7 @@ class _PlanetariumSkyImageryLayerState
 /// The survey credit shown while planetarium imagery is on screen.
 ///
 /// CDS and the survey publishers require the `obs_copyright` credit whenever
-/// their imagery is displayed, so this is a licence obligation, not chrome. It
+/// their imagery is displayed, so this is a license obligation, not chrome. It
 /// is a separate widget from [PlanetariumSkyImageryLayer] because the imagery
 /// itself is composited *underneath* the star field, where a text pill would be
 /// drawn over by the chart and would not be tappable; the credit belongs in the
@@ -329,7 +329,7 @@ class PlanetariumSkyImageryAttribution extends ConsumerWidget {
         .valueOrNull;
     // Static registry credit as the floor: a failed / not-yet-resolved
     // `properties` fetch must not leave publisher imagery on screen with no
-    // acknowledgement at all.
+    // acknowledgment at all.
     final entry = HipsSurveyRegistry.entryFor(kPlanetariumSkyImagerySurvey);
     return HipsAttributionBadge(
       properties: props,

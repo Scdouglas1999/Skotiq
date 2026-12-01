@@ -276,7 +276,7 @@ class _ToolsMenu extends ConsumerWidget {
   }
 
   // Gyro sky aiming is a phone-only sensor feature. First activation requires
-  // the one-time compass-calibration acknowledgement; turning aiming off also
+  // the one-time compass-calibration acknowledgment; turning aiming off also
   // drops mount sync.
   void _handleGyroscopeToggle(BuildContext context, WidgetRef ref) {
     final isEnabled = ref.read(gyroscopeAimingEnabledProvider);

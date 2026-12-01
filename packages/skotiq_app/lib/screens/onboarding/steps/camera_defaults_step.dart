@@ -226,7 +226,7 @@ class _OnboardingCameraDefaultsStepState
   }
 
   /// The library entry for the camera picked at the camera step, when the name
-  /// the driver reported resolves to exactly one. Null for an unrecognised
+  /// the driver reported resolves to exactly one. Null for an unrecognized
   /// camera — a wrong preset is worse than no preset.
   CameraDefaultsPreset? get _matchedPreset {
     final name = ref.watch(onboardingDraftProvider).cameraName;
@@ -531,7 +531,7 @@ class _OnboardingCameraDefaultsStepState
   }
 }
 
-/// A labelled numeric input pairing a [FieldHelpLabel] with a
+/// A labeled numeric input pairing a [FieldHelpLabel] with a
 /// [SkotiqTextField]. Integer-only by default; pass [allowDecimal] /
 /// [allowNegative] for the cooling set-point.
 class _NumberField extends StatelessWidget {

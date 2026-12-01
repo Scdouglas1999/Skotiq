@@ -102,7 +102,7 @@ class _DiscordConfigDialogState extends State<_DiscordConfigDialog> {
     });
 
     // Build a node through the plugin's REAL definition so validation + HTTP
-    // behaviour exactly match a sequence run. The plugin instance we build
+    // behavior exactly match a sequence run. The plugin instance we build
     // here carries the (test) http client factory; in production the factory
     // is null and the node uses a real http.Client.
     final plugin =

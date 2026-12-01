@@ -17,7 +17,7 @@ import '../../../utils/snackbar_helper.dart';
 
 /// Launcher dialog for the **Stack-and-Share Loop**.
 ///
-/// Summarises the lights selected for [sessionId] (target, per-filter frame
+/// Summarizes the lights selected for [sessionId] (target, per-filter frame
 /// counts, total integration, frame count), lets the operator tune the run
 /// (calibration, auto-stretch, quality gate), and drives
 /// [stackAndShareProvider] end-to-end. While the run is in flight it renders a
@@ -78,7 +78,7 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
   late DebayerAlgorithm _demosaicQuality;
 
   /// Whether the manual OSC override controls are expanded. Only relevant when
-  /// a colour camera is auto-detected (otherwise the controls are always shown).
+  /// a color camera is auto-detected (otherwise the controls are always shown).
   bool _oscOverrideExpanded = false;
 
   /// Parse error for the quality field, surfaced inline. Null when the field
@@ -153,14 +153,14 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
     );
   }
 
-  /// The detected Bayer pattern of the currently connected colour camera
-  /// (upper-cased, e.g. `'RGGB'`), or null when no colour camera is connected /
+  /// The detected Bayer pattern of the currently connected color camera
+  /// (upper-cased, e.g. `'RGGB'`), or null when no color camera is connected /
   /// the query is in flight / the driver reported no pattern.
   ///
   /// Drives the auto-detected read-only summary in the OSC options. A null
   /// result means "no live OSC hint" — the manual controls are shown directly
   /// rather than a guessed pattern (errors/uncertainty surface, never a
-  /// silent colour assumption).
+  /// silent color assumption).
   String? _detectedOscPattern() {
     final deviceId = ref.watch(connectedCameraIdProvider);
     if (deviceId == null || deviceId.isEmpty) return null;
@@ -398,12 +398,12 @@ class _StackAndShareDialogState extends ConsumerState<StackAndShareDialog> {
     );
   }
 
-  /// The OSC / colour options.
+  /// The OSC / color options.
   ///
-  /// When a live colour camera is detected, the section leads with a read-only
+  /// When a live color camera is detected, the section leads with a read-only
   /// "Auto-detected" summary (so the common case needs no interaction) and
   /// tucks the manual override controls behind an expansion. With no live
-  /// colour hint the controls are shown directly.
+  /// color hint the controls are shown directly.
   Widget _buildOscOptions(bool running) {
     final colors = context.skotiqColors;
     final detected = _detectedOscPattern();
@@ -657,7 +657,7 @@ class _RunProgress extends StatelessWidget {
 }
 
 /// The "Override auto-detection" disclosure row that expands the manual OSC
-/// controls when a colour camera was auto-detected.
+/// controls when a color camera was auto-detected.
 class _OverrideDisclosure extends StatelessWidget {
   final bool expanded;
   final SkotiqColors colors;
