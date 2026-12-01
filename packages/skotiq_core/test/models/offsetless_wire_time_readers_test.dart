@@ -1,13 +1,17 @@
 // A host answer's time without an offset is UTC; a stored focus model's and a
-// catalog's install time without one is the local wall clock that wrote it.
-// The checks compare instants, so they hold in any zone; only a run in a zone
-// other than UTC (TZ=Asia/Tokyo) tells the two readings apart.
+// catalog's install time without one is the local wall clock that wrote it. The checks compare
+// instants, which only tell the two readings apart off UTC, so they run in
+// another zone.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show MosaicStartCorner;
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/backend.dart' show NetworkBackend;
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/src/backend/network_backend/host_data/remote_host_records.dart';
+
+import '../harness/in_time_zone.dart';
 
 final DateTime _instant = DateTime.utc(2026, 11, 12, 1, 9, 15);
 const String _offsetless = '2026-11-12T01:09:15.000';
@@ -15,8 +19,84 @@ const String _offsetless = '2026-11-12T01:09:15.000';
 void _isInstant(DateTime? read) =>
     expect(read!.isAtSameMomentAs(_instant), isTrue, reason: '$read');
 
-void main() {
+class _SequenceHost extends NetworkBackend {
+  _SequenceHost() : super(serverHost: '127.0.0.1', autoConnectWebSocket: false);
+
+  @override
+  Future<List<Map<String, dynamic>>> getSequenceList() async => [
+    {
+      'id': 4,
+      'name': 'M31',
+      'createdAt': _offsetless,
+      'updatedAt': _offsetless,
+    },
+  ];
+}
+
+void main() => testsInTimeZone(
+  'test/models/offsetless_wire_time_readers_test.dart',
+  _readers,
+);
+
+void _readers() {
   final local = _instant.toLocal();
+
+  test('a host version answer', () {
+    final read = RemoteVersionInfo.fromJson({
+      'currentVersion': '9.6.0',
+      'buildNumber': 1,
+      'platform': 'linux',
+      'lastUpdateCheck': _offsetless,
+      'lastUpdateApplied': _offsetless,
+    });
+    _isInstant(read.lastUpdateCheck);
+    _isInstant(read.lastUpdateApplied);
+  });
+
+  test('a host update status and staged update', () {
+    _isInstant(
+      RemoteUpdateStatus.fromJson({
+        'state': 'staged',
+        'canAuthenticateUpdates': true,
+        'stagedAt': _offsetless,
+      }).stagedAt,
+    );
+    _isInstant(RemoteStagedUpdate.fromJson({'stagedAt': _offsetless}).stagedAt);
+  });
+
+  test('a host flat-library row', () {
+    final read = CalibrationMasterRecord.fromJson({
+      'type': 'flat',
+      'id': 2,
+      'createdAt': _offsetless,
+    });
+    expect(read.type, CalibrationMasterType.flat);
+    _isInstant(read.createdAt);
+  });
+
+  test('a host target row', () {
+    final read = targetsFromHostRows([
+      {
+        'id': 3,
+        'name': 'M31',
+        'ra': 10.68,
+        'dec': 41.27,
+        'createdAt': _offsetless,
+        'updatedAt': _offsetless,
+      },
+    ]).single;
+    _isInstant(read.createdAt);
+    _isInstant(read.updatedAt);
+  });
+
+  test('a host sequence row', () async {
+    final host = _SequenceHost();
+    final records = RemoteHostRecords(host);
+    addTearDown(records.dispose);
+    final read = (await records.watchAllSequences().first).single;
+    _isInstant(read.createdAt);
+    _isInstant(read.updatedAt);
+  });
 
   test('run vitals', () {
     final body = SequencerRunVitals(
