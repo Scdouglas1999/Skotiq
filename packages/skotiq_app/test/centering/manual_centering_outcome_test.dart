@@ -26,7 +26,8 @@ class _Settings extends AppSettingsNotifier {
 }
 
 class _Solver extends PlateSolveService {
-  _Solver(super.ref);
+  _Solver(Ref ref)
+      : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
   @override
   Future<void> ensureSolverAvailable() async {}
 }

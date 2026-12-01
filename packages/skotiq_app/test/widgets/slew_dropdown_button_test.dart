@@ -104,7 +104,8 @@ class _ConnectedCameraNotifier extends CameraStateNotifier {
 }
 
 class _AvailableSolver extends PlateSolveService {
-  _AvailableSolver(super.ref);
+  _AvailableSolver(Ref ref)
+      : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
 
   @override
   Future<void> ensureSolverAvailable() async {}

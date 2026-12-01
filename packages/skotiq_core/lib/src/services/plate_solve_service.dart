@@ -3,15 +3,13 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../backend/skotiq_backend.dart';
 import '../errors/error_text.dart';
 import '../models/imaging/plate_solve_wire.dart';
 import '../models/plate_solver.dart' as ps_model;
-import '../providers/async_scope.dart';
-import '../providers/settings_provider.dart';
-import '../providers/logging_service_provider.dart';
+import '../settings/app_settings_state.g.dart';
 import '../utils/async_scope.dart';
+import '../utils/logging_service.dart';
 
 final _kEmptyCoeffs = Float64List(0);
 
@@ -42,12 +40,34 @@ class PlateSolverConfig {
   });
 }
 
+/// What a [PlateSolveService] reads and writes: the shared solve state, the
+/// logger and the app settings, each as it is when the service reads it.
+class PlateSolveReaders {
+  const PlateSolveReaders({
+    required this.state,
+    required this.setState,
+    required this.clearState,
+    required this.logger,
+    required this.appSettings,
+  });
+
+  final PlateSolveState Function() state;
+  final void Function(PlateSolveState state) setState;
+
+  /// Resets the solve state when the service is retired, after its container
+  /// can no longer be read.
+  final void Function() clearState;
+  final LoggingService Function() logger;
+
+  /// The app settings, or null while they load.
+  final AppSettingsState? Function() appSettings;
+}
+
 class PlateSolveService {
-  final Ref _ref;
+  final PlateSolveReaders _io;
   final Future<void> Function(String imagePath, PlateSolveResult result)?
   _keepWithFrameRecord;
   final AsyncScope<SkotiqBackend> _host;
-  final StateController<PlateSolveState> _stateController;
   bool _solveInFlight = false;
   Completer<void>? _solveFinished;
 
@@ -60,13 +80,14 @@ class PlateSolveService {
 
   /// [keepWithFrame] writes a successful solve to the record of the frame it
   /// solved; the provider passes the frame-record writer.
+  /// [host] says whether this service's backend still answers for the app.
   PlateSolveService(
-    this._ref, {
+    this._io, {
+    required AsyncScope<SkotiqBackend> host,
     Future<void> Function(String imagePath, PlateSolveResult result)?
     keepWithFrame,
   }) : _keepWithFrameRecord = keepWithFrame,
-       _host = _ref.providerBackendScope(),
-       _stateController = _ref.read(plateSolveStateProvider.notifier);
+       _host = host;
 
   /// Solve an image using the backend (works for both local and remote).
   ///
@@ -100,9 +121,9 @@ class PlateSolveService {
     _solveInFlight = true;
     final finished = _solveFinished = Completer<void>();
     try {
-      _ref.read(plateSolveStateProvider.notifier).state = _ref
-          .read(plateSolveStateProvider)
-          .copyWith(isSolving: true, currentImage: imagePath);
+      _io.setState(
+        _io.state().copyWith(isSolving: true, currentImage: imagePath),
+      );
       final result = await operation();
       if (_hasAuthority) {
         _announceSolveResult(imagePath, result);
@@ -114,11 +135,9 @@ class PlateSolveService {
       // exists. Always release both the UI state and the process-local gate.
       try {
         if (_hasAuthority) {
-          final state = _ref.read(plateSolveStateProvider);
+          final state = _io.state();
           if (state.isSolving) {
-            _ref.read(plateSolveStateProvider.notifier).state = state.copyWith(
-              isSolving: false,
-            );
+            _io.setState(state.copyWith(isSolving: false));
           }
         }
       } finally {
@@ -139,18 +158,16 @@ class PlateSolveService {
     try {
       await keep(imagePath, result);
     } catch (e) {
-      _ref
-          .read(loggingServiceProvider)
-          .warning(
-            'Could not keep the solve of $imagePath with its frame record: $e',
-            source: 'PlateSolveService',
-          );
+      _io.logger().warning(
+        'Could not keep the solve of $imagePath with its frame record: $e',
+        source: 'PlateSolveService',
+      );
     }
   }
 
   void retire() {
     _solveInFlight = false;
-    _stateController.state = const PlateSolveState();
+    _io.clearState();
   }
 
   Future<PlateSolveResult> _runSolve(
@@ -208,7 +225,7 @@ class PlateSolveService {
   /// a log line so the result is visible app-wide (activity log) even when the
   /// caller is an unattended sequence with no inline UI of its own.
   void _announceSolveResult(String imagePath, PlateSolveResult result) {
-    final state = _ref.read(plateSolveStateProvider);
+    final state = _io.state();
     // A linked client can already hold this outcome from the host's broadcast
     // of the same solve; keeping that object stops identity-keyed listeners
     // from recording one solve twice.
@@ -216,15 +233,12 @@ class PlateSolveService {
     final kept = previous != null && samePlateSolveOutcome(previous, result)
         ? previous
         : result;
-    _ref.read(plateSolveStateProvider.notifier).state = state.copyWith(
-      isSolving: false,
-      lastResult: kept,
-    );
+    _io.setState(state.copyWith(isSolving: false, lastResult: kept));
     _logSolveResult(result);
   }
 
   void _logSolveResult(PlateSolveResult result, {String prefix = ''}) {
-    final logging = _ref.read(loggingServiceProvider);
+    final logging = _io.logger();
     if (result.success) {
       // `PlateSolveResult.ra` is in DEGREES on every solve path (FFI and
       // network host), so log it as degrees.
@@ -255,7 +269,7 @@ class PlateSolveService {
   /// `api_platesolve_detect` so platform-specific path enumeration stays in
   /// one place (`platesolve/src/paths.rs`).
   Future<ps_model.PlateSolverDetection> detect() async {
-    final logging = _ref.read(loggingServiceProvider);
+    final logging = _io.logger();
     try {
       return await _host.value.detectPlateSolvers();
     } catch (e) {
@@ -274,7 +288,7 @@ class PlateSolveService {
   /// Routed through the backend so a remote phone verifies the binary on the
   /// HOST (where the path is meaningful), not on the phone.
   Future<ps_model.PlateSolverInfo> verify(String executablePath) async {
-    final logging = _ref.read(loggingServiceProvider);
+    final logging = _io.logger();
     try {
       return await _host.value.verifyPlateSolver(executablePath);
     } catch (e) {
@@ -535,7 +549,7 @@ class PlateSolveService {
     // Fall back to the user-configured defaults (Settings → Plate Solving →
     // Solve parameters) when the caller doesn't pin an explicit value, so the
     // desktop solve path honours the same knobs as the headless handlers.
-    final appSettings = _ref.read(appSettingsProvider).valueOrNull;
+    final appSettings = _io.appSettings();
     final effectiveTimeout =
         timeoutSeconds ?? appSettings?.plateSolveTimeout ?? 60;
     final effectiveRadius = radiusFromSettings
@@ -627,7 +641,3 @@ class PlateSolveState {
     );
   }
 }
-
-final plateSolveStateProvider = StateProvider<PlateSolveState>((ref) {
-  return const PlateSolveState();
-});

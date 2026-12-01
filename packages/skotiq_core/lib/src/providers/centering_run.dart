@@ -7,8 +7,8 @@ import '../errors/error_text.dart';
 import '../models/sequence/sequence_models.dart' show NodeStatus;
 import '../services/centering_service.dart';
 import '../services/manual_centering.dart';
-import '../services/plate_solve_service.dart'
-    show PlateSolveState, plateSolveStateProvider;
+import '../services/plate_solve_service.dart' show PlateSolveState;
+import 'plate_solve_service_provider.dart' show plateSolveStateProvider;
 import 'centering_service_providers.dart';
 import 'profiles_provider.dart';
 import 'settings_provider.dart';

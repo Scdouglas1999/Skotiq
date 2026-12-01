@@ -42,7 +42,8 @@ class _Recorder {
 /// Spy plate-solve service: records `ensureSolverAvailable` and optionally
 /// throws to exercise the missing-solver / detection-failure branches.
 class _SpyPlateSolveService extends PlateSolveService {
-  _SpyPlateSolveService(super.ref, this._recorder, {this.error});
+  _SpyPlateSolveService(Ref ref, this._recorder, {this.error})
+      : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
 
   final _Recorder _recorder;
   final Object? error;
