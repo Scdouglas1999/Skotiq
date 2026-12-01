@@ -1,66 +1,29 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/providers.dart' show RunConfigSync;
 import 'package:skotiq_core/src/models/settings/app_settings.dart';
 import 'package:skotiq_core/src/models/weather/weather_safety_state.dart';
 
-/// This is the Dart half of a truth table pinned on BOTH sides of the FFI. The
-/// Rust half is `safety_fail_mode_no_data_resolution_truth_table` in
-/// `native/skotiq_native/sequencer/src/executor/mod.rs`. The two
-/// implementations — the Dart no-data weather-safety verdict
-/// (`noDataFailModeResolution`) and the Rust safety-poll no-data resolution
-/// (`safety_fail_mode_no_data_resolution`) — MUST agree on the identical rows:
-///
-///   failClosed -> unsafe   (Dart verdict: Some(true);  Rust: weather_safe=false)
-///   failOpen   -> safe      (Dart verdict: None/abstain; Rust: weather_safe=true)
-///   warnOnly   -> preserve  (Dart verdict: None/abstain; Rust: weather_safe unchanged)
-///
-/// If you change a row here, change it in the Rust test too, or the two
-/// implementations have silently drifted. This is the structural guard that
-/// keeps the unattended-night fail-closed semantics identical across languages.
+import '../../harness/fixture.dart';
+
+/// The no-data fail-mode table is the sequencer's
+/// (`safety_fail_mode_no_data_resolution`), pinned in
+/// `wire_words/safety_no_data_resolution.json` by the sequencer's
+/// `safety_fail_mode_no_data_resolution_truth_table`.
 void main() {
-  group('cross-language no-data fail-mode resolution parity', () {
-    test('failClosed resolves no-data as UNSAFE', () {
-      expect(
-        noDataFailModeResolution(SafetyFailMode.failClosed),
-        NoDataResolution.unsafe,
-        reason:
-            'failClosed must treat missing safety data as unsafe. This is '
-            'the unattended-run default that pauses/parks the rig.',
-      );
-    });
-
-    test('failOpen resolves no-data as SAFE', () {
-      expect(
-        noDataFailModeResolution(SafetyFailMode.failOpen),
-        NoDataResolution.safe,
-        reason:
-            'failOpen must treat missing safety data as safe so the '
-            'sequence keeps running (daytime / intentional-no-device runs).',
-      );
-    });
-
-    test('warnOnly resolves no-data as PRESERVE', () {
-      expect(
-        noDataFailModeResolution(SafetyFailMode.warnOnly),
-        NoDataResolution.preserve,
-        reason:
-            'warnOnly must preserve the prior reading (last good wins) and '
-            'surface a warning rather than asserting safe or unsafe.',
-      );
-    });
-
-    test('every SafetyFailMode is mapped (exhaustive, no silent default)', () {
-      // Defends against a new SafetyFailMode variant being added without a
-      // corresponding row here AND in the Rust table. If this fails, both the
-      // Dart switch and the Rust match (and both parity tests) need updating.
-      for (final mode in SafetyFailMode.values) {
-        final resolution = noDataFailModeResolution(mode);
-        expect(
-          NoDataResolution.values.contains(resolution),
-          isTrue,
-          reason: 'SafetyFailMode.$mode produced an unmapped resolution',
-        );
-      }
-    });
+  test('every fail mode resolves missing data as the sequencer does', () {
+    final pinned = fixture('wire_words/safety_no_data_resolution.json') as Map;
+    expect(
+      {
+        for (final mode in SafetyFailMode.values)
+          RunConfigSync.safetyFailModeWire(mode): noDataFailModeResolution(
+            mode,
+          ).name,
+      },
+      {
+        for (final MapEntry(:key, :value) in pinned.entries)
+          key: (value as String).toLowerCase(),
+      },
+    );
   });
 
   group('no-data resolution drives the pushed verdict (safety-monotone)', () {
