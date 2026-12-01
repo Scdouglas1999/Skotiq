@@ -596,10 +596,7 @@ async fn run_autofocus_admitted(
         None => 0,
     };
     let mut pre_run_error = None;
-    let mut measured_filter = original_filter
-        .as_ref()
-        .map(|(name, _)| name.clone())
-        .or_else(|| ctx.current_filter.clone());
+    let mut measured_filter = original_filter.as_ref().map(|(name, _)| name.clone());
     if let Some(target_name) = requested_filter.as_deref() {
         match &original_filter {
             Some((_, original_position)) => {
@@ -647,6 +644,9 @@ async fn run_autofocus_admitted(
         None => execute_autofocus_attempts(&effective_config, ctx, progress_callback, pause).await,
     };
     if result.status == NodeStatus::Success {
+        if measured_filter.is_none() {
+            measured_filter = wheel_filter_name(ctx).await;
+        }
         if let (Some(filter), Some(serde_json::Value::Object(data))) =
             (measured_filter, result.data.as_deref_mut())
         {
@@ -704,6 +704,22 @@ async fn run_autofocus_admitted(
     }
 
     result
+}
+
+/// The name of the filter the wheel is on, as the wheel names it; None
+/// without a wheel or a reading.
+async fn wheel_filter_name(ctx: &InstructionContext) -> Option<String> {
+    let wheel = ctx.run.rig.filterwheel_id.as_deref()?;
+    let position = ctx
+        .run
+        .device_ops
+        .filterwheel_get_position(wheel)
+        .await
+        .ok()?;
+    let names = ctx.run.device_ops.filterwheel_get_names(wheel).await.ok()?;
+    usize::try_from(position)
+        .ok()
+        .and_then(|slot| names.get(slot).cloned())
 }
 
 /// Data key on a found focus: the filter the sweep measured through, which
