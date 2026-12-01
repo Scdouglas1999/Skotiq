@@ -10,10 +10,10 @@ import 'package:skotiq_remote_protocol/wire_models.dart'
     show StackSelectionCounts;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../widgets/osc_stacking_controls.dart';
-import '../../router/app_routes.dart';
-import '../../utils/failure_advice.dart';
-import '../../utils/snackbar_helper.dart';
+import '../../../widgets/osc_stacking_controls.dart';
+import '../../../router/app_routes.dart';
+import '../../../utils/failure_advice.dart';
+import '../../../utils/snackbar_helper.dart';
 
 /// Launcher dialog for the **Stack-and-Share Loop**.
 ///

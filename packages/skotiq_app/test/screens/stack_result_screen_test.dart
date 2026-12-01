@@ -14,7 +14,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/stack_result/stack_and_share_dialog.dart';
+import 'package:skotiq_app/screens/imaging/widgets/stack_and_share_dialog.dart';
 import 'package:skotiq_app/screens/stack_result/stack_result_screen.dart';
 import 'package:skotiq_app/widgets/astro_image_viewer.dart';
 import 'package:skotiq_core/backend.dart';

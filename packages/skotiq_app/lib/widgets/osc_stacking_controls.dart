@@ -1,6 +1,6 @@
 // The OSC controls both color-stacking surfaces show: the live-stacking panel
 // (`screens/imaging/widgets/stacking_panel.dart`) and the Stack-and-Share
-// dialog (`screens/stack_result/stack_and_share_dialog.dart`).
+// dialog (`screens/imaging/widgets/stack_and_share_dialog.dart`).
 
 import 'package:flutter/widgets.dart';
 import 'package:skotiq_core/models.dart';
