@@ -1,3 +1,5 @@
+import 'package:skotiq_remote_protocol/codec.dart';
+
 import 'transport_configs.dart';
 import 'home_assistant_discovery_config.dart';
 
@@ -37,8 +39,11 @@ class HomeAssistantHostSettings {
       broker: MqttTransportConfig.fromJson(
         brokerJson,
       ).copyWith(clearPassword: true),
-      brokerPasswordConfigured:
-          json['brokerPasswordConfigured'] as bool? ?? false,
+      brokerPasswordConfigured: requiredBool(
+        json,
+        'brokerPasswordConfigured',
+        'Home Assistant host settings',
+      ),
     );
   }
 }

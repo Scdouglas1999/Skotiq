@@ -472,14 +472,8 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   Future<bool> sequencerDeviceBack(String deviceType) async => false;
 
   @override
-  Future<LocationSettings> getLocationFromInternet() async {
-    final response = await _get(ProfileApi.getLocationFromInternet);
-    return LocationSettings(
-      latitude: (response['latitude'] as num?)?.toDouble() ?? 0.0,
-      longitude: (response['longitude'] as num?)?.toDouble() ?? 0.0,
-      elevation: (response['elevation'] as num?)?.toDouble() ?? 0.0,
-    );
-  }
+  Future<LocationSettings> getLocationFromInternet() async =>
+      LocationSettings.fromJson(await _get(ProfileApi.getLocationFromInternet));
 
   @override
   Future<CameraStatus> getCameraStatus(String deviceId) async {

@@ -1,3 +1,5 @@
+import 'package:skotiq_remote_protocol/codec.dart';
+
 /// Location settings for observer position
 class LocationSettings {
   final double latitude;
@@ -29,4 +31,13 @@ class LocationSettings {
     'longitude': longitude,
     'elevation': elevation,
   };
+
+  factory LocationSettings.fromJson(Map<String, dynamic> json) {
+    const row = 'internet location';
+    return LocationSettings(
+      latitude: requiredDouble(json, 'latitude', row),
+      longitude: requiredDouble(json, 'longitude', row),
+      elevation: requiredDouble(json, 'elevation', row),
+    );
+  }
 }
