@@ -71,11 +71,7 @@ NightActivityKind resolveNightActivity({
   bool settling = false,
   ManualActionId? manualAction,
 }) {
-  if (phase == NightRunPhase.notSetUp ||
-      phase == NightRunPhase.ready ||
-      phase == NightRunPhase.armed) {
-    return NightActivityKind.ready;
-  }
+  if (phase.isBeforeRun) return NightActivityKind.ready;
   if (execution == SequenceExecutionState.failed ||
       execution == SequenceExecutionState.stopFailed ||
       execution == SequenceExecutionState.cleanupFailed) {

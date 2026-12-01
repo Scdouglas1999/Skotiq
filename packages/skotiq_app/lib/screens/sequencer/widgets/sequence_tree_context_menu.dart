@@ -79,12 +79,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     }
 
     final canEdit = ref.read(canEditSequenceProvider);
-    // "Skip to here" is only meaningful while the sequence
-    // is running/paused. canEdit is FALSE in those states — the inverse of
-    // what we need — so we read the live execution state directly.
-    final executionState = ref.read(sequenceExecutionStateProvider);
-    final isRunning = executionState == SequenceExecutionState.running ||
-        executionState == SequenceExecutionState.paused;
+    final canSkip = ref.read(sequenceExecutionStateProvider).canSkip;
 
     if (group != null) {
       await _openFoldMenu(
@@ -94,7 +89,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         group: group,
         position: position,
         canEdit: canEdit,
-        isRunning: isRunning,
+        canSkip: canSkip,
       );
       return;
     }
@@ -120,7 +115,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         sequence: sequence,
         selectedIds: ref.read(multiSelectedNodeIdsProvider),
         canEdit: canEdit,
-        isRunning: isRunning,
+        canSkip: canSkip,
       ),
     );
 
@@ -134,7 +129,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     required Sequence sequence,
     required Set<String> selectedIds,
     required bool canEdit,
-    required bool isRunning,
+    required bool canSkip,
   }) {
     // Same compact style as the existing more-actions menu in _NodeItem.
     // When `canEdit` is false (sequence is running/paused/stopping) we
@@ -198,7 +193,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         LucideIcons.skipForward,
         'Skip to here',
         mutating: false,
-        disabledReason: isRunning
+        disabledReason: canSkip
             ? (isRoot ? 'Cannot skip to the root sequence node.' : null)
             : 'Start the sequence to skip ahead to a specific node.',
         canEdit: canEdit,
@@ -353,7 +348,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     required FoldGroup group,
     required Offset position,
     required bool canEdit,
-    required bool isRunning,
+    required bool canSkip,
   }) async {
     final parent = sequence.nodes[group.parentId];
     final siblingCount = parent?.childIds.length ?? 0;
@@ -377,7 +372,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
           'Skip to here',
           mutating: false,
           canEdit: canEdit,
-          disabledReason: isRunning
+          disabledReason: canSkip
               ? null
               : 'Start the sequence to skip ahead to a specific node.',
         ),

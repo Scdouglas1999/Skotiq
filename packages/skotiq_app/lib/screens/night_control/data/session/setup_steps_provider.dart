@@ -498,16 +498,5 @@ final nightSetupCollapsedProvider = Provider<bool>((ref) {
 
 /// Folded from the moment a run starts; open while the night is set up.
 final nightSetupCollapsedByDefaultProvider = Provider<bool>((ref) {
-  return switch (ref.watch(nightRunPhaseProvider)) {
-    NightRunPhase.notSetUp ||
-    NightRunPhase.ready ||
-    NightRunPhase.armed =>
-      false,
-    NightRunPhase.running ||
-    NightRunPhase.pausedByUser ||
-    NightRunPhase.pausedForAction ||
-    NightRunPhase.stopping ||
-    NightRunPhase.finished =>
-      true,
-  };
+  return !ref.watch(nightRunPhaseProvider).isBeforeRun;
 });

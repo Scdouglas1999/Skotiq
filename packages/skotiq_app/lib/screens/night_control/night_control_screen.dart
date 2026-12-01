@@ -23,7 +23,6 @@ import 'panel/mount/night_mount_tab.dart';
 import 'panel/night_right_panel.dart';
 import 'panel/solve/night_solve_tab.dart';
 import '../../services/night_session/night_recent_solves.dart';
-import 'center/frame_stage.dart' show nightIsBeforeRun;
 import '../../services/run_control/run_control.dart';
 import 'run_warnings_banner.dart';
 import 'setup/night_setup_strip.dart';
@@ -44,7 +43,7 @@ class NightControlScreen extends ConsumerWidget {
 
     // Before a run the phone leads with the plan and readiness; once frames
     // come in, with the frame.
-    final planFirst = nightIsBeforeRun(ref.watch(nightRunPhaseProvider));
+    final planFirst = ref.watch(nightRunPhaseProvider).isBeforeRun;
 
     return NightControlShortcuts(
       child: NightControlLayout(

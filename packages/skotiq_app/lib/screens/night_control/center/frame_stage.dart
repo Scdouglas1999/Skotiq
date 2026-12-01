@@ -345,12 +345,6 @@ bool nightIsScratchFrame(String? filePath) {
   return name.startsWith('liveview_');
 }
 
-/// The run phases in which nothing has been captured for tonight yet.
-bool nightIsBeforeRun(NightRunPhase phase) =>
-    phase == NightRunPhase.notSetUp ||
-    phase == NightRunPhase.ready ||
-    phase == NightRunPhase.armed;
-
 /// The latest frame with its pills, view buttons and exposure bar.
 class FrameStage extends ConsumerWidget {
   const FrameStage({super.key});
@@ -596,7 +590,7 @@ class _EmptyStage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final phase = ref.watch(nightRunPhaseProvider);
-    final before = nightIsBeforeRun(phase);
+    final before = phase.isBeforeRun;
     // A finished run that took no frame is not waiting for one.
     final endedEmpty = phase == NightRunPhase.finished;
     // While an exposure is out the pills own the canvas; the prompt would

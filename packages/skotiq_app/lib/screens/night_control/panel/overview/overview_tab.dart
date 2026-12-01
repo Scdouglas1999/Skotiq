@@ -37,28 +37,13 @@ import 'run_sections.dart';
 import '../../../../router/app_routes.dart';
 import '../../../../services/night_session/night_now.dart';
 
-/// Whether [phase] comes before tonight's run, when "Before you start"
-/// replaces the frame and session blocks.
-bool nightPanelBeforeRun(NightRunPhase phase) => switch (phase) {
-      NightRunPhase.notSetUp ||
-      NightRunPhase.ready ||
-      NightRunPhase.armed =>
-        true,
-      NightRunPhase.running ||
-      NightRunPhase.pausedByUser ||
-      NightRunPhase.pausedForAction ||
-      NightRunPhase.stopping ||
-      NightRunPhase.finished =>
-        false,
-    };
-
 class NightOverviewTab extends ConsumerWidget {
   const NightOverviewTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final phase = ref.watch(nightRunPhaseProvider);
-    final beforeRun = nightPanelBeforeRun(phase);
+    final beforeRun = phase.isBeforeRun;
     return NightPanelBody(
       fill: NightLogSection(entries: ref.watch(nightLogProvider)),
       children: <Widget>[

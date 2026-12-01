@@ -91,10 +91,7 @@ class _NightStepsSectionState extends ConsumerState<NightStepsSection> {
     final colors = context.skotiqColors;
     final steps = ref.watch(nightPlanStepsProvider);
     final flip = ref.watch(nightFlipStepProvider);
-    final paused = switch (ref.watch(nightRunPhaseProvider)) {
-      NightRunPhase.pausedByUser || NightRunPhase.pausedForAction => true,
-      _ => false,
-    };
+    final paused = ref.watch(nightRunPhaseProvider).isPaused;
     final scrollsItself =
         NightControlDensity.maybeOf(context)?.slotsScrollThemselves ?? true;
     final active =

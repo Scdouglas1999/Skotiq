@@ -193,7 +193,7 @@ class _TopPills extends ConsumerWidget {
         mono: _exposureClock(l10n, exposure, nowUtc),
       );
     }
-    if (nightIsBeforeRun(phase) && image != null) {
+    if (phase.isBeforeRun && image != null) {
       final solve = ref.watch(nightStageSolveProvider);
       if (solve != null) {
         final off = solve.offTargetArcmin;
