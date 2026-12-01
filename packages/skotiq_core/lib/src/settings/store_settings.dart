@@ -224,6 +224,15 @@ abstract final class StoreSettings {
   // Rig settings kept by the feature that uses them. A linked client reads
   // and writes the host's rows.
 
+  /// The integration settings Session review saves as its default, as an
+  /// `IntegrationSettings` JSON document.
+  static const postSessionDefaultSettings = TextSetting(
+    'postSessionDefaultSettings',
+    'post_session.default_settings',
+    '',
+    sync: SettingSync.hostStore,
+  );
+
   // What a new sequence node starts from.
 
   static const sequencerAutofocusStepSize = IntSetting(
@@ -1067,6 +1076,7 @@ abstract final class StoreSettings {
     constellationDisplayName,
     constellationPublicKey,
     constellationPrivacy,
+    postSessionDefaultSettings,
     sequencerAutofocusStepSize,
     sequencerAutofocusStepsOut,
     sequencerAutofocusExposure,
