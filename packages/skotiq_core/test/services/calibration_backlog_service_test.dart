@@ -100,10 +100,16 @@ void main() {
     String dir = 'Dark',
     List<double>? temps,
     double? setPoint,
+    String? camera,
   }) async {
     for (var i = 0; i < count; i++) {
       final path = '${tmp.path}/$dir/${type}_${exposure}_${filter}_$i.fits';
-      if (setPoint != null) headers[path] = FrameHeader({'SET-TEMP': setPoint});
+      if (setPoint != null || camera != null) {
+        headers[path] = FrameHeader({
+          if (setPoint != null) 'SET-TEMP': setPoint,
+          if (camera != null) 'INSTRUME': camera,
+        });
+      }
       await db
           .into(db.capturedImages)
           .insert(
@@ -433,6 +439,47 @@ void main() {
       );
     },
   );
+
+  test('a master of another camera does not cover the frames; one of their '
+      'camera, or naming none, does', () async {
+    await addFrames(
+      'dark',
+      6,
+      start: night,
+      exposure: 3,
+      setPoint: -10,
+      camera: 'ZWO ASI2600MM Pro',
+    );
+    final group = (await service.pending()).single;
+    CalibrationMasterRecord master(String? camera) => CalibrationMasterRecord(
+      type: CalibrationMasterType.dark,
+      id: 1,
+      filePath: '/m.fits',
+      isMaster: true,
+      exposureSeconds: 3,
+      temperature: -10,
+      setPointC: -10,
+      gain: 76,
+      offset: 15,
+      cameraId: camera,
+      createdAt: night.add(const Duration(days: 1)),
+    );
+
+    expect(group.camera, 'ZWO ASI2600MM Pro');
+    expect(
+      CalibrationBacklogService.isCovered(group, [
+        master('ZWO ASI1600MM Pro'),
+      ], 2),
+      isFalse,
+    );
+    for (final camera in ['ZWO ASI2600MM Pro', null]) {
+      expect(
+        CalibrationBacklogService.isCovered(group, [master(camera)], 2),
+        isTrue,
+        reason: 'master camera $camera',
+      );
+    }
+  });
 
   test(
     'a master built after the frames covers them; an older one does not',

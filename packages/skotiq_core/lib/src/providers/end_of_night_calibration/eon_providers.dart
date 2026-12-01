@@ -234,9 +234,7 @@ class ProviderEonRig implements EonRig {
           if (g.kind != CalibrationFrameKind.flat && g.missingFiles == 0)
             CalibrationFrameGroup(
               setting: CalibrationFrameSetting(
-                type: g.kind == CalibrationFrameKind.bias
-                    ? FrameType.bias
-                    : FrameType.dark,
+                type: g.kind.frameType,
                 exposureSecs: g.exposureSeconds,
                 gain: g.gain,
                 offset: g.offset,
@@ -247,6 +245,7 @@ class ProviderEonRig implements EonRig {
               ),
               frames: g.frames,
               offSetPoint: g.offSetPoint,
+              camera: g.camera,
             ),
       ],
     );

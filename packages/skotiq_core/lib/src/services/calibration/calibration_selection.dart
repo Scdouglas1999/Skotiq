@@ -4,7 +4,9 @@ import '../../models/calibration/dark_library_match_tolerances.dart';
 import 'package:skotiq_astro/filters.dart';
 import 'package:skotiq_astro/format.dart';
 
+import '../../models/imaging/imaging_models.dart' show FrameType;
 import '../../models/imaging/integrated_master.dart';
+import 'calibration_frame_groups.dart';
 
 /// The dark chosen for a set of lights, and how far it is from an exact match.
 class DarkSelection {
@@ -113,33 +115,234 @@ CalibrationMasterRecord darkLibraryRecord(DarkLibraryEntry row) =>
       createdAt: row.createdAt,
     );
 
-/// Whether [r] agrees with [ctx] on every capture dimension the lights
-/// recorded: gain and offset when the lights state them, binning always, and
-/// the camera and read mode when both sides name one. A master built from
-/// frames off its set-point ([CalibrationMasterRecord.offSetPoint]) agrees
-/// with nothing.
-///
-/// A gain or offset missing on the lights is not compared. One missing on the
-/// record cannot satisfy a value the lights state.
-bool calibrationTupleMatches(CalibrationMasterRecord r, LightFrameContext ctx) {
-  if (r.offSetPoint != null) return false;
-  final camera = ctx.cameraId?.trim();
-  final cameraAgrees =
-      camera == null ||
-      camera.isEmpty ||
-      r.cameraId == null ||
-      r.cameraId == camera;
-  final readoutAgrees =
-      ctx.readoutMode == null ||
-      r.readoutMode == null ||
-      r.readoutMode == ctx.readoutMode;
-  return (ctx.gain == null || r.gain == ctx.gain) &&
-      (ctx.offset == null || r.offset == ctx.offset) &&
-      r.binX == ctx.binX &&
-      r.binY == ctx.binY &&
-      cameraAgrees &&
-      readoutAgrees;
+/// The master type that calibrates frames of [type]: a dark flat is a dark.
+/// Null for a light or snapshot.
+CalibrationMasterType? calibrationMasterTypeOf(FrameType type) =>
+    switch (type) {
+      FrameType.dark || FrameType.darkFlat => CalibrationMasterType.dark,
+      FrameType.bias => CalibrationMasterType.bias,
+      FrameType.flat => CalibrationMasterType.flat,
+      FrameType.light || FrameType.snapshot => null,
+    };
+
+/// The capture setting a calibration master, a set of calibration frames or
+/// a need for one is matched on.
+class CalibrationKey {
+  const CalibrationKey({
+    required this.type,
+    this.exposureSecs,
+    required this.gain,
+    required this.offset,
+    this.binX = 1,
+    this.binY = 1,
+    this.readMode,
+    this.camera,
+    this.opticalTrainId,
+    this.filter,
+    this.setPointC,
+    this.temperatureC,
+  });
+
+  /// A library record's setting.
+  factory CalibrationKey.ofRecord(CalibrationMasterRecord r) => CalibrationKey(
+    type: r.type,
+    exposureSecs: r.exposureSeconds,
+    gain: r.gain,
+    offset: r.offset,
+    binX: r.binX,
+    binY: r.binY,
+    readMode: r.readoutMode,
+    camera: r.cameraId,
+    opticalTrainId: r.opticalTrainId?.trim(),
+    filter: r.filter,
+    setPointC: r.setPointC,
+    temperatureC: r.temperature,
+  );
+
+  /// What lights of [ctx] need of a master of [type]. A camera, train or
+  /// filter the lights do not name is left open; the train and filter only
+  /// matter to a flat.
+  factory CalibrationKey.ofLights(
+    LightFrameContext ctx,
+    CalibrationMasterType type,
+  ) {
+    final flat = type == CalibrationMasterType.flat;
+    return CalibrationKey(
+      type: type,
+      exposureSecs: ctx.exposureSeconds,
+      gain: ctx.gain,
+      offset: ctx.offset,
+      binX: ctx.binX,
+      binY: ctx.binY,
+      readMode: ctx.readoutMode,
+      camera: _named(ctx.cameraId),
+      opticalTrainId: flat ? _named(ctx.opticalTrainId) : null,
+      filter: flat ? _named(ctx.filter) : null,
+      temperatureC: ctx.temperature,
+    );
+  }
+
+  /// The setting [s] of dark or bias frames from [camera], standing at
+  /// [temperatureC] when it has no set-point.
+  factory CalibrationKey.ofSetting(
+    CalibrationFrameSetting s, {
+    double? temperatureC,
+    String? camera,
+  }) => CalibrationKey(
+    type: calibrationMasterTypeOf(s.type)!,
+    exposureSecs: s.exposureSecs,
+    gain: s.gain,
+    offset: s.offset,
+    binX: s.binX,
+    binY: s.binY,
+    readMode: s.readMode,
+    camera: _named(camera),
+    setPointC: s.setPointC,
+    temperatureC: temperatureC,
+  );
+
+  final CalibrationMasterType type;
+  final double? exposureSecs;
+  final int? gain;
+  final int? offset;
+  final int binX;
+  final int binY;
+
+  /// The read mode (`READOUTM`); compared when both sides state one.
+  final String? readMode;
+
+  /// The camera (`INSTRUME`); compared when both sides name one.
+  final String? camera;
+
+  /// Compared when both sides name one.
+  final String? opticalTrainId;
+
+  /// A flat's filter, by the filter-name rule; a blank name is "no filter".
+  /// Null leaves the filter open.
+  final String? filter;
+
+  /// The cooler set-point the frames were taken at; null for a camera that
+  /// was not cooling to one.
+  final double? setPointC;
+
+  /// The temperature the frames stand for when there is no set-point to
+  /// compare: the sensor reading.
+  final double? temperatureC;
+
+  /// Whether frames taken at [have] calibrate what this key needs, read by
+  /// [rule]: same type, binning and gain and offset, the read mode, camera
+  /// and optical train when both name one, the filter when this key names
+  /// one, and the exposure (darks) and temperature as close as [rule] asks.
+  bool coveredBy(CalibrationKey have, CoverRule rule) {
+    if (have.type != type) return false;
+    if (!rule._settingAgrees(have.gain, gain) ||
+        !rule._settingAgrees(have.offset, offset)) {
+      return false;
+    }
+    if (have.binX != binX || have.binY != binY) return false;
+    if (!_bothNameTheSame(have.readMode, readMode) ||
+        !_bothNameTheSame(have.camera, camera) ||
+        !_bothNameTheSame(have.opticalTrainId, opticalTrainId)) {
+      return false;
+    }
+    final wanted = filter;
+    if (wanted != null && !_sameFilterName(have.filter, wanted)) return false;
+    return rule._exposureAgrees(have, this) &&
+        rule._temperatureAgrees(have, this);
+  }
+
+  static String? _named(String? value) {
+    final trimmed = value?.trim();
+    return trimmed == null || trimmed.isEmpty ? null : trimmed;
+  }
+
+  /// A record that names no filter was taken through none.
+  static bool _sameFilterName(String? have, String need) =>
+      have == null ? filterIdentity(need).isEmpty : sameFilter(have, need);
+
+  static bool _bothNameTheSame(String? have, String? need) =>
+      have == null || need == null || have == need;
 }
+
+/// How closely a covering setting has to agree with a need beyond the
+/// dimensions [CalibrationKey.coveredBy] always compares. Each caller keeps
+/// its own rule: picking a master for lights compares no exposure or
+/// temperature (those are preferences there); the end-of-night library check
+/// and the backlog compare both.
+class CoverRule {
+  const CoverRule({
+    this.exposureSecs,
+    this.temperatureC,
+    this.setPointC,
+    this.unknownTemperatureCovers = true,
+    this.unstatedSettingMatchesAny = true,
+  });
+
+  /// The rule for picking a master for lights.
+  static const lights = CoverRule();
+
+  /// How far a dark's exposure may be from the need's, compared to the
+  /// millisecond; null compares no exposure. Bias and flats never compare it.
+  final double? exposureSecs;
+
+  /// How far the temperature may be from the need's set-point (or, with none,
+  /// its sensor reading); null compares no temperature.
+  final double? temperatureC;
+
+  /// How far a set-point may be from the need's when both state one; null
+  /// uses [temperatureC].
+  final double? setPointC;
+
+  /// Whether a setting with no temperature at all covers a need that states
+  /// one.
+  final bool unknownTemperatureCovers;
+
+  /// Whether a gain or offset the need does not state is left open (a light
+  /// that never recorded it) rather than required to be absent too (a camera
+  /// without that control).
+  final bool unstatedSettingMatchesAny;
+
+  bool _settingAgrees(int? have, int? need) =>
+      need == null ? unstatedSettingMatchesAny || have == null : have == need;
+
+  bool _exposureAgrees(CalibrationKey have, CalibrationKey need) {
+    final tolerance = exposureSecs;
+    if (tolerance == null || need.type != CalibrationMasterType.dark) {
+      return true;
+    }
+    final exposure = have.exposureSecs;
+    final wanted = need.exposureSecs;
+    if (exposure == null || wanted == null) return false;
+    int ms(double secs) => (secs * 1000).round();
+    return (ms(exposure) - ms(wanted)).abs() <= ms(tolerance);
+  }
+
+  bool _temperatureAgrees(CalibrationKey have, CalibrationKey need) {
+    final tolerance = temperatureC;
+    if (tolerance == null) return true;
+    final needSetPoint = need.setPointC;
+    final haveSetPoint = have.setPointC;
+    if (needSetPoint != null && haveSetPoint != null) {
+      return (haveSetPoint - needSetPoint).abs() <= (setPointC ?? tolerance);
+    }
+    final wanted = needSetPoint ?? need.temperatureC;
+    if (wanted == null) return true;
+    final at = have.temperatureC;
+    if (at == null) return unknownTemperatureCovers;
+    return (at - wanted).abs() <= tolerance;
+  }
+}
+
+/// The one rule for whether a library [record] covers [need]: its setting
+/// covers the need ([CalibrationKey.coveredBy] by [rule]) and it was not built
+/// from frames off its set-point ([CalibrationMasterRecord.offSetPoint]).
+bool covers(
+  CalibrationMasterRecord record,
+  CalibrationKey need,
+  CoverRule rule,
+) =>
+    record.offSetPoint == null &&
+    need.coveredBy(CalibrationKey.ofRecord(record), rule);
 
 /// [candidates] narrowed to those that state the lights' gain and offset
 /// exactly (a missing value included) when any does. A camera without gain or
@@ -155,15 +358,19 @@ List<CalibrationMasterRecord> preferExactCalibrationTuple(
   return exact.isEmpty ? candidates : exact;
 }
 
-/// The records that pass [calibrationTupleMatches], narrowed by
+/// The [type] records that [covers] the lights of [ctx], narrowed by
 /// [preferExactCalibrationTuple].
 List<CalibrationMasterRecord> calibrationTupleCandidates(
   Iterable<CalibrationMasterRecord> records,
   LightFrameContext ctx,
-) => preferExactCalibrationTuple(
-  records.where((r) => calibrationTupleMatches(r, ctx)).toList(),
-  ctx,
-);
+  CalibrationMasterType type,
+) {
+  final need = CalibrationKey.ofLights(ctx, type);
+  return preferExactCalibrationTuple(
+    records.where((r) => covers(r, need, CoverRule.lights)).toList(),
+    ctx,
+  );
+}
 
 double _exposureDelta(CalibrationMasterRecord r, LightFrameContext ctx) =>
     r.exposureSeconds == null
@@ -196,7 +403,11 @@ List<CalibrationMasterRecord> darksWithinTolerance(
   LightFrameContext ctx,
   DarkLibraryMatchTolerances tolerances,
 ) => [
-  for (final r in calibrationTupleCandidates(darks, ctx))
+  for (final r in calibrationTupleCandidates(
+    darks,
+    ctx,
+    CalibrationMasterType.dark,
+  ))
     if (_exposureDelta(r, ctx) <= tolerances.exposureSecs &&
         _withinTemperature(r, ctx, tolerances.temperatureC))
       r,
@@ -219,7 +430,11 @@ DarkSelection? selectDark(
   LightFrameContext ctx,
   DarkLibraryMatchTolerances tolerances,
 ) {
-  final candidates = calibrationTupleCandidates(darks, ctx);
+  final candidates = calibrationTupleCandidates(
+    darks,
+    ctx,
+    CalibrationMasterType.dark,
+  );
   if (candidates.isEmpty) return null;
 
   final exact = candidates
@@ -299,11 +514,11 @@ CalibrationMasterRecord flatLibraryRecord(FlatLibraryEntry row) =>
 
 /// The one rule for which flat calibrates a light.
 ///
-/// Requirements: the capture tuple as for darks ([calibrationTupleMatches],
+/// Requirements: the capture tuple as for darks ([calibrationTupleCandidates],
 /// so a gain or offset the lights never recorded is not compared and an exact
 /// tuple is preferred), the lights' filter by the filter-name rule when they
 /// name one ("Ha" lights take an "H-alpha" flat), and the lights'
-/// optical train when they name one (a flat with no train tag also passes).
+/// optical train when both name one.
 /// Temperature is a preference, as in PixInsight's
 /// WeightedBatchPreprocessing, which pairs flats by filter and binning only:
 /// flats within [temperatureToleranceC] win, and with none every qualifying
@@ -315,17 +530,7 @@ FlatSelection? selectFlat(
   LightFrameContext ctx, {
   required double temperatureToleranceC,
 }) {
-  final filter = ctx.filter?.trim() ?? '';
-  final train = ctx.opticalTrainId?.trim() ?? '';
-  var pool = preferExactCalibrationTuple([
-    for (final r in flats)
-      if (calibrationTupleMatches(r, ctx) &&
-          (filter.isEmpty || sameFilter(r.filter ?? '', filter)) &&
-          (train.isEmpty ||
-              r.opticalTrainId == null ||
-              r.opticalTrainId!.trim() == train))
-        r,
-  ], ctx);
+  var pool = calibrationTupleCandidates(flats, ctx, CalibrationMasterType.flat);
   if (pool.isEmpty) return null;
 
   final within = pool
@@ -355,7 +560,11 @@ List<CalibrationMasterRecord> rankBiases(
   Iterable<CalibrationMasterRecord> biases,
   LightFrameContext ctx,
 ) {
-  final pool = calibrationTupleCandidates(biases, ctx);
+  final pool = calibrationTupleCandidates(
+    biases,
+    ctx,
+    CalibrationMasterType.bias,
+  );
   pool.sort((a, b) {
     if (a.isMaster != b.isMaster) return a.isMaster ? -1 : 1;
     if (a.isRemote != b.isRemote) return a.isRemote ? 1 : -1;

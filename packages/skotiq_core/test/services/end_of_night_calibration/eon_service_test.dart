@@ -880,9 +880,11 @@ CalibrationMasterRecord libraryMaster({
   double exposure = 0.001,
   int gain = 76,
   DateTime? createdAt,
+  String? camera,
 }) => CalibrationMasterRecord(
   type: type,
   id: 7,
+  cameraId: camera,
   filePath: '/lib/Masters/${type.name}_$exposure.fits',
   isMaster: true,
   exposureSeconds: exposure,
@@ -905,6 +907,72 @@ void libraryTests() {
 
   List<ExposureNode> exposures() =>
       rig.sequences.single.nodes.values.whereType<ExposureNode>().toList();
+
+  group('on a library of two cameras', () {
+    const tonight = 'ZWO ASI2600MM Pro';
+    List<CalibrationMasterRecord> mastersOf(String? camera) => [
+      libraryMaster(type: CalibrationMasterType.bias, camera: camera),
+      libraryMaster(
+        type: CalibrationMasterType.dark,
+        exposure: 90,
+        camera: camera,
+      ),
+      libraryMaster(
+        type: CalibrationMasterType.dark,
+        exposure: 120,
+        camera: camera,
+      ),
+    ];
+    void lightsName(String camera) => rig.headers[rig.lights.last.filePath] =
+        FrameHeader({'INSTRUME': camera});
+
+    test('another camera\'s masters do not stand in for tonight\'s darks '
+        'and bias', () async {
+      lightsName(tonight);
+      rig.libraryHoldings = EonLibrary(
+        masters: mastersOf('ZWO ASI1600MM Pro'),
+        frameGroups: const [],
+      );
+      final report = await service.run(reason: 'dawn ended imaging');
+
+      expect(exposures().map((n) => (n.frameType, n.durationSecs)), [
+        (FrameType.dark, 90.0),
+        (FrameType.dark, 120.0),
+        (FrameType.bias, 0.001),
+      ]);
+      expect(report.reused, isEmpty);
+    });
+
+    test('tonight\'s camera\'s masters, or masters naming none, are '
+        'reused', () async {
+      for (final camera in [tonight, null]) {
+        rig = FakeRig();
+        service = EndOfNightCalibrationService(rig, () async => settings);
+        lightsName(tonight);
+        rig.libraryHoldings = EonLibrary(
+          masters: mastersOf(camera),
+          frameGroups: const [],
+        );
+        final report = await service.run(reason: 'dawn ended imaging');
+
+        expect(rig.sequences, isEmpty, reason: 'master camera $camera');
+        expect(report.reused, hasLength(3), reason: 'master camera $camera');
+      }
+    });
+
+    test('a light header that cannot be read compares no camera', () async {
+      rig.unreadable.add(rig.lights.last.filePath);
+      rig.libraryHoldings = EonLibrary(
+        masters: mastersOf('ZWO ASI1600MM Pro'),
+        frameGroups: const [],
+      );
+      final report = await service.run(reason: 'dawn ended imaging');
+
+      expect(rig.sequences, isEmpty);
+      expect(report.reused, hasLength(3));
+      expect(report.problems, isEmpty);
+    });
+  });
 
   test('a bias master of the setting in the library takes no bias', () async {
     rig.libraryHoldings = EonLibrary(

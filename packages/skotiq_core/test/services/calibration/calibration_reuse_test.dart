@@ -19,6 +19,7 @@ CalibrationMasterRecord master({
   double? temperature = -9.8,
   String? readMode,
   String? offSetPoint,
+  String? camera,
   required DateTime createdAt,
 }) => CalibrationMasterRecord(
   type: type,
@@ -33,6 +34,7 @@ CalibrationMasterRecord master({
   binY: bin,
   readoutMode: readMode,
   offSetPoint: offSetPoint,
+  cameraId: camera,
   setPointC: setPoint,
   createdAt: createdAt,
 );
@@ -79,20 +81,23 @@ db.DbCapturedImage frame(int id, DateTime at) => db.DbCapturedImage(
   isAccepted: true,
 );
 
-CalibrationFrameGroup biasFrames(int count, DateTime at) =>
+CalibrationFrameGroup biasFrames(int count, DateTime at, {String? camera}) =>
     CalibrationFrameGroup(
       setting: bias(),
       frames: [for (var i = 0; i < count; i++) frame(i, at)],
       offSetPoint: const [],
+      camera: camera,
     );
 
 LibraryCover cover(
   CalibrationFrameSetting need, {
+  String? camera,
   List<CalibrationMasterRecord> masters = const [],
   List<CalibrationFrameGroup> frames = const [],
   int frameCount = 200,
 }) => libraryCover(
   need,
+  camera: camera,
   masters: masters,
   frameGroups: frames,
   frameCount: frameCount,
@@ -242,5 +247,92 @@ void main() {
       setPointC: -10,
     );
     expect(cover(darkFlat, masters: [m]), isA<CoveredByMaster>());
+  });
+
+  group('the camera', () {
+    test('another camera\'s master does not cover the night\'s camera', () {
+      expect(
+        cover(
+          dark(),
+          camera: 'ZWO ASI2600MM Pro',
+          masters: [
+            master(
+              type: CalibrationMasterType.dark,
+              exposure: 30,
+              camera: 'ZWO ASI1600MM Pro',
+              createdAt: DateTime(2026, 11, 15),
+            ),
+          ],
+        ),
+        isA<NotCovered>(),
+      );
+    });
+
+    test('a master of the same camera, or naming none, covers', () {
+      for (final camera in ['ZWO ASI2600MM Pro', null]) {
+        expect(
+          cover(
+            dark(),
+            camera: 'ZWO ASI2600MM Pro',
+            masters: [
+              master(
+                type: CalibrationMasterType.dark,
+                exposure: 30,
+                camera: camera,
+                createdAt: DateTime(2026, 11, 15),
+              ),
+            ],
+          ),
+          isA<CoveredByMaster>(),
+          reason: 'master camera $camera',
+        );
+      }
+    });
+
+    test('a need naming no camera is covered by any camera\'s master', () {
+      expect(
+        cover(
+          bias(),
+          masters: [
+            master(
+              camera: 'ZWO ASI1600MM Pro',
+              createdAt: DateTime(2026, 11, 15),
+            ),
+          ],
+        ),
+        isA<CoveredByMaster>(),
+      );
+    });
+
+    test('another camera\'s library frames are not built for the need', () {
+      expect(
+        cover(
+          bias(),
+          camera: 'ZWO ASI2600MM Pro',
+          frames: [
+            biasFrames(
+              200,
+              DateTime(2026, 11, 10),
+              camera: 'ZWO ASI1600MM Pro',
+            ),
+          ],
+        ),
+        isA<NotCovered>(),
+      );
+      expect(
+        cover(
+          bias(),
+          camera: 'ZWO ASI2600MM Pro',
+          frames: [
+            biasFrames(
+              200,
+              DateTime(2026, 11, 10),
+              camera: 'ZWO ASI2600MM Pro',
+            ),
+          ],
+        ),
+        isA<CoveredByFrames>(),
+      );
+    });
   });
 }

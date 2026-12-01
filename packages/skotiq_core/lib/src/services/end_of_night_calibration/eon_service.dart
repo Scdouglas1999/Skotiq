@@ -305,7 +305,13 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     final toleranceC = await _rig.darkTemperatureToleranceC();
     final (needs, libraryGroups) = retake
         ? (nightNeeds, const <CalibrationFrameGroup>[])
-        : await _againstLibrary(nightNeeds, config, report, toleranceC);
+        : await _againstLibrary(
+            nightNeeds,
+            config,
+            report,
+            toleranceC,
+            camera: await _nightCamera(lights),
+          );
     if (needs.isEmpty) {
       return _fromLibraryOnly(
         config,
@@ -359,9 +365,8 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     _set(EonPhase.capturing, 'Taking calibration frames', report);
     await _rig.notify('End-of-night calibration started', plannedText);
 
-    // The slot the wheel was on before the darks, so it can be put back
-    // however the run ends: a stopped run once left it on the dark slot and
-    // the next night's centering frames were all taken through it.
+    // The slot the wheel was on before the darks is put back however the run
+    // ends, so no later frame is taken through the dark slot.
     final filterBefore = darkSlot == null ? null : await _readFilterPosition();
     _runInFlight = true;
     final EonRunResult result;
@@ -729,16 +734,36 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
     }
   }
 
-  /// [needs] less the sets the library already covers ([libraryCover]),
-  /// and the library frame groups whose masters are built instead of
-  /// retaking them. Each set not retaken is said in the report and the log.
-  /// A library that cannot be read is a problem, and every set is taken.
+  /// The camera the night's newest light names (`INSTRUME`): the camera
+  /// connected now, which takes the darks. Null when its header names none
+  /// or cannot be read; the library check then compares no camera.
+  Future<String?> _nightCamera(List<DbCapturedImage> lights) async {
+    final newest = lights.where((f) => f.isLight).lastOrNull;
+    if (newest == null) return null;
+    try {
+      return (await _rig.frameHeader(newest.filePath)).instrument;
+    } catch (e) {
+      Log.warning(
+        'The header of ${newest.filePath} could not be read, so the library '
+        'check compares no camera: $e',
+        source: _logSource,
+      );
+      return null;
+    }
+  }
+
+  /// [needs] less the sets the library already covers for [camera]
+  /// ([libraryCover]), and the library frame groups whose masters are built
+  /// instead of retaking them. Each set not retaken is said in the report
+  /// and the log. A library that cannot be read is a problem, and every set
+  /// is taken.
   Future<(EonFrameNeeds, List<CalibrationFrameGroup>)> _againstLibrary(
     EonFrameNeeds needs,
     EonSettings config,
     EonReport report,
-    double toleranceC,
-  ) async {
+    double toleranceC, {
+    required String? camera,
+  }) async {
     final EonLibrary library;
     try {
       library = await _rig.library();
@@ -758,6 +783,7 @@ class EndOfNightCalibrationService extends StateNotifier<EonStatus> {
       final what = _needWords(need);
       switch (libraryCover(
         need,
+        camera: camera,
         masters: library.masters,
         frameGroups: library.frameGroups,
         frameCount: count,

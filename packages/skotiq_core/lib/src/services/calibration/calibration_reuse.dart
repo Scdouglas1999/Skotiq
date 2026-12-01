@@ -1,6 +1,6 @@
 import '../../models/calibration/calibration_library_models.dart';
-import '../../models/imaging/imaging_models.dart' show FrameType;
 import 'calibration_frame_groups.dart';
+import 'calibration_selection.dart';
 
 /// How long the library's calibration stands in for new frames.
 ///
@@ -54,10 +54,11 @@ final class NotCovered extends LibraryCover {
 /// which every planner of darks, bias and dark flats asks before planning a
 /// block.
 ///
-/// A master or a frame group covers [need] when it agrees on what
-/// [groupCalibrationFrames] keys a master by: type (a dark flat is a dark),
-/// exposure (not for bias), gain, offset, binning, read mode (compared when
-/// both state one; light rows record none) and the set-point, within
+/// A master or a frame group covers [need] by [covers]: type (a dark flat is
+/// a dark), exposure to the millisecond (not for bias), gain and offset
+/// (a missing one only by a missing one), binning, read mode (compared when
+/// both state one; light rows record none), the [camera] the need is for
+/// (compared when both name one) and the set-point, within
 /// [CalibrationReuse.toleranceC]. A master or frames without a set-point
 /// stand at their recorded temperature; one without any temperature covers
 /// only a need without a set-point. A dark is used only within
@@ -68,67 +69,27 @@ final class NotCovered extends LibraryCover {
 /// the set-point covers: its master is built rather than the frames retaken.
 LibraryCover libraryCover(
   CalibrationFrameSetting need, {
+  required String? camera,
   required Iterable<CalibrationMasterRecord> masters,
   required Iterable<CalibrationFrameGroup> frameGroups,
   required int frameCount,
   required CalibrationReuse reuse,
   required DateTime now,
 }) {
-  final type = need.type == FrameType.darkFlat ? FrameType.dark : need.type;
-  final expires = type == FrameType.bias
+  final want = CalibrationKey.ofSetting(need, camera: camera);
+  final expires = want.type == CalibrationMasterType.bias
       ? null
       : now.subtract(reuse.darkValidFor);
-
-  bool agrees({
-    required FrameType otherType,
-    required double? exposureSecs,
-    required int? gain,
-    required int? offset,
-    required int binX,
-    required int binY,
-    required String? readMode,
-    required double? temperatureC,
-  }) {
-    if (otherType != type) return false;
-    if (type != FrameType.bias &&
-        (exposureSecs == null ||
-            (exposureSecs * 1000).round() !=
-                (need.exposureSecs * 1000).round())) {
-      return false;
-    }
-    if (gain != need.gain || offset != need.offset) return false;
-    if (binX != need.binX || binY != need.binY) return false;
-    if (readMode != null &&
-        need.readMode != null &&
-        readMode != need.readMode) {
-      return false;
-    }
-    final setPoint = need.setPointC;
-    if (setPoint == null) return true;
-    return temperatureC != null &&
-        (temperatureC - setPoint).abs() <= reuse.toleranceC;
-  }
+  final rule = CoverRule(
+    exposureSecs: 0,
+    temperatureC: reuse.toleranceC,
+    unknownTemperatureCovers: false,
+    unstatedSettingMatchesAny: false,
+  );
 
   final matching = [
     for (final m in masters)
-      if (m.isMaster &&
-          !m.isRemote &&
-          m.offSetPoint == null &&
-          agrees(
-            otherType: switch (m.type) {
-              CalibrationMasterType.bias => FrameType.bias,
-              CalibrationMasterType.dark => FrameType.dark,
-              _ => FrameType.light,
-            },
-            exposureSecs: m.exposureSeconds,
-            gain: m.gain,
-            offset: m.offset,
-            binX: m.binX,
-            binY: m.binY,
-            readMode: m.readoutMode,
-            temperatureC: m.setPointC ?? m.temperature,
-          ))
-        m,
+      if (m.isMaster && !m.isRemote && covers(m, want, rule)) m,
   ];
   final current = _newest([
     for (final m in matching)
@@ -139,15 +100,13 @@ LibraryCover libraryCover(
   final groups = [
     for (final g in frameGroups)
       if (g.frames.isNotEmpty &&
-          agrees(
-            otherType: g.setting.type,
-            exposureSecs: g.setting.exposureSecs,
-            gain: g.setting.gain,
-            offset: g.setting.offset,
-            binX: g.setting.binX,
-            binY: g.setting.binY,
-            readMode: g.setting.readMode,
-            temperatureC: g.temperatureC,
+          want.coveredBy(
+            CalibrationKey.ofSetting(
+              g.setting,
+              temperatureC: g.temperatureC,
+              camera: g.camera,
+            ),
+            rule,
           ))
         g,
   ];
