@@ -33,8 +33,8 @@ class _EventBackend extends DisconnectedBackend {
         timestamp: DateTime.now().millisecondsSinceEpoch,
         severity: sk.EventSeverity.info,
         category: sk.EventCategory.equipment,
-        payload: sk.EventPayload.equipment(
-          const sk.EquipmentEvent.mountSlewCompleted(
+        payload: const sk.EventPayload.equipment(
+          sk.EquipmentEvent.mountSlewCompleted(
             deviceId: _mount,
             ra: 5.6,
             dec: -5.4,
