@@ -332,12 +332,8 @@ class _ActionsRow extends StatelessWidget {
     return true;
   }
 
-  /// Slew the mount to the candidate so the user can grab confirmation frames
-  /// before it fades — the "Re-image to confirm" loop the Narrator copy promises.
-  /// Routes through [mountCommandServiceProvider], which is backend-routed: on a
-  /// companion tablet (slave) the slew is forwarded to the imaging host. Refused
-  /// while the run refuses a slew; otherwise confirms first because moving the
-  /// mount is consequential.
+  /// Slews to the candidate for confirmation frames before it fades, after
+  /// the operator confirms.
   Future<void> _chase(BuildContext context) async {
     final mount = ref.read(mountCommandServiceProvider);
     if (_runRefusesSlew(context, mount)) return;
@@ -391,12 +387,9 @@ class _ActionsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A low-confidence artefact / unreviewed candidate must not one-tap a TNS
-    // "possible SN" false alarm. Submit is enabled only for a reviewed
-    // detection whose class is one the pipeline actually reports as a
-    // transient; otherwise it is disabled and says which of the two blockers
-    // applies. The refusal quotes the class's own reason, so an unrecognised
-    // token is never described to the user as a measured dipole.
+    // A TNS report is public: an unreviewed candidate or a class the
+    // pipeline does not report as a transient is not one tap away from a
+    // "possible SN" false alarm.
     final kind = TransientKind.fromWire(detection.kind);
     final kindBlocker = kind.submissionBlockedReason;
     final canSubmit = detection.reviewed && kindBlocker == null;
@@ -455,8 +448,6 @@ class _ActionsRow extends StatelessWidget {
       ),
     );
 
-    // "Chase" closes the discovery loop: slew there now and re-image before the
-    // candidate fades, instead of hand-copying sexagesimal coords in the dark.
     final chaseAction = SkotiqButton(
       label: 'Chase',
       icon: SkotiqIcons.crosshair,

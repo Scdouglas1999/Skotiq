@@ -20,11 +20,8 @@ final mountCommandServiceProvider = Provider((ref) {
   );
 });
 
-/// Centralized service for all mount control actions.
-///
-/// This eliminates duplicate mount command implementations across screens.
-/// All mount control buttons should use this service instead of implementing
-/// their own try/catch patterns with deviceServiceProvider.
+/// The mount commands every screen sends, one at a time, each answering with
+/// a [CommandActionResult] the screen shows.
 class MountCommandService {
   final Ref _ref;
   final DeviceBackend _backend;
