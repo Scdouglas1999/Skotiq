@@ -8,6 +8,8 @@ import 'package:skotiq_app/utils/darkroom_navigation.dart'
     show darkroomEditLocation;
 import 'package:skotiq_core/models.dart'
     show NotificationCategory, darkroomRouteForPayload;
+import 'package:skotiq_core/services.dart'
+    show NotificationPresentation, PhoneAlertSlot, PhoneAlertTier;
 import 'package:skotiq_remote_protocol/wire.dart' show NotificationPayloadType;
 
 import 'mobile_preferences.dart';
@@ -262,143 +264,53 @@ class MobileNotificationService implements MobileNotificationSink {
   /// Installed by the app at startup — see [setNavigator].
   NotificationNavigator? _navigator;
 
-  // Reserved notification IDs (stable across app launches so a re-fire of
-  // the same kind of event replaces the prior notification instead of
-  // stacking).
-  static const int _sequenceCompleteId = 100;
-  static const int _sequenceFailedId = 101;
-  static const int _meridianFlipId = 102;
-  static const int _lowDiskSpaceId = 103;
+  // Notification ids of the phone's own kinds, stable across launches so a
+  // re-fire of the same kind replaces the prior notification. The categories'
+  // slots are in the core table ([PhoneAlertSlot]).
+  static final int _sequenceCompleteId = PhoneAlertSlot.sequenceComplete.id;
+  static final int _sequenceFailedId = PhoneAlertSlot.sequenceFailed.id;
+  static final int _meridianFlipId = PhoneAlertSlot.meridianFlip.id;
+  static final int _lowDiskSpaceId = PhoneAlertSlot.lowDiskSpace.id;
   static const int _lowBatteryId = 104;
-  static const int _safetyId = 105;
-  static const int _guidingLostId = 106;
-  static const int _exposureFailedId = 107;
-  static const int _autofocusFailedId = 108;
-  static const int _equipmentDisconnectedId = 109;
-  static const int _targetCompletedId = 110;
-  // job-failure notifications. Distinct IDs so a plate-solve
-  // failure during a center-on-target sequence doesn't replace the
-  // higher-level centering failure (the user wants to see both).
+  static final int _safetyId = PhoneAlertSlot.safety.id;
+  static final int _guidingLostId = PhoneAlertSlot.guidingLost.id;
+  static final int _exposureFailedId = PhoneAlertSlot.exposureFailed.id;
+  static final int _autofocusFailedId = PhoneAlertSlot.autofocusFailed.id;
+  static final int _equipmentDisconnectedId =
+      PhoneAlertSlot.equipmentDisconnected.id;
+  static final int _targetCompletedId = PhoneAlertSlot.targetCompleted.id;
+  // Distinct ids so a plate-solve failure during a centering does not
+  // replace the centering failure (the operator wants to see both).
   static const int _plateSolveFailedId = 112;
   static const int _centeringFailedId = 113;
   static const int _polarAlignmentFailedId = 114;
   static const int _ownershipTakenOverId = 115;
   static const int _ownershipAutoReleasedId = 116;
-  static const int _mountFaultId = 117;
+  static final int _mountFaultId = PhoneAlertSlot.mountFault.id;
   static const int _hostJobFailedId = 118;
-  static const int _recoveryId = 119;
 
-  /// How the phone shows each category it also tells itself, keyed by the
-  /// category's storage key, which is the `eventType` of the host's push. A
-  /// push of one of these takes the phone's own id, presentation and tap
-  /// target, so whichever of the two arrives second replaces the first
-  /// without turning an alarm into an ordinary notification.
+  static NotificationDetails _detailsOf(PhoneAlertTier tier) => switch (tier) {
+    PhoneAlertTier.info => _infoDetails,
+    PhoneAlertTier.warning => _warningDetails,
+    PhoneAlertTier.sequence => _sequenceDetails,
+    PhoneAlertTier.critical => _criticalDetails,
+    PhoneAlertTier.criticalAlarm => _criticalAlarmDetails,
+  };
+
+  /// How the phone shows each category that has a slot of its own, keyed by
+  /// the category's storage key, which is the `eventType` of the host's push.
+  /// A push of one of these takes the phone's own id, presentation and tap
+  /// target, so whichever of the push and the phone's own alert arrives
+  /// second replaces the first without turning an alarm into an ordinary
+  /// notification.
   static final Map<String, _CategoryPost> _categoryPosts = {
-    for (final (category, id, details, payload) in [
-      (
-        NotificationCategory.sequenceCompleted,
-        _sequenceCompleteId,
-        _sequenceDetails,
-        NotificationPayloadType.sequenceComplete,
-      ),
-      (
-        NotificationCategory.sequenceFailed,
-        _sequenceFailedId,
-        _sequenceDetails,
-        NotificationPayloadType.sequenceFailed,
-      ),
-      (
-        NotificationCategory.recoveryGaveUp,
-        _sequenceFailedId,
-        _sequenceDetails,
-        NotificationPayloadType.sequenceFailed,
-      ),
-      // The host pushes a recovery's start and its success at critical
-      // priority; the second replaces the first, and both stay loud.
-      (
-        NotificationCategory.recoveryStarted,
-        _recoveryId,
-        _warningDetails,
-        NotificationPayloadType.push,
-      ),
-      (
-        NotificationCategory.recoveryRecovered,
-        _recoveryId,
-        _warningDetails,
-        NotificationPayloadType.push,
-      ),
-      (
-        NotificationCategory.meridianFlipPerformed,
-        _meridianFlipId,
-        _infoDetails,
-        NotificationPayloadType.meridianFlip,
-      ),
-      (
-        NotificationCategory.diskSpaceLow,
-        _lowDiskSpaceId,
-        _warningDetails,
-        NotificationPayloadType.lowDiskSpace,
-      ),
-      (
-        NotificationCategory.weatherUnsafe,
-        _safetyId,
-        _criticalAlarmDetails,
-        NotificationPayloadType.safety,
-      ),
-      (
-        NotificationCategory.mountFault,
-        _mountFaultId,
-        _criticalAlarmDetails,
-        NotificationPayloadType.mountFault,
-      ),
-      (
-        NotificationCategory.guidingLost,
-        _guidingLostId,
-        _criticalDetails,
-        NotificationPayloadType.guidingLost,
-      ),
-      (
-        NotificationCategory.guidingRecovered,
-        _guidingLostId,
-        _infoDetails,
-        NotificationPayloadType.guidingLost,
-      ),
-      (
-        NotificationCategory.exposureFailed,
-        _exposureFailedId,
-        _warningDetails,
-        NotificationPayloadType.exposureFailed,
-      ),
-      (
-        NotificationCategory.autofocusFailed,
-        _autofocusFailedId,
-        _warningDetails,
-        NotificationPayloadType.autofocusFailed,
-      ),
-      (
-        NotificationCategory.autofocusContinued,
-        _autofocusFailedId,
-        _warningDetails,
-        NotificationPayloadType.autofocusFailed,
-      ),
-      (
-        NotificationCategory.equipmentDisconnected,
-        _equipmentDisconnectedId,
-        _criticalDetails,
-        NotificationPayloadType.equipmentDisconnected,
-      ),
-      (
-        NotificationCategory.targetCompleted,
-        _targetCompletedId,
-        _infoDetails,
-        NotificationPayloadType.targetCompleted,
-      ),
-    ])
-      category.storageKey: (
-        id: id,
-        details: details,
-        payload: payload.payload(),
-      ),
+    for (final category in NotificationCategory.values)
+      if (NotificationPresentation.of(category).phone case final phone?)
+        category.storageKey: (
+          id: phone.slot.id,
+          details: _detailsOf(phone.tier),
+          payload: phone.tap.payload(),
+        ),
   };
 
   /// Auto-incrementing ID for push notifications from the desktop

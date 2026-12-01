@@ -156,6 +156,9 @@ class MobileEventNotifier {
   Future<void> _notifyCategory(ClassifiedNotification classified) async {
     final category = classified.category;
     final presentation = NotificationPresentation.of(category);
+    // The rest reach the phone through the host's push, or on screens of
+    // their own.
+    if (presentation.phone?.direct != true) return;
     final context = NotificationContext(classified.context);
     final title = renderNotificationTemplate(presentation.title, context);
     final body = renderNotificationTemplate(presentation.body, context);
@@ -227,35 +230,7 @@ class MobileEventNotifier {
         const Duration(minutes: 5),
         () => sink.notifyLowDiskSpace(body),
       ),
-      // The rest reach the phone through the host's push, or on screens of
-      // their own.
-      NotificationCategory.sequenceStarted ||
-      NotificationCategory.sequenceCompleted ||
-      NotificationCategory.sequenceStopped ||
-      NotificationCategory.sequencePaused ||
-      NotificationCategory.sequenceResumed ||
-      NotificationCategory.targetStarted ||
-      NotificationCategory.autofocusCompleted ||
-      NotificationCategory.frameCaptured ||
-      NotificationCategory.frameRejected ||
-      NotificationCategory.problemNoticed ||
-      NotificationCategory.recoveryStarted ||
-      NotificationCategory.recoveryRecovered ||
-      NotificationCategory.weatherSafeAgain ||
-      NotificationCategory.cloudArriving ||
-      NotificationCategory.cloudOpening ||
-      NotificationCategory.transientDiscovered ||
-      NotificationCategory.darkroomDraftReady ||
-      NotificationCategory.triggerFired ||
-      NotificationCategory.mountMoved ||
-      NotificationCategory.targetCentered ||
-      NotificationCategory.focusOffsetFailed ||
-      NotificationCategory.deviceAnsweredLate ||
-      NotificationCategory.checkpointFailed ||
-      NotificationCategory.switchChannelFailed ||
-      NotificationCategory.guiderStarting ||
-      NotificationCategory.exposureTimedOut ||
-      NotificationCategory.custom => (false, _repeatWindow, null),
+      _ => (false, _repeatWindow, null),
     };
     if (!enabled || send == null) return;
     // The host's push names the category it is about.
