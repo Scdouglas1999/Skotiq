@@ -85,10 +85,6 @@
         "count": 3,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads appSettingsProvider, loggingServiceProvider, opticalConfigProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (annotation_service.dart, default_science_backend.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/science_camera_auto_config.dart": {
-        "count": 6,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, backendProvider, cameraCapabilitiesProvider, cameraStateProvider, loggingServiceProvider, settingsDaoProvider. Remains: Other services import it (default_science_backend.dart, frame_camera_noise.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
       "services/science_processing_service.dart": {
         "count": 10,
         "reason": "Holds a Riverpod Ref; reads imagingRecordsRepositoryProvider, loggingServiceProvider, scienceBackendProvider, scienceDaoProvider, scienceProcessingStatusTrackerProvider. Remains: Reads 15 providers, among them scienceSettingsProvider whose ScienceSettings type is declared in providers/science_provider/settings.dart; that type has to move down before the service can take readers."
@@ -153,10 +149,6 @@
       "services/plate_solve_service.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref and declares the providers its own code reads; reads appSettingsProvider, loggingServiceProvider, opticalConfigProvider; scopes host work with AsyncScope (Riverpod). Remains: Other services import it (annotation_service.dart, default_science_backend.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/science_camera_auto_config.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads activeEquipmentProfileProvider, backendProvider, cameraCapabilitiesProvider, cameraStateProvider, loggingServiceProvider, settingsDaoProvider. Remains: Other services import it (default_science_backend.dart, frame_camera_noise.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/science_processing_service.dart": {
         "count": 1,

@@ -1,16 +1,10 @@
-import '../../providers/async_scope.dart';
 import 'dart:convert';
 import 'dart:math' as math;
-
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../backend/skotiq_backend.dart';
 import '../../database/daos/settings_dao.dart';
 import '../../models/equipment/equipment_models.dart';
-import '../../providers/capability_provider.dart';
-import '../../providers/database_provider.dart';
-import '../../providers/equipment/camera_state_provider.dart';
-import '../../providers/profiles_provider.dart';
+import '../../models/equipment_profile_model.dart';
 import '../../utils/logging_service.dart';
 import '../sensor_specs/camera_sensor_spec_resolver.dart';
 import '../sensor_specs/camera_sensor_entry.dart';
@@ -18,7 +12,6 @@ import '../sensor_specs/camera_sensor_specs.dart';
 import '../sensor_specs/published_figure.dart';
 import '../smart_night/hardware_specs_service.dart';
 import '../../models/backend/backend_types.dart';
-import '../../providers/logging_service_provider.dart';
 
 /// Keeps the `science.camera.*` settings (read noise, gain in e⁻/ADU,
 /// saturation ADU) in sync with the hardware that is actually in use, so
@@ -57,8 +50,13 @@ class ScienceCameraAutoConfig {
   /// the camera and gain match.
   static const gainMeasurementKey = 'science.camera.gain_measurement';
 
-  final Ref _ref;
   final SkotiqBackend _backend;
+  final LoggingService Function() _readLogger;
+  final SettingsDao Function() _readSettings;
+  final bool Function() _backendIsCurrent;
+  final CameraStateSnapshot Function() _readCamera;
+  final EquipmentProfileModel? Function() _readActiveProfile;
+  final Future<CameraCapabilities?> Function(String deviceId) _capabilities;
 
   /// False on a linked client: the host owns the camera and these settings.
   final bool _cameraIsHere;
@@ -71,13 +69,26 @@ class ScienceCameraAutoConfig {
   /// that is what the written values are actually derived from.
   (String, int?, int, int?)? _lastApplied;
 
+  /// [backendIsCurrent] is false once [_backend] is no longer the process's
+  /// backend; the readers give the current value each time they are called.
   ScienceCameraAutoConfig(
-    this._ref,
     this._backend, {
     required bool cameraIsHere,
-  }) : _cameraIsHere = cameraIsHere;
+    required LoggingService Function() logger,
+    required SettingsDao Function() settings,
+    required bool Function() backendIsCurrent,
+    required CameraStateSnapshot Function() camera,
+    required EquipmentProfileModel? Function() activeProfile,
+    required Future<CameraCapabilities?> Function(String deviceId) capabilities,
+  }) : _cameraIsHere = cameraIsHere,
+       _readLogger = logger,
+       _readSettings = settings,
+       _backendIsCurrent = backendIsCurrent,
+       _readCamera = camera,
+       _readActiveProfile = activeProfile,
+       _capabilities = capabilities;
 
-  LoggingService get _logger => _ref.read(loggingServiceProvider);
+  LoggingService get _logger => _readLogger();
 
   /// Recompute and persist the science camera settings if auto-management
   /// is enabled and a camera identity can be resolved. Safe to call often;
@@ -89,7 +100,7 @@ class ScienceCameraAutoConfig {
     final generation = ++_syncGeneration;
     try {
       if (!_isCurrent(generation) || !_cameraIsHere) return;
-      final dao = _ref.read(settingsDaoProvider);
+      final dao = _readSettings();
       final autoManaged = await dao.getSetting(autoManagedKey);
       if (!_isCurrent(generation)) return;
       if (autoManaged != null && autoManaged.toLowerCase() == 'false') {
@@ -184,9 +195,7 @@ class ScienceCameraAutoConfig {
   }
 
   bool _isCurrent(int generation) {
-    return !_retired &&
-        generation == _syncGeneration &&
-        _ref.backendScopeOver(_backend).isCurrent;
+    return !_retired && generation == _syncGeneration && _backendIsCurrent();
   }
 
   void retire() {
@@ -195,14 +204,14 @@ class ScienceCameraAutoConfig {
   }
 
   ({String name, String? deviceId, int? gain})? _resolveCameraIdentity() {
-    final camera = _ref.read(cameraStateProvider);
+    final camera = _readCamera();
     if (camera.connectionState == DeviceConnectionState.connected) {
       final name = camera.deviceName ?? camera.deviceId;
       if (name != null && name.trim().isNotEmpty) {
         return (name: name, deviceId: camera.deviceId, gain: camera.gain);
       }
     }
-    final profile = _ref.read(activeEquipmentProfileProvider);
+    final profile = _readActiveProfile();
     final profileCamera = profile?.cameraName ?? profile?.cameraId;
     if (profileCamera != null && profileCamera.trim().isNotEmpty) {
       return (
@@ -218,7 +227,7 @@ class ScienceCameraAutoConfig {
   Future<int> _resolveBitDepth(String? deviceId) async {
     if (deviceId == null || deviceId.isEmpty) return 16;
     try {
-      final caps = await _ref.read(cameraCapabilitiesProvider(deviceId).future);
+      final caps = await _capabilities(deviceId);
       final bitDepth = caps?.bitDepth;
       if (bitDepth != null && bitDepth >= 8 && bitDepth <= 16) {
         return bitDepth;
