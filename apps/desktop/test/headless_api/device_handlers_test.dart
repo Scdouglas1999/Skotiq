@@ -377,6 +377,42 @@ void main() {
     });
 
     test(
+      'camera expose is refused while a meridian flip holds the rig',
+      () async {
+        container.dispose();
+        container = ProviderContainer(
+          overrides: [
+            loggingServiceProvider.overrideWithValue(logger),
+            databaseProvider.overrideWithValue(db),
+            deviceBackendProvider.overrideWithValue(
+              _CancelledExposureBackend(),
+            ),
+            isFlipInProgressProvider.overrideWithValue(true),
+          ],
+        );
+        handlers = DeviceHandlers(
+          container,
+          jobManager: JobManager(emitEvent: (_) {}),
+        );
+
+        final response = await translateHandlerErrors(
+          handlers.handleCameraExpose(
+            Request(
+              'POST',
+              Uri.parse('http://localhost/api/camera/expose'),
+              body: jsonEncode({'deviceId': 'camera-1', 'exposureTime': 10}),
+            ),
+          ),
+        );
+
+        expect(response.statusCode, HttpStatus.conflict);
+        final body = jsonDecode(await response.readAsString()) as Map;
+        expect(body['error'], 'rig_busy');
+        expect(body['activity'], 'flip');
+      },
+    );
+
+    test(
       'camera expose maps an operator abort to a structured conflict',
       () async {
         container.dispose();

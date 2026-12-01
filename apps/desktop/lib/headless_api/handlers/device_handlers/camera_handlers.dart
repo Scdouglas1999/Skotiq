@@ -185,13 +185,8 @@ extension CameraDeviceHandlers on DeviceHandlers {
 
     final backend = container.read(deviceBackendProvider);
 
-    if (container.read(flatWizardProvider.notifier).isBusy) {
-      throw HandlerFailure(
-        code: 'rig_busy',
-        message: 'Finish or cancel the active flat capture before exposing.',
-        statusCode: HttpStatus.conflict,
-      );
-    }
+    final held = rigHeldBy(container.read, starting: RigActivity.manualCapture);
+    if (held != null) throw rigBusy(held);
 
     // Refuse to start a second exposure on a camera that is already exposing.
     //
@@ -253,14 +248,7 @@ extension CameraDeviceHandlers on DeviceHandlers {
 
     // Status and capabilities both awaited. Take camera ownership in the same
     // synchronous turn as the final admission check and hold it until download.
-    if (container.read(flatWizardProvider.notifier).isBusy ||
-        container.read(rawCameraExposureInFlightProvider)) {
-      throw HandlerFailure(
-        code: 'rig_busy',
-        message: 'Another capture owns the camera.',
-        statusCode: HttpStatus.conflict,
-      );
-    }
+    _refuseWhileRigHeld();
     // register the command BEFORE kicking off the exposure so a
     // FrameAccepted event that arrives during `await
     // backend.cameraStartExposure` (rare but possible on fast cameras) can
@@ -723,6 +711,16 @@ extension CameraDeviceHandlers on DeviceHandlers {
     );
 
     return jsonOk({'status': 'ok'});
+  }
+
+  /// Refuses a raw exposure while another activity holds the rig, or another
+  /// raw exposure owns the camera.
+  void _refuseWhileRigHeld() {
+    final held = rigHeldBy(container.read, starting: RigActivity.manualCapture);
+    if (held != null) throw rigBusy(held);
+    if (container.read(rawCameraExposureInFlightProvider)) {
+      throw rigBusy(RigActivity.manualCapture);
+    }
   }
 
   /// POST /api/camera/warm-up — start the gradual warm-up on this host.
