@@ -176,7 +176,18 @@ class _MenuRow<T> extends StatelessWidget {
       ],
     );
     final tooltip = entry.tooltip;
-    return tooltip == null ? row : Tooltip(message: tooltip, child: row);
+    if (tooltip == null) return row;
+    // A finger cannot raise a tooltip, so a disabled row says why in its name.
+    return Tooltip(
+      message: tooltip,
+      child: entry.enabled
+          ? row
+          : Semantics(
+              label: '${entry.label}: $tooltip',
+              excludeSemantics: true,
+              child: row,
+            ),
+    );
   }
 }
 

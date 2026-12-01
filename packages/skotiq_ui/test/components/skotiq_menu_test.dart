@@ -106,6 +106,22 @@ void main() {
     expect(await result, isNull);
   });
 
+  testWidgets('a disabled row carries its reason in its name', (tester) async {
+    final handle = tester.ensureSemantics();
+    final context = await _pump(tester);
+    unawaited(
+      showSkotiqMenuAt<String>(context, const Offset(100, 100), _entries),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(
+        'Move down: Already the last node in its container.',
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
   testWidgets('a destructive row is painted in the error color', (
     tester,
   ) async {
