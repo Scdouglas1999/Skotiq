@@ -549,7 +549,6 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
           label: 'Filter',
           child: filterNames.isEmpty
               ? NodeTextInput(
-                  colors: colors,
                   value: node.filter ?? '',
                   hint: noFiltersToPickHint,
                   onChanged: (value) {

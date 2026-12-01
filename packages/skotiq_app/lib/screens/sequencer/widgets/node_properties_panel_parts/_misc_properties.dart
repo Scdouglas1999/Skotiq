@@ -17,7 +17,6 @@ class _ScriptProperties extends ConsumerWidget {
           colors: colors,
           label: 'Script path',
           child: NodeTextInput(
-            colors: colors,
             value: node.scriptPath,
             hint: 'Path to script file',
             onChanged: (value) {
@@ -31,7 +30,6 @@ class _ScriptProperties extends ConsumerWidget {
           colors: colors,
           label: 'Arguments',
           child: NodeTextInput(
-            colors: colors,
             value: _joinScriptArgs(node.arguments),
             hint: 'Space-separated; quote values with spaces',
             onChanged: (value) {

@@ -37,13 +37,25 @@ class SkotiqTextField extends StatefulWidget {
   final String? suffix;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// A tap outside the field; null keeps the platform's default (desktop
+  /// drops focus).
+  final TapRegionCallback? onTapOutside;
   final TextInputAction? textInputAction;
   final bool obscureText;
   final bool? autocorrect;
   final bool? enableSuggestions;
   final TextInputType? keyboardType;
   final int maxLines;
+
+  /// A multi-line field starts this many lines tall and grows to [maxLines];
+  /// null keeps it [maxLines] tall.
+  final int? minLines;
   final String? errorText;
+
+  /// Draws the error ring without an error line, for a field whose message
+  /// is shown beside it.
+  final bool invalid;
   final bool enabled;
   final TextEditingController? controller;
   final FocusNode? focusNode;
@@ -72,13 +84,16 @@ class SkotiqTextField extends StatefulWidget {
     this.suffix,
     this.onChanged,
     this.onSubmitted,
+    this.onTapOutside,
     this.textInputAction,
     this.obscureText = false,
     this.autocorrect,
     this.enableSuggestions,
     this.keyboardType,
     this.maxLines = 1,
+    this.minLines,
     this.errorText,
+    this.invalid = false,
     this.enabled = true,
     this.controller,
     this.focusNode,
@@ -190,6 +205,7 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
     required TextStyle textStyle,
     required InputDecoration decoration,
     required int maxLines,
+    int? minLines,
     StrutStyle? strutStyle,
     double? cursorHeight,
   }) {
@@ -199,6 +215,7 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
       autofocus: widget.autofocus,
       onChanged: widget.onChanged,
       onFieldSubmitted: widget.onSubmitted,
+      onTapOutside: widget.onTapOutside,
       textInputAction: widget.textInputAction,
       obscureText: widget.obscureText,
       autocorrect: widget.autocorrect ?? !widget.obscureText,
@@ -207,6 +224,7 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
       inputFormatters: widget.inputFormatters,
       textAlign: widget.textAlign,
       maxLines: maxLines,
+      minLines: minLines,
       enabled: widget.enabled,
       textAlignVertical: TextAlignVertical.center,
       scrollPadding: EdgeInsets.zero,
@@ -330,8 +348,10 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
         disabledBorder: outline(ring),
         errorBorder: outline(colors.error),
         focusedErrorBorder: outline(colors.error),
+        suffixIcon: widget.suffixWidget,
       ),
       maxLines: widget.maxLines,
+      minLines: widget.minLines,
     );
   }
 
@@ -342,7 +362,7 @@ class _SkotiqTextFieldState extends State<SkotiqTextField> {
     final well = SkotiqDecorations.field(
       colors,
       focused: _isFocused && widget.enabled,
-      hasError: hasError,
+      hasError: hasError || widget.invalid,
     );
 
     final field = widget.maxLines == 1

@@ -8,17 +8,12 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'variable_picker.dart';
 
-/// Finite upper/lower fallback used when only one of `min`/`max` is supplied to
-/// a numeric field. Clamping against `double.infinity` let pathological values
-/// (e.g. a fat-fingered exponent) flow straight into the timing estimator and
-/// poison every downstream duration sum; a sane finite bound keeps the field
-/// usable for any realistic value while refusing absurd ones.
+/// The bound a numeric field clamps to on a side with no `min`/`max`, so a
+/// fat-fingered exponent cannot reach the timing estimator.
 const double kMaxNumberField = 1e6;
 
-/// Debounce window before a number field commits its value to the sequence.
-/// Long enough to coalesce a burst of keystrokes (which would otherwise rebuild
-/// and re-estimate the whole sequence on every character) yet short enough that
-/// the live timing/summary still feels responsive.
+/// How long a number field waits after a keystroke before committing, so a
+/// burst of typing re-estimates the sequence once.
 const Duration kNumberInputCommitDebounce = Duration(milliseconds: 250);
 
 class NodeQuickTimeButton extends StatelessWidget {
@@ -95,10 +90,9 @@ class NodePropertyField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The label sits to the LEFT of the control (05 §8), which is what makes
+    // The label sits to the LEFT of the control, which is what makes
     // a twelve-row property form scannable instead of a scroll: every label
-    // lines up in one column and every control in another. A label above its
-    // field cost a whole line of height per setting.
+    // lines up in one column and every control in another.
     //
     // [helpText] stays a tooltip on a trailing question mark rather than
     // becoming FormRow's `help` line: a form of explanations is a form nobody
@@ -148,14 +142,13 @@ class NodePropertyField extends StatelessWidget {
 }
 
 class NodeTextInput extends StatefulWidget {
-  final SkotiqColors colors;
   final String value;
   final ValueChanged<String> onChanged;
   final String? hint;
   final int? maxLines;
 
-  /// When true the field's border is drawn in [SkotiqColors.error] to flag
-  /// invalid (but still-typeable) content such as malformed JSON.
+  /// Draws the error ring for invalid (but still-typeable) content such as
+  /// malformed JSON.
   final bool hasError;
 
   /// When non-null the field gains a `${ }` insert control offering exactly
@@ -166,7 +159,6 @@ class NodeTextInput extends StatefulWidget {
 
   const NodeTextInput({
     super.key,
-    required this.colors,
     required this.value,
     required this.onChanged,
     this.hint,
@@ -204,55 +196,25 @@ class _NodeTextInputState extends State<NodeTextInput> {
 
   @override
   Widget build(BuildContext context) {
-    final inputPaddingH = Responsive.spacing(context, 12);
-    final inputPaddingV = Responsive.spacing(context, 10);
     final variables = widget.variables;
-
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: inputPaddingH),
-      decoration: BoxDecoration(
-        color: widget.colors.surfaceAlt,
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-        border: Border.all(
-          color: widget.hasError ? widget.colors.error : widget.colors.border,
-        ),
-      ),
-      child: TextField(
-        controller: _controller,
-        onChanged: widget.onChanged,
-        maxLines: widget.maxLines ?? 1,
-        minLines: widget.maxLines != null ? 1 : null,
-        style: SkotiqTypography.bodySm.copyWith(
-          color: widget.colors.textPrimary,
-        ),
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          hintStyle: SkotiqTypography.bodySm.copyWith(
-            color: widget.colors.textMuted,
-          ),
-          // The container draws the field's one outline; the theme's
-          // enabled/focused borders would draw a second inside it.
-          border: InputBorder.none,
-          enabledBorder: InputBorder.none,
-          focusedBorder: InputBorder.none,
-          disabledBorder: InputBorder.none,
-          errorBorder: InputBorder.none,
-          focusedErrorBorder: InputBorder.none,
-          filled: false,
-          isDense: true,
-          contentPadding: EdgeInsets.symmetric(vertical: inputPaddingV),
-          suffixIcon: variables == null
-              ? null
-              : VariablePickerButton(
-                  controller: _controller,
-                  variables: variables,
-                  // The picker writes through the controller, which does not
-                  // fire TextField.onChanged (that only fires on user edits),
-                  // so the insert has to be committed to the node explicitly.
-                  onChanged: () => widget.onChanged(_controller.text),
-                ),
-        ),
-      ),
+    final maxLines = widget.maxLines ?? 1;
+    return SkotiqTextField(
+      controller: _controller,
+      onChanged: widget.onChanged,
+      hint: widget.hint,
+      maxLines: maxLines,
+      minLines: maxLines > 1 ? 1 : null,
+      invalid: widget.hasError,
+      suffixWidget: variables == null
+          ? null
+          : VariablePickerButton(
+              controller: _controller,
+              variables: variables,
+              // The picker writes through the controller, which does not
+              // fire onChanged (that only fires on user edits), so the
+              // insert has to be committed to the node explicitly.
+              onChanged: () => widget.onChanged(_controller.text),
+            ),
     );
   }
 }
@@ -266,8 +228,8 @@ class NodeNumberInput extends StatefulWidget {
   final double? max;
   final int decimals;
 
-  /// Optional helper line shown under the field. When null and [min]/[max] are
-  /// set, a "Range: min–max" line is synthesised automatically.
+  /// A line always shown under the field. When null, the field shows its
+  /// [min]/[max] range only while the entry is out of range.
   final String? helperText;
 
   /// Reads what the user typed; a decimal number when null. Coordinate
@@ -277,8 +239,8 @@ class NodeNumberInput extends StatefulWidget {
   /// Shown in the empty field.
   final String? hintText;
 
-  /// The value is the equipment profile's default, not one the user set:
-  /// the text is muted and the field is marked "profile".
+  /// The value is the equipment profile's default, not one the user set: an
+  /// empty field showing [hintText] is marked "profile".
   final bool isProfileDefault;
 
   /// Take focus with the text selected on first build, so a field opened
@@ -394,7 +356,6 @@ class _NodeNumberInputState extends State<NodeNumberInput> {
   @override
   void didUpdateWidget(NodeNumberInput oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Only update text if the field doesn't have focus (user isn't typing)
     if (!_hasFocus && oldWidget.value != widget.value) {
       final newText = _formatValue(widget.value);
       if (newText != _controller.text) {
@@ -421,10 +382,8 @@ class _NodeNumberInputState extends State<NodeNumberInput> {
     return 'Max: $hi';
   }
 
-  /// The helper line under the field. We show an explicit [helperText] always,
-  /// and otherwise only surface the value range while the field is invalid /
-  /// out of range — keeping dense forms clean but explaining a rejected entry
-  /// the moment it happens.
+  /// The helper line under the field: an explicit [helperText] always, else
+  /// the value range only while the entry is invalid or out of range.
   String? get _resolvedHelperText {
     if (widget.helperText != null) return widget.helperText;
     if (_invalid) return _rangeText;
@@ -433,76 +392,33 @@ class _NodeNumberInputState extends State<NodeNumberInput> {
 
   @override
   Widget build(BuildContext context) {
-    final inputPaddingH = Responsive.spacing(context, 12);
-    final inputPaddingV = Responsive.spacing(context, 10);
     final helperText = _resolvedHelperText;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: inputPaddingH),
-          decoration: BoxDecoration(
-            color: widget.colors.surfaceAlt,
-            borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-            border: Border.all(
-              color: _invalid
-                  ? widget.colors.error
-                  : widget.isProfileDefault
-                      ? widget.colors.border.withValues(alpha: 0.5)
-                      : widget.colors.border,
-            ),
+        SkotiqTextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          mono: true,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: widget.decimals > 0,
+            signed: (widget.min ?? 0) < 0,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _controller,
-                  focusNode: _focusNode,
-                  keyboardType: TextInputType.numberWithOptions(
-                    decimal: widget.decimals > 0,
-                    signed: (widget.min ?? 0) < 0,
-                  ),
-                  onChanged: _handleChanged,
-                  onSubmitted: (_) => _commitPending(),
-                  onTapOutside: (_) {
-                    if (_focusNode.hasFocus) _commitPending();
-                  },
-                  style: SkotiqTypography.inputMono.copyWith(
-                    color: widget.isProfileDefault
-                        ? widget.colors.textSecondary
-                        : widget.colors.textPrimary,
-                  ),
-                  // The unit rides inside the field.
-                  decoration: InputDecoration(
-                    // The container draws the field's one outline; the theme's
-                    // enabled/focused borders would draw a second inside it.
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    disabledBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    filled: false,
-                    isDense: true,
-                    contentPadding:
-                        EdgeInsets.symmetric(vertical: inputPaddingV),
-                    suffixText: widget.suffix,
-                    suffixStyle: SkotiqTypography.caption.copyWith(
-                      color: widget.colors.textMuted,
-                    ),
-                    hintText: widget.hintText,
-                    hintStyle: SkotiqTypography.inputMono.copyWith(
-                      color: widget.colors.textMuted,
-                    ),
-                  ),
-                ),
-              ),
-              // Flexible, because the properties pane animates from 48 px up
-              // to its width and a fixed marker overflowed the row by a few px
-              // on the frames in between.
-              if (widget.isProfileDefault && widget.hintText != null)
-                Flexible(
+          onChanged: _handleChanged,
+          onSubmitted: (_) => _commitPending(),
+          onTapOutside: (_) {
+            if (_focusNode.hasFocus) _commitPending();
+          },
+          suffix: widget.suffix,
+          hint: widget.hintText,
+          invalid: _invalid,
+          // Flexible, because the properties pane animates from 48 px up to
+          // its width and a fixed marker overflowed the row by a few px on the
+          // frames in between.
+          suffixWidget: widget.isProfileDefault && widget.hintText != null
+              ? Flexible(
                   child: Padding(
                     padding: const EdgeInsets.only(left: 4),
                     child: Text(
@@ -516,9 +432,8 @@ class _NodeNumberInputState extends State<NodeNumberInput> {
                       ),
                     ),
                   ),
-                ),
-            ],
-          ),
+                )
+              : null,
         ),
         if (helperText != null)
           Padding(
@@ -613,9 +528,8 @@ class NodeDangerButton extends StatefulWidget {
   final SkotiqColors colors;
   final String label;
   final IconData icon;
-  // Nullable so callers can disable the button when the sequence is
-  // locked (e.g. running). `_NodeDangerButtonState` swallows clicks when
-  // onPressed is null.
+
+  /// Null disables the button (the sequence is locked while it runs).
   final VoidCallback? onPressed;
 
   const NodeDangerButton({
@@ -691,10 +605,7 @@ class _NodeDangerButtonState extends State<NodeDangerButton> {
   }
 }
 
-/// Responsive section header used consistently across all property panels.
-///
-/// Replaces the ad-hoc `Text(..., fontSize: SkotiqTypography.fontSize12, fontWeight: w600)` pattern
-/// with a single widget that scales for high-res desktop displays.
+/// The section header every property panel uses.
 class NodeSectionHeader extends StatelessWidget {
   final SkotiqColors colors;
   final String label;

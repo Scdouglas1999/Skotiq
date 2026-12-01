@@ -117,7 +117,6 @@ class _PluginInstructionPropertiesState
           colors: colors,
           label: 'Configuration (JSON)',
           child: NodeTextInput(
-            colors: colors,
             value: node.configJson,
             hint: '{}',
             maxLines: 6,

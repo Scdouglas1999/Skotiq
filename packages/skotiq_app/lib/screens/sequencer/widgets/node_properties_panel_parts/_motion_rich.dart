@@ -129,7 +129,6 @@ class _CenterProperties extends ConsumerWidget {
           colors: colors,
           label: 'Solve filter',
           child: NodeTextInput(
-            colors: colors,
             value: node.filter ?? '',
             hint: 'Current filter',
             onChanged: (value) {

@@ -13,7 +13,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// A trailing `${ }` icon button that opens a variable picker menu when
-/// tapped. Insert into a TextField's `suffixIcon` slot.
+/// tapped. Sits in a field's trailing slot.
 ///
 /// The bound [controller] is used both for cursor-aware insertion and for
 /// the preview render shown at the bottom of the popover.
@@ -56,9 +56,10 @@ class VariablePickerButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (compact) {
-      return IconButton(
+      return SkotiqIconButton(
         tooltip: tooltip ?? 'Insert variable',
-        icon: const Icon(Icons.code, size: 18),
+        icon: Icons.code,
+        size: IconButtonSize.sm,
         onPressed: () => _open(context),
       );
     }

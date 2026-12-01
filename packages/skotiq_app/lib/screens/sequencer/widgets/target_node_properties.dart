@@ -75,7 +75,6 @@ class TargetGroupProperties extends ConsumerWidget {
             colors: colors,
             label: 'Target name',
             child: NodeTextInput(
-              colors: colors,
               value: node.targetName,
               onChanged: (value) {
                 ref
