@@ -25,7 +25,7 @@ import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
-import '../../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../../harness/mock_database.dart' show inMemoryDatabaseOverride;
 
 class _SpyBackend extends DisconnectedBackend {
   int tryNowCalls = 0;

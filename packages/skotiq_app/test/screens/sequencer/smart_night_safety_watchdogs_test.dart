@@ -267,6 +267,9 @@ void main() {
       );
     });
 
+    // The site is near New York (UTC-4 in May). Its night, 22:00 to 05:00
+    // local, is given as UTC instants so the plan is the same in every test
+    // zone.
     TargetSuggestion suggestion({required DateTime transitTime}) {
       return TargetSuggestion(
         targetId: 1,
@@ -281,8 +284,8 @@ void main() {
           currentAzimuth: 180,
           airmass: 1.3,
           peakAltitude: 80,
-          riseTime: DateTime(2026, 5, 17, 22),
-          setTime: DateTime(2026, 5, 18, 5),
+          riseTime: DateTime.utc(2026, 5, 18, 2),
+          setTime: DateTime.utc(2026, 5, 18, 9),
           peakAltitudeTime: transitTime,
           moonDistance: 90,
           hoursAboveMinAlt: 6,
@@ -302,8 +305,8 @@ void main() {
         longitudeDeg: -73.0,
         planTimer: const PlanTimer(site: (latitude: 41.0, longitude: -73.0)),
         context: SmartNightContext(
-          windowStart: DateTime(2026, 5, 17, 22),
-          windowEnd: DateTime(2026, 5, 18, 5),
+          windowStart: DateTime.utc(2026, 5, 18, 2),
+          windowEnd: DateTime.utc(2026, 5, 18, 9),
           bortleClass: 4,
           rainOrCloudProbability: rainOrCloudProbability,
         ),
@@ -325,7 +328,7 @@ void main() {
     test('meridian-flip preview matches emitted MeridianFlipNode (transits)',
         () {
       // Transit mid-window -> builder emits a flip, preview must claim it.
-      final plan = buildPlan(transitTime: DateTime(2026, 5, 18, 1));
+      final plan = buildPlan(transitTime: DateTime.utc(2026, 5, 18, 5));
       expect(emittedMeridianFlips(plan), 1,
           reason: 'sanity: builder should emit a flip for mid-window transit');
       final hasMeridianWatchdog =
@@ -336,7 +339,7 @@ void main() {
     test('meridian-flip preview matches emitted MeridianFlipNode (no transit)',
         () {
       // Transit after window end -> no flip emitted, no watchdog claimed.
-      final plan = buildPlan(transitTime: DateTime(2026, 5, 18, 9));
+      final plan = buildPlan(transitTime: DateTime.utc(2026, 5, 18, 13));
       expect(emittedMeridianFlips(plan), 0,
           reason: 'sanity: builder should not emit a flip for out-of-window '
               'transit');
@@ -347,7 +350,7 @@ void main() {
 
     test('weather-recovery preview matches emitted RecoveryNode (above)', () {
       final plan = buildPlan(
-        transitTime: DateTime(2026, 5, 18, 9),
+        transitTime: DateTime.utc(2026, 5, 18, 13),
         rainOrCloudProbability: 0.7,
       );
       expect(emittedWeatherRecoveries(plan), 1,
@@ -359,7 +362,7 @@ void main() {
 
     test('weather-recovery preview matches emitted RecoveryNode (below)', () {
       final plan = buildPlan(
-        transitTime: DateTime(2026, 5, 18, 9),
+        transitTime: DateTime.utc(2026, 5, 18, 13),
         rainOrCloudProbability: 0.3,
       );
       expect(emittedWeatherRecoveries(plan), 0,

@@ -2,6 +2,19 @@
 
 use super::*;
 
+/// The instant the run's clock reads in these tests. The gate and the flip
+/// step read the target's hour angle from that clock, so each test places its
+/// target relative to this instant and holds at any hour of the day.
+fn gate_now() -> chrono::DateTime<chrono::Utc> {
+    chrono::DateTime::parse_from_rfc3339("2026-10-19T03:00:00Z")
+        .unwrap()
+        .with_timezone(&chrono::Utc)
+}
+
+fn gate_clock() -> crate::scheduling::RunClock {
+    crate::scheduling::MockClock::from_datetime(gate_now()).into()
+}
+
 /// The pre-exposure meridian gate must RELEASE for a target EAST of the
 /// meridian: such a target cannot make a MinutesPastMeridian trigger fire (the
 /// trigger requires `hour_angle > 0` on the pre-flip / unreported pier side),
@@ -12,6 +25,7 @@ use super::*;
 async fn meridian_gate_does_not_hold_a_target_east_of_the_meridian() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
     let mut ec = crate::node::context::ExecutionContext::new_for_test("gate-node".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops;
     ec.run.rig.camera_id = Some("camera-1".to_string());
     ec.run.rig.mount_id = Some("mount-1".to_string());
@@ -35,13 +49,9 @@ async fn meridian_gate_does_not_hold_a_target_east_of_the_meridian() {
     ec.run.trigger_state = Some(trigger_state);
 
     let mut ctx = ec.to_instruction_context("gate-node").await;
-    // LST for longitude 104.65 puts RA 23.4h roughly two hours EAST of the
-    // meridian for most of the day; pick the RA that is currently east so
-    // the assertion does not depend on the wall clock.
-    let lst = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&chrono::Utc::now()),
-        104.65,
-    );
+    // Four hours east of the meridian at the run's clock.
+    let lst =
+        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 104.65);
     ctx.target_ra = Some((lst + 4.0) % 24.0);
     ctx.target_dec = Some(40.0);
 
@@ -84,6 +94,7 @@ async fn overdue_meridian_flip_does_not_stall_the_exposure_burst() {
     std::fs::create_dir_all(&dir).expect("temp dir");
 
     let mut ec = crate::node::context::ExecutionContext::new_for_test("overdue-node".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops.clone();
     ec.run.rig.camera_id = Some("camera-1".to_string());
     ec.run.rig.mount_id = Some("mount-1".to_string());
@@ -120,13 +131,8 @@ async fn overdue_meridian_flip_does_not_stall_the_exposure_burst() {
         after_frame: None,
     };
     let mut ctx = ec.to_instruction_context("overdue-node").await;
-    // Pin the target nine hours WEST of the meridian relative to the
-    // current sidereal time so the case under test does not depend on the
-    // hour of day the suite runs.
-    let lst = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&chrono::Utc::now()),
-        42.0,
-    );
+    // Nine hours west of the meridian at the run's clock.
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 42.0);
     ctx.target_ra = Some((lst - 9.0 + 24.0) % 24.0);
     ctx.target_dec = Some(70.0);
 
@@ -187,6 +193,7 @@ async fn gate_does_not_hold_when_the_mount_cannot_make_the_trigger_fire() {
     std::fs::create_dir_all(&dir).expect("temp dir");
 
     let mut ec = crate::node::context::ExecutionContext::new_for_test("nofire-node".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops.clone();
     ec.run.rig.camera_id = Some("camera-1".to_string());
     ec.run.rig.mount_id = Some("mount-1".to_string());
@@ -220,10 +227,7 @@ async fn gate_does_not_hold_when_the_mount_cannot_make_the_trigger_fire() {
     // 12 minutes west of the meridian: past the 5-minute threshold, so the
     // gate wants to hold, but only 7 minutes overdue — inside the grace
     // window, so the overdue hatch cannot be what releases this.
-    let lst = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&chrono::Utc::now()),
-        42.0,
-    );
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 42.0);
     ctx.target_ra = Some((lst - 12.0 / 60.0 + 24.0) % 24.0);
     ctx.target_dec = Some(70.0);
 
@@ -267,6 +271,7 @@ async fn gate_does_not_hold_when_the_mount_cannot_make_the_trigger_fire() {
 async fn meridian_gate_still_holds_when_the_flip_is_imminent() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
     let mut ec = crate::node::context::ExecutionContext::new_for_test("gate-node".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops;
     ec.run.rig.camera_id = Some("camera-1".to_string());
     ec.run.rig.mount_id = Some("mount-1".to_string());
@@ -293,8 +298,7 @@ async fn meridian_gate_still_holds_when_the_flip_is_imminent() {
     let mut ctx = ec.to_instruction_context("gate-node").await;
     // Ten minutes PAST the meridian with a 5-minute threshold: the trigger
     // is already due, so the frame would be ruined by the flip slew.
-    let lst =
-        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&chrono::Utc::now()), 0.0);
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 0.0);
     ctx.target_ra = Some((lst - 10.0 / 60.0 + 24.0) % 24.0);
 
     let held = tokio::time::timeout(
@@ -318,6 +322,7 @@ async fn meridian_gate_still_holds_when_the_flip_is_imminent() {
 async fn a_refused_flip_releases_the_held_frame() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
     let mut ec = crate::node::context::ExecutionContext::new_for_test("gate-node".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops;
     ec.run.rig.camera_id = Some("camera-1".to_string());
     ec.run.rig.mount_id = Some("mount-1".to_string());
@@ -337,8 +342,7 @@ async fn a_refused_flip_releases_the_held_frame() {
     ec.run.trigger_state = Some(trigger_state.clone());
 
     let mut ctx = ec.to_instruction_context("gate-node").await;
-    let lst =
-        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&chrono::Utc::now()), 0.0);
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 0.0);
     ctx.target_ra = Some((lst - 10.0 / 60.0 + 24.0) % 24.0);
     let ctx = Arc::new(ctx);
 
@@ -391,14 +395,13 @@ async fn a_node_driven_meridian_flip_reports_its_outcome_to_the_run() {
     );
     let (event_tx, mut event_rx) = tokio::sync::broadcast::channel(64);
     let mut ctx = direct_capture_ctx(ops.clone(), scratch.0.clone()).await;
+    ctx.run.clock = gate_clock();
     ctx.run.event_tx = Some(event_tx);
     ctx.run.rig.mount_id = Some("mount-1".to_string());
     ctx.target_name = Some("M42".to_string());
-    // An hour past the meridian, so the flip is due whenever the test runs.
-    let lst = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&ctx.run.clock.now_utc()),
-        TEST_LON,
-    );
+    // An hour past the meridian: the flip is due.
+    let lst =
+        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), TEST_LON);
     ctx.target_ra = Some((lst - 1.0).rem_euclid(24.0));
     ctx.target_dec = Some(-5.39);
 
@@ -448,16 +451,15 @@ async fn meridian_gate_does_not_hold_when_the_mount_is_not_tracking() {
     for (tracking, parked) in [(Some(false), Some(false)), (Some(true), Some(true))] {
         let ops = Arc::new(ScriptedDomeRotatorOps::new());
         let mut ec = crate::node::context::ExecutionContext::new_for_test("gate-node".to_string());
+        ec.run.clock = gate_clock();
         ec.run.device_ops = ops;
         ec.run.rig.camera_id = Some("camera-1".to_string());
         ec.run.rig.mount_id = Some("mount-1".to_string());
         ec.run.rig.longitude = Some(42.0);
         ec.run.rig.latitude = Some(40.0);
 
-        let lst = crate::meridian::local_sidereal_time(
-            crate::meridian::julian_day(&chrono::Utc::now()),
-            42.0,
-        );
+        let lst =
+            crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 42.0);
         // Six minutes past the meridian: one minute after a 5-minute flip.
         let ra = (lst - 0.1).rem_euclid(24.0);
         let trigger_state = Arc::new(tokio::sync::RwLock::new(
@@ -527,16 +529,14 @@ async fn overdue_flip_ctx(
 ) {
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
     let mut ec = crate::node::context::ExecutionContext::new_for_test("gate-node".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops;
     ec.run.rig.camera_id = Some("camera-1".to_string());
     ec.run.rig.mount_id = Some("mount-1".to_string());
     ec.run.rig.longitude = Some(42.0);
     ec.run.rig.latitude = Some(40.0);
 
-    let lst = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&chrono::Utc::now()),
-        42.0,
-    );
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 42.0);
     let ra = (lst - 30.0 / 60.0).rem_euclid(24.0);
     let trigger_state = Arc::new(tokio::sync::RwLock::new(
         crate::triggers::TriggerState::new(),
@@ -649,10 +649,8 @@ async fn an_overdue_flip_waits_a_bounded_time_for_the_trigger_to_evaluate() {
 #[tokio::test]
 async fn a_flip_step_leaves_a_parked_or_already_flipped_mount_alone() {
     use crate::meridian::PierSide;
-    let lst = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&chrono::Utc::now()),
-        TEST_LON,
-    );
+    let lst =
+        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), TEST_LON);
     // Four hours past the meridian, as at the end of the QA night.
     let ra = (lst - 4.0).rem_euclid(24.0);
     let config = crate::MeridianFlipConfig {
@@ -686,6 +684,7 @@ async fn a_flip_step_leaves_a_parked_or_already_flipped_mount_alone() {
         let ops = Arc::new(ops.with_observer_location(TEST_LAT, TEST_LON));
         let scratch = scratch_dir("flip-left-alone");
         let mut ctx = direct_capture_ctx(ops.clone(), scratch.0.clone()).await;
+        ctx.run.clock = gate_clock();
         ctx.run.rig.mount_id = Some("mount-1".to_string());
         ctx.target_name = Some("M34".to_string());
         ctx.target_ra = Some(ra);
@@ -728,6 +727,7 @@ async fn a_requested_flip_holds_a_snapshot_but_not_a_dark() {
         let dir = std::env::temp_dir().join(format!("sk-mer-snap-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("temp dir");
         let mut ec = crate::node::context::ExecutionContext::new_for_test("snap".to_string());
+        ec.run.clock = gate_clock();
         ec.run.device_ops = ops.clone();
         ec.run.rig.camera_id = Some("camera-1".to_string());
         ec.run.rig.mount_id = Some("mount-1".to_string());
@@ -787,15 +787,13 @@ async fn the_flip_step_reads_the_runs_site() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
     assert!(ops.scripted_observer_location.is_none());
     let mut ec = crate::node::context::ExecutionContext::new_for_test("flip".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops;
     ec.run.rig.mount_id = Some("mount-1".to_string());
     ec.run.rig.latitude = Some(40.0);
     ec.run.rig.longitude = Some(-75.0);
     let mut ctx = ec.to_instruction_context("flip").await;
-    let lst = crate::meridian::local_sidereal_time(
-        crate::meridian::julian_day(&chrono::Utc::now()),
-        -75.0,
-    );
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), -75.0);
     // Three hours east of the meridian: no flip is due yet.
     ctx.target_ra = Some((lst + 3.0) % 24.0);
     ctx.target_dec = Some(40.0);
@@ -865,6 +863,7 @@ async fn an_hour_angle_threshold_flip_step_waits_for_its_threshold() {
 async fn the_flip_hold_is_reported_as_the_steps_progress() {
     let ops = Arc::new(ScriptedDomeRotatorOps::new());
     let mut ec = crate::node::context::ExecutionContext::new_for_test("hold-node".to_string());
+    ec.run.clock = gate_clock();
     ec.run.device_ops = ops.clone();
     ec.run.rig.camera_id = Some("camera-1".to_string());
     ec.run.rig.mount_id = Some("mount-1".to_string());
@@ -885,8 +884,7 @@ async fn the_flip_hold_is_reported_as_the_steps_progress() {
         state.target.current_hour_angle = Some(10.0 / 60.0);
     }
     ec.run.trigger_state = Some(trigger_state);
-    let lst =
-        crate::meridian::local_sidereal_time(crate::meridian::julian_day(&chrono::Utc::now()), 0.0);
+    let lst = crate::meridian::local_sidereal_time(crate::meridian::julian_day(&gate_now()), 0.0);
     ec.target_ra = Some((lst - 10.0 / 60.0 + 24.0) % 24.0);
     ec.target_dec = Some(40.0);
 

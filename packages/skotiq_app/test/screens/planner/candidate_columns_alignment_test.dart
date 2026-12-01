@@ -113,7 +113,6 @@ Future<void> _pumpTonight(
       home: const Scaffold(body: PlannerScreen(tabViews: planTabViews)),
     ),
   ));
-  // Fixed pumps: the planner's sky clock never lets the tree settle.
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 300));
   }

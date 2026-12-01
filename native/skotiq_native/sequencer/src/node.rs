@@ -351,7 +351,9 @@ mod tests {
         let monitor_state = trigger_state.clone();
         let monitor_stop = stop.clone();
         let monitor_count = monitor_reads.clone();
+        let (first_read_tx, first_read_rx) = tokio::sync::oneshot::channel();
         let monitor = tokio::spawn(async move {
+            let mut first_read = Some(first_read_tx);
             while !monitor_stop.load(AtomicOrdering::Relaxed) {
                 {
                     let guard = monitor_state.read().await;
@@ -359,9 +361,15 @@ mod tests {
                     let _ = guard.latches.completed_exposures;
                 }
                 monitor_count.fetch_add(1, AtomicOrdering::Relaxed);
+                if let Some(tx) = first_read.take() {
+                    let _ = tx.send(());
+                }
                 sleep(Duration::from_millis(10)).await;
             }
         });
+        // The writers start once the monitor is reading, whatever order the
+        // runtime schedules the tasks in.
+        first_read_rx.await.expect("monitor reads once");
 
         const WRITERS: usize = 32;
         let mut writers = Vec::with_capacity(WRITERS);

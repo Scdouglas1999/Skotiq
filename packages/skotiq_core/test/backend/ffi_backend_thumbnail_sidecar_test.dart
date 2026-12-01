@@ -224,19 +224,19 @@ void main() {
   test(
     'a sidecar that cannot be written does not deny the caller its bytes',
     () async {
-      if (Platform.isWindows) {
-        markTestSkipped('POSIX permission bits');
-        return;
-      }
-      // A read-only frame directory — a mounted archive, or a share the
-      // operator only has read rights on. The decode succeeded; the caller
-      // must get its thumbnail regardless of whether the cache write lands.
-      final readOnly = await Directory(
-        '${temp.path}/read-only',
+      // The sidecar write fails as it does in a read-only frame directory (a
+      // mounted archive, or a share the operator only has read rights on).
+      // A directory already at the sidecar's path makes the write fail for
+      // every user, root included, where permission bits would not. The
+      // decode succeeded; the caller must get its thumbnail regardless of
+      // whether the cache write lands.
+      final frames = await Directory(
+        '${temp.path}/frames',
       ).create(recursive: true);
       final name = 'L_0009.fits';
-      final framePath = '${readOnly.path}/$name';
+      final framePath = '${frames.path}/$name';
       await File(framePath).writeAsBytes(Uint8List(2880));
+      await Directory(sidecarPathForFits(framePath)).create();
       final id = await imagesDao.insertSequenceFrame(
         filePath: framePath,
         fileName: name,
@@ -248,16 +248,14 @@ void main() {
         runtimeGrade: 'pass',
         filter: 'L',
       );
-      await Process.run('chmod', <String>['a-w', readOnly.path]);
-      addTearDown(() => Process.run('chmod', <String>['u+w', readOnly.path]));
 
       final bytes = await backend.getImageThumbnail(id);
 
       expect(bytes, generator.bytes);
       await settle();
       expect(
-        await File(sidecarPathForFits(framePath)).exists(),
-        isFalse,
+        await FileSystemEntity.type(sidecarPathForFits(framePath)),
+        FileSystemEntityType.directory,
         reason:
             'the write was supposed to be impossible, or this test proves '
             'nothing',

@@ -1431,14 +1431,78 @@ mod tests {
         assert_eq!(name, "2026-11-13_01-02-03_-10C_0001.fits");
     }
 
+    /// Cameras whose exposures wait for each other: each exposure starts
+    /// only once the other camera's exposure has started too.
+    struct MeetingCameras {
+        inner: crate::device_ops::NullDeviceOps,
+        both_exposing: tokio::sync::Barrier,
+        /// Exposures that met the other camera's.
+        met: std::sync::atomic::AtomicU32,
+    }
+
+    #[async_trait::async_trait]
+    impl crate::device_ops::CameraOps for MeetingCameras {
+        async fn camera_start_exposure(
+            &self,
+            request: crate::device_ops::ExposureRequest<'_>,
+        ) -> crate::device_ops::DeviceResult<crate::device_ops::ImageData> {
+            if tokio::time::timeout(
+                std::time::Duration::from_secs(30),
+                self.both_exposing.wait(),
+            )
+            .await
+            .is_ok()
+            {
+                self.met.fetch_add(1, Ordering::SeqCst);
+            }
+            self.inner.camera_start_exposure(request).await
+        }
+        async fn camera_abort_exposure(
+            &self,
+            camera_id: &str,
+        ) -> crate::device_ops::DeviceResult<()> {
+            self.inner.camera_abort_exposure(camera_id).await
+        }
+        async fn camera_set_cooler(
+            &self,
+            camera_id: &str,
+            enabled: bool,
+            target_temp: f64,
+        ) -> crate::device_ops::DeviceResult<()> {
+            self.inner
+                .camera_set_cooler(camera_id, enabled, target_temp)
+                .await
+        }
+        async fn camera_get_temperature(
+            &self,
+            camera_id: &str,
+        ) -> crate::device_ops::DeviceResult<f64> {
+            self.inner.camera_get_temperature(camera_id).await
+        }
+        async fn camera_get_cooler_power(
+            &self,
+            camera_id: &str,
+        ) -> crate::device_ops::DeviceResult<f64> {
+            self.inner.camera_get_cooler_power(camera_id).await
+        }
+    }
+
+    crate::forward_device_ops!(MeetingCameras => inner: MountOps, FocuserOps, FilterWheelOps, RotatorOps, GuiderOps, DomeOps, CoverCalibratorOps, SafetyOps, PlateSolveOps, FrameStoreOps, OperatorNotifyOps, ConnectionOps, SiteOps);
+
     /// Two different cameras must still expose in parallel — the lock is
     /// per-device, not global.
     #[tokio::test]
     async fn two_branches_on_different_cameras_still_run_in_parallel() {
         let dir = std::env::temp_dir().join(format!("sk-expose-par-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).expect("temp dir");
+        let cameras = std::sync::Arc::new(MeetingCameras {
+            inner: crate::device_ops::NullDeviceOps,
+            both_exposing: tokio::sync::Barrier::new(2),
+            met: std::sync::atomic::AtomicU32::new(0),
+        });
 
         let mut ctx_a = ExecutionContext::new_for_test("expose-a".to_string());
+        ctx_a.run.device_ops = cameras.clone();
         ctx_a.run.rig.camera_id = Some("sim_camera_1".to_string());
         ctx_a.run.rig.save_path = Some(dir.clone());
         let mut ctx_b = ctx_a.clone();
@@ -1453,7 +1517,6 @@ mod tests {
         });
         let node_type_b = node_type.clone();
 
-        let started = std::time::Instant::now();
         let (status_a, status_b) = tokio::join!(
             async {
                 crate::node::runtime::run_instruction("expose-a", &node_type, &mut ctx_a).await
@@ -1462,14 +1525,14 @@ mod tests {
                 crate::node::runtime::run_instruction("expose-b", &node_type_b, &mut ctx_b).await
             },
         );
-        let elapsed = started.elapsed();
 
         let _ = std::fs::remove_dir_all(&dir);
         assert_eq!(status_a, NodeStatus::Success);
         assert_eq!(status_b, NodeStatus::Success);
-        assert!(
-            elapsed < std::time::Duration::from_millis(700),
-            "separate cameras must still expose concurrently; took {elapsed:?}"
+        assert_eq!(
+            cameras.met.load(Ordering::SeqCst),
+            2,
+            "separate cameras must still expose concurrently; one waited for the other"
         );
     }
 

@@ -80,6 +80,15 @@ struct ScriptedDomeRotatorOps {
     /// A flat panel lit at this many ADU a second: every frame reads
     /// `rate * duration` (at most 65535), and each duration is recorded.
     linear_flat_panel: Option<f64>,
+    /// A flat panel lit at this many ADU a second per unit of the brightness
+    /// it was last turned on at (dark until it is turned on).
+    flat_panel_adu_per_brightness: Option<f64>,
+    /// Every brightness `cover_calibrator_calibrator_on` was given, in order.
+    calibrator_brightness: Mutex<Vec<i32>>,
+    /// That panel's lamp is off and its cover closed: it reports what it
+    /// was last told (ASCOM state 1 for both, 3 for on and open).
+    dimmable_panel_lamp_off: AtomicBool,
+    dimmable_panel_cover_closed: AtomicBool,
     camera_exposure_durations: Mutex<Vec<f64>>,
     /// The focuser position at each of those frames, with a focus model.
     camera_exposure_focus: Mutex<Vec<i32>>,
@@ -290,6 +299,10 @@ impl ScriptedDomeRotatorOps {
             plate_solve_hints: Mutex::new(Vec::new()),
             camera_exposure_calls: AtomicU32::new(0),
             linear_flat_panel: None,
+            flat_panel_adu_per_brightness: None,
+            calibrator_brightness: Mutex::new(Vec::new()),
+            dimmable_panel_lamp_off: AtomicBool::new(false),
+            dimmable_panel_cover_closed: AtomicBool::new(false),
             camera_exposure_durations: Mutex::new(Vec::new()),
             camera_exposure_focus: Mutex::new(Vec::new()),
             dithers_after_frame: Mutex::new(Vec::new()),
@@ -465,6 +478,11 @@ impl ScriptedDomeRotatorOps {
     /// fixed answer.
     fn with_linear_flat_panel(mut self, adu_per_second: f64) -> Self {
         self.linear_flat_panel = Some(adu_per_second);
+        self
+    }
+
+    fn with_dimmable_flat_panel(mut self, adu_per_second_per_brightness: f64) -> Self {
+        self.flat_panel_adu_per_brightness = Some(adu_per_second_per_brightness);
         self
     }
 
@@ -931,7 +949,11 @@ impl CameraOps for ScriptedDomeRotatorOps {
         if let Some(error) = self.camera_failures.lock().unwrap().pop_front() {
             return Err(error);
         }
-        if let Some(rate) = self.linear_flat_panel {
+        let lamp = self.flat_panel_adu_per_brightness.map(|per_unit| {
+            let brightness = self.calibrator_brightness.lock().unwrap().last().copied();
+            per_unit * f64::from(brightness.unwrap_or(0))
+        });
+        if let Some(rate) = self.linear_flat_panel.or(lamp) {
             self.camera_exposure_durations.lock().unwrap().push(d);
             if let Some((position, _)) = &self.focus_model {
                 self.camera_exposure_focus
@@ -1266,27 +1288,44 @@ impl CoverCalibratorOps for ScriptedDomeRotatorOps {
     }
     async fn cover_calibrator_open_cover(&self, id: &str) -> DeviceResult<()> {
         self.cover_open_ids.lock().unwrap().push(id.to_string());
+        self.dimmable_panel_cover_closed
+            .store(false, Ordering::SeqCst);
         if let Some(error) = &self.cover_open_error {
             return Err(error.clone());
         }
         self.inner.cover_calibrator_open_cover(id).await
     }
     async fn cover_calibrator_close_cover(&self, id: &str) -> DeviceResult<()> {
+        self.dimmable_panel_cover_closed
+            .store(true, Ordering::SeqCst);
         self.inner.cover_calibrator_close_cover(id).await
     }
     async fn cover_calibrator_halt_cover(&self, id: &str) -> DeviceResult<()> {
         self.inner.cover_calibrator_halt_cover(id).await
     }
     async fn cover_calibrator_calibrator_on(&self, id: &str, b: i32) -> DeviceResult<()> {
+        self.calibrator_brightness.lock().unwrap().push(b);
+        self.dimmable_panel_lamp_off.store(false, Ordering::SeqCst);
         self.inner.cover_calibrator_calibrator_on(id, b).await
     }
     async fn cover_calibrator_calibrator_off(&self, id: &str) -> DeviceResult<()> {
+        self.dimmable_panel_lamp_off.store(true, Ordering::SeqCst);
         self.inner.cover_calibrator_calibrator_off(id).await
     }
     async fn cover_calibrator_get_cover_state(&self, id: &str) -> DeviceResult<i32> {
+        if self.flat_panel_adu_per_brightness.is_some() {
+            return Ok(state_of(
+                self.dimmable_panel_cover_closed.load(Ordering::SeqCst),
+            ));
+        }
         self.inner.cover_calibrator_get_cover_state(id).await
     }
     async fn cover_calibrator_get_calibrator_state(&self, id: &str) -> DeviceResult<i32> {
+        if self.flat_panel_adu_per_brightness.is_some() {
+            return Ok(state_of(
+                self.dimmable_panel_lamp_off.load(Ordering::SeqCst),
+            ));
+        }
         match self.calibrator_state {
             Some(state) => Ok(state),
             None => self.inner.cover_calibrator_get_calibrator_state(id).await,
@@ -1781,6 +1820,15 @@ fn pid_is_running(pid: u32) -> bool {
             None => true,
         },
         Err(_) => false,
+    }
+}
+
+/// ASCOM cover and calibrator states: 1 closed or off, 3 open or ready.
+fn state_of(closed_or_off: bool) -> i32 {
+    if closed_or_off {
+        1
+    } else {
+        3
     }
 }
 

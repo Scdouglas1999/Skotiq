@@ -27,14 +27,6 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-class _QuietBackend extends DisconnectedBackend {
-  @override
-  Future<void> sequencerSetCheckpointDir(String path) async {}
-
-  @override
-  Future<bool> hasCheckpoint() async => false;
-}
-
 class _StubBackendNotifier extends BackendNotifier {
   _StubBackendNotifier(super.ref, SkotiqBackend backend) {
     state = backend;
@@ -72,8 +64,8 @@ Future<void> _pumpShell(WidgetTester tester, Size size) async {
     ProviderScope(
       overrides: [
         databaseProvider.overrideWithValue(db),
-        backendProvider
-            .overrideWith((ref) => _StubBackendNotifier(ref, _QuietBackend())),
+        backendProvider.overrideWith(
+            (ref) => _StubBackendNotifier(ref, DisconnectedBackend())),
       ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,

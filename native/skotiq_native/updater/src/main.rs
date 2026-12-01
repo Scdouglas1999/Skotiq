@@ -1991,6 +1991,10 @@ mod tests {
         write(&src, b"new");
         write(&dst, b"old");
         fs::set_permissions(&dst, fs::Permissions::from_mode(0o444)).unwrap();
+        if fs::OpenOptions::new().write(true).open(&dst).is_ok() {
+            eprintln!("skipped: a read-only destination takes this process's writes (root)");
+            return;
+        }
         let unlock = dst.clone();
         let t = thread::spawn(move || {
             thread::sleep(Duration::from_millis(300));
@@ -2463,8 +2467,8 @@ mod tests {
         write(&dir.join("app.bin"), b"x");
         fs::set_permissions(&dir, fs::Permissions::from_mode(0o555)).unwrap();
         if fs::rename(dir.join("app.bin"), dir.join("probe")).is_ok() {
-            // Running as root: permissions do not block, nothing to test.
             fs::set_permissions(&dir, fs::Permissions::from_mode(0o755)).unwrap();
+            eprintln!("skipped: a read-only directory takes this process's renames (root)");
             return;
         }
         let release = {

@@ -134,9 +134,6 @@ Future<void> _tapTab(WidgetTester tester, String label) async {
   // affordances in a post-frame callback, and showing or hiding a chevron
   // changes the viewport width, which moves every tab out from under the tap
   // point that was just computed.
-  // Fixed pumps, never `pumpAndSettle`: the planner runs a 1s sky clock that
-  // never goes quiet, so settling here times out rather than waiting for the
-  // scroll.
   for (var attempt = 0; attempt < 12; attempt++) {
     await tester.pump(const Duration(milliseconds: 120));
     final barRect = tester.getRect(bar);
