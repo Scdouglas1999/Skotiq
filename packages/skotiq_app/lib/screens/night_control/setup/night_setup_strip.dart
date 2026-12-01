@@ -312,17 +312,18 @@ class _StepButton extends ConsumerWidget {
                           softWrap: false,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        Text(
-                          state ?? '',
-                          style: SkotiqTypography.captionSm.copyWith(
-                            color: step.tone == NightSetupTone.none
-                                ? colors.textMuted
-                                : _toneColor(colors, step.tone),
+                        if (state != null)
+                          Text(
+                            state,
+                            style: SkotiqTypography.captionSm.copyWith(
+                              color: step.tone == NightSetupTone.none
+                                  ? colors.textMuted
+                                  : _toneColor(colors, step.tone),
+                            ),
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                        ),
                       ],
                     ),
                   ),
