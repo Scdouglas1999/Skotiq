@@ -1,6 +1,6 @@
-// Chase slews the mount to a First Light candidate. While a sequence owns the
-// mount that slew would pull the scope off the run's target mid-exposure, so
-// Chase refuses and names the run instead of offering a Slew confirmation.
+// Chase slews the mount to a First Light candidate. It asks the run as every
+// manual slew does: a running run refuses it with its reason instead of
+// offering a Slew confirmation; a paused run admits it.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +15,12 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 class _RecordingMount implements MountCommandService {
   int slewCalls = 0;
+
+  /// The run's answer, read when Chase asks.
+  String? Function() refusal = () => null;
+
+  @override
+  String? get slewRefusal => refusal();
 
   @override
   bool get isConnected => true;
@@ -111,9 +117,8 @@ Future<void> _pumpCard(
 }
 
 void main() {
-  testWidgets('Chase is refused and names the run while a sequence runs', (
-    tester,
-  ) async {
+  testWidgets('Chase is refused with the run\'s reason while a sequence runs',
+      (tester) async {
     await _pumpCard(
       tester,
       runState: SequenceExecutionState.running,
@@ -125,17 +130,20 @@ void main() {
 
     expect(find.text('Chase this candidate?'), findsNothing);
     expect(find.text('Slew'), findsNothing);
-    expect(find.textContaining('A sequence is running on NGC 891'), findsOne);
+    expect(
+      find.text('A sequence is running. Pause it to slew the mount by hand.'),
+      findsOne,
+    );
   });
 
-  testWidgets('a paused run still blocks Chase', (tester) async {
+  testWidgets('a paused run lets Chase ask before slewing', (tester) async {
     await _pumpCard(tester, runState: SequenceExecutionState.paused);
 
     await tester.tap(find.text('Chase'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Chase this candidate?'), findsNothing);
-    expect(find.textContaining('A sequence is running.'), findsOne);
+    expect(find.text('Chase this candidate?'), findsOne);
+    expect(find.text('Slew'), findsOne);
   });
 
   testWidgets('a run beginning during confirmation blocks the slew', (
@@ -150,6 +158,8 @@ void main() {
     final container = ProviderScope.containerOf(
       tester.element(find.byType(TransientCandidateCard)),
     );
+    commands.refusal =
+        () => manualCommandRefusal(container.read, RigActivity.slew)?.message;
     await tester.tap(find.text('Chase'));
     await tester.pumpAndSettle();
     expect(find.text('Chase this candidate?'), findsOne);
