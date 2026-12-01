@@ -18,7 +18,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/catalog_settings_screen.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
+import '../../harness/fake_path_picker.dart';
 import '../../harness/harness.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -56,8 +58,8 @@ void main() {
       size: const Size(1400, 1200),
       settle: false,
       extraOverrides: [
-        catalogCsvPickerProvider.overrideWithValue(
-          (confirmLabel) async => XFile('/selected-stars.csv'),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker.opening(XFile('/selected-stars.csv')),
         ),
         catalogCsvImporterProvider.overrideWithValue(
           (path, type) async => throw StateError('VizieR TAP returned 503'),
@@ -94,8 +96,8 @@ void main() {
       size: const Size(1400, 1200),
       settle: false,
       extraOverrides: [
-        catalogCsvPickerProvider.overrideWithValue(
-          (confirmLabel) async => XFile('/selected-stars.csv'),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker.opening(XFile('/selected-stars.csv')),
         ),
         catalogCsvImporterProvider
             .overrideWithValue((path, type) async => true),

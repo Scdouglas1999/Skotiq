@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/catalog_settings_screen.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 
+import '../../harness/fake_path_picker.dart';
 import '../../harness/harness.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
 
 Future<void> _finishCatalogLoad(WidgetTester tester) async {
   for (var attempt = 0; attempt < 20; attempt++) {
@@ -46,10 +48,14 @@ void main() {
       size: const Size(1400, 1200),
       settle: false,
       extraOverrides: [
-        catalogCsvPickerProvider.overrideWithValue((confirmLabel) {
-          pickerCalls++;
-          return pick.future;
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (request) {
+              pickerCalls++;
+              return pick.future;
+            },
+          ),
+        ),
         catalogCsvImporterProvider.overrideWithValue((path, catalog) async {
           importerCalls++;
         }),
@@ -83,8 +89,11 @@ void main() {
       size: const Size(1400, 1200),
       settle: false,
       extraOverrides: [
-        catalogCsvPickerProvider.overrideWithValue(
-          (confirmLabel) async => throw StateError('picker unavailable'),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (request) async =>
+                throw StateError('picker unavailable'),
+          ),
         ),
       ],
     );
@@ -103,15 +112,14 @@ void main() {
   testWidgets('catalog import dispatches the selected path and type',
       (tester) async {
     final calls = <(String, SkyCatalog)>[];
+    final picker = FakePathPicker.opening(XFile('/selected-stars.csv'));
     await pumpAppScreen(
       tester,
       const CatalogSettingsScreen(),
       size: const Size(1400, 1200),
       settle: false,
       extraOverrides: [
-        catalogCsvPickerProvider.overrideWithValue(
-          (confirmLabel) async => XFile('/selected-stars.csv'),
-        ),
+        pathPickerProvider.overrideWithValue(picker),
         catalogCsvImporterProvider.overrideWithValue((path, catalog) async {
           calls.add((path, catalog));
           throw const CatalogDownloadException(
@@ -127,6 +135,8 @@ void main() {
     await tester.pump();
     await tester.pump();
 
+    expect(picker.lastRequest?.extensions, ['csv']);
+    expect(picker.lastRequest?.confirmButtonText, 'Select');
     expect(calls, [('/selected-stars.csv', SkyCatalog.stars)]);
     expect(find.text('Import failed: Source file is empty'), findsOneWidget);
     expect(find.byTooltip('Import from file'), findsWidgets);

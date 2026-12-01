@@ -12,7 +12,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
+import '../../harness/fake_path_picker.dart';
 import '../../harness/harness.dart';
+import 'package:skotiq_app/services/path_picker_port.dart';
 
 class _SwappableBackendNotifier extends BackendNotifier {
   _SwappableBackendNotifier(super.ref, SkotiqBackend backend) {
@@ -76,10 +78,14 @@ void main() {
         backendProvider.overrideWith(
           (ref) => _SwappableBackendNotifier(ref, DisconnectedBackend()),
         ),
-        sequenceImportFilePickerProvider.overrideWithValue(() {
-          pickerCalls++;
-          return picker.future;
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (request) {
+              pickerCalls++;
+              return picker.future;
+            },
+          ),
+        ),
       ],
     );
 
@@ -109,7 +115,9 @@ void main() {
       tester,
       _ImportLauncher(results),
       extraOverrides: [
-        sequenceImportFilePickerProvider.overrideWithValue(() => picker.future),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(onOpenFile: (request) => picker.future),
+        ),
       ],
     );
 
@@ -132,10 +140,14 @@ void main() {
       tester,
       _ImportLauncher(results),
       extraOverrides: [
-        sequenceImportFilePickerProvider.overrideWithValue(() async {
-          calls++;
-          throw StateError('picker unavailable');
-        }),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(
+            onOpenFile: (request) async {
+              calls++;
+              throw StateError('picker unavailable');
+            },
+          ),
+        ),
       ],
     );
 
@@ -157,6 +169,9 @@ void main() {
       (tester) async {
     final repository = _MockSequenceRepository();
     final results = <bool>[];
+    final picker = FakePathPicker(
+      onOpenFile: (request) async => _telescopiusFile(),
+    );
     final handle = await pumpAppScreen(
       tester,
       _ImportLauncher(results),
@@ -164,8 +179,7 @@ void main() {
         backendProvider.overrideWith(
           (ref) => _SwappableBackendNotifier(ref, DisconnectedBackend()),
         ),
-        sequenceImportFilePickerProvider
-            .overrideWithValue(() async => _telescopiusFile()),
+        pathPickerProvider.overrideWithValue(picker),
         sequenceRepositoryProvider.overrideWithValue(repository),
       ],
     );
@@ -173,6 +187,13 @@ void main() {
     await tester.tap(find.text('Import'));
     await tester.pumpAndSettle();
     expect(find.text('Save to library (do not open)'), findsOneWidget);
+    expect(picker.lastRequest?.typeLabels, [
+      'Sequences & target lists',
+      'NINA / SGP sequence',
+      'Telescopius / Astrobin CSV',
+      'Skotiq observing list',
+      'iCalendar',
+    ]);
 
     (handle.container.read(backendProvider.notifier)
             as _SwappableBackendNotifier)
@@ -202,8 +223,9 @@ void main() {
         backendProvider.overrideWith(
           (ref) => _SwappableBackendNotifier(ref, DisconnectedBackend()),
         ),
-        sequenceImportFilePickerProvider
-            .overrideWithValue(() async => _telescopiusFile()),
+        pathPickerProvider.overrideWithValue(
+          FakePathPicker(onOpenFile: (request) async => _telescopiusFile()),
+        ),
         sequenceRepositoryProvider.overrideWithValue(repository),
       ],
     );
