@@ -249,7 +249,15 @@ extension MountDeviceHandlers on DeviceHandlers {
     final rateIndex = optionalInt(payload, 'rateIndex', min: 0);
 
     final backend = container.read(deviceBackendProvider);
-    await backend.mountMoveAxis(deviceId, axis, rate, rateIndex: rateIndex);
+    await container
+        .read(hostJogHoldsProvider)
+        .move(
+          deviceId,
+          axis,
+          rate,
+          () =>
+              backend.mountMoveAxis(deviceId, axis, rate, rateIndex: rateIndex),
+        );
 
     return jsonOk({'status': 'ok'});
   }

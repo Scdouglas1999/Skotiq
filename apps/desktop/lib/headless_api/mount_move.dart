@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show Provider;
 import 'package:skotiq_core/providers.dart'
     show
         RigHeld,
         RigRead,
+        manualCommandRefusal,
         sendManualCommand,
         sequenceExecutionStateProvider,
         sequencerBackendProvider;
@@ -127,4 +129,126 @@ Future<void> mountStopped(
     idle++;
     if (idle >= idleReads && (moved || elapsed >= startGrace)) return;
   }
+}
+
+/// The host's [HostJogHolds].
+final hostJogHoldsProvider = Provider<HostJogHolds>((ref) {
+  final holds = HostJogHolds(ref.read);
+  ref.onDispose(holds.dispose);
+  return holds;
+});
+
+/// Hand jogs API callers send as separate start (a non-zero rate) and stop
+/// (a zero rate) requests on one mount axis at a time.
+///
+/// A start is refused while the run drives the rig, as every hand slew is; a
+/// stop never is. A paused run is held from the first start until every axis
+/// of that mount is stopped again, or until [bound] passes with no new start,
+/// so a caller that went away never leaves the run held.
+class HostJogHolds {
+  HostJogHolds(this._read, {this.bound = const Duration(seconds: 35)});
+
+  final RigRead _read;
+
+  /// A little longer than the app's own jog watchdog.
+  final Duration bound;
+
+  final Map<String, _HostJog> _jogs = {};
+
+  /// Sends [send], the move of [deviceId]'s [axis] at [rate].
+  Future<void> move(
+    String deviceId,
+    int axis,
+    double rate,
+    Future<void> Function() send,
+  ) async {
+    if (rate == 0) {
+      try {
+        await send();
+      } finally {
+        _stopped(deviceId, axis);
+      }
+      return;
+    }
+    final refused = manualCommandRefusal(_read, RigActivity.slew);
+    if (refused != null) throw commandRefused(refused);
+    final jog = _jogs[deviceId] ?? _start(deviceId);
+    try {
+      await jog.holding;
+    } catch (_) {
+      _end(deviceId, jog);
+      rethrow;
+    }
+    jog.moving.add(axis);
+    jog.bound?.cancel();
+    jog.bound = Timer(bound, () => _end(deviceId, jog));
+    try {
+      await send();
+    } catch (_) {
+      _stopped(deviceId, axis);
+      rethrow;
+    }
+  }
+
+  _HostJog _start(String deviceId) {
+    final jog = _jogs[deviceId] = _HostJog();
+    jog.holding = _hold(jog);
+    return jog;
+  }
+
+  Future<void> _hold(_HostJog jog) async {
+    final holding = Completer<void>();
+    final command = sendManualCommand(_read, RigActivity.slew, () async {
+      holding.complete();
+      await jog.released.future;
+    }, holdsRunOn: _read(sequencerBackendProvider));
+    unawaited(
+      command.then<void>(
+        (_) {},
+        onError: (Object error, StackTrace stack) {
+          if (!holding.isCompleted) {
+            holding.completeError(error, stack);
+          } else {
+            Log.warning(
+              'A hand jog could not release the paused run',
+              source: 'MountMove',
+              error: error,
+            );
+          }
+        },
+      ),
+    );
+    try {
+      await holding.future;
+    } on RigHeld catch (held) {
+      throw commandRefused(held);
+    }
+  }
+
+  void _stopped(String deviceId, int axis) {
+    final jog = _jogs[deviceId];
+    if (jog == null) return;
+    jog.moving.remove(axis);
+    if (jog.moving.isEmpty) _end(deviceId, jog);
+  }
+
+  void _end(String deviceId, _HostJog jog) {
+    if (identical(_jogs[deviceId], jog)) _jogs.remove(deviceId);
+    jog.bound?.cancel();
+    if (!jog.released.isCompleted) jog.released.complete();
+  }
+
+  /// Releases every hold.
+  void dispose() {
+    for (final MapEntry(key: deviceId, value: jog) in [..._jogs.entries]) {
+      _end(deviceId, jog);
+    }
+  }
+}
+
+class _HostJog {
+  late final Future<void> holding;
+  final Completer<void> released = Completer<void>();
+  final Set<int> moving = {};
+  Timer? bound;
 }

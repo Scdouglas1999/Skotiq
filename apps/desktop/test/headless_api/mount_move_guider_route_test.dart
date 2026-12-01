@@ -13,6 +13,7 @@ import 'package:skotiq_desktop/headless_api/handlers/planetarium_handlers.dart';
 
 import 'handler_test_helpers.dart';
 import 'package:skotiq_desktop/headless_api/job_manager.dart';
+import 'package:skotiq_desktop/headless_api/mount_move.dart';
 
 /// Every route that moves the mount goes through the host's mount commands,
 /// which stop the guider first, and answers with what the guider did. A GoTo
@@ -188,6 +189,66 @@ void main() {
     expect(backend.log, ['hold manual slew', 'release manual slew']);
   });
 
+  group('the move-axis route', () {
+    Future<(int, Map<String, Object?>)> moveAxis(int axis, double rate) => post(
+      DeviceHandlers(
+        container,
+        jobManager: JobManager(emitEvent: (_) {}),
+      ).handleMountMoveAxis,
+      {'deviceId': 'sim_mount_1', 'axis': axis, 'rate': rate},
+    );
+
+    test('a running run refuses a start; a stop always goes', () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.running);
+      final (status, body) = await moveAxis(0, 1.5);
+      expect(status, 409);
+      expect(body['error'], 'rig_busy');
+      expect(
+        body['message'],
+        'A sequence is running. Pause it to slew the mount by hand.',
+      );
+      final (stopStatus, _) = await moveAxis(0, 0);
+      expect(stopStatus, 200);
+      expect(backend.log, ['move 0 0.0']);
+    });
+
+    test('a paused run is held until every axis is stopped', () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.paused);
+      await moveAxis(0, 1.5);
+      await moveAxis(1, -1);
+      await moveAxis(0, 0);
+      expect(backend.log.last, 'move 0 0.0');
+      await moveAxis(1, 0);
+      await pumpEventQueue();
+      expect(backend.log, [
+        'hold manual slew',
+        'move 0 1.5',
+        'move 1 -1.0',
+        'move 0 0.0',
+        'move 1 0.0',
+        'release manual slew',
+      ]);
+    });
+
+    test('a caller that never stops does not hold the run forever', () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.paused);
+      final holds = HostJogHolds(
+        container.read,
+        bound: const Duration(milliseconds: 50),
+      );
+      addTearDown(holds.dispose);
+      await holds.move('sim_mount_1', 0, 2, () async => backend.log.add('go'));
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(backend.log, ['hold manual slew', 'go', 'release manual slew']);
+    });
+  });
+
   test('a park and a home go ahead with the guider not answering', () async {
     backend.guider = GuiderForMove.unanswered;
     final device = DeviceHandlers(
@@ -252,6 +313,14 @@ class _MoveBackend extends DisconnectedBackend {
   @override
   Future<MountCapabilities?> getMountCapabilities(String deviceId) async =>
       const MountCapabilities(canFindHome: true, canPark: true);
+
+  @override
+  Future<void> mountMoveAxis(
+    String deviceId,
+    int axis,
+    double rate, {
+    int? rateIndex,
+  }) async => log.add('move $axis $rate');
 
   @override
   Future<MountStatus> getMountStatus(String deviceId) async {
