@@ -23,21 +23,44 @@ final observationReportServiceProvider = Provider<ObservationReportService>(
     sessionsDao: ref.watch(sessionsDaoProvider),
     imagesDao: ref.watch(imagesDaoProvider),
     scienceDao: ref.watch(scienceDaoProvider),
+    isLiveSession: (sessionId) {
+      final live = ref.read(sessionStateProvider);
+      return live.isActive && live.dbSessionId == sessionId;
+    },
+    now: () => ref.read(clockProvider).instant,
   ),
 );
+
+/// The report's Duration row for [session].
+String reportDuration(
+  ImagingSession session, {
+  required bool isLive,
+  DateTime? lastFrameAt,
+  required DateTime now,
+}) =>
+    DurationFormat.of(
+      (session.endTime ?? now).difference(session.startTime),
+      style: DurationStyle.coarse,
+    );
 
 class ObservationReportService {
   final SessionsDao _sessionsDao;
   final ImagesDao _imagesDao;
   final ScienceDao _scienceDao;
   final Future<Directory> Function() _documentsDirectoryProvider;
+  final bool Function(int sessionId) _isLiveSession;
+  final DateTime Function() _now;
 
   ObservationReportService({
     required SessionsDao sessionsDao,
     required ImagesDao imagesDao,
     required ScienceDao scienceDao,
+    required bool Function(int sessionId) isLiveSession,
+    required DateTime Function() now,
     Future<Directory> Function()? documentsDirectoryProvider,
   })  : _sessionsDao = sessionsDao,
+        _isLiveSession = isLiveSession,
+        _now = now,
         _imagesDao = imagesDao,
         _scienceDao = scienceDao,
         _documentsDirectoryProvider =
@@ -75,6 +98,18 @@ class ObservationReportService {
     );
 
     final acceptedImages = images.where((i) => i.isAccepted).toList();
+    DateTime? lastFrameAt;
+    for (final image in images) {
+      if (lastFrameAt == null || image.capturedAt.isAfter(lastFrameAt)) {
+        lastFrameAt = image.capturedAt;
+      }
+    }
+    final duration = reportDuration(
+      session,
+      isLive: _isLiveSession(sessionId),
+      lastFrameAt: lastFrameAt,
+      now: _now(),
+    );
 
     pdf.addPage(
       pw.MultiPage(
@@ -85,6 +120,7 @@ class ObservationReportService {
         build: (context) => [
           _buildHeaderSection(
             session: session,
+            duration: duration,
             observerName: observerName,
             locationName: locationName,
             latitude: latitude,
@@ -221,6 +257,7 @@ class ObservationReportService {
 
   pw.Widget _buildHeaderSection({
     required ImagingSession session,
+    required String duration,
     String? observerName,
     String? locationName,
     double? latitude,
@@ -255,12 +292,7 @@ class ObservationReportService {
               if (session.endTime != null)
                 _headerRow('End Time',
                     ClockFormat.dateHms(session.endTime!.toLocal())),
-              _headerRow(
-                  'Duration',
-                  DurationFormat.of(
-                      (session.endTime ?? DateTime.now())
-                          .difference(session.startTime),
-                      style: DurationStyle.coarse)),
+              _headerRow('Duration', duration),
               _headerRow('Status', sessionStatusLabel(session.status)),
               if (locationName != null) _headerRow('Location', locationName),
               if (latitude != null && longitude != null)
