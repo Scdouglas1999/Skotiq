@@ -664,9 +664,11 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   /// Start a new live stacking session aligned to [referencePath], then add
   /// [framePaths] in order.
   ///
-  /// Frames that are already on disk join the stack here; frames captured
-  /// afterwards arrive through [addFrameFromFile] as usual. A Stop or a host
-  /// change ends the catch-up after the frame in flight.
+  /// Frames that are already on disk join the stack through [addFrames];
+  /// frames captured afterwards arrive through [addFrameFromFile] as usual. On
+  /// a linked client the host adds them itself once the reference is in, and
+  /// its stack reaches this client as the host describes it, so the start
+  /// settles before the frames are in.
   Future<void> startFromFrames(
     String referencePath,
     List<String> framePaths, {
@@ -674,17 +676,42 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   }) {
     return _trackStart(() async {
       await _startFromFile(referencePath, config: config);
-      final generation = _sessionGeneration;
-      final authority = _sessionAuthority;
-      for (final path in framePaths) {
-        if (authority == null ||
-            !_isCurrentSession(generation, authority) ||
-            state.status != LiveStackingStatus.running) {
-          return;
-        }
-        await addFrameFromFile(path);
+      if (framePaths.isEmpty || state.status != LiveStackingStatus.running) {
+        return;
       }
+      final service = _sessionService;
+      if (service is LinkedLiveStackingService) {
+        await service.addFramesOnHost(framePaths);
+        return;
+      }
+      await addFrames(framePaths);
     });
+  }
+
+  /// Add [framePaths] to the running session in order, each as
+  /// [addFrameFromFile] adds one, reporting the count examined so far to
+  /// [onFrame]. A Stop, a host change or [cancelled] ends it after the frame
+  /// in flight. Returns how many frames joined the stack.
+  Future<int> addFrames(
+    List<String> framePaths, {
+    void Function(int framesDone)? onFrame,
+    bool Function()? cancelled,
+  }) async {
+    final generation = _sessionGeneration;
+    final authority = _sessionAuthority;
+    var done = 0;
+    var added = 0;
+    for (final path in framePaths) {
+      if (authority == null ||
+          !_isCurrentSession(generation, authority) ||
+          state.status != LiveStackingStatus.running ||
+          (cancelled?.call() ?? false)) {
+        break;
+      }
+      if (await addFrameFromFile(path) != null) added++;
+      onFrame?.call(++done);
+    }
+    return added;
   }
 
   /// Run [body] after every earlier ingest step, including one that failed.

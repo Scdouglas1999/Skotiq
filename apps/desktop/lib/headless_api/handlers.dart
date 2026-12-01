@@ -18,6 +18,7 @@ export 'handlers/session_handlers.dart';
 export 'handlers/target_handlers.dart';
 export 'handlers/sequence_management_handlers.dart';
 export 'handlers/flat_wizard_handlers.dart';
+export 'handlers/live_stack_frames_handlers.dart';
 export 'handlers/mosaic_handlers.dart';
 export 'handlers/coimaging_handlers.dart';
 export 'handlers/analytics_handlers.dart';

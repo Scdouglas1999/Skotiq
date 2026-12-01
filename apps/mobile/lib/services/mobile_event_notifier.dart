@@ -314,6 +314,7 @@ class MobileEventNotifier {
     JobOperation.mosaicIntegrate ||
     JobOperation.mosaicStitch => 'Mosaic processing failed',
     JobOperation.stackAndShare => 'Stack & Share failed',
+    JobOperation.liveStackAddFrames => 'Live stack catch-up failed',
     JobOperation.updateCheck ||
     JobOperation.updateDownload ||
     JobOperation.updateApply ||

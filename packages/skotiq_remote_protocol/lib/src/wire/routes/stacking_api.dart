@@ -11,6 +11,9 @@ enum StackingApi implements ApiEndpoint {
   addFrame(
     ApiRoute.post('/api/stacking/add-frame', resource: ApiResource.system),
   ),
+  addFrames(
+    ApiRoute.post('/api/stacking/frames', resource: ApiResource.system),
+  ),
   updateConfig(
     ApiRoute.post('/api/stacking/config', resource: ApiResource.system),
   ),

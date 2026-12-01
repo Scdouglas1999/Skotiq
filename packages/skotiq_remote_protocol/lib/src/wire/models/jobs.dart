@@ -51,7 +51,8 @@ enum JobOperation {
   postSessionMasterAccumulate('post-session.master-accumulate'),
   mosaicIntegrate('mosaic.integrate'),
   mosaicStitch('mosaic.stitch'),
-  stackAndShare('stacking.stack-and-share');
+  stackAndShare('stacking.stack-and-share'),
+  liveStackAddFrames('stacking.add-frames');
 
   const JobOperation(this.wire);
 
