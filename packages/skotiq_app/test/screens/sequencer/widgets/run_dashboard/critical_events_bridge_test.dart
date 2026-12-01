@@ -16,7 +16,7 @@ import 'dart:async';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/services/run_dashboard_providers.dart';
+import 'package:skotiq_app/services/run_critical_alerts.dart';
 import 'package:skotiq_app/startup/location_sync_service.dart';
 import 'package:skotiq_app/startup/always_on_services.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge_event;

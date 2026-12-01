@@ -13,7 +13,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:skotiq_app/services/run_dashboard_providers.dart';
+import 'package:skotiq_app/services/run_critical_alerts.dart';
 import 'package:skotiq_app/startup/always_on_services.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/bridge_events.dart' as sk;

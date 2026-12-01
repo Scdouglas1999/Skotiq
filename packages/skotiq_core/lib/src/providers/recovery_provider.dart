@@ -36,6 +36,7 @@ import 'critical_alert_provider.dart';
 import 'event_provider.dart';
 import 'notification_router_provider.dart';
 import 'sequence_provider.dart';
+import '../services/notification/critical_alert_policy.dart';
 import 'settings_provider.dart';
 import 'logging_service_provider.dart';
 import '../utils/logging_service.dart';
@@ -367,21 +368,19 @@ final recoveryAudibleBridgeProvider = Provider<void>((ref) {
     final settings = ref.read(appSettingsProvider).valueOrNull;
     if (settings == null) return;
     if (!settings.recoveryAudibleAlertWhenEntered) return;
-    if (!settings.audibleAlertsOnCritical) return;
+    final sound = CriticalAlertPolicy(settings).sound;
+    if (sound == null) return;
     final player = ref.read(criticalAlertPlayerProvider);
     ref
         .read(loggingServiceProvider)
         .info(
           'Recovery alert sounded',
           source: 'Recovery',
-          fields: {
-            'cause': next.cause.wireKey,
-            'sound': settings.criticalAlertSound,
-          },
+          fields: {'cause': next.cause.wireKey, 'sound': sound},
         );
     // Fire-and-forget; a platform failure goes to the app log.
     // ignore: discarded_futures
-    player.play(sound: settings.criticalAlertSound).catchError((Object e) {
+    player.play(sound: sound).catchError((Object e) {
       Log.debug(
         'Recovery audible alert failed: $e',
         source: 'recovery_provider',
@@ -409,9 +408,10 @@ final recoveryPushBridgeProvider = Provider<void>((ref) {
     required String body,
     required String eventType,
   }) {
-    final settings = ref.read(appSettingsProvider).valueOrNull;
-    if (settings == null) return;
-    if (!settings.pushCriticalAlerts) return;
+    final policy = CriticalAlertPolicy(
+      ref.read(appSettingsProvider).valueOrNull,
+    );
+    if (!policy.pages(whenUnloaded: false)) return;
     try {
       ref
           .read(notificationRouterProvider)
