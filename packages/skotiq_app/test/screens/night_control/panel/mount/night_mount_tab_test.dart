@@ -3,6 +3,7 @@
 // caution, and the 300 px layout.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_app/screens/night_control/panel/mount/night_mount_tab.dart';
 import 'package:skotiq_app/screens/night_control/panel/panel_widgets.dart';
 import 'package:skotiq_app/services/mount_command_service.dart';
@@ -201,8 +202,31 @@ void main() {
     await tester.ensureVisible(find.byKey(_flip));
     expect(isEnabled(tester, _flip), isTrue);
     await tester.tap(find.byKey(_flip));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Meridian flip now?'), findsOneWidget);
+    expect(api.calls, isEmpty);
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Flip'));
+    await tester.pumpAndSettle();
     expect(api.calls, ['flipNow']);
+  });
+
+  testWidgets('Flip now canceled at its question flips nothing',
+      (tester) async {
+    final api = RecordingActionApi();
+    await pumpPanelTab(
+      tester,
+      const NightMountTab(),
+      overrides: panelOverrides(
+        api: api,
+        inputs: panelInputs(runState: SequenceExecutionState.running),
+      ),
+    );
+    await tester.ensureVisible(find.byKey(_flip));
+    await tester.tap(find.byKey(_flip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(api.calls, isEmpty);
   });
 
   testWidgets('Flip now is disabled while the run is paused and says why',
@@ -321,7 +345,13 @@ void main() {
     );
     await tester.ensureVisible(find.byKey(_flip));
     await tester.tap(find.byKey(_flip));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('slews the mount across the meridian'),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Flip'));
+    await tester.pumpAndSettle();
     expect(api.calls, ['flipNow']);
   });
 

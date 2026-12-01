@@ -304,8 +304,10 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
               (caps.canSlew || caps.canSlewAsync),
         );
         final flipInProgress = ref.watch(isFlipInProgressProvider);
-        final sequenceSettled =
-            ref.watch(sequenceExecutionStateProvider).canStart;
+        final flipRefusal = manualActionDisabledReason(
+          ref.watch(nightActionInputsProvider),
+          ManualActionId.flip,
+        );
         final homeBlockedReason = MountCommandService.homeUnavailableReason(
           mountState: state,
           isConnected: connected,
@@ -362,8 +364,7 @@ extension _ConnectedDeviceActionsAndTelemetry on _ConnectedDeviceCardState {
                     !state.isSlewing &&
                     state.ra != null &&
                     state.dec != null &&
-                    sequenceSettled &&
-                    !flipInProgress &&
+                    flipRefusal == null &&
                     !_mountCommandInFlight
                 ? _handleManualMeridianFlip
                 : null,

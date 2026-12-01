@@ -257,52 +257,17 @@ extension _ConnectedDeviceCommandHandlers on _ConnectedDeviceCardState {
     final command = _beginMountCommand();
     if (command == null) return;
     try {
-      final confirmed = await showHostBoundDialog<bool>(
-        context: context,
-        ref: ref,
-        builder: (ctx, _) => SkotiqDialog(
-          title: 'Meridian flip now?',
-          icon: LucideIcons.flipHorizontal,
-          width: 400,
-          actions: [
-            SkotiqButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              label: 'Cancel',
-              variant: ButtonVariant.ghost,
-              size: ButtonSize.small,
-            ),
-            SkotiqButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              label: 'Flip',
-              variant: ButtonVariant.primary,
-              size: ButtonSize.small,
-            ),
-          ],
-          child: Text(
-            'This slews the mount across the meridian and re-points to the '
-            'current position. Guiding pauses and resumes automatically. '
-            'Proceed?',
-            style: SkotiqTypography.bodySm
-                .copyWith(color: SkotiqColors.of(ctx).textSecondary),
-          ),
-        ),
-      );
-      if (confirmed != true || !mounted || command.isStale) {
-        return;
-      }
-
-      final succeeded = await ref
-          .read(meridianFlipStandaloneMonitorProvider.notifier)
-          .executeNow();
-      if (!mounted || command.isStale) {
-        return;
-      }
-      if (succeeded) {
-        context.showSuccessSnackBar('Meridian flip completed');
-      } else {
-        context.showErrorSnackBar(
-          ref.read(flipLastErrorProvider) ?? 'Meridian flip could not start',
+      final outcome = await confirmAndFlipNow(context, ref);
+      if (outcome == null || !mounted || command.isStale) return;
+      final error = outcome.error;
+      if (error != null) {
+        context.showErrorSnackBar(error.resolve(context.l10n));
+      } else if (outcome.runRequest) {
+        context.showInfoSnackBar(
+          'Flip requested: the sequence flips at its next safe point',
         );
+      } else {
+        context.showSuccessSnackBar('Meridian flip completed');
       }
     } finally {
       _finishCommand(command);
