@@ -339,7 +339,7 @@ class RunFrameRecorder {
         );
         _ref
             .read(capturePreviewPublisherProvider)
-            .publish(_ref, imageData, cameraDeviceId);
+            .publish(imageData, cameraDeviceId);
       } catch (e) {
         _logger.warning(
           'Failed to fetch sequence image for display: $e',

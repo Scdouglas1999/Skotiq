@@ -26,7 +26,8 @@ class _Settings extends AppSettingsNotifier {
 }
 
 class _Solver extends PlateSolveService {
-  _Solver(super.ref);
+  _Solver(Ref ref)
+      : super(plateSolveReadersOf(ref), host: ref.providerBackendScope());
   @override
   Future<void> ensureSolverAvailable() async {}
 }
@@ -41,7 +42,7 @@ final _progress = CenteringStatus(
 );
 
 class _ScriptedCentering extends CenteringService {
-  _ScriptedCentering(super.ref, this.outcome);
+  _ScriptedCentering(Ref ref, this.outcome) : super(centeringReadersOf(ref));
   final _Outcome outcome;
 
   /// Another centering (a minimized dialog, say) holds the loop.

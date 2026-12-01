@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
+import 'package:skotiq_core/models.dart' show PierSide;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -105,7 +106,7 @@ class _MeridianFlipCountdownBannerState
   /// flap can blank the field (mount state resets on disconnect): an
   /// east → (null while flapping) → west sequence is still a completed
   /// flip, not a same-cycle re-arm.
-  String? _lastSeenPierSide;
+  PierSide? _lastSeenPierSide;
 
   @override
   void dispose() {
@@ -123,10 +124,10 @@ class _MeridianFlipCountdownBannerState
       // The flip this countdown was for has happened: the mount now reports
       // the other pier side. A new cycle starts clean, grace or not.
       final side = next.sideOfPier;
-      final pierSideChanged = side != null &&
-          _lastSeenPierSide != null &&
-          side != _lastSeenPierSide;
-      if (side != null) _lastSeenPierSide = side;
+      final known = side != PierSide.unknown;
+      final pierSideChanged =
+          known && _lastSeenPierSide != null && side != _lastSeenPierSide;
+      if (known) _lastSeenPierSide = side;
       if (pierSideChanged) {
         _disarmResetTimer?.cancel();
         _disarmResetTimer = null;
@@ -162,7 +163,9 @@ class _MeridianFlipCountdownBannerState
     // Seed the pier-side memory with the value already in force at mount; the
     // listener above only sees CHANGES after this build. `??` keeps later
     // builds from clobbering the tracked value (the listener owns updates).
-    _lastSeenPierSide ??= state.sideOfPier;
+    if (state.sideOfPier != PierSide.unknown) {
+      _lastSeenPierSide ??= state.sideOfPier;
+    }
     final dismissedSeverityIndex =
         ref.watch(meridianBannerDismissedSeverityProvider);
     return _MeridianFlipCountdownView(
@@ -262,9 +265,9 @@ class _MeridianFlipCountdownView extends StatelessWidget {
               ],
             ),
           ),
-          if (spec.showPierChip && state.sideOfPier != null) ...[
+          if (spec.showPierChip && state.sideOfPier.label != null) ...[
             const SizedBox(width: SkotiqTokens.spaceMd),
-            _PierSideChip(sideOfPier: state.sideOfPier!),
+            _PierSideChip(label: state.sideOfPier.label!),
           ],
           const SizedBox(width: SkotiqTokens.spaceSm),
           // Dismiss the ambient status. This is NOT a manual flip action (the
@@ -366,9 +369,7 @@ _BannerSpec? _resolveSpec(MeridianCountdownState state) {
 
 /// The calm meridian-flip countdown, as a compact chip for the viewer toolbar:
 /// "Flip in 3h 6m", or "Flip armed" when the flip is armed against a tracking
-/// limit and has no countdown to show. The explanation the banner used to
-/// spell out ("Automatic — the watchdog will run this for you") is in the
-/// tooltip.
+/// limit and has no countdown to show. The tooltip explains it.
 ///
 /// Renders nothing when no flip is armed, and nothing once the flip needs
 /// attention: from [MeridianFlipCountdownBanner.kWarningThreshold] on, the
@@ -392,13 +393,13 @@ class _MeridianFlipChipState extends ConsumerState<MeridianFlipChip>
     final label = remaining == null
         ? 'Flip armed'
         : 'Flip in ${formatTimeToFlip(remaining)}';
-    final side = state.sideOfPier;
+    final side = state.sideOfPier.label;
     final explanation = <String>[
       spec.title.trailing == null
           ? spec.title.text
           : '${spec.title.text}${spec.title.trailing}',
       spec.subtitle,
-      if (side != null && side.trim().isNotEmpty) 'Pier ${pierSideLabel(side)}',
+      if (side != null) 'Pier $side',
     ].join('\n');
 
     return Padding(
@@ -477,9 +478,9 @@ class _BannerTitle extends StatelessWidget {
 /// Small trailing chip showing the mount-reported side of pier, hinting at flip
 /// direction.
 class _PierSideChip extends StatelessWidget {
-  const _PierSideChip({required this.sideOfPier});
+  const _PierSideChip({required this.label});
 
-  final String sideOfPier;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -501,30 +502,13 @@ class _PierSideChip extends StatelessWidget {
               size: SkotiqTokens.iconXs, color: colors.textMuted),
           const SizedBox(width: SkotiqTokens.spaceXs),
           Text(
-            'Pier ${pierSideLabel(sideOfPier)}',
+            'Pier $label',
             style:
                 SkotiqTypography.labelSm.copyWith(color: colors.textSecondary),
           ),
         ],
       ),
     );
-  }
-}
-
-/// Normalizes the driver-reported side-of-pier string to a clean, capitalized
-/// label. Unknown / unexpected values pass through verbatim rather than being
-/// silently dropped — the operator should see exactly what the mount reports.
-String pierSideLabel(String raw) {
-  final v = raw.trim();
-  switch (v.toLowerCase()) {
-    case 'east':
-    case 'pierside_east':
-      return 'East';
-    case 'west':
-    case 'pierside_west':
-      return 'West';
-    default:
-      return v.isEmpty ? 'Unknown' : v;
   }
 }
 

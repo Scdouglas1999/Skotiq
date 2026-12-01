@@ -220,7 +220,6 @@ final autofocusPreviewFeederProvider = Provider<void>((ref) {
     ref
         .read(capturePreviewPublisherProvider)
         .publish(
-          ref,
           capturedImageDataFromResult(
             capturedImage: result,
             settings: settings,

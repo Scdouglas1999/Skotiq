@@ -495,7 +495,7 @@ class ImagingHandlers implements RouteSource {
       );
       container
           .read(capturePreviewPublisherProvider)
-          .publish(container, imageData, deviceId);
+          .publish(imageData, deviceId);
     } on Object catch (e) {
       _logWarning(
         '[API] Could not show a remote capture in the image view: $e',

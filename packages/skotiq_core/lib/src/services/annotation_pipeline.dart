@@ -260,7 +260,7 @@ extension AnnotationPipeline on AnnotationService {
       _lastPlateSolve = plateSolveData;
 
       // STEP 3: Calculate initial SNR-based magnitude limit
-      final currentSnr = image.stats.snr;
+      final currentSnr = annotationDepthCue(image.stats);
       double initialMagnitudeLimit;
 
       if (currentSnr != null &&

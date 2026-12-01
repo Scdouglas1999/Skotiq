@@ -40,10 +40,12 @@ class _NoOpScience extends ScienceProcessingService {
   }) async {}
 }
 
-class _NoOpPreview extends CapturePreviewPublisher {
+class _NoOpPreview implements CapturePreviewPublisher {
+  @override
+  void cancelPending() {}
+
   @override
   void publish(
-    dynamic ref,
     CapturedImageData preview,
     String deviceId, {
     bool loadRaw = true,
@@ -172,7 +174,7 @@ void main() {
           (ref) => _Mount(
             const MountState(
               connectionState: DeviceConnectionState.connected,
-              sideOfPier: 'West',
+              sideOfPier: PierSide.west,
             ),
           ),
         ),
@@ -216,5 +218,14 @@ void main() {
     final rows = await c.read(imagesDaoProvider).getAllImages();
     expect(rows.single.pierSide, 'West');
     expect(await c.read(darkLibraryServiceProvider).getAllEntries(), isEmpty);
+  });
+
+  test('a manual frame row records no sky background or noise it did not '
+      'measure', () async {
+    final c = container();
+    await capture(c, FrameType.light);
+    final row = (await c.read(imagesDaoProvider).getAllImages()).single;
+    expect(row.background, isNull);
+    expect(row.noise, isNull);
   });
 }

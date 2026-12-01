@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart'
     show
         ApiCenteringRequest,
@@ -15,11 +14,8 @@ import 'package:skotiq_remote_protocol/wire_models.dart' show JobState;
 
 import '../backend/remote_host.dart';
 import '../models/app_screen.dart';
-import '../models/equipment/equipment_models.dart' show DeviceConnectionState;
-import '../providers/constellation_provider.dart'
-    show coImagingSessionServiceProvider;
-import '../providers/equipment_provider.dart';
-import '../providers/logging_service_provider.dart';
+import '../models/equipment/equipment_models.dart';
+import 'coimaging/coimaging_session_service.dart';
 import '../utils/logging_service.dart';
 import '../models/notification/notification_categories.dart'
     show NotificationCategory;
@@ -129,19 +125,37 @@ final class HostCenteringRunner implements CenteringRunner {
   }
 }
 
+/// What a centering run reads: the rig's devices, the co-imaging session and
+/// the logger, each as it is when the run reads it.
+class CenteringReaders {
+  const CenteringReaders({
+    required this.mount,
+    required this.camera,
+    required this.filterWheel,
+    required this.coImaging,
+    required this.logger,
+  });
+
+  final MountState Function() mount;
+  final CameraStateSnapshot Function() camera;
+  final FilterWheelState Function() filterWheel;
+  final CoImagingSessionService Function() coImaging;
+  final LoggingService Function() logger;
+}
+
 /// Centering on a target by hand (Slew & center, the centering dialog, the
 /// Go to panel, a client's center request), run by the sequence's Center
 /// step, so the guider is stopped for the move, the frames take the camera's
 /// stated defaults and the solves search near the target as they do in a run.
 class CenteringService {
   CenteringService(
-    this._ref, {
+    this._rig, {
     CenteringRunner? runner,
     NotificationRouter Function()? notices,
   }) : _runner = runner ?? const NativeCenteringRunner(),
        _notices = notices;
 
-  final Ref _ref;
+  final CenteringReaders _rig;
   final CenteringRunner _runner;
 
   /// The notification router the centered notice goes through; null tells
@@ -225,8 +239,8 @@ class CenteringService {
     CenteringConfig config,
     void Function(CenteringStatus)? onStatusUpdate,
   ) async {
-    final mount = _ref.read(mountStateProvider);
-    final camera = _ref.read(cameraStateProvider);
+    final mount = _rig.mount();
+    final camera = _rig.camera();
     final mountId = mount.deviceId;
     final cameraId = camera.deviceId;
     if (mountId == null ||
@@ -262,7 +276,7 @@ class CenteringService {
       ApiCenteringRequest(
         mountId: mountId,
         cameraId: cameraId,
-        filterWheelId: _ref.read(filterWheelStateProvider).deviceId,
+        filterWheelId: _rig.filterWheel().deviceId,
         raHours: targetRa,
         decDegrees: targetDec,
         accuracyArcsec: config.toleranceArcsec,
@@ -425,29 +439,26 @@ class CenteringService {
     double decDeg,
   ) async {
     try {
-      final framed = await _ref
-          .read(coImagingSessionServiceProvider)
-          .framedTarget(raHours: raHours, decDeg: decDeg);
+      final framed = await _rig.coImaging().framedTarget(
+        raHours: raHours,
+        decDeg: decDeg,
+      );
       if (framed == null) return null;
       final framedRaHours = framed.raHours;
-      _ref
-          .read(loggingServiceProvider)
-          .info(
-            'Co-imaging: framing this rig on its assigned coverage tile '
-            '(${framedRaHours.toStringAsFixed(4)}h, '
-            '${framed.decDeg.toStringAsFixed(4)} deg) instead of the raw center '
-            '(${raHours.toStringAsFixed(4)}h, ${decDeg.toStringAsFixed(4)} deg).',
-            source: 'CenteringService',
-          );
+      _rig.logger().info(
+        'Co-imaging: framing this rig on its assigned coverage tile '
+        '(${framedRaHours.toStringAsFixed(4)}h, '
+        '${framed.decDeg.toStringAsFixed(4)} deg) instead of the raw center '
+        '(${raHours.toStringAsFixed(4)}h, ${decDeg.toStringAsFixed(4)} deg).',
+        source: 'CenteringService',
+      );
       return framed;
     } catch (e) {
-      _ref
-          .read(loggingServiceProvider)
-          .warning(
-            'Co-imaging framing-offset resolve failed; centering on the raw '
-            'target: $e',
-            source: 'CenteringService',
-          );
+      _rig.logger().warning(
+        'Co-imaging framing-offset resolve failed; centering on the raw '
+        'target: $e',
+        source: 'CenteringService',
+      );
       return null;
     }
   }
@@ -455,7 +466,7 @@ class CenteringService {
   void _logOutcome(CenteringResult result, CenteringConfig config) {
     final attempts =
         '${result.iterations} attempt${result.iterations == 1 ? '' : 's'}';
-    final logger = _ref.read(loggingServiceProvider);
+    final logger = _rig.logger();
     final offset = result.finalOffsetArcsec;
     if (result.success) {
       logger.info(

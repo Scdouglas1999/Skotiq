@@ -1072,7 +1072,6 @@ void main() {
     client
         .read(capturePreviewPublisherProvider)
         .publish(
-          client,
           CapturedImageData(
             width: 10,
             height: 8,

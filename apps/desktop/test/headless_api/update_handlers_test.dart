@@ -703,8 +703,8 @@ void main() {
 
     test('UpdateAvailable controller event reaches WS broadcast', () async {
       final socket = await WebSocket.connect(
-        'ws://127.0.0.1:${server.actualPort}/events'
-        '?token=admin-token&version=2.6.0',
+        'ws://127.0.0.1:${server.actualPort}/events?version=2.6.0',
+        headers: {HttpHeaders.authorizationHeader: 'Bearer admin-token'},
       );
       final received = <Map<String, dynamic>>[];
       final completer = Completer<Map<String, dynamic>>();

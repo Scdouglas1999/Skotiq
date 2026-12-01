@@ -297,3 +297,4 @@ export 'src/providers/home_assistant/home_assistant_discovery_service.dart';
 export 'src/providers/night_end/night_end_coordinator.dart';
 export 'src/providers/calibration/auto_calibration_notice.dart';
 export 'src/providers/safe_rig_service.dart';
+export 'src/providers/quick_start_providers.dart';

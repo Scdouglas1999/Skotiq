@@ -16,7 +16,7 @@ MeridianCountdownState _state({
   String? disabledReason,
   MeridianTriggerMethod method = MeridianTriggerMethod.minutesPastMeridian,
   double hourAngleHours = 0.0,
-  String? sideOfPier,
+  PierSide sideOfPier = PierSide.unknown,
 }) {
   return MeridianCountdownState(
     isArmed: isArmed,
@@ -253,7 +253,7 @@ void main() {
         _state(
           isArmed: true,
           timeToFlip: const Duration(minutes: 5),
-          sideOfPier: 'west',
+          sideOfPier: PierSide.west,
         ),
       );
 
@@ -374,7 +374,8 @@ void main() {
       );
     }
 
-    StateProvider<MeridianCountdownState> armedDriver({String? sideOfPier}) =>
+    StateProvider<MeridianCountdownState> armedDriver(
+            {PierSide sideOfPier = PierSide.unknown}) =>
         StateProvider<MeridianCountdownState>(
           (ref) => _state(
             isArmed: true,
@@ -385,7 +386,7 @@ void main() {
 
     testWidgets('a brief disarm does not un-dismiss the banner',
         (tester) async {
-      final driver = armedDriver(sideOfPier: 'east');
+      final driver = armedDriver(sideOfPier: PierSide.east);
       final container = await pumpDriven(tester, driver);
 
       await tester.tap(find.byTooltip('Dismiss'));
@@ -400,7 +401,7 @@ void main() {
       container.read(driver.notifier).state = _state(
           isArmed: true,
           timeToFlip: const Duration(minutes: 5),
-          sideOfPier: 'east');
+          sideOfPier: PierSide.east);
       await tester.pump();
 
       expect(find.textContaining('Meridian flip in'), findsNothing);
@@ -430,7 +431,7 @@ void main() {
 
     testWidgets('a pier-side change resets the dismissal immediately',
         (tester) async {
-      final driver = armedDriver(sideOfPier: 'east');
+      final driver = armedDriver(sideOfPier: PierSide.east);
       final container = await pumpDriven(tester, driver);
 
       await tester.tap(find.byTooltip('Dismiss'));
@@ -441,7 +442,7 @@ void main() {
       container.read(driver.notifier).state = _state(
           isArmed: true,
           timeToFlip: const Duration(minutes: 5),
-          sideOfPier: 'west');
+          sideOfPier: PierSide.west);
       await tester.pump();
 
       expect(find.textContaining('Meridian flip in'), findsOneWidget);
@@ -450,7 +451,7 @@ void main() {
     testWidgets(
         'a pier-side change across a disarm gap still resets the dismissal',
         (tester) async {
-      final driver = armedDriver(sideOfPier: 'east');
+      final driver = armedDriver(sideOfPier: PierSide.east);
       final container = await pumpDriven(tester, driver);
 
       await tester.tap(find.byTooltip('Dismiss'));
@@ -465,7 +466,7 @@ void main() {
       container.read(driver.notifier).state = _state(
           isArmed: true,
           timeToFlip: const Duration(minutes: 5),
-          sideOfPier: 'west');
+          sideOfPier: PierSide.west);
       await tester.pump();
 
       expect(find.textContaining('Meridian flip in'), findsOneWidget);
@@ -511,7 +512,7 @@ void main() {
         _state(
           isArmed: true,
           timeToFlip: const Duration(hours: 3, minutes: 6),
-          sideOfPier: 'east',
+          sideOfPier: PierSide.east,
         ),
       );
 

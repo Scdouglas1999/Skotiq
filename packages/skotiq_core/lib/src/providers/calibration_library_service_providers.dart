@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import '../backend/roles/host_data/calibration_library.dart';
 import 'dark_library_provider.dart';
 import 'database_provider.dart';
+import 'async_scope.dart';
 import 'backend_provider.dart';
 import '../services/constellation/hub_credentials.dart';
 import '../services/calibration/shared_calibration_library.dart';
@@ -28,7 +29,7 @@ final calibrationLibraryServiceProvider = Provider<CalibrationLibraryService>((
     db: ref.watch(databaseProvider),
     flatLibraryDao: ref.watch(flatLibraryDaoProvider),
     tagsDao: ref.watch(calibrationTagsDaoProvider),
-    ref: ref,
+    host: ref.providerBackendScope(),
     darkTolerances: () => ref.read(darkLibraryMatchTolerancesProvider),
     // Fold ranked masters shared on the configured Constellation hub into
     // the local ranking, and download-on-accept. Reuses the same settings-backed

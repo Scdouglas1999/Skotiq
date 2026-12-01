@@ -933,13 +933,15 @@ class _TestSettingsWithOutputPath extends AppSettingsNotifier {
       AppSettingsState(imageOutputPath: outputPath);
 }
 
-class _RecordingPublisher extends CapturePreviewPublisher {
+class _RecordingPublisher implements CapturePreviewPublisher {
+  @override
+  void cancelPending() {}
+
   final List<(CapturedImageData, String)> published = [];
   final List<bool> loadRawFlags = [];
 
   @override
   void publish(
-    dynamic ref,
     CapturedImageData preview,
     String deviceId, {
     bool loadRaw = true,

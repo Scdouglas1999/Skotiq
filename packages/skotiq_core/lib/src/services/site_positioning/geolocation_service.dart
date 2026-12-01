@@ -49,13 +49,6 @@ class PlaceSearchHit {
 }
 
 class GeolocationService {
-  /// Client used for the IP-geolocation lookups. Injectable so a test can
-  /// assert what actually goes on the wire — the transport of these requests
-  /// is the point (see [ipFallbackEndpoint]), and a hard-coded
-  /// `http.get` cannot be inspected.
-  @visibleForTesting
-  static http.Client Function() clientFactory = http.Client.new;
-
   /// Read a JSON coordinate that may arrive as an int (a whole-degree
   /// latitude serialises as `40`, not `40.0`). A bare `as double?` throws on
   /// that, and every call site here swallows the throw — so the lookup would
@@ -82,8 +75,9 @@ class GeolocationService {
   /// with no internet connection looks from here.
   static Future<({PositioningResult? fix, bool unreachable})> _fetchIp(
     Uri uri,
+    http.Client Function() newClient,
   ) async {
-    final client = clientFactory();
+    final client = newClient();
     try {
       final answer = await IpGeolocation.fetchFrom(client, uri);
       return (
@@ -126,11 +120,12 @@ class GeolocationService {
 
   /// Primary internet lookup, then the fallback when it refuses.
   /// [unreachable] only when neither host could be reached.
-  static Future<({PositioningResult? fix, bool unreachable})>
-  _internetFix() async {
-    final primary = await _fetchIp(ipPrimaryEndpoint);
+  static Future<({PositioningResult? fix, bool unreachable})> _internetFix(
+    http.Client Function() newClient,
+  ) async {
+    final primary = await _fetchIp(ipPrimaryEndpoint, newClient);
     if (primary.fix != null) return primary;
-    final fallback = await _fetchIp(ipFallbackEndpoint);
+    final fallback = await _fetchIp(ipFallbackEndpoint, newClient);
     return (
       fix: fallback.fix,
       unreachable: primary.unreachable && fallback.unreachable,
@@ -156,16 +151,21 @@ class GeolocationService {
     return parts.isEmpty ? null : parts.join(', ');
   }
 
-  /// Try to fetch location, using primary service first, then fallback
+  /// Try to fetch location, using primary service first, then fallback.
+  /// [httpClient] makes the HTTP client each lookup uses.
   static Future<(double latitude, double longitude, String? locationName)?>
-  fetchLocation() async => _tupleOf((await _internetFix()).fix);
+  fetchLocation({http.Client Function() httpClient = http.Client.new}) async =>
+      _tupleOf((await _internetFix(httpClient)).fix);
 
   /// Look up a town, observatory, or address by name.
   ///
   /// This is the accurate desktop path: a wired observatory PC has no GPS and
   /// its public IP geolocates to the ISP's city, often a town over. The
   /// operator types the place they actually observe from.
-  static Future<List<PlaceSearchHit>> searchPlaces(String query) async {
+  static Future<List<PlaceSearchHit>> searchPlaces(
+    String query, {
+    http.Client Function() httpClient = http.Client.new,
+  }) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
 
@@ -177,7 +177,7 @@ class GeolocationService {
         'format': 'json',
       },
     );
-    final client = clientFactory();
+    final client = httpClient();
     try {
       final http.Response response;
       try {
@@ -246,12 +246,6 @@ class GeolocationService {
     return hits;
   }
 
-  /// Scanner used for the Wi-Fi tier. Injectable so the tier ordering, the
-  /// radio-power flow and the honest-failure paths are all driven in tests
-  /// without a wireless card.
-  @visibleForTesting
-  static WifiScanner Function() scannerFactory = WifiScanner.new;
-
   /// Resolve this machine's position as precisely as the machine allows.
   ///
   /// Three tiers, tried in order, stopping at the first fix inside
@@ -279,11 +273,16 @@ class GeolocationService {
   /// state: with it set, a switched-off radio is switched on for the scan and
   /// switched back off afterwards. It is false on the first attempt and set
   /// only by an explicit "Turn Wi-Fi on for a precise fix" click.
+  ///
+  /// [httpClient] makes the HTTP client of each internet lookup and
+  /// [wifiScanner] the Wi-Fi scanner of the second tier.
   static Future<PositioningAttempt> locate({
     required bool allowWifiScan,
     required bool allowIp,
     bool mayEnableWifiRadio = false,
     String? googleApiKey,
+    http.Client Function() httpClient = http.Client.new,
+    WifiScanner Function() wifiScanner = WifiScanner.new,
   }) async {
     final outcomes = <TierOutcome>[];
     PositioningResult? best;
@@ -304,7 +303,7 @@ class GeolocationService {
     consider(platform.$1);
 
     if (!done() && allowWifiScan) {
-      final scanner = scannerFactory();
+      final scanner = wifiScanner();
       var restoreRadio = false;
       try {
         if (mayEnableWifiRadio && await scanner.radioIsOff()) {
@@ -316,7 +315,7 @@ class GeolocationService {
         final outcome = await scanner.scan();
         switch (outcome) {
           case WifiScanOk(:final accessPoints):
-            final fix = await _wifiFix(accessPoints, googleApiKey);
+            final fix = await _wifiFix(accessPoints, googleApiKey, httpClient);
             consider(fix);
             outcomes.add(
               TierOutcome(
@@ -384,7 +383,7 @@ class GeolocationService {
 
     var noInternet = false;
     if (!done() && allowIp) {
-      final (:fix, :unreachable) = await _internetFix();
+      final (:fix, :unreachable) = await _internetFix(httpClient);
       consider(fix);
       noInternet = unreachable;
       outcomes.add(
@@ -422,6 +421,7 @@ class GeolocationService {
   static Future<PositioningResult?> _wifiFix(
     List<WifiAccessPoint> accessPoints,
     String? googleApiKey,
+    http.Client Function() newClient,
   ) async {
     final key = googleApiKey?.trim();
     if (key != null && key.isNotEmpty) {
@@ -429,7 +429,7 @@ class GeolocationService {
         accessPoints: accessPoints,
         endpoint: WifiPositioningProvider.googleEndpoint(key),
         provider: WifiPositioningProvider.googleName,
-        clientFactory: clientFactory,
+        clientFactory: newClient,
       );
       if (google != null) return google;
     }
@@ -437,7 +437,7 @@ class GeolocationService {
       accessPoints: accessPoints,
       endpoint: WifiPositioningProvider.beaconDbEndpoint,
       provider: WifiPositioningProvider.beaconDbName,
-      clientFactory: clientFactory,
+      clientFactory: newClient,
     );
   }
 

@@ -42,8 +42,9 @@ class NightFlipState {
   /// When the run tries again after the last failed attempt.
   final DateTime? nextTryAt;
 
-  /// The mount's side of the pier when the flip started.
-  final String? pierAtStart;
+  /// The mount's side of the pier when the flip started; null until the mount
+  /// says.
+  final PierSide? pierAtStart;
 
   /// The mount has been seen on the other side of the pier since then: the
   /// flip moved it, whatever happened after.
@@ -66,7 +67,7 @@ class NightFlipState {
     int? Function()? failedAttempts,
     int? Function()? maxAttempts,
     DateTime? Function()? nextTryAt,
-    String? Function()? pierAtStart,
+    PierSide? Function()? pierAtStart,
     bool? pierChanged,
     bool? succeeded,
     ({DateTime at, int attempts})? Function()? failure,
@@ -123,12 +124,7 @@ bool _isLive(SequenceExecutionState state) => switch (state) {
         false,
     };
 
-/// "east" or "west" for a side of pier the mount reports, else null.
-String? _pier(String? side) => switch (side?.trim().toLowerCase()) {
-      'east' || 'pierside_east' || 'pier_east' => 'east',
-      'west' || 'pierside_west' || 'pier_west' => 'west',
-      _ => null,
-    };
+PierSide? _known(PierSide side) => side == PierSide.unknown ? null : side;
 
 final nightFlipProvider = NotifierProvider<NightFlipTracker, NightFlipState>(
   NightFlipTracker.new,
@@ -150,7 +146,7 @@ class NightFlipTracker extends Notifier<NightFlipState> {
         }
       },
     );
-    ref.listen<String?>(
+    ref.listen<PierSide>(
       mountStateProvider.select((m) => m.sideOfPier),
       (_, side) => _observePier(side),
     );
@@ -229,12 +225,12 @@ class NightFlipTracker extends Notifier<NightFlipState> {
   void _start(DateTime at) {
     state = NightFlipState(
       startedAt: at,
-      pierAtStart: _pier(ref.read(mountStateProvider).sideOfPier),
+      pierAtStart: _known(ref.read(mountStateProvider).sideOfPier),
     );
   }
 
-  void _observePier(String? side) {
-    final now = _pier(side);
+  void _observePier(PierSide side) {
+    final now = _known(side);
     if (now == null || state.pierChanged) return;
     // Only the flip moves the mount across the pier here; a slew to the next
     // target after it may too, and says nothing about the flip.
