@@ -123,4 +123,20 @@ void main() {
       expect(blocked.$1, HttpStatus.forbidden);
     },
   );
+
+  test('with tokens, a claim without one is refused before the slot', () async {
+    await startServer(open: false);
+
+    final claim = await call(
+      'POST',
+      '/api/session/claim',
+      body: {'clientName': 'Tablet'},
+    );
+    expect(claim.$1, HttpStatus.unauthorized);
+    expect(claim.$2['code'], isNotNull);
+    expect(
+      (await call('GET', '/api/session/status', token: 'token-a')).$2,
+      containsPair('mode', 'unowned'),
+    );
+  });
 }
