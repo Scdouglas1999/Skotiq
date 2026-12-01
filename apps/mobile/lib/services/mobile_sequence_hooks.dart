@@ -25,6 +25,21 @@ import 'power_service.dart';
 import 'saved_servers_service.dart';
 import 'package:skotiq_core/utils.dart';
 
+/// Whether the host's Settings → Notifications let [category] reach this
+/// phone. [pushConfig] and [settings] count only while [readsHostStore]: until
+/// then they are the phone's own store, which no screen edits. A store that
+/// has not loaded lets it through.
+@visibleForTesting
+bool phoneAlertAllowed(
+  NotificationCategory category, {
+  required bool readsHostStore,
+  PushNotificationConfig? pushConfig,
+  AppSettingsState? settings,
+}) => NotificationPresentation.of(category).reachesPhone(
+  pushConfig: readsHostStore ? pushConfig : null,
+  settings: readsHostStore ? settings : null,
+);
+
 /// Mobile-specific hooks for sequence execution
 /// This class listens to sequence state changes and manages foreground service,
 /// notifications, and power management for mobile devices
@@ -189,13 +204,12 @@ class MobileSequenceHooks {
     _eventNotifier = notifier;
   }
 
-  /// Whether the host's Settings → Notifications let [category] reach this
-  /// phone; a store that has not loaded lets it through.
-  bool _allows(NotificationCategory category) =>
-      NotificationPresentation.of(category).reachesPhone(
-        pushConfig: _pushConfig?.read().valueOrNull,
-        settings: _settings?.read().valueOrNull,
-      );
+  bool _allows(NotificationCategory category) => phoneAlertAllowed(
+    category,
+    readsHostStore: _ref.read(hostSettingsStoreProvider) != null,
+    pushConfig: _pushConfig?.read().valueOrNull,
+    settings: _settings?.read().valueOrNull,
+  );
 
   /// Subscribe to push notifications from the desktop server.
   ///
