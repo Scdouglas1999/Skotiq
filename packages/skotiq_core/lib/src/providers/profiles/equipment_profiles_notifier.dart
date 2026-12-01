@@ -484,6 +484,10 @@ class EquipmentProfilesNotifier extends AsyncNotifier<EquipmentProfilesState>
   }
 }
 
+/// Changes on every profile write, so an offer made against the profiles as
+/// they were (a delete's Undo) can tell that they have changed since.
+final profileMutationEpochProvider = StateProvider<int>((ref) => 0);
+
 final equipmentProfilesProvider =
     AsyncNotifierProvider<EquipmentProfilesNotifier, EquipmentProfilesState>(
       () {

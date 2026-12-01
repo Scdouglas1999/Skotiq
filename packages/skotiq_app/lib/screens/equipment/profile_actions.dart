@@ -17,7 +17,6 @@ import '../../utils/exported_file_reveal.dart';
 import '../../utils/snackbar_helper.dart';
 import 'dialogs/profile_editor_dialog.dart';
 import 'utils/connect_all_action.dart';
-import 'utils/profile_mutation_epoch.dart';
 
 typedef EquipmentProfileImportPicker = Future<XFile?> Function();
 typedef EquipmentProfileExportPicker = Future<ExportTarget?> Function(
