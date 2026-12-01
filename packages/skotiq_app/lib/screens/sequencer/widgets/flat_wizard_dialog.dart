@@ -344,6 +344,11 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
               );
       if (!_isActiveRun(generation, token)) return;
       switch (outcome.stop) {
+        case FlatSearchStop.refused:
+          setState(() {
+            _calculationStatus = null;
+            _errorMessage = outcome.error;
+          });
         case FlatSearchStop.wheelFailed:
           setState(() {
             _errorMessage =

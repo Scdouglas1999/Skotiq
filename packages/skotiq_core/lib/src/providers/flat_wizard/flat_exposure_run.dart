@@ -8,6 +8,9 @@ typedef FlatExposureFilter = ({String filter, int? wheelPosition});
 
 /// Why [FlatExposureRun.searchExposures] stopped.
 enum FlatSearchStop {
+  /// The rig is busy with something else; nothing moved.
+  refused,
+
   /// Every filter was searched; some searches may have failed.
   finished,
   canceled,
@@ -27,6 +30,8 @@ class FlatSearchOutcome {
 
   /// The filter the run stopped at, for [FlatSearchStop.wheelFailed].
   final String? filter;
+
+  /// What went wrong, or what holds the rig for [FlatSearchStop.refused].
   final String? error;
 
   const FlatSearchOutcome(this.stop, {this.filter, this.error});
@@ -37,7 +42,8 @@ class FlatSearchOutcome {
 extension FlatExposureRun on FlatWizardNotifier {
   /// Find each filter's exposure in turn: move the wheel, check
   /// [setupUnchanged], search. A search that does not converge moves on to the
-  /// next filter.
+  /// next filter. The search holds the rig like a flat run: it is refused
+  /// while something else holds it, and [requestCancel] stops it.
   Future<FlatSearchOutcome> searchExposures({
     required String cameraId,
     required List<FlatExposureFilter> filters,
@@ -51,7 +57,47 @@ extension FlatExposureRun on FlatWizardNotifier {
     required void Function(int index, FlatSearchProgress progress) onProgress,
     required void Function(FlatResult result) onResult,
   }) async {
-    final service = _flatService(state.globalSettings);
+    final blocked = startBlockReason;
+    if (blocked != null) {
+      return FlatSearchOutcome(FlatSearchStop.refused, error: blocked);
+    }
+    _running = true;
+    _cancelToken = cancelToken;
+    try {
+      return await _searchEach(
+        service: _flatService(state.globalSettings),
+        cameraId: cameraId,
+        filters: filters,
+        config: config,
+        targetAdu: targetAdu,
+        tolerance: tolerance,
+        minExposure: minExposure,
+        maxExposure: maxExposure,
+        cancelToken: cancelToken,
+        setupUnchanged: setupUnchanged,
+        onProgress: onProgress,
+        onResult: onResult,
+      );
+    } finally {
+      _running = false;
+      if (identical(_cancelToken, cancelToken)) _cancelToken = null;
+    }
+  }
+
+  Future<FlatSearchOutcome> _searchEach({
+    required FlatWizardService service,
+    required String cameraId,
+    required List<FlatExposureFilter> filters,
+    required FlatCaptureConfig config,
+    required double targetAdu,
+    required double tolerance,
+    required double minExposure,
+    required double maxExposure,
+    required FlatCancelToken cancelToken,
+    required bool Function() setupUnchanged,
+    required void Function(int index, FlatSearchProgress progress) onProgress,
+    required void Function(FlatResult result) onResult,
+  }) async {
     for (var i = 0; i < filters.length; i++) {
       if (cancelToken.isCancelled) {
         return const FlatSearchOutcome(FlatSearchStop.canceled);

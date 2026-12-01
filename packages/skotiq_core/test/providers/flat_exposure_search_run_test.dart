@@ -141,7 +141,7 @@ class _Rig extends Mock implements SkotiqBackend {
 void main() {
   setUpAll(() => registerFallbackValue(FrameType.flat));
 
-  ProviderContainer makeContainer(_Rig rig) {
+  ProviderContainer makeContainer(_Rig rig, {List<Override> extra = const []}) {
     final db = createTestDatabase();
     final container = ProviderContainer(
       overrides: [
@@ -150,6 +150,7 @@ void main() {
         backendProvider.overrideWith((ref) => _FixedBackendNotifier(ref, rig)),
         cameraStateProvider.overrideWith(_CameraNotifier.new),
         filterWheelStateProvider.overrideWith(_WheelNotifier.new),
+        ...extra,
       ],
     );
     addTearDown(() async {
@@ -233,5 +234,37 @@ void main() {
     expect(outcome.stop, FlatSearchStop.canceled);
     expect(results, isEmpty);
     expect(rig.log.where((e) => e.startsWith('wheel')), ['wheel 1']);
+  });
+
+  test('a search is refused while something else holds the camera', () async {
+    final rig = _Rig();
+    final container = makeContainer(
+      rig,
+      extra: [manualCaptureHoldsProvider.overrideWithValue(true)],
+    );
+    final (outcome, results) = await search(container);
+
+    expect(outcome.stop, FlatSearchStop.refused);
+    expect(outcome.error, isNotNull);
+    expect(results, isEmpty);
+    expect(rig.log, isEmpty);
+  });
+
+  test('the rig reads busy with flats while the search runs, and a flat '
+      'wizard cancel stops it', () async {
+    final rig = _Rig();
+    final container = makeContainer(rig);
+    final notifier = container.read(flatWizardProvider.notifier);
+    final busy = <bool>[];
+    rig.onExposure = () {
+      busy.add(notifier.isBusy);
+      busy.add(rigHeldBy(container.read) == RigActivity.flats);
+      notifier.requestCancel();
+    };
+    final (outcome, _) = await search(container);
+
+    expect(busy, [true, true]);
+    expect(outcome.stop, FlatSearchStop.canceled);
+    expect(notifier.isBusy, isFalse);
   });
 }
