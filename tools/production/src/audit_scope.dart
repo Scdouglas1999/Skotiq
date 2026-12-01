@@ -100,7 +100,7 @@ class AuditScope {
     }
 
     for (final start in roots.expand(_expand)) {
-      if (File(_resolve(start)).existsSync()) {
+      if (File(resolve(start)).existsSync()) {
         accept(start);
       } else {
         _walkUnder(start, prune, accept);
@@ -121,9 +121,9 @@ class AuditScope {
       final pattern = globToRegExp(segment);
       paths = [
         for (final p in paths)
-          if (Directory(_resolve(p)).existsSync())
+          if (Directory(resolve(p)).existsSync())
             for (final entity in Directory(
-              _resolve(p),
+              resolve(p),
             ).listSync()..sort((a, b) => a.path.compareTo(b.path)))
               if (pattern.hasMatch(_basename(entity.path)))
                 p == '.'
@@ -133,7 +133,7 @@ class AuditScope {
     }
     return [
       for (final p in paths)
-        if (FileSystemEntity.typeSync(_resolve(p), followLinks: false) !=
+        if (FileSystemEntity.typeSync(resolve(p), followLinks: false) !=
             FileSystemEntityType.notFound)
           p,
     ];
@@ -149,7 +149,8 @@ class AuditScope {
         segments.any((s) => s == 'test' || s == 'tests');
   }
 
-  String _resolve(String relative) =>
+  /// [relative] as a path from the current directory.
+  String resolve(String relative) =>
       root == '.' ? relative : (relative == '.' ? root : '$root/$relative');
 
   void _walkUnder(
@@ -157,7 +158,7 @@ class AuditScope {
     Set<String> excludeDirs,
     void Function(String path) onFile,
   ) {
-    final dir = Directory(_resolve(relative));
+    final dir = Directory(resolve(relative));
     if (!dir.existsSync()) return;
     for (final entity in dir.listSync(followLinks: false)) {
       final name = _basename(entity.path);

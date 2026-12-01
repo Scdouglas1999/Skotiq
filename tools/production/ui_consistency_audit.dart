@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'src/audit_scope.dart';
 import 'src/cli.dart';
+import 'src/ui_literals.dart';
 
 const _defaultReportPath = '.ui_consistency_audit.txt';
 const _jsonOutputPath = 'docs/production-readiness/ui-consistency-audit.json';
@@ -94,7 +95,27 @@ final _rules = <_Rule>[
   ),
 ];
 
+/// The UI-literal audit, in three modes:
+///
+///   (default)   the UI consistency report: raw button styles, raw colors,
+///               large radii, deprecated design-system members, dead
+///               callbacks, unadvertised headless routes and gallery gaps,
+///               written to `--out` (.ui_consistency_audit.txt) and
+///               docs/production-readiness/ui-consistency-audit.json.
+///               `--fail-on-any` / `--max-findings N` make it a gate.
+///   --tokens    the token gate: a UI consumer carries no visual literal
+///               (src/ui_literals.dart); exits 1 on any.
+///   --adoption  the screen layer's token-adoption tracker, informational
+///               unless `--max-radii=N` / `--max-textstyles=N` /
+///               `--max-colors=N` / `--strict` set a budget; `--root=<path>`
+///               moves the scan root.
 void main(List<String> args) {
+  if (args.contains('--tokens')) {
+    exit(runTokenGate(AuditScope.fromArgs(_without(args, ['--tokens']))));
+  }
+  if (args.contains('--adoption')) {
+    exit(_adoption(_without(args, ['--adoption'])));
+  }
   final reportPath = argValue(args, '--out') ?? _defaultReportPath;
   final failOnAny = args.contains('--fail-on-any');
   final maxFindings = int.tryParse(argValue(args, '--max-findings') ?? '');
@@ -203,6 +224,52 @@ void main(List<String> args) {
     stderr.writeln('UI consistency findings exceed max-findings=$maxFindings.');
     exit(1);
   }
+}
+
+List<String> _without(List<String> args, List<String> flags) => [
+  for (final a in args)
+    if (!flags.contains(a)) a,
+];
+
+/// The adoption tracker's flags: `--root=<path>`, `--max-radii=N`,
+/// `--max-textstyles=N`, `--max-colors=N`, `--strict`, plus `--scope`.
+int _adoption(List<String> args) {
+  var root = defaultAdoptionRoot;
+  var strict = false;
+  final budgets = <String, int>{};
+  final rest = <String>[];
+  for (var i = 0; i < args.length; i++) {
+    final arg = args[i];
+    final budget = RegExp(r'^--max-(radii|textstyles|colors)=(.*)$');
+    if (arg == '--strict') {
+      strict = true;
+    } else if (arg.startsWith('--root=')) {
+      root = arg.substring('--root='.length);
+    } else if (budget.firstMatch(arg) case final m?) {
+      final value = int.tryParse(m.group(2)!);
+      if (value == null || value < 0) {
+        stderr.writeln(
+          'design-tokens-audit: invalid value for --max-${m.group(1)}: '
+          '"${m.group(2)}"',
+        );
+        return 2;
+      }
+      budgets[m.group(1)!] = value;
+    } else if (arg == '--scope' && i + 1 < args.length) {
+      rest.addAll([arg, args[++i]]);
+    } else if (arg.startsWith('--scope=')) {
+      rest.add(arg);
+    } else {
+      stderr.writeln('design-tokens-audit: unknown argument: $arg');
+      return 2;
+    }
+  }
+  return runAdoptionTracker(
+    AuditScope.fromArgs(rest),
+    root: root,
+    budgets: budgets,
+    strict: strict,
+  );
 }
 
 Map<String, Object?> _buildJsonReport({

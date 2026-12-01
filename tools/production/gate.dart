@@ -92,20 +92,8 @@ Check _toolTest(String stage, String check, String file) => Check(
 
 final List<Check> checks = [
   // Analyze job.
-  Check('analyze', 'ui-tokens', [
-    'python3',
-    'tools/production/ui_tokens/audit_ui_tokens.py',
-  ]),
-  Check('analyze', 'ui-tokens:self-test', [
-    'python3',
-    '-m',
-    'unittest',
-    'discover',
-    '-s',
-    'tools/production/ui_tokens',
-    '-p',
-    'test_audit_ui_tokens.py',
-  ]),
+  Check('analyze', 'ui-tokens', _tool('ui_consistency_audit', ['--tokens'])),
+  _toolTest('analyze', 'ui-tokens', 'ui_tokens'),
   Check('analyze', 'nebula-light', [
     'python3',
     'tools/catalog_prep/nebula_light/test_build_nebula_light.py',
@@ -214,7 +202,11 @@ final List<Check> checks = [
   _toolTest('audits', 'gate', 'gate'),
   _toolTest('audits', 'audit-scope', 'audit_scope'),
   // Reports: these print counts for review and exit 0 unless given a budget.
-  Check('audits', 'design-tokens', _tool('design_tokens_audit')),
+  Check(
+    'audits',
+    'design-tokens',
+    _tool('ui_consistency_audit', ['--adoption']),
+  ),
   Check('audits', 'ui-consistency', _tool('ui_consistency_audit')),
   Check('audits', 'oversized-files', _tool('oversized_file_audit')),
   Check('audits', 'narrative-comments', _tool('narrative_comment_audit')),
