@@ -578,60 +578,31 @@ void main() {
 
       setUp(() {});
 
-      test('a link without admin access changes ordinary settings but not '
-          'a credential, and is told which and why', () async {
-        var response = await postAs(ApiScope.control, {'ditherEnabled': false});
-        expect(response.statusCode, HttpStatus.ok);
-        expect((await stored()).ditherEnabled, isFalse);
+      Future<String> legacyWebhookRow() => container
+          .read(settingsDaoProvider)
+          .read(StoreSettings.legacyDiscordWebhook);
 
-        response = await postAs(ApiScope.control, {
-          'ditherEnabled': true,
-          'discordWebhook': 'https://discord.com/api/webhooks/1/attacker',
+      test('the Discord and Pushover fields from before notification routing '
+          'are not settings the host keeps', () async {
+        await container.read(settingsDaoProvider).setSettings({
+          'discord_webhook': 'https://discord.com/api/webhooks/1/legacy',
         });
 
-        expect(response.statusCode, HttpStatus.forbidden);
-        final body = jsonDecode(await response.readAsString()) as Map;
-        expect(body['code'], 'credential_setting');
-        expect(body['settings'], ['discordWebhook']);
-        expect(body['message'], contains('link with admin access'));
-        expect((await stored()).discordWebhook, isEmpty);
-        expect(
-          (await stored()).ditherEnabled,
-          isFalse,
-          reason: 'a refused write changes nothing',
-        );
-      });
-
-      test('a full document that carries the credentials back unchanged is '
-          'accepted from a link without admin access', () async {
-        await postAs(ApiScope.admin, {
-          'pushoverKey': 'app-token',
-          'pushoverUser': 'user-key',
-        });
-        final full =
-            (await container
-                    .read(appSettingsProvider.notifier)
-                    .exportHostSettings())
-                .copyWith(parkOnUnsafeWeather: false)
-                .toJson();
-
-        final response = await postAs(ApiScope.control, full);
-
-        expect(response.statusCode, HttpStatus.ok);
-        final after = await stored();
-        expect(after.parkOnUnsafeWeather, isFalse);
-        expect(after.pushoverKey, 'app-token');
-      });
-
-      test('a link with admin access changes a credential', () async {
         final response = await postAs(ApiScope.admin, {
-          'discordWebhook': 'https://discord.com/api/webhooks/1/abc',
+          'ditherEnabled': false,
+          'discordWebhook': 'https://discord.com/api/webhooks/1/other',
         });
-        expect(response.statusCode, HttpStatus.ok);
+
+        expect(response.statusCode, HttpStatus.badRequest);
         expect(
-          (await stored()).discordWebhook,
-          'https://discord.com/api/webhooks/1/abc',
+          await response.readAsString(),
+          contains('discordWebhook is not a setting'),
         );
+        expect(
+          await legacyWebhookRow(),
+          'https://discord.com/api/webhooks/1/legacy',
+        );
+        expect((await stored()).ditherEnabled, isTrue);
       });
 
       test('the path of a program the host runs changes only with admin '
@@ -679,33 +650,31 @@ void main() {
         return body['settings'] as Map<String, dynamic>;
       }
 
-      test('a link without admin access reads whether a credential is set, '
-          'never its value', () async {
-        await postAs(ApiScope.admin, {
-          'discordWebhook': 'https://discord.com/api/webhooks/1/abc',
+      test('no link reads the old Discord and Pushover rows in the settings '
+          'document', () async {
+        await container.read(settingsDaoProvider).setSettings({
+          'discord_webhook': 'https://discord.com/api/webhooks/1/legacy',
+          'pushover_key': 'legacy-token',
+          'pushover_user': 'legacy-user',
         });
 
         final control = await getAs(ApiScope.control);
-        expect(control['discordWebhook'], credentialSetMarker);
-        expect(control['pushoverKey'], '', reason: 'not set reads as empty');
-
         final admin = await getAs(ApiScope.admin);
-        expect(
-          admin['discordWebhook'],
-          'https://discord.com/api/webhooks/1/abc',
-        );
-        expect(
-          {...control}..remove('discordWebhook'),
-          {...admin}..remove('discordWebhook'),
-          reason: 'only the credential differs',
-        );
+        for (final read in [control, admin]) {
+          expect(
+            read.keys,
+            isNot(anyOf(contains('discordWebhook'), contains('pushoverKey'))),
+          );
+          expect(read.keys, isNot(contains('pushoverUser')));
+          expect(read.values, isNot(contains('legacy-token')));
+        }
+        expect(control, admin);
       });
 
       test('the settings a link without admin access read come back as a '
-          'save that keeps every credential', () async {
-        await postAs(ApiScope.admin, {
-          'discordWebhook': 'https://discord.com/api/webhooks/1/abc',
-          'pushoverKey': 'app-token',
+          'save', () async {
+        await container.read(settingsDaoProvider).setSettings({
+          'discord_webhook': 'https://discord.com/api/webhooks/1/legacy',
         });
         // This rig has no site, which a settings save cannot post back.
         final read = (await getAs(ApiScope.control))
@@ -725,10 +694,11 @@ void main() {
         });
 
         expect(response.statusCode, HttpStatus.ok);
-        final after = await stored();
-        expect(after.ditherEnabled, isFalse);
-        expect(after.discordWebhook, 'https://discord.com/api/webhooks/1/abc');
-        expect(after.pushoverKey, 'app-token');
+        expect((await stored()).ditherEnabled, isFalse);
+        expect(
+          await legacyWebhookRow(),
+          'https://discord.com/api/webhooks/1/legacy',
+        );
       });
     });
 

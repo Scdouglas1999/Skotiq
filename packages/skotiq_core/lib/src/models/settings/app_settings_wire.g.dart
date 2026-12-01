@@ -62,9 +62,6 @@ class AppSettings {
     this.phd2Host = 'localhost',
     this.phd2Port = 4400,
     this.notificationsEnabled = true,
-    this.discordWebhook = '',
-    this.pushoverKey = '',
-    this.pushoverUser = '',
     this.notifyOnSequenceComplete = true,
     this.notifyOnError = true,
     this.notifyOnMeridianFlip = false,
@@ -227,9 +224,6 @@ class AppSettings {
         phd2Host: json['phd2Host'] as String? ?? 'localhost',
         phd2Port: (json['phd2Port'] as num?)?.toInt() ?? 4400,
         notificationsEnabled: json['notificationsEnabled'] as bool? ?? true,
-        discordWebhook: json['discordWebhook'] as String? ?? '',
-        pushoverKey: json['pushoverKey'] as String? ?? '',
-        pushoverUser: json['pushoverUser'] as String? ?? '',
         notifyOnSequenceComplete: json['notifyOnSequenceComplete'] as bool? ?? true,
         notifyOnError: json['notifyOnError'] as bool? ?? true,
         notifyOnMeridianFlip: json['notifyOnMeridianFlip'] as bool? ?? false,
@@ -409,9 +403,6 @@ class AppSettings {
   final String phd2Host;
   final int phd2Port;
   final bool notificationsEnabled;
-  final String discordWebhook;
-  final String pushoverKey;
-  final String pushoverUser;
   final bool notifyOnSequenceComplete;
   final bool notifyOnError;
   final bool notifyOnMeridianFlip;
@@ -755,9 +746,6 @@ class AppSettings {
     'phd2Host': phd2Host,
     'phd2Port': phd2Port,
     'notificationsEnabled': notificationsEnabled,
-    'discordWebhook': discordWebhook,
-    'pushoverKey': pushoverKey,
-    'pushoverUser': pushoverUser,
     'notifyOnSequenceComplete': notifyOnSequenceComplete,
     'notifyOnError': notifyOnError,
     'notifyOnMeridianFlip': notifyOnMeridianFlip,
@@ -918,9 +906,6 @@ class AppSettings {
     String? phd2Host,
     int? phd2Port,
     bool? notificationsEnabled,
-    String? discordWebhook,
-    String? pushoverKey,
-    String? pushoverUser,
     bool? notifyOnSequenceComplete,
     bool? notifyOnError,
     bool? notifyOnMeridianFlip,
@@ -1078,9 +1063,6 @@ class AppSettings {
       phd2Host: phd2Host ?? this.phd2Host,
       phd2Port: phd2Port ?? this.phd2Port,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
-      discordWebhook: discordWebhook ?? this.discordWebhook,
-      pushoverKey: pushoverKey ?? this.pushoverKey,
-      pushoverUser: pushoverUser ?? this.pushoverUser,
       notifyOnSequenceComplete: notifyOnSequenceComplete ?? this.notifyOnSequenceComplete,
       notifyOnError: notifyOnError ?? this.notifyOnError,
       notifyOnMeridianFlip: notifyOnMeridianFlip ?? this.notifyOnMeridianFlip,
@@ -1244,9 +1226,6 @@ class AppSettings {
           other.phd2Host == phd2Host &&
           other.phd2Port == phd2Port &&
           other.notificationsEnabled == notificationsEnabled &&
-          other.discordWebhook == discordWebhook &&
-          other.pushoverKey == pushoverKey &&
-          other.pushoverUser == pushoverUser &&
           other.notifyOnSequenceComplete == notifyOnSequenceComplete &&
           other.notifyOnError == notifyOnError &&
           other.notifyOnMeridianFlip == notifyOnMeridianFlip &&
@@ -1406,9 +1385,6 @@ class AppSettings {
     phd2Host,
     phd2Port,
     notificationsEnabled,
-    discordWebhook,
-    pushoverKey,
-    pushoverUser,
     notifyOnSequenceComplete,
     notifyOnError,
     notifyOnMeridianFlip,
@@ -1569,9 +1545,6 @@ class AppSettings {
       'phd2Host: $phd2Host, '
       'phd2Port: $phd2Port, '
       'notificationsEnabled: $notificationsEnabled, '
-      'discordWebhook: $discordWebhook, '
-      'pushoverKey: $pushoverKey, '
-      'pushoverUser: $pushoverUser, '
       'notifyOnSequenceComplete: $notifyOnSequenceComplete, '
       'notifyOnError: $notifyOnError, '
       'notifyOnMeridianFlip: $notifyOnMeridianFlip, '

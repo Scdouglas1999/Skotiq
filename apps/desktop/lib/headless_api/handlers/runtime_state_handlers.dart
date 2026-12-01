@@ -11,7 +11,6 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
 import '../night_event_log.dart';
-import '../request_context.dart';
 import '../response_helpers.dart';
 import '../validation.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
@@ -47,19 +46,15 @@ class RuntimeStateHandlers implements RouteSource {
   /// GET /api/runtime/recent-events?limit=N — the newest N events of the
   /// night a client connecting now missed, oldest first, without per-tick
   /// telemetry (see [NightEventLog]). A client seeds its event log with them
-  /// so it opens on the same log the host shows. A request without admin
-  /// access gets credential values hidden, as on the WebSocket.
+  /// so it opens on the same log the host shows.
   Future<Response> handleRecentEvents(Request request) async {
-    final adminAccess = requestHasAdminAccess(request);
     final requested = request.url.queryParameters['limit'];
     final parsed = requested == null ? null : int.tryParse(requested);
     final limit = (parsed ?? 100).clamp(1, _nightEvents.capacity);
     return jsonOk({
       'events': [
         for (final event in _nightEvents.newest(limit))
-          _jsonSafe(
-            (adminAccess ? event : eventWithCredentialsHidden(event)).toJson(),
-          ),
+          _jsonSafe(event.toJson()),
       ],
     });
   }

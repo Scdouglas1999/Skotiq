@@ -34,10 +34,6 @@ class _InvalidWireValue {
 
 /// Why a linked client changes a setting only with admin access to the host.
 enum AdminOnly {
-  /// Its value is a credential, such as a webhook URL or an API key. A link
-  /// without admin access also reads only whether it is set.
-  credential,
-
   /// It says where the host sends a credential it keeps in its keyring: a
   /// server, an account, a broker. Pointing it elsewhere hands that
   /// credential over. Its own value is not secret.

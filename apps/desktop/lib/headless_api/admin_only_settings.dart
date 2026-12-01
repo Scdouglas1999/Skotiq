@@ -11,11 +11,6 @@ import 'validation.dart';
 ({String code, String one, String many}) _refusal(
   AdminOnly reason,
 ) => switch (reason) {
-  AdminOnly.credential => (
-    code: 'credential_setting',
-    one: 'holds a credential',
-    many: 'hold credentials',
-  ),
   AdminOnly.credentialTarget => (
     code: 'credential_setting',
     one: 'says where the imaging computer sends a credential',

@@ -16,7 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/settings/widgets/notification_settings.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_core/settings.dart';
 
 import '../../harness/harness.dart';
 
@@ -24,25 +23,23 @@ const _legacyWebhook = 'https://discord.com/api/webhooks/111/LEGACY';
 const _legacyPushoverToken = 'legacy-pushover-token';
 const _legacyPushoverUser = 'legacy-pushover-user';
 
-class _LegacyAppSettings extends AppSettingsNotifier {
-  @override
-  Future<AppSettingsState> build() async => const AppSettingsState(
-        discordWebhook: _legacyWebhook,
-        pushoverKey: _legacyPushoverToken,
-        pushoverUser: _legacyPushoverUser,
-      );
-}
-
 Future<HarnessHandle> _pumpNotifications(WidgetTester tester) async {
+  final database = mockDatabase();
+  addTearDown(database.close);
+  await database.settingsDao.setSettings({
+    'discord_webhook': _legacyWebhook,
+    'pushover_key': _legacyPushoverToken,
+    'pushover_user': _legacyPushoverUser,
+  });
   final handle = await pumpAppScreen(
     tester,
     const NotificationSettings(),
     size: const Size(1200, 2400),
+    database: database,
     extraOverrides: [
       secretsStoreProvider.overrideWithValue(
         SecretsStore(InMemorySecureKeyValueStore()),
       ),
-      appSettingsProvider.overrideWith(_LegacyAppSettings.new),
     ],
     settle: false,
   );

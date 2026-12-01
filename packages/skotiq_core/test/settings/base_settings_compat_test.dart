@@ -154,6 +154,16 @@ final Set<String> _changedDefaultKeys = {
   for (final changed in _defaultsChangedSinceBase) changed.key,
 };
 
+/// The Discord and Pushover credentials from before notification routing,
+/// typed settings in the base build: their rows (stored key to wire field) are
+/// now read once by the carry into the transports and never served, so the
+/// settings and their wire fields are compared without them.
+const Map<String, String> _movedOutSinceBase = {
+  'discord_webhook': 'discordWebhook',
+  'pushover_key': 'pushoverKey',
+  'pushover_user': 'pushoverUser',
+};
+
 /// Wire fields renamed since the base build, base name to current name: the
 /// field had a wire alias of its own.
 const Map<String, String> _wireRenamedSinceBase = {
@@ -173,7 +183,15 @@ Map<String, dynamic> _withChangedDefaults(Map<String, dynamic> fixture) {
     _wireRenamedSinceBase.forEach((base, current) {
       if (map.containsKey(base)) map[current] = map.remove(base);
     });
+    _movedOutSinceBase.values.forEach(map.remove);
   }
+  for (final section in const ['fullLoad', 'partial']) {
+    _movedOutSinceBase.keys.forEach((fixture[section] as Map).remove);
+  }
+  fixture['storedKeys'] = [
+    for (final key in fixture['storedKeys'] as List)
+      if (!_movedOutSinceBase.containsKey(key)) key,
+  ];
   final defaults = fixture['defaults'] as Map;
   for (final changed in _defaultsChangedSinceBase) {
     final oldDefault = defaults[changed.key];
@@ -209,12 +227,13 @@ Map<String, dynamic> _withoutNewDefaults(Map<String, dynamic> changes) => {
       entry.key: entry.value,
 };
 
-/// [rows] without the settings the base build did not have, and without
-/// those [_heldNatively].
+/// [rows] without the settings the base build did not have, without those
+/// [_heldNatively] and without those [_movedOutSinceBase].
 Map<String, String> _baseOnly(Map<String, String> rows) => {
   for (final entry in rows.entries)
     if (!_addedSinceBase.contains(entry.key) &&
-        !_heldNatively.contains(entry.key))
+        !_heldNatively.contains(entry.key) &&
+        !_movedOutSinceBase.containsKey(entry.key))
       entry.key: entry.value,
 };
 
@@ -265,6 +284,14 @@ void main() {
           await database.settingsDao.getSetting(key),
           baseStoreRows[key],
           reason: '$key stays in the database as the base build wrote it',
+        );
+      }
+      for (final key in _movedOutSinceBase.keys) {
+        expect(allRows, isNot(contains(key)));
+        expect(
+          await database.settingsDao.getSetting(key),
+          baseStoreRows[key],
+          reason: '$key stays in the database for the carry to read',
         );
       }
       for (final key in _addedSinceBase) {
@@ -425,7 +452,11 @@ void main() {
   test('the wire form matches the base build', () {
     Map<String, dynamic> plain(models.AppSettings s) =>
         (jsonDecode(jsonEncode(s.toJson())) as Map<String, dynamic>)
-          ..removeWhere((key, _) => _wireAddedSinceBase.contains(key));
+          ..removeWhere(
+            (key, _) =>
+                _wireAddedSinceBase.contains(key) ||
+                _movedOutSinceBase.containsValue(key),
+          );
     expect(
       plain(AppSettingsCodec.toWire(const AppSettingsState())),
       fixture['wireDefault'],

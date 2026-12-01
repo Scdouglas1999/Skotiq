@@ -711,6 +711,32 @@ abstract final class StoreSettings {
     sync: SettingSync.hostStore,
   );
 
+  // The Discord and Pushover credentials the app sent with before
+  // notification routing. Read once, by the carry into the transports' keyring
+  // slots; never written, and never served to a linked client.
+
+  static const legacyDiscordWebhook = TextSetting(
+    'legacyDiscordWebhook',
+    'discord_webhook',
+    '',
+    seeded: true,
+    sync: SettingSync.thisComputer,
+  );
+  static const legacyPushoverKey = TextSetting(
+    'legacyPushoverKey',
+    'pushover_key',
+    '',
+    seeded: true,
+    sync: SettingSync.thisComputer,
+  );
+  static const legacyPushoverUser = TextSetting(
+    'legacyPushoverUser',
+    'pushover_user',
+    '',
+    seeded: true,
+    sync: SettingSync.thisComputer,
+  );
+
   // Science.
 
   static const scienceAdvancedMode = BoolSetting(
@@ -1138,6 +1164,9 @@ abstract final class StoreSettings {
     replayDebugRetentionDays,
     notificationRouting,
     legacyNotificationCredentialsCarried,
+    legacyDiscordWebhook,
+    legacyPushoverKey,
+    legacyPushoverUser,
     scienceAdvancedMode,
     scienceOverlay,
     sciencePhotometry,
