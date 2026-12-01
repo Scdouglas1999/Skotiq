@@ -59,7 +59,8 @@ class _SpyPlateSolveService extends PlateSolveService {
 /// (the real settle-poll / plate-solve loop) is bypassed so the widget test
 /// stays hermetic.
 class _SpyCenteringService extends CenteringService {
-  _SpyCenteringService(super.ref, this._recorder, {this.error, this.result});
+  _SpyCenteringService(Ref ref, this._recorder, {this.error, this.result})
+      : super(centeringReadersOf(ref));
 
   final _Recorder _recorder;
   final Object? error;

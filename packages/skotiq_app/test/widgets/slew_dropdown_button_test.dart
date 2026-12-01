@@ -112,7 +112,7 @@ class _AvailableSolver extends PlateSolveService {
 
 /// A centering run the test ends by hand, the way an abort ends it.
 class _ControlledCentering extends CenteringService {
-  _ControlledCentering(super.ref);
+  _ControlledCentering(Ref ref) : super(centeringReadersOf(ref));
 
   final result = Completer<CenteringResult>();
 

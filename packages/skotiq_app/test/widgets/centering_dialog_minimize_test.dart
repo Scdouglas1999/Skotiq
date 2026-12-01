@@ -24,7 +24,7 @@ class _Solver extends PlateSolveService {
 }
 
 class _Centering extends CenteringService {
-  _Centering(super.ref);
+  _Centering(Ref ref) : super(centeringReadersOf(ref));
   final result = Completer<CenteringResult>();
   final stopped = Completer<void>();
   int starts = 0;

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -23,7 +24,7 @@ final _fixture = File(
 );
 
 class _Centering extends CenteringService {
-  _Centering(super.ref, this.answer);
+  _Centering(Ref ref, this.answer) : super(centeringReadersOf(ref));
 
   final Object answer;
   final List<Map<String, Object?>> calls = [];

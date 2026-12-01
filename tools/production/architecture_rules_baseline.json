@@ -53,10 +53,6 @@
         "count": 5,
         "reason": "Holds a Riverpod Ref; reads cameraCapabilitiesProvider, cameraStateProvider, coolingSettingsProvider, loggingServiceProvider, sequenceExecutionStateProvider. Remains: Other services import it (device_service.dart, eon_service.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
-      "services/centering_service.dart": {
-        "count": 3,
-        "reason": "Holds a Riverpod Ref; reads cameraStateProvider, coImagingSessionServiceProvider, filterWheelStateProvider, loggingServiceProvider, mountStateProvider. Remains: Other services import it (manual_centering.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
       "services/device_heartbeat_router.dart": {
         "count": 2,
         "reason": "Holds a Riverpod Ref; reads deviceHeartbeatHealthProvider, loggingServiceProvider. Remains: Other services import it (device_service.dart), so it stays in services/; its provider reads become arguments in a later round."
@@ -113,10 +109,6 @@
       "services/camera_warmup_controller.dart": {
         "count": 1,
         "reason": "Holds a Riverpod Ref; reads cameraCapabilitiesProvider, cameraStateProvider, coolingSettingsProvider, loggingServiceProvider, sequenceExecutionStateProvider. Remains: Other services import it (device_service.dart, eon_service.dart), so it stays in services/; its provider reads become arguments in a later round."
-      },
-      "services/centering_service.dart": {
-        "count": 1,
-        "reason": "Holds a Riverpod Ref; reads cameraStateProvider, coImagingSessionServiceProvider, filterWheelStateProvider, loggingServiceProvider, mountStateProvider. Remains: Other services import it (manual_centering.dart), so it stays in services/; its provider reads become arguments in a later round."
       },
       "services/device_heartbeat_router.dart": {
         "count": 1,
