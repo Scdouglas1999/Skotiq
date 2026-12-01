@@ -100,6 +100,7 @@ void main() {
               canResume: true,
               ageSeconds: 0,
               ended: 'stopped',
+              imagingSessionId: 65,
             ),
           ),
         );
@@ -108,5 +109,33 @@ void main() {
     // A loop-until-stopped plan has no frame total; the frames taken are not
     // one, or the run reads as finished and is not offered.
     expect(context.totalFrames, 0);
+  });
+
+  test('a checkpoint of another night of the same plan is not this one', () {
+    QuickStartContext context(int? checkpointSession) =>
+        QuickStartContext(
+          sessionId: 65,
+          sequenceName: 'Heart core SHO all night (rotating)',
+          completedFrames: 2,
+          lastSessionDate: DateTime(2026, 11, 8, 1, 4),
+        ).withContinuableRun(
+          ContinuableRun(
+            CheckpointInfo(
+              sequenceName: 'Heart core SHO all night (rotating)',
+              timestamp: DateTime.utc(2026, 11, 8, 6, 4),
+              completedExposures: 27,
+              completedIntegrationSecs: 27 * 180.0,
+              canResume: true,
+              ageSeconds: 0,
+              ended: 'stopped',
+              imagingSessionId: checkpointSession,
+            ),
+          ),
+        );
+    for (final other in [64, null]) {
+      final c = context(other);
+      expect(c.canResumeFromCheckpoint, isFalse, reason: 'session $other');
+      expect(c.completedFrames, 2, reason: 'session $other');
+    }
   });
 }

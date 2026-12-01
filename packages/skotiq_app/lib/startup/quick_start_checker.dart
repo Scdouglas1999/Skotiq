@@ -641,8 +641,9 @@ List<SessionRecoveryInfo> withoutCheckpointedRun(
   List<SessionRecoveryInfo> sessions,
   ContinuableRun? run,
 ) {
-  if (run == null) return sessions;
+  final sessionId = run?.sessionId;
+  if (sessionId == null) return sessions;
   return sessions
-      .where((s) => s.sessionName != run.checkpoint.sequenceName)
+      .where((s) => s.sessionId != sessionId)
       .toList(growable: false);
 }

@@ -268,10 +268,7 @@ class QuickStartContext {
   /// quick start.
   QuickStartContext withContinuableRun(ContinuableRun? run) {
     final checkpoint = run?.checkpoint;
-    final matches =
-        checkpoint != null &&
-        sequenceName != null &&
-        checkpoint.sequenceName.trim() == sequenceName!.trim();
+    final matches = checkpoint != null && run!.sessionId == sessionId;
     return QuickStartContext(
       sessionId: sessionId,
       sessionName: sessionName,
