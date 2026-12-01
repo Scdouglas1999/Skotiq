@@ -1,11 +1,8 @@
 // Tests for the remote switch-control request shapes on [NetworkBackend].
 //
-// The per-channel switch UI is dead over the network without them: the server's
-// `POST /api/switch/set` REQUIRES a `deviceId`
-// (apps/desktop/.../auxiliary_handlers.dart), and `getSwitchStatus` without a
-// `deviceId` returns the all-devices summary instead of the single-device
-// `switches` shape the UI needs. All HTTP is
-// served by the MockClient-backed FakeNetworkClient — no real server needed.
+// The host's `POST /api/switch/set` requires a `deviceId`, and
+// `GET /api/switch/status` answers one device's channels only for a
+// `deviceId`. All HTTP is served by the MockClient-backed FakeNetworkClient.
 
 import 'dart:convert';
 
@@ -29,29 +26,34 @@ void main() {
         ..setResponse(
           '/api/switch/status',
           method: 'GET',
-          body:
-              '{"switchCount":1,"switches":[{"id":0,"name":"Dew A",'
-              '"type":"boolean","value":true}]}',
+          body: jsonEncode(
+            const SwitchDeviceStatus(
+              deviceId: 'sim_switch_1',
+              deviceName: 'Sim switch',
+              switchCount: 1,
+              switches: [
+                SwitchChannelReading(
+                  id: 0,
+                  name: 'Dew A',
+                  description: '',
+                  isBoolean: true,
+                  reading: 1,
+                  canWrite: true,
+                ),
+              ],
+            ).toJson(),
+          ),
         );
       final backend = _backend(fake);
 
       final status = await backend.getSwitchStatus(deviceId: 'sim_switch_1');
 
-      expect(status['switchCount'], 1);
+      expect(status.switchCount, 1);
+      expect(status.switches.single.name, 'Dew A');
+      expect(status.switches.single.reading, 1);
       final req = fake.requestsFor('/api/switch/status').single;
       expect(req.method, 'GET');
       expect(req.url.queryParameters['deviceId'], 'sim_switch_1');
-    });
-
-    test('getSwitchStatus omits deviceId when none given', () async {
-      final fake = FakeNetworkClient()
-        ..setResponse('/api/switch/status', body: '{"devicesConnected":0}');
-      final backend = _backend(fake);
-
-      await backend.getSwitchStatus();
-
-      final req = fake.requestsFor('/api/switch/status').single;
-      expect(req.url.queryParameters.containsKey('deviceId'), isFalse);
     });
 
     test('setSwitch sends deviceId + switchId + value (server requires '

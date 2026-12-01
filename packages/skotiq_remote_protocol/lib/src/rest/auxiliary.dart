@@ -1,0 +1,143 @@
+/// Bodies of the switch routes (`AuxiliaryApi`). The host reads request bodies
+/// with its own request validation (a 400 per field); clients encode them
+/// here, and read the host's answers with the `fromJson` readers.
+library;
+
+import '../wire/json_fields.dart';
+
+/// One channel of a switch device as `GET /api/switch/status` reports it.
+class SwitchChannelReading {
+  const SwitchChannelReading({
+    required this.id,
+    required this.name,
+    required this.isBoolean,
+    required this.reading,
+    required this.canWrite,
+    required this.description,
+    this.minValue,
+    this.maxValue,
+    this.step,
+  });
+
+  final int id;
+  final String name;
+  final bool isBoolean;
+
+  /// The value the device reported: 1 or 0 for an on/off channel. Null when
+  /// it could not be read.
+  final double? reading;
+
+  final bool canWrite;
+  final String description;
+
+  /// The range and step of an analog channel; null for an on/off one.
+  final double? minValue;
+  final double? maxValue;
+  final double? step;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'type': isBoolean ? 'boolean' : 'analog',
+    'value': switch (reading) {
+      null => null,
+      final value when isBoolean => value > 0.5,
+      final value => value,
+    },
+    'minValue': isBoolean ? null : minValue,
+    'maxValue': isBoolean ? null : maxValue,
+    'step': isBoolean ? null : step,
+    'canWrite': canWrite,
+    'description': description,
+    if (reading == null) 'readError': 'read_failed',
+  };
+
+  factory SwitchChannelReading.fromJson(Map<String, dynamic> json) {
+    const row = 'switch channel';
+    final type = requiredString(json, 'type', row);
+    if (type != 'boolean' && type != 'analog') {
+      throw FormatException('$row.type has no meaning here: $type');
+    }
+    final isBoolean = type == 'boolean';
+    final value = json['value'];
+    return SwitchChannelReading(
+      id: requiredInt(json, 'id', row, min: 0),
+      name: requiredString(json, 'name', row, allowEmpty: true),
+      isBoolean: isBoolean,
+      reading: switch (value) {
+        null => null,
+        bool() => value ? 1.0 : 0.0,
+        _ => requiredDouble(json, 'value', row),
+      },
+      minValue: optionalDouble(json, 'minValue', row),
+      maxValue: optionalDouble(json, 'maxValue', row),
+      step: optionalDouble(json, 'step', row),
+      canWrite: requiredBool(json, 'canWrite', row),
+      description: requiredString(json, 'description', row, allowEmpty: true),
+    );
+  }
+}
+
+/// `GET /api/switch/status?deviceId=`: one connected switch device and its
+/// channels.
+class SwitchDeviceStatus {
+  const SwitchDeviceStatus({
+    required this.deviceId,
+    required this.deviceName,
+    required this.switchCount,
+    required this.switches,
+  });
+
+  final String deviceId;
+  final String deviceName;
+  final int switchCount;
+  final List<SwitchChannelReading> switches;
+
+  Map<String, Object?> toJson() => {
+    'connected': true,
+    'deviceId': deviceId,
+    'deviceName': deviceName,
+    'switchCount': switchCount,
+    'switches': [for (final channel in switches) channel.toJson()],
+  };
+
+  factory SwitchDeviceStatus.fromJson(Map<String, dynamic> json) {
+    const row = 'switch status';
+    final raw = json['switches'];
+    if (raw is! List) {
+      throw const FormatException('$row.switches must be an array');
+    }
+    return SwitchDeviceStatus(
+      deviceId: requiredString(json, 'deviceId', row),
+      deviceName: requiredString(json, 'deviceName', row, allowEmpty: true),
+      switchCount: requiredInt(json, 'switchCount', row, min: 0),
+      switches: [
+        for (final channel in raw)
+          if (channel is Map<String, dynamic>)
+            SwitchChannelReading.fromJson(channel)
+          else
+            throw const FormatException('$row.switches holds a non-object'),
+      ],
+    );
+  }
+}
+
+/// `POST /api/switch/set`, and its answer with `status: ok`. [value] is a
+/// `bool` for an on/off channel or a `num` for an analog one.
+class SwitchSetRequest {
+  const SwitchSetRequest({
+    required this.deviceId,
+    required this.switchId,
+    required this.value,
+  });
+
+  final String deviceId;
+  final int switchId;
+  final Object value;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'switchId': switchId,
+    'value': value,
+  };
+}
