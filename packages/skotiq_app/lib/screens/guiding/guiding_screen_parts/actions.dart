@@ -1,7 +1,7 @@
-// RMS formatting, state mapping, guider commands and guiding-settings persistence.
+// Guider commands and what the screen says about the guider and its star.
 part of '../guiding_screen.dart';
 
-mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
+extension _GuidingActions on _GuidingScreenState {
   Color _getSnrColor(double snr, SkotiqColors colors) {
     // A real star measurement is strictly positive. Zero means "no star has
     // been measured", which is not an alarm — painting it error-red made an
@@ -82,16 +82,6 @@ mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
 
   void _showConnectionDialog() {
     Phd2ConnectionDialog.show(context, ref);
-  }
-
-  /// The built-in guider's settings: the Settings tab on a narrow viewport,
-  /// the side panel otherwise.
-  void _showBuiltinSettings(bool narrow) {
-    if (narrow) {
-      _tabController.animateTo(_GuidingMobileSections._settingsTab);
-    } else {
-      setState(() => _showSettingsPanel = true);
-    }
   }
 
   /// Connect the profile's guider when it is not PHD2 (the built-in guider or

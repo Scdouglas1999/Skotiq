@@ -1,11 +1,7 @@
 // Narrow layout: the graph over the page-header tabs' body.
 part of '../guiding_screen.dart';
 
-mixin _GuidingMobileSections
-    on
-        ConsumerState<GuidingScreen>,
-        _GuidingStateFields,
-        _GuidingDesktopSections {
+extension _GuidingNarrowLayout on _GuidingScreenState {
   /// Preferred height the live guide graph is given on a narrow viewport so it
   /// never collapses to an unreadable sliver — especially in landscape where
   /// the viewport height is small. The graph stays mounted (so it keeps
@@ -74,8 +70,7 @@ mixin _GuidingMobileSections
       horizontalPadding: SkotiqTokens.spaceLg,
       selectedIndex: _tabController.index,
       onSelected: (i) {
-        _tabController.index = i;
-        setState(() {});
+        _selectTab(i);
       },
       tabs: _narrowTabs,
     );
@@ -122,7 +117,7 @@ mixin _GuidingMobileSections
                     guideStats,
                     showHead: false,
                     compact: pane.maxHeight <
-                        _GuidingDesktopSections._graphCompactPaneHeight,
+                        _GuidingSections._graphCompactPaneHeight,
                   ),
                 ),
               );
@@ -314,8 +309,7 @@ mixin _GuidingMobileSections
                     ? ButtonVariant.primary
                     : ButtonVariant.secondary,
                 size: ButtonSize.small,
-                onPressed: () =>
-                    setState(() => _showSettingsPanel = !_showSettingsPanel),
+                onPressed: _toggleSettingsPanel,
               ),
               const SizedBox(height: SkotiqTokens.spaceMd),
               SizedBox(
