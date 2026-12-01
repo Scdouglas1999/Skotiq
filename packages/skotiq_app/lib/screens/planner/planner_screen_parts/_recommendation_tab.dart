@@ -286,7 +286,7 @@ class _RecommendationTabState extends ConsumerState<_RecommendationTab> {
                   plan: plan,
                   onFrameIt: () => _sendToFraming(context, ref, selected),
                   onBuildSequence: () =>
-                      _createSequence(context, colors, selected, plan),
+                      _createSequence(context, colors, selected),
                 ),
         ),
       ],
@@ -317,7 +317,7 @@ class _RecommendationTabState extends ConsumerState<_RecommendationTab> {
           },
           onBuildSequence: () {
             Navigator.of(sheetContext).pop();
-            _createSequence(context, colors, target, plan);
+            _createSequence(context, colors, target);
           },
         ),
       ),
@@ -328,15 +328,13 @@ class _RecommendationTabState extends ConsumerState<_RecommendationTab> {
     BuildContext context,
     SkotiqColors colors,
     TargetSuggestion target,
-    SessionOptimizationPlan plan,
   ) async {
     try {
       final options = await showAutoBuildOptions(context, ref, target);
       if (options == null || !context.mounted) return;
-      final built = await buildPlanTonightTargetSequence(
+      final built = await buildPlanTonightTargetSequenceFromSuggestion(
         ref: ref,
         target: target,
-        plan: plan,
         options: options,
         includeSessionPreamble: true,
       );

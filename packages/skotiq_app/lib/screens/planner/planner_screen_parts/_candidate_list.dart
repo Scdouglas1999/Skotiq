@@ -452,8 +452,7 @@ String? _hoursAndMinutes(double? hours) {
   return '${h}h ${m}m';
 }
 
-/// Tonight's astronomical-dark window, and where a target's own rise/set span
-/// falls inside it.
+/// Tonight's window, and where a target's own rise/set span falls inside it.
 ///
 /// The window bar is a fraction of THE NIGHT, so it needs the night before it
 /// can place anything. Held as a provider so every candidate row reads one
@@ -497,21 +496,16 @@ class _PlannerNightWindow {
   }
 }
 
-/// Tonight's astronomical-dark window for the configured site, or null when
-/// there is no site or the sun never sets far enough for one.
+/// Tonight's window at the site ([tonightDarkWindowProvider]), or null with
+/// no site or under midnight sun.
 final _plannerNightWindowProvider = Provider.autoDispose<_PlannerNightWindow?>(
   (ref) {
-    final location = ref.watch(appObserverLocationProvider);
-    if (plannerSiteUnset(location)) return null;
-    final now = ref.watch(clockProvider).instant;
-    final twilight = AstronomyCalculations.nightAt(
-      now: now,
-      latitudeDeg: location!.latitude,
-      longitudeDeg: location.longitude,
+    final night = ref.watch(tonightDarkWindowProvider);
+    if (night == null) return null;
+    return _PlannerNightWindow(
+      start: night.start,
+      end: night.end,
+      now: ref.watch(clockProvider).instant,
     );
-    final dusk = twilight.astronomicalDusk;
-    final dawn = twilight.astronomicalDawn;
-    if (dusk == null || dawn == null) return null;
-    return _PlannerNightWindow(start: dusk, end: dawn, now: now);
   },
 );

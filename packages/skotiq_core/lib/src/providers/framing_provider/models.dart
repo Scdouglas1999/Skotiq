@@ -245,17 +245,3 @@ class FramingState {
     );
   }
 }
-
-TargetType? _targetTypeFromSuggestion(String? objectType) {
-  final normalized = objectType?.toLowerCase().trim();
-  if (normalized == null || normalized.isEmpty) return null;
-  if (normalized.contains('galaxy')) return TargetType.galaxy;
-  if (normalized.contains('nebula')) return TargetType.nebula;
-  if (normalized.contains('cluster')) return TargetType.cluster;
-  if (normalized.contains('star')) return TargetType.star;
-  if (normalized.contains('planet')) return TargetType.planet;
-  if (normalized.contains('moon')) return TargetType.moon;
-  if (normalized.contains('comet')) return TargetType.comet;
-  if (normalized.contains('asteroid')) return TargetType.asteroid;
-  return TargetType.other;
-}

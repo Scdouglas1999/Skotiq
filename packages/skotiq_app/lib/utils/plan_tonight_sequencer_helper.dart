@@ -1,47 +1,15 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_core/database.dart' show DbTarget;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:uuid/uuid.dart';
 import '../widgets/auto_build_options_dialog.dart';
 import 'held_future.dart';
 import 'open_in_editor.dart';
 import 'snackbar_helper.dart';
-
-Future<SingleTargetSequenceResult> buildPlanTonightTargetSequence({
-  required WidgetRef ref,
-  required TargetSuggestion target,
-  required SessionOptimizationPlan plan,
-  bool includeSessionPreamble = false,
-  AutoBuildOptions? options,
-}) async {
-  return _buildPlanTonightTargetSequenceCore(
-    ref: ref,
-    target: target,
-    includeSessionPreamble: includeSessionPreamble,
-    options: options,
-  );
-}
-
-/// Build a multi-filter sequence from a target suggestion without an optimizer
-/// plan (planetarium / annotation paths). Uses default Smart Night budget and
-/// tonight's dark window.
-Future<SingleTargetSequenceResult>
-    buildPlanTonightTargetSequenceFromSuggestion({
-  required WidgetRef ref,
-  required TargetSuggestion target,
-  bool includeSessionPreamble = false,
-  AutoBuildOptions? options,
-}) async {
-  return _buildPlanTonightTargetSequenceCore(
-    ref: ref,
-    target: target,
-    includeSessionPreamble: includeSessionPreamble,
-    options: options,
-  );
-}
 
 /// Build a multi-filter sequence from the currently framed target.
 ///
@@ -80,10 +48,12 @@ Future<SingleTargetSequenceResult> buildPlanTonightTargetSequenceFromFraming({
   return _withFramingRotation(result, rotationDegrees);
 }
 
-Future<SingleTargetSequenceResult> _buildPlanTonightTargetSequenceCore({
+/// Build a multi-filter sequence for [target] in tonight's dark window with
+/// the Smart Night budget, or with the reviewed recipe in [options].
+Future<SingleTargetSequenceResult>
+    buildPlanTonightTargetSequenceFromSuggestion({
   required WidgetRef ref,
   required TargetSuggestion target,
-  double? integrationBudgetHours,
   bool includeSessionPreamble = false,
   AutoBuildOptions? options,
 }) async {
@@ -145,8 +115,8 @@ Future<SingleTargetSequenceResult> _buildPlanTonightTargetSequenceCore({
     throw const SmartNightBuildException('Tonight’s imaging window has ended.');
   }
   final fillWindow = options != null && options.end != AutoBuildEnd.integration;
-  integrationBudgetHours = options == null
-      ? integrationBudgetHours
+  final integrationBudgetHours = options == null
+      ? null
       : (fillWindow
           ? fillWindowBudgetHours(
               start: start,
@@ -218,7 +188,11 @@ Future<TargetSuggestion> framingTargetSuggestion({
   );
 }
 
-/// Build a [TargetSuggestion] from catalog / planetarium object coordinates.
+/// A catalog or planetarium object as tonight's [TargetSuggestion], scored
+/// by the same scorer as the Planner's
+/// ([TargetSuggestionService.forCatalogObject]). Its target id is the
+/// library row the object already has, else 0: making a suggestion writes
+/// nothing; adding it to a sequence does ([_inLibrary]).
 Future<TargetSuggestion> catalogTargetSuggestion({
   required WidgetRef ref,
   required String targetName,
@@ -229,7 +203,6 @@ Future<TargetSuggestion> catalogTargetSuggestion({
   double? magnitude,
   double? sizeArcmin,
   String? constellation,
-  ObjectVisibility? visibility,
 }) async {
   final settings = await ref.read(appSettingsProvider.future);
   if (!settings.hasObserverLocation) {
@@ -238,52 +211,6 @@ Future<TargetSuggestion> catalogTargetSuggestion({
       'before building a sequence from the sky chart.',
     );
   }
-
-  final window = ref.read(smartNightServiceProvider).calculateWindow(
-        latitudeDeg: settings.latitude,
-        longitudeDeg: settings.longitude,
-        now: ref.read(clockProvider).instant,
-      );
-
-  // When the target clears and leaves the site's altitude floor, in the
-  // direction it stands, around the middle of the dark window.
-  final floor = ref.read(altitudeFloorProvider);
-  final objectVisibility = visibility ??
-      floor.visibilityAround(
-        raDeg: raHours * 15.0,
-        decDeg: decDegrees,
-        center: window.start.add(window.end.difference(window.start) ~/ 2),
-        latitudeDeg: settings.latitude,
-        longitudeDeg: settings.longitude,
-      );
-  final darkAboveFloor = floor.windowAbove(
-    raDeg: raHours * 15.0,
-    decDeg: decDegrees,
-    from: window.start,
-    until: window.end,
-    latitudeDeg: settings.latitude,
-    longitudeDeg: settings.longitude,
-  );
-
-  final altAz = AstronomyCalculations.objectAltAz(
-    raDeg: raHours * 15.0,
-    decDeg: decDegrees,
-    dt: window.start,
-    latitudeDeg: settings.latitude,
-    longitudeDeg: settings.longitude,
-  );
-
-  final (moonRa, moonDec, _) = AstronomyCalculations.moonPosition(window.start);
-  final moonDistance = AstronomyCalculations.angularSeparation(
-    ra1Deg: raHours * 15.0,
-    dec1Deg: decDegrees,
-    ra2Deg: moonRa,
-    dec2Deg: moonDec,
-  );
-
-  final hoursAbove = darkAboveFloor == null
-      ? 0.0
-      : darkAboveFloor.end.difference(darkAboveFloor.start).inMinutes / 60.0;
 
   // A name or position the catalog knows ("Flaming Star Nebula" is IC 405)
   // reads its type from the catalog, so the filter choice sees what it is.
@@ -295,48 +222,82 @@ Future<TargetSuggestion> catalogTargetSuggestion({
     logging: ref.read(loggingServiceProvider),
   );
 
-  // Ensure a host/local library row exists so integration goals and progress
-  // use a stable numeric id (not a synthetic hash fallback).
+  final now = ref.read(clockProvider).instant;
   final libraryTarget =
-      await ref.read(targetLibraryServiceProvider).ensureCatalogTarget(
+      await ref.read(targetLibraryServiceProvider).findCatalogTarget(
             targetName: targetName,
             raHours: raHours,
             decDegrees: decDegrees,
             catalogId: catalogId,
-            objectType: objectType,
-            magnitude: magnitude,
-            sizeArcmin: sizeArcmin,
-            constellation: constellation,
           );
-  final targetId = libraryTarget.id;
 
-  return TargetSuggestion(
-    targetId: targetId,
-    targetName: targetName,
-    catalogId: catalogId,
-    raHours: raHours,
-    decDegrees: decDegrees,
-    totalScore: 70,
-    objectType: objectType,
-    magnitude: magnitude,
-    sizeArcmin: sizeArcmin,
-    constellation: constellation,
-    visibility: TargetVisibilityInfo(
-      currentAltitude: altAz.$1,
-      currentAzimuth: altAz.$2,
-      transitAltitude: objectVisibility.transitAltitude,
-      riseTime: objectVisibility.riseTime,
-      transitTime: objectVisibility.transitTime,
-      setTime: objectVisibility.setTime,
-      isCircumpolar: objectVisibility.isCircumpolar,
-      neverRises: objectVisibility.neverRises,
-      airmass: AstronomyCalculations.airmass(altAz.$1),
-      moonDistance: moonDistance,
-      peakAltitude: objectVisibility.transitAltitude ?? altAz.$1,
-      peakAltitudeTime: objectVisibility.transitTime,
-      hoursAboveMinAlt: hoursAbove,
-    ),
-  );
+  final target = switch (libraryTarget) {
+    // The library keeps the row's identity and progress; the object is the
+    // one asked about.
+    final row? => row.copyWith(
+        name: targetName,
+        catalogId: Value(catalogId),
+        ra: raHours,
+        dec: decDegrees,
+        objectType: Value(objectType),
+        magnitude: Value(magnitude),
+        sizeArcmin: Value(sizeArcmin),
+        constellation: Value(constellation),
+      ),
+    null => DbTarget(
+        id: 0,
+        name: targetName,
+        catalogId: catalogId,
+        ra: raHours,
+        dec: decDegrees,
+        objectType: objectType,
+        magnitude: magnitude,
+        sizeArcmin: sizeArcmin,
+        constellation: constellation,
+        minAltitude: 30,
+        priority: 5,
+        totalPlannedSubs: 0,
+        capturedSubs: 0,
+        totalIntegrationSecs: 0,
+        goalIntegrationSecs: 0,
+        createdAt: now,
+        updatedAt: now,
+        isFavorite: false,
+      ),
+  };
+  final suggestion =
+      await ref.read(targetSuggestionServiceProvider).forCatalogObject(
+            target: target,
+            latitude: settings.latitude,
+            longitude: settings.longitude,
+            observationTime: now,
+            floor: ref.read(altitudeFloorProvider),
+          );
+  if (suggestion == null) {
+    throw const SmartNightBuildException(smartNightNoDarkWindowMessage);
+  }
+  return suggestion;
+}
+
+/// [target] with its target-library row, written now when it has none
+/// (target id 0 or below): a catalog object added to a sequence joins the
+/// library, so its goals and progress follow it.
+Future<TargetSuggestion> _inLibrary(
+  WidgetRef ref,
+  TargetSuggestion target,
+) async {
+  if (target.targetId > 0) return target;
+  final row = await ref.read(targetLibraryServiceProvider).ensureCatalogTarget(
+        targetName: target.targetName,
+        raHours: target.raHours,
+        decDegrees: target.decDegrees,
+        catalogId: target.catalogId,
+        objectType: target.objectType,
+        magnitude: target.magnitude,
+        sizeArcmin: target.sizeArcmin,
+        constellation: target.constellation,
+      );
+  return target.copyWith(targetId: row.id);
 }
 
 Future<bool> addPlanTonightTargetToSequencer({
@@ -347,6 +308,8 @@ Future<bool> addPlanTonightTargetToSequencer({
   bool includeSessionPreamble = false,
 }) async {
   try {
+    target = await _inLibrary(ref, target);
+    if (!context.mounted) return false;
     final options = await showAutoBuildOptions(context, ref, target);
     if (options == null || !context.mounted) return false;
     final built = await buildPlanTonightTargetSequenceFromSuggestion(
@@ -405,9 +368,14 @@ Future<bool> addFramedTargetToSequencer({
   }
 
   try {
-    final suggestion = sourceSuggestion?.copyWith(
-            raHours: target.raHours, decDegrees: target.decDegrees) ??
-        await framingTargetSuggestion(ref: ref, target: target);
+    final suggestion = await _inLibrary(
+      ref,
+      sourceSuggestion?.copyWith(
+            raHours: target.raHours,
+            decDegrees: target.decDegrees,
+          ) ??
+          await framingTargetSuggestion(ref: ref, target: target),
+    );
     if (!context.mounted) return false;
     final options = await showAutoBuildOptions(context, ref, suggestion);
     if (options == null || !context.mounted) return false;
@@ -415,7 +383,7 @@ Future<bool> addFramedTargetToSequencer({
       ref: ref,
       target: target,
       options: options,
-      sourceSuggestion: sourceSuggestion,
+      sourceSuggestion: suggestion,
       rotationDegrees: rotationDegrees,
       includeSessionPreamble: includeSessionPreamble,
     );

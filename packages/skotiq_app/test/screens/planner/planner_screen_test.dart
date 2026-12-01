@@ -1369,6 +1369,79 @@ void main() {
     await settleProviderTeardown(tester);
   });
 
+  testWidgets(
+      'a host that cannot say which lists hold the target is not read as '
+      '"in no list"', (tester) async {
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.physicalSize = const Size(1800, 900);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    const suggestion = TargetSuggestion(
+      targetId: 62,
+      targetName: 'NGC6015',
+      raHours: 15.86,
+      decDegrees: 62.31,
+      totalScore: 81,
+      visibility: TargetVisibilityInfo(
+        currentAltitude: 40,
+        currentAzimuth: 40,
+        airmass: 1.5,
+        moonDistance: 101,
+        peakAltitude: 62.6,
+        hoursAboveMinAlt: 5,
+      ),
+      catalogId: 'NGC6015',
+      objectType: 'Galaxy',
+    );
+    final stamp = DateTime.utc(2026, 7, 29);
+    final list = ObservingList(
+      id: 5,
+      name: 'Summer Galaxies',
+      sortOrder: 0,
+      createdAt: stamp,
+      updatedAt: stamp,
+    );
+    final backend = _MockNetworkBackend();
+    when(() => backend.getListsContaining('NGC6015'))
+        .thenThrow(StateError('host link dropped'));
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          ..._commonOverrides(),
+          tonightSuggestionsProvider.overrideWith((ref) async => [suggestion]),
+          backendProvider.overrideWith(
+            (ref) => _SwappableBackendNotifier(ref, backend),
+          ),
+          observingListsProvider.overrideWith((ref) => Stream.value([list])),
+        ],
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: PlannerScreen()),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await _openObservingListDialog(tester);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Already added'), findsNothing);
+    expect(
+      find.textContaining('Could not read which lists hold NGC6015'),
+      findsOneWidget,
+    );
+    // The add stays open: adding again is harmless.
+    expect(find.text('Summer Galaxies'), findsOneWidget);
+
+    await settleProviderTeardown(tester);
+  });
+
   testWidgets('the altitude the target reaches is stated once, and named',
       (tester) async {
     tester.view.devicePixelRatio = 1.0;

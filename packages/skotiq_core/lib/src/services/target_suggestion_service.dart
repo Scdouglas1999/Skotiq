@@ -82,7 +82,45 @@ class TargetSuggestionService {
     );
     return suggestions;
   }
+
+  /// One catalog or library object as tonight's suggestion, scored and
+  /// described like every suggestion of [getSuggestionsForTonight] but never
+  /// filtered out. An object that never clears the floor tonight comes back
+  /// with score 0 and no hours above it; one that could not be scored (no
+  /// scorer on an unlinked phone) with score 0 and its time above the floor
+  /// from [AltitudeFloor.windowAbove]. Null under midnight sun, when there is
+  /// no night to plan.
+  Future<TargetSuggestion?> forCatalogObject({
+    required DbTarget target,
+    required double latitude,
+    required double longitude,
+    required DateTime observationTime,
+    required AltitudeFloor floor,
+  }) async {
+    final tonight = _TonightSuggestionScorer();
+    final suggestion = await tonight.scoreOne(
+      scorer: _scorer,
+      target: target,
+      latitude: latitude,
+      longitude: longitude,
+      observationTime: observationTime,
+      floor: floor,
+    );
+    for (final warning in tonight.warnings) {
+      _logging.warning(warning, source: _source);
+    }
+    return suggestion;
+  }
 }
+
+/// Tonight's window with the Moon at its middle, in the catalog's J2000
+/// frame like the targets it is measured from.
+typedef _NightSky = ({
+  _NightWindow night,
+  DateTime middle,
+  (double, double) moonJ2000,
+  double moonIllumination,
+});
 
 typedef _SuggestionBuild = ({
   List<({DbTarget target, TargetScore score})> scored,
@@ -132,25 +170,14 @@ class _TonightSuggestionScorer {
   }) async {
     final now = observationTime;
 
-    final nightWindow = _calculateNightWindow(now, latitude, longitude);
-    if (nightWindow == null) return const [];
-
-    // The Moon at the middle of the night (it moves slowly), in the catalog's
-    // J2000 frame like the targets it is measured from.
-    final nightMid = nightWindow.start.add(
-      Duration(
-        seconds: nightWindow.end.difference(nightWindow.start).inSeconds ~/ 2,
-      ),
-    );
-    final (moonRaOfDate, moonDecOfDate, _) = AstronomyCalculations.moonPosition(
-      nightMid,
-    );
-    final moonJ2000 = AstronomyCalculations.precessFromDateToJ2000(
-      raDeg: moonRaOfDate,
-      decDeg: moonDecOfDate,
-      dt: nightMid,
-    );
-    final moonIllumination = AstronomyCalculations.moonIllumination(nightMid);
+    final sky = _nightSky(now, latitude, longitude);
+    if (sky == null) return const [];
+    final (
+      night: nightWindow,
+      middle: nightMid,
+      :moonJ2000,
+      :moonIllumination,
+    ) = sky;
 
     final dbTargetOf = Map<CelestialObject, DbTarget>.identity();
     for (final target in targets) {
@@ -191,6 +218,163 @@ class _TonightSuggestionScorer {
     return built.suggestions;
   }
 
+  Future<TargetSuggestion?> scoreOne({
+    required TargetScorer scorer,
+    required DbTarget target,
+    required double latitude,
+    required double longitude,
+    required DateTime observationTime,
+    required AltitudeFloor floor,
+  }) async {
+    final sky = _nightSky(observationTime, latitude, longitude);
+    if (sky == null) return null;
+    final object = _targetToCelestialObject(target);
+    List<TargetScore>? scores;
+    try {
+      scores = await scorer.scoreForNight(
+        NightScoringRequest(
+          latitudeDeg: latitude,
+          longitudeDeg: longitude,
+          now: observationTime,
+          nightStart: sky.night.start,
+          nightEnd: sky.night.end,
+          moon: sky.moonJ2000,
+          moonIlluminationPercent: sky.moonIllumination,
+          floor: floor.asSamples(),
+          targets: [object],
+        ),
+      );
+    } catch (error) {
+      warnings.add('Could not score ${target.name} for tonight: $error');
+    }
+    TargetScore unscored({AltitudeFloor? floor}) => _unscored(
+      object,
+      sky,
+      now: observationTime,
+      latitude: latitude,
+      longitude: longitude,
+      floor: floor,
+    );
+    final score = switch (scores) {
+      [final scored, ...] => scored,
+      // The scorer leaves out an object that never clears the floor.
+      [] => unscored(),
+      null => unscored(floor: floor),
+    };
+    return build(
+      scored: [(target: target, score: score)],
+      config: const TargetSuggestionConfig(),
+      sessions: const [],
+      nightWindow: sky.night,
+      nightMid: sky.middle,
+      latitude: latitude,
+      longitude: longitude,
+      moonIllumination: sky.moonIllumination,
+      filtered: false,
+    ).single;
+  }
+
+  _NightSky? _nightSky(DateTime now, double latitude, double longitude) {
+    final night = _calculateNightWindow(now, latitude, longitude);
+    if (night == null) return null;
+    // The Moon at the middle of the night: it moves slowly.
+    final middle = night.start.add(
+      Duration(seconds: night.end.difference(night.start).inSeconds ~/ 2),
+    );
+    final (moonRaOfDate, moonDecOfDate, _) = AstronomyCalculations.moonPosition(
+      middle,
+    );
+    return (
+      night: night,
+      middle: middle,
+      moonJ2000: AstronomyCalculations.precessFromDateToJ2000(
+        raDeg: moonRaOfDate,
+        decDeg: moonDecOfDate,
+        dt: middle,
+      ),
+      moonIllumination: AstronomyCalculations.moonIllumination(middle),
+    );
+  }
+
+  /// [object] with score 0: where it stands now, its highest point of the
+  /// night (its culmination when that falls in the night, else the higher end
+  /// of the night) and, given the [floor], its longest stretch above it in
+  /// the night; with no floor, no time above it.
+  TargetScore _unscored(
+    CelestialObject object,
+    _NightSky sky, {
+    required DateTime now,
+    required double latitude,
+    required double longitude,
+    AltitudeFloor? floor,
+  }) {
+    final raDeg = object.coordinates.raDegrees;
+    final decDeg = object.coordinates.dec;
+    double altitudeAt(DateTime t) => AstronomyCalculations.objectAltAz(
+      raDeg: raDeg,
+      decDeg: decDeg,
+      dt: t,
+      latitudeDeg: latitude,
+      longitudeDeg: longitude,
+    ).$1;
+    final (altitude, azimuth) = AstronomyCalculations.objectAltAz(
+      raDeg: raDeg,
+      decDeg: decDeg,
+      dt: now,
+      latitudeDeg: latitude,
+      longitudeDeg: longitude,
+    );
+    final pass = AstronomyCalculations.calculateObjectVisibilityAround(
+      raDeg: raDeg,
+      decDeg: decDeg,
+      center: sky.middle,
+      latitudeDeg: latitude,
+      longitudeDeg: longitude,
+    );
+    final transit = pass.transitTime;
+    final peak =
+        transit != null &&
+            !transit.isBefore(sky.night.start) &&
+            !transit.isAfter(sky.night.end)
+        ? altitudeAt(transit)
+        : max(altitudeAt(sky.night.start), altitudeAt(sky.night.end));
+    final above = floor?.windowAbove(
+      raDeg: raDeg,
+      decDeg: decDeg,
+      from: sky.night.start,
+      until: sky.night.end,
+      latitudeDeg: latitude,
+      longitudeDeg: longitude,
+    );
+    return TargetScore(
+      target: object,
+      totalScore: 0,
+      altitudeScore: 0,
+      moonDistanceScore: 0,
+      transitProximityScore: 0,
+      darknessScore: 0,
+      airmassScore: 0,
+      warnings: const [],
+      visibility: TargetVisibilityInfo(
+        currentAltitude: altitude,
+        currentAzimuth: azimuth,
+        airmass: AstronomyCalculations.airmass(altitude),
+        moonDistance: AstronomyCalculations.angularSeparation(
+          ra1Deg: raDeg,
+          dec1Deg: decDeg,
+          ra2Deg: sky.moonJ2000.$1,
+          dec2Deg: sky.moonJ2000.$2,
+        ),
+        peakAltitude: peak,
+        hoursAboveMinAlt: above == null
+            ? 0
+            : above.end.difference(above.start).inSeconds / 3600,
+        aboveFloorFrom: above?.start,
+        aboveFloorUntil: above?.end,
+      ),
+    );
+  }
+
   List<TargetSuggestion> build({
     required List<({DbTarget target, TargetScore score})> scored,
     required TargetSuggestionConfig config,
@@ -201,6 +385,7 @@ class _TonightSuggestionScorer {
     required double longitude,
     required double moonIllumination,
     OpticalConfig? opticalConfig,
+    bool filtered = true,
   }) {
     double? fovShortAxisArcmin;
     final fov = opticalConfig?.fieldOfView;
@@ -211,20 +396,21 @@ class _TonightSuggestionScorer {
     final suggestions = <TargetSuggestion>[];
 
     for (final (:target, :score) in scored) {
-      if (score.totalScore < config.minScore) {
+      if (filtered && score.totalScore < config.minScore) {
         continue;
       }
 
       // A star with no angular size is a point source, not a deep-sky
       // imaging subject; it is only offered when the user asked for stars.
       final type = DsoType.parse(target.objectType);
-      if (config.preferredObjectTypes.isEmpty &&
+      if (filtered &&
+          config.preferredObjectTypes.isEmpty &&
           (type == DsoType.star || type == DsoType.doubleStar) &&
           (target.sizeArcmin == null || target.sizeArcmin! <= 0)) {
         continue;
       }
 
-      if (config.preferredObjectTypes.isNotEmpty) {
+      if (filtered && config.preferredObjectTypes.isNotEmpty) {
         // A preferred type names an object type ("Galaxy Pair") or a kind
         // ("Cluster"); either selects every target of that kind. A target
         // type no catalog names ("Spiral galaxy") matches by its text.

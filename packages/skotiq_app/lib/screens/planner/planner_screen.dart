@@ -41,6 +41,7 @@ import '../../services/sequence_action_service.dart';
 import '../sequencer/widgets/preflight_validation_dialog.dart'
     show confirmPreflight;
 import '../../utils/snackbar_helper.dart';
+import '../../widgets/could_not_read_note.dart';
 
 export '../../router/planner_route.dart' show PlannerTab, DiscoverView;
 // File split: the rest of this library lives in `planner_screen_parts/`.

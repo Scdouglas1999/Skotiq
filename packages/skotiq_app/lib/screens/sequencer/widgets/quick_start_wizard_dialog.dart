@@ -5,26 +5,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_astro/filters.dart' show filterIdentity;
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_core/utils.dart';
-import 'package:skotiq_planetarium/skotiq_planetarium.dart'
-    show loadedDsosProvider;
-import 'package:skotiq_astro/skotiq_astro.dart'
-    show
-        DeepSkyObject,
-        DsoTypeExtension,
-        RankedTarget,
-        TargetNameResolver,
-        normalizeTargetName;
+import 'package:skotiq_astro/skotiq_astro.dart' show normalizeTargetName;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../services/target_resolver_provider.dart';
 import '../../../utils/open_in_editor.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../utils/authority_bound_dialog.dart';
@@ -154,35 +147,26 @@ class _TargetCandidate {
     this.objectType,
   });
 
-  factory _TargetCandidate.fromCatalog(RankedTarget ranked) {
-    final DeepSkyObject object = ranked.object;
-    return _TargetCandidate(
-      name: object.name,
-      catalogId: object.id == object.name ? null : object.id,
-      ra: object.coordinates.ra,
-      dec: object.coordinates.dec,
-      magnitude: object.magnitude,
-      objectType: object.type.displayName,
-      source: _TargetSource.catalog,
-      exact: ranked.quality.isExact,
-    );
-  }
-
-  factory _TargetCandidate.fromLibrary(DbTarget target, String query) {
-    final key = normalizeTargetName(query);
-    return _TargetCandidate(
-      name: target.name,
-      catalogId: target.catalogId,
-      ra: target.ra,
-      dec: target.dec,
-      magnitude: target.magnitude,
-      objectType: target.objectType,
-      source: _TargetSource.library,
-      exact: normalizeTargetName(target.name) == key ||
-          (target.catalogId != null &&
-              normalizeTargetName(target.catalogId!) == key),
-    );
-  }
+  factory _TargetCandidate.fromMatch(TargetMatch match) => _TargetCandidate(
+        name: match.name,
+        catalogId: switch (match.source) {
+          TargetMatchSource.catalog when match.catalogId == match.name => null,
+          TargetMatchSource.simbad => null,
+          _ => match.catalogId,
+        },
+        ra: match.raHours,
+        dec: match.decDegrees,
+        magnitude: match.magnitude,
+        objectType: match.objectType,
+        source: switch (match.source) {
+          TargetMatchSource.catalog ||
+          TargetMatchSource.catalogSearch =>
+            _TargetSource.catalog,
+          TargetMatchSource.library => _TargetSource.library,
+          TargetMatchSource.simbad => _TargetSource.simbad,
+        },
+        exact: match.exact,
+      );
 
   String get sourceLabel => switch (source) {
         _TargetSource.catalog => 'Catalog',

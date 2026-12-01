@@ -150,32 +150,21 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     _syncFilterControllers();
   }
 
-  bool _isCommonFilter(String name) {
-    final lower = name.toLowerCase();
-    return lower == 'l' ||
-        lower == 'r' ||
-        lower == 'g' ||
-        lower == 'b' ||
-        lower == 'ha' ||
-        lower == 'h-alpha' ||
-        lower == 'oiii' ||
-        lower == 'sii';
-  }
+  /// Whether [name] is one of the single-band filters the presets pick from
+  /// (L, R, G, B, Ha, OIII, SII by the filter-name rule: "Luminance",
+  /// "Halpha", "O3" count). A multi-band filter is never preset-picked.
+  bool _isCommonFilter(String name) =>
+      _kPresetBands.contains(filterIdentity(name));
 
   double _defaultExposureForFilter(String name) {
     final smartExposure = _exposureContext?.recommendForFilter(name)?.seconds;
     if (smartExposure != null && smartExposure.isFinite && smartExposure > 0) {
       return smartExposure;
     }
-
-    final lower = name.toLowerCase();
-    if (lower == 'ha' ||
-        lower == 'h-alpha' ||
-        lower == 'oiii' ||
-        lower == 'sii') {
-      return _kWizardNarrowbandFallbackSecs; // 5 minutes for narrowband
-    }
-    return _kWizardBroadbandFallbackSecs; // 2 minutes for broadband
+    return FilterExposureSpec.fromName(name).category ==
+            FilterCategory.narrowband
+        ? _kWizardNarrowbandFallbackSecs
+        : _kWizardBroadbandFallbackSecs;
   }
 
   void _onTargetSearch(String query) {
@@ -222,30 +211,30 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
   ) async {
     bool current() => revision == _searchRevision && host.isCurrent;
 
-    Object? failure;
-    var catalog = const <RankedTarget>[];
-    try {
-      final dsos = await ref.read(loadedDsosProvider.future);
-      catalog = TargetNameResolver.rank(query, dsos, limit: 20);
-    } catch (e) {
-      failure = e;
-    }
-
-    var library = const <DbTarget>[];
-    try {
-      library =
-          await ref.read(targetLibraryServiceProvider).searchTargets(query);
-    } catch (e) {
-      failure ??= e;
-    }
+    final resolver = ref.read(targetResolverProvider);
+    final catalog = await resolver.ranked(query, limit: 20);
+    final library = await resolver.library(query);
+    final search = await resolver.catalogSearch(query);
     if (!current()) return null;
+    final failure = catalog.error ?? library.error ?? search.error;
 
+    // The text search reaches faint objects and named stars the ranked
+    // catalog does not carry; an object both know is listed once.
+    String key(TargetMatch m) => normalizeTargetName(m.catalogId ?? m.name);
+    final ranked = {for (final m in catalog.matches) key(m)};
+    final extra = [
+      for (final m in search.matches)
+        if (!ranked.contains(key(m))) m,
+    ];
     // Objects the query names outright come first, then saved targets, then
     // catalog objects that only contain the text.
-    final catalogCandidates = catalog.map(_TargetCandidate.fromCatalog);
+    final catalogCandidates = [
+      ...catalog.matches,
+      ...extra,
+    ].map(_TargetCandidate.fromMatch);
     final results = <_TargetCandidate>[
       ...catalogCandidates.where((c) => c.exact),
-      ...library.map((t) => _TargetCandidate.fromLibrary(t, query)),
+      ...library.matches.map(_TargetCandidate.fromMatch),
       ...catalogCandidates.where((c) => !c.exact),
     ];
     setState(() {
@@ -293,21 +282,12 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     String? message;
     _TargetCandidate? found;
     try {
-      final resolved = await ref.read(sesameNameResolverProvider).resolve(
-            query,
-          );
+      final resolved = await ref.read(targetResolverProvider).online(query);
       if (resolved == null) {
         message = 'SIMBAD has no object named "$query". Check the spelling, '
             'or enter RA/Dec below.';
       } else {
-        found = _TargetCandidate(
-          name: resolved.mainId,
-          ra: resolved.raHours,
-          dec: resolved.decDegrees,
-          objectType: resolved.objectType,
-          source: _TargetSource.simbad,
-          exact: true,
-        );
+        found = _TargetCandidate.fromMatch(resolved);
       }
     } on TargetNameLookupUnavailable catch (e) {
       message = '"$query" is not in the installed catalog or your library, '
@@ -390,28 +370,23 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
       _selectedPreset = preset;
 
       for (final config in _filterConfigs) {
-        final lower = config.filterName.toLowerCase();
+        final band = filterIdentity(config.filterName);
 
         switch (preset) {
           case _ExposurePreset.lrgbBroadband:
-            config.enabled =
-                lower == 'l' || lower == 'r' || lower == 'g' || lower == 'b';
+            config.enabled = const {'L', 'R', 'G', 'B'}.contains(band);
             config.exposureSecs = _defaultExposureForFilter(config.filterName);
             config.exposureEdited = false;
             config.binning = BinningMode.one;
 
           case _ExposurePreset.narrowbandSho:
-            config.enabled = lower == 'sii' ||
-                lower == 'ha' ||
-                lower == 'h-alpha' ||
-                lower == 'oiii';
+            config.enabled = const {'SII', 'HA', 'OIII'}.contains(band);
             config.exposureSecs = _defaultExposureForFilter(config.filterName);
             config.exposureEdited = false;
             config.binning = BinningMode.one;
 
           case _ExposurePreset.narrowbandHaOiii:
-            config.enabled =
-                lower == 'ha' || lower == 'h-alpha' || lower == 'oiii';
+            config.enabled = const {'HA', 'OIII'}.contains(band);
             config.exposureSecs = _defaultExposureForFilter(config.filterName);
             config.exposureEdited = false;
             config.binning = BinningMode.one;
@@ -567,3 +542,6 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     _loadExposureContext();
   }
 }
+
+/// The filter bands the presets choose among.
+const Set<String> _kPresetBands = {'L', 'R', 'G', 'B', 'HA', 'OIII', 'SII'};

@@ -8,6 +8,7 @@ import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show planningNight;
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
@@ -97,6 +98,8 @@ class _FakeCatalogState extends StateNotifier<CatalogState>
       'Unexpected CatalogStateNotifier call: ${invocation.memberName}');
 }
 
+final DateTime _midsummer = DateTime.utc(2024, 6, 21, 22);
+
 class _StoppedClock implements Clock {
   const _StoppedClock(this.at);
 
@@ -121,7 +124,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() => registerFallbackValue(''));
 
-  Future<void> pumpPlanner(WidgetTester tester, LocationSettings site) async {
+  Future<void> pumpPlanner(
+    WidgetTester tester,
+    LocationSettings site, {
+    Clock? clock,
+  }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1400, 900);
     addTearDown(tester.view.reset);
@@ -131,9 +138,7 @@ void main() {
           inMemoryDatabaseOverride(),
           ..._commonOverrides(),
           appObserverLocationProvider.overrideWithValue(site),
-          clockProvider.overrideWithValue(
-            _StoppedClock(DateTime.utc(2024, 6, 21, 22)),
-          ),
+          clockProvider.overrideWithValue(clock ?? _StoppedClock(_midsummer)),
           catalogStateProvider.overrideWith((ref) => _FakeCatalogState()),
         ],
         child: MaterialApp(
@@ -164,6 +169,27 @@ void main() {
     );
     expect(find.text('The Sun does not set here tonight'), findsNothing);
     expect(find.text('No targets match these filters'), findsOneWidget);
+    await settleProviderTeardown(tester);
+  });
+
+  // At 55° N in June the Sun never gets 18° down, so the night is planned
+  // in nautical dark; the header states that window, not "no dark".
+  testWidgets('a night with no astronomical dark shows the window it plans in',
+      (tester) async {
+    const site = LocationSettings(latitude: 55.0, longitude: -2.0);
+    final clock = _StoppedClock(_midsummer);
+    await pumpPlanner(tester, site, clock: clock);
+    final night = planningNight(
+      now: _midsummer,
+      latitudeDeg: site.latitude,
+      longitudeDeg: site.longitude,
+    )!;
+    expect(night.twilight.astronomicalDusk, isNull);
+    expect(find.text('No astronomical dark'), findsNothing);
+    expect(
+      find.text('Dark ${clock.hm(night.start)} – ${clock.hm(night.end)}'),
+      findsOneWidget,
+    );
     await settleProviderTeardown(tester);
   });
 }

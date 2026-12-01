@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:skotiq_core/providers.dart';
+
+import '../../services/target_resolver_provider.dart';
 
 class TargetSearchState {
   final String query;
@@ -37,7 +38,7 @@ class TargetSearchState {
 class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
   final Ref _ref;
   int _requestRevision = 0;
-  List<RankedTarget> _ranked = const [];
+  List<TargetMatch> _ranked = const [];
   String? _rankedQuery;
 
   TargetSearchNotifier(this._ref) : super(const TargetSearchState());
@@ -52,21 +53,19 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
 
     state = TargetSearchState(query: trimmedQuery, isSearching: true);
 
-    try {
-      final loadedDsos = await _ref.read(loadedDsosProvider.future);
-      if (revision != _requestRevision || !mounted) return;
-
-      _ranked = TargetNameResolver.rank(trimmedQuery, loadedDsos);
-      _rankedQuery = trimmedQuery;
-      final results = [for (final r in _ranked) framingTargetFromDso(r.object)];
-
-      state = TargetSearchState(
-        query: trimmedQuery,
-        results: results,
-        isSearching: false,
-      );
-    } catch (error, stackTrace) {
-      if (revision != _requestRevision || !mounted) return;
+    final resolver = _ref.read(targetResolverProvider);
+    final ranked = await resolver.ranked(trimmedQuery);
+    final library = await resolver.library(trimmedQuery);
+    if (revision != _requestRevision || !mounted) return;
+    if (library.error case final error?) {
+      _ref.read(loggingServiceProvider).warning(
+            '[Framing] Target library search failed: $error',
+            source: 'TargetSearchNotifier',
+          );
+    }
+    final saved = [for (final m in library.matches) framingTargetFromMatch(m)];
+    if (ranked.error case final error?) {
+      final stackTrace = ranked.stackTrace;
       _ref.read(loggingServiceProvider).error(
         '[Framing] Local catalog search failed: $error',
         source: 'TargetSearchNotifier',
@@ -74,11 +73,25 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
       );
       state = TargetSearchState(
         query: trimmedQuery,
-        results: [],
+        results: saved,
         isSearching: false,
         errorMessage: 'Local catalog search is unavailable.',
       );
+      return;
     }
+    // Objects the query names outright first, then saved targets, then
+    // catalog objects that only contain the text.
+    _ranked = [
+      ...ranked.matches.where((m) => m.exact),
+      ...library.matches,
+      ...ranked.matches.where((m) => !m.exact),
+    ];
+    _rankedQuery = trimmedQuery;
+    state = TargetSearchState(
+      query: trimmedQuery,
+      results: [for (final match in _ranked) framingTargetFromMatch(match)],
+      isSearching: false,
+    );
   }
 
   Future<void> retry() => search(state.query);
@@ -102,21 +115,25 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
       return const TargetSubmitOutcome.none();
     }
     if (state.errorMessage == null && _rankedQuery == trimmed) {
-      switch (TargetNameResolver.decide(_ranked)) {
-        case SelectTarget(:final object):
-          return TargetSubmitOutcome.select(framingTargetFromDso(object));
-        case ChooseTarget():
-          return const TargetSubmitOutcome.choose();
-        case ResolveTargetOnline():
-          break;
+      // Distinct objects the query names outright; a saved target of a
+      // catalog object is the same object.
+      final exact = <String, TargetMatch>{};
+      for (final m in _ranked) {
+        if (!m.exact) continue;
+        exact.putIfAbsent(normalizeTargetName(m.catalogId ?? m.name), () => m);
       }
+      if (exact.length == 1) {
+        return TargetSubmitOutcome.select(
+          framingTargetFromMatch(exact.values.single),
+        );
+      }
+      if (exact.isNotEmpty) return const TargetSubmitOutcome.choose();
     }
 
     final revision = _requestRevision;
     state = state.copyWith(isSearching: true);
     try {
-      final resolved =
-          await _ref.read(sesameNameResolverProvider).resolve(trimmed);
+      final resolved = await _ref.read(targetResolverProvider).online(trimmed);
       if (!mounted || revision != _requestRevision) {
         return const TargetSubmitOutcome.none();
       }
@@ -124,8 +141,8 @@ class TargetSearchNotifier extends StateNotifier<TargetSearchState> {
       if (resolved != null) {
         return TargetSubmitOutcome.select(
           FramingTarget(
-            name: resolved.mainId,
-            catalogId: resolved.mainId,
+            name: resolved.name,
+            catalogId: resolved.catalogId,
             raHours: resolved.raHours,
             decDegrees: resolved.decDegrees,
             objectType: resolved.objectType,
@@ -187,37 +204,22 @@ class TargetSubmitOutcome {
         showList = false;
 }
 
+/// [match] as a framing target: a catalog object with its size and type, a
+/// saved target with what its row holds.
+FramingTarget framingTargetFromMatch(TargetMatch match) => switch (match) {
+      TargetMatch(:final object?) => framingTargetFromDso(object),
+      _ => FramingTarget(
+          name: match.name,
+          raHours: match.raHours,
+          decDegrees: match.decDegrees,
+          catalogId: match.catalogId,
+          magnitude: match.magnitude,
+          type: targetTypeForObjectType(match.objectType),
+          objectType: match.objectType,
+        ),
+    };
+
 FramingTarget framingTargetFromDso(DeepSkyObject dso) {
-  final TargetType targetType;
-  switch (dso.type) {
-    case DsoType.galaxy:
-    case DsoType.galaxyPair:
-    case DsoType.galaxyTriplet:
-    case DsoType.galaxyGroup:
-      targetType = TargetType.galaxy;
-    case DsoType.nebula:
-    case DsoType.emissionNebula:
-    case DsoType.reflectionNebula:
-    case DsoType.planetaryNebula:
-    case DsoType.darkNebula:
-    case DsoType.hiiRegion:
-    case DsoType.supernova:
-      targetType = TargetType.nebula;
-    case DsoType.openCluster:
-    case DsoType.globularCluster:
-    case DsoType.clusterWithNebulosity:
-    case DsoType.clusterWithEmissionNebula:
-    case DsoType.clusterWithReflectionNebula:
-    case DsoType.association:
-    case DsoType.starCloud:
-      targetType = TargetType.cluster;
-    case DsoType.star:
-    case DsoType.doubleStar:
-    case DsoType.nova:
-      targetType = TargetType.star;
-    default:
-      targetType = TargetType.other;
-  }
   return FramingTarget(
     name: dso.name,
     raHours: dso.coordinates.ra,
@@ -225,7 +227,7 @@ FramingTarget framingTargetFromDso(DeepSkyObject dso) {
     catalogId: dso.id,
     magnitude: dso.magnitude,
     sizeArcmin: dso.sizeArcMin,
-    type: targetType,
+    type: targetTypeForDso(dso.type),
     objectType: dso.type.displayName,
   );
 }

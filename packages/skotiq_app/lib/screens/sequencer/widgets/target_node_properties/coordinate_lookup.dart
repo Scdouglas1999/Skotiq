@@ -25,84 +25,80 @@ class TargetCoordinateMatch {
   });
 }
 
-/// Name → coordinates lookup for the Target editor.
+/// Name → coordinates lookup for the Target editor and the co-imaging sheet,
+/// run when the user asks for it.
 ///
-/// Two sources, in priority order:
-///
-///  1. the target library — via the host over the wire when this is a remote
-///     client, whose local `targets` table is never populated. That authority
-///     split is the same one the Quick-Start wizard uses;
-///  2. the installed planetarium catalogs. No target data is seeded on a
-///     fresh install, so the library starts EMPTY and the catalogs are the
-///     only thing that can turn "M31" into 00h 42m 44s.
-///
-/// Neither source is guaranteed to be present, which is why the editor
-/// reports "no match" rather than silently leaving the placeholder in place.
+/// Reads [targetResolverProvider]: the loaded catalog ranked by name, the
+/// target library (the host's on a linked client) and the installed catalogs'
+/// text search. Objects the name names outright come first, then the rest;
+/// saved targets lead both. With no object named outright, SIMBAD is asked by
+/// exact name; its answer leads the list. A source that fails does not hide
+/// what the others found; the lookup fails only when nothing was found and a
+/// source could not be read.
 final targetCoordinateLookupProvider = FutureProvider.autoDispose
     .family<List<TargetCoordinateMatch>, String>((ref, query) async {
   final trimmed = query.trim();
   if (trimmed.length < 2) return const <TargetCoordinateMatch>[];
 
-  final matches = <TargetCoordinateMatch>[];
-  final seen = <String>{};
+  final resolver = ref.read(targetResolverProvider);
+  final sources = [
+    ('Ranked-catalog', await resolver.ranked(trimmed, limit: 20)),
+    ('Target-library', await resolver.library(trimmed)),
+    ('Installed-catalog', await resolver.catalogSearch(trimmed)),
+  ];
   Object? sourceFailure;
   StackTrace? sourceStackTrace;
-
-  void add(TargetCoordinateMatch match) {
-    final key = _lookupKey(match.catalogId ?? match.name);
-    if (!seen.add(key)) return;
-    matches.add(match);
-  }
-
-  try {
-    final rows =
-        await ref.read(targetLibraryServiceProvider).searchTargets(trimmed);
-    for (final row in rows) {
-      add(TargetCoordinateMatch(
-        name: row.name,
-        catalogId: row.catalogId,
-        raHours: row.ra,
-        decDegrees: row.dec,
-        objectType: row.objectType,
-        libraryTargetId: row.id,
-      ));
+  for (final (label, result) in sources) {
+    if (result.error case final error?) {
+      sourceFailure ??= error;
+      sourceStackTrace ??= result.stackTrace;
+      debugPrint('$label coordinate lookup failed: $error');
     }
-  } catch (error, stackTrace) {
-    // A library search failure must not swallow the catalog fallback below —
-    // an offline remote client should still resolve from local catalogs.
-    sourceFailure = error;
-    sourceStackTrace = stackTrace;
-    debugPrint('Target-library coordinate lookup failed: $error');
   }
+  // Saved targets lead each tier, so a library row keeps its id when the
+  // catalogs know the same object.
+  final local = [
+    for (final (_, result) in sources)
+      for (final m in result.matches)
+        if (m.source == TargetMatchSource.library) m,
+    for (final (_, result) in sources)
+      for (final m in result.matches)
+        if (m.source != TargetMatchSource.library) m,
+  ];
+  final ordered = [
+    ...local.where((m) => m.exact),
+    ...local.where((m) => !m.exact),
+  ];
 
-  final manager = CatalogManager.instance;
-  if (manager.isInitialized) {
+  if (!ordered.any((m) => m.exact)) {
     try {
-      final results = await manager.search(trimmed);
-      for (final result in results.take(12)) {
-        add(TargetCoordinateMatch(
-          name: result.name,
-          catalogId: result.catalogId,
-          // CatalogSearchResult carries RA in DEGREES; the sequence model
-          // stores hours.
-          raHours: result.ra / 15.0,
-          decDegrees: result.dec,
-          objectType: result.type,
-        ));
+      if (await resolver.online(trimmed) case final found?) {
+        ordered.insert(0, found);
       }
-    } catch (error, stackTrace) {
-      // Catalog files can be mid-download or corrupt; an empty result set is
-      // reported honestly unless another source produced usable matches.
+    } on TargetNameLookupUnavailable catch (error, stackTrace) {
       sourceFailure ??= error;
       sourceStackTrace ??= stackTrace;
-      debugPrint('Installed-catalog coordinate lookup failed: $error');
+      debugPrint('SIMBAD coordinate lookup failed: ${error.message}');
     }
+  }
+
+  final matches = <TargetCoordinateMatch>[];
+  final seen = <String>{};
+  for (final match in ordered) {
+    if (!seen.add(_lookupKey(match.catalogId ?? match.name))) continue;
+    matches.add(TargetCoordinateMatch(
+      name: match.name,
+      catalogId: match.catalogId,
+      raHours: match.raHours,
+      decDegrees: match.decDegrees,
+      objectType: match.objectType,
+      libraryTargetId: match.libraryTargetId,
+    ));
   }
 
   if (matches.isEmpty && sourceFailure != null) {
     Error.throwWithStackTrace(sourceFailure, sourceStackTrace!);
   }
-
   return matches;
 });
 
@@ -112,8 +108,8 @@ String _lookupKey(String value) =>
 /// Name-resolution affordance for the Target editor.
 ///
 /// The section shows an explicit warning while the
-/// coordinates are unset and offers a lookup against the target library and
-/// the installed catalogs.
+/// coordinates are unset and offers a lookup by name
+/// ([targetCoordinateLookupProvider]).
 class _CoordinateLookupSection extends ConsumerStatefulWidget {
   final SkotiqColors colors;
   final TargetHeaderNode node;
@@ -195,18 +191,23 @@ class _CoordinateLookupSectionState
       padding: const EdgeInsets.only(top: 8),
       child: lookup.when(
         loading: () => _message(context, 'Searching for "$query"…'),
-        error: (_, __) => _message(
+        error: (error, _) => _message(
           context,
-          'Lookup failed. Enter RA/Dec manually.',
+          error is TargetNameLookupUnavailable
+              ? '"$query" is not in your target library or installed '
+                  'catalogs, and the SIMBAD lookup failed. ${error.message} '
+                  'Install a catalog from Settings > Catalogs, or enter '
+                  'RA/Dec above.'
+              : 'Lookup failed. Enter RA/Dec manually.',
           isProblem: true,
         ),
         data: (matches) {
           if (matches.isEmpty) {
             return _message(
               context,
-              'No match for "$query" in your target library or installed '
-              'catalogs. Install a catalog from Settings > Catalogs, or '
-              'enter RA/Dec above.',
+              'No match for "$query" in your target library, the '
+              'installed catalogs or SIMBAD. Check the spelling, or enter '
+              'RA/Dec above.',
               isProblem: true,
             );
           }

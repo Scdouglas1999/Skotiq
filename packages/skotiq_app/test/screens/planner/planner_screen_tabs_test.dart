@@ -362,6 +362,42 @@ void main() {
       );
     });
 
+    testWidgets('a link from the sky to Framing switches tabs cleanly',
+        (tester) async {
+      sizeDesktop(tester);
+      final router = GoRouter(
+        initialLocation: AppRoutes.planner(tab: PlannerTab.planetarium),
+        routes: [
+          GoRoute(
+            path: AppRoute.planner.path,
+            builder: (context, state) => Scaffold(
+              body: PlannerScreen(
+                initialTab:
+                    PlannerTab.fromQuery(state.uri.queryParameters['tab']),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [..._allTabOverrides()],
+          child: MaterialApp.router(
+            theme: SkotiqTheme.dark,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      router.go(AppRoutes.planner(tab: PlannerTab.framing));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      _expectSelected(tester, 'Framing');
+    });
+
     testWidgets('?tab=projects selects the Projects tab on initial render',
         (tester) async {
       sizeDesktop(tester);

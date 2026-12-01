@@ -10,7 +10,8 @@ import 'package:skotiq_core/backend.dart' show HostNotLinkedException;
 import 'package:skotiq_core/database.dart' as ndb;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart' show schedulerRejectionChipLabel;
+import 'package:skotiq_core/services.dart'
+    show planningNight, schedulerRejectionChipLabel;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -423,6 +424,50 @@ void main() {
       until: night.astronomicalDawn!,
       latitudeDeg: 47,
       longitudeDeg: -71,
+    )!;
+    final line = tester.widget<Text>(
+      find.byKey(const Key('target-detail-tonight-window')),
+    );
+    expect(
+      line.data,
+      contains(
+        'from ${ClockFormat.hm(window.start.toLocal())} to '
+        '${ClockFormat.hm(window.end.toLocal())},',
+      ),
+    );
+    await settleProviderTeardown(tester);
+  });
+
+  // At 55° N in June there is no astronomical dark; the window is the one the
+  // sequence builder plans in (planningNight), here nautical dark.
+  testWidgets('a summer night with no astronomical dark still has a window',
+      (tester) async {
+    final now = DateTime.utc(2024, 6, 21, 22);
+    const site = LocationSettings(latitude: 55, longitude: -2);
+    const floor = AltitudeFloor(horizon: null, minimumDeg: 30);
+    final vega = _target(3, 'Vega').copyWith(ra: 18.6, dec: 38.8);
+    await _pump(
+      tester,
+      targets: [vega],
+      site: site,
+      extra: [
+        altitudeFloorProvider.overrideWithValue(floor),
+        clockProvider.overrideWithValue(_StoppedClock(now)),
+      ],
+    );
+    final night = planningNight(
+      now: now,
+      latitudeDeg: site.latitude,
+      longitudeDeg: site.longitude,
+    )!;
+    expect(night.twilight.astronomicalDusk, isNull);
+    final window = floor.windowAbove(
+      raDeg: vega.ra * 15,
+      decDeg: vega.dec,
+      from: night.start,
+      until: night.end,
+      latitudeDeg: site.latitude,
+      longitudeDeg: site.longitude,
     )!;
     final line = tester.widget<Text>(
       find.byKey(const Key('target-detail-tonight-window')),

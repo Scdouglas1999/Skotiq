@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show DsoKind, DsoType, DsoTypeExtension;
 
 enum TargetType {
   galaxy,
@@ -10,6 +12,36 @@ enum TargetType {
   comet,
   asteroid,
   other,
+}
+
+/// The target type a catalog object of [type] is: its kind
+/// ([DsoType.kind]).
+TargetType targetTypeForDso(DsoType type) => switch (type.kind) {
+  DsoKind.galaxy => TargetType.galaxy,
+  DsoKind.nebula || DsoKind.planetaryNebula => TargetType.nebula,
+  DsoKind.cluster || DsoKind.starGroup => TargetType.cluster,
+  DsoKind.star || DsoKind.doubleStar => TargetType.star,
+  DsoKind.other => TargetType.other,
+};
+
+/// The target type an object-type text names: a catalog object type
+/// ("Star Cloud", "OpC") by [targetTypeForDso], any other text ("Spiral
+/// galaxy", "Comet") by its words; null for no text.
+TargetType? targetTypeForObjectType(String? objectType) {
+  if (DsoType.parse(objectType) case final type?) {
+    return targetTypeForDso(type);
+  }
+  final normalized = objectType?.toLowerCase().trim();
+  if (normalized == null || normalized.isEmpty) return null;
+  if (normalized.contains('galaxy')) return TargetType.galaxy;
+  if (normalized.contains('nebula')) return TargetType.nebula;
+  if (normalized.contains('cluster')) return TargetType.cluster;
+  if (normalized.contains('star')) return TargetType.star;
+  if (normalized.contains('planet')) return TargetType.planet;
+  if (normalized.contains('moon')) return TargetType.moon;
+  if (normalized.contains('comet')) return TargetType.comet;
+  if (normalized.contains('asteroid')) return TargetType.asteroid;
+  return TargetType.other;
 }
 
 extension TargetTypeExtension on TargetType {

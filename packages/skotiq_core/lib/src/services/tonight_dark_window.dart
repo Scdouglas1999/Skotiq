@@ -7,12 +7,20 @@ const String midnightSunNotice =
     'The Sun does not set at this location tonight, so there are no targets '
     'to suggest.';
 
+/// Tonight's window as every planner takes it, with the night's twilight
+/// times.
+typedef PlanningNight = ({
+  DateTime start,
+  DateTime end,
+  bool polarNight,
+  TwilightTimes twilight,
+});
+
 /// Tonight's window as every planner takes it: the dark window
 /// ([AstronomyCalculations.darkWindow]); in polar night, when the Sun stays
 /// below the horizon, [polarNightClockWindow] ([polarNight] true); null under
 /// midnight sun, when there is none.
-({DateTime start, DateTime end, bool polarNight, TwilightTimes twilight})?
-planningNight({
+PlanningNight? planningNight({
   required DateTime now,
   required double latitudeDeg,
   required double longitudeDeg,

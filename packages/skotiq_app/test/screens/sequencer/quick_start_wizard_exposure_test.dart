@@ -182,6 +182,79 @@ void main() {
   });
 
   testWidgets(
+      'filters are classed by their bands, however the wheel names them',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 1600);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          appSettingsProvider.overrideWith(_AppSettingsNotifier.new),
+          equipmentProfilesProvider.overrideWith(
+            () => _ProfilesNotifier(
+              const EquipmentProfileModel(
+                id: 1,
+                name: 'Test Rig',
+                isActive: true,
+                filterNames: [
+                  'Luminance',
+                  'Red',
+                  'Green',
+                  'Blue',
+                  'Halpha',
+                  'O3',
+                  'S2',
+                ],
+              ),
+            ),
+          ),
+          smartNightExposureContextProvider.overrideWith((ref) async => null),
+        ],
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: QuickStartWizardDialog()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Target name'), 'M42');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Right ascension'), '5.5');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Declination'), '-5.4');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Next'));
+    await tester.pumpAndSettle();
+
+    List<bool> checked() => [
+          for (final box
+              in tester.widgetList<SkotiqCheckbox>(find.byType(SkotiqCheckbox)))
+            box.value,
+        ];
+
+    // Narrowband filters get the narrowband fallback, broadband the other.
+    expect(_textFieldWithText('300'), findsNWidgets(3));
+    expect(_textFieldWithText('120'), findsNWidgets(4));
+    expect(checked(), List.filled(7, true));
+
+    await tester.ensureVisible(find.text('SHO Narrowband'));
+    await tester.tap(find.text('SHO Narrowband'));
+    await tester.pumpAndSettle();
+    expect(checked(), [false, false, false, false, true, true, true]);
+
+    await tester.ensureVisible(find.text('LRGB Broadband'));
+    await tester.tap(find.text('LRGB Broadband'));
+    await tester.pumpAndSettle();
+    expect(checked(), [true, true, true, true, false, false, false]);
+
+    await settleProviderTeardown(tester);
+  });
+
+  testWidgets(
       'frames per filter drives the review estimate and generated loop exactly',
       (tester) async {
     final editor = CurrentSequenceNotifier();
