@@ -10,6 +10,8 @@ import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart'
+    show ScienceCsvFormat, ScienceCsvFormats;
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -18,7 +20,6 @@ import '../../../utils/exported_file_reveal.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'mpc_export_panel.dart';
 import 'transient_report_panel.dart';
-import 'package:skotiq_astro/skotiq_astro.dart';
 
 part 'science_export_hub/export_controls.dart';
 
@@ -91,14 +92,6 @@ final scienceExportFileWriterProvider = Provider<ScienceExportFileWriter>(
     await file.writeAsString(contents);
   },
 );
-
-/// Timestamp as UTC ISO-8601, always ending in `Z`.
-///
-/// `toIso8601String()` on a LOCAL DateTime carries no offset and no `Z`, so
-/// anything parsing it as ISO-8601 places the measurement hours from where it
-/// was taken — by an amount that changes with the observer's timezone and with
-/// DST inside one observing season.
-String _utcStamp(DateTime dt) => dt.toUtc().toIso8601String();
 
 /// Dialog listing all exportable science data types with CSV export and filters.
 class ScienceExportHub extends ConsumerStatefulWidget {

@@ -176,71 +176,35 @@ extension _ScienceExportHubStateHelpers on _ScienceExportHubState {
         sessionIds = sessions.map((s) => s.id).toList();
       }
 
-      final List<List<dynamic>> rows;
-      final String filePrefix;
+      Future<(List<List<dynamic>>, String)> rowsOf<T>(
+        _ExportDataset<T> dataset,
+      ) async =>
+          (
+            await _rowsFor(
+              dataset,
+              sessionIds,
+              includeStandalone: includeStandalone,
+            ),
+            dataset.format.fileStem,
+          );
 
-      switch (dataType) {
-        case ScienceExportDataset.photometry:
-          rows = await _rowsFor(
-            _photometryDataset,
-            sessionIds,
-            includeStandalone: includeStandalone,
-          );
-          filePrefix = 'photometry';
-        case ScienceExportDataset.frameQuality:
-          rows = await _rowsFor(
-            _frameQualityDataset,
-            sessionIds,
-            includeStandalone: includeStandalone,
-          );
-          filePrefix = 'frame_quality';
-        case ScienceExportDataset.transparency:
-          rows = await _rowsFor(
-            _transparencyDataset,
-            sessionIds,
-            includeStandalone: includeStandalone,
-          );
-          filePrefix = 'transparency';
-        case ScienceExportDataset.psfTiles:
-          rows = await _rowsFor(
-            _psfTileDataset,
-            sessionIds,
-            includeStandalone: includeStandalone,
-          );
-          filePrefix = 'psf_tiles';
-        case ScienceExportDataset.residuals:
-          rows = await _rowsFor(
-            _residualDataset,
-            sessionIds,
-            includeStandalone: includeStandalone,
-          );
-          filePrefix = 'astrometric_residuals';
-        case ScienceExportDataset.calibration:
-          rows = await _rowsFor(
-            _calibrationDataset,
-            sessionIds,
-            includeStandalone: includeStandalone,
-          );
-          filePrefix = 'photometric_calibration';
-        case ScienceExportDataset.movingObjects:
-          rows = await _rowsFor(
-            _movingObjectDataset,
-            sessionIds,
-            includeStandalone: includeStandalone,
-          );
-          filePrefix = 'moving_objects';
-        case ScienceExportDataset.mpcReport:
-          // MPC report has its own dialog/flow; should not land here, but
-          // surfacing an error keeps the contract honest if a future caller
-          // routes a "Download CSV" intent to the wrong dataset.
-          throw StateError(
-              'MPC report uses the dedicated panel, not CSV export.');
-        case ScienceExportDataset.transientReport:
-          // Transient discovery reports use the dedicated panel (per-network
-          // format), not inline CSV export.
-          throw StateError(
-              'Transient report uses the dedicated panel, not CSV export.');
-      }
+      final (rows, filePrefix) = switch (dataType) {
+        ScienceExportDataset.photometry => await rowsOf(_photometryDataset),
+        ScienceExportDataset.frameQuality => await rowsOf(_frameQualityDataset),
+        ScienceExportDataset.transparency => await rowsOf(_transparencyDataset),
+        ScienceExportDataset.psfTiles => await rowsOf(_psfTileDataset),
+        ScienceExportDataset.residuals => await rowsOf(_residualDataset),
+        ScienceExportDataset.calibration => await rowsOf(_calibrationDataset),
+        ScienceExportDataset.movingObjects =>
+          await rowsOf(_movingObjectDataset),
+        // The MPC report and transient reports have their own panels.
+        ScienceExportDataset.mpcReport => throw StateError(
+            'MPC report uses the dedicated panel, not CSV export.',
+          ),
+        ScienceExportDataset.transientReport => throw StateError(
+            'Transient report uses the dedicated panel, not CSV export.',
+          ),
+      };
 
       if (scope.isStale) return;
 
@@ -393,7 +357,8 @@ extension _ScienceExportHubStateHelpers on _ScienceExportHubState {
     List<int> sessionIds, {
     required bool includeStandalone,
   }) async {
-    final rows = <List<dynamic>>[dataset.header];
+    final format = dataset.format;
+    final rows = <List<dynamic>>[format.header];
 
     final sources = <List<T>>[];
     if (includeStandalone) {
@@ -404,8 +369,8 @@ extension _ScienceExportHubStateHelpers on _ScienceExportHubState {
     }
     for (final source in sources) {
       for (final row in source) {
-        if (!_withinDateRange(dataset.timestampOf(row))) continue;
-        rows.add(dataset.toCsvRow(row));
+        if (!_withinDateRange(format.timestampOf(row))) continue;
+        rows.add(format.toCsvRow(row));
       }
     }
     return rows;
