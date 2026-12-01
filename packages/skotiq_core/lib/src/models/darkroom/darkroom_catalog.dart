@@ -217,7 +217,59 @@ class DarkroomCatalog {
     }
     return null;
   }
+
+  /// The stage the step's operation emits, or null when this build registers
+  /// no such version.
+  DarkroomOpStage? stageOf(DarkroomStep step) => specFor(step)?.stage;
+
+  /// Where [steps] breaks the engine's stage rule (`recipe/render.rs`
+  /// `validate`): a linear-stage operation after a stretched one. Null when it
+  /// does not.
+  ///
+  /// The steps are walked in order, as the engine walks them: the first
+  /// stretched-stage step is remembered and the first linear-stage step after
+  /// it is the break. A switched-off step still carries its stage into the
+  /// rule. A step whose operation this build does not register, or whose stage
+  /// it does not model, carries none.
+  DarkroomStageBreak? stageOrderBreak(List<DarkroomStep> steps) {
+    int? stretchedAt;
+    for (var i = 0; i < steps.length; i++) {
+      final stage = stageOf(steps[i]);
+      if (stage == DarkroomOpStage.stretched) {
+        stretchedAt ??= i;
+      } else if (stage == DarkroomOpStage.linear && stretchedAt != null) {
+        return (linear: i, stretched: stretchedAt);
+      }
+    }
+    return null;
+  }
+
+  /// Where a new step for [op] goes in [steps] so the stack keeps the stage
+  /// order, or null when its stage is one this build does not model.
+  ///
+  /// A stretched operation goes on the end. A linear one goes in front of the
+  /// first stretched step, the last position the rule leaves for it, which
+  /// keeps every step already in the stack where it is. Stages are read as
+  /// [stageOrderBreak] reads them.
+  int? insertIndexFor(List<DarkroomStep> steps, DarkroomOpSpec op) {
+    switch (op.stage) {
+      case DarkroomOpStage.stretched:
+        return steps.length;
+      case DarkroomOpStage.unmodelled:
+        return null;
+      case DarkroomOpStage.linear:
+        for (var i = 0; i < steps.length; i++) {
+          if (stageOf(steps[i]) == DarkroomOpStage.stretched) return i;
+        }
+        return steps.length;
+    }
+  }
 }
+
+/// A broken stage order: the linear-stage step at [linear] runs after the
+/// stretched-stage step at [stretched]. Both index the steps that were checked,
+/// from 0.
+typedef DarkroomStageBreak = ({int linear, int stretched});
 
 /// The output channels of a channel mix, in row order.
 const List<String> kDarkroomMixChannels = ['red', 'green', 'blue'];

@@ -382,37 +382,10 @@ class DarkroomViewState {
   /// Where a step for [op] goes so the stack keeps the engine's stage order, or
   /// null when this build cannot place it.
   ///
-  /// The rule is the engine's own (`recipe/render.rs` `validate`): a
-  /// linear-stage operation cannot run after a stretched one. A stretched
-  /// operation therefore goes on the end, and a linear one goes in front of the
-  /// first stretched step there is — the last position the rule leaves for it,
-  /// and the one that keeps every step already in the stack where it is.
-  ///
-  /// The stage of a step is read from the catalogue exactly as the engine reads
-  /// it from its registry: a DISABLED step still carries its stage into the
-  /// rule, and a step whose operation this build does not register has no stage
-  /// here to order against.
-  ///
-  /// This decides where to PROPOSE the step, never whether it is legal — the
+  /// This decides where to PROPOSE the step, never whether it is legal: the
   /// engine is asked about the whole candidate stack before the insert commits.
-  /// Null for an operation whose stage the registry names and this build does
-  /// not model: there is no side of the stretch to put it on, and guessing one
-  /// would propose an order no rule in this build supports.
-  int? insertIndexFor(DarkroomOpSpec op) {
-    switch (op.stage) {
-      case DarkroomOpStage.stretched:
-        return steps.length;
-      case DarkroomOpStage.unmodelled:
-        return null;
-      case DarkroomOpStage.linear:
-        for (var i = 0; i < steps.length; i++) {
-          if (catalog?.specFor(steps[i])?.stage == DarkroomOpStage.stretched) {
-            return i;
-          }
-        }
-        return steps.length;
-    }
-  }
+  int? insertIndexFor(DarkroomOpSpec op) =>
+      (catalog ?? const DarkroomCatalog([])).insertIndexFor(steps, op);
 
   /// The render report for the step at [index], or null when the last render
   /// carried no line for that step.

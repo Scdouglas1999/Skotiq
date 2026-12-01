@@ -570,37 +570,23 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
   /// Where [steps] breaks the engine's stage rule, in the words the control
   /// states, or null when it does not.
   ///
-  /// This is `recipe/render.rs`'s `validate` loop as the app models it — the
-  /// same rule [DarkroomViewState.insertIndexFor] places a new step by: walk the
-  /// stack in order, remember the first stretched-stage step, and object to the
-  /// first linear-stage step that comes after it. A step whose operation this
-  /// build does not register, or whose stage the registry names and this build
-  /// does not model, carries no stage into the rule and none is invented for
-  /// it.
-  ///
-  /// The engine stays the authority. This decides what a control ADVERTISES;
-  /// `darkroom_controller`'s reorder path still asks `validate` about the whole
+  /// The rule is [DarkroomCatalog.stageOrderBreak]. This decides what a control
+  /// ADVERTISES; the reorder path still asks `validate` about the whole
   /// candidate stack before it commits, and states whatever comes back.
   ///
   /// The step numbers count the order they were handed, from 1, the way the
-  /// engine's own sentences and the cards on screen do — so a caller that
-  /// passes a candidate order says so, as `_refusalOverCandidate` does.
+  /// engine's own sentences and the cards on screen do.
   String? _stageOrderViolation(
       DarkroomViewState state, List<DarkroomStep> steps) {
-    int? stretchedAt;
-    for (var i = 0; i < steps.length; i++) {
-      final stage = state.catalog?.specFor(steps[i])?.stage;
-      if (stage == DarkroomOpStage.stretched) {
-        stretchedAt ??= i;
-      } else if (stage == DarkroomOpStage.linear && stretchedAt != null) {
-        return 'step ${i + 1} (${darkroomOpTitle(steps[i].opId)}) would be a '
-            'linear-stage operation running after step ${stretchedAt + 1} '
-            '(${darkroomOpTitle(steps[stretchedAt].opId)}), which has already '
-            'left the linear stage. Those positions count the order the move '
-            'would produce, from 1. Not the stack on screen';
-      }
-    }
-    return null;
+    final broken =
+        (state.catalog ?? const DarkroomCatalog([])).stageOrderBreak(steps);
+    if (broken == null) return null;
+    final (:linear, :stretched) = broken;
+    return 'step ${linear + 1} (${darkroomOpTitle(steps[linear].opId)}) would '
+        'be a linear-stage operation running after step ${stretched + 1} '
+        '(${darkroomOpTitle(steps[stretched].opId)}), which has already '
+        'left the linear stage. Those positions count the order the move '
+        'would produce, from 1. Not the stack on screen';
   }
 
   /// The row of controls every card carries.

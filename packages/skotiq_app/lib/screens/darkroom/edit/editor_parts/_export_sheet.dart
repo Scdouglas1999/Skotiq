@@ -982,12 +982,12 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
     for (var i = 0; i <= cut && i < widget.steps.length; i++) {
       final step = widget.steps[i];
       if (!step.enabled) continue;
-      final spec = catalog.specFor(step);
-      if (spec == null || spec.stage == DarkroomOpStage.unmodelled) {
+      final stage = catalog.stageOf(step);
+      if (stage == null || stage == DarkroomOpStage.unmodelled) {
         undetermined = true;
         continue;
       }
-      if (spec.stage != DarkroomOpStage.stretched) continue;
+      if (stage != DarkroomOpStage.stretched) continue;
       // A step the last render skipped changed nothing, so it left the pixels
       // where they were. An unreported step is not evidence either way, so it
       // counts as having run — the direction that keeps a linear file from
