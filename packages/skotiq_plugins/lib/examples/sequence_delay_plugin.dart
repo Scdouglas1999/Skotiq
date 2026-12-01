@@ -385,18 +385,6 @@ class TwilightWaitNode implements PluginSequenceNode {
   /// implementation should use a proper solar position algorithm with
   /// the observer's geographic coordinates.
   double _computeSunAltitude(DateTime utcNow) {
-    // Simplified solar altitude estimate based on time of day.
-    // Real implementation would use:
-    // 1. Julian date from UTC time
-    // 2. Solar mean anomaly and ecliptic longitude
-    // 3. Right ascension and declination
-    // 4. Hour angle from observer longitude and sidereal time
-    // 5. Altitude from hour angle, declination, and observer latitude
-    //
-    // Return a coarse estimate that keeps this example self-contained.
-    // The sequencer's built-in twilight node should be preferred for
-    // production use; this example demonstrates the plugin node pattern.
-
     final hour = utcNow.hour + utcNow.minute / 60.0;
     // Very rough approximation: sun transits at ~12 UTC for 0-degree longitude
     final hourAngle = (hour - 12.0) * 15.0; // degrees from meridian
