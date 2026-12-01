@@ -90,7 +90,6 @@ apps/desktop/lib/headless_api/handlers/push_handlers.dart	handlePutPreferences	l
 apps/desktop/lib/headless_api/handlers/push_handlers.dart	handlePutPreferences	literal_null_coalesce	1	V0121	optionalBool(payload, 'muteEquipmentDisconnected') ?? false;
 apps/desktop/lib/headless_api/handlers/push_handlers.dart	handlePutPreferences	literal_null_coalesce	1	V0121	optionalBool(payload, 'muteSequenceFailed') ?? false;
 apps/desktop/lib/headless_api/handlers/push_handlers.dart	handlePutPreferences	literal_null_coalesce	1	V0121	optionalBool(payload, 'muteWeatherUnsafe') ?? false;
-apps/desktop/lib/headless_api/handlers/scheduler_handlers.dart	handleCalculateRiseSet	literal_null_coalesce	1	V0036	optionalQueryDouble(query, 'minAltitude', min: -90, max: 90) ?? 0.0;
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleExportAavso	literal_null_coalesce	1	V0036	optionalString(payload, 'targetStarName', allowEmpty: true) ?? '';
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleMatchPhotometricCalibrationStars	literal_null_coalesce	1	V0036	rotationDegrees: image.solvedRotation ?? 0.0,
 apps/desktop/lib/headless_api/handlers/science_handlers.dart	handleStartSessionReprocess	literal_null_coalesce	1	V0036	final force = optionalBool(payload, 'force') ?? false;
