@@ -310,5 +310,5 @@ String _cachedWords(SequenceStatusSnapshot snapshot) => [
   snapshot.targetName,
   snapshot.currentFilter,
   snapshot.currentNodeName,
-  snapshot.toSpokenSummary(),
+  snapshot.spokenSummary,
 ].join('\n');

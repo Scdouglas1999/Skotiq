@@ -4,6 +4,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/models.dart';
+import 'package:skotiq_mobile/services/phone_run_snapshot.dart';
 import 'package:skotiq_mobile/services/voice_control_lifecycle_provider.dart';
 import 'package:skotiq_mobile/services/voice_control_service.dart';
 
@@ -39,17 +41,19 @@ void main() {
   });
 
   SequenceStatusSnapshot at(int elapsed, {int done = 3, int eta = 3600}) =>
-      SequenceStatusSnapshot(
-        sequenceId: '7',
-        sequenceName: 'M74 Plan',
-        targetName: 'M74',
-        executionState: 'running',
-        framesCompleted: done,
-        framesTotal: 75,
-        elapsedSeconds: elapsed,
-        estimatedRemainingSeconds: eta - elapsed,
-        currentFilter: 'L',
-        currentNodeName: 'Smart Exposure',
+      SequenceStatusSnapshot.of(
+        PhoneRunSnapshot(
+          exec: SequenceExecutionState.running,
+          planId: '7',
+          planName: 'M74 Plan',
+          currentTarget: 'M74',
+          framesCompleted: done,
+          framesTotal: 75,
+          elapsedSeconds: elapsed,
+          remainingSeconds: eta - elapsed,
+          filter: 'L',
+          nodeName: 'Smart Exposure',
+        ),
         updatedAtMillis: 1000 * elapsed,
       );
 

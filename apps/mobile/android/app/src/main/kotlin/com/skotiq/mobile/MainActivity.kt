@@ -233,20 +233,7 @@ class MainActivity : FlutterActivity() {
      */
     private fun publishDynamicStatusShortcut(args: Map<*, *>) {
         val ctx: Context = applicationContext
-        val sequenceName = (args["sequenceName"] as? String).orEmptyTrimmed()
-        val targetName = (args["targetName"] as? String).orEmptyTrimmed()
-        val executionState = (args["executionState"] as? String).orEmptyTrimmed()
-        val framesCompleted = (args["framesCompleted"] as? Number)?.toInt() ?: 0
-        val framesTotal = (args["framesTotal"] as? Number)?.toInt() ?: 0
-        val etaSeconds = (args["estimatedRemainingSeconds"] as? Number)?.toInt()
-
-        val summary = composeSpokenSummary(
-            executionState = executionState,
-            targetName = targetName.ifBlank { sequenceName },
-            framesCompleted = framesCompleted,
-            framesTotal = framesTotal,
-            etaSeconds = etaSeconds,
-        )
+        val summary = (args["spokenSummary"] as? String).orEmptyTrimmed()
 
         // Short label is what Assistant speaks; long label is what the
         // launcher shows on long-press. Both have ~25 and ~50 char
@@ -275,52 +262,6 @@ class MainActivity : FlutterActivity() {
         // directly to ShortcutManager#pushDynamicShortcut which also
         // hints the launcher to refresh.
         ShortcutManagerCompat.pushDynamicShortcut(ctx, info)
-    }
-
-    /**
-     * Mirror the Dart `SequenceStatusSnapshot.toSpokenSummary` logic so
-     * the user hears consistent language across iOS and Android.
-     */
-    private fun composeSpokenSummary(
-        executionState: String,
-        targetName: String,
-        framesCompleted: Int,
-        framesTotal: Int,
-        etaSeconds: Int?,
-    ): String {
-        val target = targetName.ifBlank { "the current target" }
-        return when (executionState) {
-            "idle" -> "No sequence is active."
-            "completed" ->
-                "Sequence finished. $framesCompleted of $framesTotal frames captured on $target."
-            "failed" -> "Sequence failed on target $target."
-            "paused" ->
-                "Sequence is paused on target $target. $framesCompleted of $framesTotal frames complete."
-            "stopping" ->
-                "Sequence is stopping. $framesCompleted of $framesTotal frames complete on $target."
-            "recovering" -> "Sequence is recovering on target $target."
-            "running" -> {
-                val eta = formatEta(etaSeconds)
-                "Sequence is running on $target. " +
-                    "$framesCompleted of $framesTotal frames complete.$eta"
-            }
-            else -> "Skotiq is in an unknown state: $executionState."
-        }
-    }
-
-    private fun formatEta(seconds: Int?): String {
-        if (seconds == null || seconds <= 0) return ""
-        if (seconds < 60) return " Less than a minute remaining."
-        val totalMinutes = (seconds + 30) / 60
-        if (totalMinutes < 60) return " About $totalMinutes minutes remaining."
-        val hours = totalMinutes / 60
-        val remMinutes = totalMinutes % 60
-        val hourWord = if (hours == 1) "hour" else "hours"
-        return if (remMinutes == 0) {
-            " About $hours $hourWord remaining."
-        } else {
-            " About $hours $hourWord $remMinutes minutes remaining."
-        }
     }
 
     private fun String?.orEmptyTrimmed(): String = this?.trim() ?: ""

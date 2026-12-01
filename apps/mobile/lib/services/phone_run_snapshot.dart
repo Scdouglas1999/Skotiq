@@ -146,6 +146,43 @@ class PhoneRunSnapshot {
     return '$now · $done/$total exposures$percent';
   }
 
+  /// What the voice assistants say about the run, word for word: Siri reads
+  /// it from the App Group cache, Assistant from the status shortcut's label.
+  String get spokenSummary {
+    final on = target.isEmpty ? 'the current target' : target;
+    final frames = '$framesCompleted of $framesTotal frames';
+    return switch (exec) {
+      SequenceExecutionState.idle => 'No sequence is active.',
+      SequenceExecutionState.completed =>
+        'Sequence finished. $frames captured on $on.',
+      SequenceExecutionState.failed => 'Sequence failed on target $on.',
+      SequenceExecutionState.paused =>
+        'Sequence is paused on target $on. $frames complete.',
+      SequenceExecutionState.recovering =>
+        'Sequence is recovering on target $on.',
+      SequenceExecutionState.stopping ||
+      SequenceExecutionState.stopFailed ||
+      SequenceExecutionState.cleanupFailed ||
+      SequenceExecutionState.finalizing =>
+        'Sequence is stopping. $frames complete on $on.',
+      SequenceExecutionState.running =>
+        'Sequence is running on $on. $frames complete.'
+            '${_spokenEta(remainingSeconds)}',
+    };
+  }
+
+  static String _spokenEta(int? secs) {
+    if (secs == null || secs <= 0) return '';
+    if (secs < 60) return ' Less than a minute remaining.';
+    final mins = (secs / 60).round();
+    if (mins < 60) return ' About $mins minutes remaining.';
+    final hours = mins ~/ 60;
+    final remMins = mins % 60;
+    final hourWord = hours == 1 ? 'hour' : 'hours';
+    if (remMins == 0) return ' About $hours $hourWord remaining.';
+    return ' About $hours $hourWord $remMins minutes remaining.';
+  }
+
   String get _stepText => switch (step) {
     RunningStepKind.exposing =>
       filter.isEmpty ? 'Exposing' : 'Exposing $filter',

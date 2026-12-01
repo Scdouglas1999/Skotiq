@@ -50,6 +50,10 @@ struct SkotiqStatusSnapshot {
   let estimatedRemainingSeconds: Int?
   let currentFilter: String
   let currentNodeName: String
+  /// The sentence to speak, composed on the Dart side
+  /// (`PhoneRunSnapshot.spokenSummary`). Nil in a snapshot an older build
+  /// wrote.
+  let spokenSummary: String?
   let updatedAtMillis: Int64
 
   /// Maximum age of the cached snapshot before we consider it stale.
@@ -122,6 +126,7 @@ struct SkotiqStatusSnapshot {
       estimatedRemainingSeconds: eta,
       currentFilter: currentFilter,
       currentNodeName: currentNodeName,
+      spokenSummary: dict["spokenSummary"] as? String,
       updatedAtMillis: updatedAtMillis
     )
   }
@@ -132,46 +137,6 @@ struct SkotiqStatusSnapshot {
   var isStale: Bool {
     let now = Date().timeIntervalSince1970 * 1000
     return (now - Double(updatedAtMillis)) > (Self.staleThreshold * 1000)
-  }
-
-  /// One-line spoken summary. We mirror the wording produced by the Dart
-  /// side's `toSpokenSummary()` so the operator hears consistent
-  /// language across iOS and Android.
-  func toSpokenSummary() -> String {
-    switch executionState {
-    case "idle":
-      return "No sequence is active."
-    case "completed":
-      return "Sequence finished. \(framesCompleted) of \(framesTotal) frames captured on \(targetName)."
-    case "failed":
-      return "Sequence failed on target \(targetName)."
-    case "paused":
-      return "Sequence is paused on target \(targetName). " +
-        "\(framesCompleted) of \(framesTotal) frames complete."
-    case "stopping":
-      return "Sequence is stopping. \(framesCompleted) of \(framesTotal) frames complete on \(targetName)."
-    case "recovering":
-      return "Sequence is recovering on target \(targetName)."
-    case "running":
-      let etaPart = Self.formatEta(estimatedRemainingSeconds)
-      return "Sequence is running on \(targetName). " +
-        "\(framesCompleted) of \(framesTotal) frames complete.\(etaPart)"
-    default:
-      // Unknown wire value — surface loudly rather than silently degrading.
-      return "Skotiq is in an unknown state: \(executionState)."
-    }
-  }
-
-  static func formatEta(_ secs: Int?) -> String {
-    guard let secs = secs, secs > 0 else { return "" }
-    if secs < 60 { return " Less than a minute remaining." }
-    let mins = Int((Double(secs) / 60.0).rounded())
-    if mins < 60 { return " About \(mins) minutes remaining." }
-    let hours = mins / 60
-    let remMins = mins % 60
-    let hourWord = hours == 1 ? "hour" : "hours"
-    if remMins == 0 { return " About \(hours) \(hourWord) remaining." }
-    return " About \(hours) \(hourWord) \(remMins) minutes remaining."
   }
 }
 
@@ -226,7 +191,13 @@ struct SequenceStatusIntent: AppIntent {
         )
       )
     }
-    var summary = snapshot.toSpokenSummary()
+    guard var summary = snapshot.spokenSummary else {
+      return .result(
+        dialog: IntentDialog(
+          "Skotiq's status is from an older version. Open the app to refresh it."
+        )
+      )
+    }
     if snapshot.isStale {
       summary += " Note: this status may be out of date — Skotiq hasn't reported in over two hours."
     }

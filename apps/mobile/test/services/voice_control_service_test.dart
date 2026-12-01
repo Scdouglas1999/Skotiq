@@ -18,6 +18,8 @@
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/models.dart';
+import 'package:skotiq_mobile/services/phone_run_snapshot.dart';
 import 'package:skotiq_mobile/services/voice_control_service.dart';
 
 void main() {
@@ -62,6 +64,7 @@ void main() {
         estimatedRemainingSeconds: 5400,
         currentFilter: 'Ha',
         currentNodeName: 'Expose 300s Ha',
+        spokenSummary: 'Sequence is running on M31.',
         updatedAtMillis: 1716700000000,
       );
       final json = snapshot.toJson();
@@ -76,6 +79,7 @@ void main() {
         'estimatedRemainingSeconds': 5400,
         'currentFilter': 'Ha',
         'currentNodeName': 'Expose 300s Ha',
+        'spokenSummary': 'Sequence is running on M31.',
         'updatedAtMillis': 1716700000000,
       });
     });
@@ -92,124 +96,106 @@ void main() {
         estimatedRemainingSeconds: null,
         currentFilter: '',
         currentNodeName: 'Expose',
+        spokenSummary: '',
         updatedAtMillis: 1,
       );
       expect(snapshot.toJson()['estimatedRemainingSeconds'], isNull);
     });
+  });
 
-    group('toSpokenSummary', () {
-      const base = SequenceStatusSnapshot(
-        sequenceId: 'seq-1',
-        sequenceName: 'M31',
-        targetName: 'M31',
-        executionState: 'running',
-        framesCompleted: 10,
-        framesTotal: 60,
-        elapsedSeconds: 600,
-        estimatedRemainingSeconds: 3600,
-        currentFilter: 'Ha',
-        currentNodeName: 'Expose',
-        updatedAtMillis: 0,
+  group('the spoken summary', () {
+    String say(
+      SequenceExecutionState exec, {
+      String target = 'M31',
+      int done = 10,
+      int total = 60,
+      double? eta,
+    }) => PhoneRunSnapshot.of(
+      exec,
+      SequenceProgress(
+        currentTarget: target,
+        completedExposures: done,
+        totalExposures: total,
+        estimatedRemainingSecs: eta,
+      ),
+    ).spokenSummary;
+
+    const running = SequenceExecutionState.running;
+
+    test('running with ETA mentions hours', () {
+      // 1 hour exactly should not emit a stray "minutes" tail.
+      expect(
+        say(running, eta: 3600),
+        'Sequence is running on M31. 10 of 60 frames complete. '
+        'About 1 hour remaining.',
       );
+    });
 
-      test('running with ETA mentions hours', () {
-        // 1 hour exactly should not emit a stray "minutes" tail.
-        final summary = base.toSpokenSummary();
-        expect(summary, contains('M31'));
-        expect(summary, contains('10 of 60'));
-        expect(summary, contains('About 1 hour remaining'));
-      });
+    test('running with small ETA mentions minutes only', () {
+      expect(say(running, eta: 1500), contains('About 25 minutes remaining'));
+    });
 
-      test('running with small ETA mentions minutes only', () {
-        final s = SequenceStatusSnapshot(
-          sequenceId: base.sequenceId,
-          sequenceName: base.sequenceName,
-          targetName: base.targetName,
-          executionState: base.executionState,
-          framesCompleted: base.framesCompleted,
-          framesTotal: base.framesTotal,
-          elapsedSeconds: base.elapsedSeconds,
-          estimatedRemainingSeconds: 1500, // 25 min
-          currentFilter: base.currentFilter,
-          currentNodeName: base.currentNodeName,
-          updatedAtMillis: base.updatedAtMillis,
-        );
-        expect(s.toSpokenSummary(), contains('About 25 minutes remaining'));
-      });
+    test('running with sub-minute ETA says less than a minute', () {
+      expect(say(running, eta: 30), contains('Less than a minute remaining'));
+    });
 
-      test('running with sub-minute ETA says less than a minute', () {
-        final s = SequenceStatusSnapshot(
-          sequenceId: 'x',
-          sequenceName: 'x',
-          targetName: 'NGC',
-          executionState: 'running',
-          framesCompleted: 1,
-          framesTotal: 2,
-          elapsedSeconds: 1,
-          estimatedRemainingSeconds: 30,
-          currentFilter: '',
-          currentNodeName: '',
-          updatedAtMillis: 0,
-        );
-        expect(s.toSpokenSummary(), contains('Less than a minute remaining'));
-      });
+    test('idle says no sequence active', () {
+      expect(say(SequenceExecutionState.idle), 'No sequence is active.');
+    });
 
-      test('idle says no sequence active', () {
-        final s = SequenceStatusSnapshot(
-          sequenceId: '',
-          sequenceName: '',
-          targetName: '',
-          executionState: 'idle',
-          framesCompleted: 0,
-          framesTotal: 0,
-          elapsedSeconds: 0,
-          estimatedRemainingSeconds: null,
-          currentFilter: '',
-          currentNodeName: '',
-          updatedAtMillis: 0,
-        );
-        expect(s.toSpokenSummary(), 'No sequence is active.');
-      });
+    test('paused mentions target and frames', () {
+      expect(
+        say(
+          SequenceExecutionState.paused,
+          target: 'NGC 891',
+          done: 4,
+          total: 10,
+        ),
+        'Sequence is paused on target NGC 891. 4 of 10 frames complete.',
+      );
+    });
 
-      test('paused mentions target and frames', () {
-        final s = SequenceStatusSnapshot(
-          sequenceId: 'x',
-          sequenceName: 'x',
-          targetName: 'NGC 891',
-          executionState: 'paused',
-          framesCompleted: 4,
-          framesTotal: 10,
-          elapsedSeconds: 1,
-          estimatedRemainingSeconds: null,
-          currentFilter: '',
-          currentNodeName: '',
-          updatedAtMillis: 0,
-        );
-        final summary = s.toSpokenSummary();
-        expect(summary, contains('paused'));
-        expect(summary, contains('NGC 891'));
-        expect(summary, contains('4 of 10'));
-      });
+    test('completed reports final count', () {
+      expect(
+        say(SequenceExecutionState.completed, target: 'M42', done: 60),
+        'Sequence finished. 60 of 60 frames captured on M42.',
+      );
+    });
 
-      test('completed reports final count', () {
-        final s = SequenceStatusSnapshot(
-          sequenceId: 'x',
-          sequenceName: 'x',
-          targetName: 'M42',
-          executionState: 'completed',
-          framesCompleted: 60,
-          framesTotal: 60,
-          elapsedSeconds: 1,
-          estimatedRemainingSeconds: null,
-          currentFilter: '',
-          currentNodeName: '',
-          updatedAtMillis: 0,
-        );
+    test('a stop that has not settled is spoken as stopping', () {
+      for (final exec in [
+        SequenceExecutionState.stopping,
+        SequenceExecutionState.finalizing,
+        SequenceExecutionState.stopFailed,
+        SequenceExecutionState.cleanupFailed,
+      ]) {
         expect(
-          s.toSpokenSummary(),
-          'Sequence finished. 60 of 60 frames captured on M42.',
+          say(exec),
+          'Sequence is stopping. 10 of 60 frames complete on M31.',
         );
-      });
+      }
+    });
+
+    test('a run with no target or plan name speaks of the current target', () {
+      expect(
+        say(SequenceExecutionState.failed, target: ''),
+        'Sequence failed on target the current target.',
+      );
+      expect(
+        say(running, target: ' '),
+        'Sequence is running on the current target. 10 of 60 frames complete.',
+      );
+    });
+
+    test('the voice status carries the sentence', () {
+      final run = PhoneRunSnapshot.of(
+        SequenceExecutionState.paused,
+        const SequenceProgress(currentTarget: 'M42'),
+      );
+      expect(
+        SequenceStatusSnapshot.of(run, updatedAtMillis: 0).toJson(),
+        containsPair('spokenSummary', run.spokenSummary),
+      );
     });
   });
 
@@ -257,6 +243,7 @@ void main() {
         estimatedRemainingSeconds: 3000,
         currentFilter: 'Ha',
         currentNodeName: 'Expose',
+        spokenSummary: 'Sequence is running on M31.',
         updatedAtMillis: 42,
       );
       await service.publishSequenceStatus(snapshot);
@@ -303,6 +290,7 @@ void main() {
         estimatedRemainingSeconds: null,
         currentFilter: '',
         currentNodeName: '',
+        spokenSummary: '',
         updatedAtMillis: 0,
       );
       await expectLater(
