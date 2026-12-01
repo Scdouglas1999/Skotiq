@@ -59,13 +59,6 @@ class _ScienceWorkspaceViewState extends ConsumerState<ScienceWorkspaceView> {
   /// About what the three view names take on one line.
   static const double _switchWidth = 300;
 
-  /// The view names, in [ScienceTab] order.
-  static const List<String> _views = [
-    'Measurements',
-    'First light',
-    'Observing alerts',
-  ];
-
   /// The view's actions: refresh and settings on the observing alerts, and
   /// the science export on every view.
   List<Widget> _actions(BuildContext context) {
@@ -100,7 +93,7 @@ class _ScienceWorkspaceViewState extends ConsumerState<ScienceWorkspaceView> {
     // A switch inside the page, not a second row of header tabs: the header
     // above already carries Analytics' own tabs.
     final views = SegmentedControl(
-      segments: _views,
+      segments: [for (final view in ScienceTab.values) view.label],
       selectedIndex: _currentSubTab,
       semanticLabel: 'Science view',
       onSelected: (index) {

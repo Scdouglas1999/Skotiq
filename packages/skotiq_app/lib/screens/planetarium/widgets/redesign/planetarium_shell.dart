@@ -18,7 +18,7 @@ part of '../../planetarium_screen.dart';
 /// ]
 /// ```
 ///
-/// On phone (`width < BreakpointTokens.breakpointPhone`) the right-docked panels
+/// On phone (`width < SkotiqTokens.breakpointPhone`) the right-docked panels
 /// become bottom sheets and the command bar condenses (collapses the View
 /// segment into Tools). The Plan/Object panel reuses the existing SidebarTabs
 /// (Tonight/Catalog/Lists/Search/Info) + SearchHeader.
@@ -28,7 +28,7 @@ extension _PlanetariumShell on _PlanetariumScreenState {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isPhone = Responsive.isPhone(context) ||
-            BreakpointTokens.isPhone(constraints.maxWidth);
+            constraints.maxWidth < SkotiqTokens.breakpointPhone;
 
         // Canvas width the right-docked panel takes away, 0 when none is open.
         //

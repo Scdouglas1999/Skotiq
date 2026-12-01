@@ -129,7 +129,8 @@ class _EntryCardState extends ConsumerState<_EntryCard> {
     );
     // Beside the text on a wide screen; under it on a phone, where a column
     // of buttons beside the text squeezed it to one word per line.
-    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final narrow =
+        MediaQuery.sizeOf(context).width < SkotiqTokens.breakpointPhone;
 
     return Semantics(
       container: true,

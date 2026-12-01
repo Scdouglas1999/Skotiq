@@ -1,8 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/widgets.dart';
-import 'package:skotiq_design/skotiq_design.dart';
 import '../layout/shell_layout.dart';
-import '../tokens/breakpoint_tokens.dart';
 import 'adaptive_dialog_constraints.dart';
 
 /// Responsive breakpoint utilities for adaptive UI layouts.
@@ -16,10 +14,6 @@ import 'adaptive_dialog_constraints.dart';
 abstract final class Responsive {
   Responsive._();
 
-  /// Width below which the layout is a **phone** (`< 600`,
-  /// [BreakpointTokens.breakpointPhone]).
-  static const double phoneMaxWidth = BreakpointTokens.breakpointPhone;
-
   /// Returns true on a **phone**, in either orientation: [ShellLayout.isPhone].
   ///
   /// Prefer this, or a [LayoutBuilder] reading the region's own width, when
@@ -28,31 +22,14 @@ abstract final class Responsive {
   /// reflow.
   static bool isPhone(BuildContext context) => ShellLayout.of(context).isPhone;
 
-  /// The width that picks a device-class tier ([isMobile] / [isDesktop]):
-  /// [ShellLayout.tierWidth].
-  ///
-  /// For tier classification only. Helpers that size to the viewport
-  /// ([gridColumns], [panelDimensions], [scaleFactor], dialog and
-  /// preview constraints) use the real width and height.
-  static double _classWidth(BuildContext context) =>
-      ShellLayout.of(context).tierWidth;
-
-  /// Returns true if the device-class width is less than the tablet breakpoint
-  /// (768px).
-  ///
-  /// NOTE: This is the legacy "mobile" bucket (`< 768`) and includes small
-  /// tablets. For phone-specific reflow use [isPhone] (`< 600`).
-  ///
-  /// Uses [_classWidth] so a landscape phone / foldable cover screen (long edge
-  /// ≥ 768) is still classified by its short edge and correctly resolves to the
-  /// mobile layout instead of the desktop split.
+  /// A phone or a small tablet: [ShellLayout.tierBelowTablet]. For phone
+  /// reflow use [isPhone].
   static bool isMobile(BuildContext context) =>
-      _classWidth(context) < SkotiqTokens.breakpointTablet;
+      ShellLayout.of(context).tierBelowTablet;
 
-  /// Returns true if the device-class width is at least the desktop breakpoint
-  /// (1024px).
+  /// [ShellLayout.tierAtLeastDesktop].
   static bool isDesktop(BuildContext context) =>
-      _classWidth(context) >= SkotiqTokens.breakpointDesktop;
+      ShellLayout.of(context).tierAtLeastDesktop;
 
   /// Dialog constraints that fit within the viewport: the preferred size capped
   /// at [maxWidthPercent] / [maxHeightPercent] of the screen, floored at

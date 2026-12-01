@@ -178,7 +178,9 @@ class _CenteringDialogState extends ConsumerState<CenteringDialog>
             curve: Curves.easeInOut,
             width: double.infinity,
             padding: EdgeInsets.all(
-                MediaQuery.sizeOf(context).width < 600 ? 16 : 24),
+                MediaQuery.sizeOf(context).width < SkotiqTokens.breakpointPhone
+                    ? 16
+                    : 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

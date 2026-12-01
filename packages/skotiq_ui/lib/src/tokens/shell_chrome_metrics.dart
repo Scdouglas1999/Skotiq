@@ -10,9 +10,6 @@ import '../utils/responsive_utils.dart';
 abstract final class ShellChromeMetrics {
   ShellChromeMetrics._();
 
-  /// Width at which desktop shell switches side nav ↔ bottom nav.
-  static const double shellLayoutBreakpoint = SkotiqTokens.breakpointTablet;
-
   /// The top bar: brand, command field, global actions, window controls.
   static const double titleBarHeight = 44.0;
 
@@ -65,12 +62,12 @@ abstract final class ShellChromeMetrics {
   /// The page header row every routed screen starts with.
   static const double pageHeaderHeight = 56.0;
 
-  /// The page header below [shellLayoutBreakpoint], where the tabs move to
+  /// The page header below [SkotiqTokens.breakpointTablet], where the tabs move to
   /// their own scrollable second row.
   static const double pageHeaderHeightNarrow = 48.0;
 
   /// The 28px status strip that stands in for the instrument bar inside the
-  /// Tonight and Imaging page headers below [shellLayoutBreakpoint].
+  /// Tonight and Imaging page headers below [SkotiqTokens.breakpointTablet].
   static const double narrowStatusStripHeight = 28.0;
 
   /// A right-hand side panel column.
@@ -116,7 +113,7 @@ abstract final class ShellChromeMetrics {
 
   /// Chrome below the main content [Stack].
   ///
-  /// Below [shellLayoutBreakpoint] that is the bottom nav ALONE: the narrow
+  /// Below [SkotiqTokens.breakpointTablet] that is the bottom nav ALONE: the narrow
   /// shell has no instrument bar at all (04 §5).
   static double contentStackBottomChromeHeight({required bool useBottomNav}) {
     return useBottomNav ? BottomNavMetrics.barHeight : statusBarHeight;

@@ -257,7 +257,7 @@ class _TransientCardState extends State<TransientCard> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < SkotiqTokens.breakpointMobile) {
+        if (constraints.maxWidth < SkotiqTokens.compactRegionWidth) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

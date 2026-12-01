@@ -143,7 +143,7 @@ class SequenceLibraryTab extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < BreakpointTokens.breakpointPhone;
+        final compact = constraints.maxWidth < SkotiqTokens.breakpointPhone;
         final padding = compact
             ? SkotiqTokens.screenPaddingCompact
             : SkotiqTokens.screenPadding;

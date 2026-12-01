@@ -207,7 +207,7 @@ class _RemoteConnectionIndicatorState
     final color =
         LinkStatusLook.of(RemoteConnectionStatus.demoRig).color(context);
     final showLabel =
-        MediaQuery.sizeOf(context).width >= SkotiqTokens.breakpointMobile;
+        MediaQuery.sizeOf(context).width >= SkotiqTokens.compactRegionWidth;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: SkotiqTokens.spaceSm,

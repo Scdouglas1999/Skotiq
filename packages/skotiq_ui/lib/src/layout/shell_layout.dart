@@ -1,8 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:skotiq_design/skotiq_design.dart';
 
-import '../tokens/breakpoint_tokens.dart';
-
 /// How the shell navigates between screens.
 enum ShellNavKind {
   /// The desktop side bar, with the instrument bar across the top of the page.
@@ -58,7 +56,7 @@ class ShellLayout {
 
   /// A phone in either orientation: the short side is under 600. A desktop
   /// window that small is laid out as a phone too.
-  bool get isPhone => size.shortestSide < BreakpointTokens.breakpointPhone;
+  bool get isPhone => size.shortestSide < SkotiqTokens.breakpointPhone;
 
   /// Wider than tall (a square window counts as landscape).
   bool get isLandscape => !(size.height > size.width);
@@ -68,17 +66,21 @@ class ShellLayout {
   /// window width on a desktop.
   double get tierWidth => touchDevice ? size.shortestSide : size.width;
 
+  /// [tierWidth] is under the tablet breakpoint: a phone or a small tablet.
+  bool get tierBelowTablet => tierWidth < SkotiqTokens.breakpointTablet;
+
+  /// [tierWidth] reaches the desktop breakpoint.
+  bool get tierAtLeastDesktop => tierWidth >= SkotiqTokens.breakpointDesktop;
+
   DeviceClass get deviceClass {
     if (isPhone) return DeviceClass.phone;
-    if (tierWidth < SkotiqTokens.breakpointDesktop) return DeviceClass.tablet;
+    if (!tierAtLeastDesktop) return DeviceClass.tablet;
     return DeviceClass.desktop;
   }
 
   ShellNavKind get navigation {
     final bottom =
-        touchDevice ||
-        isPhone ||
-        size.width < BreakpointTokens.breakpointTablet;
+        touchDevice || isPhone || size.width < SkotiqTokens.breakpointTablet;
     if (!bottom) return ShellNavKind.sideBar;
     if (!drawsWindowFrame && size.width > size.height) {
       return ShellNavKind.phoneRail;
@@ -99,7 +101,7 @@ class ShellLayout {
 
   /// Narrower than the tablet breakpoint: page headers are one 48 px row with
   /// their tabs on a row of their own, and screens take the compact gutters.
-  bool get narrowWindow => size.width < BreakpointTokens.breakpointTablet;
+  bool get narrowWindow => size.width < SkotiqTokens.breakpointTablet;
 
   @override
   bool operator ==(Object other) =>

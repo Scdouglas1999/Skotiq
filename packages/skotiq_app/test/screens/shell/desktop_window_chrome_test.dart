@@ -1,7 +1,7 @@
 // Window controls must survive the responsive breakpoint on desktop.
 //
 // Resizing the Linux window to 760x700 drops the shell below
-// `ShellChromeMetrics.shellLayoutBreakpoint` and swaps the desktop ShellTopBand for
+// `SkotiqTokens.breakpointTablet` and swaps the desktop ShellTopBand for
 // the compact mobile bar. If that bar draws no minimize/maximize/close the
 // window has no mouse-reachable way to be closed, minimized or moved, because
 // the desktop runners hide the OS decorations and there are no OS decorations

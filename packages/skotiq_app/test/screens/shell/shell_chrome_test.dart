@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/shell/shell_chrome.dart';
-import 'package:skotiq_ui/skotiq_ui.dart';
 
 void main() {
   group('ShellChrome', () {
@@ -16,17 +15,6 @@ void main() {
       expect(
         on(linux: false, env: {'SKOTIQ_SYSTEM_DECORATIONS': '1'}),
         isFalse,
-      );
-    });
-
-    test('shell layout breakpoint matches tablet token', () {
-      expect(
-        ShellChromeMetrics.shellLayoutBreakpoint,
-        SkotiqTokens.breakpointTablet,
-      );
-      expect(
-        ShellChromeMetrics.shellLayoutBreakpoint,
-        BreakpointTokens.breakpointTablet,
       );
     });
   });

@@ -149,7 +149,7 @@ class _HistoryTabState extends ConsumerState<HistoryTab> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final compact = constraints.maxWidth < BreakpointTokens.breakpointPhone;
+        final compact = constraints.maxWidth < SkotiqTokens.breakpointPhone;
         final stacked = constraints.maxWidth < _stackedRowBelow;
         final padding = compact
             ? SkotiqTokens.screenPaddingCompact

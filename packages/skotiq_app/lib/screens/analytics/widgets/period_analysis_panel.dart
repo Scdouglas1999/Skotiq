@@ -309,7 +309,8 @@ class _PeriodAnalysisPanelState extends ConsumerState<PeriodAnalysisPanel> {
       SkotiqColors colors, PeriodAnalysisState analysisState) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final stacked = constraints.maxWidth < 1080;
+        final stacked =
+            constraints.maxWidth < SkotiqTokens.twoColumnContentWidth;
 
         final minField = Row(
           mainAxisSize: MainAxisSize.min,
@@ -654,7 +655,7 @@ class _PeriodAnalysisPanelState extends ConsumerState<PeriodAnalysisPanel> {
         children: [
           LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < 1080) {
+              if (constraints.maxWidth < SkotiqTokens.twoColumnContentWidth) {
                 return Column(
                   children: [
                     lsColumn,

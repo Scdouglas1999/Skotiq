@@ -315,22 +315,29 @@ abstract final class SkotiqTokens {
   /// 30 tall and 16 crowds it.
   static const double iconField = 15.0;
 
-  // Responsive breakpoints
+  // Width breakpoints
+  //
+  // The one width table. [ShellLayout] (skotiq_ui) classifies the window into
+  // a device class from the first three; a widget that lays out by its own
+  // region's width compares that width against the same names.
 
-  /// Mobile: 0 - 480px
-  static const double breakpointMobile = 480.0;
+  /// 600 - a window whose short side is under this is a phone.
+  static const double breakpointPhone = 600.0;
 
-  /// Tablet: 480 - 768px
+  /// 768 - below this the window is narrow: the shell navigates from a bottom
+  /// bar and page headers fold.
   static const double breakpointTablet = 768.0;
 
-  /// Small desktop: 768 - 1024px
+  /// 1024 - from here up the window is a desktop.
   static const double breakpointDesktop = 1024.0;
 
-  /// Large desktop: 1024 - 1440px
-  static const double breakpointDesktopLg = 1440.0;
+  /// 480 - a component region narrower than this stacks or compacts its
+  /// parts. A region width, never a device class.
+  static const double compactRegionWidth = 480.0;
 
-  /// Ultra-wide: 1440px+
-  static const double breakpointUltraWide = 1920.0;
+  /// 1080 - content narrower than this stacks its two side-by-side columns.
+  /// A region width, never a device class.
+  static const double twoColumnContentWidth = 1080.0;
 
   // Component sizes
 

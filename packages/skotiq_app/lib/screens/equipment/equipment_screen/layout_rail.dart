@@ -81,8 +81,7 @@ class _EquipmentMainColumn extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide =
-            constraints.maxWidth >= ShellChromeMetrics.shellLayoutBreakpoint;
+        final wide = constraints.maxWidth >= SkotiqTokens.breakpointTablet;
 
         if (wide) {
           return Row(

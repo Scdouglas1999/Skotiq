@@ -517,7 +517,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       builder: (context, constraints) {
         final busy = _saving || _transitioning;
         final isPhone = isPhoneDevice ||
-            constraints.maxWidth < BreakpointTokens.breakpointPhone;
+            constraints.maxWidth < SkotiqTokens.breakpointPhone;
 
         final onBack = draft.currentStep == OnboardingStep.welcome ||
                 // On the terminal step the profile is already created; there is

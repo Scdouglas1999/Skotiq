@@ -19,16 +19,19 @@ enum AnalyticsTab with QueryWord {
 
 /// The views inside Analytics > Science, in the order they are shown.
 enum ScienceTab with QueryWord {
-  workspace('workspace', []),
-  firstLight('firstlight', ['first_light', 'discovery']),
-  transients('transients', ['alerts']);
+  workspace('workspace', [], 'Measurements'),
+  firstLight('firstlight', ['first_light', 'discovery'], 'First light'),
+  transients('transients', ['alerts'], 'Observing alerts');
 
-  const ScienceTab(this.word, this.olderWords);
+  const ScienceTab(this.word, this.olderWords, this.label);
 
   @override
   final String word;
   @override
   final List<String> olderWords;
+
+  /// What the view is called on its switch.
+  final String label;
 
   /// The view a `?view=` word (or the old `/science?tab=` word) names, or
   /// null.
@@ -37,17 +40,20 @@ enum ScienceTab with QueryWord {
 
 /// The views inside Analytics > Session, in the order they are shown.
 enum SessionView with QueryWord {
-  charts('charts', []),
+  charts('charts', [], 'Charts'),
 
   /// Tilt, curvature and guiding residuals of the session's frames.
-  optics('optics', ['diagnostics']);
+  optics('optics', ['diagnostics'], 'Optics');
 
-  const SessionView(this.word, this.olderWords);
+  const SessionView(this.word, this.olderWords, this.label);
 
   @override
   final String word;
   @override
   final List<String> olderWords;
+
+  /// What the view is called on its switch.
+  final String label;
 
   /// The view a `?view=` word names, or null.
   static SessionView? fromQuery(String? word) => readQueryWord(values, word);
@@ -56,18 +62,21 @@ enum SessionView with QueryWord {
 /// The views of one night in Analytics > History, in the order they are
 /// shown.
 enum NightView with QueryWord {
-  summary('summary', []),
-  frames('frames', []),
-  log('log', ['replay']),
-  report('report', ['review']),
-  workbench('workbench', []);
+  summary('summary', [], 'Summary'),
+  frames('frames', [], 'Frames'),
+  log('log', ['replay'], 'Run log'),
+  report('report', ['review'], 'Report'),
+  workbench('workbench', [], 'Workbench');
 
-  const NightView(this.word, this.olderWords);
+  const NightView(this.word, this.olderWords, this.label);
 
   @override
   final String word;
   @override
   final List<String> olderWords;
+
+  /// What the view is called on its switch.
+  final String label;
 
   /// The view a `?view=` word names, or null.
   static NightView? fromQuery(String? word) => readQueryWord(values, word);
