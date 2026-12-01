@@ -12,53 +12,16 @@
 ///   * a remote controller (phone/tablet paired to a host) asks the host over
 ///     `GET /api/push/targets` — its own local pairing DB knows nothing about
 ///     who has registered with the host;
-///   * the host itself reads the same `PairingDatabase` its headless server
-///     writes push tokens into, plus the on-disk `push_config.json` that
-///     decides whether a cloud channel exists at all.
+///   * the host itself asks its pairing store ([hostPairingStoreProvider]).
 library;
 
-import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
-import 'package:skotiq_remote_protocol/host_stores.dart';
 
-/// The pairing database the host's headless server stores push tokens in.
-///
-/// A separate Drift connection to the same file the server uses — the same
-/// thing `PairingNotifier` already does for the paired-device list. Overridable
-/// so tests can supply an in-memory database.
-final pushPairingDatabaseProvider = Provider<PairingDatabase>((ref) {
-  final db = PairingDatabase();
-  ref.onDispose(db.close);
-  return db;
-});
-
-/// Whether the HOST has a cloud push channel configured. Overridable in tests.
-final hostCloudPushConfiguredProvider = FutureProvider<bool>((ref) async {
-  try {
-    final dir = await resolveSkotiqDataDirectory();
-    final config = await PushConfig.load(appSupportDir: dir.path);
-    return config.hasCloudChannel || config.mock;
-  } on MissingPluginException {
-    // No platform channel (widget tests / headless harness) — we cannot claim
-    // a channel exists.
-    return false;
-  } catch (e) {
-    // Reporting "no cloud channel" is the fail-closed answer and stays. But an
-    // unreadable/corrupt push_config.json presents identically to a genuinely
-    // unconfigured host, so the operator would be told push is not set up when
-    // it is. The log is the only place that distinction survives.
-    Log.warning(
-      'Could not read the host push configuration; reporting no cloud channel: '
-      '$e',
-      source: 'PushDeliveryTargets',
-    );
-    return false;
-  }
-});
+import '../../services/host_pairing_store.dart';
 
 /// Whether a critical alert could actually be delivered to a phone right now.
 ///
@@ -99,30 +62,10 @@ Future<PushDeliveryTargets> _pairedWithHost(HostNotifications host) async {
 }
 
 Future<PushDeliveryTargets> _pairedHere(Ref ref) async {
+  final store = ref.watch(hostPairingStoreProvider);
+  if (store == null) return PushDeliveryTargets.none;
   try {
-    final db = ref.watch(pushPairingDatabaseProvider);
-    final tokens = await db.getAllPushTokens();
-    final deviceIds = <String>{};
-    var fcm = 0;
-    var apns = 0;
-    for (final token in tokens) {
-      deviceIds.add(token.deviceId);
-      switch (PushPlatform.fromWire(token.platform)) {
-        case PushPlatform.fcm:
-          fcm++;
-        case PushPlatform.apns:
-          apns++;
-        case null:
-      }
-    }
-    final cloudConfigured =
-        await ref.watch(hostCloudPushConfiguredProvider.future);
-    return PushDeliveryTargets(
-      registeredDeviceCount: deviceIds.length,
-      fcmTokenCount: fcm,
-      apnsTokenCount: apns,
-      cloudDeliveryConfigured: cloudConfigured,
-    );
+    return await store.pushDeliveryTargets();
   } catch (e) {
     // Same reasoning as the host's count: a failed pairing-database read must
     // not be presented as "no phones registered", which is what the settings

@@ -8,3 +8,4 @@ export 'src/database/device_push_tables.dart';
 export 'src/database/paired_devices_table.dart';
 export 'src/database/pairing_database.dart';
 export 'src/push/push_config.dart';
+export 'src/pairing/pairing_database_store.dart';

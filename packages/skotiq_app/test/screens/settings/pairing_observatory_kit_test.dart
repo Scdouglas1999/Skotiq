@@ -22,7 +22,7 @@ void main() {
   Future<void> pumpPairing(WidgetTester tester) async {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
     addTearDown(database.close);
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.loadPairedDevices(), isTrue);
 
     await pumpAppScreen(

@@ -540,7 +540,8 @@ class _PeerPairingLine extends ConsumerWidget {
   /// when it asks for a manifest, which is the paired device id. Matching the
   /// display name too is deliberate: an operator who typed the name they see
   /// in the pairing list gets the truth rather than a false "not paired".
-  static PairedDevice? _matchFor(List<PairedDevice> devices, String peerId) {
+  static PairedDeviceRecord? _matchFor(
+      List<PairedDeviceRecord> devices, String peerId) {
     for (final device in devices) {
       if (device.deviceId == peerId) return device;
     }

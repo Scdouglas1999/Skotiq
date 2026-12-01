@@ -6,7 +6,7 @@ import 'package:path/path.dart' as p;
 
 /// The phone is a remote control (owner rule): its build must not compile the
 /// host's push delivery (APNs/FCM, JWT signing), the LAN alert broadcaster,
-/// mDNS registration or the shared viewing session.
+/// mDNS registration, the shared viewing session or the pairing database.
 void main() {
   final graph = _ImportGraph.load();
   final reached = graph.closureOf(p.absolute('lib/main.dart'));
@@ -27,10 +27,9 @@ void main() {
     expect(hostFiles, isEmpty);
   });
 
-  // The pairing store and push configuration still reach the phone through
-  // shared settings screens that open the host's files themselves. Moving
-  // those behind a host role empties this list; a new entry is a regression.
-  test('only the listed shared screens bring the host stores in', () {
+  // The pairing database and push configuration are the host's files; shared
+  // screens reach them through the host's pairing store role.
+  test('nothing the phone builds brings the host stores in', () {
     final importers = <String>{};
     for (final entry in graph.edges.entries) {
       if (!reached.containsKey(entry.key)) continue;
@@ -41,16 +40,16 @@ void main() {
         }
       }
     }
-    expect(importers, {
-      'skotiq_app/screens/settings/delivery_settings.dart',
-      'skotiq_app/screens/settings/paired_devices.dart',
-      'skotiq_app/screens/settings/push_delivery_targets_provider.dart',
-    });
+    expect(importers, isEmpty);
   });
 }
 
 bool _isHostRuntime(String path) =>
     path == 'skotiq_remote_protocol/host.dart' ||
+    path == 'skotiq_remote_protocol/host_stores.dart' ||
+    path.startsWith('skotiq_remote_protocol/src/database/') ||
+    path == 'skotiq_remote_protocol/src/pairing/pairing_database_store.dart' ||
+    path == 'skotiq_remote_protocol/src/push/push_config.dart' ||
     path.startsWith('skotiq_remote_protocol/src/collaboration/') ||
     path.startsWith('skotiq_remote_protocol/src/discovery/mdns_') ||
     path == 'skotiq_remote_protocol/src/push/lan_push_broadcaster.dart' ||

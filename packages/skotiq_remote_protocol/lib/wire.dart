@@ -8,6 +8,7 @@ export 'src/network_uri.dart';
 export 'src/ports.dart';
 export 'src/push/lan_push_frame.dart';
 export 'src/push/notification_payload.dart';
+export 'src/pairing/host_pairing_store.dart';
 export 'src/push/push_delivery_targets.dart';
 export 'src/link_version.dart';
 export 'src/host_advert.dart';

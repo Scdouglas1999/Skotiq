@@ -53,14 +53,14 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/host_stores.dart'
-    show PairedDevice, PairingDatabase;
+import 'package:skotiq_remote_protocol/wire.dart' show PairedDeviceRecord;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:skotiq_core/settings.dart' show PortRange;
 
 import '../../utils/confirm_dialog.dart';
 import '../../utils/snackbar_helper.dart';
+import '../../services/host_pairing_store.dart';
 import 'widgets/settings_widgets.dart';
 
 part 'delivery_settings/delivery_settings_store.dart';

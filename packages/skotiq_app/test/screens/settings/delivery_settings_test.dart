@@ -36,7 +36,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_remote_protocol/host_stores.dart' show PairedDevice;
+import 'package:skotiq_remote_protocol/wire.dart' show PairedDeviceRecord;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../harness/harness.dart';
@@ -57,7 +57,7 @@ void _swallowKnownOverflows() {
 
 List<Override> _overrides({
   SecretsStore? secrets,
-  List<PairedDevice> pairedDevices = const <PairedDevice>[],
+  List<PairedDeviceRecord> pairedDevices = const <PairedDeviceRecord>[],
   DeliverySweepRequest? sweep,
   WatchedFolderExists? folderExists,
 }) {
@@ -89,7 +89,7 @@ Future<HarnessHandle> _pumpDelivery(
   WidgetTester tester,
   SkotiqDatabase database, {
   SecretsStore? secrets,
-  List<PairedDevice> pairedDevices = const <PairedDevice>[],
+  List<PairedDeviceRecord> pairedDevices = const <PairedDeviceRecord>[],
   DeliverySweepRequest? sweep,
   WatchedFolderExists? folderExists,
 }) {
@@ -378,10 +378,9 @@ void main() {
         tester,
         database,
         pairedDevices: [
-          PairedDevice(
+          PairedDeviceRecord(
             deviceId: 'office-pc',
             deviceName: 'Office PC',
-            sessionToken: 'token',
             pairedAt: DateTime.utc(2026, 8, 1),
             lastConnectedAt: DateTime.utc(2026, 8, 15, 22),
             deviceType: 'desktop',

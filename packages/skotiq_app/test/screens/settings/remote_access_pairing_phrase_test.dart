@@ -25,7 +25,7 @@ class _StubAppSettingsNotifier extends AppSettingsNotifier {
 
 /// Pairing parked mid-session with a live code and a known expiry.
 class _StubPairingNotifier extends PairingNotifier {
-  _StubPairingNotifier(String? pairingCode, Duration? remaining) {
+  _StubPairingNotifier(String? pairingCode, Duration? remaining) : super(null) {
     state = PairingState(
       pairingCode: pairingCode,
       expiresAt:

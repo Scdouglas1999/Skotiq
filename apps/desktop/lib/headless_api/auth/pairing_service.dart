@@ -34,17 +34,22 @@ class PairingService {
   final TokenManager _tokenManager;
   final PairingDatabase _database;
   final DateTime Function() _now;
+  final bool _closesDatabase;
 
+  /// [closesDatabase] false leaves [database] open on [close], for a database
+  /// the process shares with other readers.
   factory PairingService({
     PairingDatabase? database,
     TokenManager? tokenManager,
     DateTime Function()? now,
+    bool closesDatabase = true,
   }) {
     final db = database ?? PairingDatabase();
     return PairingService._(
       database: db,
       tokenManager: tokenManager ?? TokenManager(db),
       now: now ?? DateTime.now,
+      closesDatabase: closesDatabase,
     );
   }
 
@@ -52,9 +57,11 @@ class PairingService {
     required PairingDatabase database,
     required TokenManager tokenManager,
     required DateTime Function() now,
+    required bool closesDatabase,
   }) : _database = database,
        _tokenManager = tokenManager,
-       _now = now;
+       _now = now,
+       _closesDatabase = closesDatabase;
 
   PairingDatabase get database => _database;
 
@@ -118,6 +125,6 @@ class PairingService {
   TokenManager get tokenManager => _tokenManager;
 
   Future<void> close() async {
-    await _database.close();
+    if (_closesDatabase) await _database.close();
   }
 }

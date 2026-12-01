@@ -21,6 +21,7 @@ import 'desktop_last_gasp.dart';
 import 'desktop_shutdown_safing.dart';
 import 'desktop_logging_init.dart';
 import 'desktop_relaunch.dart';
+import 'host/host_pairing.dart';
 import 'frame_timing_probe.dart';
 import 'host/accepted_quit.dart';
 import 'host/host_startup.dart';
@@ -260,6 +261,7 @@ void main(List<String> args) async {
       // linked client connects below, once the container exists, so the
       // handshake can be awaited.
       ...appProviderOverrides(appVersion),
+      ...hostPairingOverrides(),
     ],
   );
 

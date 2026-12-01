@@ -79,7 +79,7 @@ void main() {
   testWidgets('the empty-state instruction is readable', (tester) async {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
     addTearDown(database.close);
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     await notifier.loadPairedDevices();
 
     await _pumpPairing(tester, notifier);
@@ -112,7 +112,7 @@ void main() {
     final handle = tester.ensureSemantics();
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
     addTearDown(database.close);
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.startPairing(), isTrue);
 
     await _pumpPairing(tester, notifier);
@@ -168,7 +168,7 @@ void main() {
   testWidgets('the copy-code label is readable where it sits', (tester) async {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
     addTearDown(database.close);
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     expect(await notifier.startPairing(), isTrue);
 
     await _pumpPairing(tester, notifier);

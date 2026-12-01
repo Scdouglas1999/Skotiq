@@ -546,28 +546,21 @@ final deliverySweepRequestProvider = Provider<DeliverySweepRequest>(
 );
 
 /// Reads the devices currently paired with this install.
-typedef PairedDesktopReader = Future<List<PairedDevice>> Function();
+typedef PairedDesktopReader = Future<List<PairedDeviceRecord>> Function();
 
-Future<List<PairedDevice>> _readPairedDevices() async {
-  final database = PairingDatabase();
-  try {
-    return await database.getActivePairedDevices();
-  } finally {
-    await database.close();
-  }
-}
-
-/// Seam over the pairing database so a peer row's pairing state can be driven
-/// in a test without opening the on-disk pairing store.
-final pairedDesktopReaderProvider = Provider<PairedDesktopReader>(
-  (ref) => _readPairedDevices,
-);
+/// Seam over the pairing store so a peer row's pairing state can be driven
+/// in a test without opening the on-disk pairing store. An app that serves no
+/// clients has no devices paired with it.
+final pairedDesktopReaderProvider = Provider<PairedDesktopReader>((ref) {
+  final store = ref.watch(hostPairingStoreProvider);
+  return store == null ? () async => const [] : store.activePairedDevices;
+});
 
 /// The paired devices a peer destination could be answered by.
 ///
 /// Watched only by the peer rows, so an install with no peer destination never
 /// opens the pairing database from this page.
 final deliveryPairedDesktopsProvider =
-    FutureProvider.autoDispose<List<PairedDevice>>((ref) {
+    FutureProvider.autoDispose<List<PairedDeviceRecord>>((ref) {
   return ref.watch(pairedDesktopReaderProvider)();
 });

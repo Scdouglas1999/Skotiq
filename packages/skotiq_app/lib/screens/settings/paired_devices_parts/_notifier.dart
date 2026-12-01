@@ -1,17 +1,18 @@
 // Pairing state, notifier and its provider.
 part of '../paired_devices.dart';
 
-/// Provider for pairing state management
+/// The devices paired with the server this process runs, and the code that
+/// pairs the next one.
 final pairingProvider =
     StateNotifierProvider<PairingNotifier, PairingState>((ref) {
-  return PairingNotifier();
+  return PairingNotifier(ref.watch(hostPairingStoreProvider));
 });
 
 /// Pairing state
 class PairingState {
   final String? pairingCode;
   final DateTime? expiresAt;
-  final List<PairedDevice> pairedDevices;
+  final List<PairedDeviceRecord> pairedDevices;
   final bool isLoading;
   final String? error;
 
@@ -21,7 +22,7 @@ class PairingState {
   /// the thing that connected. Without it the desktop kept counting down a
   /// code the server had already destroyed, and the device list stayed a
   /// refresh behind.
-  final PairedDevice? lastPairedDevice;
+  final PairedDeviceRecord? lastPairedDevice;
 
   PairingState({
     this.pairingCode,
@@ -35,7 +36,7 @@ class PairingState {
   PairingState copyWith({
     Object? pairingCode = _pairingUnset,
     Object? expiresAt = _pairingUnset,
-    List<PairedDevice>? pairedDevices,
+    List<PairedDeviceRecord>? pairedDevices,
     bool? isLoading,
     Object? error = _pairingUnset,
     Object? lastPairedDevice = _pairingUnset,
@@ -52,7 +53,7 @@ class PairingState {
       error: identical(error, _pairingUnset) ? this.error : error as String?,
       lastPairedDevice: identical(lastPairedDevice, _pairingUnset)
           ? this.lastPairedDevice
-          : lastPairedDevice as PairedDevice?,
+          : lastPairedDevice as PairedDeviceRecord?,
     );
   }
 
@@ -67,9 +68,7 @@ class PairingState {
 class PairingNotifier extends StateNotifier<PairingState> {
   Timer? _expirationTimer;
   Timer? _countdownTimer;
-  final TokenManager _tokenManager;
-  final PairingDatabase _database;
-  final bool _ownsDatabase;
+  final HostPairingStore? _store;
   late Future<void> _operationTail;
   int _queuedOperations = 0;
 
@@ -81,22 +80,10 @@ class PairingNotifier extends StateNotifier<PairingState> {
   Map<String, DateTime> _devicesWhenCodeIssued = const {};
   bool _completionCheckInFlight = false;
 
-  PairingNotifier()
-      : this._(
-          PairingDatabase(),
-          ownsDatabase: true,
-        );
-
-  /// Test/integration constructor for callers that already own a database.
-  PairingNotifier.withDatabase(PairingDatabase database)
-      : this._(database, ownsDatabase: false);
-
-  PairingNotifier._(
-    this._database, {
-    required bool ownsDatabase,
-  })  : _tokenManager = TokenManager(_database),
-        _ownsDatabase = ownsDatabase,
-        super(PairingState(isLoading: true)) {
+  /// [store] is null in an app that serves no clients: nothing is paired and
+  /// nothing can be.
+  PairingNotifier(this._store)
+      : super(PairingState(isLoading: _store != null)) {
     final initialization = _initialize();
     _operationTail = initialization.then<void>(
       (_) {},
@@ -105,8 +92,9 @@ class PairingNotifier extends StateNotifier<PairingState> {
   }
 
   Future<void> _initialize() async {
+    if (_store == null) return;
     try {
-      final devices = await _tokenManager.getActivePairedDevices();
+      final devices = await _store!.activePairedDevices();
       if (!mounted) return;
       state = state.copyWith(
         pairedDevices: devices,
@@ -123,7 +111,9 @@ class PairingNotifier extends StateNotifier<PairingState> {
   }
 
   Future<bool> _enqueue(Future<bool> Function() operation) {
-    if (_queuedOperations > 0) return Future<bool>.value(false);
+    if (_store == null || _queuedOperations > 0) {
+      return Future<bool>.value(false);
+    }
     _queuedOperations += 1;
     if (mounted) state = state.copyWith(isLoading: true, error: null);
     final result = _operationTail.then((_) => operation());
@@ -145,13 +135,13 @@ class PairingNotifier extends StateNotifier<PairingState> {
     return _enqueue(() async {
       if (!mounted) return false;
       try {
-        final code = await _tokenManager.startPairing();
+        final code = await _store!.startPairing();
         if (!mounted) return false;
         final expiresAt = DateTime.now().add(const Duration(minutes: 5));
 
         // Snapshot BEFORE the code can be used, so the device that consumes it
         // can be identified rather than guessed at.
-        final known = await _tokenManager.getActivePairedDevices();
+        final known = await _store!.activePairedDevices();
         if (!mounted) return false;
         _devicesWhenCodeIssued = {
           for (final device in known) device.deviceId: device.pairedAt,
@@ -196,10 +186,8 @@ class PairingNotifier extends StateNotifier<PairingState> {
       if (state.timeRemaining?.inSeconds == 0) {
         _countdownTimer?.cancel();
       }
-      // The HTTP pairing endpoint runs against the same database file from a
-      // separate PairingDatabase instance, so there is no Drift stream to
-      // listen to and nothing pushes completion at this notifier. Ask, on the
-      // same cadence the countdown already ticks at.
+      // Nothing pushes the HTTP pairing endpoint's completion at this
+      // notifier, so it asks on the cadence the countdown already ticks at.
       unawaited(_checkPairingCompleted());
     });
   }
@@ -216,14 +204,14 @@ class PairingNotifier extends StateNotifier<PairingState> {
     if (code == null) return;
     _completionCheckInFlight = true;
     try {
-      final session = await _database.getPairingSession(code);
+      final outstanding = await _store!.isPairingOutstanding(code);
       if (!mounted || state.pairingCode != code) return;
-      if (session != null && !session.isUsed) return; // still outstanding
+      if (outstanding) return;
 
-      final devices = await _tokenManager.getActivePairedDevices();
+      final devices = await _store!.activePairedDevices();
       if (!mounted || state.pairingCode != code) return;
 
-      PairedDevice? paired;
+      PairedDeviceRecord? paired;
       for (final device in devices) {
         final previous = _devicesWhenCodeIssued[device.deviceId];
         if (previous == null || previous != device.pairedAt) {
@@ -254,7 +242,7 @@ class PairingNotifier extends StateNotifier<PairingState> {
   ///
   /// The banner is a statement about a row; when the row goes, so does the
   /// statement.
-  PairingState _adoptDevices(List<PairedDevice> devices) {
+  PairingState _adoptDevices(List<PairedDeviceRecord> devices) {
     final banner = state.lastPairedDevice;
     final stillPaired =
         banner != null && devices.any((d) => d.deviceId == banner.deviceId);
@@ -284,7 +272,7 @@ class PairingNotifier extends StateNotifier<PairingState> {
       }
 
       try {
-        await _tokenManager.cancelPairing(code);
+        await _store!.cancelPairing(code);
         if (!mounted) return false;
         _expirationTimer?.cancel();
         _countdownTimer?.cancel();
@@ -310,7 +298,7 @@ class PairingNotifier extends StateNotifier<PairingState> {
     return _enqueue(() async {
       if (!mounted) return false;
       try {
-        final devices = await _tokenManager.getActivePairedDevices();
+        final devices = await _store!.activePairedDevices();
         if (!mounted) return false;
         state = _adoptDevices(devices);
         return true;
@@ -330,8 +318,8 @@ class PairingNotifier extends StateNotifier<PairingState> {
     return _enqueue(() async {
       if (!mounted) return false;
       try {
-        await _tokenManager.revokeDevice(deviceId);
-        final devices = await _tokenManager.getActivePairedDevices();
+        await _store!.revokeDevice(deviceId);
+        final devices = await _store!.activePairedDevices();
         if (!mounted) return false;
         state = _adoptDevices(devices);
         return true;
@@ -358,8 +346,8 @@ class PairingNotifier extends StateNotifier<PairingState> {
     return _enqueue(() async {
       if (!mounted) return false;
       try {
-        final revoked = await _tokenManager.revokeAllDevices();
-        final devices = await _tokenManager.getActivePairedDevices();
+        final revoked = await _store!.revokeAllDevices();
+        final devices = await _store!.activePairedDevices();
         if (!mounted) return false;
         state = _adoptDevices(devices);
         return revoked > 0;
@@ -387,16 +375,16 @@ class PairingNotifier extends StateNotifier<PairingState> {
     return _enqueue(() async {
       if (!mounted) return false;
       try {
-        if (!await _tokenManager.renameDevice(deviceId, name)) {
+        if (!await _store!.renameDevice(deviceId, name)) {
           // The row is gone (deleted from another surface); say so rather than
           // reporting a rename that changed nothing.
           if (mounted) {
-            final devices = await _tokenManager.getActivePairedDevices();
+            final devices = await _store!.activePairedDevices();
             if (mounted) state = state.copyWith(pairedDevices: devices);
           }
           return false;
         }
-        final devices = await _tokenManager.getActivePairedDevices();
+        final devices = await _store!.activePairedDevices();
         if (!mounted) return false;
         state = _adoptDevices(devices);
         return true;
@@ -416,8 +404,8 @@ class PairingNotifier extends StateNotifier<PairingState> {
     return _enqueue(() async {
       if (!mounted) return false;
       try {
-        await _tokenManager.deleteDevice(deviceId);
-        final devices = await _tokenManager.getActivePairedDevices();
+        await _store!.deleteDevice(deviceId);
+        final devices = await _store!.activePairedDevices();
         if (!mounted) return false;
         state = _adoptDevices(devices);
         return true;
@@ -440,10 +428,6 @@ class PairingNotifier extends StateNotifier<PairingState> {
   void dispose() {
     _expirationTimer?.cancel();
     _countdownTimer?.cancel();
-    if (_ownsDatabase) {
-      final pending = _operationTail;
-      unawaited(pending.whenComplete(_database.close));
-    }
     super.dispose();
   }
 }

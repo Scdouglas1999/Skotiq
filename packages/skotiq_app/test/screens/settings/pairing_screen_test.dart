@@ -10,7 +10,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../harness/harness.dart';
 
 class _ControllablePairingNotifier extends PairingNotifier {
-  _ControllablePairingNotifier(super.database) : super.withDatabase();
+  _ControllablePairingNotifier(PairingDatabase database)
+      : super(PairingDatabaseStore(database));
 
   final deleteCompletion = Completer<bool>();
   int deleteCalls = 0;
@@ -42,7 +43,7 @@ void main() {
   test('an immediate Start waits for initialization and creates a live code',
       () async {
     final database = PairingDatabase.forTesting(NativeDatabase.memory());
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     addTearDown(() async {
       notifier.dispose();
       await database.close();
@@ -68,7 +69,7 @@ void main() {
 
   test('failed cancellation keeps the still-live code visible', () async {
     final database = _FailingCancelDatabase();
-    final notifier = PairingNotifier.withDatabase(database);
+    final notifier = PairingNotifier(PairingDatabaseStore(database));
     addTearDown(() async {
       notifier.dispose();
       await database.close();
