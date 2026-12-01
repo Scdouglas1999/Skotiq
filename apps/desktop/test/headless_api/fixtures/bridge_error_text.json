@@ -727,9 +727,9 @@
       "bridgeErrorMessage": "The sequencer is running"
     },
     "host": {
-      "status": 500,
+      "status": 409,
       "body": {
-        "error": "internal_error",
+        "error": "sequencer_busy",
         "message": "The sequencer is running",
         "requestId": "test-request-id"
       },

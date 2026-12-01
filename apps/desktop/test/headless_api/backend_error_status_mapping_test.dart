@@ -66,6 +66,25 @@ void main() {
     expect(result.body['message'], isNot(contains('cameraId:')));
   });
 
+  test('a manual operation refused because a run drives the rig is a 409 '
+      'sequencer_busy with the run\'s reason', () async {
+    const reason = 'A sequence is running; it owns the mount and camera';
+    final result = await call(
+      const bridge_error.SkotiqError(
+        kind: bridge_error.ErrorKind.executorNotIdle,
+        message: reason,
+        retryable: true,
+      ),
+    );
+
+    expect(result.status, 409);
+    expect(result.body, {
+      'error': 'sequencer_busy',
+      'message': reason,
+      'requestId': 'test-request-id',
+    });
+  });
+
   test('genuine internal faults still answer 500 internal_error', () async {
     final result = await call(
       const bridge_error.SkotiqError(
