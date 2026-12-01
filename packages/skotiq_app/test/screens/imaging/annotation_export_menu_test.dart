@@ -43,8 +43,8 @@ Future<void> _drain(WidgetTester tester) async {
   }
 }
 
-Finder get _exportButton =>
-    find.byWidgetPredicate((w) => w is SkotiqMenuButton<AnnotationExportFormat>);
+Finder get _exportButton => find
+    .byWidgetPredicate((w) => w is SkotiqMenuButton<AnnotationExportFormat>);
 
 SkotiqMenuButton<AnnotationExportFormat> _menu(WidgetTester tester) =>
     tester.widget<SkotiqMenuButton<AnnotationExportFormat>>(_exportButton);
