@@ -12,11 +12,12 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:skotiq_app/screens/night_control/data/session/run_grading_provider.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+
+import 'package:skotiq_app/startup/always_on_services.dart';
 
 import '../../../harness/mock_backend.dart';
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -435,5 +436,37 @@ void main() {
         isNull,
       );
     });
+  });
+
+  test(
+      "a run's verdicts are kept from the app's start, before any screen "
+      'reads them', () async {
+    final backend = mockBackend();
+    final container = ProviderContainer(overrides: [
+      inMemoryDatabaseOverride(),
+      backendProvider.overrideWith((ref) => _TestBackendNotifier(ref, backend)),
+    ]);
+    addTearDown(container.dispose);
+    final runEventState = {runGradingProvider, runAdaptiveExposureProvider};
+    final services = startAlwaysOnServices(
+      container,
+      LaunchRole.linkedClient,
+      services: alwaysOnServices
+          .where((s) => runEventState.any((p) => identical(p, s.provider)))
+          .toList(),
+    );
+    addTearDown(services.stop);
+
+    backend.emitEvent(_typedFrameAccepted(
+      frame: 1,
+      total: 10,
+      hfr: 2.4,
+      acceptedTotal: 1,
+      rejectedTotal: 0,
+    ));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(container.read(runGradingProvider).total, 1);
+    expect(services.running, hasLength(2));
   });
 }

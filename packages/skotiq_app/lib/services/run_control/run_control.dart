@@ -70,7 +70,8 @@ enum NightRunPhase {
 }
 
 extension NightRunPhaseFacts on NightRunPhase {
-  /// A run owns the rig: running, paused or on its way to stopped.
+  /// A run owns the rig: running, paused or on its way to stopped. The same
+  /// states as [SequenceExecutionStateCapabilities.isBusy].
   bool get isRunLive => switch (this) {
         NightRunPhase.running ||
         NightRunPhase.pausedByUser ||
@@ -80,6 +81,46 @@ extension NightRunPhaseFacts on NightRunPhase {
         NightRunPhase.notSetUp ||
         NightRunPhase.ready ||
         NightRunPhase.armed ||
+        NightRunPhase.finished =>
+          false,
+      };
+
+  /// Tonight's run has not started: nothing has been captured for it yet.
+  bool get isBeforeRun => switch (this) {
+        NightRunPhase.notSetUp ||
+        NightRunPhase.ready ||
+        NightRunPhase.armed =>
+          true,
+        NightRunPhase.running ||
+        NightRunPhase.pausedByUser ||
+        NightRunPhase.pausedForAction ||
+        NightRunPhase.stopping ||
+        NightRunPhase.finished =>
+          false,
+      };
+
+  /// The run is paused, by the operator or by a manual action.
+  bool get isPaused => switch (this) {
+        NightRunPhase.pausedByUser || NightRunPhase.pausedForAction => true,
+        NightRunPhase.notSetUp ||
+        NightRunPhase.ready ||
+        NightRunPhase.armed ||
+        NightRunPhase.running ||
+        NightRunPhase.stopping ||
+        NightRunPhase.finished =>
+          false,
+      };
+
+  /// A run is under way and not ending, so a manual action pauses it first.
+  bool get holdsRun => switch (this) {
+        NightRunPhase.running ||
+        NightRunPhase.pausedByUser ||
+        NightRunPhase.pausedForAction =>
+          true,
+        NightRunPhase.notSetUp ||
+        NightRunPhase.ready ||
+        NightRunPhase.armed ||
+        NightRunPhase.stopping ||
         NightRunPhase.finished =>
           false,
       };
@@ -231,9 +272,7 @@ class RunTransport {
   final NightText? _startBlock;
 
   /// The control is Resume, not Pause.
-  bool get resumes =>
-      phase == NightRunPhase.pausedByUser ||
-      phase == NightRunPhase.pausedForAction;
+  bool get resumes => phase.isPaused;
 
   /// A start at a later time: [whenFree] adds its own rules to the start's
   /// state once nothing blocks a start. While armed it is the cancel, which

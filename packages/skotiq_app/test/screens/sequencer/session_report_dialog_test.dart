@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_app/screens/sequencer/widgets/notes_panel.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/session_report_dialog.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
@@ -120,6 +121,7 @@ Future<void> _pump(
   SessionReport report, {
   SkotiqBackend? backend,
   bool failAuxiliary = false,
+  List<Override> extraOverrides = const [],
 }) async {
   // Build the override list inside the function so it can include
   // family-keyed providers that depend on the report's session id /
@@ -167,6 +169,7 @@ Future<void> _pump(
               ? throw StateError('insights unavailable')
               : const <SessionInsight>[],
         ),
+        ...extraOverrides,
       ],
       child: MaterialApp(
         theme: SkotiqTheme.dark,
@@ -228,6 +231,28 @@ void main() {
     expect(find.text('L'), findsOneWidget);
     // The rejection-rollup line is rendered.
     expect(find.textContaining('Rejections:'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a report opened from History while another run is live shows the '
+      "night's target notes, not the live run's journal", (tester) async {
+    await _pump(
+      tester,
+      _fakeReport(),
+      extraOverrides: [
+        runRecordProvider.overrideWith(
+          (ref) => RunRecordNotifier(ref, const RunRecord(runId: 99)),
+        ),
+      ],
+    );
+    await tester.scrollUntilVisible(
+      find.text('Journal'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+
+    expect(find.byType(RunNotesSection), findsNothing);
+    expect(find.byType(TargetNotesSection), findsOneWidget);
   });
 
   testWidgets('a linked client can open the night in History too',

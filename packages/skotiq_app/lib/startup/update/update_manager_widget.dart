@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_core/providers.dart' show sequenceExecutionStateProvider;
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_updater/skotiq_updater.dart';
 
@@ -316,9 +315,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
   }
 
   void _showUpdateReadyDialog(UpdateState state) {
-    final isSessionActive = isSequenceActiveForUpdate(
-      ref.read(sequenceExecutionStateProvider),
-    );
+    final isSessionActive = updateRunHolds(ref.read);
 
     final dialogContext = _dialogContext();
     if (dialogContext == null) {

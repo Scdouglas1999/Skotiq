@@ -30,7 +30,6 @@ import '../data/session/guide_series_provider.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import 'chart_axes.dart';
-import 'frame_stage.dart' show nightIsBeforeRun;
 
 part 'session_charts_ready.dart';
 
@@ -42,7 +41,7 @@ class SessionChartsRow extends ConsumerWidget {
     final colors = context.skotiqColors;
     final density = NightControlDensity.maybeOf(context);
     final height = density?.chartRowHeight ?? NightControlLayout.chartRowHeight;
-    final before = nightIsBeforeRun(ref.watch(nightRunPhaseProvider));
+    final before = ref.watch(nightRunPhaseProvider).isBeforeRun;
     // A camera without a cooler (a DSLR, most guide cameras) has no
     // cooling card.
     final cells = before

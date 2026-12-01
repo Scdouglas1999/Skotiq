@@ -98,7 +98,44 @@ Future<void> _openMenu(WidgetTester tester, Finder finder) async {
   await tester.pumpAndSettle();
 }
 
+Tooltip _skipEntryTooltip(WidgetTester tester) => tester.widget<Tooltip>(
+      find.ancestor(
+        of: find.text('Skip to here'),
+        matching: find.byType(Tooltip),
+      ),
+    );
+
 void main() {
+  for (final (state, reason) in [
+    (SequenceExecutionState.idle, 'Start the sequence'),
+    (SequenceExecutionState.recovering, 'recovering'),
+    (SequenceExecutionState.stopping, 'stopping'),
+  ]) {
+    testWidgets('Skip to here while ${state.name} says why it is refused',
+        (tester) async {
+      final t = _containerWithOneChild();
+      final container = _seed(t.sequence);
+      container.read(runRecordProvider.notifier).setLifecycle(state);
+
+      await _pump(
+        tester,
+        container,
+        SequenceTreeContextMenu(
+          nodeId: t.childId,
+          colors: _colors(),
+          child: const SizedBox(
+            width: 200,
+            height: 40,
+            child: Center(child: Text('row')),
+          ),
+        ),
+      );
+      await _openMenu(tester, find.text('row'));
+
+      expect(_skipEntryTooltip(tester).message, contains(reason));
+    });
+  }
+
   testWidgets('right-click opens menu and selects the node', (tester) async {
     final t = _containerWithOneChild();
     final container = _seed(t.sequence);

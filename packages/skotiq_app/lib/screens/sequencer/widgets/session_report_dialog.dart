@@ -38,12 +38,9 @@ part 'session_report_dialog/diagnostic_issue_tile.dart';
 class SessionReportDialog extends ConsumerWidget {
   final int sessionId;
 
-  /// The completed run's `sequence_runs.id`, passed EXPLICITLY when the report
-  /// auto-opens for a just-finished run. The run-scoped Journal binds to this
-  /// instead of watching `currentRunIdProvider`, which finalization has
-  /// (correctly) already cleared by the time the report opens. Null for opens
-  /// from history / analytics, where the run is long over and the Journal falls
-  /// back to the per-target notes.
+  /// The reported run's `sequence_runs.id`, which the Journal shows the notes
+  /// of. Null when the opener does not know the run: the Journal then shows
+  /// the report's first target's notes.
   final int? runId;
 
   const SessionReportDialog({super.key, required this.sessionId, this.runId});
@@ -547,16 +544,10 @@ class _ReportBody extends ConsumerWidget {
           // or its primary target. Renders
           // the same `_NoteTile` rows the History tab and
           // target card use, so an edit propagates everywhere.
-          Consumer(builder: (context, ref, _) {
-            // Prefer the run id passed in from the auto-open (an immutable
-            // snapshot of the just-completed run). Only fall back to the live
-            // provider for history / analytics opens, where no run id was
-            // passed and the provider reflects whatever run — if any — is live.
-            final runId = this.runId ?? ref.watch(currentRunIdProvider);
-            // Prefer run-scoped notes when we have a run id; fall
-            // back to per-target notes via the first target in the
-            // report (most common: a sequence images one target
-            // per session).
+          Builder(builder: (context) {
+            // Without the run, the first target's notes: a sequence most
+            // often images one target per session.
+            final runId = this.runId;
             if (runId != null) {
               final primaryTarget = report.targets.isNotEmpty
                   ? report.targets.first.targetName

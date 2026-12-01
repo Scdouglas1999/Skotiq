@@ -56,7 +56,7 @@ extension _ImagingServiceCapturePipeline on ImagingService {
     // live wheel here means no call site can drop it again.
     settings = _withLiveFilter(settings);
 
-    _isCapturing = true;
+    _setCapturing(true);
     _cancelRequested = false;
 
     // `$SEQ`/`$FRAMENUM` number the operator's KEEPERS. Live-view and utility
@@ -715,7 +715,7 @@ extension _ImagingServiceCapturePipeline on ImagingService {
           'Resetting capture state before return...',
           source: 'ImagingService',
         );
-        _isCapturing = false;
+        _setCapturing(false);
         _releaseSharedExposureState();
         _logger.debug(
           'State reset, returning imageData from captureImage',
@@ -752,7 +752,7 @@ extension _ImagingServiceCapturePipeline on ImagingService {
         'Outer finally: ensuring state is reset',
         source: 'ImagingService',
       );
-      _isCapturing = false;
+      _setCapturing(false);
       _activeExposureCompleter = null;
       _activeCaptureBackend = null;
       _activeCaptureDeviceId = null;

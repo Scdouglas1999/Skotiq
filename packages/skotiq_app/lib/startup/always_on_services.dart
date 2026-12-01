@@ -264,6 +264,19 @@ final List<AlwaysOnService> alwaysOnServices = [
     'autofocus, centering and polar alignment frames reaching the main image',
   ),
   AlwaysOnService(
+    'run grading',
+    runGradingProvider,
+    _windows,
+    "the run's frame verdicts and reject streak from the run's first frame, "
+        'whether or not a screen showing them was open',
+  ),
+  AlwaysOnService(
+    'run exposure decisions',
+    runAdaptiveExposureProvider,
+    _windows,
+    "the run's sky-brightness exposure decisions from the run's start",
+  ),
+  AlwaysOnService(
     'night narrator',
     narratorServiceProvider,
     // Narration is written for a screen; a daemon's clients run their own.

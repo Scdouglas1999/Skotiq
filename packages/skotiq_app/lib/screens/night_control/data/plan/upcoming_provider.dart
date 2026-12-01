@@ -106,8 +106,7 @@ final nightUpcomingProvider = Provider<List<UpcomingItemVm>>((ref) {
       target?.moonSet ?? (night == null ? null : _moonSetTonight(night));
   final moonPct = night?.moonIlluminationPercent;
   final planEnd = ref.watch(nightPlanProgressProvider.select((p) => p?.eta));
-  final paused = phase == NightRunPhase.pausedByUser ||
-      phase == NightRunPhase.pausedForAction;
+  final paused = phase.isPaused;
 
   final nextTarget = _nextTarget(ref);
   final switchAt =

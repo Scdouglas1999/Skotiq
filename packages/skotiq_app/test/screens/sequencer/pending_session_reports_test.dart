@@ -13,6 +13,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/app.dart';
 import 'package:skotiq_app/screens/sequencer/sequencer_screen.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/pending_session_reports_card.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/sequence_tree/ledger_columns.dart';
@@ -109,11 +110,11 @@ void main() {
   });
 
   testWidgets(
-      'an unattended run that ends queues its report instead of a modal',
-      (tester) async {
+      'an unattended run that ends on the Sequencer queues its report once, '
+      'with no modal', (tester) async {
     final handle = await pumpAppScreen(
       tester,
-      const SequencerScreen(),
+      const StartupPrompts(child: SequencerScreen()),
       size: const Size(1600, 900),
       extraOverrides: [
         sessionReportPresentationProvider
@@ -126,6 +127,10 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 600));
 
+    handle.container
+        .read(runRecordProvider.notifier)
+        .setLifecycle(SequenceExecutionState.running);
+    await tester.pump();
     handle.container.read(runRecordProvider.notifier).seed(
           (record) => record.copyWith(
             terminal: const SequenceTerminalRunResult(

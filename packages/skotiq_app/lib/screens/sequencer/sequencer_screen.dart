@@ -8,7 +8,6 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -35,9 +34,7 @@ import 'widgets/snippet_palette.dart';
 import 'widgets/sequence_tree.dart';
 import 'widgets/node_properties_panel.dart';
 import 'widgets/node_progress_panels.dart';
-import 'widgets/notes_panel.dart';
 import 'widgets/sequence_progress_bar.dart';
-import 'widgets/session_report_dialog.dart';
 import 'widgets/equipment_telemetry_strip.dart';
 import 'widgets/mobile_playback_bar.dart';
 import '../imaging/widgets/imaging_status_strip.dart';
@@ -190,69 +187,6 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
       }
     });
 
-    // Auto-open the end-of-session report dialog (Feature A) when a run FULLY
-    // finalizes. We react to the executor's one-shot terminal-run result rather
-    // than to a raw state transition: the result is published exactly once —
-    // AFTER durable cleanup has finished and (correctly) cleared the live run /
-    // session id providers — and carries an immutable SNAPSHOT of those ids, so
-    // the report and its run-scoped Journal resolve against the completed run
-    // instead of racing the just-cleared providers. `listenManual` only fires on
-    // changes, so a fresh screen mount never reopens an already-consumed report.
-    ref.listenManual<SequenceTerminalRunResult?>(
-        sequenceTerminalRunResultProvider, (prev, next) {
-      if (!mounted) return;
-      // Ignore the reset-to-null the next run's start publishes, and any
-      // duplicate of an already-handled generation (belt-and-braces against a
-      // re-publish); each real terminal carries a unique, monotonic generation.
-      if (next == null) return;
-      if (prev != null && prev.generation == next.generation) return;
-      final sessionId = next.dbSessionId;
-      if (sessionId == null) return;
-      // The completed run's ids, captured at finalization — valid even though
-      // the live currentRunId / session providers have since been cleared.
-      final runId = next.runId;
-      // Schedule the open after the current frame so the executor finishes
-      // its state-update path before we push a new route.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        // A report is only worth a modal when somebody is watching. While the
-        // autopilot holds the rig (or the run that just ended was its own
-        // dispatch) the next terminal result is minutes away, and a dialog per
-        // run stacks a click-eating modal over whatever screen the operator is
-        // on. Those queue instead.
-        if (ref.read(sessionReportPresentationProvider) ==
-            SessionReportPresentation.queued) {
-          ref.read(pendingSessionReportsProvider.notifier).enqueue(
-                PendingSessionReport(
-                  sessionId: sessionId,
-                  runId: runId,
-                  endedAt: DateTime.now(),
-                ),
-              );
-          final waiting = ref.read(pendingSessionReportsProvider).length;
-          ref.read(uiNotificationProvider.notifier).showInfo(
-                waiting == 1
-                    ? 'Unattended run finished. Its report is waiting in '
-                        'Analytics > History.'
-                    : '$waiting unattended runs finished. Their reports are '
-                        'waiting in Analytics > History.',
-                title: 'Session report ready',
-              );
-          return;
-        }
-        SessionReportDialog.show(context, sessionId, runId: runId);
-        // Fire the auto-prompt for a journal note
-        // when the setting allows it (default true). We use the
-        // sequencer screen as the host because (a) it owns the
-        // execution-state listener that knows a run just ended and
-        // (b) the report dialog opens above this same Navigator so
-        // the prompt comes back into focus when the user closes the
-        // report. The prompt itself is opt-out — "Don't ask again"
-        // sets `notes.prompt_after_run = false`.
-        _maybeShowNotesAutoPrompt(runId);
-      });
-    });
-
     // Create a default sequence if none exists — but only when it's safe to.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -278,64 +212,11 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
     super.dispose();
   }
 
-  /// Open the post-run notes prompt when:
-  ///   * The `notes.prompt_after_run` setting is true (or unset; default).
-  ///   * The current sequence has a TargetHeaderNode whose name we can
-  ///     attach the note to. We pick the first TargetHeader walking the
-  ///     tree from the root; for sequences with no target header, we
-  ///     skip the prompt rather than guess.
-  ///
-  /// The body is pre-filled with the run's wall-clock + frame counts so
-  /// the operator can edit-and-save in one click or type a paragraph.
-  Future<void> _maybeShowNotesAutoPrompt(int? runId) async {
-    if (!mounted) return;
-    final enabled =
-        await ref.read(promptForNotesAfterRunProvider.future).catchError(
-              (_) => true,
-            );
-    if (!enabled) return;
-    if (!mounted) return;
-    final sequence = ref.read(currentSequenceProvider);
-    if (sequence == null) return;
-    TargetHeaderNode? primaryTarget;
-    for (final node in sequence.nodes.values) {
-      if (node is TargetHeaderNode) {
-        primaryTarget = node;
-        break;
-      }
-    }
-    if (primaryTarget == null) return;
-    final liveStats = ref.read(liveSequenceStatsProvider);
-    final body = liveStats == null
-        ? '_How did this run go?_'
-        : buildAutoPromptNoteBody(
-            sequenceName: sequence.name,
-            wallClock: Duration(
-                milliseconds: (liveStats.wallClockSecs * 1000).round()),
-            framesCaptured: liveStats.framesCaptured,
-            framesRejected: liveStats.framesRejected,
-            triggerFires: liveStats.triggerFires,
-            autofocusRuns: liveStats.autofocusRuns,
-            meridianFlips: liveStats.meridianFlips,
-          );
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (_) => NotesQuickPromptDialog(
-        targetId: primaryTarget!.targetName,
-        sequenceRunId: runId,
-        prefilledBody: body,
-        prefilledTitle: 'Run on ${DateTime.now().toLocal()}',
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
     final executionState = ref.watch(sequenceExecutionStateProvider);
-    final isRunning = executionState == SequenceExecutionState.running ||
-        executionState == SequenceExecutionState.paused;
+    final runLive = executionState.isBusy;
     // Tab sync runs via ref.listenManual in initState. The current value is
     // still read for the shortcut bindings below that gate behaviour to the
     // Builder tab.
@@ -521,7 +402,7 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
                     ),
                   ),
 
-                if (isRunning)
+                if (runLive)
                   SequenceProgressBar(
                       key: TourTarget.sequencerProgressBar.key, colors: colors),
 

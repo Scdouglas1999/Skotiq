@@ -8,7 +8,6 @@ import 'package:skotiq_core/providers.dart'
         mountStateProvider,
         sequenceExecutionStateProvider,
         sequencerBackendProvider;
-import 'package:skotiq_core/utils.dart' show resolveSkotiqDataDirectory;
 import 'package:skotiq_updater/skotiq_updater.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -51,13 +50,121 @@ final updateProvider = StateNotifierProvider<UpdateNotifier, UpdateState>((
   );
 });
 
-/// A sequence that an update prompt or apply must not cut across.
-bool isSequenceActiveForUpdate(SequenceExecutionState state) {
-  return state == SequenceExecutionState.running ||
-      state == SequenceExecutionState.paused ||
-      state == SequenceExecutionState.stopping ||
-      state == SequenceExecutionState.recovering;
+/// One thing the rig is doing that an update waits for.
+class UpdateHold {
+  const UpdateHold({
+    required this.promptReason,
+    required this.applyRefusal,
+    this.holdsPrompt = true,
+    this.isRun = false,
+    this.checkpointsRun = false,
+  });
+
+  /// Completes "the update prompt is held back because ...".
+  final String promptReason;
+
+  /// Why an apply is refused.
+  final String applyRefusal;
+
+  /// False for what only an apply waits for: swapping the running binary
+  /// needs a parked mount and a warm camera, while telling someone a release
+  /// exists only must not talk over an observing run.
+  final bool holdsPrompt;
+
+  /// The hold is the run itself.
+  final bool isRun;
+
+  /// The run is under way, so an apply saves its checkpoint before refusing.
+  /// A run that is ending or failed to end is not checkpointed: its
+  /// finalization decides whether a checkpoint stays.
+  final bool checkpointsRun;
 }
+
+/// Everything the rig is doing now that an update waits for, in the order an
+/// operator is told.
+List<UpdateHold> updateHolds(UpdateApplySafetyReader read) {
+  final sequenceState = read(sequenceExecutionStateProvider);
+  final camera = read(cameraStateProvider);
+  final cameraConnected =
+      camera.connectionState == DeviceConnectionState.connected;
+  final mount = read(mountStateProvider);
+  final mountConnected =
+      mount.connectionState == DeviceConnectionState.connected;
+  return [
+    if (_runHold(sequenceState) case final hold?) hold,
+    if (cameraConnected && camera.isExposing)
+      const UpdateHold(
+        promptReason: 'the camera is exposing',
+        applyRefusal: 'Cannot apply an update while the camera is exposing.',
+      ),
+    if (cameraConnected && camera.coolerActive)
+      const UpdateHold(
+        promptReason: 'the camera cooler is active',
+        applyRefusal: 'Cannot apply an update while the camera cooler is '
+            'active. Warm the camera and wait for cooler power to reach 0% '
+            'first.',
+        holdsPrompt: false,
+      ),
+    if (mountConnected && mount.isSlewing)
+      const UpdateHold(
+        promptReason: 'the mount is slewing',
+        applyRefusal: 'Cannot apply an update while the mount is slewing.',
+      ),
+    if (mountConnected && !mount.isParked)
+      const UpdateHold(
+        promptReason: 'the mount is not parked',
+        applyRefusal: 'Cannot apply an update until the mount is parked.',
+        holdsPrompt: false,
+      ),
+  ];
+}
+
+/// What a run in [state] holds an update for, or null once the run has
+/// settled: a failed stop may leave the hardware imaging, and finalization is
+/// still writing the run's records.
+UpdateHold? _runHold(SequenceExecutionState state) {
+  UpdateHold underWay(String state) => UpdateHold(
+        promptReason: 'a sequence is $state',
+        applyRefusal: 'Cannot apply an update while a sequence is $state. '
+            'Stop the sequence before applying the update.',
+        isRun: true,
+        checkpointsRun: true,
+      );
+  return switch (state) {
+    SequenceExecutionState.idle ||
+    SequenceExecutionState.completed ||
+    SequenceExecutionState.failed =>
+      null,
+    SequenceExecutionState.running => underWay('running'),
+    SequenceExecutionState.paused => underWay('paused'),
+    SequenceExecutionState.recovering => underWay('recovering'),
+    SequenceExecutionState.stopping => underWay('stopping'),
+    SequenceExecutionState.finalizing => const UpdateHold(
+        promptReason: 'a sequence is finishing',
+        applyRefusal: 'Cannot apply an update while a sequence is finishing. '
+            'Apply it once the sequence has ended.',
+        isRun: true,
+      ),
+    SequenceExecutionState.stopFailed => const UpdateHold(
+        promptReason: 'a sequence stop failed',
+        applyRefusal: 'Cannot apply an update: the sequence stop failed and '
+            'the camera or mount may still be working. Stop the sequence '
+            'again before applying the update.',
+        isRun: true,
+      ),
+    SequenceExecutionState.cleanupFailed => const UpdateHold(
+        promptReason: "a sequence's cleanup failed",
+        applyRefusal: "Cannot apply an update: the sequence's cleanup "
+            'failed. Stop the sequence again to finish it before applying '
+            'the update.',
+        isRun: true,
+      ),
+  };
+}
+
+/// Whether the run itself holds an update now.
+bool updateRunHolds(UpdateApplySafetyReader read) =>
+    _runHold(read(sequenceExecutionStateProvider)) != null;
 
 Future<void> _checkpointIfSessionLoaded(UpdateApplySafetyReader read) async {
   final sequenceState = read(sequenceExecutionStateProvider);
@@ -77,51 +184,21 @@ Future<void> _checkpointIfSessionLoaded(UpdateApplySafetyReader read) async {
 Future<void> defaultUpdateApplySafetyCheckWithReader(
   UpdateApplySafetyReader read,
 ) async {
-  final sequenceState = read(sequenceExecutionStateProvider);
-  if (isSequenceActiveForUpdate(sequenceState)) {
-    try {
-      await read(sequencerBackendProvider).saveCheckpoint();
-    } catch (e, stackTrace) {
-      Log.error(
-        'Failed to save checkpoint before refusing update apply: $e',
-        source: 'UpdateNotifier',
-        error: e,
-        stackTrace: stackTrace,
-      );
+  final hold = updateHolds(read).firstOrNull;
+  if (hold != null) {
+    if (hold.checkpointsRun) {
+      try {
+        await read(sequencerBackendProvider).saveCheckpoint();
+      } catch (e, stackTrace) {
+        Log.error(
+          'Failed to save checkpoint before refusing update apply: $e',
+          source: 'UpdateNotifier',
+          error: e,
+          stackTrace: stackTrace,
+        );
+      }
     }
-    throw UpdateException(
-      'Cannot apply an update while a sequence is ${sequenceState.name}. '
-      'Stop the sequence before applying the update.',
-    );
-  }
-
-  final cameraState = read(cameraStateProvider);
-  if (cameraState.connectionState == DeviceConnectionState.connected) {
-    if (cameraState.isExposing) {
-      throw UpdateException(
-        'Cannot apply an update while the camera is exposing.',
-      );
-    }
-    if (cameraState.coolerActive) {
-      throw UpdateException(
-        'Cannot apply an update while the camera cooler is active. '
-        'Warm the camera and wait for cooler power to reach 0% first.',
-      );
-    }
-  }
-
-  final mountState = read(mountStateProvider);
-  if (mountState.connectionState == DeviceConnectionState.connected) {
-    if (mountState.isSlewing) {
-      throw UpdateException(
-        'Cannot apply an update while the mount is slewing.',
-      );
-    }
-    if (!mountState.isParked) {
-      throw UpdateException(
-        'Cannot apply an update until the mount is parked.',
-      );
-    }
+    throw UpdateException(hold.applyRefusal);
   }
 
   try {
@@ -134,14 +211,9 @@ Future<void> defaultUpdateApplySafetyCheckWithReader(
   }
 }
 
-/// Live view of [updatePromptHeldBackReason], so the UI can re-offer an
-/// update the moment the rig goes idle.
-///
-/// Without this, a release found at the start of an imaging run is held back
-/// and then not mentioned again until the next scheduled check — up to twelve
-/// hours later, quite possibly while nobody is looking. Watching the hold
-/// lets the offer arrive when the run ends, which is exactly when an operator
-/// can act on it.
+/// Live view of [updatePromptHeldBackReason]: an update found during a run is
+/// offered when the rig goes idle, not at the next scheduled check up to
+/// twelve hours later.
 final updatePromptHoldProvider = Provider<String?>((ref) {
   // Watched, not read, so this recomputes as the rig's state changes; only
   // what the hold depends on, so telemetry polls do not recompute it.
@@ -156,31 +228,14 @@ final updatePromptHoldProvider = Provider<String?>((ref) {
 /// Why an update prompt is being held back right now, or null when it may be
 /// shown.
 ///
-/// Deliberately weaker than the apply gate. Applying swaps the running binary
-/// and so demands a parked mount and a cold camera; merely telling someone a
-/// release exists demands only that the app not talk over the top of an
-/// observing run. Requiring the apply conditions here would mean the prompt
-/// never appeared on a rig that is doing its job.
+/// The apply gate's holds without those only an apply waits for
+/// ([UpdateHold.holdsPrompt]).
 ///
 /// Suppressing the prompt never suppresses the check: the update is found and
 /// held in state, so it is waiting in Settings the moment the operator looks.
 String? updatePromptHeldBackReason(UpdateApplySafetyReader read) {
-  final sequenceState = read(sequenceExecutionStateProvider);
-  if (isSequenceActiveForUpdate(sequenceState)) {
-    return 'a sequence is ${sequenceState.name}';
+  for (final hold in updateHolds(read)) {
+    if (hold.holdsPrompt) return hold.promptReason;
   }
-
-  final cameraState = read(cameraStateProvider);
-  if (cameraState.connectionState == DeviceConnectionState.connected &&
-      cameraState.isExposing) {
-    return 'the camera is exposing';
-  }
-
-  final mountState = read(mountStateProvider);
-  if (mountState.connectionState == DeviceConnectionState.connected &&
-      mountState.isSlewing) {
-    return 'the mount is slewing';
-  }
-
   return null;
 }

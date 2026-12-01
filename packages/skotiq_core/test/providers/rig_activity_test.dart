@@ -4,6 +4,7 @@
 // mid-way holds nothing once its own state says it ended.
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/backend.dart';
@@ -272,6 +273,41 @@ void main() {
           container.read(imagingServiceProvider) as _LoopingImagingService;
       expect(loop.cancels, 1);
       verify(() => backend.sequencerStart()).called(1);
+    });
+
+    test('the run starts as soon as the capture ends', () async {
+      container.read(imagingCaptureInFlightProvider.notifier).state = true;
+      final started = Stopwatch()..start();
+      final start = container.read(sequenceExecutorProvider).startUnattended();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      verifyNever(() => backend.sequencerStart());
+      container.read(imagingCaptureInFlightProvider.notifier).state = false;
+      await start;
+      expect(started.elapsed, lessThan(const Duration(seconds: 5)));
+      verify(() => backend.sequencerStart()).called(1);
+    });
+
+    test('a capture that never ends refuses the start after the wait', () {
+      fakeAsync((async) {
+        container.read(imagingCaptureInFlightProvider.notifier).state = true;
+        Object? refused;
+        container
+            .read(sequenceExecutorProvider)
+            .startUnattended()
+            .catchError((Object e) => refused = e);
+        async.elapse(const Duration(seconds: 29));
+        expect(refused, isNull);
+        async.elapse(const Duration(seconds: 2));
+        expect(
+          refused,
+          isA<RigHeld>().having(
+            (e) => e.activity,
+            'activity',
+            RigActivity.manualCapture,
+          ),
+        );
+        verifyNever(() => backend.sequencerStart());
+      });
     });
   });
 

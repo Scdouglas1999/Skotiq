@@ -22,6 +22,25 @@ extension _ImagingServiceExposureState on ImagingService {
     return settings.copyWith(filter: name);
   }
 
+  /// Set whether this service's capture is in flight, and say so in
+  /// [imagingCaptureInFlightProvider].
+  void _setCapturing(bool capturing) {
+    _isCapturing = capturing;
+    if (!capturing) {
+      _lowerCaptureFlag();
+      return;
+    }
+    final flag = _ref.read(imagingCaptureInFlightProvider.notifier);
+    _captureFlag = flag;
+    flag.state = true;
+  }
+
+  void _lowerCaptureFlag() {
+    final flag = _captureFlag;
+    _captureFlag = null;
+    if (flag != null && flag.mounted) flag.state = false;
+  }
+
   /// Take back the "an exposure is running" claim this capture made.
   ///
   /// `cameraStateProvider.isExposing` and `exposureProgressProvider` are NOT

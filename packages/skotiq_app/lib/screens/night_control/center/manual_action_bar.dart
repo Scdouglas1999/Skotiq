@@ -40,12 +40,6 @@ ManualActionId? _linkedAction(WidgetRef ref) {
       .firstOrNull;
 }
 
-/// The run phases in which a manual action pauses the run first.
-bool _runLoaded(NightRunPhase phase) =>
-    phase == NightRunPhase.running ||
-    phase == NightRunPhase.pausedByUser ||
-    phase == NightRunPhase.pausedForAction;
-
 class ManualActionBar extends ConsumerWidget {
   const ManualActionBar({super.key});
 
@@ -81,11 +75,10 @@ class ManualActionBar extends ConsumerWidget {
             : polar != null
                 ? l10n.text('nightActPolarRunning', params: {'status': polar})
                 // "Nothing is running" must not stand beside a running action.
-                : state.isBusy && state.active != null && !_runLoaded(phase)
+                : state.isBusy && state.active != null && !phase.holdsRun
                     ? l10n.text(manualActionKey('nightActBusy', state.active!))
-                    : l10n.text(_runLoaded(phase)
-                        ? 'nightActHint'
-                        : 'nightCtrHintIdle');
+                    : l10n.text(
+                        phase.holdsRun ? 'nightActHint' : 'nightCtrHintIdle');
     final error = state.error?.resolve(l10n);
     final keys = <String>[
       for (final (key, what) in kNightShortcutKeys) '$key ${l10n.text(what)}',

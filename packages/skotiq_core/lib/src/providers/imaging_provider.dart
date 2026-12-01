@@ -937,3 +937,7 @@ final temperatureLongHistoryProvider = Provider<List<TemperaturePoint>>((ref) {
   ref.watch(temperatureHistoryProvider);
   return ref.read(temperatureHistoryProvider.notifier).longHistory;
 });
+
+/// A capture of the imaging service (a Snapshot, or a frame of a Loop) is in
+/// flight on the current host.
+final imagingCaptureInFlightProvider = StateProvider<bool>((ref) => false);

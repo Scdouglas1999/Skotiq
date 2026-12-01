@@ -61,9 +61,6 @@ class _MobileBuilderLayout extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final onPrimary = Theme.of(context).colorScheme.onPrimary;
     final selectedNodeId = ref.watch(selectedNodeIdProvider);
-    final executionState = ref.watch(sequenceExecutionStateProvider);
-    final isRunning = executionState == SequenceExecutionState.running ||
-        executionState == SequenceExecutionState.paused;
     final transportLive =
         ref.watch(sequencerRunTransportProvider).phase.isRunLive;
     // Read orientation once for the build-time decisions (the FAB
@@ -112,7 +109,7 @@ class _MobileBuilderLayout extends ConsumerWidget {
               // shows, so a phone has one status bar and the plan keeps the
               // height a two-row stat grid took. On its side the height is
               // the plan's: the run's band above already says what runs.
-              if (isRunning && !landscape) const ImagingStatusStrip(),
+              if (transportLive && !landscape) const ImagingStatusStrip(),
 
               // Tree (portrait: full width; landscape: split with properties).
               Expanded(

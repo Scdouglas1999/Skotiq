@@ -39,6 +39,8 @@ export 'src/providers/sequence/plan_timer_provider.dart';
 export 'src/providers/sequence/run_node_times_provider.dart';
 // The one vocabulary for an exposure node's per-frame progress line.
 // Whether a finished run's report interrupts the operator or waits for them.
+export 'src/providers/sequence/run_event_state.dart'
+    show runAdaptiveExposureProvider, runGradingProvider;
 export 'src/providers/sequence/session_report_presentation.dart';
 // The one channel only exposure-shaped progress can write.
 export 'src/providers/sequence/node_exposure_tally.dart';

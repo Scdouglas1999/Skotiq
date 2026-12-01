@@ -43,8 +43,7 @@ class SequenceTimeline extends ConsumerWidget {
       return _buildEmptyState();
     }
 
-    final isRunning = executionState == SequenceExecutionState.running ||
-        executionState == SequenceExecutionState.paused;
+    final isRunning = executionState.isBusy;
 
     final sessionStart =
         isRunning ? ref.watch(sessionStateProvider).startTime : null;

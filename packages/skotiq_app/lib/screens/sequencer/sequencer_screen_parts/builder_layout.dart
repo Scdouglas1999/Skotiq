@@ -129,11 +129,10 @@ class _DesktopBuilderLayout extends ConsumerWidget {
 
         Consumer(
           builder: (context, ref, child) {
-            final executionState = ref.watch(sequenceExecutionStateProvider);
-            final isExecuting =
-                executionState == SequenceExecutionState.running ||
-                    executionState == SequenceExecutionState.paused;
-            if (!isExecuting) return const SizedBox.shrink();
+            final runLive = ref.watch(
+              sequenceExecutionStateProvider.select((s) => s.isBusy),
+            );
+            if (!runLive) return const SizedBox.shrink();
             return EquipmentTelemetryStrip(colors: colors);
           },
         ),

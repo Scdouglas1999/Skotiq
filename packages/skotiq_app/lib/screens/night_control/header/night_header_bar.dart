@@ -30,7 +30,8 @@ import '../left/night_time_format.dart';
 import '../night_control_contracts.dart';
 import '../night_control_layout.dart';
 import '../../../router/app_routes.dart';
-import '../../../services/run_control/run_control.dart' show runHeldForKey;
+import '../../../services/run_control/run_control.dart'
+    show NightRunPhaseFacts, runHeldForKey;
 
 /// The header slot of [NightControlLayout].
 ///
@@ -332,8 +333,7 @@ class NightHeaderBar extends ConsumerWidget {
     }
 
     if (header.pauseResume case final control?) {
-      final resume = phase == NightRunPhase.pausedByUser ||
-          phase == NightRunPhase.pausedForAction;
+      final resume = phase.isPaused;
       controls.add(
         _ButtonControl(
           label: l10n.text(resume ? 'nightCtlResume' : 'nightCtlPause'),

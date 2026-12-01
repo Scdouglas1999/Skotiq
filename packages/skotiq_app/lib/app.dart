@@ -18,6 +18,7 @@ import 'package:skotiq_app/utils/startup_surface_queue.dart';
 import 'package:skotiq_app/startup/database_recovery_launcher.dart';
 import 'package:skotiq_app/startup/equipment_onboarding_launcher.dart';
 import 'package:skotiq_app/startup/night_end_toasts.dart';
+import 'package:skotiq_app/startup/run_end_reports.dart';
 
 class SkotiqApp extends ConsumerWidget {
   final bool isDesktop;
@@ -99,6 +100,7 @@ class StartupPrompts extends StatelessWidget {
     (child) => MountSiteReconciliationListener(child: child),
     (child) => FujifilmNoticeAfterConnect(child: child),
     (child) => NightEndToasts(child: child),
+    (child) => RunEndReports(child: child),
   ];
 
   @override
