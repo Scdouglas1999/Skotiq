@@ -1,19 +1,16 @@
 // The Plan section: one row per filter with frames and integration, the
 // plan's estimated length and when it should end.
 //
-// Integration is the accepted light frames' exposure per filter, summed the
-// way the run dashboard's filter totals sum it, but from the session's rows
-// as they arrive: the dashboard's per-session total is read once and only
-// re-read on the dashboard's own refresh, so on Tonight it would stay at the
-// value from the run's start.
+// Integration is the accepted light frames' exposure per filter, from the
+// session's rows as they arrive.
 // Frame counts are this session's light frames; planned counts come from the
 // plan's exposure steps, loops included.
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_core/database.dart' show IntegrationByFilter;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../../../../services/run_dashboard_providers.dart';
 import '../../night_control_contracts.dart';
 import 'night_plan_inputs.dart';
 import '../../../../services/run_control/run_control.dart';
@@ -21,11 +18,8 @@ import 'plan_steps_provider.dart' show nightPlanLagProvider;
 import '../../../../services/night_session/night_now.dart';
 import '../../../../services/night_session/night_session_frames.dart';
 
-/// The run dashboard's key for frames taken without a filter.
-const String _unfiltered = 'Unfiltered';
-
 String _filterKey(String? filter) =>
-    filter == null || filter.isEmpty ? _unfiltered : filter;
+    filter == null || filter.isEmpty ? IntegrationByFilter.unfiltered : filter;
 
 final nightPlanProgressProvider = Provider<NightPlanVm?>((ref) {
   final tree = ref.watch(nightPlanTreeProvider);
@@ -58,7 +52,14 @@ final nightPlanProgressProvider = Provider<NightPlanVm?>((ref) {
   }
 
   final phase = ref.watch(nightRunPhaseProvider);
-  final totals = ref.watch(runDashboardFilterTotalsProvider);
+  // The filter exposing now, while the executor runs, pauses or stops a run.
+  final inFlightFilter = switch (ref.watch(sequenceExecutionStateProvider)) {
+    SequenceExecutionState.running ||
+    SequenceExecutionState.paused ||
+    SequenceExecutionState.stopping =>
+      ref.watch(sequenceProgressProvider.select((p) => p.currentFilter)),
+    _ => null,
+  };
 
   // Frames count only once a run has taken them; before a run starts the
   // session list may still hold the previous one, and the true count is none.
@@ -154,7 +155,7 @@ final nightPlanProgressProvider = Provider<NightPlanVm?>((ref) {
         framesDone: done[key]!,
         framesPlanned: openEnded.contains(key) ? null : planned[key],
         integrated: accepted(key),
-        isCurrent: phase.isRunLive && totals.inFlightFilter == key,
+        isCurrent: phase.isRunLive && inFlightFilter == key,
       ),
   ];
   final integrated = rows.fold<Duration>(

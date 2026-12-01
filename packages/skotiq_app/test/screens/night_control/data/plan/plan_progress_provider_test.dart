@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/night_header_provider.dart';
 import 'package:skotiq_app/screens/night_control/data/plan/plan_progress_provider.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
-import 'package:skotiq_app/services/run_dashboard_providers.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -276,6 +275,7 @@ void main() {
         progress: const SequenceProgress(
           state: SequenceExecutionState.running,
           estimatedRemainingSecs: 600,
+          currentFilter: 'Ha',
         ),
         sessionFrames: [
           lightFrame('1', 'L', bostonTime(2026, 10, 19, 19, 52)),
@@ -283,12 +283,6 @@ void main() {
           lightFrame('3', 'L', bostonTime(2026, 10, 19, 19, 54)),
           lightFrame('4', 'Ha', bostonTime(2026, 10, 19, 19, 58)),
         ],
-        totals: const RunDashboardFilterTotals(
-          integrationSecs: {},
-          totalAcquiredSecs: {},
-          goalSecs: {'L': 180, 'Ha': 240},
-          inFlightFilter: 'Ha',
-        ),
         extra: [
           nightRunLightRowsProvider.overrideWithValue([
             _row(1, 'L', 60),
@@ -405,11 +399,9 @@ void main() {
         lightFrame('2', 'R', bostonTime(2026, 10, 19, 19, 54)),
         lightFrame('3', 'L', bostonTime(2026, 10, 19, 19, 56)),
       ],
-      totals: const RunDashboardFilterTotals(
-        integrationSecs: {},
-        totalAcquiredSecs: {},
-        goalSecs: {'L': 2700, 'R': 900},
-        inFlightFilter: 'R',
+      progress: const SequenceProgress(
+        state: SequenceExecutionState.running,
+        currentFilter: 'R',
       ),
       extra: [
         nightRunLightRowsProvider.overrideWithValue([
