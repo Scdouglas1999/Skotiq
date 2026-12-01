@@ -26,7 +26,7 @@ Duration delayToNextBoundary(Duration period, {DateTime? now}) {
 /// not the rate, it is the *phase*: Flutter schedules a frame whenever anything
 /// marks itself dirty, and the Linux embedder submits a **full-window** frame
 /// for each one regardless of how little actually changed (see the note on
-/// `_TimeDisplay` in the shell status bar). Two 1 Hz clocks started 400 ms
+/// `ShellClock` in the shell status bar). Two 1 Hz clocks started 400 ms
 /// apart therefore cost two full-window frames a second, three cost three —
 /// the idle frame rate of the app is the number of independently-phased
 /// clocks in the tree, not the rate any one of them runs at.
