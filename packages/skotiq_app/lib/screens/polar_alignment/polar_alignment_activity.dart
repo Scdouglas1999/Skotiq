@@ -1,4 +1,5 @@
-import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
+import 'package:skotiq_core/bridge_events.dart'
+    show PolarAlignActivity, PolarAlignStep;
 import 'package:skotiq_core/models.dart';
 
 import 'polar_alignment_error_format.dart';
@@ -26,9 +27,97 @@ String polarRunActivityLabel(PolarAlignStep? step, int point) {
   };
 }
 
-/// Whether the run's last status is a measuring point's plate solve.
-bool polarRunIsSolving(PolarAlignmentState state) =>
-    state.step == PolarAlignStep.solve;
+/// What a live run's activity line says at [now]: what the rig is doing,
+/// its timer, the adjustment frame and the age of its last solve, and
+/// whether it reports a failed frame.
+typedef PolarRunActivityView = ({
+  String label,
+  String? timer,
+  String? detail,
+  bool failed,
+});
+
+/// The activity line of a live run at [now].
+PolarRunActivityView polarRunActivityView(
+  PolarAlignmentState state,
+  DateTime now,
+) {
+  final adjusting = state.phase == PolarAlignPhase.adjusting;
+  final at = polarRunEffectivePoint(state.step, state.currentPoint);
+  final frame = adjusting ? 'frame ${state.iteration}' : 'point $at of 3';
+  final solver = state.solver;
+  final since = state.activitySince;
+  final elapsed = since == null ? null : _nonNegative(now.difference(since));
+  final duration = state.activityDurationSecs;
+  final total = duration == null
+      ? null
+      : Duration(milliseconds: (duration * 1000).round());
+
+  String? left() => elapsed == null || total == null
+      ? null
+      : '${formatActivityDuration(_nonNegative(total - elapsed))} left';
+  String? counting() =>
+      elapsed == null ? null : formatActivityDuration(elapsed);
+
+  final (String label, String? timer) = switch (state.activity) {
+    PolarAlignActivity.exposing => (
+        'Exposing $frame',
+        elapsed == null || total == null
+            ? null
+            : '${formatActivityDuration(elapsed > total ? total : elapsed)} '
+                'of ${formatActivityDuration(total)}',
+      ),
+    PolarAlignActivity.downloading => ('Downloading $frame', counting()),
+    PolarAlignActivity.solving => (
+        solver == null ? 'Solving $frame' : 'Solving $frame with $solver',
+        counting(),
+      ),
+    PolarAlignActivity.slewing => (
+        state.step == PolarAlignStep.slewToPole
+            ? 'Slewing to the pole region'
+            : 'Slewing to point $at of 3',
+        counting(),
+      ),
+    PolarAlignActivity.rotatingByHand => (
+        'Turn the mount to point $at of 3',
+        left(),
+      ),
+    PolarAlignActivity.calculating => ('Calculating the polar axis', null),
+    PolarAlignActivity.retrying => (state.statusMessage, left()),
+    null => (
+        adjusting
+            ? (state.statusMessage.isEmpty ? 'Adjusting' : state.statusMessage)
+            : polarRunActivityLabel(state.step, state.currentPoint),
+        null,
+      ),
+  };
+
+  String? detail;
+  if (adjusting && state.iteration > 0) {
+    final lastSolved = state.lastSolvedAt;
+    detail = lastSolved == null
+        ? 'Frame ${state.iteration} · no frame solved yet'
+        : 'Frame ${state.iteration} · last solve '
+            '${formatActivityDuration(_nonNegative(now.difference(lastSolved)))} ago';
+  }
+
+  return (
+    label: label,
+    timer: timer,
+    detail: detail,
+    failed: state.activity == PolarAlignActivity.retrying,
+  );
+}
+
+Duration _nonNegative(Duration d) => d.isNegative ? Duration.zero : d;
+
+/// "7 s", "1 min 05 s".
+String formatActivityDuration(Duration d) {
+  final seconds = d.inSeconds;
+  if (seconds < 60) return '$seconds s';
+  final rest = (seconds % 60).toString().padLeft(2, '0');
+  return '${seconds ~/ 60} min $rest s';
+}
 
 /// Whether a polar alignment run is in progress: measuring or adjusting.
 bool polarRunIsLive(PolarAlignmentState state) =>
@@ -41,7 +130,7 @@ bool polarRunIsLive(PolarAlignmentState state) =>
 String? polarRunSummary(PolarAlignmentState state) {
   switch (state.phase) {
     case PolarAlignPhase.measuring:
-      return polarRunActivityLabel(state.step, state.currentPoint);
+      return polarRunActivityView(state, DateTime.now()).label;
     case PolarAlignPhase.adjusting:
       final error = state.currentError;
       return error == null

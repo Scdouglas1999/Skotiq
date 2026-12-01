@@ -18,6 +18,7 @@ import 'polar_alignment_body_layout.dart';
 import 'polar_alignment_error_format.dart';
 import 'widgets/all_sky_target_reticle.dart';
 import 'widgets/polar_alignment_segmented_button.dart';
+import 'widgets/polar_run_activity_line.dart';
 import '../../router/settings_sections.dart';
 import '../../router/app_routes.dart';
 import '../../widgets/plate_solver_required_banner.dart';

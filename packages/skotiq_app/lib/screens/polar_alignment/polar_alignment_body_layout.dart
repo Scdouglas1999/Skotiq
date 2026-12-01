@@ -412,7 +412,7 @@ class _CompactTabLayoutState extends ConsumerState<_CompactTabLayout>
 /// readout. The column moves under the frame when that shows the frame larger
 /// (see [besideShowsFrameLarger]).
 class PolarAlignmentLiveLayout extends StatelessWidget {
-  /// The progress rail over the frame.
+  /// The run strip over the frame: the step rail and the activity line.
   final Widget rail;
 
   /// The live frame. Takes all the room the layout has left.
@@ -435,8 +435,8 @@ class PolarAlignmentLiveLayout extends StatelessWidget {
   /// Narrowest the frame gets with the readout column beside it.
   static const double minFrameWidthBeside = 320;
 
-  /// Height the progress rail takes over the frame, near enough.
-  static const double railAllowance = 72;
+  /// Height the run strip takes over the frame, near enough.
+  static const double railAllowance = 52;
 
   /// The camera frame's aspect, near enough: sensors are landscape.
   static const double frameAspect = 1.5;

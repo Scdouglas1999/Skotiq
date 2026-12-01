@@ -20,6 +20,8 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/bridge_events.dart' show PolarAlignStep;
 
+import 'package:skotiq_app/tours/tour_target.dart';
+
 import '../../harness/pump_app_screen.dart';
 
 class _FixedAlignmentNotifier extends PolarAlignmentStateNotifier {
@@ -75,6 +77,7 @@ Future<HarnessHandle> _pumpScreen(
   WidgetTester tester, {
   PolarAlignmentState? alignmentState,
   MountState? mount,
+  Size size = const Size(1400, 900),
 }) async {
   final handle = await pumpAppScreen(
     tester,
@@ -82,7 +85,7 @@ Future<HarnessHandle> _pumpScreen(
       theme: SkotiqTheme.dark,
       routerConfig: _router(),
     ),
-    size: const Size(1400, 900),
+    size: size,
     settle: false,
     extraOverrides: [
       appSettingsProvider.overrideWith(_SiteSettings.new),
@@ -110,6 +113,37 @@ SkotiqButton _button(WidgetTester tester, String label) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  // A run owns its method and its devices: while it runs, the method tabs
+  // and the strip under the header give their room to the frame, and the
+  // step rail is one slim row with the activity beside it.
+  for (final size in const [Size(1400, 900), Size(1000, 700)]) {
+    testWidgets('a running alignment condenses the top at $size',
+        (tester) async {
+      await _pumpScreen(
+        tester,
+        size: size,
+        alignmentState:
+            _measuring(PolarAlignStep.capture, 'Capturing point 1/3...'),
+      );
+      expect(find.text('TPPA'), findsNothing);
+      expect(find.text('All-sky'), findsNothing);
+      final strip = tester.getRect(find.byKey(TourTarget.polarProgress.key));
+      expect(strip.height, lessThanOrEqualTo(56));
+      expect(
+        strip.top,
+        lessThanOrEqualTo(80),
+        reason: 'the strip sits right under the header row',
+      );
+      expect(find.text('Capturing point 1 of 3'), findsOneWidget);
+    });
+
+    testWidgets('an idle screen keeps the method tabs at $size',
+        (tester) async {
+      await _pumpScreen(tester, size: size);
+      expect(find.text('TPPA'), findsOneWidget);
+    });
+  }
+
   testWidgets('the run states one current activity, not two', (tester) async {
     await _pumpScreen(
       tester,
@@ -117,7 +151,6 @@ void main() {
           _measuring(PolarAlignStep.solve, 'Plate solving point 1/3...'),
     );
 
-    expect(find.text('Plate solving point 1/3...'), findsWidgets);
     expect(
       find.text('Capturing Point 1'),
       findsNothing,
