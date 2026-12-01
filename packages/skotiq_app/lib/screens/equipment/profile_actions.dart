@@ -220,10 +220,8 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
   Future<void> deleteProfile(int profileId) async {
     final operation = _profileOperations.beginLatest();
     try {
-      // Resolve the row-to-delete from the remote-aware in-memory list, not the
-      // local-only DAO: on a slave (NetworkBackend) the local SQLite is empty,
-      // so a direct DAO read would return null and abort the delete. The model
-      // from this list already carries name/isActive for the undo snackbar.
+      // The host's profile list, which also carries every field the Undo
+      // restores.
       final deletedProfile = ref
           .read(sortedProfilesProvider)
           .where((p) => p.id == profileId)
@@ -232,15 +230,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
         throw StateError('Profile $profileId no longer exists');
       }
 
-      // Keep the undo payload in the authority that owns it. A remote profile
-      // is already fully represented by [deletedProfile], while a local
-      // profile retains the service's versioned JSON for an exact restore.
-      final deletedProfileJson = ref.read(isRemoteModeProvider)
-          ? null
-          : await ref.read(profileServiceProvider).exportProfileToJson(
-                profileId,
-              );
-      if (operation.isStale) return;
       await ref
           .read(equipmentProfilesProvider.notifier)
           .deleteProfile(profileId);
@@ -282,7 +271,6 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
                 container: container,
                 messenger: messenger,
                 l10n: l10n,
-                localExportJson: deletedProfileJson,
                 epochAtDelete: epochAtDelete,
                 deletedOn: deletedOn,
               ));
@@ -448,22 +436,14 @@ mixin ProfileActions<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
 /// Restore a profile the user just deleted, from the snackbar's Undo action.
 ///
-/// Deliberately a free function over a [ProviderContainer] and a captured
-/// [ScaffoldMessengerState], NOT a method on [_EquipmentScreenState].
-///
-/// The Undo offer lives in the app-level ScaffoldMessenger, so it stays on
-/// screen after the operator navigates away from Equipment — and navigating
-/// away DISPOSES the screen's state. As a State method every path here was
-/// guarded by `mounted`, so pressing Undo from any other screen aborted
-/// silently: no restore, no error, and the dialog had just promised the delete
-/// "cannot be undone". The container and the messenger both outlive the route,
-/// so the restore now runs wherever the operator happens to be standing.
+/// A free function over the container and the messenger, which both outlive
+/// the Equipment route: the Undo offer stays on screen after the operator
+/// leaves Equipment, and the restore runs from wherever they are.
 Future<void> restoreDeletedProfile(
   EquipmentProfileModel deletedProfile, {
   required ProviderContainer container,
   required ScaffoldMessengerState messenger,
   required SkotiqLocalizations l10n,
-  required String? localExportJson,
   required int epochAtDelete,
   required AsyncScope<SkotiqBackend> deletedOn,
 }) async {
@@ -483,32 +463,12 @@ Future<void> restoreDeletedProfile(
   }
 
   try {
-    final int restoredId;
-    if (container.read(isRemoteModeProvider)) {
-      final notifier = container.read(equipmentProfilesProvider.notifier);
-      restoredId = await notifier.saveProfile(
-        deletedProfile.toInsertionCopy(name: deletedProfile.name),
-      );
-      if (deletedOn.isStale) return;
-      if (deletedProfile.isDefault) {
-        await notifier.setDefaultProfile(restoredId, makeActive: true);
-      } else if (deletedProfile.isActive) {
-        await notifier.setActiveProfile(restoredId);
-      }
-    } else {
-      if (localExportJson == null) {
-        throw StateError('The local profile undo payload is missing.');
-      }
-      restoredId = await container
-          .read(profileServiceProvider)
-          .importProfileFromJson(localExportJson);
-      if (deletedOn.isStale) return;
-      if (deletedProfile.isActive) {
-        await container
-            .read(equipmentProfilesProvider.notifier)
-            .setActiveProfile(restoredId);
-      }
-    }
+    final restoredId =
+        await container.read(profileServiceProvider).restoreDeleted(
+              deletedProfile,
+              restoreDefault: container.read(isRemoteModeProvider),
+            );
+    if (deletedOn.isStale) return;
     container.read(profileMutationEpochProvider.notifier).state++;
     container.read(selectedEquipmentProfileIdProvider.notifier).state =
         restoredId;
