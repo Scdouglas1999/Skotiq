@@ -282,7 +282,7 @@ class _ImagingCaptureBarState extends ConsumerState<ImagingCaptureBar> {
                       value: exposureSettings.exposureTime,
                       onCommit: (String text) => ref
                           .read(manualExposureSettingsUpdaterProvider)
-                          .setExposureText(text, finiteOnly: false),
+                          .setExposureText(text),
                     ),
                   ),
                   if (sensitivity.hasGain) ...<Widget>[

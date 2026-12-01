@@ -110,7 +110,7 @@ class _NightCaptureSectionState extends ConsumerState<NightCaptureSection> {
     final manual = widget.vm.manual;
     if (manual == null || !mounted) return;
     final l10n = SkotiqLocalizations.of(context);
-    final exposure = parseExposureSeconds(_exposure.text, finiteOnly: true);
+    final exposure = parseExposureSeconds(_exposure.text);
     final gain = parseSensorLevel(_gain.text);
     final offset = parseSensorLevel(_offset.text);
     final sensitivity = ref.read(cameraSensitivityProvider);

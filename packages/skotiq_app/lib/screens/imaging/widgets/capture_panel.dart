@@ -143,7 +143,7 @@ class CapturePanel extends ConsumerWidget {
               semanticLabel: 'Exposure seconds',
               onChanged: (value) => ref
                   .read(manualExposureSettingsUpdaterProvider)
-                  .setExposureText(value, finiteOnly: false),
+                  .setExposureText(value),
             ),
           ),
           const SizedBox(height: FormRow.rowGap),

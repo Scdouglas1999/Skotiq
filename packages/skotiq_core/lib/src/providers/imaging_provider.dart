@@ -142,13 +142,11 @@ final manualExposureSettingsUpdaterProvider =
       return ManualExposureSettingsUpdater(ref);
     });
 
-/// Seconds typed into a manual exposure field: a positive number, or null.
-/// [finiteOnly] refuses a value too large to hold ("Infinity", 400 digits).
-double? parseExposureSeconds(String text, {required bool finiteOnly}) {
+/// Seconds typed into a manual exposure field: a positive finite number, or
+/// null ("Infinity" and a number too large to hold are refused).
+double? parseExposureSeconds(String text) {
   final value = double.tryParse(text.trim());
-  if (value == null || value <= 0) return null;
-  if (finiteOnly && !value.isFinite) return null;
-  return value;
+  return value != null && value.isFinite && value > 0 ? value : null;
 }
 
 /// A gain or offset typed into a manual field: a whole number from 0, or null.
@@ -169,8 +167,8 @@ class ManualExposureSettingsUpdater {
 
   /// Stores typed exposure seconds; false (nothing stored) when the text is
   /// not an exposure.
-  bool setExposureText(String text, {required bool finiteOnly}) {
-    final seconds = parseExposureSeconds(text, finiteOnly: finiteOnly);
+  bool setExposureText(String text) {
+    final seconds = parseExposureSeconds(text);
     if (seconds == null) return false;
     update(_current.copyWith(exposureTime: seconds));
     return true;
