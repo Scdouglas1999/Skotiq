@@ -1983,10 +1983,22 @@ packages/skotiq_core/lib/src/database/daos/targets_dao.dart	_untrackedTargetIds	
 packages/skotiq_core/lib/src/database/integrity_check.dart	acknowledgeRecoveryMarker	comment_best_effort	1	V0013	// Best effort: an undeletable marker can repeat the warning, but the
 packages/skotiq_core/lib/src/database/integrity_check.dart	readRecoveryMarker	literal_null_coalesce	1	V0013	DateTime.tryParse(fields['recovered_at_utc'] ?? '') ??
 packages/skotiq_core/lib/src/database/rows/accepted_lights.dart	acceptedLightsAsFiled	literal_null_coalesce	1	R9-116	final filter = frame.filter ?? '';
-packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	remoteProfileToDbRow	guessed_now_timestamp	1	V0183	final writeStamp = now ?? DateTime.now().toUtc();
-packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	dbProfileToRemote	literal_null_coalesce	1	V0183	telescopeAperture: row.telescopeAperture ?? 0.0,
-packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	dbProfileToRemote	literal_null_coalesce	1	V0183	telescopeFocalLength: row.telescopeFocalLength ?? 0.0,
-packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	remoteProfileToDbRow	literal_null_coalesce	1	V0183	id: int.tryParse(profile.id) ?? 0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	guessed_now_timestamp	1	V0183	final writeStamp = now ?? DateTime.now().toUtc();
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	toWire	guessed_now_timestamp	1	V0379	'updatedAt': (updatedAt ?? DateTime.now()).toIso8601String(),
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	aperture: (json['aperture'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	coolOnConnect: json['coolOnConnect'] as bool? ?? false,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	focalLength: (json['focalLength'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0183	id: int.tryParse(json['id'] as String) ?? 0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	isActive: json['isActive'] as bool? ?? false,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	isDefault: json['isDefault'] as bool? ?? false,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	telescopeAperture: (json['telescopeAperture'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowFromWire	literal_null_coalesce	1	V0014	telescopeFocalLength: (json['telescopeFocalLength'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowToWire	literal_null_coalesce	1	V0183	'telescopeAperture': row.telescopeAperture ?? 0.0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	profileRowToWire	literal_null_coalesce	1	V0183	'telescopeFocalLength': row.telescopeFocalLength ?? 0.0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	toWire	literal_null_coalesce	1	V0376	'id': id?.toString() ?? '',
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	toWire	literal_null_coalesce	1	V0378	'telescopeAperture': telescopeAperture ?? 0.0,
+packages/skotiq_core/lib/src/database/rows/equipment_profile_remote_mapping.dart	toWire	literal_null_coalesce	1	V0377	'telescopeFocalLength': telescopeFocalLength ?? 0.0,
 packages/skotiq_core/lib/src/database/rows/equipment_profile_rows.dart	_profileFromRow	literal_null_coalesce	1	V0014	aperture: db.aperture > 0 ? db.aperture : (_positiveOrNull(db.telescopeAperture) ?? 0.0),
 packages/skotiq_core/lib/src/database/rows/equipment_profile_rows.dart	_profileFromRow	literal_null_coalesce	1	V0014	focalLength: db.focalLength > 0 ? db.focalLength : (_positiveOrNull(db.telescopeFocalLength) ?? 0.0),
 packages/skotiq_core/lib/src/database/rows/integration_by_filter.dart	IntegrationByFilter.of	literal_null_coalesce	1	R9-102	accepted[filter] = (accepted[filter] ?? 0.0) + frame.exposureDuration;
@@ -2156,22 +2168,10 @@ packages/skotiq_core/lib/src/models/collaboration/collaboration_models.dart	Prov
 packages/skotiq_core/lib/src/models/darkroom/darkroom_catalog.dart	weight	literal_null_coalesce	1	U2-23	double weight(String channel, String role) => _weights[channel]?[role] ?? 0;
 packages/skotiq_core/lib/src/models/darkroom/target_standing.dart	read	literal_null_coalesce	1	O10-04	final value = int.tryParse(raw ?? '');
 packages/skotiq_core/lib/src/models/equipment/unified_device.dart	recommendedBackendForCapabilities	literal_null_coalesce	1	V0015	int bestScore = scoredBackends[best] ?? 0;
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	aperture: (json['aperture'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	coolOnConnect: json['coolOnConnect'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	focalLength: (json['focalLength'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	isActive: json['isActive'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	isDefault: json['isDefault'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	telescopeAperture: (json['telescopeAperture'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/equipment_profile.dart	EquipmentProfile.fromJson	literal_null_coalesce	1	V0014	telescopeFocalLength: (json['telescopeFocalLength'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/models/equipment_profile_model.dart	toRemoteProfile	guessed_now_timestamp	1	V0379	updatedAt: updatedAt ?? DateTime.now(),
 packages/skotiq_core/lib/src/models/equipment_profile_model.dart	effectiveAperture	literal_null_coalesce	1	V0014	aperture > 0 ? aperture : (telescopeAperture ?? 0);
 packages/skotiq_core/lib/src/models/equipment_profile_model.dart	effectiveFocalLength	literal_null_coalesce	1	V0014	focalLength > 0 ? focalLength : (telescopeFocalLength ?? 0);
 packages/skotiq_core/lib/src/models/equipment_profile_model.dart	hasAssignedDevices	literal_null_coalesce	1	U2-07	(guideCameraId ?? '').isNotEmpty ||
 packages/skotiq_core/lib/src/models/equipment_profile_model.dart	hasAssignedDevices	literal_null_coalesce	1	U2-07	DeviceType.values.any((type) => (deviceIdFor(type) ?? '').isNotEmpty);
-packages/skotiq_core/lib/src/models/equipment_profile_model.dart	toRemoteProfile	literal_null_coalesce	1	V0376	id: id?.toString() ?? '',
-packages/skotiq_core/lib/src/models/equipment_profile_model.dart	toRemoteProfile	literal_null_coalesce	1	V0378	telescopeAperture: telescopeAperture ?? 0.0,
-packages/skotiq_core/lib/src/models/equipment_profile_model.dart	toRemoteProfile	literal_null_coalesce	1	V0377	telescopeFocalLength: telescopeFocalLength ?? 0.0,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatWizardGlobalSettingsFromJson	guessed_numeric_fallback	1	V0014	panelExposure: (json['panelExposure'] as num?)?.toDouble() ?? 1.0,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatFilterSettingsFromJson	literal_null_coalesce	1	V0014	capturedCount: (json['capturedCount'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/models/flat_wizard/flat_wizard_settings.g.dart	_$FlatWizardGlobalSettingsFromJson	literal_null_coalesce	1	V0014	gain: (json['gain'] as num?)?.toInt() ?? 0,
