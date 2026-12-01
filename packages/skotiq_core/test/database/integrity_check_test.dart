@@ -345,6 +345,14 @@ void main() {
           return;
         }
         addTearDown(() => Process.run('chmod', ['u+w', tempDir.path]));
+        if (_canCreateFileIn(tempDir)) {
+          markTestSkipped(
+            'permission bits do not bind this process (root, or root in a '
+            'user namespace), and nothing else short of a read-only mount '
+            'keeps SQLite from creating its -shm file',
+          );
+          return;
+        }
 
         await expectLater(
           runIntegrityCheckAndRecover(dbFile),
@@ -628,4 +636,17 @@ void main() {
       expect(await readRecoveryMarker(tempDir), isNull);
     });
   });
+}
+
+/// Whether this process can create a file in [directory] (permission bits do
+/// not bind root).
+bool _canCreateFileIn(Directory directory) {
+  final probe = File(p.join(directory.path, 'write-probe'));
+  try {
+    probe.writeAsStringSync('');
+  } on FileSystemException {
+    return false;
+  }
+  probe.deleteSync();
+  return true;
 }
