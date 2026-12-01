@@ -8,6 +8,7 @@
 // failure, and the copy must not quote a raw internal id.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -88,26 +89,35 @@ void main() {
         final heartbeat = container.read(
           deviceHeartbeatHealthProvider.notifier,
         );
-        for (final status in ['degraded', 'reconnecting']) {
+        for (final status in [
+          HeartbeatStatus.degraded,
+          HeartbeatStatus.reconnecting,
+        ]) {
           heartbeat.applyStatusEvent(
             deviceId: deviceId,
             status: status,
             consecutiveFailures: 1,
           );
           final snapshot = subscription.read().single;
-          expect(snapshot.isHealthy, isFalse, reason: status);
+          expect(snapshot.isHealthy, isFalse, reason: status.name);
           expect(
             snapshot.lastSuccessfulTimestampMs,
             hasContact ? contactTime.millisecondsSinceEpoch : 0,
           );
         }
-        heartbeat.applyStatusEvent(deviceId: deviceId, status: 'healthy');
+        heartbeat.applyStatusEvent(
+          deviceId: deviceId,
+          status: HeartbeatStatus.healthy,
+        );
         expect(subscription.read().single.isHealthy, isTrue);
         if (hasContact) {
           responsive = false;
           await contacts.refresh();
           expect(subscription.read().single.isHealthy, isFalse);
-          heartbeat.applyStatusEvent(deviceId: deviceId, status: 'healthy');
+          heartbeat.applyStatusEvent(
+            deviceId: deviceId,
+            status: HeartbeatStatus.healthy,
+          );
           expect(subscription.read().single.isHealthy, isFalse);
         }
       },

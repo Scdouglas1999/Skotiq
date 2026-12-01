@@ -1,45 +1,77 @@
-part of '../device_service.dart';
+import 'package:skotiq_astro/format.dart';
 
-extension _DeviceServiceMountControls on DeviceService {
+import '../../backend/skotiq_backend.dart';
+import '../../models/backend/backend_types.dart';
+import '../../models/equipment/equipment_models.dart';
+import '../../models/operation_type.dart';
+import '../mount_home_watcher.dart';
+import '../mount_slew_watcher.dart';
+import 'device_ports.dart';
+
+/// The mount's commands: GoTo, sync, park, tracking, home, pulse guide.
+class MountController {
+  MountController({required SkotiqBackend backend, required MountPorts ports})
+    : _backend = backend,
+      _ports = ports;
+
+  final SkotiqBackend _backend;
+  final MountPorts _ports;
+
+  /// Why a slew command fails when the backend is swapped while it waits.
+  static const String slewWatchReleasedMessage =
+      'Stopped following the slew because the connection to the mount '
+      'changed. The mount may still be moving.';
+
+  /// Bumped by Abort slew and by a backend swap; a slew watch started under an
+  /// older value stops watching.
+  int _slewWatchGeneration = 0;
+
+  /// Why the controller stopped watching a slew it did not abort, or null
+  /// when Abort slew ended it.
+  String? _slewWatchReleasedReason;
+
+  bool _disposed = false;
+
+  void dispose() => _disposed = true;
+
+  /// Stop watching a slew in flight; its command fails with
+  /// [slewWatchReleasedMessage].
+  void releaseSlewWatch() {
+    _slewWatchReleasedReason = slewWatchReleasedMessage;
+    _slewWatchGeneration++;
+  }
+
   Future<String?> _getMountDeviceId() async {
-    final mountState = _ref.read(mountStateProvider);
+    final mountState = _ports.mount;
     if (mountState.connectionState == DeviceConnectionState.connected &&
         mountState.deviceId != null &&
         mountState.deviceId!.isNotEmpty) {
       return mountState.deviceId;
     }
-    // An active profile identifies the mount the user intends to connect; it
-    // does not prove that device is live on the current backend. Falling back
-    // to it here allowed a command admitted just before a disconnect/backend
-    // swap to target a disconnected or different host.
+    // An active profile names the mount the user intends to connect; it does
+    // not prove that device is live on the current backend.
     return null;
+  }
+
+  /// Tells the operator when a [move] went ahead with the guider silent. A
+  /// guider that answered ends the operator's consent to move without it.
+  void _noteGuiderForMove(GuiderForMove guider, String move) {
+    final notice = guider.noticeFor(move);
+    if (notice == null) {
+      _ports.guiderSilentMoveAccepted = false;
+      return;
+    }
+    _ports.logger.warning(notice, source: 'DeviceService');
+    _ports.warnOperator(title: 'Guider', message: notice);
   }
 
   /// Slew the mount to J2000 coordinates and wait until it is there.
   ///
   /// The backend call returns once the driver has accepted the slew, not when
   /// the mount arrives, so completion is decided by [MountSlewWatcher] from the
-  /// mount's own status. While it watches, [mountSlewProgressProvider] and the
-  /// slew operation's step say how far the mount still has to go.
-  /// Tells the operator when a [move] went ahead with the guider silent. A
-  /// guider that answered ends the operator's consent to move without it.
-  void _noteGuiderForMove(GuiderForMove guider, String move) {
-    final notice = guider.noticeFor(move);
-    if (notice == null) {
-      _ref.read(guiderSilentMoveAcceptedProvider.notifier).state = false;
-      return;
-    }
-    _ref.read(loggingServiceProvider).warning(notice, source: 'DeviceService');
-    _ref
-        .read(uiNotificationProvider.notifier)
-        .show(
-          title: 'Guider',
-          message: notice,
-          level: UiNotificationLevel.warning,
-        );
-  }
-
-  Future<void> _slewMountToCoordinates(
+  /// mount's own status. While it watches, the slew progress and the slew
+  /// operation's step say how far the mount still has to go.
+  Future<void> slewToCoordinates(
     double ra,
     double dec, {
     required bool guiderSilentOk,
@@ -49,9 +81,9 @@ extension _DeviceServiceMountControls on DeviceService {
       throw Exception('No mount connected');
     }
 
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
-    final operationsNotifier = _ref.read(activeOperationsProvider.notifier);
-    final progressNotifier = _ref.read(mountSlewProgressProvider.notifier);
+    final mountNotifier = _ports.mountSink;
+    final operationsNotifier = _ports.operations;
+    final setProgress = _ports.slewProgress;
     _slewWatchReleasedReason = null;
     final generation = ++_slewWatchGeneration;
 
@@ -71,23 +103,22 @@ extension _DeviceServiceMountControls on DeviceService {
           deviceId,
           ra,
           dec,
-          guiderSilentOk:
-              guiderSilentOk || _ref.read(guiderSilentMoveAcceptedProvider),
+          guiderSilentOk: guiderSilentOk || _ports.guiderSilentMoveAccepted,
         ),
         'GoTo',
       );
       mountNotifier.setParked(false);
-      final watcher = _ref.read(mountSlewWatcherFactoryProvider)(
+      final watcher = _ports.slewWatchers(
         readStatus: () => _backend.getMountStatus(deviceId),
         targetRa: ra,
         targetDec: dec,
         isCancelled: () =>
             _disposed ||
             generation != _slewWatchGeneration ||
-            _ref.read(mountStateProvider).deviceId != deviceId,
+            _ports.mount.deviceId != deviceId,
         onProgress: (progress) {
           if (_disposed || generation != _slewWatchGeneration) return;
-          progressNotifier.state = progress;
+          setProgress(progress);
           operationsNotifier.updateProgress(
             OperationType.slewToTarget,
             progress: progress.fraction,
@@ -117,7 +148,7 @@ extension _DeviceServiceMountControls on DeviceService {
     } finally {
       if (!_disposed && generation == _slewWatchGeneration) {
         mountNotifier.setSlewing(false);
-        progressNotifier.state = null;
+        setProgress(null);
       }
       operationsNotifier.completeOperation(
         OperationType.slewToTarget,
@@ -126,7 +157,7 @@ extension _DeviceServiceMountControls on DeviceService {
     }
   }
 
-  Future<void> _syncMountToCoordinates(double ra, double dec) async {
+  Future<void> syncToCoordinates(double ra, double dec) async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
@@ -134,18 +165,17 @@ extension _DeviceServiceMountControls on DeviceService {
 
     await _backend.mountSync(deviceId, ra, dec);
 
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
-    mountNotifier.updatePosition(ra, dec, 0.0, 0.0);
+    _ports.mountSink.updatePosition(ra, dec, 0.0, 0.0);
   }
 
-  Future<void> _parkMount() async {
+  Future<void> park() async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
     }
 
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
-    final operationsNotifier = _ref.read(activeOperationsProvider.notifier);
+    final mountNotifier = _ports.mountSink;
+    final operationsNotifier = _ports.operations;
 
     mountNotifier.setSlewing(true);
     final operationId = operationsNotifier.startOperation(
@@ -166,13 +196,13 @@ extension _DeviceServiceMountControls on DeviceService {
     }
   }
 
-  Future<void> _unparkMount() async {
+  Future<void> unpark() async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
     }
 
-    final operationsNotifier = _ref.read(activeOperationsProvider.notifier);
+    final operationsNotifier = _ports.operations;
     final operationId = operationsNotifier.startOperation(
       type: OperationType.unparkMount,
       description: 'Unparking mount',
@@ -180,8 +210,7 @@ extension _DeviceServiceMountControls on DeviceService {
 
     try {
       await _backend.mountUnpark(deviceId);
-      final mountNotifier = _ref.read(mountStateProvider.notifier);
-      mountNotifier.setParked(false);
+      _ports.mountSink.setParked(false);
     } finally {
       operationsNotifier.completeOperation(
         OperationType.unparkMount,
@@ -190,36 +219,34 @@ extension _DeviceServiceMountControls on DeviceService {
     }
   }
 
-  Future<void> _setMountTracking(bool enabled) async {
+  Future<void> setTracking(bool enabled) async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
     }
 
     await _backend.mountSetTracking(deviceId, enabled);
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
-    mountNotifier.setTracking(enabled);
+    _ports.mountSink.setTracking(enabled);
   }
 
-  Future<void> _setMountTrackingRate(int rate) async {
+  Future<void> setTrackingRate(int rate) async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
     }
 
     await _backend.mountSetTrackingRate(deviceId, rate);
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
-    mountNotifier.setTrackingRate(TrackingRate.values[rate]);
+    _ports.mountSink.setTrackingRate(TrackingRate.values[rate]);
   }
 
-  /// Abort mount slew (emergency stop)
-  Future<void> _abortMountSlew() async {
+  /// Abort mount slew (emergency stop).
+  Future<void> abortSlew() async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
     }
 
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
+    final mountNotifier = _ports.mountSink;
     // Ends a home in progress too: the home watcher reads this flag and stops
     // waiting for a mount the operator has just stopped.
     mountNotifier.setHoming(false);
@@ -227,7 +254,7 @@ extension _DeviceServiceMountControls on DeviceService {
     // was stopped instead of waiting for an arrival that will not come.
     _slewWatchReleasedReason = null;
     _slewWatchGeneration++;
-    _ref.read(mountSlewProgressProvider.notifier).state = null;
+    _ports.slewProgress(null);
     await _backend.mountAbort(deviceId);
     mountNotifier.setSlewing(false);
   }
@@ -240,15 +267,15 @@ extension _DeviceServiceMountControls on DeviceService {
   ///
   /// Completes only once [MountHomeWatcher] has seen the mount move and stop;
   /// a driver that accepts FindHome and does nothing is reported as a failure,
-  /// not a home. Abort slew stops it (see [_abortMountSlew]).
-  Future<MountHomeOutcome> _findMountHome() async {
+  /// not a home. Abort slew stops it (see [abortSlew]).
+  Future<MountHomeOutcome> findHome() async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
     }
 
-    final mountNotifier = _ref.read(mountStateProvider.notifier);
-    final operationsNotifier = _ref.read(activeOperationsProvider.notifier);
+    final mountNotifier = _ports.mountSink;
+    final operationsNotifier = _ports.operations;
 
     final before = await _backend.getMountStatus(deviceId);
     if (before.parked) {
@@ -266,10 +293,10 @@ extension _DeviceServiceMountControls on DeviceService {
 
     try {
       _noteGuiderForMove(await _backend.mountFindHome(deviceId), 'home');
-      final watcher = _ref.read(mountHomeWatcherFactoryProvider)(
+      final watcher = _ports.homeWatchers(
         readStatus: () => _backend.getMountStatus(deviceId),
         // Abort slew clears the homing flag; that is the operator stopping it.
-        isCancelled: () => !_ref.read(mountStateProvider).isHoming,
+        isCancelled: () => !_ports.mount.isHoming,
       );
       final MountHomeOutcome outcome;
       try {
@@ -282,8 +309,7 @@ extension _DeviceServiceMountControls on DeviceService {
           try {
             await _backend.mountAbort(deviceId);
           } catch (abortError) {
-            logSafely(
-              _ref,
+            _ports.log(
               (l) => l.warning(
                 'Mount $deviceId ignored Home; the follow-up abort also '
                 'failed: $abortError',
@@ -308,7 +334,7 @@ extension _DeviceServiceMountControls on DeviceService {
   /// Store the mount's current position as its park position. Nothing moves
   /// and the parked flag is untouched; the native side refuses a driver that
   /// cannot set park and a mount that is slewing.
-  Future<void> _setMountParkHere() async {
+  Future<void> setParkHere() async {
     final deviceId = await _getMountDeviceId();
     if (deviceId == null || deviceId.isEmpty) {
       throw Exception('No mount connected');
@@ -316,7 +342,7 @@ extension _DeviceServiceMountControls on DeviceService {
     await _backend.mountSetPark(deviceId);
   }
 
-  Future<void> _pulseGuidMount({
+  Future<void> pulseGuide({
     required String direction,
     required int durationMs,
   }) async {

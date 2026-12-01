@@ -1,9 +1,8 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 
-import '../providers/device_heartbeat_health_provider.dart';
-import '../providers/logging_service_provider.dart';
+import 'device_service/device_ports.dart';
 
-/// Routes native heartbeat events to [deviceHeartbeatHealthProvider].
+/// Routes native heartbeat events to the per-device heartbeat health.
 ///
 /// The native device manager starts a device's heartbeat when it connects,
 /// at the per-type policy (`bridge/src/device_manager/policy.rs`), and stops
@@ -11,92 +10,66 @@ import '../providers/logging_service_provider.dart';
 ///
 /// Every dispatch is wrapped in a fail-soft try/catch: the heartbeat
 /// indicator is strictly cosmetic relative to the connection and error
-/// events that share the same EventBus, and a mid-disposal provider read
-/// must not propagate up the device-event router.
+/// events that share the same EventBus, and a write during disposal must not
+/// propagate up the device-event router.
 class DeviceHeartbeatRouter {
-  DeviceHeartbeatRouter({required Ref ref}) : _ref = ref;
+  DeviceHeartbeatRouter({required HeartbeatPorts ports}) : _ports = ports;
 
-  final Ref _ref;
+  final HeartbeatPorts _ports;
 
-  /// `last_rtt_ms` arrives as a `BigInt` over FRB. Squeeze it down to a
-  /// Dart `int` for the heartbeat provider, which only cares about
-  /// display. Returns null when the input is null or not coercible.
-  static int? coerceIntFromBigInt(dynamic value) {
-    if (value == null) return null;
-    if (value is int) return value;
-    if (value is BigInt) {
-      // Anything above 2^31 is meaningless for a millisecond RTT
-      // display tooltip. `isValidInt` guards the (theoretical) JS-int
-      // overflow; on native Dart ints are 64-bit so this is a no-op.
-      return value.isValidInt ? value.toInt() : null;
-    }
-    if (value is num) return value.toInt();
-    return null;
-  }
-
-  /// Apply a `HeartbeatStarted` event to the provider.
-  void onHeartbeatStarted(String? deviceId) {
-    if (deviceId == null || deviceId.isEmpty) return;
+  /// Apply a `HeartbeatStarted` event to the device's heartbeat health.
+  void onHeartbeatStarted(String deviceId) {
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-started',
       apply: (notifier) => notifier.applyHeartbeatStarted(deviceId: deviceId),
     );
   }
 
-  /// Apply a `HeartbeatStatusChanged` event to the provider.
+  /// Apply a `HeartbeatStatusChanged` event to the device's heartbeat health.
   void onStatusChanged({
-    required String? deviceId,
-    required String? status,
-    required int? consecutiveFailures,
+    required String deviceId,
+    required HeartbeatStatus status,
+    required int consecutiveFailures,
     required int? lastRttMs,
   }) {
-    if (deviceId == null || deviceId.isEmpty) return;
-    if (status == null || status.isEmpty) {
-      logSafely(
-        _ref,
-        (l) => l.warning(
-          'HeartbeatStatusChanged for $deviceId missing status field; '
-          'dropping. Payload may be malformed.',
-        ),
-      );
-      return;
-    }
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-status',
       apply: (notifier) => notifier.applyStatusEvent(
         deviceId: deviceId,
         status: status,
-        consecutiveFailures: consecutiveFailures ?? 0,
+        consecutiveFailures: consecutiveFailures,
         lastRttMs: lastRttMs,
       ),
     );
   }
 
-  /// Apply a `HeartbeatReconnecting` event to the provider.
+  /// Apply a `HeartbeatReconnecting` event to the device's heartbeat health.
   void onReconnecting({
-    required String? deviceId,
-    required int? attempt,
-    required int? maxAttempts,
+    required String deviceId,
+    required int attempt,
+    required int maxAttempts,
   }) {
-    if (deviceId == null || deviceId.isEmpty) return;
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-reconnecting',
       apply: (notifier) => notifier.applyReconnecting(
         deviceId: deviceId,
-        attempt: attempt ?? 0,
-        maxAttempts: maxAttempts ?? 0,
+        attempt: attempt,
+        maxAttempts: maxAttempts,
       ),
     );
   }
 
-  /// Apply a `HeartbeatReconnected` event to the provider.
-  void onReconnected({required String? deviceId, required int? afterAttempts}) {
-    if (deviceId == null || deviceId.isEmpty) return;
+  /// Apply a `HeartbeatReconnected` event to the device's heartbeat health.
+  void onReconnected({required String deviceId, required int afterAttempts}) {
+    if (deviceId.isEmpty) return;
     _safeApply(
       contextTag: 'heartbeat-reconnected',
       apply: (notifier) => notifier.applyReconnected(
         deviceId: deviceId,
-        afterAttempts: afterAttempts ?? 0,
+        afterAttempts: afterAttempts,
       ),
     );
   }
@@ -119,15 +92,13 @@ class DeviceHeartbeatRouter {
   }
 
   /// Clear the heartbeat-health entry for [deviceId] so its per-card
-  /// indicator falls back to the gray "unknown" baseline. Called from
-  /// `HeartbeatStopped` and from the Disconnected event handler.
+  /// indicator falls back to the gray "unknown" baseline.
   void clearDevice(String deviceId) {
     if (deviceId.isEmpty) return;
     try {
-      _ref.read(deviceHeartbeatHealthProvider.notifier).clearDevice(deviceId);
+      _ports.heartbeatHealth.clearDevice(deviceId);
     } on Object catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.warning('Heartbeat provider clear failed for $deviceId: $e'),
       );
     }
@@ -135,14 +106,13 @@ class DeviceHeartbeatRouter {
 
   void _safeApply({
     required String contextTag,
-    required void Function(DeviceHeartbeatHealthNotifier notifier) apply,
+    required void Function(HeartbeatHealthSink notifier) apply,
   }) {
     try {
-      final notifier = _ref.read(deviceHeartbeatHealthProvider.notifier);
+      final notifier = _ports.heartbeatHealth;
       apply(notifier);
     } on Object catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) =>
             l.warning('Heartbeat provider dispatch failed ($contextTag): $e'),
       );

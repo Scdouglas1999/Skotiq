@@ -194,11 +194,11 @@ extension _DeviceServiceConnections on DeviceService {
         _cancelWarmCamera(restorePriorSetting: false);
         _temperaturePoller.stop();
       case DeviceType.focuser:
-        _focuserVerifyGeneration++;
+        focuser.cancelVerify();
       case DeviceType.rotator:
-        _rotatorVerifyGeneration++;
+        rotator.cancelVerify();
       case DeviceType.filterWheel:
-        _filterWheelVerifyGeneration++;
+        filterWheel.cancelVerify();
       default:
         break;
     }
@@ -229,7 +229,7 @@ extension _DeviceServiceConnections on DeviceService {
   void _released(DeviceType type, String deviceId) {
     switch (type) {
       case DeviceType.filterWheel:
-        _lastAppliedFilterOffsetByWheel.remove(deviceId);
+        focuser.forgetWheelOffset(deviceId);
       case DeviceType.dome:
       case DeviceType.weather:
       case DeviceType.safetyMonitor:

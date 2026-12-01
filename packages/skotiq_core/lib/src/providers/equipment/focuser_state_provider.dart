@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/autofocus_result.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
+import '../../services/device_service/device_ports.dart';
 import 'device_connection_notifier.dart';
 
 // Note: All async callbacks and stream listeners check `mounted`
@@ -12,7 +13,8 @@ final focuserStateProvider =
       return FocuserStateNotifier(ref);
     });
 
-class FocuserStateNotifier extends DeviceSlotNotifier<FocuserState> {
+class FocuserStateNotifier extends DeviceSlotNotifier<FocuserState>
+    implements FocuserStateSink {
   FocuserStateNotifier(Ref ref)
     : super(ref, DeviceType.focuser, const FocuserState());
 
@@ -58,14 +60,17 @@ class FocuserStateNotifier extends DeviceSlotNotifier<FocuserState> {
     );
   }
 
+  @override
   void updatePosition(int position) {
     state = state.copyWith(position: position);
   }
 
+  @override
   void updateTemperature(double temp) {
     state = state.copyWith(temperature: temp);
   }
 
+  @override
   void setMoving(bool moving) {
     state = state.copyWith(isMoving: moving);
   }

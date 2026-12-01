@@ -1,21 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_astro/format.dart';
 
 import '../backend/skotiq_backend.dart';
 import '../errors/skotiq_exception.dart'
     show ConnectionException, DeviceBusyException;
 import '../models/equipment/equipment_models.dart';
-import '../models/sequence/sequence_models.dart'
-    show SequenceExecutionStateCapabilities;
-import '../providers/capability_provider.dart';
-import '../providers/equipment_provider.dart';
-import '../providers/imaging_provider.dart' show coolingSettingsProvider;
-import '../providers/sequence/sequence_progress.dart'
-    show sequenceExecutionStateProvider;
 import '../models/backend/backend_types.dart';
-import '../providers/logging_service_provider.dart';
+import 'device_service/device_ports.dart';
 
 /// What a call to [CameraWarmupController.start] did.
 enum CameraWarmupOutcome {
@@ -62,11 +54,13 @@ const Duration _driverCallTimeout = Duration(seconds: 20);
 /// * Every driver call is bounded by [_driverCallTimeout], so one that never
 ///   answers cannot stall the loop past its 30-minute safety limit.
 class CameraWarmupController {
-  CameraWarmupController({required Ref ref, required SkotiqBackend backend})
-    : _ref = ref,
-      _backend = backend;
+  CameraWarmupController({
+    required CameraWarmupPorts ports,
+    required SkotiqBackend backend,
+  }) : _ports = ports,
+       _backend = backend;
 
-  final Ref _ref;
+  final CameraWarmupPorts _ports;
   final SkotiqBackend _backend;
 
   _WarmupRun? _run;
@@ -87,7 +81,7 @@ class CameraWarmupController {
       );
     }
 
-    final cameraState = _ref.read(cameraStateProvider);
+    final cameraState = _ports.camera;
     if (cameraState.connectionState != DeviceConnectionState.connected) {
       throw const ConnectionException(
         message: 'Camera not connected',
@@ -116,7 +110,7 @@ class CameraWarmupController {
     cancel(restorePriorSetting: false);
     final run = _WarmupRun(deviceId);
     _run = run;
-    final notifier = _ref.read(cameraStateProvider.notifier);
+    final notifier = _ports.cameraSink;
     notifier.setWarming(true);
 
     void finishEarly() {
@@ -139,8 +133,7 @@ class CameraWarmupController {
     if (coolerOn == false) {
       finishEarly();
       notifier.setCooling(false);
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.info(
           'Warm-up not needed: the cooler is already off '
           '(sensor $tempText°C), nothing to warm',
@@ -158,8 +151,7 @@ class CameraWarmupController {
         finishEarly();
       }
       _markCoolerOff();
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.info(
           'Warm-up not needed: the cooler was idle '
           '(${coolerPower.toStringAsFixed(0)}% power, sensor $tempText°C) '
@@ -176,8 +168,7 @@ class CameraWarmupController {
     final stepPerTick = ratePerMin / 6.0; // six 10-second ticks per minute
     const maxWarmingDuration = Duration(minutes: 30);
 
-    logSafely(
-      _ref,
+    _ports.log(
       (l) => l.info(
         'Starting gradual warm-up from ${formatCelsius(startTemp)} '
         'at ${ratePerMin.toStringAsFixed(1)}°C/min (power-based stopping); '
@@ -203,7 +194,7 @@ class CameraWarmupController {
       await _command(run, enabled: false);
       if (run.canceled) return;
       _markCoolerOff();
-      logSafely(_ref, (l) => l.info(describe(power)));
+      _ports.log((l) => l.info(describe(power)));
     }
 
     // One tick of the warm-up state machine. Returns true when warming is
@@ -214,19 +205,15 @@ class CameraWarmupController {
     // command from tick N could land AFTER tick N+1 already disabled the
     // cooler, silently re-enabling it with no timer left to turn it off.
     Future<bool> runTick() async {
-      final state = _ref.read(cameraStateProvider);
+      final state = _ports.camera;
       if (state.connectionState != DeviceConnectionState.connected) {
-        logSafely(
-          _ref,
-          (l) => l.warning('Warm-up stopped: camera disconnected'),
-        );
+        _ports.log((l) => l.warning('Warm-up stopped: camera disconnected'));
         return true;
       }
       if (state.deviceId != deviceId) {
         // The camera was swapped or reconnected under a different id; the
         // set-points we are pushing would target the wrong device.
-        logSafely(
-          _ref,
+        _ports.log(
           (l) => l.warning(
             'Warm-up stopped: camera device id changed '
             '($deviceId -> ${state.deviceId})',
@@ -235,8 +222,7 @@ class CameraWarmupController {
         return true;
       }
       if (_runOwnsHardware()) {
-        logSafely(
-          _ref,
+        _ports.log(
           (l) => l.warning(
             'Warm-up stopped: a sequence run took over the camera; the '
             'cooler is left to the run',
@@ -249,8 +235,7 @@ class CameraWarmupController {
       if (run.canceled) return true;
       if (live != null && live.coolerOn == false) {
         _markCoolerOff();
-        logSafely(
-          _ref,
+        _ports.log(
           (l) => l.info(
             'Warm-up ended: the cooler was switched off by another command '
             '(sensor ${live.sensorTemp?.toStringAsFixed(1) ?? "?"}°C)',
@@ -271,8 +256,7 @@ class CameraWarmupController {
                 'Sensor: ${temp?.toStringAsFixed(1) ?? "?"}°C',
           );
         } catch (e) {
-          logSafely(
-            _ref,
+          _ports.log(
             (l) => l.error('Failed to disable cooler at end of warm-up: $e'),
           );
           // Keep the routine active and retry. Declaring completion here
@@ -291,8 +275,7 @@ class CameraWarmupController {
                 '${temp?.toStringAsFixed(1) ?? "?"}°C',
           );
         } catch (e) {
-          logSafely(
-            _ref,
+          _ports.log(
             (l) =>
                 l.error('Failed to disable cooler after warm-up timeout: $e'),
           );
@@ -301,10 +284,7 @@ class CameraWarmupController {
         return true;
       }
 
-      final reportedMax = _ref
-          .read(cameraCapabilitiesProvider(deviceId))
-          .valueOrNull
-          ?.coolerMaxTempC;
+      final reportedMax = _ports.coolerMaxTempC(deviceId);
       final maximumSetpoint = reportedMax != null && reportedMax.isFinite
           ? reportedMax
           : 20.0;
@@ -315,8 +295,7 @@ class CameraWarmupController {
         await _command(run, enabled: true, targetTemp: currentSetpoint);
         if (!run.canceled) notifier.setTargetTemp(currentSetpoint);
       } catch (e) {
-        logSafely(
-          _ref,
+        _ports.log(
           (l) => l.error(
             'Error during warm-up step '
             '(setpoint ${formatCelsius(currentSetpoint)}): $e',
@@ -338,7 +317,7 @@ class CameraWarmupController {
           // A throwing tick must never silently kill the loop with the
           // cooler still enabled: log and retry next tick; the 30-minute
           // safety limit bounds the worst case.
-          logSafely(_ref, (l) => l.error('Warm-up tick failed: $e'));
+          _ports.log((l) => l.error('Warm-up tick failed: $e'));
           finished = false;
         }
         if (run.canceled) return;
@@ -372,7 +351,7 @@ class CameraWarmupController {
     run.deadline?.cancel();
     _run = null;
     try {
-      _ref.read(cameraStateProvider.notifier).setWarming(false);
+      _ports.cameraSink.setWarming(false);
     } on Object {
       // Notifier may be unavailable during teardown; warming-state recovery
       // is strictly cosmetic at that point.
@@ -385,7 +364,7 @@ class CameraWarmupController {
 
   bool _runOwnsHardware() {
     try {
-      return _ref.read(sequenceExecutionStateProvider).ownsHardware;
+      return _ports.runOwnsHardware;
     } on Object {
       return false;
     }
@@ -399,20 +378,15 @@ class CameraWarmupController {
   }
 
   void _markCoolerOff() {
-    _ref.read(cameraStateProvider.notifier).setCooling(false);
-    _ref.read(coolingSettingsProvider.notifier).state = _ref
-        .read(coolingSettingsProvider)
-        .copyWith(enabled: false);
+    _ports.cameraSink.setCooling(false);
+    _ports.coolingSettings = _ports.coolingSettings.copyWith(enabled: false);
   }
 
   Future<CameraStatus?> _readStatus(String deviceId) async {
     try {
       return await _bounded(_backend.getCameraStatus(deviceId));
     } on Object catch (e) {
-      logSafely(
-        _ref,
-        (l) => l.warning('Warm-up could not read camera status: $e'),
-      );
+      _ports.log((l) => l.warning('Warm-up could not read camera status: $e'));
       return null;
     }
   }
@@ -446,15 +420,13 @@ class CameraWarmupController {
     run.settled = true;
     final prior = run.priorSetpoint;
     if (!run.seeded || prior == null) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.info('Warm-up canceled before it changed the cooler'),
       );
       return;
     }
     if (!run.restoreRequested) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.info(
           'Warm-up canceled; the cooler is left for the next cooler command',
         ),
@@ -474,20 +446,18 @@ class CameraWarmupController {
         ),
       );
       try {
-        _ref.read(cameraStateProvider.notifier).setTargetTemp(prior);
+        _ports.cameraSink.setTargetTemp(prior);
       } on Object {
         // Teardown; the log line below is what matters.
       }
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.info(
           'Warm-up canceled; the cooler is back at the '
           '${formatCelsius(prior)} it held before',
         ),
       );
     } on Object catch (e) {
-      logSafely(
-        _ref,
+      _ports.log(
         (l) => l.error(
           'Warm-up canceled, but putting the cooler back to '
           '${formatCelsius(prior)} failed: $e. The cooler is still on '

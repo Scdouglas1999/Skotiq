@@ -9,6 +9,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_core/src/providers/device_control_ports.dart';
 import 'package:skotiq_core/src/backend/network_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
@@ -127,7 +128,7 @@ void main() {
       ).thenThrow(Exception('relay box did not answer'));
       final service = Provider<SwitchChannelService>(
         (ref) => SwitchChannelService(
-          ref: ref,
+          ports: deviceControlPortsOf(ref),
           backend: backend,
           hostDevices: backend,
           notices: () => ref.read(notificationRouterProvider),

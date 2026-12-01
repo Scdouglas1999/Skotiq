@@ -7,6 +7,7 @@ import '../models/autofocus_progress.dart';
 import '../backend/bridge_event_codec.dart';
 import '../backend/bridge_events.dart' show EquipmentEvent_PropertyChanged;
 import 'backend_provider.dart';
+import '../models/operation_type.dart';
 import 'operation_progress_provider.dart';
 import '../models/backend/backend_types.dart';
 

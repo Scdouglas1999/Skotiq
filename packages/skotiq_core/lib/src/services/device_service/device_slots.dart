@@ -76,12 +76,16 @@ extension _DeviceServiceSlots on DeviceService {
     return null;
   }
 
-  /// Whether [deviceId] is STILL the connected device of [type] — the guard a
-  /// long-running move/verify loop re-checks between polls, so a disconnect (or
-  /// a swap to a different device in the same slot) stops it.
-  bool _isStillConnectedTo(DeviceType type, String deviceId) {
-    final slot = readDeviceSlot(_ref.container, type);
-    return slot.connectionState == DeviceConnectionState.connected &&
-        slot.deviceId == deviceId;
-  }
+  /// Get the connected camera device ID.
+  ///
+  /// An equipment profile is connection intent, not live command authority.
+  /// Falling back to it while disconnected can send an autofocus command to a
+  /// stale device on the current backend.
+  Future<String?> _getCameraDeviceId() async =>
+      _connectedDeviceIdFor(DeviceType.camera);
+
+  /// Get the connected focuser device ID. Active-profile IDs are deliberately
+  /// not used here; only the connected state has authority to move hardware.
+  Future<String?> _getFocuserDeviceId() async =>
+      _connectedDeviceIdFor(DeviceType.focuser);
 }

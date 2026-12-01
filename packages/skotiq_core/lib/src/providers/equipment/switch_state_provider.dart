@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
+import '../../services/device_service/device_ports.dart';
 import 'device_connection_notifier.dart';
 
 // Switch device state provider, mirroring the safety-monitor
@@ -22,7 +23,8 @@ final switchStateProvider =
       return SwitchStateNotifier(ref);
     });
 
-class SwitchStateNotifier extends DeviceSlotNotifier<SwitchState> {
+class SwitchStateNotifier extends DeviceSlotNotifier<SwitchState>
+    implements SwitchStateSink {
   SwitchStateNotifier(Ref ref)
     : super(ref, DeviceType.switch_, const SwitchState());
 
@@ -33,6 +35,7 @@ class SwitchStateNotifier extends DeviceSlotNotifier<SwitchState> {
   /// When [refreshedAt] is provided it is recorded as the last-poll
   /// timestamp the UI uses for the "Refresh" affordance; pass null when
   /// only updating the count without re-polling labels/states.
+  @override
   void setChannels({
     required int count,
     List<String>? names,
@@ -68,6 +71,7 @@ class SwitchStateNotifier extends DeviceSlotNotifier<SwitchState> {
   /// channel that does not exist in the snapshot. This is the only
   /// mutation path the UI is allowed to use — direct optimistic writes
   /// would lie to the user about hardware state.
+  @override
   void setChannelState(int index, bool on) {
     final current = state.channelStates;
     if (index < 0 || index >= current.length) return;
@@ -87,6 +91,7 @@ class SwitchStateNotifier extends DeviceSlotNotifier<SwitchState> {
   }
 
   /// Reconcile a numeric/PWM channel after the hardware confirms a write.
+  @override
   void setChannelValue(int index, double value) {
     final current = state.channelValues;
     if (index < 0 || index >= current.length) return;

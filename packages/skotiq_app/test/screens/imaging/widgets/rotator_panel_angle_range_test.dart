@@ -60,7 +60,8 @@ class _ConnectedRotatorNotifier extends RotatorStateNotifier {
 /// real constructor still runs (wiring sub-controllers against the harness
 /// MockBackend); only [moveRotatorTo] is intercepted.
 class _RecordingDeviceService extends DeviceService {
-  _RecordingDeviceService(super.ref, super.backend);
+  _RecordingDeviceService(super.ref, super.backend)
+      : super(ports: deviceControlPortsOf(ref));
 
   final List<double> moveToTargets = [];
   Completer<void>? moveGate;

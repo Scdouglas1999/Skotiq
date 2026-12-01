@@ -29,7 +29,8 @@ import '../../harness/mock_database.dart';
 /// may not have an indiserver behind it.
 class _StubIndiDeviceService extends DeviceService {
   _StubIndiDeviceService(super.ref, super.backend,
-      {this.devices = const <DeviceInfo>[], this.error});
+      {this.devices = const <DeviceInfo>[], this.error})
+      : super(ports: deviceControlPortsOf(ref));
 
   final List<DeviceInfo> devices;
   final Object? error;

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_bridge/skotiq_bridge.dart' show HeartbeatStatus;
 import 'package:skotiq_core/src/providers/device_heartbeat_health_provider.dart';
 
 /// Unit tests for the heartbeat-health provider.
@@ -44,7 +45,7 @@ void main() {
       final notifier = DeviceHeartbeatHealthNotifier(now: clock);
       notifier.applyStatusEvent(
         deviceId: 'mount-1',
-        status: 'healthy',
+        status: HeartbeatStatus.healthy,
         consecutiveFailures: 0,
         lastRttMs: 12,
       );
@@ -64,7 +65,7 @@ void main() {
 
         notifier.applyStatusEvent(
           deviceId: 'mount-1',
-          status: 'degraded',
+          status: HeartbeatStatus.degraded,
           consecutiveFailures: 3,
           lastRttMs: 450,
         );
@@ -86,7 +87,7 @@ void main() {
         final notifier = DeviceHeartbeatHealthNotifier(now: clock);
         notifier.applyStatusEvent(
           deviceId: 'mount-1',
-          status: 'degraded',
+          status: HeartbeatStatus.degraded,
           consecutiveFailures: 0,
         );
 
@@ -101,7 +102,7 @@ void main() {
       final notifier = DeviceHeartbeatHealthNotifier(now: clock);
       notifier.applyStatusEvent(
         deviceId: 'mount-1',
-        status: 'disconnected',
+        status: HeartbeatStatus.disconnected,
         consecutiveFailures: 5,
       );
 
@@ -109,20 +110,6 @@ void main() {
       expect(s.health, HeartbeatHealth.degraded);
       expect(s.reason, contains('unresponsive'));
       expect(s.reason, contains('5'));
-    });
-
-    test('unknown status string is surfaced verbatim in the reason', () {
-      // Future Rust additions must not silently regress to "healthy".
-      final notifier = DeviceHeartbeatHealthNotifier(now: clock);
-      notifier.applyStatusEvent(
-        deviceId: 'mount-1',
-        status: 'newly_invented_status',
-        consecutiveFailures: 0,
-      );
-
-      final s = notifier.forDevice('mount-1');
-      expect(s.health, HeartbeatHealth.degraded);
-      expect(s.reason, contains('newly_invented_status'));
     });
   });
 
@@ -146,7 +133,7 @@ void main() {
       // First degrade, then recover.
       notifier.applyStatusEvent(
         deviceId: 'camera-1',
-        status: 'degraded',
+        status: HeartbeatStatus.degraded,
         consecutiveFailures: 4,
       );
       notifier.applyReconnected(deviceId: 'camera-1', afterAttempts: 3);
@@ -163,7 +150,7 @@ void main() {
       final notifier = DeviceHeartbeatHealthNotifier(now: clock);
       notifier.applyStatusEvent(
         deviceId: 'mount-1',
-        status: 'degraded',
+        status: HeartbeatStatus.degraded,
         consecutiveFailures: 2,
       );
       expect(notifier.forDevice('mount-1').health, HeartbeatHealth.degraded);
@@ -176,7 +163,10 @@ void main() {
 
     test('clearDevice on unknown id is a no-op', () {
       final notifier = DeviceHeartbeatHealthNotifier(now: clock);
-      notifier.applyStatusEvent(deviceId: 'mount-1', status: 'healthy');
+      notifier.applyStatusEvent(
+        deviceId: 'mount-1',
+        status: HeartbeatStatus.healthy,
+      );
       final before = notifier.state;
       notifier.clearDevice('nonexistent');
       expect(notifier.state, same(before));
@@ -184,8 +174,11 @@ void main() {
 
     test('clearAll wipes every entry', () {
       final notifier = DeviceHeartbeatHealthNotifier(now: clock);
-      notifier.applyStatusEvent(deviceId: 'a', status: 'healthy');
-      notifier.applyStatusEvent(deviceId: 'b', status: 'degraded');
+      notifier.applyStatusEvent(deviceId: 'a', status: HeartbeatStatus.healthy);
+      notifier.applyStatusEvent(
+        deviceId: 'b',
+        status: HeartbeatStatus.degraded,
+      );
       expect(notifier.state.length, 2);
 
       notifier.clearAll();
@@ -202,13 +195,19 @@ void main() {
       }
 
       final notifier = DeviceHeartbeatHealthNotifier(now: tick);
-      notifier.applyStatusEvent(deviceId: 'mount-1', status: 'healthy');
+      notifier.applyStatusEvent(
+        deviceId: 'mount-1',
+        status: HeartbeatStatus.healthy,
+      );
       final firstChange = notifier.forDevice('mount-1').lastChange;
 
       // A second healthy event with identical fields should not be
       // recorded as a transition — otherwise the indicator would pulse
       // on every routine heartbeat tick.
-      notifier.applyStatusEvent(deviceId: 'mount-1', status: 'healthy');
+      notifier.applyStatusEvent(
+        deviceId: 'mount-1',
+        status: HeartbeatStatus.healthy,
+      );
 
       expect(notifier.forDevice('mount-1').lastChange, firstChange);
     });
@@ -223,18 +222,24 @@ void main() {
         }
 
         final notifier = DeviceHeartbeatHealthNotifier(now: tick);
-        notifier.applyStatusEvent(deviceId: 'mount-1', status: 'healthy');
+        notifier.applyStatusEvent(
+          deviceId: 'mount-1',
+          status: HeartbeatStatus.healthy,
+        );
         final t1 = notifier.forDevice('mount-1').lastChange;
 
         notifier.applyStatusEvent(
           deviceId: 'mount-1',
-          status: 'degraded',
+          status: HeartbeatStatus.degraded,
           consecutiveFailures: 2,
         );
         final t2 = notifier.forDevice('mount-1').lastChange;
         expect(t2.isAfter(t1), isTrue);
 
-        notifier.applyStatusEvent(deviceId: 'mount-1', status: 'healthy');
+        notifier.applyStatusEvent(
+          deviceId: 'mount-1',
+          status: HeartbeatStatus.healthy,
+        );
         final t3 = notifier.forDevice('mount-1').lastChange;
         expect(t3.isAfter(t2), isTrue);
       },
@@ -244,10 +249,13 @@ void main() {
       final notifier = DeviceHeartbeatHealthNotifier(now: clock);
       notifier.applyStatusEvent(
         deviceId: 'mount-1',
-        status: 'degraded',
+        status: HeartbeatStatus.degraded,
         consecutiveFailures: 1,
       );
-      notifier.applyStatusEvent(deviceId: 'camera-1', status: 'healthy');
+      notifier.applyStatusEvent(
+        deviceId: 'camera-1',
+        status: HeartbeatStatus.healthy,
+      );
 
       expect(notifier.forDevice('mount-1').health, HeartbeatHealth.degraded);
       expect(notifier.forDevice('camera-1').health, HeartbeatHealth.healthy);

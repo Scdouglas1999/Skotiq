@@ -23,6 +23,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
 import 'package:skotiq_core/src/providers/autofocus_progress_provider.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
+import 'package:skotiq_core/src/models/operation_type.dart';
 import 'package:skotiq_core/src/providers/operation_progress_provider.dart';
 
 import '../mocks/mock_backend.dart';

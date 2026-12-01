@@ -219,6 +219,7 @@ export 'src/providers/plugin_enablement_provider.dart';
 export 'src/providers/plugin_host_events.dart';
 export 'src/providers/end_of_night_calibration/eon_providers.dart';
 export 'src/providers/annotation_service_provider.dart';
+export 'src/providers/device_control_ports.dart';
 export 'src/providers/device_service_providers.dart';
 export 'src/providers/backup_service_provider.dart';
 export 'src/providers/calibration_backlog_service_provider.dart';

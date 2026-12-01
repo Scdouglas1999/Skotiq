@@ -15,7 +15,8 @@ import 'package:skotiq_core/utils.dart';
 import '../../harness/harness.dart';
 
 class _RecordingDeviceService extends DeviceService {
-  _RecordingDeviceService(super.ref, super.backend);
+  _RecordingDeviceService(super.ref, super.backend)
+      : super(ports: deviceControlPortsOf(ref));
 
   final List<String> guiderConnects = <String>[];
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../backend/remote_host.dart';
 import '../../models/equipment/equipment_models.dart';
 import '../../models/sequence/sequence_models.dart';
+import '../../services/device_service/device_ports.dart';
 import '../backend_provider.dart';
 import '../autofocus_progress_provider.dart';
 import '../sequence/sequence_progress.dart';
@@ -46,7 +47,7 @@ final idleFocusCompensationProvider = Provider<IdleFocusCompensation>(
   (_) => IdleFocusCompensation(),
 );
 
-class IdleFocusCompensation {
+class IdleFocusCompensation implements OffsetMoveListener {
   final FocusCompensationRule rule = FocusCompensationRule();
 
   /// A filter's focus offset is moving the focuser. Readings taken meanwhile
@@ -54,6 +55,7 @@ class IdleFocusCompensation {
   bool get offsetMoveInFlight => _offsetMoveInFlight;
   bool _offsetMoveInFlight = false;
 
+  @override
   void beginOffsetMove() {
     _offsetMoveInFlight = true;
   }
@@ -61,6 +63,7 @@ class IdleFocusCompensation {
   /// The offset move ended having moved the focuser [appliedSteps] (0 when
   /// it failed). An applied offset is not a new focus to hold: the reference
   /// moves with it and the correction owed so far is kept.
+  @override
   void endOffsetMove({required int appliedSteps}) {
     if (appliedSteps != 0) rule.shiftedBy(appliedSteps);
     _offsetMoveInFlight = false;

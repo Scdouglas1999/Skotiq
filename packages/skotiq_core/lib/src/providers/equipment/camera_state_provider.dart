@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/backend/device_types.dart';
 import '../../models/equipment/equipment_models.dart';
+import '../../services/device_service/device_ports.dart';
 import 'device_connection_notifier.dart';
 import '../profiles_provider.dart';
 
@@ -29,10 +30,12 @@ final cameraCoolToTargetProvider = Provider<double>((ref) {
   return ref.watch(cameraStateProvider.select((s) => s.targetTemp));
 });
 
-class CameraStateNotifier extends DeviceSlotNotifier<CameraStateSnapshot> {
+class CameraStateNotifier extends DeviceSlotNotifier<CameraStateSnapshot>
+    implements CameraStateSink {
   CameraStateNotifier(Ref ref)
     : super(ref, DeviceType.camera, const CameraStateSnapshot());
 
+  @override
   void updateTemperature(double temp, [double? power]) {
     state = state.copyWith(
       temperature: temp,
@@ -45,6 +48,7 @@ class CameraStateNotifier extends DeviceSlotNotifier<CameraStateSnapshot> {
   /// Record the gain, offset and binning the camera reports it is using.
   /// A null [gain] or [offset] is a value the camera would not report: it is
   /// shown as unknown, not as the last value read.
+  @override
   void updateReadout({
     required int? gain,
     required int? offset,
@@ -67,16 +71,19 @@ class CameraStateNotifier extends DeviceSlotNotifier<CameraStateSnapshot> {
   }
 
   /// Update target temperature setting (persists across navigation)
+  @override
   void setTargetTemp(double temp) {
     state = state.copyWith(targetTemp: temp);
   }
 
   /// The cooler's state; null when the camera does not report it.
+  @override
   void setCooling(bool? coolerOn) {
     state = state.copyWith(coolerOn: coolerOn, clearCoolerOn: coolerOn == null);
   }
 
   /// Update warming state (gradual warm-up in progress)
+  @override
   void setWarming(bool isWarming) {
     state = state.copyWith(isWarming: isWarming);
   }
@@ -93,6 +100,7 @@ class CameraStateNotifier extends DeviceSlotNotifier<CameraStateSnapshot> {
     );
   }
 
+  @override
   void setExposing(bool isExposing, {double? progress}) {
     state = state.copyWith(
       isExposing: isExposing,

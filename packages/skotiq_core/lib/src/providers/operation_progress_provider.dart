@@ -1,96 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Types of long-running hardware operations that can be tracked.
-enum OperationType {
-  slewToTarget,
-  autofocus,
-  filterChange,
-  plateSolve,
-  cooling,
-  warming,
-  centeringLoop,
-  domeSlew,
-  parkMount,
-  unparkMount,
-  homeMount,
-  dither,
-  guideSettle,
-  focuserMove,
-  rotatorMove,
-}
-
-/// Human-readable labels for operation types.
-extension OperationTypeLabel on OperationType {
-  String get label {
-    switch (this) {
-      case OperationType.slewToTarget:
-        return 'Slewing to target';
-      case OperationType.autofocus:
-        return 'Autofocus';
-      case OperationType.filterChange:
-        return 'Changing filter';
-      case OperationType.plateSolve:
-        return 'Plate solving';
-      case OperationType.cooling:
-        return 'Cooling camera';
-      case OperationType.warming:
-        return 'Warming camera';
-      case OperationType.centeringLoop:
-        return 'Centering target';
-      case OperationType.domeSlew:
-        return 'Slewing dome';
-      case OperationType.parkMount:
-        return 'Parking mount';
-      case OperationType.unparkMount:
-        return 'Unparking mount';
-      case OperationType.homeMount:
-        return 'Homing mount';
-      case OperationType.dither:
-        return 'Dithering';
-      case OperationType.guideSettle:
-        return 'Settling guiding';
-      case OperationType.focuserMove:
-        return 'Moving focuser';
-      case OperationType.rotatorMove:
-        return 'Rotating';
-    }
-  }
-
-  String get activeLabel {
-    switch (this) {
-      case OperationType.slewToTarget:
-        return 'Slewing...';
-      case OperationType.autofocus:
-        return 'Focusing...';
-      case OperationType.filterChange:
-        return 'Changing filter...';
-      case OperationType.plateSolve:
-        return 'Solving...';
-      case OperationType.cooling:
-        return 'Cooling...';
-      case OperationType.warming:
-        return 'Warming...';
-      case OperationType.centeringLoop:
-        return 'Centering...';
-      case OperationType.domeSlew:
-        return 'Dome moving...';
-      case OperationType.parkMount:
-        return 'Parking...';
-      case OperationType.unparkMount:
-        return 'Unparking...';
-      case OperationType.homeMount:
-        return 'Homing...';
-      case OperationType.dither:
-        return 'Dithering...';
-      case OperationType.guideSettle:
-        return 'Settling...';
-      case OperationType.focuserMove:
-        return 'Focusing...';
-      case OperationType.rotatorMove:
-        return 'Rotating...';
-    }
-  }
-}
+import '../models/operation_type.dart';
 
 /// Represents the progress of an active operation.
 class OperationProgress {
@@ -198,11 +108,13 @@ class ActiveOperationsState {
   }
 }
 
-class ActiveOperationsNotifier extends StateNotifier<ActiveOperationsState> {
+class ActiveOperationsNotifier extends StateNotifier<ActiveOperationsState>
+    implements OperationsSink {
   ActiveOperationsNotifier() : super(const ActiveOperationsState());
 
   int _operationCounter = 0;
 
+  @override
   String startOperation({
     required OperationType type,
     required String description,
@@ -224,6 +136,7 @@ class ActiveOperationsNotifier extends StateNotifier<ActiveOperationsState> {
     return id;
   }
 
+  @override
   void updateProgress(
     OperationType type, {
     double? progress,
@@ -239,6 +152,7 @@ class ActiveOperationsNotifier extends StateNotifier<ActiveOperationsState> {
   /// Mark an operation as complete and remove it. When [operationId] is
   /// supplied, a stale completion from an older same-type request cannot clear
   /// the newer request that replaced it in the status map.
+  @override
   void completeOperation(OperationType type, {String? operationId}) {
     if (operationId != null && state[type]?.id != operationId) return;
     state = state.withoutOperation(type);

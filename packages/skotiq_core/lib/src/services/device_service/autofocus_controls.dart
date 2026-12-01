@@ -35,7 +35,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
     _ref.read(sessionStateProvider.notifier).setAutofocusing(true);
 
     try {
-      if (_isFocuserMoveRunning || _ref.read(focuserStateProvider).isMoving) {
+      if (focuser.isMoveRunning || _ref.read(focuserStateProvider).isMoving) {
         throw StateError(
           'Cannot start autofocus while the focuser is already moving.',
         );
@@ -229,7 +229,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
           // required even if verification or focus-offset application fails:
           // the wheel may already have reached the AF slot before that error.
           filterWasSwitched = true;
-          await _setFilterWheelPosition(
+          await filterWheel.setPosition(
             targetPosition,
             requireFocusOffset: true,
             allowDuringAutofocus: true,
@@ -301,7 +301,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
 
         if (filterWasSwitched) {
           try {
-            await _setFilterWheelPosition(
+            await filterWheel.setPosition(
               originalFilterPosition!,
               requireFocusOffset: true,
               allowDuringAutofocus: true,
@@ -349,7 +349,7 @@ extension _DeviceServiceAutofocusControls on DeviceService {
       } catch (e) {
         if (filterWasSwitched && originalFilterPosition != null) {
           try {
-            await _setFilterWheelPosition(
+            await filterWheel.setPosition(
               originalFilterPosition,
               requireFocusOffset: true,
               allowDuringAutofocus: true,

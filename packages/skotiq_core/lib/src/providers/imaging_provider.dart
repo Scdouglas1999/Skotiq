@@ -13,6 +13,8 @@ import 'backend_provider.dart';
 import 'host_role.dart';
 import 'capability_provider.dart' show cameraSensitivityProvider;
 import 'equipment/camera_state_provider.dart';
+import '../services/device_service/device_ports.dart'
+    show TemperatureHistorySink;
 import 'database_provider.dart';
 import '../services/calibration/calibration_frame_groups.dart'
     show observingNight;
@@ -824,7 +826,8 @@ final temperatureHistoryProvider =
       return TemperatureHistoryNotifier();
     });
 
-class TemperatureHistoryNotifier extends StateNotifier<List<TemperaturePoint>> {
+class TemperatureHistoryNotifier extends StateNotifier<List<TemperaturePoint>>
+    implements TemperatureHistorySink {
   static const int maxPoints = 120; // 10 minutes at 5-second intervals
 
   /// One reading per minute in [longHistory]: twelve hours in 720 points.
@@ -843,6 +846,7 @@ class TemperatureHistoryNotifier extends StateNotifier<List<TemperaturePoint>> {
       List<TemperaturePoint>.unmodifiable(_long);
 
   /// [at] defaults to now; tests pass it to build hours of history.
+  @override
   void addPoint(
     double temperature, {
     double? targetTemp,

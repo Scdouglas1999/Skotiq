@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'backend_provider.dart';
+import 'device_control_ports.dart';
 import 'linked_host.dart';
 import 'notification_router_provider.dart' show notificationRouterProvider;
 import 'sequence/sequence_executor.dart' show sequenceExecutorProvider;
@@ -23,6 +24,7 @@ final deviceServiceProvider = Provider<DeviceService>((ref) {
   final service = DeviceService(
     ref,
     backend,
+    ports: deviceControlPortsOf(ref),
     attempts: ref.watch(connectAttemptsProvider),
     hostDevices: ref.watch(linkedHostDevicesProvider),
     hostLink: ref.watch(linkedHostLinkProvider),
