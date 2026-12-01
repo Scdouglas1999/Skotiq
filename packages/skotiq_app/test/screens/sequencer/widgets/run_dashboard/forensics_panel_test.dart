@@ -12,7 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/sequencer/widgets/run_dashboard/forensics_panel.dart';
-import 'package:skotiq_app/screens/sequencer/widgets/run_dashboard/frame_detail_dialog.dart';
+import 'package:skotiq_app/screens/analytics/widgets/frame_detail_dialog.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -149,30 +149,19 @@ void main() {
     await tester.tap(find.text('Cloud passage').first);
     await tester.pumpAndSettle();
 
-    // Dialog now visible with evidence bullets + grader reason.
+    // The frame inspector names the cause and carries the grader's reason,
+    // the evidence and the capture environment.
+    final dialog = find.byType(FrameDetailDialog);
+    expect(dialog, findsOneWidget);
+    Finder inDialog(String text) =>
+        find.descendant(of: dialog, matching: find.text(text));
     expect(find.text('Why did this fail?'), findsOneWidget);
-    expect(find.text('GRADER REASON'), findsOneWidget);
-    // The reason text appears both in the underlying Forensics panel
-    // row (still mounted behind the dialog) AND in the dialog body's
-    // GRADER REASON section. Same for the evidence bullets — they
-    // render in the row preview and again in the dialog. findsAtLeast
-    // keeps the intent ("the dialog surfaced these") while tolerating
-    // the duplicates the panel renders behind the dialog.
-    expect(
-      find.text('star count 15 below minimum 80'),
-      findsAtLeastNWidgets(1),
-    );
-    expect(find.text('EVIDENCE'), findsOneWidget);
-    expect(
-      find.text('Sky brightness dropped 0.70 mag in last 60s'),
-      findsAtLeastNWidgets(1),
-    );
-    expect(
-      find.text('Cloud cover spiked from 12% to 78%'),
-      findsAtLeastNWidgets(1),
-    );
-    expect(find.text('FRAME METRICS'), findsOneWidget);
-    expect(find.text('ENVIRONMENT AT CAPTURE'), findsOneWidget);
+    expect(inDialog('Cloud passage'), findsOneWidget);
+    expect(inDialog('star count 15 below minimum 80'), findsOneWidget);
+    expect(inDialog('Sky brightness dropped 0.70 mag in last 60s'),
+        findsOneWidget);
+    expect(inDialog('Cloud cover spiked from 12% to 78%'), findsOneWidget);
+    expect(inDialog('Environment at capture'), findsOneWidget);
   });
 
   testWidgets('Panel hides itself when no records exist for the session',

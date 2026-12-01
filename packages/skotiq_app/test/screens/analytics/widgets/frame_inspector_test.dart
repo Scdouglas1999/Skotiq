@@ -1,0 +1,127 @@
+// One frame inspector: opened from a forensic record or from a captured
+// image, it shows the same frame with the same facts and controls.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:skotiq_app/screens/analytics/widgets/frame_detail_dialog.dart';
+import 'package:skotiq_core/backend.dart';
+import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/services.dart' show imagingRecordsProvider;
+import 'package:skotiq_ui/skotiq_ui.dart';
+
+import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
+
+DbCapturedImage _frame({bool accepted = false}) => DbCapturedImage(
+      id: 7,
+      filePath: '/captures/m31_L_0007.fits',
+      fileName: 'm31_L_0007.fits',
+      fileFormat: 'fits',
+      frameType: 'light',
+      exposureDuration: 120,
+      binX: 1,
+      binY: 1,
+      capturedAt: DateTime.utc(2026, 8, 13, 9, 7),
+      createdAt: DateTime.utc(2026, 8, 13, 9, 7),
+      isAccepted: accepted,
+      rejectionReason: 'star count 15 below minimum 80',
+      isPlateSolved: false,
+      hfr: 2.1,
+      starCount: 15,
+      filter: 'L',
+    );
+
+FrameForensicsRecord _record({int? capturedImageId = 7}) =>
+    FrameForensicsRecord(
+      id: 'r1',
+      capturedImageId: capturedImageId,
+      sessionId: 's1',
+      sequenceRunId: null,
+      nodeId: null,
+      frameIndex: 7,
+      totalFrames: 20,
+      rejectPath: '/captures/Reject/m31_L_0007.fits',
+      reason: 'star count 15 below minimum 80',
+      likelyCause: LikelyCause.cloudPassage,
+      evidence: const ['Sky brightness dropped 0.70 mag in last 60s'],
+      environment: const ForensicEnvironment(cloudCoverPercent: 78),
+      hfr: 2.1,
+      eccentricity: 0.4,
+      starCount: 15,
+      createdAt: DateTime.utc(2026, 8, 13, 9, 7),
+    );
+
+class _Records extends Mock implements ImagingRecords {
+  final DbCapturedImage? image;
+  _Records(this.image);
+
+  @override
+  Future<DbCapturedImage?> getImageById(int id) async =>
+      id == image?.id ? image : null;
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  FrameDetailDialog dialog, {
+  DbCapturedImage? stored,
+}) async {
+  tester.view.physicalSize = const Size(900, 1400);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      inMemoryDatabaseOverride(),
+      imagingRecordsProvider.overrideWith((ref) => _Records(stored)),
+    ],
+    child: MaterialApp(
+      theme: SkotiqTheme.dark,
+      home: Scaffold(body: Center(child: dialog)),
+    ),
+  ));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
+void main() {
+  testWidgets(
+      'a forensic record of a captured frame shows that frame with its '
+      'reject control and what was recorded with it', (tester) async {
+    await _pump(tester, FrameDetailDialog(record: _record()), stored: _frame());
+
+    expect(find.text('Why did this fail?'), findsOneWidget);
+    expect(find.text('Cloud passage'), findsOneWidget);
+    expect(find.text('m31_L_0007.fits'), findsOneWidget);
+    expect(find.text('Restore frame'), findsOneWidget);
+    expect(find.bySemanticsLabel('Exposure: 120 s'), findsOneWidget);
+    expect(find.bySemanticsLabel('Frame: 7 of 20'), findsOneWidget);
+    expect(find.bySemanticsLabel('Eccentricity: 0.40'), findsOneWidget);
+    expect(find.bySemanticsLabel('Cloud cover: 78%'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a record with no captured frame shows the forensic facts and no '
+      'reject control', (tester) async {
+    await _pump(
+        tester, FrameDetailDialog(record: _record(capturedImageId: null)));
+
+    expect(find.text('Cloud passage'), findsOneWidget);
+    expect(find.text('m31_L_0007.fits'), findsOneWidget);
+    expect(find.text('Restore frame'), findsNothing);
+    expect(find.text('Reject frame'), findsNothing);
+    expect(
+      find.bySemanticsLabel('File: /captures/Reject/m31_L_0007.fits'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a captured frame opened on its own keeps the rejected banner',
+      (tester) async {
+    await _pump(tester, FrameDetailDialog(image: _frame()));
+
+    expect(find.textContaining('Rejected', findRichText: true), findsOneWidget);
+    expect(find.text('Restore frame'), findsOneWidget);
+  });
+}

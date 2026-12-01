@@ -1,8 +1,8 @@
 /// Frame-Failure Forensics: Run Dashboard panel.
 ///
 /// Opt-in panel that lists recent rejections grouped by `LikelyCause`.
-/// Color-coded rows; tapping a row opens the [FrameDetailDialog] with
-/// the full evidence breakdown + image preview.
+/// Color-coded rows; tapping a row opens the frame inspector
+/// ([FrameDetailDialog]).
 ///
 /// The panel listens to two sources:
 ///
@@ -25,31 +25,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import 'frame_detail_dialog.dart';
-
-/// Color assignments per [LikelyCause]. The Forensics panel uses these
-/// for the row indicator bars; the post-session report uses them for
-/// the cause-distribution stacked bar.
-Color forensicsCauseColor(LikelyCause cause, SkotiqColors colors) {
-  switch (cause) {
-    case LikelyCause.cloudPassage:
-      return colors.textMuted;
-    case LikelyCause.seeingSpike:
-      return colors.warning;
-    case LikelyCause.guidingFailure:
-      return colors.error;
-    case LikelyCause.windGust:
-      return colors.accent;
-    case LikelyCause.satellitePass:
-      return colors.info;
-    case LikelyCause.hotPixelOrCosmic:
-      return colors.warning;
-    case LikelyCause.focusDrift:
-      return colors.error;
-    case LikelyCause.unknown:
-      return colors.textSecondary;
-  }
-}
+import '../../../analytics/widgets/frame_detail_dialog.dart';
 
 class RunDashboardForensicsPanel extends ConsumerWidget {
   /// Active session id (drives the backfill provider). When `null` the
