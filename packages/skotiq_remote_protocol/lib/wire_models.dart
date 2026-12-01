@@ -9,6 +9,7 @@ export 'src/rest/guiding.dart';
 export 'src/rest/imaging.dart';
 export 'src/push/device_push_preferences.dart';
 export 'src/rest/push.dart';
+export 'src/rest/records.dart';
 export 'src/rest/science.dart';
 export 'src/rest/sequencer.dart';
 export 'src/rest/stacking_frames.dart';

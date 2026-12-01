@@ -277,7 +277,7 @@ class AnalyticsHandlers implements RouteSource {
       action: HostMutationAction.created,
       entityId: id.toString(),
     );
-    return jsonOk({"status": "created", "id": id});
+    return jsonOk(StoredRow('created', id).toJson());
   }
 
   Future<Response> handleUpdateSession(Request request, String id) async {
