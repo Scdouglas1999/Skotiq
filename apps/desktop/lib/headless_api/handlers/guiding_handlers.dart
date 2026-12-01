@@ -1,8 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-// bridge-boundary: guiding_handlers
-import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -359,28 +357,7 @@ class GuidingHandlers implements RouteSource {
   Future<Response> handleGuiderFindStar(Request request) async {
     _logInfo('[API] POST /api/guider/find-star');
     final backend = container.read(guidingBackendProvider);
-    final double x;
-    final double y;
-    try {
-      (x, y) = await backend.guiderFindStar();
-    } catch (error, stackTrace) {
-      // A chained network backend re-raises the host's message without the
-      // bridge type.
-      if (error is! bridge.SkotiqError &&
-          error.toString().toLowerCase().contains('no guide star found')) {
-        throw HandlerFailure(
-          code: 'guide_star_not_found',
-          message:
-              'No guide star found in the current frame. Check focus, '
-              'exposure length, and that the guide camera is on sky.',
-          statusCode: 404,
-          cause: error,
-          stackTrace: stackTrace,
-        );
-      }
-      rethrow;
-    }
-
+    final (x, y) = await backend.guiderFindStar();
     return jsonOk({"x": x, "y": y});
   }
 

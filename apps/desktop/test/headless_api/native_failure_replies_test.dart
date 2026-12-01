@@ -109,7 +109,6 @@ final Map<String, Object> _failures = {
     deviceId: 'PHD2',
     retryable: false,
   ),
-  'find_star.dart_no_star': Exception('No guide star found'),
   'find_star.dart_error': StateError('guider gone'),
   // POST /api/sequencer/start, the loaded-run path
   'start.not_idle': const bridge.SkotiqError(
