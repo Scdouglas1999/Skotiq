@@ -152,14 +152,7 @@ class LiveActivityLifecycleController {
       final id = await _service.start(
         sequenceId: sequenceId,
         targetName: run.target,
-        framesCompleted: run.framesCompleted,
-        framesTotal: run.framesTotal,
-        elapsedSeconds: run.elapsedSeconds,
-        estimatedRemainingSeconds: run.remainingSeconds,
-        currentFilter: run.filter,
-        currentHfr: null,
-        currentNodeName: run.nodeName,
-        jobState: run.jobState,
+        state: liveActivityState(run),
       );
       _activityId = id;
       _activeSequenceId = sequenceId;
@@ -188,17 +181,7 @@ class LiveActivityLifecycleController {
     final run = _ref.read(phoneRunSnapshotProvider);
 
     try {
-      await _service.update(
-        id,
-        framesCompleted: run.framesCompleted,
-        framesTotal: run.framesTotal,
-        elapsedSeconds: run.elapsedSeconds,
-        estimatedRemainingSeconds: run.remainingSeconds,
-        currentFilter: run.filter,
-        currentHfr: null,
-        currentNodeName: run.nodeName,
-        jobState: run.jobState,
-      );
+      await _service.update(id, liveActivityState(run));
       _lastUpdateAt = DateTime.now();
     } catch (e) {
       _logger.warning(
@@ -222,14 +205,7 @@ class LiveActivityLifecycleController {
       await _service.end(
         id,
         dismissDate: DateTime.now(),
-        framesCompleted: run.framesCompleted,
-        framesTotal: run.framesTotal,
-        elapsedSeconds: run.elapsedSeconds,
-        estimatedRemainingSeconds: run.remainingSeconds,
-        currentFilter: run.filter,
-        currentHfr: null,
-        currentNodeName: run.nodeName,
-        jobState: run.jobState,
+        state: liveActivityState(run),
       );
       _logger.info(
         'LiveActivity ended (id=$id, terminalState=${run.exec})',
@@ -285,6 +261,17 @@ class LiveActivityLifecycleController {
     }
   }
 }
+
+/// The Live Activity's content for [run].
+LiveActivityState liveActivityState(PhoneRunSnapshot run) => LiveActivityState(
+  framesCompleted: run.framesCompleted,
+  framesTotal: run.framesTotal,
+  elapsedSeconds: run.elapsedSeconds,
+  estimatedRemainingSeconds: run.remainingSeconds,
+  currentFilter: run.filter,
+  currentNodeName: run.nodeName,
+  jobState: run.jobState,
+);
 
 /// Provider for the Live Activity lifecycle controller.
 ///
