@@ -87,7 +87,7 @@ impl DevicePoller {
             .as_ref()
             .ok()
             .filter(|status| status.is_guiding)
-            .map(|status| status.rms_total);
+            .map(|status| (status.rms_total, status.pixel_scale));
         let (verdict_stale_unsafe, stale_verdict_dropped) = self
             .publish_environment(
                 is_safe,
@@ -230,7 +230,7 @@ impl DevicePoller {
     async fn publish_environment(
         &mut self,
         is_safe: Option<bool>,
-        guiding_rms: Option<f64>,
+        guiding_rms: Option<(f64, Option<f64>)>,
         humidity: Option<crate::device_ops::DeviceResult<Option<f64>>>,
         verdict_staleness_secs: u64,
         fail_mode: SafetyFailMode,
@@ -252,8 +252,8 @@ impl DevicePoller {
         // PHD2 keeps reporting its last RMS after it drops to looping, and a
         // run that gave up on its star reports whatever it last had; only
         // guiding this run started, while guiding and not moving, is judged.
-        if let Some(rms) = guiding_rms.filter(|_| state.guiding.judges_rms()) {
-            state.update_guiding_rms(rms);
+        if let Some((rms, pixel_scale)) = guiding_rms.filter(|_| state.guiding.judges_rms()) {
+            state.update_guiding_rms(rms, pixel_scale);
             tracing::trace!("Updated guiding RMS: {:.2}", rms);
         }
 

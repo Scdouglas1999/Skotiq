@@ -274,10 +274,10 @@ async fn guiding_rms_fed_by_the_monitor_reaches_guiding_failed_and_ages_out() {
 
     // Bad guiding for the last 20 s: one sample recorded earlier by the same
     // path, one arriving now.
-    state.update_guiding_rms(2.6);
+    state.update_guiding_rms(2.6, None);
     let history = state.latches.guiding_rms_history.as_mut().unwrap();
     history[0].0 = Instant::now() - Duration::from_secs(20);
-    state.update_guiding_rms(2.9);
+    state.update_guiding_rms(2.9, None);
     assert_eq!(state.latches.guiding_rms_history.as_ref().unwrap().len(), 2);
     assert!(
         trigger.check(&state).await,
@@ -288,10 +288,10 @@ async fn guiding_rms_fed_by_the_monitor_reaches_guiding_failed_and_ages_out() {
     // so a bad patch an hour ago cannot combine with one fresh spike.
     let mut state = TriggerState::new();
     state.set_guiding_rms_retention_secs(60);
-    state.update_guiding_rms(2.6);
+    state.update_guiding_rms(2.6, None);
     state.latches.guiding_rms_history.as_mut().unwrap()[0].0 =
         Instant::now() - Duration::from_secs(3600);
-    state.update_guiding_rms(2.9);
+    state.update_guiding_rms(2.9, None);
     let history = state.latches.guiding_rms_history.as_ref().unwrap();
     assert_eq!(history.len(), 1, "the hour-old sample must be trimmed");
     assert_eq!(history[0].1, 2.9);

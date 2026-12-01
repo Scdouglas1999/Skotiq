@@ -3599,7 +3599,7 @@ async fn a_guiding_rms_exposure_trigger_does_not_act_while_imaging_unguided() {
     let (context, _events, _decisions) = exposure_trigger_context();
     {
         let mut state = context.run.trigger_state.as_ref().unwrap().write().await;
-        state.update_guiding_rms(9.0);
+        state.update_guiding_rms(9.0, Some(1.0));
         state.guiding.set_unguided(true);
     }
     let config = crate::ExposureConfig {

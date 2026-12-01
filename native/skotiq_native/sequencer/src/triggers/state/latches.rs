@@ -64,6 +64,9 @@ state_part! {
             /// What the Take Exposures steps' own triggers latched.
             pub node_triggers: crate::triggers::NodeTriggerLatches,
             pub guiding_rms_history: Option<Vec<(Instant, f64)>>,
+            /// The guide camera's pixel scale (arcseconds per pixel) the guider
+            /// last reported with an RMS; `None` when it reported none.
+            pub guide_pixel_scale: Option<f64>,
             /// The guide-star recovery that is failing, until guiding settles again.
             pub guide_recovery: Option<super::super::GuideRecoveryStall>,
             /// Why the frame watch is holding autofocus: the latest frames are
