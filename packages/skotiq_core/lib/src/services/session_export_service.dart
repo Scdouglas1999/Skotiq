@@ -1,4 +1,3 @@
-import '../database/rows/frame_type_record.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:csv/csv.dart';
@@ -8,47 +7,8 @@ import '../utils/fwhm_conversion.dart';
 import '../database/daos/sessions_dao.dart';
 import '../database/daos/images_dao.dart';
 import '../database/database.dart';
+import '../database/rows/session_summary.dart';
 import '../utils/skotiq_data_directory.dart';
-
-/// What the culling decided about a night's light frames.
-///
-/// `imaging_sessions.successful_exposures` answers a different question — did
-/// the camera return the frame — and answers it about every frame the run
-/// asked for. On a night the grader threw out entirely, that column reads 4 of
-/// 4 and the session record's `failed_exposures` reads 0, so a document built
-/// from it alone announces a 100% success rate over a night with nothing worth
-/// stacking. The list and stats endpoints already publish this verdict beside
-/// the camera counts; this is the same verdict for the DOCUMENT, counted from
-/// the same rows (`captured_images`, light frames, by `is_accepted`) so the
-/// three cannot drift.
-class SessionFrameGrading {
-  /// Light frames on record for the session.
-  final int lights;
-
-  /// Light frames the grader kept.
-  final int accepted;
-
-  const SessionFrameGrading({required this.lights, required this.accepted});
-
-  /// The verdict over [images], counting light frames only.
-  factory SessionFrameGrading.of(List<DbCapturedImage> images) {
-    var lights = 0;
-    var accepted = 0;
-    for (final image in images) {
-      if (!image.isLight) continue;
-      lights++;
-      if (image.isAccepted) accepted++;
-    }
-    return SessionFrameGrading(lights: lights, accepted: accepted);
-  }
-
-  /// Light frames the grader rejected.
-  int get rejected => lights - accepted;
-
-  /// Percentage kept, or null when there is no light frame to have an opinion
-  /// about — never 0.0 or 100.0 over an empty population.
-  double? get keptPercent => lights == 0 ? null : accepted / lights * 100.0;
-}
 
 class SessionExportService {
   final SessionsDao _sessionsDao;
@@ -160,7 +120,7 @@ class SessionExportService {
 
     final images = await _imagesDao.getImagesForSession(sessionId);
     final measuredFwhm = await _imagesDao.getFwhmForSession(sessionId);
-    final grading = SessionFrameGrading.of(images);
+    final grading = SessionSummary.of(images);
 
     final data = {
       'session': {
@@ -323,7 +283,7 @@ class SessionExportService {
     final images = await _imagesDao.getImagesForSession(sessionId);
     final acceptedImages = images.where((image) => image.isAccepted).toList();
     final totalIntegrationHours = session.totalIntegrationSecs / 3600.0;
-    final grading = SessionFrameGrading.of(images);
+    final grading = SessionSummary.of(images);
     final keptPercent = grading.keptPercent;
 
     final filterGroups = <String, List<DbCapturedImage>>{};

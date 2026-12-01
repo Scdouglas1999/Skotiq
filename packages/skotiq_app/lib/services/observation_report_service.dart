@@ -93,7 +93,7 @@ class ObservationReportService {
             equipmentSummary: equipmentSummary,
           ),
           pw.SizedBox(height: 20),
-          _buildSessionSummarySection(session, SessionFrameGrading.of(images)),
+          _buildSessionSummarySection(session, SessionSummary.of(images)),
           pw.SizedBox(height: 20),
           _buildImageQualitySection(session, acceptedImages),
           pw.SizedBox(height: 20),
@@ -315,7 +315,7 @@ class ObservationReportService {
   /// many came back. [grading] is the culling's
   /// verdict over the same night's light frames, and it is what "kept" means.
   pw.Widget _buildSessionSummarySection(
-      ImagingSession session, SessionFrameGrading grading) {
+      ImagingSession session, SessionSummary grading) {
     final keptPercent = grading.keptPercent;
 
     return pw.Column(

@@ -9,6 +9,7 @@ import 'package:skotiq_core/src/database/daos/images_dao.dart';
 import 'package:skotiq_core/src/database/daos/sessions_dao.dart';
 import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/services/session_export_service.dart';
+import 'package:skotiq_core/src/database/rows/session_summary.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -391,7 +392,7 @@ void main() {
       await frame('dark', true, 3);
       await frame('flat', false, 4);
 
-      final grading = SessionFrameGrading.of(
+      final grading = SessionSummary.of(
         await imagesDao.getImagesForSession(sessionId),
       );
 
@@ -400,10 +401,7 @@ void main() {
       expect(grading.rejected, 2);
       expect(grading.keptPercent, closeTo(33.33, 0.01));
       // A rate over no frames is not 0% and not 100%; it does not exist.
-      expect(
-        const SessionFrameGrading(lights: 0, accepted: 0).keptPercent,
-        equals(null),
-      );
+      expect(SessionSummary.of(const []).keptPercent, equals(null));
     });
   });
 }
