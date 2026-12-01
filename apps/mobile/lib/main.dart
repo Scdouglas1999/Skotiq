@@ -8,6 +8,7 @@ import 'package:skotiq_app/skotiq_app.dart';
 import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/screens/connection/link_mismatch_actions.dart';
 import 'package:skotiq_app/startup/app_overrides.dart';
+import 'package:skotiq_app/startup/app_ui_context.dart';
 import 'package:skotiq_app/localization/skotiq_localizations.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -196,15 +197,14 @@ class _SkotiqMobileAppState extends ConsumerState<SkotiqMobileApp>
 
   void _handleVoiceAction(VoiceControlAction action) {
     if (action != VoiceControlAction.openLastImage) return;
-    final router = ref.read(appRouterProvider);
     if (ref.read(lastImageStatsProvider) == null) {
-      final navContext = router.routerDelegate.navigatorKey.currentContext;
+      final navContext = appUiContext(ref.read);
       if (navContext != null && navContext.mounted) {
         navContext.showInfoSnackBar('No captured image yet this session.');
       }
       return;
     }
-    router.go(AppRoute.imaging.path);
+    ref.read(appRouterProvider).go(AppRoute.imaging.path);
   }
 
   @override

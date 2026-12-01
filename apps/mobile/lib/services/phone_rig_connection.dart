@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_app/router/app_router.dart';
 import 'package:skotiq_app/screens/connection/rig_connect_entry.dart';
 import 'package:skotiq_app/screens/connection/rig_pairing_text.dart';
+import 'package:skotiq_app/startup/app_ui_context.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -27,11 +27,7 @@ final List<Override> phoneConnectionOverrides = [
     final device = PhoneRigConnectionDevice(
       connection: () => ref.read(rigConnectionProvider),
       savedServers: () => ref.read(savedServersServiceProvider),
-      appContext: () => ref
-          .read(appRouterProvider)
-          .routerDelegate
-          .navigatorKey
-          .currentContext,
+      appContext: () => appUiContext(ref.read),
     );
     ref.onDispose(device.dispose);
     return device;
