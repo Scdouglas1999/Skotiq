@@ -4,7 +4,8 @@ import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_core/services.dart' show TargetMatch;
+import 'package:skotiq_core/services.dart'
+    show TargetMatchSource, TargetNameLookupUnavailable;
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 

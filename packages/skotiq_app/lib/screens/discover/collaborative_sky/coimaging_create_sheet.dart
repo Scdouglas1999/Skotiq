@@ -432,10 +432,7 @@ class _CoordinateSources extends ConsumerWidget {
 
 /// Candidate list for a resolved name.
 ///
-/// Reuses [targetCoordinateLookupProvider] — the app's single name-to-
-/// coordinates resolver, which searches the target library (over the wire on a
-/// remote client) and then the installed planetarium catalogs. It lives beside
-/// the sequencer's Target editor today; this is the second consumer.
+/// Reads [targetCoordinateLookupProvider], the Target editor's lookup.
 class _LookupResults extends ConsumerWidget {
   final String query;
   final void Function(TargetCoordinateMatch match) onApply;
@@ -463,9 +460,8 @@ class _LookupResults extends ConsumerWidget {
       data: (matches) {
         if (matches.isEmpty) {
           return message(
-            'No match for "$query" in your target library or installed '
-            'catalogs. Install a catalog from Settings > Catalogs, or enter '
-            'RA/Dec below.',
+            'No match for "$query" in your target library, the installed '
+            'catalogs or SIMBAD. Check the spelling, or enter RA/Dec below.',
             isProblem: true,
           );
         }
