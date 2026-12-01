@@ -383,6 +383,44 @@ void main() {
         ShellChromeMetrics.sidePanelStripWidth,
         (shell['sidePanelStripWidth'] as num).toDouble(),
       );
+      expect(SkotiqTokens.chipHeight, (shell['chipHeight'] as num).toDouble());
+      expect(
+        SkotiqTokens.filterChipHeight,
+        (shell['filterChipHeight'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.segmentHeight,
+        (shell['segmentHeight'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.segmentHeightDense,
+        (shell['segmentHeightDense'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.padButtonSize,
+        (shell['padButtonSize'] as num).toDouble(),
+      );
+    });
+
+    test('the width breakpoints match the JSON', () {
+      final widths = tokens['breakpoints'] as Map<String, dynamic>;
+      expect(SkotiqTokens.breakpointPhone, (widths['phone'] as num).toDouble());
+      expect(
+        SkotiqTokens.breakpointTablet,
+        (widths['tablet'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.breakpointDesktop,
+        (widths['desktop'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.compactRegionWidth,
+        (widths['compactRegion'] as num).toDouble(),
+      );
+      expect(
+        SkotiqTokens.twoColumnContentWidth,
+        (widths['twoColumnContent'] as num).toDouble(),
+      );
     });
 
     /// The type scale, by the same rule as the colours. `body`, `bodySm`,

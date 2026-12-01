@@ -291,6 +291,8 @@ def emit_css(tokens: dict) -> str:
         out.append(f"  --radius-{k}: {v}px;")
     for k, v in tokens["shell"].items():
         out.append(f"  --shell-{k}: {v}px;")
+    for k, v in tokens["breakpoints"].items():
+        out.append(f"  --breakpoint-{k}: {v}px;")
     m = tokens["motion"]
     out.append(f"  --motion-hover: {m['hoverMs']}ms {m['easing']};")
     out.append(f"  --motion-state: {m['stateMs']}ms {m['easing']};")

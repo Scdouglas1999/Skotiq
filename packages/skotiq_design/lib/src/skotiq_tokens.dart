@@ -106,7 +106,7 @@ abstract final class SkotiqTokens {
   /// 6px - inputs. Deliberately equal to [radiusSm]: both mean "a control".
   static const double radiusMd = 6.0;
 
-  /// 6px - alias of [radiusSm], kept for the filled-button call sites.
+  /// 6px - every button, whatever its size or role.
   static const double radiusButton = 6.0;
 
   /// 8px - panels, rail items, device cards, score badges
@@ -317,6 +317,21 @@ abstract final class SkotiqTokens {
 
   /// 28px - the dense field, inside a toolbar or a side panel row.
   static const double inputHeightSm = 28.0;
+
+  /// 22px - a status or count chip.
+  static const double chipHeight = 22.0;
+
+  /// 28px - a filter chip: a chip that opens a choice.
+  static const double filterChipHeight = 28.0;
+
+  /// 30px - one segment of a segmented control.
+  static const double segmentHeight = 30.0;
+
+  /// 18px - one segment of a dense segmented control in a panel head.
+  static const double segmentHeightDense = 18.0;
+
+  /// 40px - a square pad button: the mount's jog and pulse pads.
+  static const double padButtonSize = 40.0;
 
   /// Navigation sidebar width (collapsed)
   static const double sidebarCollapsed = 64.0;

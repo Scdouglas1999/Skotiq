@@ -121,7 +121,6 @@
   --shell-panelGap: 16px;
   --shell-sidePanelWidth: 320px;
   --shell-sidePanelStripWidth: 44px;
-  --shell-narrowBreakpoint: 768px;
   --shell-narrowTopBarHeight: 48px;
   --shell-narrowBottomNavHeight: 64px;
   --shell-windowControlWidth: 46px;
@@ -133,6 +132,16 @@
   --shell-buttonHeightLg: 40px;
   --shell-inputHeight: 32px;
   --shell-inputHeightSm: 28px;
+  --shell-chipHeight: 22px;
+  --shell-filterChipHeight: 28px;
+  --shell-segmentHeight: 30px;
+  --shell-segmentHeightDense: 18px;
+  --shell-padButtonSize: 40px;
+  --breakpoint-phone: 600px;
+  --breakpoint-tablet: 768px;
+  --breakpoint-desktop: 1024px;
+  --breakpoint-compactRegion: 480px;
+  --breakpoint-twoColumnContent: 1080px;
   --motion-hover: 120ms cubic-bezier(0.215, 0.61, 0.355, 1);
   --motion-state: 160ms cubic-bezier(0.215, 0.61, 0.355, 1);
   --motion-panel: 220ms cubic-bezier(0.215, 0.61, 0.355, 1);
