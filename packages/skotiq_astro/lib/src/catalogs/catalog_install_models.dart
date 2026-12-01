@@ -137,7 +137,7 @@ class DownloadProgress {
     : progress = 0,
       bytesReceived = 0,
       totalBytes = 0,
-      status = 'Cancelled',
+      status = 'Canceled',
       isComplete = false,
       cancelled = true,
       error = null;

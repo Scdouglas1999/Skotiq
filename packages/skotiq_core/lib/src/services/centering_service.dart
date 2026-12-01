@@ -376,7 +376,7 @@ class CenteringService {
     }
     if (_retired) {
       return _failure(
-        'Centering cancelled: host connection changed',
+        'Centering canceled: host connection changed',
         iterations,
       );
     }

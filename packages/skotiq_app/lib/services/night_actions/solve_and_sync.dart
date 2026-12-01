@@ -171,7 +171,7 @@ class SolveAndSync {
     if (cancelled?.call() == true) {
       return SolveAndSyncResult(
         usedLastFrame: usedLastFrame,
-        error: 'Cancelled',
+        error: 'Canceled',
       );
     }
 
@@ -196,7 +196,7 @@ class SolveAndSync {
         solveDuration: duration,
         raHours: raHours,
         decDegrees: decDegrees,
-        error: 'Cancelled',
+        error: 'Canceled',
       );
     }
 

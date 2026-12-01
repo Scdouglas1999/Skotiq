@@ -977,7 +977,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelAfChartPoints': 'Autofocus curve, {count} points',
     'nightPanelAfDone': 'Done',
     'nightPanelAfFailed': 'Failed',
-    'nightPanelAfCancelled': 'Cancelled',
+    'nightPanelAfCancelled': 'Canceled',
     'nightPanelAfFit': 'fit R² {r2}',
     'nightPanelAfHfr': 'HFR px',
     'nightPanelAfMinimum': 'min ≈ {position} · {hfr}',

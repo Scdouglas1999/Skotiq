@@ -130,14 +130,14 @@ void main() {
     notifier.onAutofocusCancellationRequested();
     expect(
       container.read(autofocusOverlayProvider).status,
-      contains('Cancelling'),
+      contains('Canceling'),
     );
 
     notifier.onAutofocusCancelled();
     final state = container.read(autofocusOverlayProvider);
     expect(state.isRunning, isFalse);
     expect(state.hasError, isFalse);
-    expect(state.status, 'Autofocus cancelled');
+    expect(state.status, 'Autofocus canceled');
   });
 
   test(

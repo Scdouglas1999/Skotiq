@@ -331,7 +331,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
 
   void onAutofocusCancellationRequested() {
     if (!state.isRunning) return;
-    state = state.copyWith(status: 'Cancelling autofocus...');
+    state = state.copyWith(status: 'Canceling autofocus...');
   }
 
   void onAutofocusCancelFailed() {
@@ -345,7 +345,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
       isRunning: false,
       hasError: false,
       isMinimized: true,
-      status: 'Autofocus cancelled',
+      status: 'Autofocus canceled',
       cancelled: true,
       clearResult: true,
     );

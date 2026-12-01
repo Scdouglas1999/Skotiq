@@ -72,7 +72,7 @@ class AutofocusCancelledException implements Exception {
   const AutofocusCancelledException();
 
   @override
-  String toString() => 'Autofocus cancelled';
+  String toString() => 'Autofocus canceled';
 }
 
 /// Per-device status emitted by [DeviceService.connectAllFromProfile] while

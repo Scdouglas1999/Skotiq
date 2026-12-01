@@ -154,7 +154,7 @@ class DeliveryDestinationReport {
             '${stoppedPending == 1 ? '' : 's'} pending',
       if (suspended > 0) '$suspended suspended while $name is switched off',
       if (failed > 0) '$failed failed',
-      if (unjournalled > 0) '$unjournalled not journalled',
+      if (unjournalled > 0) '$unjournalled not journaled',
     ];
     return '$name: ${parts.join(', ')}';
   }
@@ -304,7 +304,7 @@ class DeliveryService {
         destinations: const [],
         problems: [
           'The delivery destination list could not be read ($error), so '
-              'nothing was sent and nothing was journalled',
+              'nothing was sent and nothing was journaled',
         ],
       );
     }
@@ -343,7 +343,7 @@ class DeliveryService {
     for (final row in rows) {
       final sentence =
           '${row.label} was skipped because ${row.reason}. Nothing was sent '
-          'there and nothing was journalled for it; every other destination '
+          'there and nothing was journaled for it; every other destination '
           'ran normally. Open Settings > Delivery to correct or remove it';
       _logger?.error(
         'A delivery destination row could not be decoded and was skipped: '
@@ -602,7 +602,7 @@ class DeliveryService {
         failed: files.length,
         problems: const [
           'This destination has no database row, so nothing about it can be '
-              'journalled',
+              'journaled',
         ],
       );
     }

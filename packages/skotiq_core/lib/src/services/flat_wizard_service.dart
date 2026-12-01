@@ -554,7 +554,7 @@ class FlatWizardService {
           success: false,
           cancelled: true,
           iterations: iteration - 1,
-          errorMessage: 'Cancelled',
+          errorMessage: 'Canceled',
         );
       }
 
@@ -589,7 +589,7 @@ class FlatWizardService {
           success: false,
           cancelled: true,
           iterations: iteration,
-          errorMessage: 'Cancelled',
+          errorMessage: 'Canceled',
         );
       }
       if (outcome != null && outcome.isTimedOut) {
@@ -618,7 +618,7 @@ class FlatWizardService {
             success: false,
             cancelled: true,
             iterations: iteration,
-            errorMessage: 'Cancelled',
+            errorMessage: 'Canceled',
           );
         }
         return FlatResult(
@@ -761,7 +761,7 @@ class FlatWizardService {
           success: false,
           cancelled: true,
           iterations: iteration - 1,
-          errorMessage: 'Cancelled',
+          errorMessage: 'Canceled',
         );
       }
 
@@ -792,7 +792,7 @@ class FlatWizardService {
           success: false,
           cancelled: true,
           iterations: iteration,
-          errorMessage: 'Cancelled',
+          errorMessage: 'Canceled',
         );
       }
       if (outcome != null && outcome.isTimedOut) {
@@ -816,7 +816,7 @@ class FlatWizardService {
             success: false,
             cancelled: true,
             iterations: iteration,
-            errorMessage: 'Cancelled',
+            errorMessage: 'Canceled',
           );
         }
         return FlatResult(

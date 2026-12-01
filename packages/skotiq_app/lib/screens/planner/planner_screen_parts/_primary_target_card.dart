@@ -473,9 +473,9 @@ class _TargetFieldPreview extends ConsumerWidget {
           );
     final caption = field != null
         ? 'Camera field ${_arcmin(field.$1)} × ${_arcmin(field.$2)}'
-            '${size == null ? ' · size not catalogued' : ' · target ${_arcmin(size)}'}'
+            '${size == null ? ' · size not cataloged' : ' · target ${_arcmin(size)}'}'
         : size == null
-            ? 'Size not catalogued'
+            ? 'Size not cataloged'
             : 'Camera field unknown · drawn in a '
                 '${_fullFrameArcmin.round()}′ frame';
 

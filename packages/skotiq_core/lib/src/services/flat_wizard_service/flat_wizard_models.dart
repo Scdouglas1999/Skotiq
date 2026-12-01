@@ -12,7 +12,7 @@ class FlatResult {
   /// True when calibration stopped because a cancel was requested (as opposed
   /// to a hardware/convergence failure). A canceled result is never
   /// `success`, but the caller must distinguish it from a genuine failure so
-  /// the run reports "Cancelled" rather than "failed" and does not mark the
+  /// the run reports "Canceled" rather than "failed" and does not mark the
   /// filter as failed.
   final bool cancelled;
 
