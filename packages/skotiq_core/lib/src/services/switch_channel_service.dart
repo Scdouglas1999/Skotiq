@@ -243,15 +243,15 @@ class SwitchChannelService {
       for (final s in status.switches) {
         final booleanChannel = s.isBoolean;
         final value = s.reading ?? 0.0;
-        final min = booleanChannel ? 0.0 : (s.minValue ?? 0.0);
-        final max = booleanChannel ? 1.0 : (s.maxValue ?? 1.0);
+        final min = s.minValue;
+        final max = s.maxValue;
         names.add(s.name);
         descriptions.add(s.description);
         isBoolean.add(booleanChannel);
         values.add(value);
         minValues.add(min);
         maxValues.add(max);
-        steps.add(booleanChannel ? 1.0 : (s.step ?? 0.0));
+        steps.add(s.step);
         canWrite.add(s.canWrite);
         states.add(
           booleanChannel ? value > 0.5 : value > min + ((max - min) / 2),

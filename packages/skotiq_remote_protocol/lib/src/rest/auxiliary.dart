@@ -14,9 +14,9 @@ class SwitchChannelReading {
     required this.reading,
     required this.canWrite,
     required this.description,
-    this.minValue,
-    this.maxValue,
-    this.step,
+    this.minValue = 0,
+    this.maxValue = 1,
+    this.step = 1,
   });
 
   final int id;
@@ -30,10 +30,11 @@ class SwitchChannelReading {
   final bool canWrite;
   final String description;
 
-  /// The range and step of an analog channel; null for an on/off one.
-  final double? minValue;
-  final double? maxValue;
-  final double? step;
+  /// The range and step of the channel; 0 to 1 in steps of 1 for an on/off
+  /// one, which the wire leaves out.
+  final double minValue;
+  final double maxValue;
+  final double step;
 
   Map<String, Object?> toJson() => {
     'id': id,
@@ -69,9 +70,9 @@ class SwitchChannelReading {
         bool() => value ? 1.0 : 0.0,
         _ => requiredDouble(json, 'value', row),
       },
-      minValue: optionalDouble(json, 'minValue', row),
-      maxValue: optionalDouble(json, 'maxValue', row),
-      step: optionalDouble(json, 'step', row),
+      minValue: isBoolean ? 0 : requiredDouble(json, 'minValue', row),
+      maxValue: isBoolean ? 1 : requiredDouble(json, 'maxValue', row),
+      step: isBoolean ? 1 : requiredDouble(json, 'step', row),
       canWrite: requiredBool(json, 'canWrite', row),
       description: requiredString(json, 'description', row, allowEmpty: true),
     );
