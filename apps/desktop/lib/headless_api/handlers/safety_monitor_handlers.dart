@@ -41,7 +41,7 @@ class SafetyMonitorHandlers implements RouteSource {
 
   // Safety-config persistence keys now live on the canonical
   // [SafetyConfigStore] so the read/write routing has one owner. The
-  // last-acknowledgement key is endpoint-local (not part of SafetyConfig) and
+  // last-acknowledgment key is endpoint-local (not part of SafetyConfig) and
   // stays here.
   static const _kWarningDelayKey = SafetyConfigStore.kWarningDelayKey;
   static const _kLastAckKey = 'safety_last_acknowledgement';

@@ -170,7 +170,7 @@ class _IndiServerDialogState extends ConsumerState<IndiServerDialog> {
 
   /// Persist the INDI server address. This only stores configuration — it does
   /// not open a live INDI session (startup discovery consults it later) — so
-  /// the action is labelled "Save", not "Connect".
+  /// the action is labeled "Save", not "Connect".
   Future<void> _save() async {
     if (_isSaving || _isTesting) return;
     final inputs = _validatedInputs();

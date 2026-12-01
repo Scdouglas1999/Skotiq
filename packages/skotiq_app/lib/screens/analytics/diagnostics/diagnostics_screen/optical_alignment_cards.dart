@@ -126,7 +126,7 @@ class _CollimationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final score = diagnostics.collimationScore;
-    // With no astrometric residuals on both sides of the edge/centre split the
+    // With no astrometric residuals on both sides of the edge/center split the
     // ratio is 0 — arithmetically the best score there is — so this card badged
     // "Centered" and stated "Center and edge behavior look balanced" for a
     // session with zero residual vectors. See [OpticalTrainDiagnostics].

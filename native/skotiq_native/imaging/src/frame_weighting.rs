@@ -106,7 +106,7 @@ pub enum WeightFormula {
     SnrSquared,
     /// Weight ∝ (fwhm_ref / fwhm)². Pure sharpness weighting, ignoring SNR;
     /// useful when all subs share the same exposure/sky and you only want to
-    /// favour the best-seeing frames.
+    /// favor the best-seeing frames.
     FwhmInverse,
     /// Fully configurable PSF-signal-weight-style product:
     /// `w ∝ (snr/snr_ref)^snr_pow · (fwhm_ref/fwhm)^fwhm_pow · (1−ecc)^ecc_pow`.
@@ -224,7 +224,7 @@ pub fn analyze_frame_quality(image: &ImageData, cfg: &FrameQualityConfig) -> Opt
 /// Robust per-pixel noise σ (ADU) via MAD of the 3×3-median residual.
 ///
 /// The 3×3 median is computed in parallel over rows; edge pixels reuse the
-/// nearest in-bounds neighbourhood (clamped window) so every pixel yields a
+/// nearest in-bounds neighborhood (clamped window) so every pixel yields a
 /// residual. The MAD of the residual is then scaled by [`MAD_TO_SIGMA`].
 ///
 /// Exposed (crate-public) so the integration pipeline can reuse the exact same
@@ -272,7 +272,7 @@ fn robust_noise_u16(pixels: &[u16], width: usize, height: usize) -> f64 {
     residuals.median() * MAD_TO_SIGMA
 }
 
-/// Median of the (clamped) 3×3 neighbourhood centred on `(x, y)`.
+/// Median of the (clamped) 3×3 neighborhood centered on `(x, y)`.
 #[inline]
 fn median_3x3(pixels: &[u16], width: usize, height: usize, x: usize, y: usize) -> f64 {
     let mut win = [0u16; 9];
@@ -396,7 +396,7 @@ pub struct WeightedFrame {
     /// Weight normalized so the best frame in the population = 1.0.
     pub weight: f64,
     /// Whether this frame is *recommended* for culling (below the cull
-    /// threshold). The caller decides whether to honour it.
+    /// threshold). The caller decides whether to honor it.
     pub recommend_cull: bool,
 }
 
@@ -452,7 +452,7 @@ pub fn weight_frames(
 
     // Pick the reference as the frame with the highest SNR·roundness·sharpness
     // composite — a stable, formula-independent anchor (we want the *physically*
-    // best frame to anchor at 1.0, not whichever the formula happens to favour
+    // best frame to anchor at 1.0, not whichever the formula happens to favor
     // at extreme exponents). Ties resolve to the lowest index.
     let neutral = FrameQuality::neutral();
     let reference_index = qualities
@@ -493,7 +493,7 @@ pub fn weight_frames(
     };
     let cull_threshold = median_w * policy.min_weight_fraction_of_median;
 
-    // Determine which frames *would* be culled, honouring min_keep: keep the
+    // Determine which frames *would* be culled, honoring min_keep: keep the
     // strongest `min_keep` frames no matter what.
     let mut order: Vec<usize> = (0..normalized.len()).collect();
     order.sort_by(|&a, &b| normalized[b].total_cmp(&normalized[a]));

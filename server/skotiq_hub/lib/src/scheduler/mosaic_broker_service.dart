@@ -80,7 +80,7 @@ class MosaicBrokerService {
 
   /// Publish a mosaic and its panel grid in one transaction. [panels] carries
   /// one entry per `rows × cols` panel (0-based row-major index + the panel's
-  /// sky centre). Returns the new mosaic id.
+  /// sky center). Returns the new mosaic id.
   String publish({
     required String ownerAccountId,
     required String name,
@@ -245,7 +245,7 @@ class MosaicBrokerService {
   }
 
   /// Owner/admin force-release of a panel — the recovery path the per-account
-  /// [releasePanel] cannot provide. Authorised ONLY for the mosaic owner (when
+  /// [releasePanel] cannot provide. Authorized ONLY for the mosaic owner (when
   /// [accountId] == `owner_account_id`) or an admin ([isAdmin]); returns false
   /// for anyone else, an unknown mosaic/panel, or a panel that is already
   /// `pending` (nothing to evict).
@@ -316,7 +316,7 @@ class MosaicBrokerService {
   /// stored [path] + generated [masterId], and stamp the authoritative
   /// [accountId] / [rigId] provenance. The [consentId] / [license] /
   /// [attributionConsent] that gated the upload are persisted onto the panel so
-  /// the finalize attribution can honour the named-vs-anonymous choice +
+  /// the finalize attribution can honor the named-vs-anonymous choice +
   /// license, and a force-release can revoke the matching consent.
   ///
   /// CLAIM-GUARDED / SELF-HEALING: the handler resolves consent and reads the
@@ -539,7 +539,7 @@ class MosaicBrokerService {
   }
 }
 
-/// One panel's grid index + sky centre, supplied to [MosaicBrokerService.publish].
+/// One panel's grid index + sky center, supplied to [MosaicBrokerService.publish].
 class MosaicPanelSpec {
   const MosaicPanelSpec({
     required this.panelIndex,

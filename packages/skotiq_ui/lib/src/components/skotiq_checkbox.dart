@@ -30,7 +30,7 @@ class _SkotiqCheckboxState extends State<SkotiqCheckbox> {
   /// `textSecondary` is the answer the palettes already carry: every one of them
   /// holds its text ladder to a contrast floor, so the worst case here is 4.74:1
   /// (light on white) and red night's is 7.46:1 — and it stays inside the
-  /// wavelength rule that palette exists for, which a hand-picked grey would
+  /// wavelength rule that palette exists for, which a hand-picked gray would
   /// not. It is also what Material draws an unselected checkbox with
   /// (`onSurfaceVariant`), so the weight is familiar rather than novel.
   ///

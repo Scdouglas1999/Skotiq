@@ -63,13 +63,13 @@ pub(crate) fn parse_image_array_json(
         // UnsupportedImageArray error; the `rank` field on this variant is a
         // diagnostic-only side input. If Rank is also missing/malformed we
         // report 0 to make that visible in the error payload — the real
-        // failure (`unrecognised Type`) is already encoded in `reason`, and
+        // failure (`unrecognized Type`) is already encoded in `reason`, and
         // converting Rank to `?` would hide the actual type-mismatch failure
         // behind a separate "Missing Rank" error.
         return Err(AlpacaError::UnsupportedImageArray {
             rank: json.get("Rank").and_then(|v| v.as_i64()).unwrap_or(0),
             image_type: element_type_raw,
-            reason: format!("unrecognised Type {}", element_type_raw),
+            reason: format!("unrecognized Type {}", element_type_raw),
         });
     }
 

@@ -383,7 +383,7 @@ class FrameQualityAssessmentService {
   ///
   /// This is NOT a trained model: it is a hand-tuned logistic with hardcoded
   /// coefficients, identical across all cameras and telescopes. There is no
-  /// labelled training data, no per-camera calibration, and no fit procedure
+  /// labeled training data, no per-camera calibration, and no fit procedure
   /// behind the coefficients — they were picked by hand to roughly track "this
   /// frame looks bad".
   ///

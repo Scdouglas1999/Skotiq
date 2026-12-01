@@ -200,7 +200,7 @@ class MoverDetector extends NarratorDetector {
       );
     }
     // The native difference detector measures the residual's major-axis position
-    // angle (second moments), reported in [0, 180); normalise to a [0, 360)
+    // angle (second moments), reported in [0, 180); normalize to a [0, 360)
     // compass bearing for the arrow.
     var bearing = c.positionAngleDeg % 360.0;
     if (bearing < 0) bearing += 360.0;

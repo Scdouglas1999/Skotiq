@@ -132,7 +132,7 @@ pub(in super::super) async fn run(request: AutofocusRequest<'_>) -> ActionFlow {
     }
     camera_claim.release().await;
 
-    // The sweep's own status, so a cancelled sweep reports cancelled.
+    // The sweep's own status, so a canceled sweep reports canceled.
     run.send(ExecutorEvent::NodeCompleted {
         id: completed_node_id,
         status: af_result.status,

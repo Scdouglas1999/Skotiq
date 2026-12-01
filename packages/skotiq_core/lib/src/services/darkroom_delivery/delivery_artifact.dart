@@ -148,7 +148,7 @@ class DeliveryArtifactSet {
   /// order.
   final List<DeliveryArtifact> artifacts;
 
-  /// Earlier deliveries of the same artifacts. A file one of them journalled
+  /// Earlier deliveries of the same artifacts. A file one of them journaled
   /// is theirs: sent already, or owed by the retry sweep under its own job.
   /// Only a file none of them started, or one they gave up on, is sent under
   /// [jobId].

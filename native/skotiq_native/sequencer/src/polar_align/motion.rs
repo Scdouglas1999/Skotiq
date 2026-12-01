@@ -34,7 +34,7 @@ pub const POLE_REGION_MERIDIAN_MARGIN_HOURS: f64 = 0.25;
 pub enum SlewOutcome {
     /// The mount reached and settled on the target.
     Settled,
-    /// The run was cancelled during the move (the mount was stopped).
+    /// The run was canceled during the move (the mount was stopped).
     Cancelled,
 }
 

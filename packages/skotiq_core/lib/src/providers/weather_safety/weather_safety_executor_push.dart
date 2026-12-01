@@ -254,7 +254,7 @@ extension _WeatherSafetyExecutorPush on WeatherSafetyNotifier {
       // (alt, az) target. Until that lands we leave the direction
       // unspecified — `SlewToGapAndContinue` falls back to
       // `PauseAndWaitForClear` when no direction is reported, which is
-      // the documented behaviour.
+      // the documented behavior.
       final backend = _ref.read(backendProvider);
       await backend.sequencerUpdateCloudMotion(
         currentCoverPercent: cover,

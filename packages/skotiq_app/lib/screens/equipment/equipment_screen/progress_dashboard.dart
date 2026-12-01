@@ -573,7 +573,7 @@ class _EmptySlotPanel extends ConsumerWidget {
   }
 }
 
-/// A centred empty state that scrolls when the device column is shorter than
+/// A centered empty state that scrolls when the device column is shorter than
 /// its content, keeping the narrow-layout header and the discovery drawer
 /// reachable while nothing is connected.
 class _EquipmentEmptyState extends StatelessWidget {
@@ -624,7 +624,7 @@ class _EquipmentEmptyState extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     // The header has already consumed part of the viewport, so
-                    // only the REMAINDER should be reserved for centring —
+                    // only the REMAINDER should be reserved for centering —
                     // otherwise the empty state pushes itself off the bottom.
                     minHeight: constraints.hasBoundedHeight && header == null
                         ? constraints.maxHeight - _bodyPadding(context).vertical

@@ -137,7 +137,7 @@ abstract final class SkotiqTokens {
   // 220 for a panel. The rest are aliases kept so call sites compile. Motion
   // here CONFIRMS an action; it never decorates one.
 
-  /// 80ms - icon colour on hover
+  /// 80ms - icon color on hover
   static const Duration durationMicro = Duration(milliseconds: 80);
 
   /// 120ms - hover fills

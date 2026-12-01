@@ -113,8 +113,8 @@ where
     F: FnOnce() -> Fut,
     Fut: std::future::Future<Output = Result<PlateSolveResult, SkotiqError>>,
 {
-    // Canonicalise so `./frame.fits` and `/tmp/frame.fits` are one frame. A
-    // path that cannot be canonicalised (not yet written, odd mount) keys on
+    // Canonicalize so `./frame.fits` and `/tmp/frame.fits` are one frame. A
+    // path that cannot be canonicalized (not yet written, odd mount) keys on
     // its own spelling rather than failing the solve.
     let key = std::fs::canonicalize(file_path)
         .map(|p| p.to_string_lossy().into_owned())

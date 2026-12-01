@@ -38,7 +38,7 @@ class PolarAlignmentConfigNotifier extends StateNotifier<PolarAlignmentConfig> {
           .read(settingsDaoProvider)
           .read(StoreSettings.polarAlignment);
 
-      // If the user edited while we were reading the DB, honour their edit and
+      // If the user edited while we were reading the DB, honor their edit and
       // discard the stale on-disk value rather than overwriting it.
       if (_revision != revisionAtStart) {
         Log.debug(

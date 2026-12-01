@@ -281,7 +281,7 @@ class _NodeTreeView extends ConsumerWidget {
     // DragTarget's builder made the row its own descendant: every build
     // nested another DragTarget → AnimatedContainer → DragTarget … until the
     // element tree blows the stack (~30k frames). In a release build a
-    // subtree that throws is replaced by ErrorWidget, which paints a bare grey
+    // subtree that throws is replaced by ErrorWidget, which paints a bare gray
     // rectangle over the rest of the tree. Only collapsed containers take that
     // branch, so it shows on Collapse-all and vanishes on Expand-all.
     final Widget baseRow = SequenceTreeContextMenu(

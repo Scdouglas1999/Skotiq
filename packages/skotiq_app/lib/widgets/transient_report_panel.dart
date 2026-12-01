@@ -22,7 +22,7 @@ const _keyPending = 'pending';
 /// Panel for submitting / exporting a confirmed First Light transient detection
 /// to AAVSO, the MPC, or the TNS.
 ///
-/// Honest per-format behaviour:
+/// Honest per-format behavior:
 ///   * TNS — a REAL bot-API submission (when bot credentials are configured).
 ///     The primary action is "Submit to TNS"; it creates a live, public AT
 ///     record. Local backend submits directly; a slave routes through the host.
@@ -395,10 +395,10 @@ class _TransientReportPanelState extends ConsumerState<TransientReportPanel> {
     TransientDetectionRow d,
     ScienceSettings settings,
   ) {
-    // A low-confidence artefact / unreviewed candidate must never one-tap a TNS
+    // A low-confidence artifact / unreviewed candidate must never one-tap a TNS
     // "possible SN" false alarm. Gate every format on review + on the class
     // being one the pipeline reports as a transient (an allow-list, so an
-    // unrecognised token is held back without being called a dipole).
+    // unrecognized token is held back without being called a dipole).
     if (!d.reviewed) return false;
     if (!TransientKind.fromWire(d.kind).isSubmittable) return false;
 

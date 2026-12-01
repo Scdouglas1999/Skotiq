@@ -1,7 +1,7 @@
 /// Value types mirroring the `api_detect_stars_photometry` JSON result — the
 /// detected stars on a master and each one's per-channel background-subtracted
 /// aperture flux (the input the Dart side cross-matches against a photometric
-/// catalogue for SPCC colour calibration).
+/// catalog for SPCC color calibration).
 ///
 /// Pure, immutable value types with `fromJson`/`toJson` round-trips and value
 /// equality, mirroring the native `DetectStarsPhotometryResult` /
@@ -38,7 +38,7 @@ class DetectedStarPhotometry {
   /// Peak ADU of the detection on the rescaled (0..65535) mono detection plane.
   /// A detection whose peak sits at/near that ceiling is saturated — its
   /// per-channel [channelFlux] ratios clip at different ADU levels and give a
-  /// wrong colour, so the cross-matcher rejects it. Defaults to `0.0` when a
+  /// wrong color, so the cross-matcher rejects it. Defaults to `0.0` when a
   /// payload predates the field (then the saturation gate simply does not fire).
   final double peak;
 

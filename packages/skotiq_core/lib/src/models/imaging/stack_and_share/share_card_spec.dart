@@ -31,7 +31,7 @@ enum ShareCardFontScale {
   large,
 }
 
-/// A single labelled statistic rendered on a share card.
+/// A single labeled statistic rendered on a share card.
 class ShareStatLine {
   /// The stat label (e.g. `'Integration'`).
   final String label;

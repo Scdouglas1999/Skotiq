@@ -65,7 +65,7 @@ class _ObservationLogDialogState extends ConsumerState<ObservationLogDialog> {
       final ngcIc = obj.ngcIcDesignation;
       if (ngcIc != null) return ngcIc;
     }
-    // Solar-system bodies have no catalogue designation, and their id is the
+    // Solar-system bodies have no catalog designation, and their id is the
     // internal `PLANET_Jupiter` join key. The observing log is data the user
     // keeps for years — leave the column empty rather than store a token that
     // looks like a designation and is not one. The name column already carries

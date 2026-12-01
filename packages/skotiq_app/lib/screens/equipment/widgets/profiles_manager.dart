@@ -126,8 +126,8 @@ class _ProfileInspector extends StatelessWidget {
         duration: animationDuration(context, SkotiqTokens.durationQuick),
         switchInCurve: SkotiqTokens.curveStandard,
         switchOutCurve: SkotiqTokens.curveStandard,
-        // Top-left rather than the default centred stack: the two forms are
-        // different heights, and centring them slides the incoming one's
+        // Top-left rather than the default centered stack: the two forms are
+        // different heights, and centering them slides the incoming one's
         // heading up the pane as it fades in.
         layoutBuilder: (current, previous) => Stack(
           alignment: Alignment.topLeft,

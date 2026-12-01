@@ -71,7 +71,7 @@ class PhoneBatteryState {
 ///   if (state?.isLowPower ?? false) { /* throttle */ }
 ///
 /// The service is a singleton because the OS exposes one battery; multiple
-/// instances would just duplicate work without changing behaviour.
+/// instances would just duplicate work without changing behavior.
 class BatteryService {
   BatteryService._internal();
   static final BatteryService _instance = BatteryService._internal();

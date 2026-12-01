@@ -273,7 +273,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
   /// on disk (counted as `alreadyPresent`), (c) regenerates the sidecar
   /// for everything else.
   ///
-  /// Cancellable via `POST /api/jobs/{jobId}/cancel`. Emits `JobProgress`
+  /// Cancelable via `POST /api/jobs/{jobId}/cancel`. Emits `JobProgress`
   /// events with `{current, total, currentFile}` rate-limited to ~1Hz so
   /// the SSE stream doesn't drown a phone's UI.
   Future<Response> handleBackfillThumbnails(Request request) async {
@@ -315,7 +315,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
           processed++;
 
           // Decide whether the row already has a usable sidecar. We
-          // honour any stamped path first; if missing we fall back to
+          // honor any stamped path first; if missing we fall back to
           // the canonical `${filePath}.thumb.jpg` location.
           final stampedSidecar = row.thumbnailPath;
           final canonical = row.filePath.isEmpty
@@ -465,7 +465,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
     // Build the etag from image id + on-disk mtime (in ms, the highest
     // resolution we can portably get from Dart's File API). This lets
     // a resuming client send `If-Range: "<etag>"` and we'll either
-    // honour the range or fall back to a full body if the file changed.
+    // honor the range or fall back to a full body if the file changed.
     final etag = '"$iid-${mtime.millisecondsSinceEpoch}"';
 
     final rangeHeader = request.headers['range'];

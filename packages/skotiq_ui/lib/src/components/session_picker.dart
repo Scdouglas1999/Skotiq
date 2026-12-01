@@ -37,7 +37,7 @@ class SessionPickerEntry<T> {
   }
 }
 
-/// The one way to choose a session: a labelled field whose value reads
+/// The one way to choose a session: a labeled field whose value reads
 /// "name · date · count", and whose open list shows the name with the date and
 /// count right-aligned beside it.
 ///

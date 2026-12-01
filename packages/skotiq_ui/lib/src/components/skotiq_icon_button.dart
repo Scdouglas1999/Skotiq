@@ -24,7 +24,7 @@ enum IconButtonSize {
 /// [tooltip] is required, not optional. An icon with no words is only legible
 /// to someone who already knows what it does; making the tooltip part of the
 /// constructor is what stops the next 178 `IconButton(` migrations from
-/// shipping unlabelled glyphs, and it doubles as the semantics label so the
+/// shipping unlabeled glyphs, and it doubles as the semantics label so the
 /// control has a name in the accessibility tree as well as under the pointer.
 class SkotiqIconButton extends StatefulWidget {
   const SkotiqIconButton({
@@ -46,7 +46,7 @@ class SkotiqIconButton extends StatefulWidget {
   /// the control's accessible name.
   final String tooltip;
 
-  /// Null disables the button (40% opacity, no colour change).
+  /// Null disables the button (40% opacity, no color change).
   final VoidCallback? onPressed;
 
   final IconButtonSize size;
@@ -55,7 +55,7 @@ class SkotiqIconButton extends StatefulWidget {
   /// `primary` glyph.
   final bool selected;
 
-  /// Overrides the resting glyph colour — a `destructive` action, a status
+  /// Overrides the resting glyph color — a `destructive` action, a status
   /// tint. Hover and selection still apply on top.
   final Color? color;
 
@@ -160,7 +160,7 @@ class _SkotiqIconButtonState extends State<SkotiqIconButton> {
 
     return Semantics(
       // Own node: without `container` the name and flags merge into the
-      // neighbouring semantics node (a dialog title swallowed its close
+      // neighboring semantics node (a dialog title swallowed its close
       // button's label), which un-names every icon button for a screen reader.
       container: true,
       button: true,

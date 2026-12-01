@@ -32,7 +32,7 @@ class OnboardingCameraStep extends ConsumerWidget {
         // this up in your camera spec sheet" two steps later was asking for
         // a number the app already held. Only on an actual camera change, so
         // a value the user typed by hand survives re-selecting the same
-        // camera; an unrecognised camera matches nothing and prefills
+        // camera; an unrecognized camera matches nothing and prefills
         // nothing rather than guessing.
         final changedCamera =
             ref.read(onboardingDraftProvider).cameraId != device.activeDeviceId;

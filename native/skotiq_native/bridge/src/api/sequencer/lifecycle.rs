@@ -228,7 +228,7 @@ pub async fn api_sequencer_stop(origin: Option<String>) -> Result<(), SkotiqErro
     }
 
     // A run that was in flight announces its own end when its state turns
-    // (see `event_bridge`): Stopped when the stop cancelled it. Only a stop
+    // (see `event_bridge`): Stopped when the stop canceled it. Only a stop
     // with no run to end is announced from here.
     if !run_in_flight {
         get_state().publish_event(SkotiqEvent::new(
@@ -261,7 +261,7 @@ pub async fn api_sequencer_skip() -> Result<(), SkotiqError> {
 }
 
 /// Jump execution to a specific node id, marking preceding siblings as
-/// Skipped. Honoured on the next container's
+/// Skipped. Honored on the next container's
 /// tree-walk step; the currently-running instruction (e.g. an exposure burst)
 /// completes before the jump takes effect. Returns an error if the executor
 /// is not running (caller should gate the UI button on execution state).
@@ -301,7 +301,7 @@ pub async fn api_sequencer_reset() -> Result<(), SkotiqError> {
 /// logged at warn and dropped (the verdict still applies).
 ///
 /// Returns an error if the executor is not currently running — the
-/// caller should treat that as a stale reply (the run was cancelled
+/// caller should treat that as a stale reply (the run was canceled
 /// between dispatch and reply) and drop the result.
 pub async fn api_sequencer_plugin_node_finished(
     node_id: String,

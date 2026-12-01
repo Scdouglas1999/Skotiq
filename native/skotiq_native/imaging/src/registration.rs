@@ -4,7 +4,7 @@
 //! demands sub-pixel accuracy across frames that may differ by translation,
 //! rotation, scale, flip, or even mild optical distortion — the regime where
 //! the [`crate::stacking::LiveStacker`]'s deliberately-cheap rigid path
-//! (translation + small rotation, nearest-neighbour star matching) is not
+//! (translation + small rotation, nearest-neighbor star matching) is not
 //! good enough.
 //!
 //! Pipeline (PixInsight StarAlignment / astrometry.net lineage):
@@ -14,7 +14,7 @@
 //!    module does not re-centroid.
 //!
 //! 2. **Geometric matching** — descriptors built from triangles of stars.
-//!    A triangle's two side-length *ratios* (longest-normalised) are invariant
+//!    A triangle's two side-length *ratios* (longest-normalized) are invariant
 //!    to translation, rotation, uniform scale, and reflection, so two frames
 //!    that differ by any similarity transform (with or without a flip) produce
 //!    matching triangle descriptors. Descriptors are matched in a 2-D ratio
@@ -201,7 +201,7 @@ pub struct RegistrationConfig {
     /// `C(n, 3)`, so this is capped to keep matching tractable; 60 → ~34k
     /// triangles per frame, which is plenty for a robust fit.
     pub max_stars_for_matching: usize,
-    /// Tolerance on the (normalised) triangle side-length ratios when matching
+    /// Tolerance on the (normalized) triangle side-length ratios when matching
     /// descriptors between frames. Larger tolerates more centroid noise / mild
     /// distortion at the cost of more spurious descriptor matches (which the
     /// vote step and RANSAC then filter).
@@ -918,7 +918,7 @@ fn fit_model(pairs: &[Correspondence], kind: TransformKind) -> Option<TransformM
 ///
 /// We solve for `a, b, tx, ty` such that
 /// `x' = a·x - b·y + tx`, `y' = b·x + a·y + ty`
-/// minimising the squared residual. `(a, b)` encode `scale·(cosθ, sinθ)`. To
+/// minimizing the squared residual. `(a, b)` encode `scale·(cosθ, sinθ)`. To
 /// also admit a reflected solution we fit a second model with `y` negated in
 /// the rotation block and keep whichever has the lower residual — astrophoto
 /// frames can be mirrored (e.g. through a diagonal / meridian flip).
@@ -956,7 +956,7 @@ fn fit_similarity_signed(pairs: &[Correspondence], reflect: bool) -> Option<Tran
     let (cx, cy) = (sx / n, sy / n);
     let (cxp, cyp) = (sxp / n, syp / n);
 
-    // Centred cross terms.
+    // Centered cross terms.
     let (mut sxx, mut sxy, mut syx_, mut syy, mut s_norm) = (0.0, 0.0, 0.0, 0.0, 0.0);
     for c in pairs {
         let x = c.frame.0 - cx;
@@ -1208,7 +1208,7 @@ mod tests {
             // Flat background plus zero-mean deterministic noise so the star
             // detector's per-pixel SNR / sharpness statistics behave as on real
             // data (a constant background would make every above-threshold
-            // pixel part of a "star"). Centred on zero so background-subtracted
+            // pixel part of a "star"). Centered on zero so background-subtracted
             // sky pixels are negative as often as positive — this keeps the
             // detector's aperture pixel_count tight around the actual PSFs.
             for (i, p) in pixels.iter_mut().enumerate() {
@@ -1263,7 +1263,7 @@ mod tests {
         ]
     }
 
-    /// Apply a similarity transform (scale, rotation about centre, translation)
+    /// Apply a similarity transform (scale, rotation about center, translation)
     /// to a set of star positions, mapping reference -> frame coordinates.
     fn transform_stars(
         stars: &[(f64, f64, f64)],
@@ -1290,7 +1290,7 @@ mod tests {
     fn config() -> RegistrationConfig {
         // The synthetic PSFs are clean, noise-free Gaussians. The production
         // `StarDetectionConfig::default()` is deliberately tuned for *real* CCD
-        // frames — its `max_sharpness`/`min_area`/SNR floors reject idealised
+        // frames — its `max_sharpness`/`min_area`/SNR floors reject idealized
         // single-peak Gaussians (the same default detects zero stars on the
         // crate's own `generate_simulated_image`). For the registration
         // *algorithm* tests we relax the detector's hot-pixel/quality

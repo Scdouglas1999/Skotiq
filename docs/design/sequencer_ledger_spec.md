@@ -34,10 +34,10 @@ Fixed 28 px height. Left to right:
 
 1. Depth guides: 18 px per level, a 1 px `colors.border` vertical line.
 2. Chevron (containers only, 12 px), rotates 90° on expand/collapse.
-3. Node icon, 13 px, in the node's category colour (same palette the palette
+3. Node icon, 13 px, in the node's category color (same palette the palette
    uses today).
 4. Name (600 weight for containers, 400 for leaves). A collapsed container
-   appends its **rollup summary** in `textMuted`, ellipsised.
+   appends its **rollup summary** in `textMuted`, ellipsized.
 5. Existing chips where they carry state (`running`, `×12`, validation badge).
 6. Four right-aligned monospace columns, fixed widths 70 / 60 / 74 / 62 px:
    **Filter / exp**, **Count**, **Duration**, **ETA**. Column header row above
@@ -110,7 +110,7 @@ hidden from the visible order until unfolded).
 ### 7. Gutter map
 
 In Ledger mode the minimap is an always-on 34 px gutter on the right edge of
-the tree viewport: one block per visible row, coloured by node category,
+the tree viewport: one block per visible row, colored by node category,
 running row highlighted, a viewport rectangle that can be dragged to scroll,
 click to jump. The existing minimap toggle continues to govern Comfortable and
 Compact.
@@ -140,9 +140,9 @@ timings.
 - Sticky ancestors: slide down 6 px and fade in when they pin.
 - Frame landed: the corresponding progress-grid cell in the Activity tab
   pops (scale 0.6 → 1.0) once.
-- Selection outline: animated colour.
+- Selection outline: animated color.
 
-### 10. Untouched behaviours (must keep working in every density)
+### 10. Untouched behaviors (must keep working in every density)
 
 Palette drag-in to the root, into containers, and between rows; reorder by
 drag; the context menu; every shortcut in `sequence_tree_shortcuts.dart`;

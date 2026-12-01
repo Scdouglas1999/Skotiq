@@ -58,11 +58,11 @@ CameraSensorSpecs? cameraSensorSpecsFromOpticalConfig(OpticalConfig? config) {
 ///    resolves to null, which makes `EquipmentFOVState.fov` null and the
 ///    overlay painter draw nothing rather than a fabricated box.
 ///  * [rotatorStateProvider] → the live mechanical angle. With no rotator
-///    connected the rotation stays whatever the user last dialled in (framing
+///    connected the rotation stays whatever the user last dialed in (framing
 ///    assistant slider / rotation handle).
 ///
 /// Writes are deferred to a microtask because Riverpod forbids mutating another
-/// provider while this one is initialising.
+/// provider while this one is initializing.
 final equipmentFovBindingProvider = Provider<void>((ref) {
   var disposed = false;
   ref.onDispose(() => disposed = true);

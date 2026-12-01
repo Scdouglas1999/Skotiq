@@ -1,6 +1,6 @@
 /* Observatory design language — shared mockup stylesheet.
    Every measurement here is the SPEC. 04-shell.md and 05-components.md quote these numbers.
-   tokens.css (generated) supplies colours, type classes (.t-*), spacing, radii, shell metrics. */
+   tokens.css (generated) supplies colors, type classes (.t-*), spacing, radii, shell metrics. */
 
 @font-face { font-family: "HankenGrotesk"; src: url("fonts/HankenGrotesk-VF.ttf") format("truetype"); font-weight: 100 900; }
 @font-face { font-family: "SplineSansMono"; src: url("fonts/SplineSansMono-VF.ttf") format("truetype"); font-weight: 300 700; }
@@ -85,7 +85,7 @@ a { color: var(--primary); text-decoration: none; }
 .rail .gap { height: 14px; }
 .rail .item {
   height: var(--shell-railItemSize); border-radius: var(--radius-lg); display: flex; align-items: center; gap: 12px;
-  padding: 0 11px; color: var(--textSecondary); position: relative; white-space: nowrap; /* 11 = (40 - 18) / 2 centres the icon; not a spacing token */
+  padding: 0 11px; color: var(--textSecondary); position: relative; white-space: nowrap; /* 11 = (40 - 18) / 2 centers the icon; not a spacing token */
 }
 .rail .item .i { font-size: 18px; flex: none; }
 .rail .item .label { display: none; font-weight: 500; font-size: 14px; }

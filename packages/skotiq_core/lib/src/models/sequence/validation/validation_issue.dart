@@ -81,7 +81,7 @@ class ValidationIssue {
   final String? resolutionHint;
 
   /// Optional id of the offending node. When present, the tree paints a
-  /// matching coloured border / badge on that node.
+  /// matching colored border / badge on that node.
   final String? affectedNodeId;
 
   /// Optional stable machine-readable code (e.g.

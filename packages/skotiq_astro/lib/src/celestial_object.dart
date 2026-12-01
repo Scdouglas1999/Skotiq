@@ -73,7 +73,7 @@ enum SolarSystemBodyKind {
 
 /// A solar-system body — a major planet, a comet/asteroid, or an artificial
 /// satellite — surfaced through the same [CelestialObject] channel as the
-/// catalogues.
+/// catalogs.
 ///
 /// Extends [Star] deliberately. These bodies have always been *carried* as
 /// `Star(id: 'PLANET_Jupiter')` and the whole app branches on `obj is Star` for
@@ -95,7 +95,7 @@ class SolarSystemBody extends Star {
   /// Human-facing designation for the identifier chip.
   ///
   /// The `PLANET_`/`MINORBODY_`/`SAT_` prefixed [id] is an internal join key,
-  /// not something anyone would recognise on a chart, so the chip shows the
+  /// not something anyone would recognize on a chart, so the chip shows the
   /// kind instead.
   String get designation => kind.displayName;
 }

@@ -13,7 +13,7 @@
 //! classic, well-behaved estimator for Poisson-dominated astronomical data is
 //! **Richardson–Lucy** (RL): an expectation-maximization iteration that is
 //! non-negative by construction and conserves total flux, which is exactly the
-//! behaviour we want for a *preview* — we must not invent or destroy signal.
+//! behavior we want for a *preview* — we must not invent or destroy signal.
 //!
 //! This module provides the two halves of a deconvolution pipeline:
 //!
@@ -77,7 +77,7 @@ pub enum PsfKind {
 ///
 /// The `kernel` is `size × size`, row-major, and normalized so its elements sum
 /// to exactly 1.0 (a unit-DC kernel preserves total flux under convolution).
-/// `size` is always odd so the kernel has a well-defined centre pixel.
+/// `size` is always odd so the kernel has a well-defined center pixel.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PsfModel {
     pub kind: PsfKind,
@@ -95,7 +95,7 @@ pub struct PsfModel {
 }
 
 impl PsfModel {
-    /// Index of the centre pixel along one axis (`size / 2`, since `size` is odd).
+    /// Index of the center pixel along one axis (`size / 2`, since `size` is odd).
     #[inline]
     fn half(&self) -> usize {
         self.size / 2
@@ -140,7 +140,7 @@ pub struct DeconvConfig {
     pub regularization: f64,
     /// Protect saturated star cores from the RL ringing artifact. When `true`,
     /// pixels at or above the saturation level (and their immediate
-    /// neighbourhood) are not allowed to grow during iteration, which suppresses
+    /// neighborhood) are not allowed to grow during iteration, which suppresses
     /// the dark rings RL otherwise paints around clipped cores.
     pub star_protect: bool,
 }
@@ -193,9 +193,9 @@ const MIN_STARS_FOR_PSF: usize = 3;
 ///    objects), and mid-bright (bright enough for a clean profile, not so bright
 ///    they are near saturation). See [`select_psf_stars`].
 /// 2. Extract a background-subtracted, peak-normalized square crop around each
-///    star's sub-pixel centroid (bilinear resampling re-centres the core).
+///    star's sub-pixel centroid (bilinear resampling re-centers the core).
 /// 3. Median-combine the crops pixel-by-pixel into one robust empirical PSF
-///    (the per-pixel median rejects cosmic rays, faint neighbours, and the
+///    (the per-pixel median rejects cosmic rays, faint neighbors, and the
 ///    individual stars' noise).
 /// 4. Either return that empirical core directly ([`PsfKind::Empirical`]) or
 ///    fit an analytic [`PsfKind::Moffat`]/[`PsfKind::Gaussian`] to its median
@@ -221,7 +221,7 @@ pub fn estimate_psf(image: &ImageData, cfg: &PsfEstimateConfig) -> Result<PsfMod
         return Err(DeconvError::EmptyImage);
     }
 
-    // Force an odd crop side ≥ 5 so there is a defined centre and room for wings.
+    // Force an odd crop side ≥ 5 so there is a defined center and room for wings.
     let crop = force_odd(cfg.crop.max(5));
     let half = crop / 2;
 
@@ -237,7 +237,7 @@ pub fn estimate_psf(image: &ImageData, cfg: &PsfEstimateConfig) -> Result<PsfMod
         return Err(DeconvError::TooFewStars);
     }
 
-    // Extract a normalized, recentred crop per star, then median-combine.
+    // Extract a normalized, recentered crop per star, then median-combine.
     let crops: Vec<Vec<f64>> = stars
         .par_iter()
         .filter_map(|s| extract_normalized_crop(&plane, width, height, s.x, s.y, crop))
@@ -324,10 +324,10 @@ fn select_psf_stars(
     stars.truncate(max_stars);
 }
 
-/// Extract a background-subtracted, peak-normalized, recentred square crop.
+/// Extract a background-subtracted, peak-normalized, recentered square crop.
 ///
 /// The crop is bilinearly resampled so the star's sub-pixel centroid lands on
-/// the centre pixel of the crop — this is what makes the median stack coherent
+/// the center pixel of the crop — this is what makes the median stack coherent
 /// (otherwise sub-pixel centroid scatter would blur the stacked PSF). The local
 /// background is the minimum of the crop (a robust floor for a small window),
 /// subtracted before normalizing by the peak. Returns `None` if the crop has no
@@ -377,7 +377,7 @@ fn extract_normalized_crop(
 /// Per-pixel median of a set of equal-length crops.
 ///
 /// The per-pixel median is the robust combiner: a cosmic ray, a faint
-/// neighbouring star, or one star's noise affects at most a few crops at any
+/// neighboring star, or one star's noise affects at most a few crops at any
 /// given pixel and is rejected by the median.
 fn median_combine(crops: &[Vec<f64>], len: usize) -> Vec<f64> {
     (0..len)
@@ -450,7 +450,7 @@ fn build_moffat_model(core: &[f64], size: usize, half: usize) -> PsfModel {
 }
 
 /// Median radial profile of a kernel: for each integer radius bin, the median of
-/// all kernel pixels whose distance from the centre falls in that bin.
+/// all kernel pixels whose distance from the center falls in that bin.
 ///
 /// A median (not mean) keeps the profile robust to the residual asymmetry of an
 /// empirical core. The returned vector is indexed by radius in pixels, length
@@ -482,7 +482,7 @@ fn radial_profile(kernel: &[f64], size: usize, half: usize) -> Vec<f64> {
 /// Fit `σ` of a peak-normalized Gaussian `exp(−r²/2σ²)` to a radial profile.
 ///
 /// We minimize the squared error between the model and the profile (rescaled so
-/// its centre equals 1) over a coarse σ grid, then refine around the best grid
+/// its center equals 1) over a coarse σ grid, then refine around the best grid
 /// point. This avoids a full nonlinear solver while being entirely deterministic.
 fn fit_gaussian_sigma(profile: &[f64]) -> f64 {
     let target = normalized_profile(profile);
@@ -520,7 +520,7 @@ fn fit_moffat(profile: &[f64]) -> (f64, f64) {
     (best.0, best.1)
 }
 
-/// Rescale a radial profile so its centre bin is 1.0 (or all-zero if degenerate).
+/// Rescale a radial profile so its center bin is 1.0 (or all-zero if degenerate).
 fn normalized_profile(profile: &[f64]) -> Vec<f64> {
     let peak = profile.first().copied().unwrap_or(0.0);
     if peak <= 0.0 {
@@ -529,7 +529,7 @@ fn normalized_profile(profile: &[f64]) -> Vec<f64> {
     profile.iter().map(|&v| (v / peak).max(0.0)).collect()
 }
 
-/// Sum of squared errors between a (centre-normalized) target profile and a
+/// Sum of squared errors between a (center-normalized) target profile and a
 /// radial model evaluated at each integer radius.
 fn profile_sse<F: Fn(f64) -> f64>(target: &[f64], model: F) -> f64 {
     target
@@ -606,7 +606,7 @@ fn render_moffat(size: usize, half: usize, alpha: f64, beta: f64) -> Vec<f64> {
 }
 
 /// Normalize a kernel in place so its elements sum to 1.0. A zero/negative-sum
-/// kernel is replaced by a centre delta so downstream convolution is a no-op
+/// kernel is replaced by a center delta so downstream convolution is a no-op
 /// rather than producing NaNs.
 fn normalize_sum(kernel: &mut [f64]) {
     let sum: f64 = kernel.iter().sum();
@@ -627,7 +627,7 @@ fn normalize_sum(kernel: &mut [f64]) {
 }
 
 /// Measure the FWHM of a normalized kernel from its radial profile by finding
-/// the radius at which the (centre-normalized) profile crosses 0.5, with linear
+/// the radius at which the (center-normalized) profile crosses 0.5, with linear
 /// interpolation between bracketing bins. The FWHM is twice that radius.
 fn measure_kernel_fwhm(kernel: &[f64], size: usize) -> f64 {
     let half = size / 2;
@@ -870,7 +870,7 @@ fn clamp_coord(c: isize, extent: usize) -> usize {
     }
 }
 
-/// Flip a square kernel 180° (point reflection through its centre) — this is the
+/// Flip a square kernel 180° (point reflection through its center) — this is the
 /// `ĥ` used in the RL correlation step.
 fn flip_kernel(kernel: &[f64], size: usize) -> Vec<f64> {
     let mut out = vec![0.0; size * size];
@@ -1133,7 +1133,7 @@ mod tests {
     /// The radial profile averages all pixels at each integer radius about the
     /// peak centroid, so it measures the **core width** the way
     /// [`measure_kernel_fwhm`] does for the PSF itself: build the profile,
-    /// normalise its peak to 1, and linearly interpolate the radius at which it
+    /// normalize its peak to 1, and linearly interpolate the radius at which it
     /// first falls to 0.5. The result is `2·r_half`, the true FWHM, robust to
     /// both pixel quantization (via interpolation) and far-field background
     /// (via the azimuthal average, which dilutes isolated noise pixels).
@@ -1176,8 +1176,8 @@ mod tests {
                 }
             }
         }
-        // Normalised profile (peak → 1.0), using the central amplitude as the
-        // reference so saturation of the very centre cannot inflate the width.
+        // Normalized profile (peak → 1.0), using the central amplitude as the
+        // reference so saturation of the very center cannot inflate the width.
         let profile: Vec<f64> = sum
             .iter()
             .zip(cnt.iter())
@@ -1228,7 +1228,7 @@ mod tests {
         // Peak chosen so that when RL concentrates the blurred Gaussian's flux
         // toward the core, the central pixels stay BELOW the u16 ceiling (65535).
         // A higher peak would clip at saturation and lose flux at the final u16
-        // quantization, which is a quantization artefact, not an RL property —
+        // quantization, which is a quantization artifact, not an RL property —
         // the test's subject is RL's intrinsic flux conservation, so we keep the
         // core un-saturated to measure it honestly.
         let blurred = render_point(64, 64, 32.0, 32.0, sigma, 12000.0, 500.0);
@@ -1464,7 +1464,7 @@ mod tests {
 
     #[test]
     fn convolution_with_delta_kernel_is_identity() {
-        // A centre-delta kernel must leave the plane unchanged (sanity check the
+        // A center-delta kernel must leave the plane unchanged (sanity check the
         // convolution indexing).
         let w = 8usize;
         let h = 6usize;
@@ -1497,7 +1497,7 @@ mod tests {
         normalize_sum(&mut k);
         let s: f64 = k.iter().sum();
         assert!((s - 1.0).abs() < 1e-12);
-        // Degenerate (all-zero) kernel becomes a centre delta, not NaN.
+        // Degenerate (all-zero) kernel becomes a center delta, not NaN.
         let mut z = vec![0.0; 9];
         normalize_sum(&mut z);
         assert_eq!(z[4], 1.0);

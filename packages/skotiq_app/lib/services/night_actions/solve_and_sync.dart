@@ -155,7 +155,7 @@ class SolveAndSync {
   final Stopwatch Function() _stopwatch;
 
   /// Solves [lastFramePath] when given, otherwise a fresh frame, then syncs.
-  /// [cancelled] is checked between steps; a cancelled run never syncs.
+  /// [cancelled] is checked between steps; a canceled run never syncs.
   Future<SolveAndSyncResult> run({
     String? lastFramePath,
     bool Function()? cancelled,
@@ -171,7 +171,7 @@ class SolveAndSync {
     if (cancelled?.call() == true) {
       return SolveAndSyncResult(
         usedLastFrame: usedLastFrame,
-        error: 'Cancelled',
+        error: 'Canceled',
       );
     }
 
@@ -196,7 +196,7 @@ class SolveAndSync {
         solveDuration: duration,
         raHours: raHours,
         decDegrees: decDegrees,
-        error: 'Cancelled',
+        error: 'Canceled',
       );
     }
 

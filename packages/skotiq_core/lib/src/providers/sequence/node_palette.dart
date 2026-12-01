@@ -496,7 +496,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
         // Target Scheduler — picks the highest-scoring child
         // target at runtime. Drop TargetHeader children under it.
         // UI close: seed the new node with the user's adaptive-swap
-        // defaults from `appSettings` so a brand-new scheduler honours
+        // defaults from `appSettings` so a brand-new scheduler honors
         // the operator's Settings → Adaptive Conditions preferences
         // without needing to retouch every knob.
         NodePaletteItem(
@@ -574,7 +574,7 @@ final nodePaletteProvider = Provider<List<NodePaletteCategory>>((ref) {
 ///   * Inside a category, items are sorted by `name` so the palette has
 ///     a stable order regardless of plugin registration order.
 ///   * Blueprints with empty `pluginId` / `nodeTypeId` / `name` are dropped.
-///     The app-layer adapter is the primary defence; this second check keeps a
+///     The app-layer adapter is the primary defense; this second check keeps a
 ///     malformed blueprint from crashing the palette.
 List<NodePaletteCategory> _buildPluginPaletteCategories(
   List<PluginNodeBlueprint> blueprints,

@@ -48,9 +48,9 @@ pub const SIM_MAX_ADU: u16 = 65_535;
 
 /// Focuser position at which simulated stars are sharpest.
 ///
-/// Chosen to sit INSIDE the default autofocus sweep but off its centre. The
+/// Chosen to sit INSIDE the default autofocus sweep but off its center. The
 /// focuser starts at 25000 and the default sweep spans roughly +/-200 steps, so:
-///   * putting true focus at the centre (25000) would let an algorithm that never
+///   * putting true focus at the center (25000) would let an algorithm that never
 ///     moved appear to succeed, and
 ///   * putting it at the edge (25200, tried first) gives the sweep a monotonic
 ///     slope instead of a V — the parabola fit then degenerates and autofocus
@@ -111,7 +111,7 @@ pub const SIM_DEFAULT_EXPOSURE_SECS: f64 = 10.0;
 /// exposure and stays detectable down to about 1 s.
 const SIM_SKY_FAINT_E_PER_SEC: f64 = 650.0;
 
-/// How many catalogue stars a real-sky frame renders, brightest first.
+/// How many catalog stars a real-sky frame renders, brightest first.
 pub const SIM_SKY_STAR_LIMIT: usize = 1500;
 
 /// Extra field radius requested beyond the sensor's half-diagonal, so a star
@@ -124,7 +124,7 @@ const SIM_SKY_RADIUS_MARGIN: f64 = 1.15;
 pub struct SimSkyView {
     pub centre_ra_deg: f64,
     pub centre_dec_deg: f64,
-    /// Rotator angle, degrees, applied about the sensor centre.
+    /// Rotator angle, degrees, applied about the sensor center.
     pub rotation_deg: f64,
     /// Unbinned plate scale. Binning is applied later, by [`read_out`], because
     /// charge is collected at sensor resolution.
@@ -257,7 +257,7 @@ pub(crate) struct SimPsf {
     /// Ring radius, twice the ring's cross-section variance, and the ring's
     /// normalization, when the star is a donut.
     ring: Option<(f64, f64, f64)>,
-    /// Pixels from the centre beyond which the profile is not drawn.
+    /// Pixels from the center beyond which the profile is not drawn.
     pub(crate) reach: f64,
 }
 
@@ -301,7 +301,7 @@ impl SimPsf {
         )
     }
 
-    /// Light per unit flux at offset (`dx`, `dy`) from the centre.
+    /// Light per unit flux at offset (`dx`, `dy`) from the center.
     ///
     /// A real donut is not a smooth ring: seeing breaks it into knots and the
     /// secondary's spider vanes cut it into arcs. `phase` turns that pattern
@@ -558,7 +558,7 @@ pub fn sim_sky_field_radius_deg(width: usize, height: usize, arcsec_per_px: f64)
     w_deg.hypot(h_deg) / 2.0 * SIM_SKY_RADIUS_MARGIN
 }
 
-/// Gnomonic (TAN) projection of one catalogue star onto the simulated sensor.
+/// Gnomonic (TAN) projection of one catalog star onto the simulated sensor.
 ///
 /// Returns full-sensor pixel coordinates with the origin at the top-left corner,
 /// before the subframe origin or the mount's guide offset are applied. `None`
@@ -601,7 +601,7 @@ pub fn project_star(
     ))
 }
 
-/// Paint the catalogue field described by `sky` into the collected charge.
+/// Paint the catalog field described by `sky` into the collected charge.
 ///
 /// Everything downstream of this is shared with the pseudo-random field: shot
 /// noise, the read, the offset pedestal and the well clip are all applied by
@@ -622,7 +622,7 @@ fn add_sky_stars(
     region_h: u32,
     exposure: f64,
 ) {
-    // Four sigma, where the pseudo-random field uses three: a catalogue field is
+    // Four sigma, where the pseudo-random field uses three: a catalog field is
     // dominated by stars near the detection floor, and clipping their wings a
     // sigma early costs exactly the flux the solver centroids on.
     let psf = SimPsf::for_focus(request.focus_position, 4.0);

@@ -159,7 +159,7 @@ class CloudMotionAnalyzer {
     // Track cloud centroid movement across successive snapshots. We also record
     // whether ANY snapshot pair carried genuine spatial structure (a non-uniform
     // density field). Optical-flow / centroid tracking on a uniform field is
-    // meaningless — the centroid is pinned to the geometric centre and can never
+    // meaningless — the centroid is pinned to the geometric center and can never
     // move — so without spatial structure we must NOT report motion.
     final motionVectors = <_MotionVector>[];
     var sawSpatialStructure = false;
@@ -197,7 +197,7 @@ class CloudMotionAnalyzer {
       }
 
       // Skip pairs with no spatial structure — their centroids are both pinned
-      // to the geometric centre, so any "displacement" would be an artefact.
+      // to the geometric center, so any "displacement" would be an artifact.
       if (prevField.isUniform && currentField.isUniform) {
         continue;
       }
@@ -537,10 +537,10 @@ class CloudMotionAnalyzer {
   /// bounding-box area) frame in the snapshot that encloses it. The field is
   /// flagged [_DensityField.isUniform] when it carries no trackable spatial
   /// structure — significant cloud fills (almost) the entire grid with a single
-  /// density value, so its centroid is pinned to the geometric centre and can
+  /// density value, so its centroid is pinned to the geometric center and can
   /// never move. That is exactly the real-world whole-area-tile / single-point
   /// cloud-cover case. A field where significant cloud covers only PART of the
-  /// grid (e.g. a cloud band) has an off-centre centroid that genuinely moves,
+  /// grid (e.g. a cloud band) has an off-center centroid that genuinely moves,
   /// so it is NOT uniform even if every cloudy cell shares one opacity value.
   _DensityField _buildDensityField({
     required List<RadarFrame> snapshot,

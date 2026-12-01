@@ -17,7 +17,7 @@ import '../../../../utils/image_decode_size.dart';
 ///
 /// Pure presentation: it is handed the panels, the resolved per-panel masters
 /// (keyed by `integrated_master_id`), and the grid dimensions; it never reads
-/// the DB. Status colour + label come from the design system tokens only.
+/// the DB. Status color + label come from the design system tokens only.
 class MosaicPanelGrid extends StatelessWidget {
   /// The project's panels; a disabled cell has none.
   final List<MosaicProjectPanel> panels;
@@ -450,7 +450,7 @@ String mosaicPanelStatusLabel(MosaicPanelStatus status) {
   }
 }
 
-/// The design-system colour for a [MosaicPanelStatus]. Pulls only from the
+/// The design-system color for a [MosaicPanelStatus]. Pulls only from the
 /// passed [colors] (no raw hex): muted for pending, primary for in-flight /
 /// captured, success for integrated, error for failed.
 Color mosaicPanelStatusColor(MosaicPanelStatus status, SkotiqColors colors) {

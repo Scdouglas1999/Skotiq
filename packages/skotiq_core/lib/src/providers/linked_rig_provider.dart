@@ -35,7 +35,7 @@ final rememberedRigProvider = FutureProvider<LinkedRig?>(
 abstract class AppRelauncher {
   /// Close this window the normal way (the shell's quit confirmation still
   /// applies) and start the app again. Returns false when the operator
-  /// cancelled the quit, in which case nothing changed.
+  /// canceled the quit, in which case nothing changed.
   Future<bool> relaunch({required String reason});
 }
 

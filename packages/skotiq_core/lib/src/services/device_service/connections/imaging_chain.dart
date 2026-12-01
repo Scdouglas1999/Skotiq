@@ -449,7 +449,7 @@ extension _DeviceServiceImagingChainConnections on DeviceService {
   Future<void> _bringUpFilterWheel(String deviceId, String deviceName) async {
     final notifier = _ref.read(filterWheelStateProvider.notifier);
     final logger = _ref.read(loggingServiceProvider);
-    // Give the filter wheel firmware time to synchronise the actual
+    // Give the filter wheel firmware time to synchronize the actual
     // encoder position after the USB/COM connection is established.
     // Some SDKs (ZWO EFW, ASCOM wrappers) report position 0 or -1
     // immediately after opening before the firmware has read the encoder.

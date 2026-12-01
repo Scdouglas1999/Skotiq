@@ -102,7 +102,7 @@ class ExposureTriggerConfig {
       TriggerConditionType.guidingRms => {'GuidingRmsAbove': threshold},
       TriggerConditionType.hfr => {'HfrAbove': threshold},
       TriggerConditionType.drift => {
-        // J-X2: RA and Dec are serialised independently to match the Rust
+        // J-X2: RA and Dec are serialized independently to match the Rust
         // `TriggerCondition::DriftAbove { ra_px, dec_px }` shape, which
         // compares each axis with its own threshold (OR semantics, see
         // sequencer/src/node/instructions/expose.rs).

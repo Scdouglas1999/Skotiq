@@ -77,7 +77,7 @@ extension _SkyCanvasPainterHorizonLayers on SkyCanvasPainter {
   /// Draw the ground fill and, for custom horizon profiles, the horizon line.
   ///
   /// HORIZONTAL frame only. The ground fill is a horizontal screen band placed
-  /// by the view centre's altitude, which only describes the horizon in the
+  /// by the view center's altitude, which only describes the horizon in the
   /// frame where screen-up is altitude; the equatorial frame draws no ground
   /// at all and calls [_drawHorizon] directly for the profile line (see
   /// `_paint`).

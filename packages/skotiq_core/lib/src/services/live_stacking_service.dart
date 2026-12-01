@@ -557,7 +557,7 @@ void _logStop(LoggingService logger, String? filterKey) {
   );
 }
 
-/// Run an add-frame call, re-labelling a refusal as
+/// Run an add-frame call, re-labeling a refusal as
 /// [LiveStackingFrameRejected] with the engine's post-refusal statistics.
 ///
 /// The stats read-back is best effort: if it fails too (the stacker was

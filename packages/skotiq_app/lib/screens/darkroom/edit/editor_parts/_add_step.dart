@@ -10,7 +10,7 @@ part of '../darkroom_editor.dart';
 /// applied until you add a step".
 ///
 /// Everything the chooser states about an operation comes from the registry's
-/// published catalogue: its id, its version, the stage it emits, its summary,
+/// published catalog: its id, its version, the stage it emits, its summary,
 /// and which of its parameters this build has no default for. Where the stack
 /// or the engine leaves no room for an operation, the choice is DISABLED and
 /// carries the reason — never hidden, because an operator looking for an
@@ -257,7 +257,7 @@ class _DarkroomAddStepDialog extends StatelessWidget {
   /// Why the engine would refuse [op] over this master's pixels, or null when
   /// it would not or the channel count is not known here.
   ///
-  /// The reason is the engine's own (the `expected` clause the catalogue
+  /// The reason is the engine's own (the `expected` clause the catalog
   /// carries for an operation that runs on three channels only) joined to the
   /// count read off this master's library row. Every registered operation
   /// keeps the channel count, so the master's count reaches the step wherever

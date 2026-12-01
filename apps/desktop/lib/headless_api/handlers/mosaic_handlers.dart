@@ -871,11 +871,11 @@ class MosaicHandlers implements RouteSource {
 
   MosaicConfig _parseMosaicConfig(Map<String, dynamic> json) {
     return MosaicConfig(
-      // Bound the centre here, at the one place every mosaic endpoint parses
+      // Bound the center here, at the one place every mosaic endpoint parses
       // config. POST /api/mosaic/validate already reports an out-of-range RA,
       // but calculate-area / generate-panels / estimate-time /
       // generate-sequence accepted it and silently WRAPPED it modulo 24 — a
-      // centre of 83.822 (degrees mistaken for hours) produced panels at
+      // center of 83.822 (degrees mistaken for hours) produced panels at
       // 11.79h and a fully runnable sequence aimed at the wrong sky. Reject it
       // instead of planning a night against bogus coordinates.
       centerRa: requireDouble(json, 'centerRa', min: 0, max: 24),
@@ -886,7 +886,7 @@ class MosaicHandlers implements RouteSource {
       panelHeightArcmin: requireDouble(json, 'panelHeightArcmin', min: 0.001),
       // Overlap is a fraction of a panel, so it must stay under 100%: at
       // exactly 100 the inter-panel step is zero and every panel in the grid
-      // collapsed onto the SAME centre (a 2x2 imaging one spot four times);
+      // collapsed onto the SAME center (a 2x2 imaging one spot four times);
       // above 100 the step goes negative and the grid came out mirrored.
       overlapPercent:
           optionalDouble(json, 'overlapPercent', min: 0, max: 99) ?? 10.0,

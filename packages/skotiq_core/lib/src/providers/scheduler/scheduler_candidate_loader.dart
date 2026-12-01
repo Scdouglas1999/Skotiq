@@ -277,7 +277,7 @@ class SchedulerCandidateLoader {
       }
       final cs = constraintsByTarget[id] ?? const <TargetConstraint>[];
       // Only attach horizon profiles a constraint actually references —
-      // saves the engine from copying the whole catalogue.
+      // saves the engine from copying the whole catalog.
       final usedProfiles = <int, HorizonProfile>{};
       for (final ct in cs) {
         if (ct.kind == TargetConstraintKind.customHorizon &&

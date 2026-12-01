@@ -74,7 +74,7 @@ class HipsTileId extends Equatable {
 
   /// Joins [baseUrl] with [relativePath] to form the absolute tile URL.
   ///
-  /// A single trailing slash on [baseUrl] is tolerated and normalised so the
+  /// A single trailing slash on [baseUrl] is tolerated and normalized so the
   /// result never contains a doubled or missing separator.
   String tileUrl(String baseUrl, HipsTileFormat format) {
     final normalizedBase = baseUrl.endsWith('/')

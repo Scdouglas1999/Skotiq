@@ -158,10 +158,10 @@ mixin _NetworkBackendRemoteLiveViewOperations on NetworkBackendTransport {
   // side fan-out lives in
   // `apps/desktop/lib/headless_api/handlers/webrtc_live_view_handlers.dart`.
   //
-  // The signalling channel is plain HTTP (POST offer / POST ICE / GET
+  // The signaling channel is plain HTTP (POST offer / POST ICE / GET
   // SSE answer-ICE / DELETE), so even when the dashboard's main WS is
   // down the SDP exchange can complete. The data plane is a single
-  // RTCDataChannel labelled [liveViewDataChannelLabel] carrying:
+  // RTCDataChannel labeled [liveViewDataChannelLabel] carrying:
   //   * String messages: JSON frame_meta envelopes (identical wire
   //     format to the WS path).
   //   * Binary messages: the JPEG bytes paired with the most recent

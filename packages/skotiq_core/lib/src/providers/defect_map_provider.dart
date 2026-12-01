@@ -403,7 +403,7 @@ final defectMapNotifierProvider =
 // These are NOT part of the legacy app_settings freezed model because they
 // don't need codegen — they're stored as plain key/value rows in the
 // `app_settings` table via the same `settingsDaoProvider` the calibration
-// section already uses. The dedicated provider centralises the keys + the
+// section already uses. The dedicated provider centralizes the keys + the
 // load/save logic so the settings UI doesn't have to know about the storage
 // layout.
 
@@ -420,7 +420,7 @@ class DefectMapSettings {
   /// Replacement method used to fill defective pixels.
   final DefectMapMethod method;
 
-  /// Kernel diameter for the neighbour search.
+  /// Kernel diameter for the neighbor search.
   final DefectMapKernelSize kernel;
 
   /// When true, the original uncorrected frame is also saved to a

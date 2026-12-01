@@ -777,7 +777,7 @@ mod tests {
     /// same way.
     ///
     /// The guard therefore also holds the lock those tests take. Acquiring it
-    /// is what serialises the registry; the per-key clear only keeps a leaked
+    /// is what serializes the registry; the per-key clear only keeps a leaked
     /// fault from outliving the test that armed it.
     struct Guard {
         keys: &'static [&'static str],

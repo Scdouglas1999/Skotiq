@@ -1,7 +1,7 @@
 // Per-transport configuration models.
 //
 // Each transport has its own settings (Pushover needs user+token,
-// Telegram needs bot+chat, etc.). These types serialise to JSON.
+// Telegram needs bot+chat, etc.). These types serialize to JSON.
 //
 // Storage split:
 //   * Non-secret fields (SMTP host/port, MQTT topic, From-address, etc.)

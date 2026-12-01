@@ -680,7 +680,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
     return current;
   }
 
-  /// Test-only: round-trip a state through the stored-map serialiser and back.
+  /// Test-only: round-trip a state through the stored-map serializer and back.
   ///
   /// Exposed (instead of the two private mapping helpers) so the inverse
   /// invariant `AppSettingsCodec.fromRows(AppSettingsCodec.toRows(s)) == s` can be

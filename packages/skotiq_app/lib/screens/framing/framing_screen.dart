@@ -397,7 +397,7 @@ class _FramingViewState extends ConsumerState<FramingView> {
     double rotation,
   ) async {
     // Carry the DRAWN mosaic through: inserting a single header at the grid
-    // centre would drop the canvas panels with nothing in the dialog or the
+    // center would drop the canvas panels with nothing in the dialog or the
     // confirmation to say the mosaic had been discarded.
     final framingState = ref.read(framingProvider);
     final panels =

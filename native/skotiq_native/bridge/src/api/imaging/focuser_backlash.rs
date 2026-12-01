@@ -5,7 +5,7 @@ use crate::state::get_state;
 use crate::util::one_shot::OneShotCancel;
 
 /// Separate from the autofocus cancel although the two never run at once:
-/// cancelling the calibration from its wizard must not read as cancelling an
+/// canceling the calibration from its wizard must not read as canceling an
 /// autofocus, in the UI or in the log.
 static BACKLASH_CALIBRATION_CANCEL: OneShotCancel = OneShotCancel::new();
 
@@ -130,7 +130,7 @@ pub async fn api_plan_focuser_backlash_calibration(
 /// Ask a running backlash calibration to stop. The routine returns the focuser
 /// to where the operator left it before reporting the cancellation.
 pub async fn api_cancel_focuser_backlash_calibration() -> Result<(), SkotiqError> {
-    tracing::info!("Cancelling focuser backlash calibration...");
+    tracing::info!("Canceling focuser backlash calibration...");
     BACKLASH_CALIBRATION_CANCEL.request();
     Ok(())
 }

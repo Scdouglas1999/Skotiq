@@ -201,7 +201,7 @@ String _sentence(bridge_error.SkotiqError e) {
 /// Only a genuine 500 is `internal_error`. 501, 502 and 504 name the real
 /// condition instead: a capability the camera does not have, a driver that is
 /// unreachable, a driver that is slow. None of those is a fault of the host,
-/// and labelling them one sends a client looking in the wrong place.
+/// and labeling them one sends a client looking in the wrong place.
 String backendErrorCode(int statusCode) => switch (statusCode) {
   501 => 'not_supported',
   502 => 'device_unreachable',

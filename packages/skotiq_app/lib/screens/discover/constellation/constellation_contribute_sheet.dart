@@ -15,7 +15,7 @@ import 'constellation_ui_providers.dart';
 import '../contribution_license_label.dart';
 
 /// Open the contribute consent flow for [target]. Resolves the
-/// [ContributionOutcome] once the push completes, or null if the user cancelled.
+/// [ContributionOutcome] once the push completes, or null if the user canceled.
 Future<ContributionOutcome?> showConstellationContributeSheet(
   BuildContext context, {
   required SharedTarget target,

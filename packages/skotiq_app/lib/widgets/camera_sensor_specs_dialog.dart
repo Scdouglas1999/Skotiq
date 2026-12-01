@@ -12,7 +12,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// Correct the sensor values the app resolved for a camera.
 ///
 /// Every field arrives filled in with whatever the resolution chain found and
-/// labelled with where that came from, so this is a correction surface rather
+/// labeled with where that came from, so this is a correction surface rather
 /// than a datasheet transcription exercise: the user changes the one figure
 /// they disagree with and leaves the rest. What they type becomes tier (a) of
 /// the chain and is never overwritten by a reading or a published figure.

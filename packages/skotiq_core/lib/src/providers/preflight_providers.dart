@@ -31,7 +31,7 @@ final timeSyncProbeProvider = Provider<TimeSyncProbe>((ref) {
 ///
 /// `null` => no polar alignment has ever been recorded; the rule then
 /// emits an info-severity "you haven't polar aligned yet" issue (still
-/// honouring strictness).
+/// honoring strictness).
 final lastPolarAlignmentAnywhereProvider =
     FutureProvider.autoDispose<PolarAlignmentHistoryEntry?>((ref) async {
       return ref.watch(lastPolarAlignmentProvider(null).future);

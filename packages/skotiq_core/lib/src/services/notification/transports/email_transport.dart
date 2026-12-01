@@ -175,7 +175,7 @@ class EmailTransport extends NotificationTransport {
       ..writeln('X-Skotiq-Category: ${category.storageKey}')
       ..writeln('')
       ..writeln(body);
-    // Normalise to CRLF — SMTP requires it.
+    // Normalize to CRLF — SMTP requires it.
     return buf.toString().replaceAll('\r\n', '\n').replaceAll('\n', '\r\n');
   }
 

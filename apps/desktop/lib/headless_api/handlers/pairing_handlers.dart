@@ -135,7 +135,7 @@ InternetAddress? socketPeerAddress(Request request) {
 /// By DEFAULT (the documented direct-bind `0.0.0.0:8080` deployment with no
 /// reverse proxy) the key is the real TCP socket peer address. The
 /// `x-forwarded-for` / `x-real-ip` headers are attacker-controlled in that
-/// topology, so honouring them would let a client rotate the header to dodge
+/// topology, so honoring them would let a client rotate the header to dodge
 /// both the pairing lockout ([PairingAttemptTracker]) and the bearer-token
 /// failure limiter ([TokenResolver]).
 ///
@@ -206,7 +206,7 @@ const String kPairingCodeFileName = 'pairing-code.txt';
 
 /// Where a host whose logging writes to [logger]'s directory keeps the code it
 /// made: `<appSupport>/pairing-code.txt` beside `<appSupport>/logs`. Null when
-/// logging never initialised.
+/// logging never initialized.
 String? operatorPairingCodePath(LoggingService logger) {
   final logDir = logger.logDirectory;
   if (logDir == null || logDir.isEmpty) return null;
@@ -268,7 +268,7 @@ class PairingHandlers implements RouteSource {
       logger.error(message, source: 'PairingHandlers');
 
   /// Absolute path of the operator's pairing-code file, or `null` when no
-  /// location can be determined (logging never initialised).
+  /// location can be determined (logging never initialized).
   String? get pairingCodeFilePath {
     final injected = operatorCodeDirectory;
     if (injected != null && injected.isNotEmpty) {
@@ -518,7 +518,7 @@ class PairingHandlers implements RouteSource {
 
     // Mint through the exact tested code path: generate a code server-side and
     // consume it immediately. The code is never transmitted, so this reuses all
-    // the verify-path persistence/expiry behaviour without a parallel mint.
+    // the verify-path persistence/expiry behavior without a parallel mint.
     final service = ensurePairingService();
     final start = await service.startPairing();
     final verify = await service.verifyPairing(
@@ -734,15 +734,15 @@ class PairingHandlers implements RouteSource {
   }
 
   /// Resolve the client-requested scope spec to the grant the pairing
-  /// receives, honouring every documented name as written: `view` mints a
+  /// receives, honoring every documented name as written: `view` mints a
   /// read-only grant, `control` the imaging + devices grant, `admin` the
   /// everything grant, and a fine-grained spec (`camera:control,mount:view`)
-  /// is honoured verbatim. The default when the field is absent stays
+  /// is honored verbatim. The default when the field is absent stays
   /// `control`, so a client that names no scope pairs exactly as before.
   ///
   /// A spec this server cannot parse is REFUSED by the caller rather than
   /// resolved to a default: falling back to `control` handed a client that had
-  /// asked for something narrower (and misspelt it) the widest non-admin grant
+  /// asked for something narrower (and misspelled it) the widest non-admin grant
   /// there is. Returns null on that spec so [handlePairingVerify] can answer
   /// 400 and the client can retry with a name the server knows.
   HeadlessAuthGrant? _resolveRequestedGrant(String requestedScopeRaw) =>

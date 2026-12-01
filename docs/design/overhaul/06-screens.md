@@ -77,9 +77,9 @@ Body (flush):
   `SkotiqToolbar` with groups [Overlays ▾, Annotate] [crosshair, zoom in, zoom out, fit,
   fullscreen] (28 px buttons).
 - **Canvas** edge to edge under the toolbar (no border, no padding, no inner card). Crosshair and
-  centre ring in `primary` 35–50%. Glass elements: top-left `ReadoutRow` (HFR, Ecc, Stars, Median,
+  center ring in `primary` 35–50%. Glass elements: top-left `ReadoutRow` (HFR, Ecc, Stars, Median,
   Mean); top-right last-frame status line with dot; bottom-right histogram (220 wide, 44 px bars,
-  "Stretch: auto" caption); bottom-centre **capture bar**: `[primary Snapshot] [secondary Loop] |
+  "Stretch: auto" caption); bottom-center **capture bar**: `[primary Snapshot] [secondary Loop] |
   [field 2.0 s] [field G 100] [field filter ▾] | [ghost Save] Stretch [switch]`, 32 px controls in a
   glass panel with `spaceSm` padding and gap.
 - **Side panel** (`SidePanel`): strip sections Capture, Camera, Focus, Guiding, Mount, Filter
@@ -113,7 +113,7 @@ instrument bar shows it.
 
 Builder body (flush), three columns 264 / 1fr / 300:
 - **Palette** (left): `SegmentedControl` Nodes / Snippets / Targets at the top (8 px padding), a 30 px
-  search field, then eyebrow-labelled groups of node rows (26 px icon square in `well`, name 13,
+  search field, then eyebrow-labeled groups of node rows (26 px icon square in `well`, name 13,
   description 12 muted, trailing `plus` muted). Rows are draggable as today.
 - **Canvas** (middle): a 44 px bar: sequence name 15 / 600 (never truncated: it gets the space
   before the meta chips, and the chips shrink first), muted "· unsaved changes", error/warning
@@ -211,12 +211,12 @@ Location, Files & storage), **Observing** (Equipment, Imaging, Automation & safe
 **System** (Notifications & remote, Advanced, Help & about); items 34 px, icon 15, `button` text,
 selected = `primary` at `opacityAccentTint`. Right (24 / 32 padding, max 880): `pageTitle` + ONE `bodySm` lead
 line (allowed here because it carries real information, e.g. the red-night explanation), then
-eyebrow-labelled groups of `SkotiqPanel(flush)` containing `SettingRow`s (12 / 16 padding,
+eyebrow-labeled groups of `SkotiqPanel(flush)` containing `SettingRow`s (12 / 16 padding,
 hairlines, title `body` 500, description `caption` `textSecondary`, control right-aligned: 160 px
 dropdown / switch / swatches / theme cards).
 
 Theme picker becomes three 132 px preview cards (dark / light / red night) with a check on the
-selected one. Accent swatches 22 px with a 2 px ring on the selected, per theme (03 §1.4). The existing **UI scale** row keeps its five stored values ('Auto', 'Small (0.8x)', 'Normal (1.0x)', 'Large (1.2x)', 'Extra Large (1.4x)', `app.dart:37-48`) relabelled Auto / Compact 0.8× / Comfortable 1.0× / Large 1.2× / Extra large 1.4×. New row:
+selected one. Accent swatches 22 px with a 2 px ring on the selected, per theme (03 §1.4). The existing **UI scale** row keeps its five stored values ('Auto', 'Small (0.8x)', 'Normal (1.0x)', 'Large (1.2x)', 'Extra Large (1.4x)', `app.dart:37-48`) relabeled Auto / Compact 0.8× / Comfortable 1.0× / Large 1.2× / Extra large 1.4×. New row:
 **Glance mode** (moved from the dashboard).
 
 ## Guiding (`/guiding`), Weather (`/weather`), Analytics (`/analytics`), Darkroom (`/darkroom`)
@@ -224,7 +224,7 @@ selected one. Accent swatches 22 px with a 2 px ring on the selected, per theme 
 Apply the general rules; no dedicated mockup.
 - Guiding: page header `crosshair` · "Guiding" · chip (PHD2 state) · actions [`secondary` Connect,
   ghost settings]. Three columns 224 / 1fr / 300: left panels (Guide star well, Target display
-  well, Star statistics `ReadoutRow`); centre graph panel with a 40 px options row (RA/Dec/Tot as
+  well, Star statistics `ReadoutRow`); center graph panel with a 40 px options row (RA/Dec/Tot as
   `Readout(sm)`, Time and Scale as small dropdowns) and the chart in a `well`; right side panel
   (Controls, Star selection, Dither, Calibration as `SectionTitle` blocks). Calibration warning =
   one `SkotiqBanner(tone: warning)`, not a bordered hero.
@@ -232,7 +232,7 @@ Apply the general rules; no dedicated mockup.
   [ghost refresh, ghost settings]. Radar fills the body edge to edge with glass HUD for conditions;
   no site → single `EmptyState`.
 - Analytics: page header `bar-chart-3` · "Analytics" · tabs Session / History / Projects / Equipment
-  / Science / Diagnostics. Empty → single `EmptyState`. Charts inside `well`s, chart colours from
+  / Science / Diagnostics. Empty → single `EmptyState`. Charts inside `well`s, chart colors from
   `SkotiqChartColors` (unchanged).
 - Darkroom: page header `aperture` · "Darkroom" · tabs Recipes / Sessions / Masters. Landing state
   (no `?master=` / `?recipe=`) lists recipes and sessions as `Candidate`-style rows; the workbench
@@ -242,7 +242,7 @@ Apply the general rules; no dedicated mockup.
 
 ## Onboarding (`/onboarding`)
 
-Keep the flow. Layout: centred 720 px column on `background`, step list as a 220 px left rail-
+Keep the flow. Layout: centered 720 px column on `background`, step list as a 220 px left rail-
 style list (single line per step, done = check), content as a `SkotiqPanel` sized to content
 (no full-height empty card), progress "Step 1 of 13" as an eyebrow, `primary` Next bottom-right,
 ghost "Skip" top-right. Fix F5.

@@ -381,7 +381,7 @@ fn an_out_of_bounds_report_stays_in_one_coordinate_space() {
         reason.contains("crop origin (625, 625)") && reason.contains("240x135"),
         "the compared origin and the image must be in the same space: {reason}"
     );
-    // The recipe's own numbers stay in the message, labelled as the other space.
+    // The recipe's own numbers stay in the message, labeled as the other space.
     assert!(
         reason.contains("full-resolution origin (5000, 5000)"),
         "the operator's own parameters must still be named: {reason}"

@@ -49,7 +49,7 @@
 //! ### Why not regress reference-on-frame over pixel pairs?
 //!
 //! Because two registered subs of the same field are *independent noise
-//! realisations* of a shared signal, not a deterministic function of one
+//! realizations* of a shared signal, not a deterministic function of one
 //! another. An ordinary-least-squares slope over `(frame, reference)` pixel
 //! pairs measures `cov(f,r)/var(f)`. Cut the stars out first (as a
 //! "fit the sky, not the PSF" rule would have you do) and on a sparse star field
@@ -79,7 +79,7 @@
 //! optional coarse grid of local `(scale, offset)` coefficients is fitted —
 //! one per cell over a `grid_rows × grid_cols` lattice — and bilinearly
 //! interpolated per pixel when applied. This is the `LocalNormalization`
-//! analogue. It is **off by default** (global is correct for stable skies and
+//! analog. It is **off by default** (global is correct for stable skies and
 //! avoids over-fitting low-signal cells); callers enable it for the
 //! "long night / moving moon" preset. Its one scale is measured about each
 //! frame's own cell-median sky surface, so the changing gradient it removes
@@ -282,9 +282,9 @@ impl Default for NormalizationConfig {
 
 /// A fitted local grid of `(scale, offset)` coefficients.
 ///
-/// Coefficients sit at the **centres** of a `rows × cols` lattice of cells over
+/// Coefficients sit at the **centers** of a `rows × cols` lattice of cells over
 /// the frame. Applying the grid bilinearly interpolates between the four
-/// surrounding cell centres for each pixel, so the correction varies smoothly
+/// surrounding cell centers for each pixel, so the correction varies smoothly
 /// across the frame with no cell-boundary discontinuities.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LocalGrid {
@@ -631,7 +631,7 @@ fn without_cell_surface(plane: &[f64], mask: &CoverageMask, rows: usize, cols: u
 ///
 /// For [`NormalizationCoeffs`] without a local grid this is the global affine
 /// map `f ← scale·f + offset`. With a local grid, the per-pixel `(scale,
-/// offset)` is bilinearly interpolated from the cell-centre lattice. Non-finite
+/// offset)` is bilinearly interpolated from the cell-center lattice. Non-finite
 /// pixels are left untouched (they carry no signal to correct and propagating
 /// NaN through the integration is handled there).
 pub fn apply_normalization(
@@ -1029,7 +1029,7 @@ fn ordinary_least_squares(pairs: &[(f64, f64)]) -> Option<(f64, f64)> {
 
 /// Fit a `rows × cols` grid of local `(scale, offset)` coefficients.
 ///
-/// Each cell fits its own robust line over the pixels whose centre falls in
+/// Each cell fits its own robust line over the pixels whose center falls in
 /// that cell. Cells with too few valid samples fall back to the global fit so a
 /// low-signal corner never injects a wild local correction.
 #[allow(clippy::too_many_arguments)]
@@ -1049,7 +1049,7 @@ fn fit_local_grid(
     let mut offset = vec![global.offset; rows * cols];
 
     for cell_row in 0..rows {
-        // Pixel row span for this cell (centre-aligned cells tile the frame).
+        // Pixel row span for this cell (center-aligned cells tile the frame).
         let y0 = cell_row * height / rows;
         let y1 = ((cell_row + 1) * height / rows).max(y0 + 1).min(height);
         for cell_col in 0..cols {
@@ -1085,15 +1085,15 @@ fn fit_local_grid(
     }
 }
 
-/// Apply a local grid by bilinearly interpolating cell-centre coefficients.
+/// Apply a local grid by bilinearly interpolating cell-center coefficients.
 fn apply_local_grid(frame: &mut [f64], grid: &LocalGrid, width: usize, height: usize) {
     if grid.rows == 0 || grid.cols == 0 || width == 0 || height == 0 {
         return;
     }
 
     for y in 0..height {
-        // Map pixel y to a fractional cell-centre coordinate. Cell `c` spans
-        // pixel rows `[c·H/rows, (c+1)·H/rows)`; its centre is at the midpoint.
+        // Map pixel y to a fractional cell-center coordinate. Cell `c` spans
+        // pixel rows `[c·H/rows, (c+1)·H/rows)`; its center is at the midpoint.
         let gy = grid_coord(y as f64, height, grid.rows);
         for x in 0..width {
             let idx = y * width + x;
@@ -1108,15 +1108,15 @@ fn apply_local_grid(frame: &mut [f64], grid: &LocalGrid, width: usize, height: u
     }
 }
 
-/// Convert a pixel coordinate to the fractional cell-centre coordinate along one
-/// axis: cell centres sit at integer values `0..n-1`, and a pixel at a cell
-/// centre maps exactly to that integer. Pixels outside the first/last centre
+/// Convert a pixel coordinate to the fractional cell-center coordinate along one
+/// axis: cell centers sit at integer values `0..n-1`, and a pixel at a cell
+/// center maps exactly to that integer. Pixels outside the first/last center
 /// clamp (no extrapolation of the correction beyond the fitted lattice).
 fn grid_coord(pixel: f64, extent: usize, cells: usize) -> f64 {
     if cells <= 1 {
         return 0.0;
     }
-    // Centre of cell c (in pixel units): (c + 0.5) · extent / cells - 0.5.
+    // Center of cell c (in pixel units): (c + 0.5) · extent / cells - 0.5.
     // Invert to get the fractional cell coordinate g such that
     // pixel = (g + 0.5) · extent / cells - 0.5.
     let g = (pixel + 0.5) * cells as f64 / extent as f64 - 0.5;
@@ -1124,7 +1124,7 @@ fn grid_coord(pixel: f64, extent: usize, cells: usize) -> f64 {
 }
 
 /// Bilinearly interpolate `(scale, offset)` at fractional grid coordinate
-/// `(gx, gy)` where integer coordinates address cell centres.
+/// `(gx, gy)` where integer coordinates address cell centers.
 fn bilinear_coeffs(grid: &LocalGrid, gx: f64, gy: f64) -> (f64, f64) {
     (
         bilinear(&grid.scale, grid.rows, grid.cols, gx, gy),
@@ -1194,7 +1194,7 @@ mod tests {
         for y in 0..height {
             for x in 0..width {
                 let i = y * width + x;
-                // Smooth pedestal with a gentle gradient so a real sky is modelled.
+                // Smooth pedestal with a gentle gradient so a real sky is modeled.
                 let pedestal = 1000.0 + 0.5 * x as f64 + 0.3 * y as f64;
                 // Deterministic zero-mean noise.
                 let n = ((i.wrapping_mul(2654435761) >> 8) % 1000) as f64 / 1000.0 - 0.5;
@@ -1444,10 +1444,10 @@ mod tests {
         let global_err = sky_rms(&global_norm, &reference, w, h);
 
         // Local fit: a grid that follows the gradient. 8 cells divide the 64-px
-        // frame exactly, so each cell's pixel-median x coincides with the centre
+        // frame exactly, so each cell's pixel-median x coincides with the center
         // `grid_coord` interpolates from. With a count that does NOT divide
-        // evenly (e.g. 6 → cell widths 10,11,11,10,11,11) the fitted centres and
-        // the assumed uniform centres disagree by up to half a pixel, which on a
+        // evenly (e.g. 6 → cell widths 10,11,11,10,11,11) the fitted centers and
+        // the assumed uniform centers disagree by up to half a pixel, which on a
         // steep ramp leaves a few ADU of avoidable residual. That quantization is
         // pre-existing and orthogonal to the estimator under test here.
         let local_cfg = NormalizationConfig {
@@ -1467,7 +1467,7 @@ mod tests {
             "local normalization (RMS {local_err}) should decisively beat global (RMS {global_err}) on a gradient"
         );
 
-        // Inside the lattice — between the first and last cell centres — the
+        // Inside the lattice — between the first and last cell centers — the
         // correction interpolates and must reach the irreducible ~6 ADU sky-noise
         // floor, proving the gradient was removed rather than merely reduced.
         //
@@ -1523,7 +1523,7 @@ mod tests {
     }
 
     // These build frames the way real sub-frames actually are: a shared sky
-    // signal plus an INDEPENDENT noise realisation per frame.
+    // signal plus an INDEPENDENT noise realization per frame.
 
     /// Deterministic LCG — reproducible "independent" noise per frame.
     struct Lcg(u64);
@@ -1564,7 +1564,7 @@ mod tests {
     #[test]
     fn independent_noise_frames_recover_unit_scale() {
         // Two same-night, equal-exposure subs differ only by
-        // an independent noise realisation, so the honest answer is scale ≈ 1 and
+        // an independent noise realization, so the honest answer is scale ≈ 1 and
         // offset ≈ 0.
         let (w, h) = (128usize, 128usize);
         let reference = sparse_star_frame(w, h, 1, 530.0, 4.5);
@@ -1656,7 +1656,7 @@ mod tests {
         for &(true_scale, true_offset) in &[(1.25f64, -60.0f64), (0.8, 120.0), (2.0, 0.0)] {
             let (w, h) = (128usize, 128usize);
             let reference = sparse_star_frame(w, h, 21, 530.0, 4.5);
-            // A physically-shaped frame: its own noise realisation, then the
+            // A physically-shaped frame: its own noise realization, then the
             // whole thing scaled and shifted (what a gain/skyglow change does).
             let base = sparse_star_frame(w, h, 22, 530.0, 4.5);
             let frame: Vec<f64> = base
@@ -1811,7 +1811,7 @@ mod tests {
 
     #[test]
     fn strided_sampling_agrees_with_the_dense_fit() {
-        // Subsampling is a speed optimisation, not a different algorithm: a
+        // Subsampling is a speed optimization, not a different algorithm: a
         // median/MAD from a strided sample must match the full-population answer.
         let (w, h) = (400usize, 400usize);
         let reference = sparse_star_frame(w, h, 71, 530.0, 4.5);

@@ -555,7 +555,7 @@ class DiskSpaceWatch {
 }
 
 /// Internal helper: BinningMode -> integer factors. Kept here (not on the
-/// enum itself) so the model file stays free of behavioural code.
+/// enum itself) so the model file stays free of behavioral code.
 extension _BinningFactors on BinningMode {
   int get xFactor => switch (this) {
     BinningMode.one => 1,

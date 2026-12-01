@@ -227,7 +227,7 @@ class PairingDatabase extends _$PairingDatabase {
         .write(const PairingSessionsCompanion(isUsed: Value(true)));
   }
 
-  /// Delete a pairing session by its code (operator cancelled before use).
+  /// Delete a pairing session by its code (operator canceled before use).
   Future<void> deletePairingSession(String pairingCode) async {
     await (delete(
       pairingSessions,
@@ -439,7 +439,7 @@ Future<File> resolvePairingDatabaseFile({
 }
 
 /// Opt-in for [migrateLegacyPairingStore]. Set to `1`/`true` on an existing
-/// daemon whose pairings predate the data-directory override being honoured.
+/// daemon whose pairings predate the data-directory override being honored.
 const importLegacyPairingsEnv = 'SKOTIQ_IMPORT_LEGACY_PAIRINGS';
 
 /// One-time carry-forward of a pre-override pairing store, on request only.

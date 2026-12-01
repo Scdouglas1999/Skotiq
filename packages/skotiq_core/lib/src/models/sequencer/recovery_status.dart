@@ -1,6 +1,6 @@
 /// Recovery Mode — Dart mirror of the Rust [`RecoveryContext`].
 ///
-/// Deserialised from JSON delivered over the bridge's
+/// Deserialized from JSON delivered over the bridge's
 /// `api_sequencer_get_current_recovery_json` API for cold-start snapshots
 /// (history dialog open after restart). Live recovery state arrives as
 /// `SequencerEvent.recovery`, which `recovery_provider.dart` turns into
@@ -186,7 +186,7 @@ class RecoveryStatus extends Equatable {
   bool get isRecovered => phase == RecoveryPhase.recovered;
   bool get isGaveUp => phase == RecoveryPhase.gaveUp;
 
-  /// Deserialise from the JSON wire format. The Rust side serialises with
+  /// Deserialize from the JSON wire format. The Rust side serializes with
   /// `serde_json` so the shape is direct field-for-field.
   factory RecoveryStatus.fromJson(Map<String, dynamic> json) {
     DateTime parseDt(dynamic raw) {

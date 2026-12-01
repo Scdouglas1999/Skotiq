@@ -41,7 +41,7 @@ pub struct SmartExposureConfig {
     pub integration_budget_secs: f64,
     /// Number of exposures to take per filter before rotating to the next
     /// filter (only meaningful when `rotate_filters` is true). Default 1 —
-    /// matches the classical "one sub then rotate" behaviour. Increasing
+    /// matches the classical "one sub then rotate" behavior. Increasing
     /// this batches multiple subs per filter visit, which reduces filter
     /// wheel wear at the cost of slightly less even temporal sampling.
     #[serde(default = "default_smart_exposure_batch_size")]

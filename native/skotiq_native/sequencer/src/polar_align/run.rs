@@ -805,7 +805,7 @@ fn give_up_after(consecutive_failures: i32) -> Result<(), String> {
 ///
 /// Status and previews go to `report`; each adjustment measurement goes to
 /// the device layer's `polar_align_update`. Succeeds when the error held under
-/// the threshold, is cancelled when the context is, and fails with the reason
+/// the threshold, is canceled when the context is, and fails with the reason
 /// otherwise.
 pub async fn perform_polar_alignment(
     config: &PolarAlignConfig,

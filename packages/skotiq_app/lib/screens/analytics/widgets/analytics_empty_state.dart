@@ -6,7 +6,7 @@ import 'package:skotiq_app/router/app_routes.dart';
 /// The one empty state every Analytics tab uses.
 ///
 /// Left to themselves the five tabs drift into four different structures —
-/// centred vs left-aligned, icon vs star glyph vs nothing at all, sentences
+/// centered vs left-aligned, icon vs star glyph vs nothing at all, sentences
 /// with full stops and sentences without — and none of them offers the reader
 /// anything to do. A tab with nothing to show is the most common thing a new
 /// user sees, so it is the worst place for the app to look like five different
@@ -70,7 +70,7 @@ class AnalyticsEmptyState extends StatelessWidget {
     // An empty state is a Column of fixed-height parts, so a short viewport
     // overflows it -- a landscape phone gives this slot 167 px and the state
     // wants 174. 07 says not to scale the type down to make something fit and
-    // to let it scroll instead, so it scrolls, and still centres whenever
+    // to let it scroll instead, so it scrolls, and still centers whenever
     // there is room.
     return LayoutBuilder(
       builder: (context, constraints) {

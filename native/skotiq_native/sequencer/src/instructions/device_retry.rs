@@ -18,8 +18,8 @@
 //!   camera before its retry (see [`CameraRetries`]).
 //! * Each retry is logged and sent as a run warning, so it shows in the run
 //!   dashboard's Session warnings and the Session Report without interrupting.
-//! * The wait between attempts honours Stop: it returns as soon as the run is
-//!   cancelled.
+//! * The wait between attempts honors Stop: it returns as soon as the run is
+//!   canceled.
 //!
 //! When the retries are used up the failure is reported with the number of
 //! retries added to the message.

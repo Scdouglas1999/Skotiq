@@ -8,7 +8,7 @@ import '../validation_issue.dart';
 /// These rules cover three failure modes:
 ///   * non-photometric filter (warning) — frames captured through Ha /
 ///     OIII / Lum are still useful for some workflows but the INSTRMAG
-///     / DIFFMAG keywords are no longer comparable to AAVSO catalogues.
+///     / DIFFMAG keywords are no longer comparable to AAVSO catalogs.
 ///   * `apply_differential = true` with no reference stars (error) —
 ///     differential magnitudes cannot be computed without references.
 ///   * `max_cadence_gap_secs < exposure_secs` (error) — physically

@@ -341,7 +341,7 @@ pub enum NodeType {
         plugin_id: String,
         node_type_id: String,
         /// Opaque JSON payload that the plugin author authored on the Dart
-        /// side. Rust never deserialises this — it only forwards the
+        /// side. Rust never deserializes this — it only forwards the
         /// string verbatim. Defaults to empty string.
         #[serde(default)]
         config_json: String,

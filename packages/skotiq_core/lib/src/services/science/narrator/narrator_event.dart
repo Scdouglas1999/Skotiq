@@ -26,8 +26,8 @@ import '../../../database/integration_stage_marker.dart'
 /// equipment `wrench`, quality `gauge`).
 enum NarratorCategory { discovery, milestone, conditions, equipment, quality }
 
-/// Severity tier. Drives the subtle left-edge accent colour and, for
-/// [NarratorSeverity.celebrate], a distinct emphasised treatment.
+/// Severity tier. Drives the subtle left-edge accent color and, for
+/// [NarratorSeverity.celebrate], a distinct emphasized treatment.
 enum NarratorSeverity { celebrate, success, info, warning, critical }
 
 /// The group an event type's stored name starts with. First Light finds are
@@ -241,7 +241,7 @@ class NarratorEvidence {
     );
   }
 
-  /// A before/after pair the UI draws as a labelled arrow.
+  /// A before/after pair the UI draws as a labeled arrow.
   factory NarratorEvidence.delta({
     required double from,
     required double to,

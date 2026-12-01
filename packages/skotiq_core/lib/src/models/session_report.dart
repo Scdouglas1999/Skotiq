@@ -241,7 +241,7 @@ class SessionMountStats {
 /// so no surface can claim a session captured nothing when it captured
 /// something.
 class SessionCalibrationReport {
-  /// Normalised frame type, lower-case: 'dark', 'bias', 'flat', 'darkflat'.
+  /// Normalized frame type, lower-case: 'dark', 'bias', 'flat', 'darkflat'.
   final String frameType;
 
   /// Frames of this type recorded for the session, accepted or not.

@@ -2,7 +2,7 @@
 //
 // Hand-rolled because nothing here subscribes: one short JSON message per
 // notification, then disconnect. A full mqtt_client package would add several
-// hundred KB of dependencies for behaviour this transport does not use. The
+// hundred KB of dependencies for behavior this transport does not use. The
 // frame format implemented is the small subset of MQTT 3.1.1 §3.1 CONNECT /
 // §3.3 PUBLISH / §3.14 DISCONNECT:
 //

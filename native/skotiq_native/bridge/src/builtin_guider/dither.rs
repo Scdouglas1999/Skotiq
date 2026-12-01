@@ -137,7 +137,7 @@ pub async fn dither(
         }
         // Advance the bounded pattern so each dither walks to fresh pixels
         // instead of re-treading the same spot (a fixed/random small jump
-        // re-walks the same neighbourhood). Adaptive: scale by recent RMS so the
+        // re-walks the same neighborhood). Adaptive: scale by recent RMS so the
         // dither moves further when seeing is poor, keeping it distinguishable
         // from guiding noise.
         //

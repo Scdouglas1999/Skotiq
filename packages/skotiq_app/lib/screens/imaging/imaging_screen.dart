@@ -495,7 +495,7 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
             captureBarWidth: narrow ? 0 : ref.watch(captureBarWidthProvider),
           ),
         ),
-        // The capture bar is glass over the frame, bottom-centre (05 §14). On
+        // The capture bar is glass over the frame, bottom-center (05 §14). On
         // narrow the sheet below carries Snapshot / Loop instead, so the bar
         // is not drawn twice.
         if (!narrow)

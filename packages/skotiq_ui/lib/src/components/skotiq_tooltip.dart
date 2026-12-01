@@ -74,7 +74,7 @@ class _SkotiqTooltipState extends State<SkotiqTooltip>
   /// Retires the overlay once the fade-out has run.
   ///
   /// NOT `_animController.reverse().then(...)`: a `TickerFuture` whose ticker
-  /// is cancelled — which is what a second `reverse()`, a `forward()` or a
+  /// is canceled — which is what a second `reverse()`, a `forward()` or a
   /// `stop()` does — never completes and never throws, so the callback that
   /// calls `hide()` is silently dropped and the overlay stays mounted with its
   /// opacity at zero: invisible on screen and fully present in the
@@ -119,7 +119,7 @@ class _SkotiqTooltipState extends State<SkotiqTooltip>
   ///
   /// A PENDING show is deliberately left alone. Several triggers live under
   /// parents that rebuild on a timer (the planetarium's clocks, the imaging
-  /// toolbars), and cancelling the hover delay on every one of those rebuilds
+  /// toolbars), and canceling the hover delay on every one of those rebuilds
   /// would mean their tooltips never appeared at all.
   @override
   void didUpdateWidget(SkotiqTooltip oldWidget) {
@@ -206,7 +206,7 @@ class _SkotiqTooltipState extends State<SkotiqTooltip>
   }
 
   // The hover delay is a Timer rather than a `Future.delayed` so dispose() can
-  // cancel it; an uncancellable delay keeps this state object alive past
+  // cancel it; an uncancelable delay keeps this state object alive past
   // teardown and turns any throw into an unhandled zone error.
   void _showTooltip() {
     if (_overlayController.isShowing || _showTimer != null) return;
@@ -614,7 +614,7 @@ class _TooltipLayoutDelegate extends SingleChildLayoutDelegate {
   @override
   Offset getPositionForChild(Size size, Size childSize) {
     // Offset the anchor by the tooltip's own extent for the chosen side, which
-    // is what centres it on the trigger (or sits it fully to one side).
+    // is what centers it on the trigger (or sits it fully to one side).
     double x;
     double y;
     switch (position) {

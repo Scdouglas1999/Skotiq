@@ -47,7 +47,7 @@ final onboardingApproximateLocationProvider =
 /// be nudged from the next-steps screen.
 ///
 /// **An IP estimate is a suggestion, never a default.** It is offered as a
-/// labelled starting point the user accepts explicitly, never written behind
+/// labeled starting point the user accepts explicitly, never written behind
 /// their back; `location_sync_service.dart` owns why. The explicit "Use my
 /// current location" path is different: the operator asked for a fix,
 /// consented to the outbound request, and is told when the answer came from
@@ -478,7 +478,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   }
 }
 
-/// A labelled site input: a label, a [SkotiqTextField] and a muted helper
+/// A labeled site input: a label, a [SkotiqTextField] and a muted helper
 /// line. Mirrors the numeric-field styling used by the camera-defaults step.
 class _CoordinateField extends StatelessWidget {
   const _CoordinateField({

@@ -119,7 +119,7 @@ extension _GuidingWideLayout on _GuidingScreenState {
     );
 
     // Top-aligned: SidePanel hands its content loose constraints inside a
-    // Row, which would centre a column shorter than the panel.
+    // Row, which would center a column shorter than the panel.
     if (!panelOpen) {
       return Align(alignment: Alignment.topCenter, child: sections);
     }

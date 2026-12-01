@@ -76,7 +76,7 @@ class StackedRawResult {
   final int channels;
 
   /// Integrated samples. For a mono result this is one luminance plane; for a
-  /// colour result it is interleaved RGB16 (R,G,B per pixel).
+  /// color result it is interleaved RGB16 (R,G,B per pixel).
   final Uint16List data;
 
   const StackedRawResult({
@@ -86,7 +86,7 @@ class StackedRawResult {
     required this.data,
   });
 
-  /// Whether this is a colour (3-channel interleaved RGB16) result.
+  /// Whether this is a color (3-channel interleaved RGB16) result.
   bool get isColor => channels == 3;
 }
 

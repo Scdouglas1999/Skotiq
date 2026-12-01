@@ -135,7 +135,7 @@ fn crop_basename(tile_id: TileId, ra: f64, dec: f64, stage: &str) -> String {
     format!("crop_{tile_id}_{ra_u}_{dec_u}_{stage}.png")
 }
 
-/// Crop a square `2·half+1` stamp centred on `(cx, cy)` (tile-grid pixels) out of
+/// Crop a square `2·half+1` stamp centered on `(cx, cy)` (tile-grid pixels) out of
 /// an interleaved [`ImageData`], clamping the window to the image bounds (a
 /// detection near a tile edge yields a smaller stamp rather than failing).
 fn crop_stamp(img: &ImageData, cx: f64, cy: f64, half: i64) -> Option<ImageData> {
@@ -432,7 +432,7 @@ fn difference_impl(args: DifferenceArgs) -> Result<DifferenceResultJson, String>
         }
     }
 
-    // Tiles overlap by design (TILE_SCALE_MARGIN + neighbour-union cone cover), so
+    // Tiles overlap by design (TILE_SCALE_MARGIN + neighbor-union cone cover), so
     // a residual near a tile boundary is detected once per covering tile with the
     // same (ra, dec). Deduplicate across tiles BEFORE sorting/returning so a single
     // nova / asteroid near a seam is not logged, counted, and announced multiple
@@ -483,7 +483,7 @@ fn dedup_candidates(mut candidates: Vec<CandidateJson>) -> Vec<CandidateJson> {
     kept
 }
 
-/// Convert a native [`TransientCandidate`] to its JSON shape, sanitising the
+/// Convert a native [`TransientCandidate`] to its JSON shape, sanitizing the
 /// non-finite `delta_mag` of a true new source into a JSON-valid `null`.
 fn candidate_json(tile_id: TileId, c: &TransientCandidate) -> CandidateJson {
     let delta_mag = if c.delta_mag.is_finite() {

@@ -60,7 +60,7 @@ const double _ledgerBadgeGutter = 22.0;
 /// The columns (266), the badge gutter (22), the reserved actions (108) and
 /// the running marker (2) account for 398 of it, which leaves the name ~146 px
 /// — what it has in a canvas of ordinary width. A narrower feedback row would
-/// ellipsise a name that is perfectly readable in the tree it came from.
+/// ellipsize a name that is perfectly readable in the tree it came from.
 const double _ledgerDragFeedbackWidth = 544.0;
 
 /// The four column widths, in order (spec §2).
@@ -305,7 +305,7 @@ class _LedgerRowShell extends StatelessWidget {
 }
 
 /// Fraction of the completion animation the fill spends growing, before the
-/// colour starts settling.
+/// color starts settling.
 ///
 /// Derived from the tokens rather than chosen: the width runs on
 /// [SkotiqTokens.durationFast] and the whole gesture on
@@ -321,11 +321,11 @@ final double _ledgerProgressSettleStart =
 /// [showTrack] only while a run is in flight: a finished row is a solid line,
 /// not a line inside a groove.
 ///
-/// Both the width and the colour are tweened (spec §9). The width tween is the
+/// Both the width and the color are tweened (spec §9). The width tween is the
 /// running row's progress — frames land in bursts, and a bar that jumped 8 %
-/// every few minutes read as a glitch rather than as progress. The colour tween
+/// every few minutes read as a glitch rather than as progress. The color tween
 /// is the one delight of the whole pass: when a node completes, its bar runs
-/// out to full and only then settles to the success colour. Nothing else in the
+/// out to full and only then settles to the success color. Nothing else in the
 /// tree celebrates anything.
 class _LedgerProgressBar extends StatelessWidget {
   final SkotiqColors colors;
@@ -353,7 +353,7 @@ class _LedgerProgressBar extends StatelessWidget {
         children: [
           // The groove must be POSITIONED — a bare ColoredBox in a loose Stack
           // lays out at 0x0 and never paints. It fades out on the same delay
-          // the colour settles on, so it is still behind the bar while the bar
+          // the color settles on, so it is still behind the bar while the bar
           // is still running out to full.
           Positioned.fill(
             child: AnimatedOpacity(
@@ -434,7 +434,7 @@ class _LedgerActionsSlot extends StatelessWidget {
         // Wide, NOT tall. The kebab's interactive minimum is 48 px in both
         // axes, and letting it spill vertically out of a 28 px row made
         // adjacent rows' kebabs overlap by ~20 px — a tap near a row boundary
-        // opened the neighbour's menu. The slot is already the touch minimum
+        // opened the neighbor's menu. The slot is already the touch minimum
         // WIDE, so the hit area reaches the platform floor across the row
         // instead of through it.
         ? SizedBox(width: slotWidth, height: _ledgerRowHeight, child: menu)
@@ -631,7 +631,7 @@ class _LedgerRowState extends ConsumerState<_LedgerRow> {
     // taken most of its frames, so it recedes without the strike.
     final isStruckThrough = isDisabled || isSkipped;
     // Done, skipped and stopped all recede; a FAILURE does not — it is the
-    // one outcome the operator has to find, so it keeps the error colour the
+    // one outcome the operator has to find, so it keeps the error color the
     // comfortable row gives it.
     final isMuted = isSuccess || isSkipped || isCancelled || isDisabled;
 

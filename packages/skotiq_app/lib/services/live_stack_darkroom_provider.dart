@@ -28,7 +28,7 @@ class LiveDarkroomRecipeSettings {
   final double colorGreenScale;
   final double colorBlueScale;
 
-  /// Whether custom Generalised Hyperbolic Stretch parameters are active.
+  /// Whether custom Generalized Hyperbolic Stretch parameters are active.
   /// When false (and no post-stretch op requires an explicit stretch), the
   /// Darkroom engine applies its own auto screen transfer for viewing.
   final bool stretchEnabled;

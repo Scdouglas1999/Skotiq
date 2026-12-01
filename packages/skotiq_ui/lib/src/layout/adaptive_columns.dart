@@ -27,7 +27,7 @@ class AdaptiveCell {
 /// and stacks them full-width when not even two fit.
 ///
 /// The alternative — a fixed `Row` of `Expanded` cells — splits whatever room
-/// there is equally and lets each child ellipsise its own label. In the
+/// there is equally and lets each child ellipsize its own label. In the
 /// Imaging side panel (a 320px column, 216px inside a section card) that is
 /// exactly how "Unpark" and "Start tracking" became "U…" and "St…": the row
 /// was still a valid layout, so nothing anywhere reported a problem.

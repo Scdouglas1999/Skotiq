@@ -33,7 +33,7 @@
 //! `CoCreateInstance` outside any running pump. Collapsing to a single hosted
 //! apartment keeps every device's command-handling body byte-identical (each
 //! wrapper still owns its typed `mpsc` command channel and its `match cmd`
-//! arms) while the head-of-line cost of serialising all COM onto one thread is
+//! arms) while the head-of-line cost of serializing all COM onto one thread is
 //! accepted per the 6.0 plan — the wrappers already use the async ASCOM variants
 //! (`SlewToCoordinatesAsync`, poll-based `StartExposure`) so steady-state work
 //! per command is short.

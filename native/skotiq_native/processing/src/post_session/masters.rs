@@ -111,7 +111,7 @@ pub(crate) struct MasterCreateArgs {
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct MasterAddArgs {
     /// Caller-chosen id this fold answers to for cancellation
-    /// ([`post_session_cancel`]). Empty ⇒ the fold is not cancellable.
+    /// ([`post_session_cancel`]). Empty ⇒ the fold is not cancelable.
     pub(crate) run_id: String,
     pub(crate) sidecar_path: String,
     pub(crate) light_paths: Vec<String>,
@@ -570,7 +570,7 @@ fn fold_into(
         args.label.clone()
     };
     // Last cancellation point: a committed fold must never be reported as
-    // cancelled.
+    // canceled.
     if let Some(cancel) = cancel {
         check_stage(cancel, "integrating", None, None)?;
     }

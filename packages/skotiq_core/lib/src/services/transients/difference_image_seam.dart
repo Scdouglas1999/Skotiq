@@ -19,7 +19,7 @@ abstract class DifferenceImageSeam {
   /// decoded `{ candidates, tilesChecked, tilesSkippedThin, … }` envelope.
   Future<Map<String, dynamic>> difference(Map<String, dynamic> args);
 
-  /// Resolve a HEALPix tile id to its sky centre (`{ tileId, ra, dec }`).
+  /// Resolve a HEALPix tile id to its sky center (`{ tileId, ra, dec }`).
   Future<Map<String, dynamic>> tileCenter(Map<String, dynamic> args);
 }
 

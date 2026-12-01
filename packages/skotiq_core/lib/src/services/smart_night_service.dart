@@ -227,7 +227,7 @@ class SmartNightService {
     return (start: start, end: night.end, twilight: night.twilight);
   }
 
-  /// Score and rank the catalogue of saved targets for tonight using the
+  /// Score and rank the catalog of saved targets for tonight using the
   /// existing TargetSuggestionService — no reinvention.
   Future<List<TargetSuggestion>> rankCandidates({
     required EquipmentProfileModel profile,
@@ -329,7 +329,7 @@ class SmartNightService {
     // NOT thread guide history into it — that lives on [exposureContext]
     // (guideRmsArcsec / guideSampleCount, sourced from the PHD2 / guide-stats
     // history). Fall back to the exposure context so the tracking-limited
-    // ceiling is honoured instead of being permanently dead. This mirrors
+    // ceiling is honored instead of being permanently dead. This mirrors
     // [previewTargetIntegration] and [buildSingleTargetSequence], which
     // already read the guide RMS off [exposureContext].
     final recentGuideRmsArcsec =

@@ -71,7 +71,7 @@ class ImagingStatusStrip extends ConsumerWidget {
               maxValueWidth: _valueMaxWidth,
             ),
             // The filter only for a rig with a wheel: a pill that can only
-            // ever say "Not connected" is noise on a one-shot-colour rig.
+            // ever say "Not connected" is noise on a one-shot-color rig.
             if (wheelConnected) ...[
               const InstrumentSeparator(),
               InstrumentPill(

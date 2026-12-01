@@ -19,7 +19,7 @@ class HipsViewport {
   /// The shared framing plate scale (registration source of truth).
   final FramingPlateScale plateScale;
 
-  /// The framing target the canvas centre corresponds to.
+  /// The framing target the canvas center corresponds to.
   final FramingTarget target;
 
   /// Logical canvas size in pixels.
@@ -237,7 +237,7 @@ abstract class HipsLoaderTimer {
   void cancel();
 
   /// Whether the callback is still pending (scheduled and not yet fired or
-  /// cancelled).
+  /// canceled).
   bool get isActive;
 }
 

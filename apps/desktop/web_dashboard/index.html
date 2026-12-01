@@ -44,7 +44,7 @@
       </div>
       <div class="top-bar-right">
         <!-- Theme toggle. Light/dark is persisted to
-             localStorage (skotiq_theme); first load honours
+             localStorage (skotiq_theme); first load honors
              prefers-color-scheme. Themes are pure CSS-variable swaps applied via
              the data-theme attribute on <html>; the glyph + label flip in JS. -->
         <button id="btn-theme-toggle" class="btn btn-sm btn-icon" type="button"
@@ -54,7 +54,7 @@
         </button>
         <!-- Manual server URL input is hidden unless ?debug=1 is set on the URL:
              the CSP restricts connect-src to the same origin, and the dashboard
-             initialises serverUrl from window.location.origin. -->
+             initializes serverUrl from window.location.origin. -->
         <label for="server-url" class="top-bar-label sr-only" id="server-url-label">Server URL</label>
         <input id="server-url" class="server-url-input" type="text" placeholder="http://host:port" hidden aria-labelledby="server-url-label">
         <!-- Compact re-entry point for the pairing/token bar once it
@@ -1011,7 +1011,7 @@
            Subscribes to GET /api/logs/tail (SSE). The handler emits an
            initial ring-buffer replay then live entries; we cap the in-
            page list at 500 rows to keep memory bounded. Server-side log
-           levels (info/warn/error) drive the row colour.
+           levels (info/warn/error) drive the row color.
            ===================================================================== -->
       <div class="panel" id="panel-logs" data-panel="logs">
         <div class="panel-header">

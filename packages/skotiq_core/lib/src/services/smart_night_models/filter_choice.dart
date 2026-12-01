@@ -22,7 +22,7 @@ class SmartNightFilterChoice {
 
   /// A set that would also suit the target and that the wheel can capture,
   /// offered beside [recommended] and never taken without the user (LRGB +
-  /// Ha for a broadband target with catalogued emission regions inside it);
+  /// Ha for a broadband target with cataloged emission regions inside it);
   /// null when there is none.
   final FilterSet? suggested;
 

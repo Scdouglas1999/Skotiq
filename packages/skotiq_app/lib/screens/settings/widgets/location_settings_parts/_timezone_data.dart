@@ -1,7 +1,7 @@
 // UTC-offset timezone tables and site-angle parsing helpers.
 part of '../location_settings.dart';
 
-/// Timezone values the app can actually honour.
+/// Timezone values the app can actually honor.
 ///
 /// `clockProvider` builds its [FixedOffsetClock] from these labels, so every
 /// entry here changes the clock when "Use system time" is off. Offsets rather

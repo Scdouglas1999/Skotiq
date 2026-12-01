@@ -6,7 +6,7 @@ import '../../profiles_provider.dart';
 import '../sequence_validation.dart';
 import '../../../models/sequence/validation/validation_issue.dart';
 
-/// A sequence that centres on its target cannot run without a plate solver.
+/// A sequence that centers on its target cannot run without a plate solver.
 ///
 /// The executor already refuses this case
 /// (`native/skotiq_native/sequencer/src/executor/start/preflight.rs`:

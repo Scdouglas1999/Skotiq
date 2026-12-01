@@ -30,7 +30,7 @@ import '../plate_solve_service_provider.dart';
 /// extension method (`part of annotation_service.dart`) and therefore cannot
 /// be overridden by subclassing for tests — extension calls bind to the static
 /// type. Routing the orchestrator's annotation step through this typedef keeps
-/// production behaviour identical (the default delegates straight to the real
+/// production behavior identical (the default delegates straight to the real
 /// service) while giving tests a clean override point.
 typedef FirstLightAnnotator =
     Future<ImageAnnotation> Function({
@@ -387,7 +387,7 @@ class FirstLightOrchestrator {
       if (!detection.selectedSolverReady) {
         // Legitimate positive end for a first-time user who hasn't set up a
         // solver yet. We do NOT fabricate a solve — solveResult stays null and
-        // the note tells them how to unlock labelling.
+        // the note tells them how to unlock labeling.
         _logger.info(
           'First-light: selected plate solver is not usable; '
           'finishing without a solve.',
@@ -476,7 +476,7 @@ class FirstLightOrchestrator {
   }
 
   Future<CapturedImageData> _expose(double exposureSeconds) async {
-    // Honour the user's current gain/offset/binning (set from the active
+    // Honor the user's current gain/offset/binning (set from the active
     // profile by the imaging screen) but pin the exposure length to the
     // requested first-light value and force a light frame.
     final base = _ref.read(exposureSettingsProvider);
@@ -556,7 +556,7 @@ class FirstLightOrchestrator {
   /// Device ids are namespaced by protocol (`ascom:`, `alpaca:`, `indi:`,
   /// `native:`, `simulator:`), so the prefix is the authoritative protocol
   /// signal without a backend round-trip. Returns `null` when no camera is
-  /// connected or the id is empty/unrecognised — the troubleshooter then uses
+  /// connected or the id is empty/unrecognized — the troubleshooter then uses
   /// its generic camera guidance rather than asserting a wrong protocol.
   DriverType? _activeCameraDriverType() {
     final deviceId = _ref.read(cameraStateProvider).deviceId;
@@ -678,7 +678,7 @@ class PlateSolverDetectionResult {
 
 /// Maps a namespaced device id (`ascom:…`, `alpaca:…`, `indi:…`, `native:…`,
 /// `simulator:…`) to its [DriverType]. Returns `null` when the id is `null`,
-/// empty, or carries an unrecognised prefix — callers treat that as "protocol
+/// empty, or carries an unrecognized prefix — callers treat that as "protocol
 /// unknown" rather than guessing.
 DriverType? driverTypeFromDeviceId(String? deviceId) {
   if (deviceId == null || deviceId.isEmpty) return null;

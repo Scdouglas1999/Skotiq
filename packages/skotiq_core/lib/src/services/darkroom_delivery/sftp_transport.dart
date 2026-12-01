@@ -30,7 +30,7 @@
 ///
 /// The pinned key is stored because `ssh-keyscan` is not free. One scan opens
 /// SIX unauthenticated connections (measured against OpenSSH 10.5), and an
-/// sshd built after 9.8 penalises a source that connects without
+/// sshd built after 9.8 penalizes a source that connects without
 /// authenticating: three scans in a row is enough for the server to start
 /// dropping the rig's connections outright, corrected credentials and all.
 /// Scanning therefore happens once per destination, not once per delivery.
@@ -557,7 +557,7 @@ List<HostKeyScanEntry> parseHostKeyScan(String scanOutput) {
 /// talking to a real sshd, not from the manual. The kind decides whether the
 /// retry sweep tries again, and getting that wrong is expensive in both
 /// directions: a rejected key retried every few minutes is what an sshd built
-/// after 9.8 penalises, and it will start dropping the rig's connections
+/// after 9.8 penalizes, and it will start dropping the rig's connections
 /// outright once the penalty passes its threshold.
 DeliveryFailureKind classifyOpenSshFailure(SftpCommandResult result) {
   final text = '${result.stderr}\n${result.stdout}';

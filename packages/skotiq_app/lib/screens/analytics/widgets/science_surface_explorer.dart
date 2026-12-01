@@ -7,9 +7,9 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../widgets/adaptive_chart_container.dart';
 
-/// FWHM-surface ramp endpoints, as NAMES rather than painted colours.
+/// FWHM-surface ramp endpoints, as NAMES rather than painted colors.
 ///
-/// The surface encodes its measurement in COLOUR, which makes these chart
+/// The surface encodes its measurement in COLOR, which makes these chart
 /// series: painted raw they drew a blue-to-red surface and a matching key over
 /// a red-night screen, undoing the dark adaptation the mode exists to protect.
 /// Map them with [SkotiqChartColors.forTheme] once per painter/build, then
@@ -147,9 +147,9 @@ List<ContourSegment> isoContourSegments(
 
 /// The value scale a field map is read against.
 ///
-/// [low] and [high] are the 5th/95th percentiles the colour ramp saturates at;
+/// [low] and [high] are the 5th/95th percentiles the color ramp saturates at;
 /// [min]/[median]/[max] are the real extent of the layer. Both are needed: the
-/// ramp ends say what a colour MEANS, the extent says how bad the worst tile
+/// ramp ends say what a color MEANS, the extent says how bad the worst tile
 /// actually is.
 @visibleForTesting
 ({double low, double high, double min, double median, double max})
@@ -175,7 +175,7 @@ List<ContourSegment> isoContourSegments(
 }
 
 /// A tile as it lands on screen: where its marker was drawn, how deep it sits
-/// in the rotated view, and the 0–1 height that coloured it.
+/// in the rotated view, and the 0–1 height that colored it.
 typedef ProjectedTile = ({
   ScienceTileMetricRow tile,
   Offset at,
@@ -221,7 +221,7 @@ List<ProjectedTile> projectSurfaceTiles({
   }).toList(growable: false);
 }
 
-/// Grid position + normalised height, in the [-1, 1] cube, to a screen point
+/// Grid position + normalized height, in the [-1, 1] cube, to a screen point
 /// and its depth.
 @visibleForTesting
 (Offset, double) Function(double colF, double rowF, double norm)
@@ -530,9 +530,9 @@ String _formatValue(double value) {
   return value.toStringAsFixed(3);
 }
 
-/// The colour ramp with numbers on it.
+/// The color ramp with numbers on it.
 ///
-/// Without this the card was 25 coloured dots and no scale: a 2% uniformity
+/// Without this the card was 25 colored dots and no scale: a 2% uniformity
 /// spread and a 40% one drew exactly the same picture, so the map could not be
 /// acted on. The bar's ends are the same 5th/95th percentiles the ramp
 /// saturates at, and the full extent is stated beside them because the worst

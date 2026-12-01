@@ -534,7 +534,7 @@ fn shared_error(error: &DriverError) -> DriverError {
 }
 
 /// Publishes a scan's outcome to every subscriber. Dropping it without a
-/// result (the task was cancelled) frees the slot and wakes subscribers with
+/// result (the task was canceled) frees the slot and wakes subscribers with
 /// a closed channel.
 struct Publisher<T: Clone + Send + Sync + 'static> {
     tx: watch::Sender<ScanOutcome<T>>,

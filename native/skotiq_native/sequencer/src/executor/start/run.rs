@@ -277,7 +277,7 @@ impl Teardown {
 /// The handshake with the run supervisor for an action that ends the run by
 /// parking.
 pub(crate) struct ParkSignals {
-    /// Set before the node tree is cancelled, so the supervisor reports the
+    /// Set before the node tree is canceled, so the supervisor reports the
     /// run as parked and aborted.
     pub park_and_abort: Arc<AtomicBool>,
     pub done: watch::Sender<bool>,
@@ -661,7 +661,7 @@ impl Run {
     fn verdict(&self, tree_result: NodeStatus) -> (NodeStatus, Option<String>) {
         let mut result = tree_result;
 
-        // A run that ended itself as failed cancelled its tree to stop it.
+        // A run that ended itself as failed canceled its tree to stop it.
         if self.control.state.ended_failed().is_some() {
             result = NodeStatus::Failure;
         }
@@ -839,7 +839,7 @@ impl Run {
             }
             NodeStatus::Failure => {
                 // The reason is the structural refusal if there is one, else
-                // the FIRST fault, never a cancelled cleanup step: see
+                // the FIRST fault, never a canceled cleanup step: see
                 // `executor::failure_cause`.
                 if let Some(reason) = self.control.state.ended_failed() {
                     failure.cause = Some(reason);
@@ -1088,7 +1088,7 @@ mod tests {
         );
     }
 
-    /// The tree can return (a dawn park cancelled it) while the recovery
+    /// The tree can return (a dawn park canceled it) while the recovery
     /// driver still sleeps in its retry wait; the driver is then never polled
     /// again. The run's end takes the ladder down with it, and the
     /// post-session report still lists it.

@@ -73,7 +73,7 @@ class GladePlusCatalogLoader {
 
   GladePlusCatalogLoader(this.filePath);
 
-  /// Galaxies within `radiusDegrees` of the given centre, nearest first.
+  /// Galaxies within `radiusDegrees` of the given center, nearest first.
   ///
   /// Runs off the calling isolate, so a caller on the UI isolate stays
   /// responsive for the whole scan.

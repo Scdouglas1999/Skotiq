@@ -184,7 +184,7 @@ class _ConnectedDeviceCardState extends ConsumerState<ConnectedDeviceCard>
   /// A local timer rather than the shared app ticker: `tickerProvider` is not
   /// auto-disposed, so a widget that watches it leaves its periodic timer
   /// running for the lifetime of the ProviderContainer. This one is owned by
-  /// the card, cancelled in [dispose], and only started for the two device
+  /// the card, canceled in [dispose], and only started for the two device
   /// types that show a freshness label.
   void _startFreshnessTicker() {
     if (!_needsFreshnessClock) return;
@@ -285,7 +285,7 @@ class _ConnectedDeviceCardState extends ConsumerState<ConnectedDeviceCard>
     final live = connectionState == DeviceConnectionState.connected;
 
     // A panel, not a bordered card: the connection state is carried by the
-    // status chip in the header, so the container needs no coloured ring
+    // status chip in the header, so the container needs no colored ring
     // (06 §Equipment removes the green device-card borders).
     return SkotiqPanel(
       padding: ShellLayout.of(context).narrowWindow

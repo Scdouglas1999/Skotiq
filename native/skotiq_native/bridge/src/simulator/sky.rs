@@ -8,22 +8,22 @@
 //! [`crate::api::plate_solve`] shells out to the real ASTAP binary — so under the
 //! simulator every plate-solve-dependent feature was unexercisable without
 //! hardware: Slew & Center, the centering dialog, the framing wizard, mosaic tile
-//! solving, meridian-flip recentre, blind solve, the catalog overlay (which needs
+//! solving, meridian-flip recenter, blind solve, the catalog overlay (which needs
 //! a WCS), the plate-solving settings Test button, and polar alignment's solve
 //! path.
 //!
 //! This module reads ASTAP's OWN star database — the `catalog_path` of the
-//! persisted plate-solver preference, else the catalogue detection finds,
-//! i.e. the very catalogue the solver will match against — so the simulated
+//! persisted plate-solver preference, else the catalog detection finds,
+//! i.e. the very catalog the solver will match against — so the simulated
 //! sky and the solver cannot disagree by construction. `tools/sim_fidelity/plate_solve_probe.py` is the reference
 //! implementation this is a port of, and its measured result on ASTAP's D05 set
-//! is a solved centre inside one pixel at 1000mm, 400mm, 200mm and 135mm.
+//! is a solved center inside one pixel at 1000mm, 400mm, 200mm and 135mm.
 //!
-//! Catalogue depth is the limiter, not the projection. Rendered from the app's
-//! bundled HYG catalogue (2.9 stars/deg^2) a 400mm field holds 6 stars and ASTAP
+//! Catalog depth is the limiter, not the projection. Rendered from the app's
+//! bundled HYG catalog (2.9 stars/deg^2) a 400mm field holds 6 stars and ASTAP
 //! aborts with "Only 4 stars found in image"; rendered from D05 (500 stars/deg^2)
 //! the same field holds 300+ and solves. That is the whole reason this reads the
-//! solver's database rather than any catalogue the app already ships.
+//! solver's database rather than any catalog the app already ships.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -43,7 +43,7 @@ const DEC_SCALE: f64 = 90.0 / (128.0 * 256.0 * 256.0 - 1.0);
 /// Right ascension is stored in 24 bits spanning 24 hours.
 const RA_SCALE_HOURS: f64 = 24.0 / (256.0 * 256.0 * 256.0 - 1.0);
 
-/// A catalogue star, in the equinox the database is built on (J2000 for ASTAP's
+/// A catalog star, in the equinox the database is built on (J2000 for ASTAP's
 /// Gaia-derived sets).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SkyStar {
@@ -220,7 +220,7 @@ impl SkyIndex {
         self.areas.len()
     }
 
-    /// Stars within `radius_deg` of the given centre, BRIGHTEST FIRST and capped
+    /// Stars within `radius_deg` of the given center, BRIGHTEST FIRST and capped
     /// at `limit`.
     ///
     /// The sort order is load-bearing: truncating on anything else leaves the
@@ -271,7 +271,7 @@ fn area_prefix(stem: &str) -> Option<&str> {
 
 /// Pick which database in `dir` to render from when several are installed.
 ///
-/// The DEEPEST one, measured in catalogue bytes — records are a fixed five bytes
+/// The DEEPEST one, measured in catalog bytes — records are a fixed five bytes
 /// each, so total size is a direct proxy for how many stars a database holds.
 /// Ties are broken by name so the choice stays stable.
 ///
@@ -314,7 +314,7 @@ fn choose_prefix(dir: &Path) -> Option<String> {
         .map(|(prefix, _)| prefix)
 }
 
-/// Built indices, keyed by catalogue directory.
+/// Built indices, keyed by catalog directory.
 ///
 /// `None` is cached as deliberately as `Some`: the overwhelmingly common case is
 /// a simulator run with no ASTAP database installed, and re-scanning the
@@ -330,7 +330,7 @@ fn cache() -> &'static IndexCache {
 /// The index for `dir`, building it on first use.
 ///
 /// Returns `None` when the directory holds no `*.1476` files, which is the
-/// signal to the frame synthesiser to keep painting its pseudo-random field.
+/// signal to the frame synthesizer to keep painting its pseudo-random field.
 pub fn index_for(dir: &Path) -> Option<Arc<SkyIndex>> {
     if let Ok(cached) = cache().read() {
         if let Some(hit) = cached.get(dir) {
@@ -341,7 +341,7 @@ pub fn index_for(dir: &Path) -> Option<Arc<SkyIndex>> {
     // Built OUTSIDE the lock: it reads the whole database (~130 MB for D05) and
     // holding the map's write lock across that would stall every other reader.
     // Two callers racing the first frame both build; the loser's work is
-    // dropped, which is cheaper than serialising them.
+    // dropped, which is cheaper than serializing them.
     let started = std::time::Instant::now();
     let built = choose_prefix(dir).and_then(|prefix| {
         let index = SkyIndex::build(dir, &prefix);
@@ -365,8 +365,8 @@ pub fn index_for(dir: &Path) -> Option<Arc<SkyIndex>> {
     }
 }
 
-/// The index for the catalogue the plate solver is configured to use, or with
-/// none configured the one detection finds (the catalogue Settings → Plate
+/// The index for the catalog the plate solver is configured to use, or with
+/// none configured the one detection finds (the catalog Settings → Plate
 /// Solving reports as detected); `None` when there is neither or storage is
 /// not up yet.
 ///
@@ -376,7 +376,7 @@ pub fn index_for(dir: &Path) -> Option<Arc<SkyIndex>> {
 ///
 /// The preference itself is re-read per frame — a sub-kilobyte JSON parse
 /// against a ~20 ms frame render, and the same read `plate_solve` already does
-/// per solve — so pointing Settings → Plate Solving at a different catalogue
+/// per solve — so pointing Settings → Plate Solving at a different catalog
 /// takes effect on the next exposure instead of the next launch. The expensive
 /// part, the index, is what [`index_for`] caches.
 pub fn configured_index() -> Option<Arc<SkyIndex>> {
@@ -637,7 +637,7 @@ pub(crate) mod astap_integration {
         SIM_H, SIM_SKY_STAR_LIMIT, SIM_W,
     };
 
-    /// The simulated sensor's declared pixel pitch, in micrometres.
+    /// The simulated sensor's declared pixel pitch, in micrometers.
     pub(crate) const PIXEL_UM: f64 = 3.76;
     pub(crate) const ARCSEC_PER_RADIAN: f64 = 206_264.806_247_096_36;
 
@@ -820,7 +820,7 @@ pub(crate) mod astap_integration {
     /// This is the THIRD `.wcs` card reader in the repo, and it is deliberately
     /// not folded into the other two. The shared conformance fixture at
     /// `test_fixtures/wcs_conformance/` pins the production readers, which
-    /// honour line terminators before card-splitting; this one chunks the raw
+    /// honor line terminators before card-splitting; this one chunks the raw
     /// bytes by 80 unconditionally and would therefore misread a
     /// newline-delimited header. That is correct for its one and only input —
     /// live `astap_cli -wcs` output, which never has terminators — and this

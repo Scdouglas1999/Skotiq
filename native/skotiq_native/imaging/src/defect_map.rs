@@ -1,7 +1,7 @@
 //! Defect map / bad-pixel cosmetic correction pipeline.
 //!
 //! Builds a per-pixel defect bitmap from a stack of dark or bias frames,
-//! applies neighbourhood-median replacement at capture time, and persists
+//! applies neighborhood-median replacement at capture time, and persists
 //! defect maps to disk in a compact binary format keyed by camera, sensor
 //! size and temperature bucket.
 //!
@@ -26,7 +26,7 @@
 //! ## Correction
 //!
 //! At capture time, each defective pixel is replaced by the median of its
-//! non-defective neighbours in a 3x3 window. If 8 or more of the 9 pixels
+//! non-defective neighbors in a 3x3 window. If 8 or more of the 9 pixels
 //! in the 3x3 are defective, we expand to a 5x5 window. See
 //! [`correct_u16_slice`] for details.
 //!
@@ -59,18 +59,18 @@ const DEFECT_MAD_K: f64 = 5.0;
 /// is pushed in via `ExecutorCommand::UpdateDefectMap`).
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum CorrectionMethod {
-    /// Median of the surrounding kernel (excluding defective neighbours).
+    /// Median of the surrounding kernel (excluding defective neighbors).
     /// The default — preserves frame statistics best, handles hot/cold
     /// pixels symmetrically, and is robust to outliers in the kernel.
     #[default]
     Median,
-    /// Mean of the surrounding kernel (excluding defective neighbours).
-    /// Slightly faster, but a single hot neighbour skews the result;
+    /// Mean of the surrounding kernel (excluding defective neighbors).
+    /// Slightly faster, but a single hot neighbor skews the result;
     /// use only when the user explicitly wants smoother fills.
     Mean,
     /// Gaussian-weighted mean of the surrounding kernel (excluding
-    /// defective neighbours). Weights = exp(-(r²)/(2σ²)) with σ = kernel/3,
-    /// so the centre carries the most weight and corner pixels the least.
+    /// defective neighbors). Weights = exp(-(r²)/(2σ²)) with σ = kernel/3,
+    /// so the center carries the most weight and corner pixels the least.
     /// More expensive than mean / median but produces the smoothest
     /// fills near sharp features (stars).
     Gaussian,
@@ -508,11 +508,11 @@ pub fn build_defect_map(
 /// `map` must match `width × height`, or the call errors rather than let a
 /// downstream bug corrupt the saved image. `kernel` is a diameter of 3, 5 or 7
 /// — wider is slower but handles defective clusters better, and 3×3 falls back
-/// to 5×5 internally when 8+ of the 9 neighbours are also defective.
+/// to 5×5 internally when 8+ of the 9 neighbors are also defective.
 ///
 /// Returns the number of pixels actually rewritten, which is
 /// `map.defective_count()` except where a defective pixel had no healthy
-/// neighbour even in the expanded kernel: those keep their original value,
+/// neighbor even in the expanded kernel: those keep their original value,
 /// because a zeroed pixel amplifies under stretch.
 pub fn correct_u16_slice(
     pixels: &mut [u16],
@@ -553,7 +553,7 @@ pub fn correct_u16_slice(
     // For Gaussian we precompute σ = (kernel_diameter / 3) so the kernel
     // weights drop off at the kernel edges to ~exp(-(half²)/(2(half/?)²)).
     // Using σ ≈ half ensures the corner weight is ≈ exp(-2) ≈ 0.135 of
-    // centre — non-trivial but heavily downweighted, which matches the
+    // center — non-trivial but heavily downweighted, which matches the
     // intuition behind a Gaussian blur.
     let sigma = (half as f64).max(0.5);
     let two_sigma_sq = 2.0 * sigma * sigma;
@@ -579,7 +579,7 @@ pub fn correct_u16_slice(
                 weight_scratch.clear();
                 let mut defective_in_3x3 = 0u32;
 
-                // Primary pass: collect healthy neighbours inside the
+                // Primary pass: collect healthy neighbors inside the
                 // configured kernel.
                 for dy in -half..=half {
                     for dx in -half..=half {
@@ -998,7 +998,7 @@ mod tests {
 
     #[test]
     fn correct_u16_slice_supports_mean_and_gaussian() {
-        // Configure neighbours so the three methods produce distinct
+        // Configure neighbors so the three methods produce distinct
         // values:
         //   - corners (×4) = 1000  (lower Gaussian weight ~ exp(-1))
         //   - edges (×4)   = 2000  (higher Gaussian weight ~ exp(-0.5))
@@ -1107,13 +1107,13 @@ mod tests {
 
     #[test]
     fn correct_u16_slice_handles_wider_kernels() {
-        // Put a defective pixel at the centre of a 7×7 frame and mark
+        // Put a defective pixel at the center of a 7×7 frame and mark
         // its 3×3 surroundings defective as well. Only the 7×7 kernel
-        // (with the 5×5 fallback) finds healthy neighbours.
+        // (with the 5×5 fallback) finds healthy neighbors.
         let w = 7u32;
         let h = 7u32;
         let mut pixels = vec![1234u16; (w * h) as usize];
-        // Splash one bright defect in the centre; mark the 3×3
+        // Splash one bright defect in the center; mark the 3×3
         // surrounding it defective so a plain 3×3 fill would collapse
         // to the 5×5 fallback anyway.
         for dy in -1i32..=1 {
@@ -1134,7 +1134,7 @@ mod tests {
             correct_u16_slice(&mut pixels, w, h, 1, &map, CorrectionMethod::Median, kernel)
                 .unwrap();
         assert_eq!(corrected, 9);
-        // Centre pixel must be repaired back to the healthy value.
+        // Center pixel must be repaired back to the healthy value.
         assert_eq!(pixels[3 * w as usize + 3], 1234);
     }
 

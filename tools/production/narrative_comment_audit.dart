@@ -18,7 +18,7 @@
 // It is a counted gate: the Dart and the Rust finding counts may not exceed
 // the two numbers in $_defaultBaselinePath (first line Dart, second Rust).
 // Lower a number when findings go away, never raise it to pass. Most hits are
-// judgement calls; a line whose history is the contract (an external wire
+// judgment calls; a line whose history is the contract (an external wire
 // format) can be kept with an `--allowlist` file of path:line[:exact_text].
 //
 // Usage:

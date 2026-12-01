@@ -61,7 +61,7 @@ class SequencerDensityNotifier extends AsyncNotifier<SequencerDensity> {
     if (stored == null || stored.trim().isEmpty) {
       return SequencerDensity.defaultDensity;
     }
-    // An unrecognised value is a setting written by a newer build (or a
+    // An unrecognized value is a setting written by a newer build (or a
     // renamed mode). Falling back to the default keeps the sequencer usable
     // after a downgrade instead of leaving the canvas on an error state.
     return SequencerDensity.values.firstWhere(

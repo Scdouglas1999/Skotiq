@@ -14,7 +14,7 @@ import 'package:skotiq_core/models.dart';
 
 /// Fixed-capacity FIFO ring buffer of stamped [SkotiqEvent]s.
 ///
-/// Operations are O(1) amortised. Eviction is implicit: once [capacity]
+/// Operations are O(1) amortized. Eviction is implicit: once [capacity]
 /// is reached, every [append] silently drops the oldest entry.
 ///
 /// Thread safety: this class assumes single-threaded access (the shelf

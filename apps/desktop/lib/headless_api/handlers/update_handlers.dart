@@ -272,7 +272,7 @@ class UpdateHandlers {
     });
   }
 
-  /// Honour `?channel=` query param OR a JSON body `{ "channel": ... }`.
+  /// Honor `?channel=` query param OR a JSON body `{ "channel": ... }`.
   /// Both are accepted because the audit spec calls out the query form
   /// and operators reaching for `curl` will more naturally pass it as a
   /// body field.

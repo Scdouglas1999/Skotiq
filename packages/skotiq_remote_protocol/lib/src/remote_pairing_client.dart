@@ -309,7 +309,7 @@ class RemotePairingClient {
   /// the source isn't a trusted LAN address) — the caller should fall back to
   /// the code flow. Throws only on transport/unexpected errors.
   ///
-  /// Honours [pinnedFingerprint] the same way [verify] does: if a pin is set we
+  /// Honors [pinnedFingerprint] the same way [verify] does: if a pin is set we
   /// confirm the server identity before trusting its token.
   ///
   /// [requestedScope] names the access asked for (`view`, `control`, `admin`);

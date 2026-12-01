@@ -227,7 +227,7 @@ pub struct MountSite {
     /// Degrees EAST of Greenwich, negative west. Drivers whose wire format is
     /// west-positive (LX200) convert; callers only ever see east-positive.
     pub longitude_deg: f64,
-    /// Metres above sea level. `None` when the protocol does not carry it —
+    /// Meters above sea level. `None` when the protocol does not carry it —
     /// which is not the same as sea level.
     pub elevation_m: Option<f64>,
 }
@@ -242,7 +242,7 @@ pub struct MountTimeInfo {
 }
 
 /// Which directions a given mount can actually reconcile, so the UI offers a
-/// choice the driver can honour instead of one it will refuse.
+/// choice the driver can honor instead of one it will refuse.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MountSiteCapabilities {
     pub can_read_site: bool,

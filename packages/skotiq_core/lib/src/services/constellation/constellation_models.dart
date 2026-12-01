@@ -289,7 +289,7 @@ class SharedTarget {
   /// Number of distinct contributors currently feeding the target.
   final int contributors;
 
-  /// The hub's primary tile id for the target's centre, when advertised.
+  /// The hub's primary tile id for the target's center, when advertised.
   final int? activeTileId;
 
   /// The swarm cone radius (degrees) chosen when the target was shared. Drives
@@ -828,7 +828,7 @@ class FollowTheNightSuggestion {
 /// server-side by the hub's `AttributionService`. Mirrors one entry of the
 /// `GET /v1/attribution` `contributors` list.
 ///
-/// The hub honours each contributor's attribution consent: an anonymous
+/// The hub honors each contributor's attribution consent: an anonymous
 /// contributor arrives with [anonymous] `true`, [displayName] already resolved
 /// to `'Anonymous contributor'`, and no [accountId] — so this credit is never a
 /// local reconstruction the client has to trust, but the authoritative, consent-

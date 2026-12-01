@@ -11,7 +11,7 @@ pub(crate) const ROTATOR_TIMEOUT_SECS: f64 = 120.0;
 /// Rotator arrival poll interval.
 pub(crate) const ROTATOR_POLL_SECS: f64 = 1.0;
 
-/// Normalise an angle into `[0, 360)`. Non-finite input collapses to 0.
+/// Normalize an angle into `[0, 360)`. Non-finite input collapses to 0.
 pub(crate) fn normalize_rotator_angle(a: f64) -> f64 {
     let r = a.rem_euclid(360.0);
     if r.is_finite() {

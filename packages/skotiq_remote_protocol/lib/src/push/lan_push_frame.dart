@@ -4,7 +4,7 @@
 //
 // **What attackers can do without HMAC:** any host on the same LAN can
 // craft a packet that says "WEATHER UNSAFE — PARKING" and the phone would
-// honour it, panicking the operator and possibly triggering a destructive
+// honor it, panicking the operator and possibly triggering a destructive
 // counter-action through the user. This is a real attack on a coffee-shop
 // or campground Wi-Fi where the imaging rig and a hostile device share an
 // SSID.
@@ -130,7 +130,7 @@ class PushNotificationFrame {
 
   /// Severity code as written into the wire byte. An unknown label collapses to
   /// `info` rather than dropping the frame: the receiver must still be able to
-  /// decode and display the message, and an unrecognised severity is not a
+  /// decode and display the message, and an unrecognized severity is not a
   /// security failure.
   int get severityCode {
     switch (severity) {
@@ -270,7 +270,7 @@ enum LanPushDecodeFailure {
 }
 
 /// Result of decoding a wire datagram. Either holds a verified frame or
-/// the categorised failure reason. Callers MUST check `frame != null`
+/// the categorized failure reason. Callers MUST check `frame != null`
 /// before trusting any field — a frame with a non-null `failure` is
 /// always null.
 class LanPushDecodeResult {

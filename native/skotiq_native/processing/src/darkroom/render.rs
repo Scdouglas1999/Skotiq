@@ -54,7 +54,7 @@ pub(crate) enum PreviewEncoding {
 }
 
 impl PreviewEncoding {
-    /// Read the wire token. An unrecognised token is an error rather than a
+    /// Read the wire token. An unrecognized token is an error rather than a
     /// silent fall back to a transfer the caller did not ask for.
     pub(crate) fn parse(token: &str) -> Result<Self, String> {
         match token.trim() {
@@ -112,7 +112,7 @@ impl MasterSource {
 }
 
 /// The master at `master_path` — its pyramid and the identity of the bytes read
-/// — honouring cancellation around the read.
+/// — honoring cancellation around the read.
 ///
 /// The identity travels back to the caller because the render it is about to
 /// run has to key its step boundaries on the master it actually read, not on the
@@ -189,8 +189,8 @@ pub(crate) fn build_context(
     Ok((ctx, star_count))
 }
 
-/// Replay `recipe` over `base`, mapping a cancelled render to the typed
-/// cancelled payload.
+/// Replay `recipe` over `base`, mapping a canceled render to the typed
+/// canceled payload.
 pub(crate) fn run_render(
     recipe: &Recipe,
     base: &Arc<OpImage>,
@@ -213,7 +213,7 @@ pub(crate) struct EncodedPreview {
     pub(crate) rgba: Vec<u8>,
     pub(crate) width: u32,
     pub(crate) height: u32,
-    /// Whether the source render carried colour channels.
+    /// Whether the source render carried color channels.
     pub(crate) is_color: bool,
     /// What the encoding did, for the reply.
     pub(crate) description: Value,
@@ -350,13 +350,13 @@ pub(crate) fn encode_preview(
     })
 }
 
-/// Quantise `[0, 1]` samples to RGBA8, returning the buffer and how many
+/// Quantize `[0, 1]` samples to RGBA8, returning the buffer and how many
 /// samples fell outside the unit range.
 ///
 /// A mono image is replicated across R, G and B, matching what the viewer
 /// expects for a single-channel frame. A four-channel image contributes its
 /// first three channels; any other layout is an error, because inventing a
-/// mapping for it would show a picture whose colours no operation produced.
+/// mapping for it would show a picture whose colors no operation produced.
 pub(crate) fn rgba_from_unit(image: &OpImage) -> Result<(Vec<u8>, usize), String> {
     let channels = image.channels() as usize;
     let pixels = image.pixel_count();
@@ -391,7 +391,7 @@ pub(crate) fn rgba_from_unit(image: &OpImage) -> Result<(Vec<u8>, usize), String
     Ok((rgba, clamped))
 }
 
-/// Quantise one `[0, 1]` sample onto `[0, full_scale]`, counting a sample that
+/// Quantize one `[0, 1]` sample onto `[0, full_scale]`, counting a sample that
 /// was outside the unit range or not finite.
 ///
 /// A non-finite sample maps to zero and is counted: an operation that produced

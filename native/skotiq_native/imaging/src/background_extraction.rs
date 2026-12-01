@@ -1,4 +1,4 @@
-//! Background / gradient extraction — a DBE/ABE analogue (Pillar 3c).
+//! Background / gradient extraction — a DBE/ABE analog (Pillar 3c).
 //!
 //! Wide-field deep-sky frames almost never have a flat sky. Light pollution,
 //! moonlight, amp glow, vignetting residual after flat-fielding, and gradient
@@ -6,7 +6,7 @@
 //! the frame. That ramp is not signal — it is an additive pedestal that varies
 //! slowly with position — and if it is left in place it wrecks the stretch
 //! (one corner clips to black while the other blows out) and biases every
-//! downstream colour/contrast operation.
+//! downstream color/contrast operation.
 //!
 //! PixInsight solves this with two tools: **Automatic Background Extractor**
 //! (ABE) fits a low-order polynomial to automatically-chosen background samples,
@@ -25,13 +25,13 @@
 //!    so that the few remaining contaminated or faint-nebulosity samples do not
 //!    bias the fit.
 //! 5. Fit a **2-D polynomial** of the requested degree to the survivors by least
-//!    squares (normal equations), with `x`/`y` normalised to `[-1, 1]` for
+//!    squares (normal equations), with `x`/`y` normalized to `[-1, 1]` for
 //!    conditioning, and store the coefficients.
 //!
 //! Subtracting the evaluated model flattens the frame. When `preserve_mean` is
 //! set the model's own mean level is added back so the operation only removes
 //! the *gradient* and not the overall sky pedestal — exactly DBE/ABE's
-//! "Subtraction, normalise to target background" behaviour, which keeps faint
+//! "Subtraction, normalize to target background" behavior, which keeps faint
 //! extended signal (nebulosity) intact instead of clipping it to black.
 //!
 //! ## Why star-masked + robust + clipped (and not a plain surface fit)
@@ -39,7 +39,7 @@
 //! The whole difficulty is that the thing we want to model (the background) is
 //! *defined by the absence* of the thing that dominates the pixel values
 //! (stars and nebulosity). A naive least-squares plane through every pixel
-//! would chase the stars. Three independent defences make the estimate honest:
+//! would chase the stars. Three independent defenses make the estimate honest:
 //! the per-box **median** is immune to a star covering a minority of the box;
 //! the **baseline + star-overlap rejection** throws away whole boxes that are
 //! object-dominated; and the **sigma clip** removes the residual high-side
@@ -54,10 +54,10 @@
 //! **not** numbers tuned against a corpus of real frames — they are exposed as
 //! knobs precisely so they can be revisited with data. The model is a global
 //! polynomial, which captures smooth low-order gradients and vignetting
-//! residual well but **cannot** represent sharp, localised glow (a bright amp
+//! residual well but **cannot** represent sharp, localized glow (a bright amp
 //! glow corner, a satellite-flare halo); those need the spline/DBE path and are
 //! out of scope here. `poly_degree` is capped at 6: beyond that the normal
-//! equations become ill-conditioned even after `[-1,1]` normalisation and the
+//! equations become ill-conditioned even after `[-1,1]` normalization and the
 //! model starts fitting noise, so we reject the request rather than return a
 //! garbage surface. The least-squares solve is a straightforward Gauss-Jordan
 //! on the normal-equation matrix — fine for the ≤28-term systems a degree-≤6 2-D
@@ -71,7 +71,7 @@ use rayon::prelude::*;
 use skotiq_frame_codec::linear::solve_linear_system;
 
 /// Hard cap on `poly_degree`. Beyond degree 6 the 2-D Vandermonde normal
-/// equations are ill-conditioned even after `[-1, 1]` normalisation and the
+/// equations are ill-conditioned even after `[-1, 1]` normalization and the
 /// model fits noise rather than the smooth background (see module docs).
 const MAX_POLY_DEGREE: usize = 6;
 
@@ -97,11 +97,11 @@ pub struct BackgroundConfig {
     pub sample_box: usize,
     /// Lower sigma-clip threshold for selecting background samples: a sample is
     /// dropped if it lies more than `sigma_low`·σ **below** the running robust
-    /// centre. Looser (larger) by default because a real background dip is not a
+    /// center. Looser (larger) by default because a real background dip is not a
     /// contaminant.
     pub sigma_low: f64,
     /// Upper sigma-clip threshold: a sample is dropped if it lies more than
-    /// `sigma_high`·σ **above** the running robust centre. Tighter (smaller) by
+    /// `sigma_high`·σ **above** the running robust center. Tighter (smaller) by
     /// default because high-side outliers are the ones we fear (star wings,
     /// faint nebulosity caught in a box).
     pub sigma_high: f64,
@@ -129,7 +129,7 @@ impl Default for BackgroundConfig {
 /// A fitted background model: per-channel polynomial coefficients plus the mean
 /// level the polynomial represents over the frame.
 ///
-/// The coefficients are for the **normalised** coordinate system: `x`/`y` are
+/// The coefficients are for the **normalized** coordinate system: `x`/`y` are
 /// mapped to `[-1, 1]` before evaluation (see [`BackgroundModel::evaluate`]),
 /// which is essential for the conditioning of the least-squares solve. The
 /// `mean_level` is the polynomial's average value over the frame and is what
@@ -159,7 +159,7 @@ pub struct BackgroundModel {
 
 impl BackgroundModel {
     /// Evaluate the fitted background surface for channel `ch` at pixel
-    /// `(x, y)` in **pixel** coordinates (the method normalises internally).
+    /// `(x, y)` in **pixel** coordinates (the method normalizes internally).
     ///
     /// Returns `0.0` for an out-of-range channel rather than panicking — the
     /// model is a value object that may outlive a careless caller, and a zero
@@ -222,8 +222,8 @@ pub enum BackgroundError {
 ///    median sits far above the field's low-percentile baseline (object
 ///    contamination).
 /// 4. Iteratively sigma-clip the survivors with `cfg.sigma_low`/`sigma_high`
-///    around a robust (median/MAD) centre.
-/// 5. Solve the normalised-coordinate least-squares polynomial fit.
+///    around a robust (median/MAD) center.
+/// 5. Solve the normalized-coordinate least-squares polynomial fit.
 ///
 /// Returns [`BackgroundError`] (not a degraded model) if the frame is empty, the
 /// degree is unsupported, or any channel cannot muster enough clean samples to
@@ -262,7 +262,7 @@ pub fn extract_background(
 
     // Star mask is computed once on a luminance plane: stars are at the same
     // location in every channel of an aligned frame, so masking per channel
-    // would be redundant work. detect_stars wants a U16 frame, so we synthesise
+    // would be redundant work. detect_stars wants a U16 frame, so we synthesize
     // one from the luminance plane (see star_mask_pixels).
     let star_centres = detect_star_centres(image, &planes, width, height);
 
@@ -460,7 +460,7 @@ fn fit_channel(
     Ok((coeffs, mean))
 }
 
-/// One background sample: its pixel-space centre and its robust level.
+/// One background sample: its pixel-space center and its robust level.
 ///
 /// Shared with the Darkroom recipe engine's `background_extract` operation,
 /// which lays its own sample grid and then hands the survivors to
@@ -468,15 +468,15 @@ fn fit_channel(
 /// representation.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Sample {
-    /// Sample centre, x in pixels.
+    /// Sample center, x in pixels.
     pub(crate) x: f64,
-    /// Sample centre, y in pixels.
+    /// Sample center, y in pixels.
     pub(crate) y: f64,
     /// The sample's robust background level.
     pub(crate) value: f64,
 }
 
-/// A detected star's centre and radius, in pixel space, used to reject sample
+/// A detected star's center and radius, in pixel space, used to reject sample
 /// boxes that overlap a star.
 #[derive(Debug, Clone, Copy)]
 struct StarBox {
@@ -495,9 +495,9 @@ fn collect_box_samples(
     let grid = cfg.grid;
     let half = (cfg.sample_box / 2).max(1);
 
-    // Box centres are spread evenly across the frame interior. With grid boxes
-    // per axis the centres sit at the (i + 0.5)/grid fractional positions, so
-    // even grid == 1 yields a single centred box.
+    // Box centers are spread evenly across the frame interior. With grid boxes
+    // per axis the centers sit at the (i + 0.5)/grid fractional positions, so
+    // even grid == 1 yields a single centered box.
     (0..grid)
         .into_par_iter()
         .flat_map_iter(|gy| {
@@ -518,9 +518,9 @@ fn collect_box_samples(
         .collect()
 }
 
-/// Median of the (clamped) square window of half-width `half` centred on
+/// Median of the (clamped) square window of half-width `half` centered on
 /// `(cx, cy)`. Returns `None` if the window is empty (impossible for an
-/// in-bounds centre, but guarded).
+/// in-bounds center, but guarded).
 fn box_median(
     plane: &[f64],
     width: usize,
@@ -580,8 +580,8 @@ fn reject_contaminated(samples: &mut Vec<Sample>, star_centres: &[StarBox], samp
         if s.value > baseline_cut {
             return false;
         }
-        // Reject if any star centre falls within (star radius + box half-width)
-        // of the box centre — i.e. the star's disk reaches into the box.
+        // Reject if any star center falls within (star radius + box half-width)
+        // of the box center — i.e. the star's disk reaches into the box.
         for star in star_centres {
             let dx = s.x - star.x;
             let dy = s.y - star.y;
@@ -599,7 +599,7 @@ fn reject_contaminated(samples: &mut Vec<Sample>, star_centres: &[StarBox], samp
 ///
 /// On each pass we fit the surface to the current survivors, evaluate the
 /// residual `value − surface` at every survivor, compute the residuals' robust
-/// centre (median) and MAD-derived σ, and drop any survivor whose residual lies
+/// center (median) and MAD-derived σ, and drop any survivor whose residual lies
 /// below `−sigma_low·σ` or above `+sigma_high·σ`. Because the model has already
 /// absorbed the gradient, the residual carries only noise plus contamination,
 /// so the asymmetric clip removes star wings and faint-nebulosity samples
@@ -704,7 +704,7 @@ pub(crate) fn poly_terms(degree: usize) -> Vec<(u32, u32)> {
 }
 
 /// Evaluate `Σ coeffs[k] · nxⁱ · nyʲ` for the canonical term order at the given
-/// normalised coordinates.
+/// normalized coordinates.
 ///
 /// `terms` is the precomputed [`poly_terms`] list for the model's degree, passed
 /// in by the caller so the per-pixel hot path (`subtract_background`, the
@@ -754,11 +754,11 @@ fn powi_u32(base: f64, exp: u32) -> f64 {
     acc
 }
 
-/// Solve the normalised-coordinate least-squares polynomial fit by assembling
+/// Solve the normalized-coordinate least-squares polynomial fit by assembling
 /// and solving the normal equations `(AᵀA) c = Aᵀb`.
 ///
 /// `A` is the `n_samples × n_terms` design matrix of monomials evaluated at the
-/// (normalised) sample positions; `b` is the sample values. We form the
+/// (normalized) sample positions; `b` is the sample values. We form the
 /// symmetric `n_terms × n_terms` normal matrix and the `n_terms` right-hand
 /// side, then solve by Gauss-Jordan elimination with partial pivoting. Returns
 /// `None` if the system is singular (degenerate / collinear samples).
@@ -778,7 +778,7 @@ pub(crate) fn solve_poly_fit(
     let terms = poly_terms(degree);
     debug_assert_eq!(terms.len(), n_terms);
 
-    // Precompute each sample's basis row in normalised coordinates.
+    // Precompute each sample's basis row in normalized coordinates.
     let w = width as u32;
     let h = height as u32;
     let basis: Vec<Vec<f64>> = samples
@@ -847,7 +847,7 @@ fn surface_mean(coeffs: &[f64], degree: usize, width: usize, height: usize) -> f
     }
 }
 
-/// Detect star centres/radii once, so every channel's fit can reject the same
+/// Detect star centers/radii once, so every channel's fit can reject the same
 /// star-overlapping boxes.
 ///
 /// A mono `U16` frame is detected as it is. Anything else is detected on the
@@ -1203,7 +1203,7 @@ mod tests {
         // sky pedestal is added back, so the patch should still sit ~NEB_LEVEL
         // above the surrounding flattened sky.
         // Sample the patch interior, excluding any pixel near an injected star
-        // (a star sits at the patch centre; its wings would otherwise inflate
+        // (a star sits at the patch center; its wings would otherwise inflate
         // the patch mean — we are measuring the *nebulosity*, not the star).
         let near_star = |x: usize, y: usize| -> bool {
             star_centres.iter().any(|&(sx, sy)| {
@@ -1395,7 +1395,7 @@ mod tests {
         assert_eq!(model.coeffs_per_channel.len(), 2);
 
         // Channel 0 ramps in x (b=4), channel 1 ramps in y (c=5). For a degree-1
-        // fit in normalised coords the x/y linear coefficients differ in sign and
+        // fit in normalized coords the x/y linear coefficients differ in sign and
         // magnitude per channel — confirm they are genuinely independent.
         let c0 = &model.coeffs_per_channel[0];
         let c1 = &model.coeffs_per_channel[1];

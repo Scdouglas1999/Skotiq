@@ -261,7 +261,7 @@ class TargetCard extends StatefulWidget {
   final String type;
 
   /// Headline value for this card — hours of usable darkness on the Tonight
-  /// tab, magnitude in the catalog list. Rendered in the success colour.
+  /// tab, magnitude in the catalog list. Rendered in the success color.
   final String? metric;
   final String? magnitude;
 

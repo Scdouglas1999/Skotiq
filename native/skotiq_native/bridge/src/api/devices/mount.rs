@@ -280,7 +280,7 @@ pub async fn mount_set_park(device_id: String) -> Result<(), SkotiqError> {
         .map_err(SkotiqError::from)
 }
 
-/// Which site/time directions this mount can honour.
+/// Which site/time directions this mount can honor.
 ///
 /// The reconciliation card asks the operator which way to copy; asking about a
 /// direction the driver will refuse wastes their decision.

@@ -121,7 +121,7 @@ class SequencesDao extends DatabaseAccessor<SkotiqDatabase>
 
   /// Set the favorite flag for [sequenceId].
   ///
-  /// Favoriting is a library-organisation flag, not a content edit, so it
+  /// Favoriting is a library-organization flag, not a content edit, so it
   /// deliberately does NOT touch `updatedAt` — starring a sequence should not
   /// reorder a "recently modified" list.
   Future<void> setFavorite(int sequenceId, bool isFavorite) {

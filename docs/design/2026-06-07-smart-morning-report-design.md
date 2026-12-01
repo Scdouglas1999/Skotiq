@@ -50,7 +50,7 @@ The current `session_review_screen.dart` is three functional tabs (Subs / Integr
   3. **Proof it's optimal** — the integration-improvement curve (§2.2) with the chosen cut marked: *"Keeping all 81 subs would have been 4% noisier. I used the best 74."*
   4. **What I fixed / found** — Night-Doctor finding cards, each with severity, evidence thumbnail, and a *"next time: …"* action.
   5. **The growth story** (multi-night, §2.5) — integration-time growth curve, best-night badge, *"2.5 h more gets you to your target SNR — I've added it to tonight's plan."*
-  6. **Calibrated & labelled** — annotation toggle, before/after color-calibration swatch.
+  6. **Calibrated & labeled** — annotation toggle, before/after color-calibration swatch.
 - **Workbench view (one tap, "the cockpit").** The same data as dense, fast, power-user panels: full per-sub table with every metric sortable, PSF field map per sub, blink/compare, A/B of two integration recipes, rejection/coverage/annotation overlays, the palette mixer (§ algo track), manual cull with lasso, re-integrate with edited settings. This is where a serious imager lives.
 
 A single `SessionReviewController` state feeds both; the views are two renderings of one model. The narrative view computes nothing the workbench can't show and vice-versa.
@@ -116,7 +116,7 @@ This is **SPCC-grade color calibration using Skotiq's own catalog** — no Gaia 
 
 > **Gap to close:** the DSO catalog has no native cone search; the Dart `CatalogManager.searchDsoNearby` workaround exists and is sufficient. Both features run in Dart; no new native catalog code.
 
-**(c) Background / gradient extraction (DBE/ABE analogue).** New native module `background_extraction.rs`: place a grid of sample boxes, reject any box containing stars/nebulosity (use the detected-star mask + a robustness pass), fit a low-order 2-D polynomial (or thin-plate spline reusing the TPS math the prior design deferred) to the surviving background samples, subtract. Removes moon/light-pollution gradients from the linear master before stretch. Exposed as an integration post-step and a manual button. Default tolerance conservative; user can add/remove sample points in the workbench.
+**(c) Background / gradient extraction (DBE/ABE analog).** New native module `background_extraction.rs`: place a grid of sample boxes, reject any box containing stars/nebulosity (use the detected-star mask + a robustness pass), fit a low-order 2-D polynomial (or thin-plate spline reusing the TPS math the prior design deferred) to the surviving background samples, subtract. Removes moon/light-pollution gradients from the linear master before stretch. Exposed as an integration post-step and a manual button. Default tolerance conservative; user can add/remove sample points in the workbench.
 
 **Honest limits:** color calibration quality depends on a good plate solve and enough catalog matches (sparse high-galactic-latitude fields have few bright stars — fall back to "insufficient stars, skipped" rather than fabricating). Gradient extraction's polynomial order is a knob; over-fitting eats real nebulosity, so default low order + star-masked samples, and always show before/after.
 
@@ -241,7 +241,7 @@ Phases F0–F8 deliver the *smart* product (the differentiators + UX). F9–F11 
 
 ## 9. Summary
 
-This turns a competent batch integrator into something no finishing tool can match, because no finishing tool *owns the night*. The master gets built, **proven optimal**, **diagnosed**, **calibrated and labelled from the app's own sky catalogs**, **grown across nights**, and **fed back into tonight's plan** — and it's all presented as a morning briefing you actually want to read, with a power cockpit one tap away. The smart pillars (F0–F8) are the moat; the algorithm-depth track (F9–F11) is the muscle that removes any reason to leave the app.
+This turns a competent batch integrator into something no finishing tool can match, because no finishing tool *owns the night*. The master gets built, **proven optimal**, **diagnosed**, **calibrated and labeled from the app's own sky catalogs**, **grown across nights**, and **fed back into tonight's plan** — and it's all presented as a morning briefing you actually want to read, with a power cockpit one tap away. The smart pillars (F0–F8) are the moat; the algorithm-depth track (F9–F11) is the muscle that removes any reason to leave the app.
 
 ---
 
@@ -285,6 +285,6 @@ The first regen with a bare `flutter_rust_bridge_codegen generate` mis-generated
 ### 10.4 Honest gaps & follow-ups
 
 - **All native tests are synthetic-frame.** On-sky validation of registration RMS, real trail/plane rejection, color-calibration accuracy, gradient extraction under a real moon, and drizzle/decon aesthetics is still the highest-value next step. Tuning constants (Night-Doctor thresholds, weight exponents, drizzle pixfrac, decon regularization) are defensible defaults, exposed as knobs, flagged for real-data tuning — not faked as final.
-- **Annotation WCS source — LANDED (schema v44).** The per-master solved WCS is now persisted end-to-end: `migration_v44.dart` adds the eight CD-matrix scalars (`wcs_crval1`/`wcs_crval2`, `wcs_crpix1`/`wcs_crpix2`, `wcs_cd1_1`/`wcs_cd1_2`/`wcs_cd2_1`/`wcs_cd2_2`) to `integrated_masters`, written from the master's plate solve and read back into a `WcsOverlay`. This lights up both the catalog-annotation overlay and photometric colour calibration (each needs the master's own WCS). (The annotation *rendering* + catalog query were already done and golden-tested with a synthetic WCS.)
+- **Annotation WCS source — LANDED (schema v44).** The per-master solved WCS is now persisted end-to-end: `migration_v44.dart` adds the eight CD-matrix scalars (`wcs_crval1`/`wcs_crval2`, `wcs_crpix1`/`wcs_crpix2`, `wcs_cd1_1`/`wcs_cd1_2`/`wcs_cd2_1`/`wcs_cd2_2`) to `integrated_masters`, written from the master's plate solve and read back into a `WcsOverlay`. This lights up both the catalog-annotation overlay and photometric color calibration (each needs the master's own WCS). (The annotation *rendering* + catalog query were already done and golden-tested with a synthetic WCS.)
 - **Pre-existing, unrelated test failures (NOT introduced here).** 12 `imaging_service_test` failures in the live-capture → `ScienceProcessingService` path fail on this Linux dev box; verified pre-existing (this branch never modifies `imaging_service.dart` / `science_processing_service.dart`). Out of scope for this feature; flagged for a separate Linux-port pass.
 - **Deconvolution / star-reduction ship as non-destructive previews** (taste-sensitive), never auto-applied. **Drizzle / Bayer-drizzle / narrowband combine** are exposed but off-by-default / preset-gated, pending on-sky tuning of their auto-detectors.

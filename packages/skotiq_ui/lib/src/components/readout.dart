@@ -18,7 +18,7 @@ enum ReadoutSize {
 /// The em dash a readout shows when it has no value.
 ///
 /// Never `---`, never `--:--`: those read as a value that happens to be
-/// punctuation. One dash in muted grey reads as "not known".
+/// punctuation. One dash in muted gray reads as "not known".
 const String kReadoutUnknown = '—';
 
 /// A readout: a loud mono value over a quiet uppercase label.
@@ -48,7 +48,7 @@ class Readout extends StatelessWidget {
   ///
   /// Null means there is no label AND no row reserved for one — the value is
   /// the whole widget. That is the case where the value already has a label
-  /// beside it: the number at the centre of Tonight's progress ring, a value
+  /// beside it: the number at the center of Tonight's progress ring, a value
   /// inside a `FormRow` whose label column has already named it. Without this
   /// those call sites reached for a bare `readoutMd` `Text` and lost the
   /// tabular figures and the muted unit with it.
@@ -59,7 +59,7 @@ class Readout extends StatelessWidget {
 
   final ReadoutSize size;
 
-  /// Overrides the value colour — a status colour on a value that carries
+  /// Overrides the value color — a status color on a value that carries
   /// status. Ignored when [value] is null, which is always muted.
   final Color? valueColor;
 
@@ -172,7 +172,7 @@ class ReadoutRow extends StatelessWidget {
 /// right-aligned mono value on the right.
 ///
 /// Used where a panel lists facts that are not measurements loud enough to
-/// deserve a [Readout] — weather figures, a target's catalogue entry.
+/// deserve a [Readout] — weather figures, a target's catalog entry.
 class KeyValueList extends StatelessWidget {
   const KeyValueList({super.key, required this.rows});
 

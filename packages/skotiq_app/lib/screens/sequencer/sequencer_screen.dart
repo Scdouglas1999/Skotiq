@@ -321,7 +321,7 @@ class _SequencerScreenState extends ConsumerState<SequencerScreen>
     final executionState = ref.watch(sequenceExecutionStateProvider);
     final runLive = executionState.isBusy;
     // Tab sync runs via ref.listenManual in initState. The current value is
-    // still read for the shortcut bindings below that gate behaviour to the
+    // still read for the shortcut bindings below that gate behavior to the
     // Builder tab.
     final currentTab = ref.watch(sequencerTabProvider);
     final failed = executionState == SequenceExecutionState.failed;

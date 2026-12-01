@@ -96,7 +96,7 @@ pub async fn api_sequencer_apply_run_config(config_json: String) -> Result<(), S
 ///
 ///   * `Resume`      → supply the prior per-filter totals.
 ///   * `Restart`     → supply an empty inner map (zeroes the carry-over).
-///   * `ContinueNew` → omit the target from the call (default behaviour).
+///   * `ContinueNew` → omit the target from the call (default behavior).
 ///
 /// `carry_over` shape: `target_id` -> { `filter_name` -> `seconds` }.
 /// The Rust side merges entries (last-write-wins per target_id), then drains
@@ -219,7 +219,7 @@ pub async fn api_sequencer_set_weather_operator_clear(
     Ok(())
 }
 
-/// JSON-serialised cloud-motion snapshot for the run
+/// JSON-serialized cloud-motion snapshot for the run
 /// dashboard. Returns `Ok(None)` when no data has been pushed yet.
 pub async fn api_sequencer_get_cloud_motion_json() -> Result<Option<String>, SkotiqError> {
     Ok(skotiq_sequencer::executor_handle().current_cloud_motion_json())
@@ -281,7 +281,7 @@ pub async fn api_sequencer_recovery_abort() -> Result<(), SkotiqError> {
         .map_err(SkotiqError::operation_failed)
 }
 
-/// JSON-serialised snapshot of the current in-flight `RecoveryContext`.
+/// JSON-serialized snapshot of the current in-flight `RecoveryContext`.
 /// Returns `None` when the executor is not currently in `Recovering`.
 ///
 /// JSON-string-over-bridge is intentional: the Dart side already owns a
@@ -296,21 +296,21 @@ pub async fn api_sequencer_get_current_recovery_json() -> Result<Option<String>,
         None => Ok(None),
         Some(c) => {
             let json = serde_json::to_string(&c).map_err(|e| {
-                SkotiqError::serialization_error(format!("Recovery context serialise: {}", e))
+                SkotiqError::serialization_error(format!("Recovery context serialize: {}", e))
             })?;
             Ok(Some(json))
         }
     }
 }
 
-/// JSON-serialised dump of every completed recovery loop since the executor
+/// JSON-serialized dump of every completed recovery loop since the executor
 /// was constructed. Surfaced for the post-session report dialog. Returns an
 /// empty JSON array `"[]"` when no recoveries have completed yet.
 pub async fn api_sequencer_get_recovery_history_json() -> Result<String, SkotiqError> {
     let executor = skotiq_sequencer::executor_handle();
     let history = executor.recovery_history();
     serde_json::to_string(&history)
-        .map_err(|e| SkotiqError::serialization_error(format!("Recovery history serialise: {}", e)))
+        .map_err(|e| SkotiqError::serialization_error(format!("Recovery history serialize: {}", e)))
 }
 
 /// Stamp the app's records of the run about to start onto the executor:
@@ -383,7 +383,7 @@ pub async fn api_sequencer_update_conditions_score(
     Ok(())
 }
 
-/// JSON-serialised snapshot of the live conditions score + adaptive
+/// JSON-serialized snapshot of the live conditions score + adaptive
 /// swap accounting (last swap timestamp, current tier, hysteresis
 /// countdown info) for the Run Dashboard "Adaptive Conditions" panel.
 /// Returns `Ok(None)` when no telemetry has been pushed since startup.

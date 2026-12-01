@@ -197,7 +197,7 @@ extension _SkyViewMotion on _InteractiveSkyViewState {
   /// coarse/fine boundary steps the same way it would one notch at a time.
   /// [focalPoint] is the local screen position the zoom must keep pointing at
   /// the same sky — the mouse cursor for a wheel notch. Null zooms the view
-  /// centre, which is what a keyboard or programmatic zoom means.
+  /// center, which is what a keyboard or programmatic zoom means.
   void _zoomByStep({required bool zoomOut, Offset? focalPoint}) {
     _setZoomAnchor(focalPoint);
     final baseFOV = _pendingFOV;
@@ -207,7 +207,7 @@ extension _SkyViewMotion on _InteractiveSkyViewState {
 
   /// Remember which sky point sits under [point] right now, so the zoom can
   /// keep it there. A null [point] — or a point that does not resolve to sky
-  /// (outside the projection disc) — drops the anchor and zooms the centre.
+  /// (outside the projection disc) — drops the anchor and zooms the center.
   void _setZoomAnchor(Offset? point) {
     final size = _lastViewSize;
     if (point == null || size == null) {
@@ -250,12 +250,12 @@ extension _SkyViewMotion on _InteractiveSkyViewState {
     );
   }
 
-  /// Move the view centre so the anchored sky point is back under the anchored
+  /// Move the view center so the anchored sky point is back under the anchored
   /// screen point at the CURRENT field of view.
   ///
   /// Solved by iteration rather than by inverting the projection: shifting the
-  /// image by `err` pixels means re-centring on whatever sky currently lies
-  /// `err` from the centre, which is exact for a translation and converges in
+  /// image by `err` pixels means re-centering on whatever sky currently lies
+  /// `err` from the center, which is exact for a translation and converges in
   /// two or three passes for the spherical projections the view actually uses.
   void _holdZoomAnchor() {
     final anchor = _zoomAnchorSky;
@@ -336,7 +336,7 @@ extension _SkyViewMotion on _InteractiveSkyViewState {
   /// is not on the animated path, so an instant re-center is the honest result
   /// rather than a no-op).
   void _startFlyTo(CelestialCoordinate target) {
-    // A glide to somewhere else owns the centre; a stale wheel anchor would
+    // A glide to somewhere else owns the center; a stale wheel anchor would
     // fight it frame by frame.
     _clearZoomAnchor();
     final viewState = ref.read(skyViewStateProvider);

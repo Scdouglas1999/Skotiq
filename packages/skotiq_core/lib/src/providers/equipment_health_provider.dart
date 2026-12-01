@@ -36,7 +36,7 @@ final connectedDeviceDescriptorsProvider = Provider<List<DeviceConnectionDescrip
   final descriptors = <DeviceConnectionDescriptor>[];
 
   // Camera carries an explicit health timer; the other notifiers only
-  // track connection state + last error, so we synthesise an isHealthy
+  // track connection state + last error, so we synthesize an isHealthy
   // boolean from `connected && !hasError`. The pre-flight USB stability
   // rule reads `disconnectCountLast24h` directly so the exact value of
   // isHealthy doesn't matter for that path, but the EquipmentHealthReport
@@ -62,7 +62,7 @@ final connectedDeviceDescriptorsProvider = Provider<List<DeviceConnectionDescrip
   // guider without a focal length left its id in the notifier — and admitting
   // that as an unhealthy heartbeat dropped System Health to "75 - Good / 1
   // issue" for a device that was never reached and still showed "Connect" with
-  // a grey dot. The same held for a device the user deliberately disconnected.
+  // a gray dot. The same held for a device the user deliberately disconnected.
   // Genuine mid-session drops are not lost: they arrive as `Disconnected`
   // events in the USB disconnect log, which `buildSnapshots` folds in.
   void addBasic(

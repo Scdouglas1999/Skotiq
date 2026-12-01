@@ -504,7 +504,7 @@ class PlateSolveService {
     }
   }
 
-  /// Solve `imagePath` honouring the user's `PlateSolverChoice`.
+  /// Solve `imagePath` honoring the user's `PlateSolverChoice`.
   ///
   /// - `astap` runs ASTAP only. Failure surfaces verbatim.
   /// - `astrometry` runs astrometry.net only.
@@ -548,7 +548,7 @@ class PlateSolveService {
 
     // Fall back to the user-configured defaults (Settings → Plate Solving →
     // Solve parameters) when the caller doesn't pin an explicit value, so the
-    // desktop solve path honours the same knobs as the headless handlers.
+    // desktop solve path honors the same knobs as the headless handlers.
     final appSettings = _io.appSettings();
     final effectiveTimeout =
         timeoutSeconds ?? appSettings?.plateSolveTimeout ?? 60;

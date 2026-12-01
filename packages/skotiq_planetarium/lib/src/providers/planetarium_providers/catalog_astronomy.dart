@@ -168,7 +168,7 @@ DateTime _minuteOf(ObservationTimeState time) {
   // so a UTC observation time came back out as a local wall-clock time and every
   // downstream sidereal-time, sun-altitude and alt/az calculation was off by the
   // host's UTC offset. Local times (the app's own clock is `DateTime.now()`) are
-  // unaffected either way; this just stops silently relabelling a UTC instant.
+  // unaffected either way; this just stops silently relabeling a UTC instant.
   final t = time.time;
   return t.isUtc
       ? DateTime.utc(t.year, t.month, t.day, t.hour, t.minute)
@@ -199,7 +199,7 @@ typedef ObjectVisibilityKey = ({
   bool againstFloor,
 });
 
-/// Memoised rise/set/transit for one object on one night from one site.
+/// Memoized rise/set/transit for one object on one night from one site.
 ///
 /// [AstronomyCalculations.calculateObjectVisibility] samples altitude every 5
 /// minutes across a 24 h window (289 sidereal-time + alt/az chains), then
@@ -352,7 +352,7 @@ final observationSiderealTimeProvider = Provider<double?>((ref) {
 ///
 /// Public because observability is not a function of target altitude alone:
 /// anything that grades a target ("Excellent", green pill, above-horizon
-/// colouring) has to know whether the sky is dark enough to use it.
+/// coloring) has to know whether the sky is dark enough to use it.
 /// Null with no site on record — how far the Sun is below the horizon depends
 /// on where the observer is standing.
 final sunAltitudeProvider = Provider<double?>((ref) {
@@ -371,7 +371,7 @@ final sunAltitudeProvider = Provider<double?>((ref) {
 ///
 /// [AstronomyCalculations.sunPosition] is a theory of date, so its output is
 /// precessed back to J2000 here. Everything drawn on the sky chart has to share
-/// one equinox with the J2000 star and DSO catalogues; mixing frames displaced
+/// one equinox with the J2000 star and DSO catalogs; mixing frames displaced
 /// the solar-system bodies from the star background by ~22 arcmin in 2026.
 /// The of-date function is untouched, so twilight, rise/set and the altitude
 /// providers that call it directly keep their (correct) apparent places.

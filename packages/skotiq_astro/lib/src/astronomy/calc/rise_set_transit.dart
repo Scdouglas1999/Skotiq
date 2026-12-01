@@ -267,7 +267,7 @@ ObjectVisibility _calculateObjectVisibility({
     }
   }
 
-  // Refine the transit by maximising apparent altitude in the interval
+  // Refine the transit by maximizing apparent altitude in the interval
   // bracketing the coarse peak sample (ternary search, sub-minute).
   if (transitTime != null) {
     transitTime = _refineTransit(
@@ -302,7 +302,7 @@ ObjectVisibility _calculateObjectVisibility({
   );
 }
 
-/// Refine the meridian transit near a coarse [peak] sample by maximising
+/// Refine the meridian transit near a coarse [peak] sample by maximizing
 /// apparent altitude with a ternary search over the bracketing interval.
 DateTime _refineTransit({
   required DateTime peak,

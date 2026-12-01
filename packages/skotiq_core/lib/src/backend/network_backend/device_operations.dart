@@ -433,7 +433,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   }) async {
     // Non-idempotent relative actuation: a duplicate move-axis after a
     // transient-timeout retry can leave the axis slewing at a rate the operator
-    // already cancelled (or double-applied), so this POST is pinned to a single
+    // already canceled (or double-applied), so this POST is pinned to a single
     // attempt with no auto-retry, mirroring connect/disconnect.
     await _post(
       DeviceApi.mountMoveAxis,

@@ -20,13 +20,13 @@ typedef StarConeSearch =
       double? maxMagnitude,
     });
 
-/// One detected star cross-matched to a catalog star with a known colour index,
+/// One detected star cross-matched to a catalog star with a known color index,
 /// carrying the per-channel aperture flux the native solver consumes.
 class MatchedColorStar {
   /// Background-subtracted per-channel aperture flux of the detected star.
   final List<double> channelFlux;
 
-  /// The matched catalog star's B–V colour index.
+  /// The matched catalog star's B–V color index.
   final double catalogBv;
 
   /// Separation between the detected centroid and the catalog position (arcsec).
@@ -45,7 +45,7 @@ class MatchedColorStar {
   };
 }
 
-/// Orchestrates **catalog-powered (SPCC-grade) colour calibration** of a
+/// Orchestrates **catalog-powered (SPCC-grade) color calibration** of a
 /// finished master, in pure Dart, routing the pixel work through the
 /// [PostSessionSeam].
 ///
@@ -85,7 +85,7 @@ class ColorCalibrationService {
   /// angular separation is within this many arcseconds.
   static const double defaultMatchToleranceArcsec = 5.0;
 
-  /// Detections below this SNR are too noisy for a reliable colour ratio.
+  /// Detections below this SNR are too noisy for a reliable color ratio.
   static const double minStarSnr = 10.0;
 
   /// Detections above this eccentricity are trailed / blended and rejected.
@@ -109,7 +109,7 @@ class ColorCalibrationService {
   /// Per-channel "implausibly clipped" guard: when the two brightest channels of
   /// a multi-channel detection are equal to within this relative epsilon AND the
   /// star is near the saturation ceiling, the channels have flat-topped at the
-  /// same ADU — a saturation signature that biases colour. Used only as a
+  /// same ADU — a saturation signature that biases color. Used only as a
   /// belt-and-braces check behind [saturationPeakFraction].
   static const double channelClipRelEpsilon = 1e-3;
 
@@ -132,7 +132,7 @@ class ColorCalibrationService {
   /// [wcs] is the master's solved WCS; pass `null` (or omit) when the master is
   /// un-solved — the call then fail-softs to [skipped]. [channels] is the
   /// master's channel count (the per-star `channelFlux` length). [whiteRefBv] is
-  /// the optional white-reference colour index forwarded to the solver.
+  /// the optional white-reference color index forwarded to the solver.
   ///
   /// Returns the native [ColorCalibrationResult] on success, or a [skipped]
   /// result when there is no WCS or too few cross-matches.
@@ -184,7 +184,7 @@ class ColorCalibrationService {
     );
   }
 
-  /// Cross-match detected stars to [catalog] stars with a known colour index.
+  /// Cross-match detected stars to [catalog] stars with a known color index.
   ///
   /// For each well-measured, unsaturated, single detection, project its centroid
   /// to (RA, Dec). The match is then a **stable global-greedy nearest-first**
@@ -198,7 +198,7 @@ class ColorCalibrationService {
   /// **Blend rejection.** A detection is discarded outright when a *second*
   /// catalog star also lies within tolerance of it: we cannot say which catalog
   /// B–V the detection belongs to, so pairing it either way would inject a wrong
-  /// colour. (The mirror case — one catalog star within tolerance of two
+  /// color. (The mirror case — one catalog star within tolerance of two
   /// detections — is *not* a blend; it is exactly what nearest-detection-wins
   /// resolves, so the closer detection takes the star and the farther one is
   /// left to find its own.)
@@ -236,7 +236,7 @@ class ColorCalibrationService {
 
     // All within-tolerance candidate pairs, plus a per-detection partner count
     // so we can drop ambiguous blends (a detection with >1 catalog star in
-    // range — we cannot say which colour it is).
+    // range — we cannot say which color it is).
     final candidates = <({int detIdx, int catIdx, double sep})>[];
     final detPartnerCount = List<int>.filled(detections.length, 0);
     for (final d in detections) {
@@ -297,10 +297,10 @@ class ColorCalibrationService {
     return matches;
   }
 
-  /// A detection is usable for colour calibration when it is bright enough,
+  /// A detection is usable for color calibration when it is bright enough,
   /// round (not trailed/blended), finite/positive in every channel, carries the
   /// expected [channels] count, and is **not saturated** — a saturated star
-  /// clips its brightest channel first and so reports a wrong colour ratio.
+  /// clips its brightest channel first and so reports a wrong color ratio.
   bool _isUsableDetection(DetectedStarPhotometry star, int channels) {
     if (star.snr < minStarSnr) return false;
     if (star.eccentricity > maxStarEccentricity) return false;

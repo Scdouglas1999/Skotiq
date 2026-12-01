@@ -9,7 +9,7 @@ pub trait OperatorNotifyOps: Send + Sync {
     ///
     /// `explicit_transports`, when `Some`, carries
     /// per-NotificationNode override transport names (NotificationTransportKind
-    /// from the Dart side, serialised as strings). Bridge implementations emit
+    /// from the Dart side, serialized as strings). Bridge implementations emit
     /// this field on the user-visible event so `NotificationRouter` can route
     /// to the user-picked transports instead of the matrix's `custom` rule.
     async fn send_notification(

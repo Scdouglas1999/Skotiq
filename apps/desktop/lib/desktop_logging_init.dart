@@ -13,7 +13,7 @@ import 'package:path/path.dart' as path;
 import 'desktop_instance.dart';
 import 'startup_timeline.dart';
 
-/// Pre-Riverpod boot artifacts captured during early initialisation so they
+/// Pre-Riverpod boot artifacts captured during early initialization so they
 /// can be reused later by Riverpod-aware services without round-tripping
 /// through `path_provider` a second time.
 class DesktopBootPaths {

@@ -638,7 +638,7 @@ class UpdateController {
   DateTime? get lastUpdateApplied => _lastUpdateApplied;
 
   /// Check for updates against the configured server. Emits a
-  /// `UpdateAvailable` event if a newer version exists. Honours
+  /// `UpdateAvailable` event if a newer version exists. Honors
   /// [channelOverride] for one-off `?channel=` query params.
   Future<UpdateCheckOutcome> checkForUpdates({String? channelOverride}) async {
     _beginOperation('check');
@@ -666,8 +666,8 @@ class UpdateController {
       final result = await _service.checkForUpdates();
 
       // Abort is generation based because the HTTP check itself is not
-      // cancellable. Once invalidated, it must have no late cache, timestamp,
-      // status, or event side effects; the JobManager will mark the cancelled
+      // cancelable. Once invalidated, it must have no late cache, timestamp,
+      // status, or event side effects; the JobManager will mark the canceled
       // job after this future returns.
       if (gen != _opGeneration) {
         return const UpdateCheckOutcome(available: false);

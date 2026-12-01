@@ -406,7 +406,7 @@ class _PlannerCandidateRow extends ConsumerWidget {
   }
 }
 
-/// The one muted line under a candidate's name: catalogue, type and size, in
+/// The one muted line under a candidate's name: catalog, type and size, in
 /// the order the mockup reads them. Parts that are not known are left out
 /// rather than filled with a placeholder.
 String _candidateDetailLine(TargetSuggestion suggestion) {

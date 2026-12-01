@@ -252,7 +252,7 @@ class CameraDefaultsPreset {
   /// Display name combining brand and model, e.g. `ZWO ASI2600MM Pro`.
   String get displayName => '$brand $model';
 
-  /// Sensor diagonal in millimetres, computed from the pixel pitch and array
+  /// Sensor diagonal in millimeters, computed from the pixel pitch and array
   /// dimensions: `sqrt(w² + h²) × pixelPitch`. Useful for sizing the FOV /
   /// flattener compatibility hints in the preset library.
   double get sensorDiagonalMm {

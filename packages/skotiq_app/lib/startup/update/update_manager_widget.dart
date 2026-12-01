@@ -263,7 +263,7 @@ class _UpdateManagerWidgetState extends ConsumerState<UpdateManagerWidget> {
           }
 
           // Terminal non-download states leave nothing to show; close the
-          // dialog so a failed/cancelled download is not trapped behind it.
+          // dialog so a failed/canceled download is not trapped behind it.
           if (currentState.status == UpdateStatus.error ||
               currentState.status == UpdateStatus.available ||
               currentState.status == UpdateStatus.upToDate ||

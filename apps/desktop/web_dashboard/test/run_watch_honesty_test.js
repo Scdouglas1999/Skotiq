@@ -2062,7 +2062,7 @@ test('a 2xx that carries no token is not blamed on the operator typing', async (
   await api.startPairing('MOON-NOVA-9664');
   const status = doc.getElementById('pair-status').textContent;
   assert.match(status, /sent no token back/);
-  assert.doesNotMatch(status, /not recognised/,
+  assert.doesNotMatch(status, /not recognized/,
     'the code was accepted; do not tell them to re-read it');
   assert.ok(!doc.getElementById('pair-screen').classList.contains('hidden'));
 });

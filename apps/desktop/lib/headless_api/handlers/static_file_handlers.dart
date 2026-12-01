@@ -193,7 +193,7 @@ class StaticFileHandlers implements RouteSource {
   }
 
   /// `GET /dashboard/<path>` — serve any nested asset, blocking
-  /// directory traversal at the normalisation step.
+  /// directory traversal at the normalization step.
   Future<Response> handleDashboardFile(Request request, String path) async {
     final normalized = _normalizeRelative(path);
     if (normalized == null) {
@@ -346,7 +346,7 @@ class StaticFileHandlers implements RouteSource {
     final bytes = await file.readAsBytes();
     final isServiceWorker = surface == 'run-watch' && relativePath == 'sw.js';
     // Why a stricter policy for the service worker only: the bootstrap
-    // script must always reload to honour updates. Every other asset
+    // script must always reload to honor updates. Every other asset
     // can be cached aggressively by the browser within a single
     // session.
     final cacheControl = isServiceWorker

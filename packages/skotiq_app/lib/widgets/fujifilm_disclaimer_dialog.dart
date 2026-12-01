@@ -12,7 +12,7 @@ bool isFujifilmDevice(String deviceId, String? deviceName) => [
 /// Shows the Fujifilm warranty disclaimer if not previously acknowledged.
 ///
 /// Returns `true` if the user acknowledged (or already acknowledged previously),
-/// `false` if the user cancelled.
+/// `false` if the user canceled.
 Future<bool> showFujifilmDisclaimerIfNeeded(BuildContext context) async {
   final prefs = await SharedPreferences.getInstance();
   if (prefs.getBool(_prefKey) == true) {

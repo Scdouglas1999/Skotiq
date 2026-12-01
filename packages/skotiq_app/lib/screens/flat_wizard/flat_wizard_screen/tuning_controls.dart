@@ -265,7 +265,7 @@ class _FrameCountInputState extends State<_FrameCountInput> {
     if (!_focusNode.hasFocus) _commit();
   }
 
-  /// Apply the typed text, then normalise the field to whatever survived
+  /// Apply the typed text, then normalize the field to whatever survived
   /// clamping — a blank or out-of-range entry snaps back visibly instead of
   /// leaving the field disagreeing with the run it will start.
   void _commit() {

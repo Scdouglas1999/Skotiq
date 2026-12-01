@@ -40,7 +40,7 @@ abstract final class ShellExit {
 
   /// Mark the coming window close as a restart. The returned future completes
   /// true once the close was accepted and the next process started, false
-  /// when the operator cancelled the close.
+  /// when the operator canceled the close.
   static Future<bool> requestRelaunch() {
     final pending = _pendingRelaunch;
     if (pending != null && !pending.isCompleted) return pending.future;

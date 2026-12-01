@@ -89,7 +89,7 @@ class PlanetaryPositions {
   /// planetIndex: 0=Mercury, 1=Venus, 2=Mars, 3=Jupiter, 4=Saturn, 5=Uranus, 6=Neptune
   ///
   /// Returns (ra HOURS, dec degrees, magnitude) referred to the **J2000**
-  /// equator and equinox — the same frame the star and DSO catalogues use, and
+  /// equator and equinox — the same frame the star and DSO catalogs use, and
   /// therefore the frame every consumer of this method works in (the chart, the
   /// finder-chart export, tap identification, search results and the slew
   /// targets built from them).

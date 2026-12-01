@@ -24,7 +24,7 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
-/// Wire version of the manifest document. A desktop that does not recognise
+/// Wire version of the manifest document. A desktop that does not recognize
 /// the version refuses the manifest rather than guessing at the fields.
 const int kDeliveryManifestVersion = 1;
 

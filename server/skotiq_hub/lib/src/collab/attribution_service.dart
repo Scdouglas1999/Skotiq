@@ -13,7 +13,7 @@ import '../db/hub_database.dart';
 /// [recordAccepted] is additive and idempotent (UNIQUE upsert), so re-accepting
 /// folds in; [recompute] subtracts on retraction and drops a credit that falls
 /// to zero, so the credit list stays exactly the live set of contributors.
-/// `anonymous` honours the contributor's attribution consent so [list] can
+/// `anonymous` honors the contributor's attribution consent so [list] can
 /// render "Anonymous contributor" without exposing the account.
 class AttributionService {
   AttributionService(this._db, this._accounts, {Uuid? uuid})

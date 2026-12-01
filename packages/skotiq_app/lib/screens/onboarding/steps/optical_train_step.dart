@@ -552,7 +552,7 @@ class _OnboardingOpticalTrainStepState
 
 enum _OpticalField { focalLength, aperture, reducer, pixelSize }
 
-/// A labelled numeric input with an inline [FieldHelpLabel].
+/// A labeled numeric input with an inline [FieldHelpLabel].
 ///
 /// The label sits above rather than in a [FormRow] because it carries the
 /// help affordance; the field itself is the design system's

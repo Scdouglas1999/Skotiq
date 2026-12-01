@@ -2358,7 +2358,7 @@ class HubServer {
           accountId: acct,
           frames: 1,
           license: panel.license,
-          // Honour the contributor's attribution consent recorded at upload: a
+          // Honor the contributor's attribution consent recorded at upload: a
           // panel shared without named-credit consent is credited anonymously.
           anonymous: !panel.attributionConsent,
         );
@@ -2568,7 +2568,7 @@ class HubServer {
       ).toResponse(requestId: requestId);
     }
     final q = request.url.queryParameters;
-    // SECURITY: never honour a client-supplied admin role. A joiner is only
+    // SECURITY: never honor a client-supplied admin role. A joiner is only
     // minted role='admin' when it is the session owner (already inserted as
     // admin on create) or an admin-scoped token; everyone else is a contributor.
     // Otherwise any contribute-scoped account could spoof admin attribution in
@@ -2686,7 +2686,7 @@ class HubServer {
           frames: p.contributedFrames,
           integrationSeconds: p.contributedIntegrationSeconds,
           license: p.license,
-          // Honour the contributor's attribution consent recorded with its
+          // Honor the contributor's attribution consent recorded with its
           // combined-accounting reports: a rig that contributed without
           // named-credit consent is credited anonymously.
           anonymous: !p.attributionConsent,
@@ -3428,7 +3428,7 @@ class HubServer {
   }
 
   /// Enforce a fine-grained [action] grant on top of the coarse scope already
-  /// checked by [_authorize]. Returns a ready-to-send 403 when denied (honouring
+  /// checked by [_authorize]. Returns a ready-to-send 403 when denied (honoring
   /// any per-device binding via the optional `x-device-id` header AND any
   /// per-resource binding via [resourceType]/[resourceId]), else null.
   ///

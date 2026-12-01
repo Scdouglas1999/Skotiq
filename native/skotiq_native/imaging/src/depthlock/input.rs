@@ -799,7 +799,7 @@ pub fn aperture_frame(
 /// and the master flat's relative noise multiplies the sky level. Neither
 /// averages down with more lights, but both average over the aperture's
 /// pixels when they are uncorrelated pixel to pixel — which is what the
-/// noise estimate below measures (neighbour differences are blind to the
+/// noise estimate below measures (neighbor differences are blind to the
 /// smooth pattern a master is supposed to carry, and robust to hot pixels).
 /// Spatially correlated residuals — a dust shadow that moved, a gradient the
 /// flat does not match — are not captured and are the reason the floor is a
@@ -821,7 +821,7 @@ pub struct FloorSuggestion {
     pub source: String,
 }
 
-/// Robust per-pixel noise from horizontal neighbour differences:
+/// Robust per-pixel noise from horizontal neighbor differences:
 /// `MAD(x[i+1] − x[i]) · 1.4826 / √2` over a stride sample.
 fn neighbour_noise(pixels: &[f64], width: usize) -> f64 {
     let stride = (pixels.len() / 250_000).max(1);

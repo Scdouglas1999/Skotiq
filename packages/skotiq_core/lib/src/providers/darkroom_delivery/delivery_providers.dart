@@ -62,7 +62,7 @@ final deliveryRetrySweeperProvider = Provider<DeliveryRetrySweeper>((ref) {
 });
 
 /// Serves the peer-pull surface: the manifest a paired desktop reads, the ids
-/// it resolves, and the acknowledgement that closes a published row.
+/// it resolves, and the acknowledgment that closes a published row.
 final peerManifestServiceProvider = Provider<PeerManifestService>((ref) {
   return PeerManifestService(
     targets: ref.watch(deliveryTargetsDaoProvider),

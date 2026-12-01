@@ -77,7 +77,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
 
   static const double _canvasBarGlyph = 15.0;
 
-  /// The narrowest canvas that can still afford labelled Timeline / Map
+  /// The narrowest canvas that can still afford labeled Timeline / Map
   /// buttons. Below it they fall back to glyphs with the same tooltips.
   ///
   /// Measured against the summary chip, which is worth more than two words:
@@ -94,7 +94,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
   /// so the bar shrinks by a whole group instead of overflowing.
   static const double _toggleToolbarWidth = 560.0;
 
-  /// The most of the bar the sequence name may take before it ellipsises.
+  /// The most of the bar the sequence name may take before it ellipsizes.
   ///
   /// The name is CAPPED rather than flexed, the way `PageHeader` caps its
   /// title: a flexible name beside flexible chips leaves BOTH short at
@@ -111,12 +111,12 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
       SkotiqTokens.spaceMd +
       SkotiqTokens.spaceSm;
 
-  /// What the labelled Timeline / Map pair costs, measured at 1600 px
+  /// What the labeled Timeline / Map pair costs, measured at 1600 px
   /// (148.8 + 2 + 83.3 = 234.1) and rounded up, because a pressed toggle is
   /// `secondary` and carries a border the idle one does not.
   static const double _labelledToggleGroupWidth = 260.0;
 
-  /// What the labelled density switch adds to the same group: three
+  /// What the labeled density switch adds to the same group: three
   /// `buttonSm` segment labels ("Comfortable" is the long word) with the
   /// control's own segment padding and gaps, plus the item gap separating it
   /// from the Map button. Measured like [_labelledToggleGroupWidth] and
@@ -662,7 +662,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                 // A mount command during a run fights the executor for the
                 // telescope: the audit slewed away mid-exposure and the run
                 // went on counting the frames either side as accepted. It
-                // locks with its neighbours.
+                // locks with its neighbors.
                 label: 'Slew to target$lockedTooltipSuffix',
                 onPressed: canEdit ? slewToTarget : null,
               ),
@@ -757,7 +757,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
           // With them, three groups of two — plus the three density glyphs
           // riding inside the toggle group when the control is offered.
           final toggledToolbarWidth = _toolbarWidth(9, 3, glyphExtent);
-          // Labelled, the middle group is two worded buttons and the
+          // Labeled, the middle group is two worded buttons and the
           // segmented density control.
           final labelledToolbarWidth = _toolbarWidth(4, 3, glyphExtent) +
               _labelledToggleGroupWidth +
@@ -782,7 +782,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
 
           // Below these the toolbar costs more than the canvas can spare and
           // the row overflows — measured, not guessed: at 486 px (a 1000 px
-          // window with both side panels open) the labelled "Timeline" and
+          // window with both side panels open) the labeled "Timeline" and
           // "Map" are ~90 px wider than their glyphs, and at 570 px even the
           // glyphs are 32 px too many. Nothing loses its name at either step:
           // the glyphs keep the tooltips and the menu entries keep the words.
@@ -839,8 +839,8 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
             if (!inlineToggles) return const <Widget>[];
             if (labelledToggles) {
               return <Widget>[
-                // Labelled, with the on-state carried by the button's own
-                // variant rather than a colour of its own: a pressed toggle is
+                // Labeled, with the on-state carried by the button's own
+                // variant rather than a color of its own: a pressed toggle is
                 // `secondary` (outlined), an idle one `ghost`.
                 SkotiqButton(
                   label: 'Timeline',
@@ -1202,7 +1202,7 @@ class _CanvasBarMeta extends ConsumerWidget {
         final summaryWidth = _chipWidth(context, summary);
         final showSummary = constraints.hasBoundedWidth &&
             counts + summaryWidth <= constraints.maxWidth;
-        // A scroll view is the last line of defence, not a ClipRect: a
+        // A scroll view is the last line of defense, not a ClipRect: a
         // ClipRect hides the pixels but the Row inside it still asserts. It
         // is INSIDE this builder, not around it — wrapping the builder is
         // what handed it an unbounded width, and an unbounded width is a

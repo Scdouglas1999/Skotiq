@@ -549,7 +549,7 @@ class _CustomAnnotationDrawingLayerState
       ),
     );
 
-    if (!mounted || label == null) return; // Unmounted or cancelled
+    if (!mounted || label == null) return; // Unmounted or canceled
     if (required && label.trim().isEmpty) return; // Text tool needs text
 
     final finalAnnotation = annotation.copyWith(

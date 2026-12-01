@@ -31,7 +31,7 @@ const Map<DebayerAlgorithm, String> oscDemosaicQualityLabels = {
 };
 
 /// Build the Bayer-pattern dropdown label for [value], naming the detected
-/// pattern on the [oscBayerAutoValue] entry when a colour camera reports one.
+/// pattern on the [oscBayerAutoValue] entry when a color camera reports one.
 ///
 /// Used by both OSC surfaces so the "Auto (detected: …)" affordance reads
 /// identically in the live panel and the Stack-and-Share dialog.
@@ -44,7 +44,7 @@ String oscBayerPatternLabel(String value, String? detectedPattern) {
   return value;
 }
 
-/// A labelled dropdown row used inside the OSC controls on both surfaces: a
+/// A labeled dropdown row used inside the OSC controls on both surfaces: a
 /// design-system label above a [SkotiqDropdown].
 ///
 /// Pass [enabled] `false` (e.g. while a run is in flight) to disable the

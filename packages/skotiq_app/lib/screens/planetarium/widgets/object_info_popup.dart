@@ -165,7 +165,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
   /// happens to be selected.
   ///
   /// `selectedObjectAltAzProvider` follows the GLOBAL selection, while the
-  /// header, catalogue coordinates and every action button stay pinned to the
+  /// header, catalog coordinates and every action button stay pinned to the
   /// object captured at tap time. Reading it here would report one object's
   /// altitude — and its horizon badge — under another object's name.
   ///
@@ -349,7 +349,7 @@ class _ObjectInfoPopupState extends ConsumerState<ObjectInfoPopup>
                       ),
                       child: Text(
                         // A planet's id is the internal join key
-                        // `PLANET_Jupiter`; showing it as the catalogue
+                        // `PLANET_Jupiter`; showing it as the catalog
                         // designation put an implementation detail on screen
                         // and into the observing log.
                         switch (obj) {

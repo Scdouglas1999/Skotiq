@@ -45,7 +45,7 @@ extension _HeadlessApiServerEventForwarding on HeadlessApiServer {
     return base.copyWith(seq: _eventSeq, serverInstanceId: _serverInstanceId);
   }
 
-  /// Serialise a stamped event and push to every connected socket.
+  /// Serialize a stamped event and push to every connected socket.
   void _emitStampedEvent(SkotiqEvent stamped) {
     if (_sockets.isEmpty) return;
     final jsonEvent = _encodeStampedEventForWire(stamped);

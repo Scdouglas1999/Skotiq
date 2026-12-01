@@ -37,7 +37,7 @@
 //!    the live score.
 //! 3. If the candidate currently running is still acceptable, prefer it
 //!    (no thrashing).
-//! 4. Honour `swap_hysteresis_secs`: refuse to swap if the last swap was
+//! 4. Honor `swap_hysteresis_secs`: refuse to swap if the last swap was
 //!    too recent.
 //! 5. Pick the highest-scoring remaining candidate.
 //!
@@ -83,7 +83,7 @@ pub enum BrightnessTier {
 }
 
 impl BrightnessTier {
-    /// Stable wire string used by Dart JSON serialisation. Lowercase to
+    /// Stable wire string used by Dart JSON serialization. Lowercase to
     /// match the Dart enum convention; we deliberately do NOT use serde's
     /// default PascalCase because the rest of the conditions wire format is
     /// snake_case / lowercase.
@@ -95,7 +95,7 @@ impl BrightnessTier {
         }
     }
 
-    /// Parse a wire string. Returns `None` for unrecognised values so the
+    /// Parse a wire string. Returns `None` for unrecognized values so the
     /// caller can fall back to the default tier — silent acceptance of
     /// junk input would mask schema drift between Rust and Dart. Named
     /// `parse_wire` rather than `from_str` so clippy doesn't confuse it
@@ -147,7 +147,7 @@ impl BrightnessTierPreferences {
 /// Per-axis weights applied when the Dart side composes the conditions
 /// score. Mirrored to Rust so the validator + tests can reason about which
 /// inputs dominated a decision. Sums to 1.0 by default; the Dart composer
-/// re-normalises if the user has nudged the weights.
+/// re-normalizes if the user has nudged the weights.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
 pub struct ConditionsScoreWeights {
     pub transparency_weight: f64,

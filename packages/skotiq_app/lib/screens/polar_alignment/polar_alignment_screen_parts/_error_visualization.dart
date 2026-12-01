@@ -235,7 +235,7 @@ double polarBullseyeOuterRadius(Size size, double labelWidth) {
   return fit < kPolarBullseyeMaxRadius ? fit : kPolarBullseyeMaxRadius;
 }
 
-/// The style of a bullseye ring label, before its colour.
+/// The style of a bullseye ring label, before its color.
 const TextStyle kPolarBullseyeLabelStyle = SkotiqTypography.caption;
 
 class _PolarErrorPainter extends CustomPainter {
@@ -314,12 +314,12 @@ class _PolarErrorPainter extends CustomPainter {
       crossPaint,
     );
 
-    // The centre mark is where a measurement WOULD sit if the mount were
+    // The center mark is where a measurement WOULD sit if the mount were
     // perfectly aligned. Filled, it is indistinguishable from a measurement of
     // zero, so with nothing measured it is an empty target.
     //
     // The gate is the MEASUREMENT, not the phase: gating on `adjusting` snaps a
-    // finished run's marker back to dead centre and captions it "No measurement
+    // finished run's marker back to dead center and captions it "No measurement
     // yet" while the row beneath reports the final error.
     if (hasMeasurement) {
       final targetRadius = 8.0 + pulseValue * 4;

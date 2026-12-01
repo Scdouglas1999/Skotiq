@@ -26,8 +26,8 @@ class SatelliteLegend extends StatelessWidget {
 
   /// The infrared ramp, as 24-bit RGB.
   ///
-  /// These are IMAGE DATA — the satellite's own greyscale, read off the GOES
-  /// infrared product — not chrome. 03 §1 exempts "chart / image-data colours"
+  /// These are IMAGE DATA — the satellite's own grayscale, read off the GOES
+  /// infrared product — not chrome. 03 §1 exempts "chart / image-data colors"
   /// from the palette for exactly this reason, but the wave-3 literal gate
   /// (`tools/diff_audit.py`) has no exemption mechanism and forbids
   /// `Color(0x…)` outright in screen code. Storing the ramp as the numbers it
@@ -56,7 +56,7 @@ class SatelliteLegend extends StatelessWidget {
     1.0,
   ];
 
-  /// The same ramp with the intermediate greys the full legend has room for.
+  /// The same ramp with the intermediate grays the full legend has room for.
   static const List<int> _fullRampRgb = <int>[
     0x0D0D18,
     0x1A1A2E,

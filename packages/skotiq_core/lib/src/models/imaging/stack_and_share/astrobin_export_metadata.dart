@@ -4,7 +4,7 @@ part of '../stack_and_share_models.dart';
 ///
 /// Produces the standard acquisition block AstroBin expects: an integration
 /// summary plus equipment details, renderable as Markdown for a forum/social
-/// post or serialised to JSON for an API submission.
+/// post or serialized to JSON for an API submission.
 class AstroBinExportMetadata {
   /// Image / target title.
   final String? title;
@@ -26,10 +26,10 @@ class AstroBinExportMetadata {
   /// Filter used, if single-filter.
   final String? filter;
 
-  /// Focal length in millimetres.
+  /// Focal length in millimeters.
   final double? focalLength;
 
-  /// Aperture in millimetres.
+  /// Aperture in millimeters.
   final double? aperture;
 
   /// The night the frames were acquired. AstroBin requires a date on every
@@ -155,7 +155,7 @@ class AstroBinExportMetadata {
     return buf.toString().trimRight();
   }
 
-  /// Serialises the metadata to a JSON-compatible map. Optional fields are
+  /// Serializes the metadata to a JSON-compatible map. Optional fields are
   /// omitted when null so the payload stays minimal.
   Map<String, Object?> toJson() {
     final json = <String, Object?>{

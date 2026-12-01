@@ -114,12 +114,12 @@ pub(crate) fn pyramid(image: OpImage) -> Arc<ImagePyramid> {
     Arc::new(ImagePyramid::build(Arc::new(image)).expect("pyramid"))
 }
 
-/// A similarity map: rotate by `degrees` about the frame centre, then shift.
+/// A similarity map: rotate by `degrees` about the frame center, then shift.
 pub(crate) fn similarity(degrees: f64, dx: f64, dy: f64, width: u32, height: u32) -> Affine2 {
     let (s, c) = degrees.to_radians().sin_cos();
     let cx = width as f64 / 2.0;
     let cy = height as f64 / 2.0;
-    // x' = R (x − centre) + centre + shift
+    // x' = R (x − center) + center + shift
     Affine2 {
         m: [
             c,

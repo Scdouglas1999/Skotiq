@@ -20,7 +20,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         SequencerStop_Trigger,
         SequencerTriggerAction;
 
-/// The notice the native executor sends with a cancelled run's `Error`.
+/// The notice the native executor sends with a canceled run's `Error`.
 const String kSequenceCancelledNotice = 'Sequence cancelled';
 
 /// What a run the operator stopped shows instead of an error.
@@ -214,7 +214,7 @@ String sequenceStopCauseClause(SequenceStopDecision? decision) {
   }
 }
 
-/// The terminal line a cancelled run shows — the sentence stating the cause the
+/// The terminal line a canceled run shows — the sentence stating the cause the
 /// run's own decision rows carried, or [kSequenceStoppedMessage] when they
 /// carried none.
 ///

@@ -94,7 +94,7 @@ pub struct StackProvenance {
     /// Earliest parseable frame stamp, with the text it was parsed from.
     earliest_date_obs: Option<(DateTime<Utc>, String)>,
     /// First frame stamp we could not parse. Used only when no frame carried a
-    /// parseable one — a stamp in an unrecognised form is still closer to the
+    /// parseable one — a stamp in an unrecognized form is still closer to the
     /// truth than the stack's start time.
     first_unparsed_date_obs: Option<String>,
     /// Whether a stacked frame's output pedestal was taken out.
@@ -356,7 +356,7 @@ mod tests {
     fn an_offset_stamp_is_compared_in_utc() {
         let mut provenance = StackProvenance::started_at(at(3, 0, 0));
         // 03:30 UTC, written as 05:30+02:00 — earlier than the 04:00 UTC frame
-        // only if the offset is honoured.
+        // only if the offset is honored.
         provenance.fold(&FrameProvenance {
             exposure_secs: None,
             date_obs: Some("2026-08-14T04:00:00".to_string()),

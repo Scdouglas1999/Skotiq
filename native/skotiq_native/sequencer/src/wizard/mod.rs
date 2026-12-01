@@ -148,7 +148,7 @@ pub enum WizardStepOutcome<K> {
     /// Step completed and the wizard is done — skip any remaining
     /// planned steps and finalize.
     Done,
-    /// Step was cancelled. Executor reports `Cancelled` to caller.
+    /// Step was canceled. Executor reports `Cancelled` to caller.
     Cancelled,
     /// Step failed with a user-visible error message. Executor reports
     /// `Failed(msg)` to caller.
@@ -373,7 +373,7 @@ impl<'a> WizardExecutor<'a> {
             // Cancellation check before each step.
             if ctx.cancellation_token.load(Ordering::Relaxed) {
                 tracing::info!(
-                    "Wizard '{}' cancelled before step {}/{}",
+                    "Wizard '{}' canceled before step {}/{}",
                     wizard_name,
                     idx + 1,
                     plan.len()

@@ -173,7 +173,7 @@ final hipsTileLoaderProvider = Provider.autoDispose<HipsTileLoader>((ref) {
 /// It throws (surfacing the error into the [AsyncValue]) for a survey with no
 /// verified HiPS base URL; callers gate on [hipsFramingActiveProvider] /
 /// [hipsSurveyIsTileCapable] first, so in practice it is only read for a survey
-/// [HipsSurveyAddress.forSurvey] can resolve. A failed or cancelled fetch lands
+/// [HipsSurveyAddress.forSurvey] can resolve. A failed or canceled fetch lands
 /// in the error state and is logged; consumers fall back to the canvas
 /// snapshot rather than rendering a fabricated value.
 final framingHipsPropertiesProvider = FutureProvider.autoDispose
@@ -186,7 +186,7 @@ final framingHipsPropertiesProvider = FutureProvider.autoDispose
         return await fetcher.fetchProperties(address.baseUrl, token: token);
       } on HipsFetchCancelledException {
         // Expected when the provider is disposed (survey switch / screen left);
-        // rethrow so the future completes as cancelled rather than as a bogus
+        // rethrow so the future completes as canceled rather than as a bogus
         // success, and so a stale listener does not see a fabricated value.
         rethrow;
       } on HipsFetchException catch (e, st) {
@@ -321,7 +321,7 @@ class HipsResidentTilesNotifier extends StateNotifier<HipsResidentSnapshot> {
   }
 
   /// The underlying loader, for diagnostics and tests (e.g. asserting the
-  /// debounce/dedup behaviour). Widgets should watch the snapshot via the
+  /// debounce/dedup behavior). Widgets should watch the snapshot via the
   /// provider rather than reach through here.
   HipsTileLoader get loader => _loader;
 

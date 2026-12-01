@@ -1,5 +1,5 @@
 // Sequencer-execution defaults surfaced in Settings → Sequencer. Owns the
-// behaviour-tree-level knobs the executor consults: park triggers, the
+// behavior-tree-level knobs the executor consults: park triggers, the
 // meridian-flip warning window, autofocus cadence, dither cadence.
 //
 // Owns:

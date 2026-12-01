@@ -73,7 +73,7 @@ Future<void> offerBacklashCalibrationIfDue(
   // but opening the wizard does.
   if (choice == BacklashOfferChoice.measureFirst && context.mounted) {
     await FocuserBacklashCalibrationDialog.show(context);
-    // Nothing saved means the measurement was refused, cancelled or discarded.
+    // Nothing saved means the measurement was refused, canceled or discarded.
     // Offering again on the very next focus attempt of the same session would
     // be nagging; the offer comes back next session, or from the Equipment
     // screen whenever they want it.

@@ -209,7 +209,7 @@ class ConstellationService {
 
   /// Create (or look up) a shared target on the configured hub from one of the
   /// user's own imageable fields, so a freshly stood-up hub has a field to
-  /// deepen. The hub is idempotent on name/centre, so re-proposing the same
+  /// deepen. The hub is idempotent on name/center, so re-proposing the same
   /// field returns the existing target rather than duplicating it.
   ///
   /// On success the new target is joined locally (so contribute/pull resolve its
@@ -290,7 +290,7 @@ class ConstellationService {
 
   /// Contribute the local atlas tiles covering a joined target to the hub.
   ///
-  /// For every locally-deepened tile whose centre falls inside the target's
+  /// For every locally-deepened tile whose center falls inside the target's
   /// cone we export the additive accumulator delta since [since] (the keystone
   /// `.skt` sums — *not* raw subs) and push it. A tile the hub rejects on a
   /// geometry/order mismatch is collected into the outcome rather than aborting
@@ -336,7 +336,7 @@ class ConstellationService {
     // tile-acceptance count.
     var framesPushed = 0;
     var integrationSecondsPushed = 0.0;
-    // When the caller forces [since] we honour it verbatim; otherwise the anchor
+    // When the caller forces [since] we honor it verbatim; otherwise the anchor
     // is the per-tile contribution high-water (epoch on the first contribution).
     try {
       final center = await _targetCenter(targetId, joined);
@@ -891,7 +891,7 @@ class ConstellationService {
       // id in the hub-id query set can collide with a DIFFERENT hub target and
       // take the baton for the wrong sky. Names line up by construction:
       // `proposeTarget` seeds the hub target from a local field's name, and the
-      // hub is idempotent on name/centre.
+      // hub is idempotent on name/center.
       final byName =
           <
             String,
@@ -991,7 +991,7 @@ class ConstellationService {
   ///
   /// SAFETY: the `localPath` of every tile currently in the in-memory pulled
   /// overlay ([swarmTiles]) is NEVER deleted regardless of age/space — the live
-  /// overlay that "Your Sky" blends from always survives a sweep. Behaviour is
+  /// overlay that "Your Sky" blends from always survives a sweep. Behavior is
   /// otherwise additive: a deleted blob is transparently re-fetched on the next
   /// pull of that tile.
   ///

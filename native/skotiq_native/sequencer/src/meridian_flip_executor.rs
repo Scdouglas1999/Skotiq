@@ -438,7 +438,7 @@ impl MeridianFlipExecutor {
                 );
                 tracing::warn!("[MERIDIAN] {}", msg);
                 // Aborted, not Failed: a target that has set too low to be worth
-                // imaging is routine end-of-target behaviour, and the result
+                // imaging is routine end-of-target behavior, and the result
                 // returned below is `Aborted`. Emitting `Failed` made the event
                 // logger print an ERROR banner reading "FLIP FAILED" for a
                 // deliberate skip, which trips error
@@ -753,7 +753,7 @@ impl MeridianFlipExecutor {
                             Some(d) => d,
                             None => {
                                 // Why: saturate on the last user-provided value rather
-                                // than fall back to a magic 60 seconds. This honours
+                                // than fall back to a magic 60 seconds. This honors
                                 // a user who configured `[10.0]` to mean "every retry
                                 // waits 10 seconds".
                                 match self.config.retry_delays_secs.last().copied() {
@@ -843,7 +843,7 @@ impl MeridianFlipExecutor {
                             delay
                         ));
 
-                        // Wait before retry, honouring cancellation.
+                        // Wait before retry, honoring cancellation.
                         let total = std::time::Duration::from_secs_f64(delay);
                         let tick = std::time::Duration::from_millis(200);
                         let mut waited = std::time::Duration::ZERO;
@@ -1758,7 +1758,7 @@ impl MeridianFlipExecutor {
                 Err(format!("Autofocus failed: {}", error))
             }
             crate::NodeStatus::Cancelled => {
-                tracing::warn!("[MERIDIAN] Autofocus was cancelled");
+                tracing::warn!("[MERIDIAN] Autofocus was canceled");
                 Err("Autofocus cancelled".to_string())
             }
             crate::NodeStatus::Skipped => {
@@ -2491,7 +2491,7 @@ mod tests {
         steps
     }
 
-    // Mock device for the flip / cover / retry behavioural tests
+    // Mock device for the flip / cover / retry behavioral tests
 
     #[derive(Default)]
     struct MockDeviceOpsState {
@@ -3168,7 +3168,7 @@ mod tests {
     }
 
     fn make_ctx(state: &Arc<MockDeviceOpsState>) -> FlipSetup {
-        // Initialise sensible coordinates so the slew + verify steps complete.
+        // Initialize sensible coordinates so the slew + verify steps complete.
         *state.coordinates.lock().unwrap() = (10.0, 45.0);
         FlipSetup {
             target_name: "M42".to_string(),
@@ -4163,7 +4163,7 @@ mod tests {
 
     // Magic-number-to-config promotions.
     // Each test demonstrates that changing the configurable value flips the
-    // executor's behaviour — without the test the field would compile-pass
+    // executor's behavior — without the test the field would compile-pass
     // but silently be ignored.
 
     /// Default `min_post_flip_altitude_deg = 10°`
@@ -4444,8 +4444,8 @@ mod tests {
     /// and default to the executor's former hardcoded 1.5px / 10s / 60s (plus a
     /// 3.0px RMS ceiling matching StartGuidingConfig). A sequence saved before
     /// these fields existed must therefore deserialize to identical post-flip
-    /// settle behaviour (no change on upgrade), while a rig that tunes its
-    /// guiding settle now has it honoured after a flip.
+    /// settle behavior (no change on upgrade), while a rig that tunes its
+    /// guiding settle now has it honored after a flip.
     #[test]
     fn test_guider_settle_defaults_and_serde_backcompat() {
         // Defaults reproduce the executor's own constants.

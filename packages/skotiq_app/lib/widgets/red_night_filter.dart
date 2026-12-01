@@ -54,7 +54,7 @@ class RedNightImage extends StatelessWidget {
 ///
 /// Placed once at the app root as the guarantee behind the theme's promise:
 /// the palette and [RedNightImage] already put chrome and image data on the
-/// red channel, and this catches anything that paints a colour of its own (a
+/// red channel, and this catches anything that paints a color of its own (a
 /// brand mark, a white hairline, an unfiltered thumbnail). Pure-red pixels
 /// pass through unchanged, so the palette's contrast is untouched.
 class RedNightScreen extends StatelessWidget {

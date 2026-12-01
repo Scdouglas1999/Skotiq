@@ -15,7 +15,7 @@ part of '../network_backend.dart';
 /// Every op is long-running, so the host runs it as a [JobManager] job: the POST
 /// returns `{jobId}` and these methods await the job to its terminal state via
 /// the shared [awaitJobCompletion] helper, then surface the job's `result`
-/// envelope (or throw on a failed / cancelled job). Per-op timeouts are tuned to
+/// envelope (or throw on a failed / canceled job). Per-op timeouts are tuned to
 /// the work: integration / drizzle can run for many minutes, the analytic
 /// predictor is quick.
 ///

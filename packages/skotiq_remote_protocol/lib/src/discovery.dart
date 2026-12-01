@@ -18,7 +18,7 @@ class DiscoveredServer {
   final String host;
   final int webPort;
 
-  /// Signalling port carried by the legacy UDP/QR wire shapes. Nothing dials
+  /// Signaling port carried by the legacy UDP/QR wire shapes. Nothing dials
   /// it; it exists so those payloads still round-trip. Synthetic
   /// [DiscoveredServer]s should leave it at its default.
   final int signalingPort;
@@ -227,7 +227,7 @@ class DiscoveredServer {
 /// Handle returned from [SkotiqDiscovery.startBroadcasting] so callers
 /// can terminate the announcement loop without leaking the periodic timer.
 ///
-/// Every announcement timer is reachable through a handle; an uncancellable
+/// Every announcement timer is reachable through a handle; an uncancelable
 /// `Timer.periodic` leaks one timer per broadcast call.
 class DiscoveryBroadcaster {
   final DiscoveryPortLease _lease;
@@ -562,7 +562,7 @@ class SkotiqDiscovery {
   }
 
   /// Parse one UDP response packet. Exposed as a pure helper so the wire
-  /// contract can be covered without depending on LAN broadcast behaviour in
+  /// contract can be covered without depending on LAN broadcast behavior in
   /// unit tests.
   static DiscoveredServer? tryParseResponsePacket(String message, String host) {
     try {

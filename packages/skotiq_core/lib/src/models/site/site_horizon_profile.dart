@@ -375,7 +375,7 @@ class SiteHorizonProfile {
 
   /// Build a profile from arbitrary (azimuth, altitude) samples.
   ///
-  /// The eight compass fields are the sector SUMMARY — each spans 45° centred
+  /// The eight compass fields are the sector SUMMARY — each spans 45° centered
   /// on its azimuth (e.g. N covers 337.5°–22.5°) and takes the highest sampled
   /// altitude in it, so the number the settings screen shows never
   /// under-reports an obstruction. Sectors with no samples read 0° (open sky).

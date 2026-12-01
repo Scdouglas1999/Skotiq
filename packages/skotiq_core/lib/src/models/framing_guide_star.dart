@@ -41,7 +41,7 @@ import 'framing_hips_projection.dart';
 /// A minimal, catalog-agnostic value: RA in hours, Dec in degrees, V magnitude
 /// (nullable — stars with no magnitude can never be a guide star and are
 /// skipped). [id] / [name] are carried through to the resulting candidate purely
-/// for labelling. The app adapts its real catalog `Star` into this so the core
+/// for labeling. The app adapts its real catalog `Star` into this so the core
 /// stays free of the planetarium catalog type.
 class GuideStarInput {
   final String id;

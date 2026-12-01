@@ -222,7 +222,7 @@ class LanPushNotificationReceiver {
   void _processDatagram(Uint8List bytes) {
     final result = decodePushFrame(bytes, hmacKey: _hmacKey);
     if (!result.isOk) {
-      // Categorise the failure for the log. Bad HMAC is the
+      // Categorize the failure for the log. Bad HMAC is the
       // security-relevant signal (someone on the LAN tried to forge an
       // alert without the right fingerprint); the others are usually
       // benign noise (random UDP traffic, a future protocol version).

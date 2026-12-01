@@ -152,7 +152,7 @@ fn write_field_fits(path: &Path, image: &ImageData) {
 }
 
 /// Relaxed star-detection overrides for clean synthetic Gaussian PSFs (the
-/// production default detector deliberately rejects idealised single-peak
+/// production default detector deliberately rejects idealized single-peak
 /// Gaussians — see the registration module's own test config). This is the
 /// real, user-exposed `align.detection` knob, not a test backdoor.
 fn synthetic_align() -> serde_json::Value {
@@ -1768,14 +1768,14 @@ fn temperature_threshold_is_the_documented_constant_and_flats_have_none() {
     assert_eq!(flat_slot.staleness.max_age_days, FLAT_MAX_AGE_DAYS);
 }
 
-/// Decode the `Err` payload of a cancelled run.
+/// Decode the `Err` payload of a canceled run.
 fn decode_cancelled(err: &str) -> CancelledOutcome {
     serde_json::from_str(err)
         .unwrap_or_else(|e| panic!("cancelled runs must return a typed outcome, got '{err}': {e}"))
 }
 
-/// Cancelling a run id before the run starts must stop it at its first check and
-/// leave no master behind: a cancelled run is never a partial success.
+/// Canceling a run id before the run starts must stop it at its first check and
+/// leave no master behind: a canceled run is never a partial success.
 #[test]
 fn a_pre_armed_cancellation_stops_the_run_and_writes_no_master() {
     let dir = temp_dir("cancel_pre_armed");
@@ -1821,7 +1821,7 @@ fn a_pre_armed_cancellation_stops_the_run_and_writes_no_master() {
     assert!(!status.cancel_requested);
 }
 
-/// Cancelling a run already in flight stops it inside a per-frame loop — the
+/// Canceling a run already in flight stops it inside a per-frame loop — the
 /// reported `framesTotal` proves the check that fired was a per-frame one, not a
 /// stage boundary (which reports no frame counts).
 #[test]
@@ -1978,7 +1978,7 @@ fn late_cancels_for_runs_that_never_start_do_not_block_a_new_run() {
     }
 }
 
-/// A run with no run id is simply not cancellable, and says so rather than
+/// A run with no run id is simply not cancelable, and says so rather than
 /// pretending a handle exists.
 #[test]
 fn a_run_without_a_run_id_is_not_cancellable() {

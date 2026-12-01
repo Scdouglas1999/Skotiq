@@ -60,7 +60,7 @@ IconData nodeIcon(String iconName, {IconData fallback = LucideIcons.box}) =>
 
 /// The tint of a node's glyph and summary chips, by category.
 ///
-/// A category is not a status: the tint colours only the node's own glyph
+/// A category is not a status: the tint colors only the node's own glyph
 /// and chips, never the row's chrome.
 Color nodeCategoryTint(NodeCategory category, SkotiqColors colors) =>
     switch (category) {

@@ -9,7 +9,7 @@
 //   2. **Watermark text** drawn bottom-left with a drop shadow, matching the
 //      Astrobin / Cuiv outreach convention.
 //   3. **Stat overlay** — a translucent rounded panel of [ShareStatLine]s
-//      (title + labelled values) drawn per [ShareCardLayout].
+//      (title + labeled values) drawn per [ShareCardLayout].
 //
 // Two input paths are supported:
 //
@@ -155,8 +155,8 @@ class ShareCardRenderer {
       targetHeight: targetHeight,
     );
 
-    // Promote to RGB so the overlay can render in colour. The pixel data is
-    // luminance, so RGB == grey == identical channels.
+    // Promote to RGB so the overlay can render in color. The pixel data is
+    // luminance, so RGB == gray == identical channels.
     return bitmap.convert(numChannels: 3);
   }
 
@@ -230,7 +230,7 @@ class ShareCardRenderer {
   /// two would overlap.
   ///
   /// The font is resolved once from [spec] (so the panel and watermark share a
-  /// glyph size) honouring [ShareCardSpec.fontScale].
+  /// glyph size) honoring [ShareCardSpec.fontScale].
   void _composite(img.Image bitmap, ShareCardSpec spec) {
     final font = fontForSpec(spec, bitmap.height);
     _drawStatPanel(bitmap, spec, font);
@@ -242,7 +242,7 @@ class ShareCardRenderer {
   }
 
   /// Resolve the bitmap font for [spec] at the given rendered [imageHeight],
-  /// honouring [ShareCardSpec.fontScale]: a fixed scale pins a specific
+  /// honoring [ShareCardSpec.fontScale]: a fixed scale pins a specific
   /// built-in font; [ShareCardFontScale.scaleToHeight] defers to
   /// [fontForHeight].
   ///
@@ -260,7 +260,7 @@ class ShareCardRenderer {
 
   /// Pick a built-in bitmap font whose line height is roughly 4% of the image
   /// height, so the overlay scales sensibly from a 256px thumbnail to a 4K
-  /// master without needing a TTF rasteriser.
+  /// master without needing a TTF rasterizer.
   ///
   /// Exposed (not private) so tests can pin the height→font thresholds.
   img.BitmapFont fontForHeight(int imageHeight) {
@@ -488,7 +488,7 @@ class ShareCardRenderer {
     // composed caption against the available width — so on a 512px card
     // "M51 · Integration 00:35:00 · Frames 7 · Filter L" needed 565px, ran off
     // the right edge, and drawString silently clipped the last stat mid-word.
-    // This is the artefact the feature exists to produce; it must not ship
+    // This is the artifact the feature exists to produce; it must not ship
     // truncated.
     final fitted = fitCaption(font, segments, bitmap.width);
     final barFont = fitted.font;
@@ -716,7 +716,7 @@ class ShareCardRenderer {
 /// Supports `${token}` substitutions from [tokens]; a `${` with no closing `}`
 /// is left literal. Unknown tokens fall through as literal `${token}` text so a
 /// user sees their typo rather than having it silently dropped (matching the
-/// lenient behaviour the Run Dashboard's notification template uses).
+/// lenient behavior the Run Dashboard's notification template uses).
 ///
 /// The caller owns the token→value mapping (e.g. the broadcast builds it from
 /// its `BroadcastSessionState`); this helper is purely the string machinery so

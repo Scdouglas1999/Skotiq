@@ -10,13 +10,13 @@ enum TransientKind {
   movingStreak,
 
   /// A positive lobe next to a negative lobe — a registration/PSF mismatch
-  /// signature, usually an artefact rather than a real transient.
+  /// signature, usually an artifact rather than a real transient.
   dipole,
 
   /// A clean point source with no flux in the template — a genuine newcomer.
   newSource,
 
-  /// The token on the row is not one this build recognises. NOT a measurement:
+  /// The token on the row is not one this build recognizes. NOT a measurement:
   /// the differencing code never reports this class, so nothing may be claimed
   /// about the residual's morphology. It exists because the previous
   /// forward-compatibility fallback ([dipole]) made the UI state a specific,
@@ -45,12 +45,12 @@ enum TransientKind {
   }
 
   /// True when this class is a plausible solar-system mover (the legitimate MPC
-  /// astrometry target). A stationary brightening or a dipole artefact is not a
+  /// astrometry target). A stationary brightening or a dipole artifact is not a
   /// minor planet.
   bool get isPlausibleMover => this == TransientKind.movingStreak;
 
   /// True when a detection of this class may be reported to a discovery
-  /// network. An allow-list, not a dipole-denylist: an unrecognised token is
+  /// network. An allow-list, not a dipole-denylist: an unrecognized token is
   /// not evidence of anything, so it is held back for the same conservative
   /// reason a dipole is — but it is never described as a dipole.
   bool get isSubmittable =>
@@ -74,9 +74,9 @@ enum TransientKind {
     }
   }
 
-  /// Parse a wire token; an unrecognised value resolves to [unknown] so a
+  /// Parse a wire token; an unrecognized value resolves to [unknown] so a
   /// forward-compatible reader never crashes, never over-promotes an
-  /// unrecognised residual, and never invents a morphology for it either.
+  /// unrecognized residual, and never invents a morphology for it either.
   static TransientKind fromWire(String? token) {
     for (final value in TransientKind.values) {
       if (value.name == token) return value;
@@ -121,7 +121,7 @@ class TransientCandidate {
   final String? catalogMatch;
 
   /// Cross-match confidence in [0, 1] that the residual is a real astrophysical
-  /// change rather than a subtraction artefact.
+  /// change rather than a subtraction artifact.
   final double confidence;
 
   const TransientCandidate({

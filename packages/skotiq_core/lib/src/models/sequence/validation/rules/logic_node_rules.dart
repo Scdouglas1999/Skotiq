@@ -10,7 +10,7 @@ import '../validation_issue.dart';
 // run-broken even with children present.
 //
 // Each rule emits one well-scoped issue type with `affectedNodeId` set so
-// the tree paints a coloured border on the offending node.
+// the tree paints a colored border on the offending node.
 
 /// Errors out when a [RecoveryNode] is misconfigured for runtime.
 ///

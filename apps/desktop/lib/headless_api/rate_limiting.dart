@@ -168,7 +168,7 @@ class TokenBucketRateLimiter {
   }
 
   /// Test helper: current token level for a key (useful for asserting
-  /// refill behaviour without driving the public path).
+  /// refill behavior without driving the public path).
   double? tokensFor({required String tokenId, required ApiBucket routeClass}) {
     final key = '$tokenId|${routeClass.wireName}';
     return _buckets[key]?.tokens;

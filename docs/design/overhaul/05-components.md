@@ -67,7 +67,7 @@ with 2 px gap. `value == null` renders "—" muted. Always tabular figures.
   each side (the tab's 2 px horizontal padding), at the bottom of the 56 px header (it overlaps
   the header hairline by 1 px).
 - Gap between tabs `space2xl` (24). No fills, no borders, no pills.
-- Keep the existing overflow/scroll behaviour and `collapseLabelsWhenTight`.
+- Keep the existing overflow/scroll behavior and `collapseLabelsWhenTight`.
 - Delete `SubTabButton` (pill style; it has zero call sites in `skotiq_app` today). Where a screen needs a second-level switch INSIDE a panel
   (Sequencer palette: Nodes / Snippets / Targets), use `SegmentedControl` (§5).
 
@@ -88,7 +88,7 @@ side panel, never in a page header.
 | `start` **(new)** | `colors.startFill` | `colors.onStart` | none | lighten 4% |
 
 Sizes: `small` 28, `medium` 32, `large` 40. Padding 10 / 12 / 18. Icon 15 (16 in large), gap 7.
-Radius `radiusSm`. Text `button` / `buttonSm`. Disabled = 40% opacity, no colour change. Loading =
+Radius `radiusSm`. Text `button` / `buttonSm`. Disabled = 40% opacity, no color change. Loading =
 spinner replaces icon, label stays.
 
 Add `SkotiqIconButton({icon, tooltip, size = IconButtonSize.md, selected})` with sizes
@@ -130,7 +130,7 @@ Dropdown trailing chevron 14 muted; the open list uses `popover` decoration with
 `SkotiqChip` **Change**: add `tone: ChipTone.neutral|success|warning|error|primary`
 (default neutral), `dot: bool`, `icon`; keep `selected/onTap/enabled`. 22 px high, padding 0 8,
 `radiusXs`, `buttonSm`-weight 12 px text. Fill: neutral = solid `surfaceHover`; other tones = the
-tone colour at `opacityStatusFill`, text and dot in the tone colour. `StatusDot` **Change**: 7 px;
+tone color at `opacityStatusFill`, text and dot in the tone color. `StatusDot` **Change**: 7 px;
 `live: true` adds the static 3 px halo in `success` at `opacityLiveHalo`.
 
 `SkotiqFilterChip` **New**: 28 px, `filterChip` decoration, label + trailing chevron, opens a
@@ -148,7 +148,7 @@ deprecated; `StatusPill` call sites outside the status bar migrate to `SkotiqChi
 
 `SkotiqAlert` **Change** → rename to `SkotiqBanner({required String title, String?
 message, BannerTone tone = info, Widget? action, VoidCallback? onDismiss})`: inline block, 8 / 12
-padding, `radiusSm`, fill = tone colour at `opacityHairline` (8%; `primary` for info), icon 16 in
+padding, `radiusSm`, fill = tone color at `opacityHairline` (8%; `primary` for info), icon 16 in
 tone, `title` in `bodySm` 600 `textPrimary` followed on the same line by `message` in `bodySm`
 `textSecondary`, actions right-aligned (at most one `secondary sm` or `primary sm`, optional
 dismiss `x`). Never floating, never stacked, never a toast. Global rule: ONE banner per problem across the app
@@ -168,7 +168,7 @@ for setup nags.
 
 Icon 28 `textMuted`, 6 px, title `sectionTitle`, 4 px, body `bodySm` `textSecondary` (one
 sentence, max two lines), 10 px, ONE button (`secondary sm` unless it is the screen's main
-action). Centred in its container, `max-width 360`. No panel around it unless the surrounding
+action). Centered in its container, `max-width 360`. No panel around it unless the surrounding
 layout is a grid of panels. Keep `EmptyState.compact`; REMOVE the `padding` parameter (padding is
 internal: 24 all round, 16 in compact) and fix its callers.
 
@@ -183,13 +183,13 @@ Scrim `rgba(0,0,0,0.5)`. Enter confirms, Esc cancels. Below 768 px: full-width b
 
 `Glass({child, padding})`: `glass` decoration (03 §5). Used ONLY inside an image `Stack`.
 **Glass is anchored to the image, not the theme.** Astro frames are dark in every theme, so the
-glass fill, border and the text/control colours INSIDE glass always come from the DARK palette
+glass fill, border and the text/control colors INSIDE glass always come from the DARK palette
 (wrap the child in a `Theme`/`SkotiqColors` override that supplies `SkotiqColors.dark`,
 or the red-night palette when `isRedNight`). In the light theme a white glass over a black frame
-was tested and rejected: fields went grey-on-grey (`mockups/png/imaging-light.png` before the fix). Contains
+was tested and rejected: fields went gray-on-gray (`mockups/png/imaging-light.png` before the fix). Contains
 `ReadoutRow`, a histogram, a live-status line, or the capture bar. Max 4 glass elements on one
 canvas. Corners of the canvas: top-left = frame stats, top-right = last-frame status, bottom-left
-= (empty or secondary), bottom-right = histogram, bottom-centre = capture bar.
+= (empty or secondary), bottom-right = histogram, bottom-center = capture bar.
 
 ## 15. `SidePanel` — New (`layout/side_panel.dart`)
 
@@ -214,8 +214,8 @@ inside a `SkotiqPanel(padding: 12/16/12)`. Canvas: horizontal gradient from
 at astro dark/dawn; target altitude as a 1.5 px `primary` path with a `primary` 16% fill;
 imageable window as a 4 px `primary` bar at the bottom; now = 1.5 px `textPrimary` vertical with a
 6 px-diameter `textPrimary` dot at the top. Legend: `monoCaption` `textMuted` labels positioned at
-their times (first left-aligned, last right-aligned, others centred); the "▲ now hh:mm" label in
-`primary` on a second 15 px row so it never collides. Every colour is a token, so light and red
+their times (first left-aligned, last right-aligned, others centered); the "▲ now hh:mm" label in
+`primary` on a second 15 px row so it never collides. Every color is a token, so light and red
 night follow automatically (the red-night bands are on the red axis by construction).
 
 ## 17. `Checklist` — New

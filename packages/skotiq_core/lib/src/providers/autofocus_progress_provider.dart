@@ -137,7 +137,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
 
     // Re-bind on backend swap (local FFI <-> network) so the overlay keeps
     // receiving AutofocusProgress events from whichever backend is active.
-    // The old subscription is cancelled inside [_bindToBackend].
+    // The old subscription is canceled inside [_bindToBackend].
     _ref.listen<DiagnosticsBackend>(diagnosticsBackendProvider, (_, next) {
       _bindToBackend(next);
     });
@@ -180,7 +180,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
     if (!state.isRunning || state.result != null) {
       if (progressData.point != 1) {
         // A queued progress frame from a run that has already completed or
-        // cancelled must not resurrect the overlay as Running.
+        // canceled must not resurrect the overlay as Running.
         return;
       }
       onAutofocusStarted();
@@ -302,7 +302,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
   /// the imaging screen's focus column lives: left expanded it covered the
   /// "Run Autofocus" button plus the Step Size / Steps Out / Exposure fields
   /// and swallowed every click aimed at them, so retrying a focus run appeared
-  /// to do nothing. Minimised it keeps the result readable (and one tap
+  /// to do nothing. Minimized it keeps the result readable (and one tap
   /// re-expands the V-curve) without holding the controls hostage.
   void onAutofocusCompleted(AutofocusResult result) {
     _armResultDismiss();
@@ -331,7 +331,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
 
   void onAutofocusCancellationRequested() {
     if (!state.isRunning) return;
-    state = state.copyWith(status: 'Cancelling autofocus...');
+    state = state.copyWith(status: 'Canceling autofocus...');
   }
 
   void onAutofocusCancelFailed() {
@@ -345,7 +345,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
       isRunning: false,
       hasError: false,
       isMinimized: true,
-      status: 'Autofocus cancelled',
+      status: 'Autofocus canceled',
       cancelled: true,
       clearResult: true,
     );
@@ -424,7 +424,7 @@ class AutofocusOverlayNotifier extends StateNotifier<AutofocusOverlayState> {
     _resultDismissTimer = Timer(resultAutoDismissDelay, () {
       if (!mounted) return;
       // Only a settled result expires: if another run started in the meantime
-      // the timer was already cancelled, and a failure re-cancels it.
+      // the timer was already canceled, and a failure re-cancels it.
       if (state.isRunning || state.hasError) return;
       dismiss();
     });

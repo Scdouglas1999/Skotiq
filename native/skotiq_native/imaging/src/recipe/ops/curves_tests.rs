@@ -44,7 +44,7 @@ fn display_field(width: u32, height: u32, channels: u32, seed: u64) -> OpImage {
         .expect("the display frame keeps its geometry")
 }
 
-/// A one-pixel colour frame, so a single triple can be reasoned about exactly.
+/// A one-pixel color frame, so a single triple can be reasoned about exactly.
 fn swatch(r: f32, g: f32, b: f32) -> OpImage {
     OpImage::new(1, 1, 3, vec![r, g, b], wcs_header(1, 1, 3))
         .expect("the swatch geometry is consistent")

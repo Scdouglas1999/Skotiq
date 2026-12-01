@@ -1,7 +1,7 @@
 /// Building blocks shared by the two design-showcase surfaces:
 /// `design_reference_board.dart` (the deterministic golden canvas) and
 /// `design_system_gallery.dart` (the interactive QA gallery). They rendered the
-/// same two things — a titled section and a colour swatch — from two
+/// same two things — a titled section and a color swatch — from two
 /// independent copies that had already drifted apart.
 ///
 /// Deliberately NOT exported from `skotiq_ui.dart`: these are showcase
@@ -72,7 +72,7 @@ class ShowcaseSection extends StatelessWidget {
   }
 }
 
-/// A colour chip with its name, and — on the reference board — its hex value.
+/// A color chip with its name, and — on the reference board — its hex value.
 class ShowcaseSwatch extends StatelessWidget {
   /// Gallery form: no hex readout, roomier label.
   const ShowcaseSwatch.gallery({
@@ -85,7 +85,7 @@ class ShowcaseSwatch extends StatelessWidget {
        denseLabel = false,
        frame = null;
 
-  /// Reference-board form. [frame] supplies the border/text colours so a domain
+  /// Reference-board form. [frame] supplies the border/text colors so a domain
   /// palette can be drawn against a theme this widget is not mounted in.
   const ShowcaseSwatch.board({
     super.key,

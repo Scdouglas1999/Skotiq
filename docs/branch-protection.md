@@ -156,7 +156,7 @@ them all), and `docs/release/<tag>.md` must exist; the `version` and
 `publish` jobs check both.
 
 A run started before these checks existed runs the workflow file of its own
-commit. Re-running such a run (for example the cancelled 9.0.0 tag run
+commit. Re-running such a run (for example the canceled 9.0.0 tag run
 43626418799) skips the gate; delete those runs (`gh run delete <id>`) rather
 than re-running them.
 

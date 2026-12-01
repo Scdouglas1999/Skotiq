@@ -51,7 +51,7 @@ Future<T> _serializeEncode<T>(Future<T> Function() body) {
 }
 
 /// Runs on a worker isolate. [pixels] arrives as a zero-copy transfer and is
-/// materialised into a buffer whose length is exactly `width * height * 4`,
+/// materialized into a buffer whose length is exactly `width * height * 4`,
 /// which is what `img.Image.fromBytes` requires of the `ByteBuffer` it takes.
 Uint8List _encodeRgbaToJpeg({
   required TransferableTypedData pixels,

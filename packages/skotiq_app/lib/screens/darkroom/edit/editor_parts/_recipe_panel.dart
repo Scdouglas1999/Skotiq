@@ -152,7 +152,7 @@ class _DarkroomCollapsibleAlertState extends State<_DarkroomCollapsibleAlert> {
 /// region whose only cue is a line sliced in half at the fold reads as a bug
 /// rather than as an invitation. Its scrollbar is therefore always drawn, and
 /// the one thing on the panel that reports something NOT happening — the
-/// color calibration having no catalogue stars — is placed above the fold
+/// color calibration having no catalog stars — is placed above the fold
 /// instead of a scroll away.
 class _DarkroomRecipePanel extends StatefulWidget {
   final DarkroomViewState state;
@@ -204,7 +204,7 @@ const double _kRecipePanelFadeFraction = 0.055;
 ///
 /// Alpha only — the panel is painted over whatever the surface behind it is, so
 /// the fade dims the text into that surface rather than into an invented
-/// colour.
+/// color.
 LinearGradient darkroomRecipePanelEdgeMask({
   required bool above,
   required bool below,
@@ -337,7 +337,7 @@ class _DarkroomRecipePanelState extends State<_DarkroomRecipePanel> {
                         // Both halves of the photometry account — the stars
                         // there are, and the reason there are none — belong to
                         // one step. A stack that does not carry that step is
-                        // not waiting on a catalogue for anything, so neither
+                        // not waiting on a catalog for anything, so neither
                         // half is stated.
                         if (state.hasColorCalibrateStep &&
                             state.photometryStarCount > 0) ...[
@@ -692,7 +692,7 @@ class _DarkroomRecipePanelState extends State<_DarkroomRecipePanel> {
       //
       // It is stated only when the stack carries a step that reads it — one
       // with no pinned scales that does not balance on the field's stars. The
-      // catalogue is lent to `color_calibrate` and to nothing else, so on a
+      // catalog is lent to `color_calibrate` and to nothing else, so on a
       // stack without that step — an autopilot draft of a mono master, a recipe
       // with no steps at all — this alert reports the absence of something no
       // step was going to use, in the panel's most prominent slot.

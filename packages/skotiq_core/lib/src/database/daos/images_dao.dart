@@ -677,7 +677,7 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
   /// (optionally in one run), oldest first: only the columns the strip shows.
   ///
   /// `runtimeGrade` is one of `pass`, `reject`, `pending`, or `null` (no
-  /// grading ran). Consumers map this to the strip's border colour.
+  /// grading ran). Consumers map this to the strip's border color.
   /// `eccentricity` mirrors the Rust grader's median star eccentricity.
   Future<List<ProducingNodeThumbnail>> getImagesByProducingNode({
     required String producingNodeId,

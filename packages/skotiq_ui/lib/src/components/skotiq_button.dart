@@ -36,8 +36,8 @@ enum ButtonVariant {
 
   /// The Start-sequence face: a solid `startFill` (green) with `onStart` ink.
   ///
-  /// Its own colour because starting a night is not the same act as the
-  /// primary action of a settings page, and the operator finds it by colour
+  /// Its own color because starting a night is not the same act as the
+  /// primary action of a settings page, and the operator finds it by color
   /// from across a dark room.
   start,
 }
@@ -125,7 +125,7 @@ class SkotiqButton extends StatefulWidget {
   final String? badgeSemanticsLabel;
 
   /// The badge's tone. Defaults to the button's own ink, which is right for a
-  /// neutral count; a warning or error count says so in colour.
+  /// neutral count; a warning or error count says so in color.
   final ChipTone? badgeTone;
 
   const SkotiqButton({
@@ -280,7 +280,7 @@ class _SkotiqButtonState extends State<SkotiqButton>
   double get _iconSize => _iconSizeFor(widget.size);
 
   /// Hover lightening for the [ButtonVariant.start] fill, which has no second
-  /// named colour the way `primary` has `accent`.
+  /// named color the way `primary` has `accent`.
   Color _lighten(Color color, double amount) {
     final hsl = HSLColor.fromColor(color);
     return hsl
@@ -291,7 +291,7 @@ class _SkotiqButtonState extends State<SkotiqButton>
   /// The button's fill, ink and border for the current interaction state.
   ///
   /// Disabled is NOT resolved here: it is 40% opacity over the resting face
-  /// (05 §6, "no colour change"), applied once in [build] so every variant
+  /// (05 §6, "no color change"), applied once in [build] so every variant
   /// dims the same way and a disabled destructive still reads as destructive.
   _ButtonFace _face(SkotiqColors colors) {
     final hovered = _isHovered || _isPressed;
@@ -424,7 +424,7 @@ class _SkotiqButtonState extends State<SkotiqButton>
     // untouched for every variant.
     //
     // The Stack is unconditional (so the AnimatedContainer keeps its element
-    // slot, and with it the in-flight colour animation) and sizes itself to its
+    // slot, and with it the in-flight color animation) and sizes itself to its
     // only non-positioned child, so mounting the ring costs no layout:
     // `Clip.none` lets it draw the 2px outside.
     return Stack(
@@ -447,7 +447,7 @@ class _SkotiqButtonState extends State<SkotiqButton>
           // banner instead of a button (02 rule 4). Without it the container
           // shrink-wraps the label row when the slot is loose and still fills
           // a tight one, where the row's own `mainAxisAlignment: center`
-          // centres the label.
+          // centers the label.
           // Floor the tappable box on touch platforms. `constraints` rather
           // than extra padding so the fill and border grow with it and the
           // whole visible control is the target, not a small shape inside a

@@ -54,7 +54,7 @@ pub(super) const TRIGGER_MONITOR_STALL_TIMEOUT_SECS: u64 = 180;
 ///
 /// Running these five calls on the monitor's 1 Hz tick is five serial
 /// round-trips per second, which is expensive on ASCOM (single-threaded
-/// apartment, per-call COM marshalling) and on INDI. Nothing downstream needs
+/// apartment, per-call COM marshaling) and on INDI. Nothing downstream needs
 /// second-resolution — tracking loss is edge-detected and then waits minutes
 /// before acting, and the meridian hour angle moves 15° per hour.
 pub(super) const MOUNT_POLL_INTERVAL_SECS: u64 = 5;
@@ -562,7 +562,7 @@ pub enum EscalationDisposition {
 /// The enum exists rather than passing the bool around because three separate
 /// sites decide on it — the `PauseForOperator` escalation, the retry ladder's
 /// give-up branch, and the operator-facing log lines — and a named value with a
-/// `label()` is what keeps their wording and their behaviour together.
+/// `label()` is what keeps their wording and their behavior together.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum UnattendedEndPolicy {
     /// DEFAULT. Hold the run for a human: freeze the node tree, restore
@@ -792,7 +792,7 @@ pub(super) async fn apply_recovery_escalation(
 
         // Single source of truth for the park → close cover → close dome sweep.
         // Mirror the give-up branch's retry tuning (2 park retries, 2s delay) so
-        // behaviour is identical.
+        // behavior is identical.
         let outcome = crate::device_ops::park_and_close_safe_state(
             s.device_ops,
             s.mount_id,

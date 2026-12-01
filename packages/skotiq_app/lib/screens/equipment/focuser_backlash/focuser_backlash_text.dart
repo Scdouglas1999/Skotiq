@@ -82,7 +82,7 @@ enum BacklashRefusalFamily {
 
 /// Groups one of the nine native refusal codes.
 ///
-/// An unrecognised code groups as [BacklashRefusalFamily.fit] — the neutral
+/// An unrecognized code groups as [BacklashRefusalFamily.fit] — the neutral
 /// "could not conclude" presentation — so a code added natively still renders
 /// as a dignified refusal with its own verbatim message and remedy rather than
 /// as a crash or a blank panel.

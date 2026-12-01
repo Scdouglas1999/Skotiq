@@ -211,7 +211,7 @@ pub fn default_autofocus_interval_frames() -> u32 {
 /// - `Dither(DitherConfig)` gives the standard `DitherInterval` trigger a real
 ///   action to run; without it the trigger silently drops into the catch-all
 ///   match arm.
-/// - `CustomBranch` is retained for serialised on-disk compatibility with
+/// - `CustomBranch` is retained for serialized on-disk compatibility with
 ///   stored sequences but is rejected as a configuration error at runtime
 ///   (the executor emits an error event and pauses the sequence) until a
 ///   child-node recovery branch is wired. Treating it as a no-op is a silent
@@ -242,7 +242,7 @@ pub enum RecoveryAction {
     /// may still carry a config here; it is read and ignored.
     MeridianFlip {},
     /// Run a dither using the supplied config. Used by the standard
-    /// `DitherInterval` trigger so periodic dithering is honoured even when
+    /// `DitherInterval` trigger so periodic dithering is honored even when
     /// no explicit Dither instruction node is in the sequence.
     Dither(DitherConfig),
     /// Re-slew to the target and plate-solve. Used by the `DriftLimit` trigger
@@ -395,7 +395,7 @@ mod recovery_action_serde_tests {
 
     /// A bare `"Retry"` string is rejected by serde
     /// for a struct variant. If this ever starts succeeding, serde's
-    /// representation of `RecoveryAction` changed and the Dart serialiser must
+    /// representation of `RecoveryAction` changed and the Dart serializer must
     /// be revisited.
     #[test]
     fn bare_retry_string_is_rejected() {

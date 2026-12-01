@@ -31,12 +31,12 @@ pub struct DefectMapCorrectionRecord {
     pub defect_count: u32,
     /// Number of pixels actually rewritten in this frame. Equal to
     /// `defect_count` in the common case, but smaller when some
-    /// defects had no healthy neighbours inside the expanded kernel.
+    /// defects had no healthy neighbors inside the expanded kernel.
     pub corrected_count: u32,
     /// Kernel diameter (3, 5, or 7).
     pub kernel_diameter: u8,
     /// Replacement method wire-form identifier ("median" / "mean" /
-    /// "gaussian"). Centralised here so downstream readers see the
+    /// "gaussian"). Centralized here so downstream readers see the
     /// same string the Dart settings UI emitted.
     pub method: String,
 }
@@ -189,7 +189,7 @@ pub struct FrameContext {
     pub site_latitude_deg: Option<f64>,
     /// Longitude in decimal degrees (+ = east). FITS `SITELONG`.
     pub site_longitude_deg: Option<f64>,
-    /// Elevation in metres above sea level. FITS `SITEELEV`.
+    /// Elevation in meters above sea level. FITS `SITEELEV`.
     pub site_elevation_m: Option<f64>,
 
     // Equipment identification
@@ -214,12 +214,12 @@ pub struct FrameContext {
     pub camera_pixel_size_y_um: Option<f64>,
     /// Telescope name (e.g., "Askar 65PHQ"). FITS `TELESCOP`.
     pub telescope_name: Option<String>,
-    /// Telescope focal length in millimetres. FITS `FOCALLEN`.
+    /// Telescope focal length in millimeters. FITS `FOCALLEN`.
     pub telescope_focal_length_mm: Option<f64>,
-    /// Telescope aperture diameter in millimetres. FITS `APTDIA`.
+    /// Telescope aperture diameter in millimeters. FITS `APTDIA`.
     pub telescope_aperture_mm: Option<f64>,
 
-    // Image type — already conveyed but now centralised here.
+    // Image type — already conveyed but now centralized here.
     /// "Light", "Dark", "Flat", "Bias", etc. FITS `IMAGETYP`.
     /// Defaults to "Light" when constructed from a TakeExposure node.
     pub frame_type: String,
@@ -241,8 +241,8 @@ pub struct FrameContext {
     // for non-photometry captures (the overwhelming majority) every
     // field is None and the FITS writer simply omits the keyword.
     //
-    //   * `OBJCAT`   — target catalogue designation
-    //   * `REFSTARS` — comma-separated reference star catalogue IDs
+    //   * `OBJCAT`   — target catalog designation
+    //   * `REFSTARS` — comma-separated reference star catalog IDs
     //   * `MJD-OBS`  — Modified Julian Date at exposure midpoint
     //   * `INSTRMAG` — instrumental magnitude (live-reduced)
     //   * `DIFFMAG`  — differential magnitude (against reference stars)
@@ -397,7 +397,7 @@ impl FrameContext {
         Some(started + chrono::Duration::milliseconds(half_millis))
     }
 
-    /// The pointing this frame is actually going to be labelled with, in
+    /// The pointing this frame is actually going to be labeled with, in
     /// `(ra_hours, dec_degrees)`: where the mount said it was, falling back to
     /// where the sequence meant to be.
     ///

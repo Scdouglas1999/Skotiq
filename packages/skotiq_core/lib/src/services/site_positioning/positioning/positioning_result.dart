@@ -53,11 +53,11 @@ class PositioningResult {
   final double latitude;
   final double longitude;
 
-  /// Provider-reported horizontal accuracy in metres — the radius the fix is
+  /// Provider-reported horizontal accuracy in meters — the radius the fix is
   /// claimed to be inside.
   ///
   /// Null only for an IP fix whose provider reported none; both positioning
-  /// services always report one, and the platform services report metres.
+  /// services always report one, and the platform services report meters.
   /// Never invented: a null here prints as "no accuracy reported", not as a
   /// guess.
   final double? accuracyMetres;
@@ -72,7 +72,7 @@ class PositioningResult {
   /// source but [PositioningSource.wifiScan].
   final int accessPointsUsed;
 
-  /// Height of a satellite fix, in metres, when the platform measured one
+  /// Height of a satellite fix, in meters, when the platform measured one
   /// (it reports a vertical accuracy). Null for every other source: Wi-Fi and
   /// IP lookups give no height.
   final double? altitudeMetres;
@@ -88,7 +88,7 @@ class PositioningResult {
   /// target: a Wi-Fi fix in a covered area lands at 20–100 m, while every
   /// coarse source — an IP estimate, a positioning service's own IP fallback,
   /// a platform service with nothing but the same IP to work from — reports
-  /// kilometres. Nothing real lands between them.
+  /// kilometers. Nothing real lands between them.
   static const double preciseMetres = 150;
 
   /// True when this fix is precise enough to stop looking.
@@ -125,7 +125,7 @@ class PositioningResult {
                 '${formatDistance(accuracyMetres)}.',
   };
 
-  /// Metres under a kilometre, kilometres above it — nobody reads "25000 m".
+  /// Meters under a kilometer, kilometers above it — nobody reads "25000 m".
   /// One decimal between 1 and 10 km so a 1.4 km radius does not round to the
   /// same "1 km" as a 900 m one.
   static String formatDistance(double? metres) {

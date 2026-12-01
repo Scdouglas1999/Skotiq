@@ -93,7 +93,7 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
         '[AUTH] Authentication is ENABLED. All requests require Bearer token.',
       );
     } else if (allowUnauthenticated) {
-      // The operator explicitly opted into the legacy fully-open behaviour.
+      // The operator explicitly opted into the legacy fully-open behavior.
       // Surface it loudly so an accidental `--allow-unauthenticated` in a
       // production unit is impossible to miss in the logs.
       _logWarning(
@@ -549,7 +549,7 @@ extension _HeadlessApiServerLifecycle on HeadlessApiServer {
     // The collaboration manager is created once with the server. Closing its
     // stream here made stop()/start() accept new sockets but drop every later
     // collaboration update, because nothing reconstructs the controller.
-    // The subscription above is already cancelled; start() listens again.
+    // The subscription above is already canceled; start() listens again.
     // Why close the pairing DB: PairingService owns a Drift connection.
     // Leaving it open across server restarts leaks file handles in tests.
     // Best-effort: if the underlying LazyDatabase never opened (e.g. startup

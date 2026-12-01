@@ -23,7 +23,7 @@ abstract final class PreviewReadoutInsets {
 /// image-anchored: painted over the frame, theme-blind by design (05 §14).
 /// The same rule that makes glass borrow the dark palette applies to a label
 /// drawn straight onto a photograph — there is no surface behind it to take a
-/// colour from.
+/// color from.
 const Color _overlayInk = ImageOverlayColors.foreground;
 
 /// The drop shadow that keeps [_overlayInk] legible over a bright nebula.

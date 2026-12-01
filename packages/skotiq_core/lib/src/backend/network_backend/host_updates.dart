@@ -7,7 +7,7 @@ class HostUpdates extends _HostDomain {
   /// POST /api/system/update/abort — abort any in-flight check or
   /// download.
   ///
-  /// Returns the ids of the jobs the host actually cancelled; the list is
+  /// Returns the ids of the jobs the host actually canceled; the list is
   /// empty when nothing was in flight, which is the host's answer and not an
   /// error. The endpoint answers `{aborted: bool, cancelledJobs: [...]}` and
   /// never mints a job of its own, so neither does this.

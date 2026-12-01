@@ -70,7 +70,7 @@ melos run test                                              # Dart/Flutter tests
 cd native/skotiq_native && cargo test --all-features --workspace   # Rust tests
 ```
 
-`melos run test` excludes the `golden` tag on purpose. Golden (pixel-diff / perceptual) baselines are host-specific — the GPU rasteriser and font hinting differ across OSes, so the committed baselines (rendered on the canonical Windows host) produce false-positive diffs anywhere else. CI (ubuntu-latest) excludes the golden tag for the same reason. To run them, do so on the baseline host:
+`melos run test` excludes the `golden` tag on purpose. Golden (pixel-diff / perceptual) baselines are host-specific — the GPU rasterizer and font hinting differ across OSes, so the committed baselines (rendered on the canonical Windows host) produce false-positive diffs anywhere else. CI (ubuntu-latest) excludes the golden tag for the same reason. To run them, do so on the baseline host:
 
 ```bash
 melos run test:golden  # runs ONLY the golden tests; re-baseline with flutter test --update-goldens --tags golden

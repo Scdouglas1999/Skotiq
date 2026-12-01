@@ -350,7 +350,7 @@ fn selection_eccentricity_ceiling(config: &StarDetectionConfig) -> f64 {
 /// streak sits above 0.95 and is still culled. What the widening admits is
 /// trailed stars, which is exactly what the statistic needs to see.
 ///
-/// The caller's ceiling is still honoured for everything it hands back —
+/// The caller's ceiling is still honored for everything it hands back —
 /// [`StarDetectionResult::stars`] is narrowed by
 /// [`selection_eccentricity_ceiling`], which reads the *original* config.
 fn measurement_eccentricity_ceiling(config: &StarDetectionConfig) -> f64 {
@@ -641,7 +641,7 @@ pub fn detect_stars_with_stats(
     // answers "what is in this frame" and is what the shape statistics must be
     // measured from. `stars` answers "what can I work with" and is what the
     // guider, autofocus and frame weighting consume. `sources` answers "what
-    // did the caller ask for" — it is the caller's own ceiling, honoured
+    // did the caller ask for" — it is the caller's own ceiling, honored
     // verbatim, because narrowing a caller who deliberately widened the ceiling
     // to measure the field is the same self-blinding bug as clipping the
     // eccentricity median at the grading threshold, just moved one level up.
@@ -803,7 +803,7 @@ pub fn extract_top_star_crops(
     // indicate a star-detection bug (zero pixel variance with non-zero flux,
     // impossible by construction). Treating any NaN as `Equal` keeps the
     // sort stable for those edge stars rather than panicking; if the bug
-    // ever materialises the NaN-SNR stars cluster together at their original
+    // ever materializes the NaN-SNR stars cluster together at their original
     // positions, which is easy to spot in the UI/log.
     let mut sorted_stars: Vec<&DetectedStar> = stars.iter().collect();
     sorted_stars.sort_by(|a, b| {
@@ -1558,7 +1558,7 @@ mod tests {
             config.max_eccentricity
         );
 
-        // The caller's ceiling is still honoured for what it gets handed back:
+        // The caller's ceiling is still honored for what it gets handed back:
         // widening the measurement pass must not smuggle smears into the star
         // list a consumer works from.
         assert!(
@@ -1813,7 +1813,7 @@ mod tests {
             stars.iter().map(|s| (s.x, s.y)).collect::<Vec<_>>()
         );
 
-        // Each expected centre should have a detection within ~2 px.
+        // Each expected center should have a detection within ~2 px.
         for &(cx, cy) in &centers {
             let matched = stars.iter().any(|s| (s.x - cx).hypot(s.y - cy) < 2.0);
             assert!(
@@ -1853,7 +1853,7 @@ mod tests {
 
     /// A single PSF must be detected exactly once — the visited disk
     /// (even at minimum radius) must cover the star itself so the outer
-    /// loop does not re-trigger on neighbouring pixels of the same
+    /// loop does not re-trigger on neighboring pixels of the same
     /// detection.
     #[test]
     fn single_star_is_not_self_redetected() {

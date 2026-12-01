@@ -226,7 +226,7 @@ extension _RightPanel on _PolarAlignmentScreenState {
   ///
   /// Each readout owns a fixed third of the row and the row aligns their
   /// BOTTOMS, so the three labels share one baseline even though Total is the
-  /// larger value. Top-aligned in a centred Wrap, Total's label sat lower than
+  /// larger value. Top-aligned in a centered Wrap, Total's label sat lower than
   /// the other two, and every change in a value's width slid all three
   /// sideways while the operator was turning a bolt. A column too narrow for
   /// three fixed thirds falls back to wrapping rather than ellipsizing a

@@ -1,6 +1,6 @@
 part of '../overlay_painters.dart';
 
-// The science overlays encode a measurement in COLOUR, so their ramp endpoints
+// The science overlays encode a measurement in COLOR, so their ramp endpoints
 // are chart series in every sense that matters: painted raw they put a green
 // heatmap, a navy uniformity map and a yellow residual field over the preview
 // on a red-night screen, undoing the dark adaptation the mode exists to

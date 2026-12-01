@@ -151,7 +151,7 @@ class ScienceReportExporter {
       // UTC with the Z suffix, like the light-curve block and the footer.
       // Drift hands these back as LOCAL DateTimes, so printing them raw
       // produced an ISO-8601-shaped string with no offset and no Z sitting a
-      // few lines above a labelled UTC one — a report shared with the AAVSO or
+      // few lines above a labeled UTC one — a report shared with the AAVSO or
       // the MPC that is ambiguous by up to a day to whoever reads it.
       '- **Started (UTC):** ${_utcStamp(session.startTime)}',
       if (session.endTime != null)

@@ -12,7 +12,7 @@ Show the same payload the iOS complication shows on a Wear OS smart
 watch:
 
 - **Tile** (primary surface) — three rows: target name, frame counter
-  (`12 / 120`), weather safety label with colour swatch.
+  (`12 / 120`), weather safety label with color swatch.
 - **ComplicationDataSource** (secondary surface) — short-text + ranged-
   value complications so users can pin Skotiq onto a Wear OS watch
   face that already has slots configured (e.g., Pixel Watch Material

@@ -9,7 +9,7 @@ import '../tokens/shell_chrome_metrics.dart';
 /// 40 px tall in both states: a 40 x 40 square when the rail is collapsed, the
 /// full rail width with a label when it is expanded. A short window passes
 /// [height] ([ShellChromeMetrics.railItemSizeCompact]) so every item fits. Selection is tone, not a
-/// left accent bar — the fill and the icon colour carry it, and a 2 px rule on
+/// left accent bar — the fill and the icon color carry it, and a 2 px rule on
 /// the leading edge is a line where the design language asks for tone.
 class NavItem extends StatefulWidget {
   final IconData icon;
@@ -49,7 +49,7 @@ class _NavItemState extends State<NavItem> {
   static const double _iconSize = SkotiqTokens.iconRail;
 
   /// (40 - 18) / 2. Derived from the item and icon sizes so the glyph is
-  /// optically centred in the collapsed rail; not a spacing token, and it
+  /// optically centered in the collapsed rail; not a spacing token, and it
   /// stays correct if either size moves.
   static const double _iconInset =
       (ShellChromeMetrics.railItemSize - _iconSize) / 2;
@@ -109,13 +109,13 @@ class _NavItemState extends State<NavItem> {
               child: Stack(
                 alignment: Alignment.centerLeft,
                 children: [
-                  // Collapsed, the glyph is CENTRED rather than padded. The
-                  // 11 px inset is a derivation of centring an 18 px glyph in
+                  // Collapsed, the glyph is CENTERED rather than padded. The
+                  // 11 px inset is a derivation of centering an 18 px glyph in
                   // a 40 px square, and stating it as padding makes the item
                   // demand exactly 40 px: the rail is 64 px INCLUDING its
                   // trailing hairline, so the row it lays out in is 63, and a
                   // padded item overflowed by exactly the 1 px the border
-                  // takes. Centring lands the glyph in the same place and
+                  // takes. Centering lands the glyph in the same place and
                   // survives the shortfall.
                   if (!widget.isExpanded)
                     Center(

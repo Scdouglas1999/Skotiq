@@ -104,17 +104,17 @@ class IntegratedMaster {
   // Per-master plate-solved WCS (CD-matrix form)
   // The eight FITS scalars ASTAP / `WcsInfo::from_plate_solve` emit. All null
   // until the master is plate-solved at integration time; when present they
-  // light up the catalog annotation overlay AND colour calibration.
+  // light up the catalog annotation overlay AND color calibration.
   /// Reference RA in degrees (CRVAL1).
   final double? wcsCrval1;
 
   /// Reference Dec in degrees (CRVAL2).
   final double? wcsCrval2;
 
-  /// Reference pixel X (CRPIX1) — usually the image centre.
+  /// Reference pixel X (CRPIX1) — usually the image center.
   final double? wcsCrpix1;
 
-  /// Reference pixel Y (CRPIX2) — usually the image centre.
+  /// Reference pixel Y (CRPIX2) — usually the image center.
   final double? wcsCrpix2;
 
   /// CD matrix element (1,1) — scale + rotation, degrees/pixel.
@@ -139,8 +139,8 @@ class IntegratedMaster {
   /// `<master>_starred.fits` — the star-reduction preview.
   final String? starReducedPath;
 
-  /// `<master>_color.fits` — the SPCC-grade colour-calibrated master, written by
-  /// the catalog colour-calibration pass (`ColorCalibrationService`). Null until
+  /// `<master>_color.fits` — the SPCC-grade color-calibrated master, written by
+  /// the catalog color-calibration pass (`ColorCalibrationService`). Null until
   /// a calibration has been applied (needs a solved WCS + enough catalog stars).
   final String? colorCalibratedPath;
 
@@ -184,7 +184,7 @@ class IntegratedMaster {
   bool get isColor => channels >= 3;
 
   /// Whether a plate-solved WCS has been persisted on this master. When true the
-  /// catalog annotation overlay and colour calibration can both project
+  /// catalog annotation overlay and color calibration can both project
   /// through the CD-matrix columns.
   bool get hasWcs => wcsCrval1 != null && wcsCrval2 != null;
 

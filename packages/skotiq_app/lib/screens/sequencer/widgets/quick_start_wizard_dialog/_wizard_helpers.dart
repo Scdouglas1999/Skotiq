@@ -89,8 +89,8 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     // settings. `defaultCoolingTemp` is nullable; the user may simply not
     // have set one yet, in which case the fallback constant kicks in.
     // The wizard's "Cool camera" toggle itself stays user-facing — the
-    // profile's `coolOnConnect` is about device-connect behaviour, not
-    // sequence-start behaviour, so we don't tie them together here.
+    // profile's `coolOnConnect` is about device-connect behavior, not
+    // sequence-start behavior, so we don't tie them together here.
     if (activeProfile != null) {
       final profileCoolingTemp = activeProfile.defaultCoolingTemp;
       if (profileCoolingTemp != null && profileCoolingTemp.isFinite) {

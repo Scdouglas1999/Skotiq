@@ -2,7 +2,7 @@
 //
 // Collapsing a container is what makes a 40-step night fit on a screen, and a
 // collapsed row that says only "Narrowband" has hidden the plan rather than
-// summarised it. This produces the line the ledger and compact rows append in
+// summarized it. This produces the line the ledger and compact rows append in
 // `textMuted` after the container's name (spec §3).
 //
 // Widget-free and pure so each shape is unit-testable in isolation. The

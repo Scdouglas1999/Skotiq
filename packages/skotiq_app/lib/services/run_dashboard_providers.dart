@@ -134,7 +134,7 @@ enum RunDashboardRowKind {
   other,
 }
 
-/// A normalised event entry for the trigger feed.
+/// A normalized event entry for the trigger feed.
 class RunDashboardEvent {
   /// Stable identity for de-duplication / banner dismissal. Sourced from
   /// the bridge's monotonic `eventId`.
@@ -225,7 +225,7 @@ List<RunDashboardEvent> collapseRepeatedEvents(
   Iterable<RunDashboardEvent> events,
 ) {
   final out = <RunDashboardEvent>[];
-  // The window measures neighbour-to-neighbour, not first-to-latest: a storm
+  // The window measures neighbor-to-neighbor, not first-to-latest: a storm
   // re-reporting every minute for half an hour is still ONE condition, and
   // anchoring on the retained (newest) row would split it and evict the rows
   // that name the cause. Rows arrive newest-first, so the chain's previous
@@ -784,7 +784,7 @@ String _nameDepthGoal(String message, sk_events.SkotiqEvent event) {
 /// The bridge's display helper subtitles every equipment row with
 /// `<type> · <device_id>` — live, that reads `Camera · sim_camera_1`, and on
 /// the built-in guider `Guider · native:builtin_guider:multi_star`. A device id
-/// is a routing key, not something an astrophotographer recognises, and the
+/// is a routing key, not something an astrophotographer recognizes, and the
 /// same feed is what an operator scans to reconstruct their night.
 String humanizeDeviceIds(String message, sk_events.SkotiqEvent event) {
   final deviceId = event.deviceId;
@@ -797,7 +797,7 @@ String humanizeDeviceIds(String message, sk_events.SkotiqEvent event) {
 
 /// Whether [event] is something a user reads their night from.
 ///
-/// The feed is meant to summarise the night; connection and heartbeat
+/// The feed is meant to summarize the night; connection and heartbeat
 /// plumbing means nothing to an astrophotographer and would evict the events
 /// that do. Both still reach the diagnostics log, which is where they belong.
 bool isUserFacingRunEvent(sk_events.SkotiqEvent event) {

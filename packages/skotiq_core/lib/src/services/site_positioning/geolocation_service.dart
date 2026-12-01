@@ -50,7 +50,7 @@ class PlaceSearchHit {
 
 class GeolocationService {
   /// Read a JSON coordinate that may arrive as an int (a whole-degree
-  /// latitude serialises as `40`, not `40.0`). A bare `as double?` throws on
+  /// latitude serializes as `40`, not `40.0`). A bare `as double?` throws on
   /// that, and every call site here swallows the throw — so the lookup would
   /// silently report "no location" for anyone who happens to sit on a round
   /// degree.
@@ -89,7 +89,7 @@ class GeolocationService {
           provider: uri.host,
           // Neither IP service reports a radius. Left null rather than filled
           // with a plausible number: the explanation then says "city level",
-          // which is true, instead of a metre figure nobody measured.
+          // which is true, instead of a meter figure nobody measured.
         ),
         unreachable: false,
       );
@@ -253,12 +253,12 @@ class GeolocationService {
   ///
   ///  1. **The platform's own location service.** Free and offline where it
   ///     works: Windows Location Services fuses Wi-Fi and IP and reports a
-  ///     radius in metres. It is also absent on most observatory desktops —
+  ///     radius in meters. It is also absent on most observatory desktops —
   ///     GeoClue is not installed on a typical Linux box — and when it does
-  ///     answer it may answer with the same IP-derived kilometres as tier 3.
+  ///     answer it may answer with the same IP-derived kilometers as tier 3.
   ///  2. **A Wi-Fi scan resolved by a positioning service.** This is the tier
   ///     that puts the rig in its own yard: the BSSIDs of the radios within
-  ///     earshot, with how loud each one is, trilaterate to tens of metres
+  ///     earshot, with how loud each one is, trilaterate to tens of meters
   ///     where the service has coverage. Google first when the operator has
   ///     supplied a key (much larger map), then key-free beaconDB.
   ///  3. **The public-IP estimate.** Always available, never precise: it

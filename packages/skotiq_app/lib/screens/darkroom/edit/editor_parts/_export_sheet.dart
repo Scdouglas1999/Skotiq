@@ -46,7 +46,7 @@ final darkroomFileRevealerProvider = Provider<DarkroomFileRevealer>(
   (ref) => revealExportedFile,
 );
 
-/// Which stage of the stack an export materialises.
+/// Which stage of the stack an export materializes.
 enum _DarkroomExportStageKind {
   /// The master's own pixels. The recipe still travels with the file as
   /// provenance, recorded as not applied.
@@ -260,7 +260,7 @@ enum _DarkroomExportPhase {
   /// The save chooser is up. Nothing has been sent to the engine.
   choosingFile,
 
-  /// The export is inside the engine, cancellable under [_renderId].
+  /// The export is inside the engine, cancelable under [_renderId].
   rendering,
 }
 
@@ -284,7 +284,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
   /// disables the pickers and the Export button.
   bool get _exporting => _phase != null;
 
-  /// The id the running export is cancellable under. Written when the request
+  /// The id the running export is cancelable under. Written when the request
   /// goes to the engine, so it is null for exactly as long as there is nothing
   /// to cancel.
   String? _renderId;
@@ -1232,7 +1232,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
       }
     } on DarkroomCancelledOutcome catch (cancelled) {
       if (!mounted) return;
-      // The engine honours a stop before it writes, so a stopped export leaves
+      // The engine honors a stop before it writes, so a stopped export leaves
       // no half-written file behind.
       _settle(
         () => _stopped =
@@ -1247,7 +1247,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
       await _reportFailure('$error');
     } finally {
       // Every outcome above has already settled the sheet; this catches the
-      // paths that produced none — a save chooser the operator cancelled, and
+      // paths that produced none — a save chooser the operator canceled, and
       // a sheet that was disposed mid-export.
       _renderId = null;
       if (mounted && _phase != null) _settle(() {});
@@ -1311,7 +1311,7 @@ class _DarkroomExportSheetState extends ConsumerState<_DarkroomExportSheet> {
 
   /// Ask the running export to stop.
   ///
-  /// Cooperative, like the preview render: the engine honours it at the next
+  /// Cooperative, like the preview render: the engine honors it at the next
   /// step boundary or pixel-budget poll, so the button says "Stopping…" until
   /// the export answers.
   Future<void> _stop() async {

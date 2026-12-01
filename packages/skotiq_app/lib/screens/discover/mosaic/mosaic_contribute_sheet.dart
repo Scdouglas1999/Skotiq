@@ -20,7 +20,7 @@ typedef MosaicUploadConsentChoice = ({
 
 /// What a collaborative contribution consent sheet gates — selects the wording
 /// for the kind of data that leaves the device. Both variants persist to (and
-/// read from) the SAME [MosaicUploadConsent] record, so a rig honours ONE
+/// read from) the SAME [MosaicUploadConsent] record, so a rig honors ONE
 /// consent contract (license + attribution + unattended auto-upload) across
 /// mosaic panel masters and live co-imaging subs: granting it from
 /// either entry point enables the other, and the unattended auto-upload opt-in
@@ -41,7 +41,7 @@ final mosaicUploadConsentProvider =
 });
 
 /// Present the consent contract for a collaborative contribution and return the
-/// chosen [MosaicUploadConsentChoice], or null if the user cancelled.
+/// chosen [MosaicUploadConsentChoice], or null if the user canceled.
 ///
 /// A panel master is full-resolution integrated data — and a co-imaging sub is
 /// raw pixels — so, exactly like the Constellation contribute flow, the user

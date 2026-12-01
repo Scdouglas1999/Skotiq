@@ -118,7 +118,7 @@ extension _StackRunHelpers on StackAndShareService {
     return sum / count;
   }
 
-  /// Resolve the OSC / colour intent for the run into a concrete engine config.
+  /// Resolve the OSC / color intent for the run into a concrete engine config.
   ///
   /// The Stack-and-Share config carries a *sensor mode* (`auto` / `mono` /
   /// `osc`) and optional Bayer/demosaic knobs; the live stacker needs a single
@@ -134,8 +134,8 @@ extension _StackRunHelpers on StackAndShareService {
   ///    [LinearFrameData.bayerPattern] (the file path).
   ///
   /// For [SensorMode.osc] an unresolvable pattern is a hard [StateError]:
-  /// debayering with a guessed pattern would scramble the colour mosaic, so the
-  /// run refuses rather than silently producing a wrong-colour stack. For
+  /// debayering with a guessed pattern would scramble the color mosaic, so the
+  /// run refuses rather than silently producing a wrong-color stack. For
   /// `auto`, leaving the pattern null is fine — the native
   /// engine only debayers when the frame actually carries Bayer geometry and
   /// otherwise treats the frame as mono. For `mono`, no resolution is needed.
@@ -176,12 +176,12 @@ extension _StackRunHelpers on StackAndShareService {
   /// The single filter of the stack, or null when the selection spans multiple
   /// filters (or none were recorded).
   ///
-  /// An OSC (colour) stack is labelled `'OSC'` — a one-shot-colour integration
+  /// An OSC (color) stack is labeled `'OSC'` — a one-shot-color integration
   /// has no single named filter (it captures R, G and B through the CFA at
   /// once), so reporting the (often `noFilterBucket`) capture filter would be
   /// misleading; `'OSC'` is the conventional AstroBin/acquisition label. A mono
   /// stack reports its one filter; a multi-filter selection reports null so the
-  /// result is not mislabelled.
+  /// result is not mislabeled.
   String? _singleFilter(
     StackSelectionSummary selection, {
     required bool isColor,

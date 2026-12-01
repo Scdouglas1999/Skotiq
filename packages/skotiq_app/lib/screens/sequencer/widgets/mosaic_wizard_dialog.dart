@@ -1,8 +1,8 @@
 // Mosaic Wizard, powered by the planetarium's mosaic planner.
 //
 // The visual planner draws a grid of camera-FOV-shaped panels over a
-// stylised sky background. The user can:
-//   * drag the centre of the mosaic to reposition it
+// stylized sky background. The user can:
+//   * drag the center of the mosaic to reposition it
 //   * use +/- buttons (or the "Advanced" panel) to change the grid
 //     dimensions
 //   * drag a slider to set rotation; the on-screen grid follows the
@@ -90,7 +90,7 @@ class _MosaicWizardDialogState extends ConsumerState<MosaicWizardDialog>
 
   /// One panel = one camera field. Seeded from the rig in [initState]; until
   /// then these are a PLACEHOLDER — 60' × 40' is nobody's camera, just the
-  /// field initialiser. [_panelSizeSource] records where the numbers came from
+  /// field initializer. [_panelSizeSource] records where the numbers came from
   /// so the UI can say "unknown" and the build actions can refuse, rather than
   /// planning a mosaic from an invented field of view.
   double _panelWidthArcmin = 60.0;
@@ -175,7 +175,7 @@ class _MosaicWizardDialogState extends ConsumerState<MosaicWizardDialog>
     });
   }
 
-  /// Memoised spherical panel geometry (centre/row/col, WITHOUT the
+  /// Memoized spherical panel geometry (center/row/col, WITHOUT the
   /// disabled overlay). Recomputed only when a geometry input changes, since
   /// [build] runs [_calculatePanels] on every frame and the planner does real
   /// spherical trig per panel.
@@ -429,7 +429,7 @@ class _MosaicWizardDialogState extends ConsumerState<MosaicWizardDialog>
                         // An explicit panel size is a legitimate answer to
                         // "what field does one panel cover?" — it just has to
                         // come from the user rather than from a field
-                        // initialiser nobody chose, and it takes BOTH
+                        // initializer nobody chose, and it takes BOTH
                         // dimensions. One typed number leaves the panel size
                         // half-unknown, so the wizard keeps saying so.
                         if (_userSuppliedWidth && _userSuppliedHeight) {

@@ -85,7 +85,7 @@ final recoveryHistoryProvider =
     );
 
 /// Operator command surface for the recovery banner. Delegates to the
-/// backend so both FFI and network backends honour the same control path.
+/// backend so both FFI and network backends honor the same control path.
 class RecoveryControl {
   final Ref _ref;
   RecoveryControl(this._ref);
@@ -390,7 +390,7 @@ final recoveryAudibleBridgeProvider = Provider<void>((ref) {
 });
 
 /// Side-effect provider: forwards recovery entry **and exit** events to
-/// paired mobile clients through the notification router. Honours
+/// paired mobile clients through the notification router. Honors
 /// [pushCriticalAlerts].
 ///
 /// Two pushes per recovery loop:

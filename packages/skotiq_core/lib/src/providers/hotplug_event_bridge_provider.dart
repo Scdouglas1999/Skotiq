@@ -75,7 +75,7 @@ final hotplugEventBridgeProvider = Provider<void>((ref) {
     ref.invalidate(availableSwitchesProvider);
 
     // The unified discovery state is a StateNotifier — invalidating it would
-    // lose the in-progress scan, which is the wrong behaviour when an arrival
+    // lose the in-progress scan, which is the wrong behavior when an arrival
     // lands during a manual rescan. Instead, re-read the notifier and let its
     // next discover call pull the fresh vendor-SDK list. We deliberately do NOT
     // trigger a `discoverAll` from here: that would saturate the LAN if the

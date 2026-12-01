@@ -71,7 +71,7 @@ class FocuserBacklashProgressData {
     };
     if (phase == null) return null;
 
-    // The analysing frame carries only its type and phase: both scans are in,
+    // The analyzing frame carries only its type and phase: both scans are in,
     // nothing is being exposed, and there is no point to report.
     if (phase == FocuserBacklashPhase.analysing) {
       return const FocuserBacklashProgressData(

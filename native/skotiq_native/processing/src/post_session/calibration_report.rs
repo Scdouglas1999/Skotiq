@@ -194,7 +194,7 @@ pub(crate) struct CalibrationStaleness {
     pub(crate) temperature_delta_c: Option<f64>,
     /// The temperature threshold, or `null` for a slot with no temperature term.
     ///
-    /// A flat is normalised to unit mean before it divides, so the temperature it
+    /// A flat is normalized to unit mean before it divides, so the temperature it
     /// was shot at does not enter the correction; giving it a threshold would
     /// invent a criterion that means nothing.
     pub(crate) max_temperature_delta_c: Option<f64>,
@@ -355,7 +355,7 @@ fn dimensions_for(kind: MasterKind) -> &'static [(&'static str, Tolerance)] {
             ("XBINNING", Tolerance::Exact),
             ("YBINNING", Tolerance::Exact),
         ],
-        // A flat is normalised to unit mean before it divides, so a different
+        // A flat is normalized to unit mean before it divides, so a different
         // gain changes its noise, not its illumination map — reported, not
         // disqualifying. The filter it was shot through is the whole point of a
         // flat, so that one is exact.

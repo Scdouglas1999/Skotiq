@@ -102,6 +102,6 @@ dart test
 ```
 
 Covers the mux frame codec/session (interleaving, half-close, backpressure
-ordering), registration/auth/rate-limit behaviour, and a full end-to-end
+ordering), registration/auth/rate-limit behavior, and a full end-to-end
 tunnel: relay + fake appliance HTTP server + tunnel client, including a
 WebSocket upgrade and concurrent transfers through one uplink.

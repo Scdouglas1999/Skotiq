@@ -1,13 +1,13 @@
-//! Colour calibration on linear data: a `B − V` colour-versus-flux regression
+//! Color calibration on linear data: a `B − V` color-versus-flux regression
 //! against the shipped photometry, solved from the frame's own astrometry.
 //!
 //! # What this operation is
 //!
 //! Aperture photometry measures every matched star's background-subtracted flux
-//! in each channel. The catalogue supplies each star's Johnson `B − V`. For each
+//! in each channel. The catalog supplies each star's Johnson `B − V`. For each
 //! channel the pair `(B − V, log₁₀ flux)` is fitted robustly, and the flux a
-//! reference-colour star would read is read off the fitted line; the reciprocal
-//! of that flux, normalised so green is exactly `1`, is the channel scale.
+//! reference-color star would read is read off the fitted line; the reciprocal
+//! of that flux, normalized so green is exactly `1`, is the channel scale.
 //! [`crate::color_calibration::solve_color_calibration`] is the fit.
 //!
 //! Using the whole star population rather than one white star is what makes the
@@ -18,15 +18,15 @@
 //!
 //! It is not spectrophotometric calibration. The shipped photometry is Johnson
 //! `B` and `V` only (HYG `ci`, APASS DR9), there is no Gaia `BP`/`RP` in the
-//! tree and no filter-transmission or sensor-QE database, so the colour term is
+//! tree and no filter-transmission or sensor-QE database, so the color term is
 //! a single `B − V` slope per channel and nothing about the instrument's
-//! spectral response is modelled. Neither the code nor the interface claims
+//! spectral response is modeled. Neither the code nor the interface claims
 //! otherwise.
 //!
 //! # Channels
 //!
 //! Three channels only. A one-channel master has no channel balance to solve —
-//! the underlying normalisation would return a unit scale and the "calibrated"
+//! the underlying normalization would return a unit scale and the "calibrated"
 //! image would be byte-identical to its input — so a mono master is
 //! [`OpError::UnsupportedChannels`] here and is combined to RGB first.
 //!
@@ -34,7 +34,7 @@
 //!
 //! A step with no `channelScale` measures a balance from the image it is handed.
 //! A step that carries one is in *pinned mode*: it applies exactly those scales
-//! and reads neither the catalogue nor the astrometry. [`solve`] measures,
+//! and reads neither the catalog nor the astrometry. [`solve`] measures,
 //! [`DarkroomOp::pinned`] writes the answer into the step, and every later
 //! render — full resolution or preview — replays the same numbers. That is what
 //! a preview needs: a downsampled level carries fewer measurable stars than the
@@ -47,14 +47,14 @@
 //! always did, so every recipe already on disk replays unchanged.
 //!
 //! Every application reports what it applied — the scales, and for a solve the
-//! reference colour, the matched-star count and the fit residual — as the step's
+//! reference color, the matched-star count and the fit residual — as the step's
 //! [`OpApplied::measurement`]. That read-back is how a draft learns the scales
 //! to pin without solving the field a second time.
 //!
 //! # Astrometry
 //!
 //! The cross-match reads the astrometry out of the image's own header, which
-//! `crop@1` and the preview pyramid keep truthful, so the catalogue lands in the
+//! `crop@1` and the preview pyramid keep truthful, so the catalog lands in the
 //! pixel frame the photometry was measured in. A master with no plate solve
 //! cannot be cross-matched at all and reports [`OpError::Failed`].
 //!
@@ -105,17 +105,17 @@ const OP_VERSION: u32 = 1;
 /// The only channel layout this operation defines a result for.
 const REQUIRED_CHANNELS: u32 = 3;
 
-/// Bluest reference colour accepted, in `B − V`.
+/// Bluest reference color accepted, in `B − V`.
 const WHITE_REF_BV_MIN: f64 = -0.5;
-/// Reddest reference colour accepted, in `B − V`.
+/// Reddest reference color accepted, in `B − V`.
 const WHITE_REF_BV_MAX: f64 = 2.5;
-/// Reference colour when the parameter is absent: the `B − V` of a G2V star,
+/// Reference color when the parameter is absent: the `B − V` of a G2V star,
 /// the conventional daylight-balanced white.
 const WHITE_REF_BV_DEFAULT: f64 = 0.65;
 
-/// Brightest magnitude limit accepted for the catalogue query.
+/// Brightest magnitude limit accepted for the catalog query.
 const MAG_LIMIT_MIN: f64 = 5.0;
-/// Faintest magnitude limit accepted for the catalogue query.
+/// Faintest magnitude limit accepted for the catalog query.
 const MAG_LIMIT_MAX: f64 = 22.0;
 /// Magnitude limit when the parameter is absent: the depth of the shipped
 /// APASS photometry.
@@ -154,7 +154,7 @@ const ANNULUS_WIDTH_MIN: f64 = 2.0;
 /// Fewest annulus samples a background median is taken from.
 const MIN_ANNULUS_SAMPLES: usize = 8;
 
-/// Fraction of the frame's half-diagonal added to the catalogue query radius, so
+/// Fraction of the frame's half-diagonal added to the catalog query radius, so
 /// a star just outside the corner is still available to match.
 const FIELD_RADIUS_MARGIN: f64 = 1.05;
 
@@ -164,12 +164,12 @@ const SCALE_MIN: f64 = 1e-6;
 /// Largest channel scale a payload may carry.
 const SCALE_MAX: f64 = 1e6;
 
-/// Report token for scales this render fitted from the catalogue.
+/// Report token for scales this render fitted from the catalog.
 const SOURCE_SOLVED: &str = "solved";
 /// Report token for scales the step carried, applied without a fit.
 const SOURCE_PINNED: &str = "pinned";
 
-const SUMMARY: &str = "Scales the channels of a three-channel master from a Johnson B-V colour-versus-flux regression against the caller's photometry. It is not full spectrophotometric calibration: the shipped photometry is B and V only.";
+const SUMMARY: &str = "Scales the channels of a three-channel master from a Johnson B-V color-versus-flux regression against the caller's photometry. It is not full spectrophotometric calibration: the shipped photometry is B and V only.";
 
 const CHANNEL_SCALE: ParamSpec = ParamSpec::numbers(
     "channelScale",
@@ -179,23 +179,23 @@ const CHANNEL_SCALE: ParamSpec = ParamSpec::numbers(
     SCALE_MAX,
 )
 .example(ParamValue::Numbers(&[1.0, 1.0, 1.0]))
-.about("Explicit per-channel scales. Absent solves them from the catalogue instead.");
+.about("Explicit per-channel scales. Absent solves them from the catalog instead.");
 const WHITE_REF_BV: ParamSpec = ParamSpec::number(
     "whiteRefBv",
-    "Neutral colour (B-V)",
+    "Neutral color (B-V)",
     WHITE_REF_BV_MIN,
     WHITE_REF_BV_MAX,
 )
 .or(ParamValue::Number(WHITE_REF_BV_DEFAULT))
-.about("B-V of the colour the calibration renders neutral.");
+.about("B-V of the color the calibration renders neutral.");
 const MAG_LIMIT: ParamSpec = ParamSpec::number(
     "magLimit",
-    "Faintest catalogue magnitude (V)",
+    "Faintest catalog magnitude (V)",
     MAG_LIMIT_MIN,
     MAG_LIMIT_MAX,
 )
 .or(ParamValue::Number(MAG_LIMIT_DEFAULT))
-.about("Faintest catalogue V magnitude used.");
+.about("Faintest catalog V magnitude used.");
 const MATCH_RADIUS_PX: ParamSpec = ParamSpec::number(
     "matchRadiusPx",
     "Match radius (render pixels)",
@@ -203,7 +203,7 @@ const MATCH_RADIUS_PX: ParamSpec = ParamSpec::number(
     MATCH_RADIUS_MAX,
 )
 .or(ParamValue::Number(MATCH_RADIUS_DEFAULT))
-.about("How far a detected star may sit from its catalogue position.");
+.about("How far a detected star may sit from its catalog position.");
 const MIN_STARS: ParamSpec = ParamSpec::integer(
     "minStars",
     "Fewest matched stars",
@@ -246,7 +246,7 @@ const PARAMS: &[ParamSpec] = &[
     CHANNEL_OFFSET,
 ];
 
-/// Applies a per-channel white balance solved from catalogue colours.
+/// Applies a per-channel white balance solved from catalog colors.
 pub struct ColorCalibrateV1;
 
 /// Report token for scales balanced on the field's average star.
@@ -301,9 +301,9 @@ struct Settings {
     neutralize_background: bool,
     /// Per-channel offsets already carried by the recipe.
     channel_offset: Option<Vec<f64>>,
-    /// Colour index rendered neutral by the solved scales.
+    /// Color index rendered neutral by the solved scales.
     white_ref_bv: f64,
-    /// Faintest catalogue V magnitude queried.
+    /// Faintest catalog V magnitude queried.
     mag_limit: f64,
     /// Cross-match tolerance, in pixels at full resolution.
     match_radius_px: f64,
@@ -318,7 +318,7 @@ pub struct ColorSolve {
     /// exactly `1.0`, so the calibration is a relative rebalance and never
     /// changes the overall brightness reference.
     pub channel_scale: Vec<f64>,
-    /// Colour index the scales render neutral.
+    /// Color index the scales render neutral.
     pub white_ref_bv: f64,
     /// Stars that survived the cross-match and informed the fit.
     pub matched: usize,
@@ -351,7 +351,7 @@ impl ColorSolve {
 
 /// The render report's detail for a step in pinned mode.
 ///
-/// It carries no reference colour, no star count and no residual: pinned mode
+/// It carries no reference color, no star count and no residual: pinned mode
 /// reads none of them, and reporting the payload's `whiteRefBv` here would
 /// present a number that took no part in the pixels.
 fn pinned_measurement(scales: &[f64]) -> Value {
@@ -392,7 +392,7 @@ impl DarkroomOp for ColorCalibrateV1 {
 
     /// The step's parameters with the scales it applied, and the offsets when
     /// it applied any, written in. A step pinned this way replays the same
-    /// balance at every level and on an install whose catalogue has since
+    /// balance at every level and on an install whose catalog has since
     /// changed.
     fn pinned(&self, params: &Value, measurement: &Value) -> Option<Value> {
         let scales = measurement.get("channelScale")?;
@@ -462,7 +462,7 @@ impl DarkroomOp for ColorCalibrateV1 {
                 for (index, (slot, sample)) in row.iter_mut().zip(source_row.iter()).enumerate() {
                     let scale = scales[index % channels];
                     // A channel the fit left at unit scale keeps its exact
-                    // samples; green is pinned to 1.0 by the normalisation.
+                    // samples; green is pinned to 1.0 by the normalization.
                     let scaled = if scale == 1.0 {
                         *sample
                     } else {
@@ -492,8 +492,8 @@ impl DarkroomOp for ColorCalibrateV1 {
 /// # Errors
 ///
 /// * [`OpError::UnsupportedChannels`] unless the image has three channels.
-/// * [`OpError::Unavailable`] when no catalogue is attached, when the attached
-///   catalogue reports itself unavailable, or when it holds no colour-indexed
+/// * [`OpError::Unavailable`] when no catalog is attached, when the attached
+///   catalog reports itself unavailable, or when it holds no color-indexed
 ///   star for this field. The engine records the step as explicitly skipped and
 ///   passes the image through.
 /// * [`OpError::Failed`] when the master carries no plate solve, when too few
@@ -815,17 +815,17 @@ fn failed(reason: &str) -> OpError {
     }
 }
 
-/// Pair catalogue stars with detected stars and measure each pair's per-channel
+/// Pair catalog stars with detected stars and measure each pair's per-channel
 /// flux.
 ///
-/// Catalogue stars are walked in the order the catalogue returned them, which
+/// Catalog stars are walked in the order the catalog returned them, which
 /// its own contract fixes; each takes the nearest detected star inside
-/// `match_radius` that no earlier catalogue star has taken, ties resolving to
+/// `match_radius` that no earlier catalog star has taken, ties resolving to
 /// the lower detection index. The match is therefore one-to-one and independent
 /// of how the work is scheduled. A detection whose photometry cannot be
 /// measured — it reaches the frame edge, its annulus is too small, or a sample
 /// in its window is not finite — is consumed by the match and left out of the
-/// fit rather than measured against a different catalogue row.
+/// fit rather than measured against a different catalog row.
 fn cross_match(
     image: &OpImage,
     wcs: &SipWcs,

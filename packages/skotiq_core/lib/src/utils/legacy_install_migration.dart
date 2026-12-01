@@ -28,7 +28,7 @@
 // Explicitly NOT migrated:
 //   * Android/iOS: the application id changed, so the old app is a separate
 //     sandboxed install; no in-place filesystem migration is possible.
-//   * Old NIGHTSHADE_* environment variables: not honoured. The install.sh
+//   * Old NIGHTSHADE_* environment variables: not honored. The install.sh
 //     appliance migration rewrites them inside headless.env instead.
 //   * Absolute paths stored inside database rows (e.g. a capture directory a
 //     profile saved). Rows are user data; rewriting strings in SQLite here
@@ -70,7 +70,7 @@ const String legacyApplianceUnitFile =
 /// `nightshade-dart.log`, `nightshade-premigration-*.db`, ...).
 const String legacyFilePrefix = 'nightshade';
 
-/// Environment variables the old product read. Not honoured — surfaced in
+/// Environment variables the old product read. Not honored — surfaced in
 /// the migration report so an operator who set one learns it no longer
 /// applies.
 const String legacyDataDirEnv = 'NIGHTSHADE_DATA_DIR';

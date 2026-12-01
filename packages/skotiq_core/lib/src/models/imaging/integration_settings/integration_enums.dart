@@ -199,7 +199,7 @@ enum RejectAlgorithm {
 
 /// Output sample format of the integrated master.
 enum OutputBitDepth {
-  /// Archival linear 32-bit float (default — no quantisation).
+  /// Archival linear 32-bit float (default — no quantization).
   f32,
 
   /// 16-bit unsigned (smaller, lossy).
@@ -301,7 +301,7 @@ enum PsfKind {
 /// token — the native side accepts both the snake_case `"screened_residual"` /
 /// `"morphological_erosion"` and their collapsed forms).
 enum StarReduceMethod {
-  /// Greyscale morphological erosion confined to the star mask.
+  /// Grayscale morphological erosion confined to the star mask.
   morphologicalErosion,
 
   /// Screened residual subtraction (the native default — gentler on faint
@@ -337,13 +337,13 @@ enum StarReduceMethod {
 /// carries explicit per-channel weights, and `none` leaves the master in its
 /// native color.
 enum NarrowbandPalette {
-  /// No palette mix (default — broadband / OSC colour).
+  /// No palette mix (default — broadband / OSC color).
   none,
 
   /// SHO (Hubble): S II→R, Hα→G, O III→B.
   sho,
 
-  /// HOO (bicolour): Hα→R, O III→G+B.
+  /// HOO (bicolor): Hα→R, O III→G+B.
   hoo,
 
   /// Caller-supplied per-input `[r, g, b]` weight triples ([customWeights]).
@@ -381,7 +381,7 @@ enum NarrowbandPalette {
 /// Named smart-default presets for [IntegrationSettings].
 ///
 /// Each preset is a curated point in the (speed ↔ quality) tradeoff space; the
-/// [IntegrationSettings.preset] factory materialises one. `balanced` is the
+/// [IntegrationSettings.preset] factory materializes one. `balanced` is the
 /// app-wide default.
 enum IntegrationPreset {
   /// Fast: bilinear resample, lighter weighting — for quick look / huge sub

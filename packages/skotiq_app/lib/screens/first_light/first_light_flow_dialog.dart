@@ -605,7 +605,7 @@ class _PreviewUnavailable extends StatelessWidget {
   }
 }
 
-/// The annotation summary chip row (objects labelled) or, when the solver was
+/// The annotation summary chip row (objects labeled) or, when the solver was
 /// not configured, the warning banner with a "Set up solver" link.
 class _AnnotationSummary extends ConsumerWidget {
   const _AnnotationSummary({required this.state});
@@ -645,7 +645,7 @@ class _AnnotationSummary extends ConsumerWidget {
       );
     }
 
-    // Solved → show how many objects were labelled. The annotation the
+    // Solved → show how many objects were labeled. The annotation the
     // orchestrator built is published to currentAnnotationProvider.
     final annotation = ref.watch(currentAnnotationProvider);
     final count = annotation?.objects.length ?? 0;

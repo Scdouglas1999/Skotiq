@@ -121,9 +121,9 @@ pub enum Phd2State {
     Settling,
     /// Lost lock on guide star
     LostLock,
-    /// PHD2 reported a state name we do not recognise. Preserves the raw
+    /// PHD2 reported a state name we do not recognize. Preserves the raw
     /// string so callers can log or surface it instead of being lied to with
-    /// a synthesised `Connected`.
+    /// a synthesized `Connected`.
     ///
     /// Why: PHD2 adds states over time (e.g. `GuidingPaused`, `StarFound`),
     /// and mapping an unknown one to `Connected` hides a guiding regression
@@ -1997,7 +1997,7 @@ fn parse_phd2_event(msg: &Phd2EventMessage) -> Option<Phd2Event> {
             // Why: SNR, StarMass, StarX, StarY, AvgDist
             // are PHD2 "optional" fields per the EventMonitoring wiki:
             // they may be absent during calibration steps, settling, or
-            // very early frames before the rolling stats stabilise. 0.0
+            // very early frames before the rolling stats stabilize. 0.0
             // is the documented "not yet measured" sentinel and the
             // dashboard already filters frame_count < 5 before display.
             let snr = extra.get("SNR").and_then(|v| v.as_f64()).unwrap_or(0.0);
@@ -2103,7 +2103,7 @@ fn parse_phd2_event(msg: &Phd2EventMessage) -> Option<Phd2Event> {
                     );
                     -1
                 });
-            // `Error` is only present when Status != 0; default to a synthesised
+            // `Error` is only present when Status != 0; default to a synthesized
             // message so a failed settle always carries an explanation.
             let error = msg
                 .extra
@@ -2143,7 +2143,7 @@ fn parse_phd2_event(msg: &Phd2EventMessage) -> Option<Phd2Event> {
         "Alert" => {
             // Why: an Alert with no `Msg`/`Type` is
             // useless to the operator; surface the malformed event in the
-            // log and drop it rather than synthesising an empty alert that
+            // log and drop it rather than synthesizing an empty alert that
             // would mask whatever PHD2 actually wanted to warn us about.
             let Some(message) = msg.extra.get("Msg").and_then(|v| v.as_str()) else {
                 tracing::warn!(
@@ -2174,7 +2174,7 @@ fn parse_phd2_event(msg: &Phd2EventMessage) -> Option<Phd2Event> {
 /// `Guiding`, `Looping`, `Paused`, and `LostLock`; the `Settling` state shows
 /// up via dedicated events. Newer PHD2 builds occasionally introduce
 /// additional state names (e.g. `GuidingPaused`, `StarFound`). When we see an
-/// unrecognised value, we **must not** silently coerce it to `Connected` —
+/// unrecognized value, we **must not** silently coerce it to `Connected` —
 /// that masked guiding regressions for the duration of an entire imaging
 /// session. Instead, surface it as `Phd2State::Unknown(raw)` and emit a
 /// warn-level log so the operator (and our diagnostics) can react.
@@ -2189,7 +2189,7 @@ fn parse_phd2_app_state(state_str: &str) -> Phd2State {
         "LostLock" => Phd2State::LostLock,
         other => {
             tracing::warn!(
-                "PHD2: unrecognised app-state {:?} — preserving as Phd2State::Unknown",
+                "PHD2: unrecognized app-state {:?} — preserving as Phd2State::Unknown",
                 other
             );
             Phd2State::Unknown(other.to_string())

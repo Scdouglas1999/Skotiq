@@ -10,7 +10,7 @@
 //!   refuse this stage: a recipe that is provenance here rather than a program
 //!   is written as it stands, and only the master itself has to be readable.
 //! * `afterStep N` — the stack replayed through step `N`. This is how a
-//!   "post-gradient master" or a "starless master" is materialised: rendered on
+//!   "post-gradient master" or a "starless master" is materialized: rendered on
 //!   demand, never stored as a default checkpoint.
 //! * `final` — the whole stack.
 //!
@@ -38,7 +38,7 @@
 //! # Raster exports
 //!
 //! PNG, JPEG and TIFF are written from the recipe engine's own `F32` pixels,
-//! quantised here. The display path's own stretch is not reused: it decodes its
+//! quantized here. The display path's own stretch is not reused: it decodes its
 //! input as `u16` pairs with no pixel-type check, and these pixels are `F32`.
 //! A stage whose pixels are still linear has no display mapping, so a raster
 //! export of one is refused unless the caller asks for the engine's own auto
@@ -75,7 +75,7 @@ const HISTORY_CHUNK_CHARS: usize = 48;
 /// travels with the file by default; opting out is explicit.
 const SIDECAR_BY_DEFAULT: bool = true;
 
-/// Which stage of the stack an export materialises.
+/// Which stage of the stack an export materializes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ExportStage {
     /// The master's own pixels.
@@ -87,7 +87,7 @@ enum ExportStage {
 }
 
 impl ExportStage {
-    /// Read the wire form. An unrecognised kind is an error rather than a
+    /// Read the wire form. An unrecognized kind is an error rather than a
     /// default stage the caller did not ask for.
     fn parse(kind: &str, index: Option<usize>) -> Result<Self, String> {
         match kind.trim() {

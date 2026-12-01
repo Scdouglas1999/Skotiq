@@ -157,7 +157,7 @@ class _SharedTargetDetailScreenState
   }
 
   /// Open a live co-imaging session on this shared target, prefilling the create
-  /// sheet from the target's own centre + cone so the pooled session matches the
+  /// sheet from the target's own center + cone so the pooled session matches the
   /// field being browsed. Co-imaging routes through the hub client (not the
   /// local atlas), so — like Join — it works on both the FFI and network
   /// backends and needs no host-only gate.
@@ -256,7 +256,7 @@ class _SharedTargetDetailScreenState
 
   /// Deep-link into the Your Sky region the blend deepened, so the payoff lands
   /// on-screen instead of telling the user to "go look elsewhere". Resolves the
-  /// tightest region covering the target centre (the pull blended its tiles into
+  /// tightest region covering the target center (the pull blended its tiles into
   /// the same atlas region) and pushes RegionDetail. Falls back to a snackbar
   /// when no region covers the field yet.
   Future<void> _openBlendedRegion() async {

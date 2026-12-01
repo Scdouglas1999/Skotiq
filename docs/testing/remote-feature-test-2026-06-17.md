@@ -240,7 +240,7 @@ during the capture sequence. A filtered acquisition run would shoot every sub th
 - **B2 mount won't connect** — no slew/center/meridian-flip possible headless.
 - **🟠 B19 — loaded sequence self-cancels ~1.5s after start.** With safety unsafe (no weather
   source) + fail-closed it correctly aborts; BUT after setting safety `fail_open` + autoStop=false
-  + sequencer fail-mode `fail_open`, it STILL cancelled immediately (identical timing, well before
+  + sequencer fail-mode `fail_open`, it STILL canceled immediately (identical timing, well before
   the 300s safety interval). Either the native executor's start-time gate doesn't honor `fail_open`,
   or there's a separate hard pre-flight requirement. Needs native-executor diagnosis on the rig.
   (Safety settings were restored to fail_closed/autoStop-on afterward.)
@@ -277,7 +277,7 @@ update-wiring; version is already in /api/info), **B10** (search perf), **B13** 
 - **B2/B4/B5/B18 (COM message pump):** added `ascom_wrapper::pump_blocking_recv` — drains this
   STA thread's Win32 message queue while waiting for the next command, then applied it to all 19
   STA command loops (was `rx.blocking_recv()`, which never pumps). Restores the GUI event-loop
-  behaviour headless lacks, so async driver ops (EFW move, camera state) get serviced. windows-rs
+  behavior headless lacks, so async driver ops (EFW move, camera state) get serviced. windows-rs
   API usage verified via an isolated `cargo check --target x86_64-pc-windows-msvc`. NOTE: the full
   bridge crate can't be cross-checked here (vendored C libusb needs the MSVC archiver); call-site
   changes are like-for-like `Option<T>` swaps. Pure-synchronous throws (mount-connect, gain set)
@@ -299,13 +299,13 @@ DELIBERATELY NOT changed blind — these would likely regress rather than fix wi
     breaks settings, and could regress the 7 fields that currently DO persist. Failure mode is worse
     than the bug. Do this WITH the rig to runtime-verify. (Precise plan already in B16 above.)
   - **B1 (ASCOM connect dialog):** vendor-driver-specific UI; suppressing the chooser needs the rig +
-    driver behaviour to get right.
+    driver behavior to get right.
   - **B6 (rapid focuser wedge):** the new STA message pump (B2/B4/B5/B18) services the focuser loop too,
     so this MAY already be resolved — confirm on the rig before adding more.
   - **B7 (connected-list desync):** Dart↔Rust state reconciliation, related to the B18 degradation;
     needs the rig to reproduce before touching the shared device registry.
   - **B10 / B13 (search/discovery perf):** optimizations, not correctness; B13 only bit under an
-    unrealistic 6-way concurrent sweep. Behaviour-changing; not worth a blind change.
+    unrealistic 6-way concurrent sweep. Behavior-changing; not worth a blind change.
   - **B14 (RA hours vs degrees):** an API-convention decision (yours to make), not a code bug.
 
 ### B16 — FIXED (correct, DB-backed; verifiable core proven)
@@ -340,13 +340,13 @@ IMPLEMENTED + verified (analyze / cargo check / unit tests; runtime-pending unti
 NOT implemented — each for a principled reason (a "fix" I can't show addresses the root cause is
 not senior-grade):
   - **B1** (ASCOM connect dialog): vendor-driver-specific; suppressing the chooser requires the rig
-    to determine the exact driver behaviour and verify the suppression.
+    to determine the exact driver behavior and verify the suppression.
   - **B7** (connected-list desync): a Dart↔Rust state-reconciliation bug I observed but cannot
     reproduce headless; the correct fix must be validated against the reproduced desync on the rig.
   - **B14** (RA hours vs degrees): an API-convention DECISION (changing it breaks existing clients);
     yours to make, not a unilateral code change.
   - **B10 / B13** (search latency / discovery re-scan under concurrency): real but low-impact perf
-    optimizations (B13 only bit under a synthetic 6-way concurrent sweep); behaviour-changing, so
+    optimizations (B13 only bit under a synthetic 6-way concurrent sweep); behavior-changing, so
     deferred rather than risk a blind change for marginal value.
 
 ### Fix batch 3 (2026-06-18) — B10, B13, B14 (implemented + verified)
@@ -356,7 +356,7 @@ not senior-grade):
   happens off the critical path and the first user search is warm. Analyze clean.
 - **B13 (discovery pile-up):** added single-flight coalescing — concurrent `GET /api/devices`
   callers share ONE in-flight all-types sweep (`_fullDiscoveryCoalesced` → `_discoverAllTypes`)
-  instead of each launching N-type fan-outs that serialised in the native layer and timed out. The
+  instead of each launching N-type fan-outs that serialized in the native layer and timed out. The
   slot is cleared on completion, so freshness/hot-plug is preserved. 7 discovery tests still pass.
 - **B14 (RA units — DECISION: hours, consistent):** the end-user surfaces were already consistent
   (mobile does `ra/15`, web uses `raHours`), but the API field `ra` was overloaded — hours in
@@ -373,7 +373,7 @@ SetupDialog on every camera connect (only the camera; mount/focuser just connect
 desktop GUI (lets the operator pick the camera), fatal headless (nobody to dismiss it → connect
 hangs forever). Fix: gate the call behind `interactive_dialogs_allowed()`, which is `false` in
 headless mode (detected via the `--headless` arg / `SKOTIQ_HEADLESS=1`, mirroring main.dart;
-the native process shares argv/env with Dart, so no new FFI/FRB-regen). Desktop behaviour is
+the native process shares argv/env with Dart, so no new FFI/FRB-regen). Desktop behavior is
 unchanged (dialog still shown on connect); headless skips it and uses the driver's saved config.
 Helper verified in isolation; Linux bridge build intact (windows path can't be cross-checked here
 due to vendored C libusb, but the change is a trivial `if`-wrap of a verified `std`-only helper).

@@ -506,7 +506,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
                         widget.node.name,
                         // Step titles are 14/500 at the top level and 13 in a
                         // nested well row (06 §Sequencer). Run OUTCOME still
-                        // colours the name — that is status, not decoration.
+                        // colors the name — that is status, not decoration.
                         style: (isNested
                                 ? SkotiqTypography.bodySm
                                 : SkotiqTypography.button)

@@ -256,7 +256,7 @@ impl MountDriver for Lx200Mount {
 
         if cancelled {
             tracing::info!(
-                "LX200 pulse_guide cancelled mid-sleep; stop {} sent immediately",
+                "LX200 pulse_guide canceled mid-sleep; stop {} sent immediately",
                 stop_cmd
             );
         }

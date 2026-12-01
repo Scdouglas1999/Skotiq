@@ -83,7 +83,7 @@ class LivePreviewArea extends ConsumerStatefulWidget {
 }
 
 /// Vertical band at the bottom of the preview canvas owned by the capture bar
-/// and the histogram. Content centred in the canvas must keep clear of it.
+/// and the histogram. Content centered in the canvas must keep clear of it.
 const double _cornerReadoutBandHeight = 120.0;
 
 /// Distance from the canvas edge to a glass HUD panel
@@ -320,7 +320,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
         // handing them the raw multiplier spread every marker over
         // `1 / fitScale` times the frame's real footprint (4.2x on a 4144 px
         // sensor in a 990 px viewport), so overlays only landed on their
-        // targets at the exact centre of the frame.
+        // targets at the exact center of the frame.
         final fitScale = currentImage == null
             ? 1.0
             : previewFitScale(
@@ -362,7 +362,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
           },
           child: GestureDetector(
             // While the DepthLock region tool owns the canvas a drag DRAWS.
-            // Left enabled, this pan recogniser competes with the layer's in
+            // Left enabled, this pan recognizer competes with the layer's in
             // the same gesture arena and the rectangle starts wherever the
             // arena resolved rather than where the operator pressed.
             onPanUpdate: ref.watch(depthLockRegionToolActiveProvider)
@@ -409,7 +409,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
                               ),
                             ),
                             // While an exposure is in flight the progress
-                            // overlay owns the centre of the canvas, so the
+                            // overlay owns the center of the canvas, so the
                             // empty state stands down. Drawing both stacked
                             // "32%" on top of "No Image" and told the operator
                             // to "take a snapshot or start a capture loop"
@@ -428,7 +428,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
                                   child: Center(
                                     // The bottom of this canvas is spoken for by
                                     // the capture bar and the histogram, so the
-                                    // prompt centres in the space actually free.
+                                    // prompt centers in the space actually free.
                                     child: Padding(
                                       padding: const EdgeInsets.only(
                                         bottom: _cornerReadoutBandHeight,
@@ -436,8 +436,8 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
                                       // The empty state sits ON the canvas, and
                                       // the canvas is image-anchored dark in
                                       // every theme (05 §14). Left on the app
-                                      // palette its ink was light-theme grey on
-                                      // near-black — the same grey-on-grey that
+                                      // palette its ink was light-theme gray on
+                                      // near-black — the same gray-on-gray that
                                       // got a white glass over a black frame
                                       // rejected.
                                       child: SkotiqImageSurface(
@@ -527,10 +527,10 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
                           colors: colors,
                           previewViewportWidth: viewportSize.width,
                           onPanToObject: (imagePoint) {
-                            // Pan delta that centres the image point in the
+                            // Pan delta that centers the image point in the
                             // PREVIEW, not on the screen: imageToViewport works
                             // in preview-local coordinates, so measuring the
-                            // centre off MediaQuery threw the object off by
+                            // center off MediaQuery threw the object off by
                             // half the surrounding chrome — the wider the
                             // window, the further the miss.
                             final previewCenter = Offset(
@@ -802,7 +802,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
 
                     // Bottom-right, opt-in (Overlays → Histogram): the histogram.
                     //
-                    // The capture bar is centred on the same edge. On a wide
+                    // The capture bar is centered on the same edge. On a wide
                     // canvas the two clear each other; on a narrow one the bar
                     // reaches the corner and would be drawn ON the histogram, so
                     // the histogram steps up above it. Glass never overlaps
@@ -899,7 +899,7 @@ class _LivePreviewAreaState extends ConsumerState<LivePreviewArea> {
                         child: AnnotationMiniChips(colors: colors),
                       ),
 
-                    // Custom annotation drawing palette — docked bottom-centre
+                    // Custom annotation drawing palette — docked bottom-center
                     // just above the bottom histogram/stats strip, and shown
                     // ONLY while annotate/draw mode is active so it never floats
                     // over an idle frame. Opened via the off-canvas toolbar's

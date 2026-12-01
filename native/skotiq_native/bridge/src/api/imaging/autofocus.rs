@@ -299,7 +299,7 @@ pub async fn api_run_autofocus(
 }
 
 pub async fn api_cancel_autofocus() -> Result<(), SkotiqError> {
-    tracing::info!("Cancelling autofocus...");
+    tracing::info!("Canceling autofocus...");
     AUTOFOCUS_CANCEL.request();
     Ok(())
 }

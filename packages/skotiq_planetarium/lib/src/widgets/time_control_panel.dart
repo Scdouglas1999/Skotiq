@@ -85,7 +85,7 @@ class _TimeControlPanelState extends ConsumerState<TimeControlPanel> {
                 txtColor,
                 accent,
                 // At 360/369 px device widths the panel has roughly 336/345
-                // px after its own padding. The labelled NOW action pushes
+                // px after its own padding. The labeled NOW action pushes
                 // the otherwise compact row past that limit.
                 narrow: constraints.maxWidth < 360,
               ),

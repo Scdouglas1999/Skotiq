@@ -14,7 +14,7 @@ import '../settings/app_settings_state.g.dart' show AppSettingsState;
 ///      policy and the park-on-unsafe / park-before-dawn policy flags.
 ///   3. `settings` key/value (via `settingsDao`) — the safety-monitor cadence
 ///      knobs (check interval, warning delay, required-safe duration) and the
-///      auto-stop / auto-close-roof toggles plus the last acknowledgement.
+///      auto-stop / auto-close-roof toggles plus the last acknowledgment.
 ///
 /// [SafetyConfig] is the single read shape that stitches those three together.
 /// It is a plain value object and owns no persistence; the owning store for

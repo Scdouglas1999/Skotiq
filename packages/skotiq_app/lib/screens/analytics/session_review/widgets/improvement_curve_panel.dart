@@ -4,7 +4,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../../widgets/adaptive_chart_container.dart';
 
-/// Narrative-view card visualising the marginal-SNR integration curve produced
+/// Narrative-view card visualizing the marginal-SNR integration curve produced
 /// by the native optimizer (`api_analyze_night`).
 ///
 /// Plots predicted integrated SNR against the number of weight-ranked subs kept

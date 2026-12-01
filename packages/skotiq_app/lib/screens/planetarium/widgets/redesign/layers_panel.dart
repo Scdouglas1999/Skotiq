@@ -52,9 +52,9 @@ class LayersPanel extends ConsumerWidget {
                   // with no toast, no progress and no "not installed" state, and
                   // the switch stayed on. A control that cannot act must say so.
                   _DeepStarsSwitch(),
-                  // The catalogue thins out to nothing at imaging fields, so
+                  // The catalog thins out to nothing at imaging fields, so
                   // this streams real DSS imagery behind the chart instead.
-                  // Needs the internet, hence off by default and labelled with
+                  // Needs the internet, hence off by default and labeled with
                   // the zoom it engages at, so an offline user is not left
                   // wondering why a switch they flipped did nothing.
                   _LayerSwitch(
@@ -340,7 +340,7 @@ class _LayerSwitch extends StatelessWidget {
   final ValueChanged<bool>? onChanged;
 
   /// False for a row whose effect is currently impossible (a missing catalog, a
-  /// master switch that is off). Renders inert and greyed rather than accepting
+  /// master switch that is off). Renders inert and grayed rather than accepting
   /// a flip that silently does nothing.
   final bool enabled;
 

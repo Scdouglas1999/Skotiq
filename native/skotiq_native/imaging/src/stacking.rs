@@ -14,7 +14,7 @@ use crate::{
 use rayon::prelude::*;
 
 /// Whether the incoming frames originate from a monochrome sensor or a
-/// one-shot-colour (OSC) sensor with a Bayer colour-filter array.
+/// one-shot-color (OSC) sensor with a Bayer color-filter array.
 ///
 /// This is metadata describing the *acquisition*, not the buffer layout the
 /// stacker receives. The bridge debayers CFA frames into a 3-channel RGB
@@ -28,10 +28,10 @@ pub enum SensorMode {
     /// Monochrome sensor — single-channel luminance frames. Never debayered.
     #[default]
     Mono,
-    /// One-shot-colour sensor — frames carry a Bayer CFA that *must* be
+    /// One-shot-color sensor — frames carry a Bayer CFA that *must* be
     /// debayered to 3-channel RGB upstream of the stacker. A session declared
     /// `Osc` with no resolvable Bayer pattern is a hard error: debayering with a
-    /// guessed mosaic would scramble colour, and silently falling back to mono
+    /// guessed mosaic would scramble color, and silently falling back to mono
     /// would mis-render a real CFA frame.
     Osc,
     /// Auto-detect: debayer only when the frame actually carries a Bayer pattern
@@ -70,10 +70,10 @@ pub struct LiveStackConfig {
     /// 3-channel RGB frames (the bridge owns the CFA → RGB step via
     /// [`debayer_cfa_to_rgb`]). It is `None` for monochrome sessions.
     pub bayer_pattern: Option<ColorFilterArray>,
-    /// Whether the acquiring sensor is monochrome or one-shot-colour.
+    /// Whether the acquiring sensor is monochrome or one-shot-color.
     ///
     /// Defaults to [`SensorMode::Mono`] so every existing caller (which never
-    /// set this field) keeps the historic monochrome behaviour byte-for-byte.
+    /// set this field) keeps the historic monochrome behavior byte-for-byte.
     pub sensor_mode: SensorMode,
     /// Demosaic algorithm used by the bridge when converting CFA frames to
     /// RGB before they reach the stacker. Stored here so the whole stacking
@@ -92,7 +92,7 @@ impl Default for LiveStackConfig {
             match_flux_tolerance: 0.7,
             min_matched_pairs: 5,
             // Gated on the RMS over the pairs that survive outlier rejection
-            // (see `fit_transform_robust`), not over every nearest-neighbour
+            // (see `fit_transform_robust`), not over every nearest-neighbor
             // pairing. 10.0 was not a quality gate at all — a 10px misalignment
             // folded into the stack is a visibly smeared image; it only ever
             // measured how badly the matcher mis-paired. 2.0px of *inlier* RMS
@@ -632,7 +632,7 @@ impl LiveStacker {
         }
 
         // Step 3: Fit the transform robustly. Fitting over every
-        // nearest-neighbour pair lets a few mis-pairings from the 50px match
+        // nearest-neighbor pair lets a few mis-pairings from the 50px match
         // radius dominate the least squares — see [`fit_transform_robust`],
         // which first finds the largest set of pairs agreeing on one transform
         // and then clips what remains. `residual` below is therefore the RMS
@@ -770,7 +770,7 @@ impl LiveStacker {
     /// sample of the *same* channel, so every interleaved slot owns its own
     /// `sum` / `sum_sq` / `count` and its own sigma-clip decision. No value
     /// from one channel ever contributes to, or is rejected on behalf of,
-    /// another channel — colour balance is preserved and a per-channel
+    /// another channel — color balance is preserved and a per-channel
     /// outlier (e.g. a hot pixel in only the R plane) is clipped from that
     /// channel alone.
     fn accumulate_pixels(&mut self, aligned_pixels: &[f64]) -> u64 {
@@ -960,7 +960,7 @@ struct StarMatch {
     distance: f64,
 }
 
-/// Match stars between reference and frame by *mutual* nearest neighbour, with
+/// Match stars between reference and frame by *mutual* nearest neighbor, with
 /// a radius and a flux-ratio constraint.
 ///
 /// A pair is kept only when the frame star is the reference star's closest
@@ -973,11 +973,11 @@ struct StarMatch {
 /// The mutual test is what stops a *steal chain*. The previous matcher walked
 /// the reference stars brightest-first and consumed whichever frame star it
 /// picked. A bright reference star the frame detector happened to miss would
-/// therefore take a neighbour tens of pixels away but still inside the 50px
-/// radius; that neighbour's true owner, now denied, took the next one along;
+/// therefore take a neighbor tens of pixels away but still inside the 50px
+/// radius; that neighbor's true owner, now denied, took the next one along;
 /// and the displacement propagated across the field in a single direction. A
 /// chain of wrong pairs that all point the same way is the worst possible input
-/// to a least-squares fit — the errors reinforce instead of cancelling, and no
+/// to a least-squares fit — the errors reinforce instead of canceling, and no
 /// amount of outlier rejection downstream can tell the coherent majority-ish
 /// bloc from the truth. Under the mutual test an orphaned reference star simply
 /// fails to match: the frame star it wanted is 2px from its real owner and 45px
@@ -1126,7 +1126,7 @@ const CLIP_SIGMA: f64 = 3.0;
 /// to the minimum on detector centroid noise alone.
 const CLIP_FLOOR_PX: f64 = 1.5;
 
-/// Enough passes to shed the pairs a nearest-neighbour matcher gets wrong;
+/// Enough passes to shed the pairs a nearest-neighbor matcher gets wrong;
 /// more only chases centroid noise.
 const MAX_CLIP_PASSES: usize = 5;
 
@@ -1134,7 +1134,7 @@ const MAX_CLIP_PASSES: usize = 5;
 /// agreeing with it, in reference pixels. Star centroids on a well-sampled
 /// frame are good to a few tenths of a pixel, so 2px is loose enough to hold
 /// every genuinely-corresponding pair and far tighter than the tens of pixels a
-/// mis-paired neighbour lands at.
+/// mis-paired neighbor lands at.
 const CONSENSUS_INLIER_PX: f64 = 2.0;
 
 /// Below this RMS the pairs already agree on one transform and the consensus
@@ -1249,10 +1249,10 @@ fn consensus_inliers(matches: &[StarMatch], ref_centroid: (f64, f64)) -> Option<
 /// Fit the frame→reference transform with outlier rejection, and report the
 /// fit, the RMS residual **over the surviving pairs**, and how many survived.
 ///
-/// A single least-squares fit over every nearest-neighbour match is not robust.
+/// A single least-squares fit over every nearest-neighbor match is not robust.
 /// `match_radius_px` defaults to 50 in frames whose mean star separation is
 /// under 100px and the flux gate is loose, so the matcher can pair a star with
-/// a neighbour tens of pixels away. A handful of such pairs drags the Procrustes
+/// a neighbor tens of pixels away. A handful of such pairs drags the Procrustes
 /// fit far enough to inflate the RMS past the rejection ceiling: two frames of
 /// the same 40-star field differing by a rigid 2.2px translation measure
 /// 10.34px and are refused, when the correct fit is sub-pixel.
@@ -1401,7 +1401,7 @@ fn apply_transform_bilinear(
                 let ix = fx_floor as i64;
                 let iy = fy_floor as i64;
 
-                // Require the base pixel (ix, iy) in range. The +1 neighbours
+                // Require the base pixel (ix, iy) in range. The +1 neighbors
                 // only contribute when the fractional offset is non-zero, so a
                 // sample landing exactly on the last row/column (dx==0/dy==0)
                 // must not be dropped: an `ix+1 >= width` test would discard
@@ -1827,7 +1827,7 @@ mod tests {
         // with matched_pairs=10 and residual=0.5. The average must be exactly
         // 10.0 and 0.5; counting the reference in the divisor dilutes it to 8.0
         // and 0.4.
-        // reference frame initialised but not measured
+        // reference frame initialized but not measured
         let mut stats = StackingStats {
             stacked_frame_count: 1,
             ..Default::default()
@@ -1891,7 +1891,7 @@ mod tests {
         );
     }
 
-    // OSC / colour stacking
+    // OSC / color stacking
 
     /// Translate a star field by a (whole-pixel) offset so the mono and RGB
     /// "second frame" share an identical geometric shift.
@@ -2012,7 +2012,7 @@ mod tests {
             .collect();
         let frame = make_test_image(512, 512, &inconsistent);
 
-        // Gate disabled -> the poor fit is still accepted (historic behaviour).
+        // Gate disabled -> the poor fit is still accepted (historic behavior).
         let mut permissive = LiveStacker::new(
             &reference,
             LiveStackConfig {
@@ -2266,7 +2266,7 @@ mod tests {
         assert_eq!(stacker.frame_count(), 2);
 
         let px = result.as_u16().expect("u16 result");
-        // Probe pixels: the centres of the first three stars (in reference
+        // Probe pixels: the centers of the first three stars (in reference
         // coords) plus a background sample. These are the captured golden
         // values for the 3,2-shift two-frame mean stack.
         // Captured golden vector for the integer-(3,2)-shift two-frame mean
@@ -2366,7 +2366,7 @@ mod tests {
             rgb_tf.ty
         );
         // Sanity: the recovered shift inverts the applied star shift. The test
-        // field renders star peaks at integer-rounded centres
+        // field renders star peaks at integer-rounded centers
         // (`make_test_image` uses `sx as i32`), so the geometric offset both
         // pipelines actually see is the rounded shift; the centroid solve then
         // recovers it to sub-pixel precision. We therefore compare against the
@@ -2548,7 +2548,7 @@ mod tests {
         assert_eq!(result.pixel_type, PixelType::U16);
         assert_eq!(stacker.frame_count(), 2);
 
-        // At a star centre, R should be brighter than B given the gains
+        // At a star center, R should be brighter than B given the gains
         // (0.8 vs 0.6), confirming channels were not transposed.
         let px = result.as_u16().expect("u16 rgb result");
         let base = (100 * 512 + 100) * 3;
@@ -2584,10 +2584,10 @@ mod tests {
 
     /// Two views of the same star field differing by a rigid translation,
     /// where the 50px match radius lets the greedy matcher pair a few stars
-    /// with the wrong neighbour.
+    /// with the wrong neighbor.
     ///
     /// A plain least-squares fit over every pair is dragged far enough by those
-    /// few to report a residual metres away from the truth — that is how a pure
+    /// few to report a residual meters away from the truth — that is how a pure
     /// 2.2px translation of a 40-star field measures 10.34px and is refused by
     /// a 10.00px ceiling. Fitting with outlier rejection must recover the true
     /// sub-pixel transform.
@@ -2662,7 +2662,7 @@ mod tests {
     /// The mis-pairing mechanism is the real one. `match_stars` walks the
     /// reference stars brightest-first and *consumes* the frame star it picks.
     /// A bright reference star the frame detector missed therefore steals a
-    /// neighbour inside the 50px radius, that neighbour's true owner is denied
+    /// neighbor inside the 50px radius, that neighbor's true owner is denied
     /// and steals another, and the cascade seeds several ~45px pairs. Fitting
     /// over all of them puts the residual far past any meaningful ceiling — the
     /// reported 10.34px on a 2.2px translation. The fit has to survive that.
@@ -2805,7 +2805,7 @@ mod tests {
             let ry = 40.0 + (i / 5) as f64 * 110.0;
             matches.push(pair(rx, ry, rx - dx, ry - dy));
         }
-        // ... and 8 stolen ones, each taking the neighbour 45px to its right.
+        // ... and 8 stolen ones, each taking the neighbor 45px to its right.
         for i in 0..8 {
             let rx = 60.0 + (i % 4) as f64 * 100.0;
             let ry = 300.0 + (i / 4) as f64 * 100.0;
@@ -2850,7 +2850,7 @@ mod tests {
     }
 
     /// End-to-end through `add_frame`: a rigid 2px shift of a field dense enough
-    /// for neighbours to be inside the match radius must register, even when
+    /// for neighbors to be inside the match radius must register, even when
     /// several of the brightest reference stars are missing from the frame.
     ///
     /// Rows are spaced wider than the 50px match radius and columns closer than

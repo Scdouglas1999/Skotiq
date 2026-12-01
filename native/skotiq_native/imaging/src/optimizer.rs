@@ -565,7 +565,7 @@ mod tests {
         let mut exposures = vec![120.0; good_n];
 
         // The villain: very low SNR but high noise. Its huge variance (weighted
-        // by w²) swamps the denominator faster than its meagre signal lifts the
+        // by w²) swamps the denominator faster than its meager signal lifts the
         // numerator, so the stacked SNR *falls* when it is included. It is
         // appended at the END so its original index (good_n) differs from its
         // weight rank (last).

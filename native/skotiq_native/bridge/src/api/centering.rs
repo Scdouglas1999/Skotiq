@@ -117,7 +117,7 @@ pub async fn api_center_on_target(
 }
 
 /// Stop the centering run in progress: the exposure or slew under way is
-/// aborted and the run ends cancelled. Nothing happens when none runs.
+/// aborted and the run ends canceled. Nothing happens when none runs.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_cancel_centering() {
     if skotiq_sequencer::executor_handle()

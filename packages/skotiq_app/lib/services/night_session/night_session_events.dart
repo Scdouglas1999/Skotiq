@@ -195,7 +195,7 @@ class NightSessionEventsNotifier extends StateNotifier<NightSessionEvents> {
     final result = next.result;
     final startedAt = _autofocusStartedAt;
     _autofocusStartedAt = null;
-    // A failed or cancelled run moved nothing worth marking.
+    // A failed or canceled run moved nothing worth marking.
     if (next.hasError || result == null) return;
     final now = DateTime.now();
     _addAutofocus(

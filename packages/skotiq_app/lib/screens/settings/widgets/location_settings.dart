@@ -162,7 +162,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                 // three editors open reading "0 °", "0 °", "0 m" — a settled
                 // position, in the same type as a site somebody typed.
                 //
-                // Say so, in the app's warning colour, the way the Sequencer's
+                // Say so, in the app's warning color, the way the Sequencer's
                 // target card says "Not set" over its 0h/+0° placeholder
                 // instead of printing `00h 00m 00s`.
                 if (!settings.hasObserverLocation)
@@ -221,7 +221,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                   // rows are conditional — the "observing site not set" banner
                   // and the place-search results — so setting a site shrinks
                   // the list by one and these three identical SettingRows can
-                  // take their neighbours' state.
+                  // take their neighbors' state.
                   //
                   // Verified by driving the built app: detect on a profile
                   // with no site, unkeyed, reproduced it every time; keyed, the
@@ -660,7 +660,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
 
   /// Import a horizon obstruction profile from a Stellarium-style `.hor` file
   /// or a CSV of `azimuth,altitude` pairs. Every sample is persisted, and the
-  /// eight compass fields on this page summarise them (highest altitude per
+  /// eight compass fields on this page summarize them (highest altitude per
   /// 45° sector, so the number shown never under-reports an obstruction).
   ///
   /// [SiteHorizonProfile] carries the SAMPLES, not just the eight sector
@@ -928,7 +928,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
   /// `clockProvider` parses only `UTC` and `UTC±HH:MM`, so a stored IANA name
   /// resolves to null and silently falls back to the system clock while the
   /// setting still persists and displays. Migrating means the choice the
-  /// operator already made is honoured.
+  /// operator already made is honored.
   void _migrateLegacyTimezone(AppSettingsState settings) {
     if (_legacyTimezoneMigrated) return;
     final stored = settings.timezone;

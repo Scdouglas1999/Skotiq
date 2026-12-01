@@ -2,14 +2,14 @@
 ///
 /// When the executor enters `Recovering`, this banner pins to the top of
 /// the Run Dashboard (above [RunDashboardCriticalBanner]) and surfaces:
-///   * cause description (humanised)
+///   * cause description (humanized)
 ///   * attempt counter ("Attempt 2 of 9")
 ///   * countdown until the next auto-retry
 ///   * "Try Now" button (forces an immediate retry)
 ///   * "Skip Node" button (skips the currently failing node and continues)
 ///   * "Abort" button, hold-to-confirm (exits the loop, marks Failed)
 ///
-/// Reuses the design-system colour tokens from [SkotiqColors] so the
+/// Reuses the design-system color tokens from [SkotiqColors] so the
 /// red palette matches the existing critical-event banner.
 library;
 
@@ -416,9 +416,9 @@ class _RecoveryActionButtonsState extends State<_RecoveryActionButtons> {
 
 /// Status-LED widget used by the sequencer screen's top bar and the
 /// dashboard header. Reads [sequenceProgressProvider] for the canonical
-/// state and renders a small dot with a colour that matches the state.
+/// state and renders a small dot with a color that matches the state.
 /// Recovering pulses red; Failed is solid red; Paused is orange; Running
-/// is green; Idle is grey.
+/// is green; Idle is gray.
 class SequencerStatusLed extends ConsumerWidget {
   final double size;
   final bool showLabel;

@@ -84,8 +84,8 @@ fn the_cd_matrix_doubles_and_the_reference_pixel_halves() {
 
 #[test]
 fn the_reference_pixel_still_points_at_the_same_sky() {
-    // The reference pixel is the frame centre in both grids: a 64-wide frame
-    // centres on 1-based pixel 32.5, and its half-scale grid on 16.5.
+    // The reference pixel is the frame center in both grids: a 64-wide frame
+    // centers on 1-based pixel 32.5, and its half-scale grid on 16.5.
     let image = synthetic_star_field(64, 32, 1, 3);
     let half = downsample_2x(&image).expect("the image halves");
     let full_wcs = image.wcs().expect("the base carries a WCS");

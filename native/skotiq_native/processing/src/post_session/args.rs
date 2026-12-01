@@ -30,7 +30,7 @@ pub(crate) struct CalibrationArgs {
 /// The production `StarDetectionConfig::default()` is tuned for real CCD frames.
 /// These optional overrides let callers loosen the hot-pixel / SNR / sharpness
 /// gates for unusual data (very short subs, undersampled optics, or synthetic
-/// frames) — the PixInsight StarDetector "sensitivity" analogue. Each `0`/unset
+/// frames) — the PixInsight StarDetector "sensitivity" analog. Each `0`/unset
 /// field keeps the production default for that knob.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -46,7 +46,7 @@ pub(crate) struct DetectionArgs {
     /// Minimum SNR (default 5.0).
     pub(crate) min_snr: f64,
     /// Maximum sharpness, 0..1 (default 0.95; raise toward 1.0 to keep
-    /// tight/idealised PSFs the hot-pixel gate would otherwise reject).
+    /// tight/idealized PSFs the hot-pixel gate would otherwise reject).
     pub(crate) max_sharpness: f64,
 }
 
@@ -196,7 +196,7 @@ pub(crate) struct OutputArgs {
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct IntegrateSessionArgs {
     /// Caller-chosen id this run answers to for cancellation
-    /// ([`post_session_cancel`]). Empty ⇒ the run is not cancellable, and no
+    /// ([`post_session_cancel`]). Empty ⇒ the run is not cancelable, and no
     /// registry entry is made.
     pub(crate) run_id: String,
     /// Light-frame paths (FITS/XISF/etc.), in any order.

@@ -4,9 +4,9 @@ part of '../stacking_panel.dart';
 ///
 /// Toggling the switch flips [LiveStackingConfig.sensorMode] between `mono` and
 /// a color mode; when ON it reveals the Bayer-pattern and demosaic-quality
-/// dropdowns. Defaults are camera-aware: when a colour camera is connected, the
-/// switch defaults ON, the colour mode resolves to `auto` (honour the frame's
-/// declared geometry), and the Bayer dropdown's Auto entry is labelled with the
+/// dropdowns. Defaults are camera-aware: when a color camera is connected, the
+/// switch defaults ON, the color mode resolves to `auto` (honor the frame's
+/// declared geometry), and the Bayer dropdown's Auto entry is labeled with the
 /// camera's detected pattern.
 class _OscStackingSection extends StatelessWidget {
   final LiveStackingConfig config;
@@ -21,7 +21,7 @@ class _OscStackingSection extends StatelessWidget {
     required this.onConfigChanged,
   });
 
-  /// Whether OSC/colour stacking is enabled (any non-mono sensor mode).
+  /// Whether OSC/color stacking is enabled (any non-mono sensor mode).
   bool get _enabled => config.sensorMode != SensorMode.mono;
 
   /// The camera's detected Bayer pattern (upper-cased) when it reports one,
@@ -39,8 +39,8 @@ class _OscStackingSection extends StatelessWidget {
       onConfigChanged(config.copyWith(sensorMode: SensorMode.mono));
       return;
     }
-    // Turning colour ON: prefer `auto` so a frame that declares its own Bayer
-    // geometry (or a colour camera that reports one) is honoured without
+    // Turning color ON: prefer `auto` so a frame that declares its own Bayer
+    // geometry (or a color camera that reports one) is honored without
     // pinning a pattern the user did not choose. With no camera-derived hint we
     // still use `auto` — the engine debayers only when the frame actually
     // carries CFA geometry, never guessing.

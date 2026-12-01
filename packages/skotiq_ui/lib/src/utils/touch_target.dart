@@ -12,7 +12,7 @@ import 'package:skotiq_design/skotiq_design.dart';
 /// panel for a pointer that has none of the imprecision the rule exists to
 /// absorb.
 ///
-/// Every control that needs both behaviours was writing its own
+/// Every control that needs both behaviors was writing its own
 /// `switch (Theme.of(context).platform)`, four at last count, each subtly
 /// different. This is that switch, once.
 ///

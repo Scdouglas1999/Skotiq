@@ -1,4 +1,4 @@
-//! Colour saturation on stretched data, with the boost attenuated where it
+//! Color saturation on stretched data, with the boost attenuated where it
 //! would do harm.
 //!
 //! Saturation moves each channel away from the pixel's own luminance:
@@ -10,7 +10,7 @@
 //!
 //! `amount = 0` leaves every sample exactly where it was, `amount > 0` pushes
 //! the channels apart, and `amount = −1` collapses them onto `L` — a
-//! desaturation to grey. Writing the operation as a *departure* from the input
+//! desaturation to gray. Writing the operation as a *departure* from the input
 //! rather than as `L + gain·(v_c − L)` is what makes the zero case exact.
 //!
 //! # Luminance protection
@@ -87,7 +87,7 @@ const PROTECTION: ParamSpec = ParamSpec::number(
 .about("How strongly highlights are held back from the change.");
 const PARAMS: &[ParamSpec] = &[AMOUNT, PROTECTION];
 
-/// Moves colour away from luminance, protecting both ends of the display range.
+/// Moves color away from luminance, protecting both ends of the display range.
 pub struct SaturationV1;
 
 /// One step's validated parameters.

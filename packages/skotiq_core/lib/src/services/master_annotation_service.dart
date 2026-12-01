@@ -30,13 +30,13 @@ typedef StarConeSearchForAnnotation =
     });
 
 /// Builds the catalog-powered [AnnotationLayer] drawn over a finished master:
-/// labelled, kinded markers at pixel positions for the deep-sky objects and
+/// labeled, kinded markers at pixel positions for the deep-sky objects and
 /// named bright stars that fall inside the master's field.
 ///
 /// The pipeline (per the Smart Morning Report design, Pillar 3):
 ///  1. **Cone-search** the DSO catalog ([CatalogManager.searchDsoNearby]) and
 ///     the star catalog ([HygStarCatalog.getStarsNear]) over the master's field,
-///     centred on the image, radius = half the FOV diagonal.
+///     centered on the image, radius = half the FOV diagonal.
 ///  2. **Project** each object's (RA, Dec) to a pixel via
 ///     [GnomonicProjection.worldToPixel].
 ///  3. **Clip** to the image bounds and **map** the catalog type to an
@@ -56,7 +56,7 @@ class MasterAnnotationService {
   final StarConeSearchForAnnotation _starSearch;
 
   /// Only stars with a proper name (not a bare catalog id) are annotated, to
-  /// keep the layer to recognisable landmarks; this caps how many per field.
+  /// keep the layer to recognizable landmarks; this caps how many per field.
   static const int maxNamedStars = 24;
 
   /// Build the annotation layer for the master whose solved WCS is [wcs].

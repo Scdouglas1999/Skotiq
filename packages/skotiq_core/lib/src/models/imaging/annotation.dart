@@ -1,5 +1,5 @@
 /// Value types for the catalog-powered annotation layer drawn over a finished
-/// master — a labelled, kinded marker at a pixel position, grouped into a layer
+/// master — a labeled, kinded marker at a pixel position, grouped into a layer
 /// that carries the master's dimensions.
 ///
 /// Pure, immutable value types with `fromJson`/`toJson` round-trips and value
@@ -12,7 +12,7 @@ library;
 import '../../utils/json_validation.dart';
 
 enum AnnotationKind {
-  /// A catalogued star (named bright star).
+  /// A cataloged star (named bright star).
   star,
 
   galaxy,
@@ -62,15 +62,15 @@ enum AnnotationKind {
 }
 
 /// One annotation marker: a [label] at pixel ([x], [y]) of the given [kind],
-/// sized [sizePx] (the catalogued object's apparent diameter in master pixels),
+/// sized [sizePx] (the cataloged object's apparent diameter in master pixels),
 /// with an optional position angle [paDeg] for an elongated object.
 class Annotation {
   final String label;
 
-  /// Marker centre X (master px).
+  /// Marker center X (master px).
   final double x;
 
-  /// Marker centre Y (master px).
+  /// Marker center Y (master px).
   final double y;
 
   final AnnotationKind kind;

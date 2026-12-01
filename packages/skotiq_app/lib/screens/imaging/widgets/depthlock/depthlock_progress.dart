@@ -24,7 +24,7 @@ class DepthLockProgress extends StatelessWidget {
 
   final DepthLockGoal goal;
 
-  /// The list row's variant: bar and one line, no labelled end-points.
+  /// The list row's variant: bar and one line, no labeled end-points.
   final bool compact;
 
   @override
@@ -132,7 +132,7 @@ class DepthLockProgress extends StatelessWidget {
     );
   }
 
-  /// The bar takes the state's own colour so the element reads the same way
+  /// The bar takes the state's own color so the element reads the same way
   /// as the chip beside it.
   SkotiqProgressState _barState(DepthLockState state) => switch (state) {
         DepthLockState.insufficientEvidence => SkotiqProgressState.paused,

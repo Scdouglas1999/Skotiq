@@ -45,7 +45,7 @@ final effectiveFocuserBacklashProvider = Provider<EffectiveFocuserBacklash>((
   return resolveEffectiveFocuserBacklash(
     operatorEnteredSteps: resolved.afBacklashIn,
     // The same switch `sequence_serializer` and `autofocus_controls` already
-    // honour when they build the wire config: with compensation off the
+    // honor when they build the wire config: with compensation off the
     // operator's figure is zeroed before native sees it, so it is not in force
     // and must not be reported as though it were.
     operatorCompensationEnabled: !resolved.afBacklashCompMethod
@@ -179,7 +179,7 @@ class FocuserBacklashOfferNotifier
       return;
     }
     if (!failureMessage.contains(autofocusLandingVerificationFailureMarker)) {
-      // Some other failure — no stars, a cancelled run, a driver fault. It
+      // Some other failure — no stars, a canceled run, a driver fault. It
       // says nothing about the gear train, so it must not push towards a
       // calibration the operator does not need.
       return;

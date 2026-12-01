@@ -1,7 +1,7 @@
 use super::*;
 use skotiq_imaging::BayerPattern;
 
-/// Serialises every test that touches the process-global `LIVE_STACKER`
+/// Serializes every test that touches the process-global `LIVE_STACKER`
 /// singleton so they don't clobber each other's session under `cargo test`'s
 /// parallel harness. Tests that only exercise pure parsing don't need it.
 static SINGLETON_TEST_LOCK: Mutex<()> = Mutex::new(());
@@ -159,7 +159,7 @@ fn osc_start_from_data_without_pattern_is_error() {
 
 // RGB round-trip
 
-/// A small, fully-specified RGGB CFA where each colour site holds a distinct
+/// A small, fully-specified RGGB CFA where each color site holds a distinct
 /// ADU so we can predict the demosaiced RGB at a known pixel exactly.
 /// Layout (RGGB): row0 = R G R G, row1 = G B G B, ...
 /// R sites = 1000, G sites = 500, B sites = 100.

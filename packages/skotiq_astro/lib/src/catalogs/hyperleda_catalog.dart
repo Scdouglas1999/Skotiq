@@ -191,7 +191,7 @@ class HyperLedaCatalogLoader {
     return all.where((g) => (g.magnitude ?? 99) <= maxMagnitude).toList();
   }
 
-  /// Galaxies within `radiusDegrees` of the given centre, nearest first.
+  /// Galaxies within `radiusDegrees` of the given center, nearest first.
   ///
   /// HyperLEDA is ~3 million rows, so this streams the file in a background
   /// isolate and keeps only the rows inside the cone rather than loading the

@@ -12,7 +12,7 @@ import '../your_sky/sky_atlas_format.dart';
 /// confirm the swarm radius, and seed it as a shared target on the hub.
 ///
 /// Resolves the newly-created [SharedTarget] once the hub accepts it (so the
-/// caller can route into its detail screen), or null if the user cancelled.
+/// caller can route into its detail screen), or null if the user canceled.
 Future<SharedTarget?> showShareTargetSheet(BuildContext context) {
   return showAdaptiveModal<SharedTarget>(
     context: context,

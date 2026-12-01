@@ -46,9 +46,9 @@ Left to right, on a `-webkit-app-region: drag`-equivalent (`WindowDragArea` alre
 | Zone | Content | Spec |
 |---|---|---|
 | Brand | 22 × 22 `primary` rounded-6 square with `LucideIcons.sparkles` in `onPrimary` at 14 px; wordmark `SKOTIQ` 12 px / 700 / +1.6 tracking in `textPrimary` | left padding 16, gap 10 |
-| **Command field** | centred, `max-width 520`, `min-width 320`, height 30, `field` decoration on `surface`, `LucideIcons.search` 15 px muted, placeholder "Search targets, settings, or jump to a screen" 13 px muted, trailing `kbd` chip "Ctrl K" | Opens the command palette (§7). Click anywhere on it or press Ctrl/Cmd+K |
-| Actions | four 32 × 32 `SkotiqIconButton`s, gap 2: remote-connection indicator (`monitor` when local, `wifi` when remote, badge dot when degraded; this is the existing `RemoteConnectionIndicator`), alerts (`bell`, existing `TransientAlertBadge` + notification centre), **help for this screen** (`help-circle`, replaces the tour toasts, see 05 §11), settings (`settings`, → `/settings`) | icons 17 px `textSecondary`, hover `surfaceHover` fill + `textPrimary` |
-| Window controls | existing `WindowControls`, `ShellChromeMetrics.windowControlWidth` (46) each, no radius, icons 14 px muted, 8 px gap before the group | unchanged behaviour |
+| **Command field** | centered, `max-width 520`, `min-width 320`, height 30, `field` decoration on `surface`, `LucideIcons.search` 15 px muted, placeholder "Search targets, settings, or jump to a screen" 13 px muted, trailing `kbd` chip "Ctrl K" | Opens the command palette (§7). Click anywhere on it or press Ctrl/Cmd+K |
+| Actions | four 32 × 32 `SkotiqIconButton`s, gap 2: remote-connection indicator (`monitor` when local, `wifi` when remote, badge dot when degraded; this is the existing `RemoteConnectionIndicator`), alerts (`bell`, existing `TransientAlertBadge` + notification center), **help for this screen** (`help-circle`, replaces the tour toasts, see 05 §11), settings (`settings`, → `/settings`) | icons 17 px `textSecondary`, hover `surfaceHover` fill + `textPrimary` |
+| Window controls | existing `WindowControls`, `ShellChromeMetrics.windowControlWidth` (46) each, no radius, icons 14 px muted, 8 px gap before the group | unchanged behavior |
 
 Removed from the title bar: the equipment-profile button (profiles live on the Equipment screen and
 in the instrument bar's equipment pill).
@@ -61,7 +61,7 @@ in the instrument bar's equipment pill).
 |---|---|---|
 | Width | 64 | 220 |
 | Padding | 12 top/left/right, 8 bottom | same |
-| Item | 40 × 40, radius `radiusLg`, icon 18 centred (padding 11 = (40 − 18) / 2, derived, not a spacing token) | 40 high, full width, icon 18 + label in `button` style, padding-left 11, gap 12 |
+| Item | 40 × 40, radius `radiusLg`, icon 18 centered (padding 11 = (40 − 18) / 2, derived, not a spacing token) | 40 high, full width, icon 18 + label in `button` style, padding-left 11, gap 12 |
 | Group | 14 px vertical gap between groups | 11 px `eyebrow` label ("OBSERVE") with 10 px above, 4 px below |
 | Selected | fill `primary` 12%, icon `primary` | same + label `primary` |
 | Hover | fill `surfaceHover`, icon `textPrimary` | same |
@@ -179,7 +179,7 @@ chrome).
 
 New widget `CommandPalette` (`packages/skotiq_app/lib/widgets/command_palette/`), shown with
 `showGeneralDialog` + `Align(alignment: Alignment.topCenter)` and a 96 px top inset (NOT
-`SkotiqDialog`, which forces a title row, a close button and centre alignment). `dialog`
+`SkotiqDialog`, which forces a title row, a close button and center alignment). `dialog`
 decoration, 560 px wide, input 40 px. Results grouped with eyebrows: **Screens** (every rail destination + Settings sections +
 route-only screens: Polar alignment, Flat wizard, Session review, Mosaic, Pairing, Diagnostics),
 **Targets** (`objectSearchProvider`, the same provider behind the Planetarium search box; shows

@@ -428,7 +428,7 @@ List<SummaryFragment> nodeSummary(
           // Loop-until-stopped ignores per-filter counts — show
           // "L·R·G·B · 1 each · looping" rather than the (irrelevant) fixed
           // counts so the tree summary matches the actual round-robin-forever
-          // behaviour.
+          // behavior.
           : loop
               ? <SummaryFragment>[
                   StaticFragment(

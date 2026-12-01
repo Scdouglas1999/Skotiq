@@ -32,15 +32,15 @@ pub(crate) struct DarkroomContextArgs {
     /// Longest viewport edge in pixels. The coarsest level still at least this
     /// large is chosen, so the preview is never upscaled.
     pub(crate) max_dimension: Option<u32>,
-    /// Render only through this step index, materialising a stage master.
+    /// Render only through this step index, materializing a stage master.
     pub(crate) stop_after: Option<usize>,
-    /// Cancellation handle. A render started without one is not cancellable and
+    /// Cancellation handle. A render started without one is not cancelable and
     /// says so in its reply.
     pub(crate) render_id: String,
     /// `"auto"` (default) | `"unit"` | `"screen"`; see
     /// [`super::render::PreviewEncoding`].
     pub(crate) encoding: String,
-    /// Photometry for `color_calibrate`. An empty list attaches no catalogue, so
+    /// Photometry for `color_calibrate`. An empty list attaches no catalog, so
     /// the operation reports itself explicitly skipped instead of fitting
     /// against nothing.
     pub(crate) catalog_stars: Vec<CatalogStar>,
@@ -50,7 +50,7 @@ pub(crate) struct DarkroomContextArgs {
     pub(crate) measure_only: bool,
 }
 
-/// Which stage of the stack an export materialises.
+/// Which stage of the stack an export materializes.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct ExportStageArgs {
@@ -91,7 +91,7 @@ pub(crate) struct DarkroomExportArgs {
     /// Whether to write the sidecar at all. Defaults to `true`; see
     /// [`super::export`].
     pub(crate) write_sidecar: Option<bool>,
-    /// Apply the engine's own auto screen transfer before quantising an
+    /// Apply the engine's own auto screen transfer before quantizing an
     /// 8/16-bit output whose pixels are still linear. Absent refuses the export
     /// rather than inventing a mapping.
     pub(crate) screen_transfer: bool,
@@ -104,7 +104,7 @@ pub(crate) struct DarkroomExportArgs {
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct DarkroomRegistryArgs {
     /// A linear master to measure auto-parameters and a first-draft recipe
-    /// from. Empty returns the operation catalogue alone.
+    /// from. Empty returns the operation catalog alone.
     pub(crate) master_path: String,
     /// Optional active live-stack filter key to measure a first-draft recipe
     /// directly from in-memory live stack pixels.
@@ -114,7 +114,7 @@ pub(crate) struct DarkroomRegistryArgs {
     pub(crate) base_master_ref: String,
     /// Id the drafted recipe carries. Empty uses `"draft"`.
     pub(crate) recipe_id: String,
-    /// A target's per-filter masters to draft as one colour composite, in
+    /// A target's per-filter masters to draft as one color composite, in
     /// place of `masterPath`. The reply names the reference master the
     /// composite's recipe renders over as `masterPath`.
     pub(crate) composite: Option<super::composite::CompositeArgs>,
@@ -145,12 +145,12 @@ pub(crate) struct DarkroomCancelResult {
     pub(crate) cancel_requested: bool,
 }
 
-/// The typed outcome a cancelled Darkroom call returns as its `Err` payload: the
+/// The typed outcome a canceled Darkroom call returns as its `Err` payload: the
 /// JSON encoding of this struct, so a caller decodes it instead of matching on
 /// prose.
 ///
 /// The `kind` discriminator is the same constant the post-session surface uses,
-/// so one Dart decoder recognises a cancelled dawn job and a cancelled render.
+/// so one Dart decoder recognizes a canceled dawn job and a canceled render.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CancelledRender {
@@ -228,7 +228,7 @@ impl FailedStep {
 /// order, naming what happened to it and why.
 ///
 /// A step that solved something while it ran carries it as `measured` — for
-/// `color_calibrate@1` the channel scales, the reference colour, the
+/// `color_calibrate@1` the channel scales, the reference color, the
 /// cross-matched star count and the fit residual. That is the read-back a draft
 /// pins into the recipe so later previews replay the balance rather than
 /// re-fitting it at a level that holds too few stars.

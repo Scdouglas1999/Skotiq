@@ -43,7 +43,7 @@ class SessionReviewController extends StateNotifier<SessionReviewState> {
   bool _nightReportRecomputed = false;
 
   /// Live integration-progress subscription bound from the post-session seam's
-  /// `IntegrationProgress` event stream; cancelled in [dispose].
+  /// `IntegrationProgress` event stream; canceled in [dispose].
   StreamSubscription<({String phase, double fraction})>? _progressSub;
 
   ImagesDao get _images => _ref.read(imagesDaoProvider);

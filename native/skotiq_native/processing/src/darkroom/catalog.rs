@@ -1,10 +1,10 @@
 //! The photometry the caller lends a render.
 //!
 //! Nothing photometric ships in a form the native side can read on its own: the
-//! HYG catalogue is downloaded on demand and the APASS query is a Dart service.
+//! HYG catalog is downloaded on demand and the APASS query is a Dart service.
 //! A render therefore takes its stars from the caller, already resolved, and
-//! attaches them as the render's catalogue. When the caller has none,
-//! `color_calibrate` finds no catalogue and records itself as explicitly
+//! attaches them as the render's catalog. When the caller has none,
+//! `color_calibrate` finds no catalog and records itself as explicitly
 //! skipped with that reason — the fresh-install case, stated rather than passed
 //! through as if the calibration had run.
 
@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use skotiq_imaging::recipe::{fingerprint_hex, CatalogError, CatalogStar, PhotometryCatalog};
 
-/// A catalogue over a fixed star list supplied with the render request.
+/// A catalog over a fixed star list supplied with the render request.
 pub(crate) struct SuppliedCatalog {
     /// Stars in a fixed order: sorted by right ascension, then declination, then
     /// V magnitude. The order is part of the determinism contract, so it is
@@ -21,10 +21,10 @@ pub(crate) struct SuppliedCatalog {
 }
 
 impl SuppliedCatalog {
-    /// The catalogue for `stars`, or `None` when the caller supplied none.
+    /// The catalog for `stars`, or `None` when the caller supplied none.
     ///
-    /// A star whose coordinates, magnitude or colour is not finite is left out:
-    /// a non-finite sample reaching the colour fit is indistinguishable from a
+    /// A star whose coordinates, magnitude or color is not finite is left out:
+    /// a non-finite sample reaching the color fit is indistinguishable from a
     /// measurement, and the fit would carry it into every pixel.
     pub(crate) fn new(stars: &[CatalogStar]) -> Option<Self> {
         let mut usable: Vec<CatalogStar> = stars
@@ -49,26 +49,26 @@ impl SuppliedCatalog {
         Some(Self { stars: usable })
     }
 
-    /// The catalogue as the handle an [`OpContext`](skotiq_imaging::recipe::OpContext)
+    /// The catalog as the handle an [`OpContext`](skotiq_imaging::recipe::OpContext)
     /// carries.
     pub(crate) fn into_handle(self) -> Arc<dyn PhotometryCatalog> {
         Arc::new(self)
     }
 
-    /// Number of usable stars the catalogue holds.
+    /// Number of usable stars the catalog holds.
     pub(crate) fn len(&self) -> usize {
         self.stars.len()
     }
 }
 
 impl PhotometryCatalog for SuppliedCatalog {
-    /// A digest of every star this catalogue would answer with, in the fixed
+    /// A digest of every star this catalog would answer with, in the fixed
     /// order [`SuppliedCatalog::new`] established.
     ///
     /// The engine folds it into the render cache key, so a request that carries
     /// a different star list cannot be served a boundary the previous one
     /// produced — the mistake that would otherwise show the first render's
-    /// colours under the second render's photometry.
+    /// colors under the second render's photometry.
     fn identity(&self) -> String {
         let mut text = String::with_capacity(self.stars.len() * 48);
         for star in &self.stars {

@@ -514,7 +514,7 @@ class _InstructionSetInfo extends StatelessWidget {
   }
 }
 
-/// Split a command-line argument string into tokens, honouring single and
+/// Split a command-line argument string into tokens, honoring single and
 /// double quotes (and backslash escapes) so paths/values containing spaces
 /// survive as one argument: `--out "my dir" -v` → `[--out, my dir, -v]`.
 List<String> _tokenizeScriptArgs(String input) {

@@ -16,7 +16,7 @@ import '../../../models/sequence/validation/validation_issue.dart';
 // dialog.
 
 /// Compares the post-session optical-train snapshot with the
-/// pre-session baseline. Returns an info-severity issue summarising
+/// pre-session baseline. Returns an info-severity issue summarizing
 /// the drift when one exists, or an empty list if no comparison is
 /// possible (no baseline / no post snapshot).
 ///

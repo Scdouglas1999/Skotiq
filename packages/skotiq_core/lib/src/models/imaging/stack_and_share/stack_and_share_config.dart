@@ -42,7 +42,7 @@ class StackAndShareConfig {
   /// Explicit Bayer pattern override (`"RGGB"`/`"BGGR"`/`"GRBG"`/`"GBRG"`), or
   /// `null` to let an OSC/auto run fall back to the pattern the reference frame
   /// declares via its FITS `BAYERPAT` geometry. Folded into
-  /// [LiveStackingConfig.bayerPattern]. An unrecognised string is a hard error
+  /// [LiveStackingConfig.bayerPattern]. An unrecognized string is a hard error
   /// native-side rather than a silent best-guess.
   final String? bayerPatternOverride;
 
@@ -69,7 +69,7 @@ class StackAndShareConfig {
   /// [bayerPatternOverride], [demosaicQuality]) folded in.
   ///
   /// This is the config the orchestrator hands to the live-stacking engine: it
-  /// guarantees the Stack-and-Share-level colour intent always reaches the
+  /// guarantees the Stack-and-Share-level color intent always reaches the
   /// engine, regardless of what defaults the wrapped [stackingConfig] carried.
   LiveStackingConfig get resolvedStackingConfig => stackingConfig.copyWith(
     sensorMode: sensorMode,

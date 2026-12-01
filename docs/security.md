@@ -257,7 +257,7 @@ dashboard's own (same) origin is allowed; additional origins come from
 allow-list or is same-origin; otherwise the header is omitted and the browser
 blocks the response. High-risk control paths (`isHighRiskControlPath`) get the
 same strict rule with the header omitted entirely on disallowed origins. The
-prior "reflect any origin matching host:port" behaviour was removed because it
+prior "reflect any origin matching host:port" behavior was removed because it
 could be bypassed with a spoofed `Host` header.
 
 ## 9. What logs redact / leak

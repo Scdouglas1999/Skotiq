@@ -6,7 +6,7 @@
 ///     ([registeredDeviceCount] > 0), and
 ///   * the host's delivery channel actually reaches phones
 ///     ([PushDeliveryChannel.cloud]) — a recording mock is a separate state,
-///     not a flavour of configured.
+///     not a flavor of configured.
 ///
 /// [canDeliver] is the single question the UI should ask.
 library;

@@ -171,7 +171,7 @@ async fn mountless_sequencer_frame_keeps_its_altitude_through_the_save_path() {
         airmass < plane_parallel && plane_parallel - airmass < 0.02,
         "AIRMASS {airmass} is not just below the plane-parallel ceiling {plane_parallel}"
     );
-    // ...and it describes the direction the file is labelled with.
+    // ...and it describes the direction the file is labeled with.
     let ra_deg = parsed.get_float("RA").expect("RA card must be present");
     assert!(
         (ra_deg - 2.5303 * 15.0).abs() < 1e-6,

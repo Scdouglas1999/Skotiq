@@ -1,8 +1,8 @@
 //! Drizzle (variable-pixel linear reconstruction) and Bayer-drizzle integration.
 //!
 //! This module implements the Fruchter–Hook *drizzle* algorithm — "variable-pixel
-//! linear reconstruction" — and its colour-filter-array (CFA / Bayer) variant for
-//! one-shot-colour (OSC) cameras. Drizzle is the standard technique for recovering
+//! linear reconstruction" — and its color-filter-array (CFA / Bayer) variant for
+//! one-shot-color (OSC) cameras. Drizzle is the standard technique for recovering
 //! resolution from a stack of **dithered, under-sampled** sub-frames: see
 //! Fruchter & Hook, *PASP* 114, 144 (2002), the method developed for the
 //! Hubble Deep Field.
@@ -28,9 +28,9 @@
 //! ## The overlap-area kernel (the heart of the algorithm)
 //!
 //! Output grid dimensions are `ceil(ref_w · scale) × ceil(ref_h · scale)`. For an
-//! input pixel whose **centre** maps (via the frame's [`TransformModel`], then a
+//! input pixel whose **center** maps (via the frame's [`TransformModel`], then a
 //! multiply by `scale`) to output coordinate `(ox, oy)`, the drop is a square of
-//! side `pixfrac · scale` centred at `(ox, oy)` — i.e. an input pixel, which is a
+//! side `pixfrac · scale` centered at `(ox, oy)` — i.e. an input pixel, which is a
 //! unit square in input space, shrinks to side `pixfrac` in input units and then
 //! magnifies by `scale` into output units. (We assume the transform is locally a
 //! similarity, the regime drizzle is used in; the drop is axis-aligned in output
@@ -65,18 +65,18 @@
 //! the box overlap with, respectively, a Gaussian footprint integrated over the
 //! cell (smoother, trades resolution for a softer noise floor) and a
 //! nearest-cell delta (`pixfrac → 0` limit: deposit the whole drop into the one
-//! cell containing the centre — the sharpest, noisiest choice). `Square` is the
+//! cell containing the center — the sharpest, noisiest choice). `Square` is the
 //! default and the one with rigorous flux-conservation guarantees.
 //!
 //! ## Bayer (CFA) drizzle
 //!
 //! [`bayer_drizzle_integrate`] drizzles a raw, **un-debayered** CFA mosaic. Each
-//! mosaic pixel carries exactly one colour (determined by its position in the
-//! Bayer pattern), so it is deposited **only into its own colour plane** of the
+//! mosaic pixel carries exactly one color (determined by its position in the
+//! Bayer pattern), so it is deposited **only into its own color plane** of the
 //! RGB output — there is *no* debayer interpolation. Dithering across frames
-//! fills in the colour planes that a single CFA frame leaves sparse, so the RGB
+//! fills in the color planes that a single CFA frame leaves sparse, so the RGB
 //! master is reconstructed at higher resolution directly from the raw sub-pixel
-//! samples. This is "Bayer drizzle" / "CFA drizzle" as popularised by
+//! samples. This is "Bayer drizzle" / "CFA drizzle" as popularized by
 //! DeepSkyStacker and PixInsight's `DrizzleIntegration` in CFA mode, and it
 //! avoids the chroma smearing a demosaic-then-drizzle pipeline introduces.
 //!
@@ -109,7 +109,7 @@ pub enum DrizzleKernel {
     #[default]
     Square,
     /// A **point** (delta) drop: the whole pixel is deposited into the single
-    /// output cell that contains the mapped centre (the `pixfrac → 0` limit).
+    /// output cell that contains the mapped center (the `pixfrac → 0` limit).
     /// Sharpest reconstruction but noisiest and prone to moiré if the dither
     /// pattern is poor; useful as a resolution upper bound / diagnostic.
     Point,
@@ -209,7 +209,7 @@ pub struct DrizzleFrame<'a> {
 /// `mosaic` is a single-channel raw CFA buffer (`width × height`, f64,
 /// row-major). `pattern` is the **effective** Bayer pattern at the mosaic origin
 /// `(0, 0)` (already composed with any sub-frame offset — see
-/// [`BayerPattern::shifted`]); the colour of mosaic pixel `(ix, iy)` is
+/// [`BayerPattern::shifted`]); the color of mosaic pixel `(ix, iy)` is
 /// `pattern.color_at(ix, iy)`. The `transform` and `weight` carry the same
 /// meaning as in [`DrizzleFrame`].
 #[derive(Debug, Clone, Copy)]
@@ -243,7 +243,7 @@ pub struct DrizzleOutput {
     /// For multi-channel masters the coverage is the **green/first-plane**
     /// geometric coverage in the RGB case (coverage is a geometric property of
     /// the drop, shared by all channels in [`drizzle_integrate`]); for Bayer
-    /// drizzle each colour plane has independent coverage, and this map reports
+    /// drizzle each color plane has independent coverage, and this map reports
     /// the **green** plane (the densest in a Bayer mosaic, hence the best
     /// coverage proxy).
     pub coverage: ImageData,
@@ -419,9 +419,9 @@ pub fn drizzle_frame_rows(
 /// Bayer-drizzle a population of raw CFA mosaics onto a `scale`× **3-channel RGB**
 /// output grid.
 ///
-/// Each mosaic pixel is deposited into **only** its own colour plane (the colour
+/// Each mosaic pixel is deposited into **only** its own color plane (the color
 /// given by `frame.pattern.color_at(ix, iy)`); there is no debayer interpolation.
-/// Coverage is tracked per colour plane (the planes fill in at different rates),
+/// Coverage is tracked per color plane (the planes fill in at different rates),
 /// and each plane's master is its own overlap-weighted average.
 ///
 /// # Errors
@@ -452,7 +452,7 @@ pub fn bayer_drizzle_integrate(
     let (out_w, out_h) = output_dims(ref_w, ref_h, cfg.scale);
     let cells = out_w * out_h;
 
-    // Per-colour-plane flux and weight (RGB → 3 planes), each independent because
+    // Per-color-plane flux and weight (RGB → 3 planes), each independent because
     // a CFA pixel only ever touches one plane and the planes fill at different
     // rates as the dither sweeps the mosaic.
     let mut flux = vec![0.0f64; cells * 3];
@@ -579,7 +579,7 @@ fn deposit_frame(
     }
     for iy in first_y..last_y {
         for ix in 0..width {
-            // Input pixel CENTRE maps to reference, then to the output grid.
+            // Input pixel CENTER maps to reference, then to the output grid.
             let (ox, oy) = map_center(transform, ix, iy, cfg.scale);
             if !(ox.is_finite() && oy.is_finite()) {
                 continue;
@@ -617,7 +617,7 @@ fn deposit_frame(
     }
 }
 
-/// Deposit every pixel of one CFA mosaic into its colour plane only.
+/// Deposit every pixel of one CFA mosaic into its color plane only.
 fn deposit_bayer_frame(
     frame: &BayerDrizzleFrame,
     cfg: &DrizzleConfig,
@@ -635,7 +635,7 @@ fn deposit_bayer_frame(
             if !v.is_finite() {
                 continue;
             }
-            // The colour plane is chosen by the EFFECTIVE pattern at (ix, iy):
+            // The color plane is chosen by the EFFECTIVE pattern at (ix, iy):
             // Red→0, Green→1, Blue→2 in the interleaved RGB output.
             let plane = match frame.pattern.color_at(ix, iy) {
                 BayerColor::Red => 0usize,
@@ -656,19 +656,19 @@ fn deposit_bayer_frame(
     }
 }
 
-/// Map an input pixel centre through the source→reference transform and then
+/// Map an input pixel center through the source→reference transform and then
 /// onto the `scale`× output grid.
 ///
-/// The registration transform is fitted in a *pixel-centre-at-integer-index*
+/// The registration transform is fitted in a *pixel-center-at-integer-index*
 /// frame — star centroids are computed as `Σ(index·flux)/Σflux`, so a star
 /// confined to pixel `(i, j)` has centroid `(i, j)`. The input sample is
-/// therefore the pixel centre at `(ix, iy)`, NOT `(ix + 0.5, iy + 0.5)`.
+/// therefore the pixel center at `(ix, iy)`, NOT `(ix + 0.5, iy + 0.5)`.
 ///
 /// Adding the `+0.5` *before* the transform only happens to be correct for
 /// identity/translation (the offset commutes); under a rotation it is sent onto
 /// the wrong axis and shifts the deposited drop by a whole output cell. Instead
-/// we apply the transform to the true centre and add the `+0.5` output-grid
-/// shift *after*, where output cell `c` occupies `[c, c+1)` (centre at `c+0.5`).
+/// we apply the transform to the true center and add the `+0.5` output-grid
+/// shift *after*, where output cell `c` occupies `[c, c+1)` (center at `c+0.5`).
 #[inline]
 fn map_center(transform: &TransformModel, ix: usize, iy: usize, scale: f64) -> (f64, f64) {
     let (rx, ry) = transform.apply(ix as f64, iy as f64);
@@ -683,7 +683,7 @@ fn drop_half_width(cfg: &DrizzleConfig) -> f64 {
     0.5 * cfg.pixfrac * cfg.scale
 }
 
-/// Invoke `f(cell_index, overlap_weight)` for every output cell the drop centred
+/// Invoke `f(cell_index, overlap_weight)` for every output cell the drop centered
 /// at `(ox, oy)` with half-width `half` deposits into, per the chosen kernel.
 ///
 /// `overlap_weight` is the geometric weight in `[0, (2·half)²]` for `Square`,
@@ -702,7 +702,7 @@ fn for_each_overlapped_cell<F: FnMut(usize, f64)>(
 ) {
     match kernel {
         DrizzleKernel::Point => {
-            // Deposit the whole drop into the one cell containing the centre.
+            // Deposit the whole drop into the one cell containing the center.
             let cx = ox.floor();
             let cy = oy.floor();
             if cx < 0.0 || cy < 0.0 {
@@ -730,7 +730,7 @@ fn for_each_overlapped_cell<F: FnMut(usize, f64)>(
 /// likewise for rows). For each candidate cell `(cx, cy)` the overlap is the
 /// product of the clamped 1-D interval intersections — the separable box∩box
 /// area derived in this module's header. Cells outside the grid are dropped
-/// (lost flux at the frame border, the correct drizzle behaviour — no edge
+/// (lost flux at the frame border, the correct drizzle behavior — no edge
 /// replication).
 fn box_drop<F: FnMut(usize, f64)>(
     ox: f64,
@@ -795,7 +795,7 @@ fn box_drop<F: FnMut(usize, f64)>(
 /// each evaluated via the error function: `∫ N(t;μ,σ) dt = ½[erf((hi−μ)/(σ√2)) −
 /// erf((lo−μ)/(σ√2))]`. Summed over all cells the mass → 1 (full unit drop), so
 /// in the well-covered limit the Gaussian kernel is flux-conserving like the box.
-/// We iterate cells within ±3σ of the centre (>99.7% of the mass) for efficiency.
+/// We iterate cells within ±3σ of the center (>99.7% of the mass) for efficiency.
 fn gaussian_drop<F: FnMut(usize, f64)>(
     ox: f64,
     oy: f64,
@@ -844,7 +844,7 @@ fn gaussian_drop<F: FnMut(usize, f64)>(
 
 /// Abramowitz–Stegun 7.1.26 rational approximation of the error function.
 ///
-/// Max absolute error ≈ 1.5e-7, far below the f32 master quantisation — more than
+/// Max absolute error ≈ 1.5e-7, far below the f32 master quantization — more than
 /// adequate for integrating the Gaussian drop footprint. Kept inline to avoid a
 /// dependency just for one `erf`.
 fn erf(x: f64) -> f64 {
@@ -1034,7 +1034,7 @@ mod tests {
         // The geometric guarantee: a single square drop deposits total weight
         // equal to its footprint area (pixfrac*scale)^2 (when fully on-grid).
         let mut total = 0.0;
-        // Drop centred at (5.3, 4.7) in a large grid, half-width 0.9 (pixfrac=0.9,
+        // Drop centered at (5.3, 4.7) in a large grid, half-width 0.9 (pixfrac=0.9,
         // scale=2 ⇒ side 1.8 ⇒ half 0.9).
         box_drop(5.3, 4.7, 0.9, 32, 32, |_cell, overlap| total += overlap);
         let footprint = (2.0 * 0.9_f64).powi(2);
@@ -1044,7 +1044,7 @@ mod tests {
         );
     }
 
-    // (2) Dithered, under-sampled point source: drizzle at scale=2 localises the
+    // (2) Dithered, under-sampled point source: drizzle at scale=2 localizes the
     // peak better than a plain upsampled average.
 
     /// 1-D integral of a Gaussian PSF (mean `mu`, σ `sigma`) over `[lo, hi]`,
@@ -1057,7 +1057,7 @@ mod tests {
     }
 
     /// Render an **under-sampled** star: a narrow Gaussian PSF (σ = 0.45 px, well
-    /// below the 1-px Nyquist limit) centred at sub-pixel `(cx, cy)`, integrated
+    /// below the 1-px Nyquist limit) centered at sub-pixel `(cx, cy)`, integrated
     /// over each input pixel's unit area — exactly what a detector records. A
     /// single such frame cannot resolve the PSF (it spans ~1 pixel), which is the
     /// regime drizzle exists for.
@@ -1076,7 +1076,7 @@ mod tests {
     }
 
     /// Bilinear upsample of a mono frame to `scale`× linear resolution, sampling
-    /// output cell centre `(ox+0.5, oy+0.5)` back at input coordinate
+    /// output cell center `(ox+0.5, oy+0.5)` back at input coordinate
     /// `(ox+0.5)/scale`. This is the *non-drizzle* baseline: warp-and-interpolate,
     /// which convolves the PSF with the interpolation kernel and necessarily
     /// widens an under-sampled point source.
@@ -1113,7 +1113,7 @@ mod tests {
     }
 
     /// Second moment (variance about the flux centroid) of an image — a
-    /// PSF-width proxy. Smaller ⇒ a tighter, better-localised source.
+    /// PSF-width proxy. Smaller ⇒ a tighter, better-localized source.
     fn flux_spread(img: &[f64], w: usize, h: usize) -> f64 {
         let mut sum = 0.0;
         let mut sx = 0.0;
@@ -1265,11 +1265,11 @@ mod tests {
 
     #[test]
     fn bayer_drizzle_reconstructs_known_rgb() {
-        // Build an RGGB mosaic of a flat colour field: every red site = 100,
+        // Build an RGGB mosaic of a flat color field where every red site = 100,
         // every green site = 200, every blue site = 50. Drizzle at scale=1,
         // pixfrac=1 so each CFA pixel maps onto exactly one output cell of its
         // plane. We dither 4 frames so every output cell is touched by every
-        // colour plane (a single frame leaves each plane on a sparse sublattice).
+        // color plane (a single frame leaves each plane on a sparse sublattice).
         let size = 8usize;
         let pattern = BayerPattern::Rggb;
         let (rv, gv, bv) = (100.0, 200.0, 50.0);
@@ -1288,7 +1288,7 @@ mod tests {
             m
         };
 
-        // Four integer dithers of (0/1, 0/1) shift which colour lands on each
+        // Four integer dithers of (0/1, 0/1) shift which color lands on each
         // reference cell, so after stacking every cell sees R, G, and B samples.
         let dithers = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)];
         let mosaics: Vec<Vec<f64>> = dithers.iter().map(|_| make_mosaic()).collect();
@@ -1322,7 +1322,7 @@ mod tests {
         // Inspect interior cells (away from the border, which loses some coverage
         // because the integer dithers shift the mosaic off-grid by one pixel).
         // For any fully-covered interior cell the three planes must read back the
-        // flat field colours we deposited.
+        // flat field colors we deposited.
         let mut checked = 0;
         for y in 1..size - 1 {
             for x in 1..size - 1 {
@@ -1330,8 +1330,8 @@ mod tests {
                 let r = rgb[cell * 3] as f64;
                 let g = rgb[cell * 3 + 1] as f64;
                 let b = rgb[cell * 3 + 2] as f64;
-                // Only assert on cells that received all three colours (coverage
-                // for the plane > 0 ⇒ value is the flat colour, not the 0 hole).
+                // Only assert on cells that received all three colors (coverage
+                // for the plane > 0 ⇒ value is the flat color, not the 0 hole).
                 if r > 0.0 && g > 0.0 && b > 0.0 {
                     assert!((r - rv).abs() < 1e-3, "R at ({x},{y}) = {r}, want {rv}");
                     assert!((g - gv).abs() < 1e-3, "G at ({x},{y}) = {g}, want {gv}");
@@ -1352,7 +1352,7 @@ mod tests {
 
     #[test]
     fn bayer_single_frame_deposits_only_into_color_planes() {
-        // One un-dithered RGGB frame: each cell should get EXACTLY one colour,
+        // One un-dithered RGGB frame: each cell should get EXACTLY one color,
         // the others left as holes (0). This pins the "no debayer interpolation"
         // contract — a Bayer drizzle of one frame is sparse per plane.
         let size = 4usize;

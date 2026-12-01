@@ -272,7 +272,7 @@ fn with_frame_extension(name: &str, extension: &str) -> String {
 /// Split a rendered save path into its directory and filename, resolving a
 /// relative directory against the run's base save path. We accept both `/`
 /// and `\` separators (a Windows user may type either); absolute templates are
-/// honoured verbatim (a user explicitly typed `/mnt/captures/...`).
+/// honored verbatim (a user explicitly typed `/mnt/captures/...`).
 fn split_rendered_save_path(
     rendered: &str,
     base_path: Option<&PathBuf>,

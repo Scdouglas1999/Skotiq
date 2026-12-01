@@ -9,7 +9,7 @@
 //      filters, focal length / aperture, observer location, dark
 //      window bounds, observable target candidates, weather note.
 //   3. The JSON schema reference — every nodeType the executor
-//      recognises, the fields it accepts, valid enum values, plus
+//      recognizes, the fields it accepts, valid enum values, plus
 //      two worked few-shot examples.
 //
 // The schema reference is deliberately abridged: we list the nodeType

@@ -18,7 +18,7 @@ pub struct LoopConfig {
     /// node config is serialized to JSON in the bridge and deserialized back
     /// here), so this field needs no FRB regen. `#[serde(default)]` keeps
     /// legacy sequence files — which omit it — deserializing to `None`, which
-    /// preserves the prior flat-floor-only behaviour.
+    /// preserves the prior flat-floor-only behavior.
     #[serde(default)]
     pub horizon_profile: Option<crate::scheduling::HorizonProfile>,
 }

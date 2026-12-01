@@ -9,7 +9,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/utils.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-/// Which sky source seeds the region's centre + name.
+/// Which sky source seeds the region's center + name.
 enum _RegionSource { target, custom }
 
 /// Characters a sexagesimal or decimal coordinate can contain.
@@ -342,7 +342,7 @@ class _NameRegionSheetState extends ConsumerState<NameRegionSheet> {
     );
   }
 
-  /// The typed centre, or null when either field does not read as a coordinate.
+  /// The typed center, or null when either field does not read as a coordinate.
   ///
   /// [CoordinateParser] is the app's one RA/Dec reader — the same one Framing
   /// and the mount's slew box use — so `05h 35m 16s`, `5.588`, `83.82` and

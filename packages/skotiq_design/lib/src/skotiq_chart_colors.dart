@@ -9,7 +9,7 @@ import 'skotiq_colors.dart';
 abstract final class SkotiqChartColors {
   SkotiqChartColors._();
 
-  /// Map a fixed series colour onto the active theme.
+  /// Map a fixed series color onto the active theme.
   ///
   /// In every theme but red night this is the identity — the series hues are
   /// chosen to work on the dark and light surfaces as-is. Red night is
@@ -20,13 +20,13 @@ abstract final class SkotiqChartColors {
   /// pixel on the screen was red.
   ///
   /// Series stay distinguishable in red night by LIGHTNESS rather than hue:
-  /// the source colour's perceptual luminance is re-expressed on the pure red
+  /// the source color's perceptual luminance is re-expressed on the pure red
   /// channel, so a two-series chart still reads as two lines.
   static Color forTheme(Color series, SkotiqColors colors) {
     if (!colors.isRedNight) return series;
     // Lightness follows PERCEPTUAL luminance, not HSL lightness: the source
     // series are near-equal in HSL lightness (seriesRed 0.59 vs seriesBlue
-    // 0.57), so mapping that collapsed a two-line chart to one colour.
+    // 0.57), so mapping that collapsed a two-line chart to one color.
     // Saturation 1 with lightness capped at 0.5 keeps green and blue at 0, so
     // the series spans #800000 to #FF0000 on the pure red channel.
     final lightness = (0.2 + series.computeLuminance()).clamp(0.25, 0.5);

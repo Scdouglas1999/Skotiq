@@ -11,7 +11,7 @@
 //     page — against the active NetworkBackend (the local FfiBackend
 //     cannot resolve these because the desktop already renders runs
 //     directly from its Drift DB; the replay surface is phone-only).
-//   * Once the fetches resolve the timeline is materialised: every
+//   * Once the fetches resolve the timeline is materialized: every
 //     event becomes a `ReplayMarker.event`, every frame becomes a
 //     `ReplayMarker.frame`, and the merged list is sorted by
 //     `timestampMs` ascending. This sorted list is the source of truth
@@ -118,7 +118,7 @@ sealed class ReplayMarker {
   DateTime get wallClock;
 }
 
-/// Event marker — drawn as a vertical tick on the timeline. Colour
+/// Event marker — drawn as a vertical tick on the timeline. Color
 /// depends on `severity`.
 class ReplayEventMarker implements ReplayMarker {
   @override
@@ -197,7 +197,7 @@ class ReplayFrameMarker implements ReplayMarker {
   final String frameType;
 
   /// Whether the grader accepted this frame. Rejected frames get a
-  /// muted colour in the timeline.
+  /// muted color in the timeline.
   final bool isAccepted;
 
   const ReplayFrameMarker({
@@ -227,7 +227,7 @@ class ReplayFrameMarker implements ReplayMarker {
   }
 }
 
-/// Top-level state for the replay screen. Modelled as a sealed
+/// Top-level state for the replay screen. Modeled as a sealed
 /// hierarchy so the UI can pattern-match cleanly without an
 /// `isLoading` + `hasError` + `data` triple-state.
 sealed class SessionReplayState {
@@ -783,7 +783,7 @@ class SessionReplayNotifier extends StateNotifier<SessionReplayState> {
     _emitSnapshot();
   }
 
-  /// Scan the timeline up to the current playhead, materialising the
+  /// Scan the timeline up to the current playhead, materializing the
   /// snapshot. Pure function of `(state.markers, state.playheadMs)`.
   ///
   /// Exposed (visible-for-testing) so the snapshot logic can be

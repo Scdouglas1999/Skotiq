@@ -43,17 +43,17 @@ class AtlasDeltaExport {
 }
 
 /// The slice of a target the atlas needs to ensure + name a region on fold:
-/// the human name and the sky coordinates (degrees) of its centre. Kept here so
+/// the human name and the sky coordinates (degrees) of its center. Kept here so
 /// the core [SkyAtlasService] never depends on the Targets DAO directly — the
 /// provider injects a resolver that maps a `targetId` to one of these.
 class AtlasTargetRef {
   /// Human-facing name to title the region with (e.g. "M31" / "NGC 7000").
   final String name;
 
-  /// Target centre RA, degrees (J2000).
+  /// Target center RA, degrees (J2000).
   final double raDeg;
 
-  /// Target centre Dec, degrees (J2000).
+  /// Target center Dec, degrees (J2000).
   final double decDeg;
 
   const AtlasTargetRef({

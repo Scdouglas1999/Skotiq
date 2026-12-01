@@ -536,7 +536,7 @@ class DawnAutopilotService {
 
   /// Ask [jobId] to stop.
   ///
-  /// A queued job is cancelled outright — no executor holds it, so there is
+  /// A queued job is canceled outright — no executor holds it, so there is
   /// nothing to wait for. A running job has the engine's flag raised for its
   /// render id and this service's own flag set; the render stops at its next
   /// poll and the pipeline stops before the next master.
@@ -584,7 +584,7 @@ class DawnAutopilotService {
 
   /// Run the job [jobId] holds.
   ///
-  /// Never throws: every ending — done, cancelled, failed — is recorded on the
+  /// Never throws: every ending — done, canceled, failed — is recorded on the
   /// row and returned. A thrown pipeline would leave the row `running` with no
   /// executor, which the crash recovery would then re-queue as though the
   /// process had died.
@@ -1012,7 +1012,7 @@ class DawnAutopilotService {
     // morning notification all announced a finished night over a delivery the
     // operator had halted part-way. The report is still written — with the
     // delivery counts, so what is outstanding is on the record — and the row
-    // is marked cancelled rather than done. Nothing is lost: the files the
+    // is marked canceled rather than done. Nothing is lost: the files the
     // pass did not reach are owed in the journal and the retry sweep takes
     // them.
     if (_cancelRequested.contains(jobId)) {

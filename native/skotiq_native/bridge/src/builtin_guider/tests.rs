@@ -594,7 +594,7 @@ fn calibration_rejects_singular_axes() {
 
 #[test]
 fn dec_backlash_recovered_from_short_first_reversal() {
-    // Forward 3 px/pulse; the first reverse pulse only travelled 2.1 px, i.e.
+    // Forward 3 px/pulse; the first reverse pulse only traveled 2.1 px, i.e.
     // 0.9 px short. At 3 px / 250 ms = 0.012 px/ms, that is 75 ms of backlash.
     let fwd = Vec2 { x: 0.0, y: 3.0 };
     let rev_first = Vec2 { x: 0.0, y: -2.1 };

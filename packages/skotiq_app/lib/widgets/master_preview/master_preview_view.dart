@@ -10,7 +10,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 ///
 /// The native integration pipeline writes the master FITS plus an already-
 /// stretched preview PNG (and, when enabled, a rejection-map PNG); this viewer
-/// loads those artifacts from disk. It is the post-session analogue of the
+/// loads those artifacts from disk. It is the post-session analog of the
 /// live-stack [StackResultScreen] viewer, but reads the on-disk preview rather
 /// than an in-memory buffer (the batch master never lives in the Dart heap).
 class MasterPreviewView extends StatefulWidget {

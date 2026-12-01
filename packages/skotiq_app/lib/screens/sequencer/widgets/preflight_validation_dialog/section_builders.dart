@@ -493,7 +493,7 @@ extension _PreFlightSectionBuilders on _PreFlightValidationDialogState {
   /// The footer, in 05 §13's reading order: `[ghost Cancel] [secondary
   /// Re-check] [primary Start]`. `SkotiqDialog` right-aligns them with the
   /// 8px gap; the ONE primary of this dialog wears the `start` face because
-  /// starting a night is the act the operator finds by colour across a dark
+  /// starting a night is the act the operator finds by color across a dark
   /// room (05 §6).
   List<Widget> _buildActions(SkotiqColors colors) {
     final hasBlockingSimulationIssue = _simulation?.hasBlockingIssues ?? false;

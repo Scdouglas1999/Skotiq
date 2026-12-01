@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 
-/// A single anchor in a radar reflectivity colormap: the RGB colour a provider
-/// paints for a given normalised intensity (0..1, where 0 is the lightest
+/// A single anchor in a radar reflectivity colormap: the RGB color a provider
+/// paints for a given normalized intensity (0..1, where 0 is the lightest
 /// precipitation step and 1 the heaviest).
 class RadarColorStop {
   const RadarColorStop({
@@ -14,22 +14,22 @@ class RadarColorStop {
     required this.intensity,
   });
 
-  /// Red channel of the colormap colour (0..255).
+  /// Red channel of the colormap color (0..255).
   final int r;
 
-  /// Green channel of the colormap colour (0..255).
+  /// Green channel of the colormap color (0..255).
   final int g;
 
-  /// Blue channel of the colormap colour (0..255).
+  /// Blue channel of the colormap color (0..255).
   final int b;
 
-  /// Normalised reflectivity this colour represents (0..1).
+  /// Normalized reflectivity this color represents (0..1).
   final double intensity;
 }
 
-/// Converts a single RGBA pixel to a normalised 0..1 radar/cloud intensity.
+/// Converts a single RGBA pixel to a normalized 0..1 radar/cloud intensity.
 ///
-/// Different providers encode intensity differently (a reflectivity colour ramp
+/// Different providers encode intensity differently (a reflectivity color ramp
 /// for precipitation radar, a grayscale brightness-temperature ramp for
 /// infrared satellite), so the per-pixel mapping is pluggable.
 abstract class IntensityColormap {
@@ -47,8 +47,8 @@ abstract class IntensityColormap {
 /// The colormap is expressed as a list of [RadarColorStop] anchors. Each opaque
 /// pixel is matched to the nearest anchor in RGB space and assigned that
 /// anchor's intensity; the match is rejected (intensity 0) when the pixel is too
-/// far from every anchor to be a colormap colour (e.g. an anti-aliased boundary
-/// pixel or a basemap artefact), so only genuine precipitation paint counts.
+/// far from every anchor to be a colormap color (e.g. an anti-aliased boundary
+/// pixel or a basemap artifact), so only genuine precipitation paint counts.
 /// Fully- or near-transparent pixels are intensity 0 (no echo).
 class RadarColormap implements IntensityColormap {
   const RadarColormap({
@@ -70,7 +70,7 @@ class RadarColormap implements IntensityColormap {
   final int alphaThreshold;
 
   /// Maximum Euclidean RGB distance (0..441.7) for a pixel to be accepted as a
-  /// colormap colour. Beyond this the pixel is not precipitation paint and maps
+  /// colormap color. Beyond this the pixel is not precipitation paint and maps
   /// to intensity 0 rather than being snapped to a distant anchor.
   final double maxRgbDistance;
 
@@ -95,7 +95,7 @@ class RadarColormap implements IntensityColormap {
     }
 
     if (bestDistSq > maxRgbDistance * maxRgbDistance) {
-      // Not a colormap colour — not precipitation.
+      // Not a colormap color — not precipitation.
       return 0.0;
     }
 
@@ -208,7 +208,7 @@ class RadarTileDecoder {
   /// through [colormap].
   ///
   /// Rows run NORTH→SOUTH, columns WEST→EAST (matching
-  /// [RadarFrame.intensityGrid]). Each cell is sampled at its geographic centre:
+  /// [RadarFrame.intensityGrid]). Each cell is sampled at its geographic center:
   /// the matching tile is located by Web-Mercator XYZ maths, the pixel within it
   /// read, and the colormap applied. Cells whose covering tile is absent from
   /// [tiles] are left at 0.0 (no data for that cell).
@@ -243,12 +243,12 @@ class RadarTileDecoder {
     );
 
     for (int row = 0; row < gridRows; row++) {
-      // Cell-centre latitude, north (row 0) → south.
+      // Cell-center latitude, north (row 0) → south.
       final latFrac = (row + 0.5) / gridRows;
       final lat = north - latFrac * (north - south);
 
       for (int col = 0; col < gridCols; col++) {
-        // Cell-centre longitude, west (col 0) → east.
+        // Cell-center longitude, west (col 0) → east.
         final lonFrac = (col + 0.5) / gridCols;
         final lon = west + lonFrac * (east - west);
 
@@ -287,8 +287,8 @@ class RadarTileDecoder {
   /// Builds a `gridRows × gridCols` intensity grid from a single WMS GetMap
   /// [image] requested in a plate-carrée (EPSG:4326) projection over
   /// [imageNorth]/[imageSouth]/[imageWest]/[imageEast]. In that projection pixel
-  /// position maps linearly to lon/lat, so each grid cell's centre samples one
-  /// pixel directly. [colormap] converts the pixel colour to intensity.
+  /// position maps linearly to lon/lat, so each grid cell's center samples one
+  /// pixel directly. [colormap] converts the pixel color to intensity.
   ///
   /// Rows run NORTH→SOUTH, columns WEST→EAST. Returns null when the image has no
   /// pixels so the caller can emit a no-data frame.

@@ -42,7 +42,7 @@ abstract class RadarFrame with _$RadarFrame {
 
     /// Per-cell radar intensity field over the frame's geographic bounds, in
     /// row-major order (outer list = rows running NORTH→SOUTH, inner list =
-    /// columns running WEST→EAST), each value normalised to 0.0–1.0.
+    /// columns running WEST→EAST), each value normalized to 0.0–1.0.
     ///
     /// This is the spatial radar signal decoded from the provider's tiles (the
     /// reflectivity colormap mapped to intensity per pixel, downsampled to this

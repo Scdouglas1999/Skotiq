@@ -11,7 +11,7 @@ import '../../../models/sequence/run_frame_assessment.dart';
 ///
 /// A frame is queued once its `captured_images` row exists and the frame
 /// watch has assessed it, so its outcome is on the row. The frame watch
-/// stores centre, scale and rotation but no CD matrix, so the pipeline solves
+/// stores center, scale and rotation but no CD matrix, so the pipeline solves
 /// a frame it solved again for the full WCS (parity and SIP terms), and that
 /// solve runs the solved-frame hook. When no assessment arrives within
 /// [assessmentWait] the frame is queued anyway and the pipeline solves it

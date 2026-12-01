@@ -39,7 +39,7 @@ PlateSolveData plateSolveDataFromResult(
 }
 
 /// The projection of a solve over its [imageWidth] x [imageHeight] frame,
-/// referenced at the frame centre as every solver reports it, with the
+/// referenced at the frame center as every solver reports it, with the
 /// solver's CD matrix and SIP terms; null for a failed or unusable solve.
 SolvedWcs? solvedWcsFromResult(
   PlateSolveResult result, {

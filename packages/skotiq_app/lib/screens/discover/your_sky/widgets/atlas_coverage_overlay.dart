@@ -111,7 +111,7 @@ class AtlasCoverageOverlay extends StatelessWidget {
 
 /// An equal-area **Aitoff** all-sky map of atlas coverage. Every materialized
 /// tile is plotted at its true (RA, Dec) — RA increasing leftward astronomical
-/// convention, centred on RA = 12h — with marker brightness/size scaled by
+/// convention, centered on RA = 12h — with marker brightness/size scaled by
 /// integration depth. Tapping the nearest tile opens a per-tile breakdown sheet;
 /// the whole map carries a [Semantics] summary and each tile a per-point label.
 class _AllSkyCoverageMap extends StatelessWidget {
@@ -137,7 +137,7 @@ class _AllSkyCoverageMap extends StatelessWidget {
       label: summary,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // [aitoffProject] normalises x and y into the frame independently, so
+          // [aitoffProject] normalizes x and y into the frame independently, so
           // the frame MUST stay 2:1 or the whole sky is squashed. Capping the
           // height instead broke that on any card wider than 440 px — on a wide
           // desktop window the map flattened into a lens and the tiles landed
@@ -233,14 +233,14 @@ class _AllSkyCoverageMap extends StatelessWidget {
 }
 
 /// Aitoff (Hammer equal-area) projection of (RA°, Dec°) onto a 2:1 frame. RA is
-/// shown increasing LEFTWARD (astronomical sky convention), centred on RA = 180°
+/// shown increasing LEFTWARD (astronomical sky convention), centered on RA = 180°
 /// (12h) so the galactic-rich half of the sky is not split at the seam. Returns
 /// null only for non-finite inputs. Exposed for unit testing the math.
 @visibleForTesting
 Offset? aitoffProject(double raDeg, double decDeg, Size size) {
   if (!raDeg.isFinite || !decDeg.isFinite) return null;
 
-  // Longitude relative to the RA=180° centre, RA increasing leftward, wrapped
+  // Longitude relative to the RA=180° center, RA increasing leftward, wrapped
   // to (-180, 180].
   var lon = 180.0 - raDeg;
   lon = ((lon + 180.0) % 360.0) - 180.0;
@@ -257,7 +257,7 @@ Offset? aitoffProject(double raDeg, double decDeg, Size size) {
   final x = 2.0 * math.sqrt2 * cosPhi * math.sin(lambda / 2.0) / z;
   final y = math.sqrt2 * math.sin(phi) / z;
 
-  // Normalise the bounding ellipse (x: ±2√2, y: ±√2) into the widget frame with
+  // Normalize the bounding ellipse (x: ±2√2, y: ±√2) into the widget frame with
   // a small inset so edge points are not clipped.
   const inset = 4.0;
   const xHalf = 2.0 * math.sqrt2;

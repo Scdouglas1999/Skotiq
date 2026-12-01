@@ -25,7 +25,7 @@ enum HipsFrame {
 
   /// Parses a `hips_frame` property value.
   ///
-  /// Returns `null` for an unrecognised frame so the caller can surface a
+  /// Returns `null` for an unrecognized frame so the caller can surface a
   /// strict error rather than guessing — there is no silent coercion to
   /// equatorial.
   static HipsFrame? tryParse(String raw) {
@@ -42,7 +42,7 @@ enum HipsFrame {
 /// The HiPS standard allows a space-separated list (e.g. `jpeg png fits`); the
 /// order is meaningful — it expresses the publisher's preferred format first.
 enum HipsTileFormat {
-  /// JPEG (`jpeg`), 8-bit lossy colour/greyscale preview tiles.
+  /// JPEG (`jpeg`), 8-bit lossy color/grayscale preview tiles.
   jpeg('jpeg', 'jpg'),
 
   /// PNG (`png`), 8-bit lossless tiles supporting transparency at the
@@ -63,7 +63,7 @@ enum HipsTileFormat {
   /// Parses a single `hips_tile_format` token.
   ///
   /// Accepts the IVOA spelling `jpeg` and the common `jpg` alias. Returns
-  /// `null` for an unrecognised token so the caller decides whether an unknown
+  /// `null` for an unrecognized token so the caller decides whether an unknown
   /// format is fatal or merely skipped.
   static HipsTileFormat? tryParse(String raw) {
     switch (raw.trim().toLowerCase()) {
@@ -122,7 +122,7 @@ class HipsPropertiesParseException implements Exception {
 ///    `512` **and logs** when the key is missing — the only tolerated default
 ///    beyond documented standard defaults, surfaced rather than hidden.
 ///  * [tileFormats] (`hips_tile_format`) is **required** and must contain at
-///    least one recognised format.
+///    least one recognized format.
 ///  * [frame] (`hips_frame`) is **required**; an unknown frame is fatal.
 ///
 /// Optional descriptive/attribution keys ([obsCopyright], [obsCopyrightUrl],
@@ -164,7 +164,7 @@ class HipsProperties extends Equatable {
   /// absent. Exposed so callers/tests can assert the fallback path ran.
   final bool tileWidthWasDefaulted;
 
-  /// Recognised tile encodings in publisher-preferred order
+  /// Recognized tile encodings in publisher-preferred order
   /// (`hips_tile_format`). Never empty.
   final List<HipsTileFormat> tileFormats;
 
@@ -310,7 +310,7 @@ class HipsProperties extends Equatable {
       final parsed = HipsTileFormat.tryParse(token);
       // Unknown tokens (e.g. a future format) are skipped rather than fatal —
       // the survey may publish a format we do not consume — but at least one
-      // recognised format must remain or addressing is impossible.
+      // recognized format must remain or addressing is impossible.
       if (parsed != null && !formats.contains(parsed)) {
         formats.add(parsed);
       }
@@ -370,9 +370,9 @@ class HipsProperties extends Equatable {
     );
   }
 
-  /// Tokenises a HiPS `properties` document into a key -> value map.
+  /// Tokenizes a HiPS `properties` document into a key -> value map.
   ///
-  /// Honours the standard's syntax: blank lines and `#` comment lines are
+  /// Honors the standard's syntax: blank lines and `#` comment lines are
   /// ignored; `key = value` and `key=value` are both accepted; a trailing
   /// backslash continues the value onto the next line. A duplicate key is an
   /// error — silently keeping the last write would hide a malformed document.

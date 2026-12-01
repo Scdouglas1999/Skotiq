@@ -96,7 +96,7 @@ final stretchedImageProvider = FutureProvider.autoDispose<Uint8List?>((
 });
 
 /// The camera's last raw frame as 16-bit samples: one per pixel (mono or a
-/// colour sensor's mosaic) or three (debayered RGB). The local bridge hands
+/// color sensor's mosaic) or three (debayered RGB). The local bridge hands
 /// back one value per sample and a remote host the little-endian bytes; null
 /// when the length fits neither for [pixelCount] pixels (another frame's, or
 /// none).
@@ -114,7 +114,7 @@ Uint16List? rawPixelsFromBackend(List<int> raw, {required int pixelCount}) {
 /// Whether [settings] ask for exactly the stretch every frame already
 /// carries: STF with its default parameters. Channel linking is left out
 /// because the native preview stretch has no unlinked form for mono frames
-/// and links colour ones the same way.
+/// and links color ones the same way.
 bool isDefaultScreenStretch(AutoStretchSettings settings) {
   final defaults = AutoStretchSettings.defaults();
   return settings.method == AutoStretchMethod.stf &&
@@ -136,7 +136,7 @@ class LinearDisplayParams {
 /// and its brightest white, as RGBA. No curve: this is the frame as recorded,
 /// which on a deep-sky frame is mostly dark with the brighter stars showing.
 ///
-/// A mono frame has width * height samples; a colour one width * height * 3
+/// A mono frame has width * height samples; a color one width * height * 3
 /// interleaved RGB samples. Any other length is refused.
 Uint8List linearDisplayRgba(LinearDisplayParams params) {
   final raw = params.raw;

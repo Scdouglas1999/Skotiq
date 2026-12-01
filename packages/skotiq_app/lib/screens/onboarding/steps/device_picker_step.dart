@@ -326,9 +326,9 @@ final RegExp _debugDebrisPattern = RegExp(
 /// Rust error chain and an errno — which is what the log file is for, not copy
 /// for the third screen of a first run.
 ///
-/// So the raw text is never shown. Recognised transports get the sentence that
+/// So the raw text is never shown. Recognized transports get the sentence that
 /// says what to DO about them, keeping the endpoint (the one part of the dump
-/// the operator can act on); anything unrecognised falls back to a plain
+/// the operator can act on); anything unrecognized falls back to a plain
 /// statement that the scan did not complete.
 @visibleForTesting
 String describeBackendFailure(String? rawError) {
@@ -364,7 +364,7 @@ String describeBackendFailure(String? rawError) {
   if (lower.contains('certificate') || lower.contains('handshake')) {
     return 'the secure connection to $at could not be established';
   }
-  // Unrecognised transport. A backend that already reports a sentence ("No
+  // Unrecognized transport. A backend that already reports a sentence ("No
   // Alpaca server answered on this network") keeps it — flattening that would
   // throw away the only thing anyone knows. Anything carrying developer debris
   // does not reach the operator at all.
@@ -534,7 +534,7 @@ class _DeviceList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (devices.isEmpty) {
-      // Centred when there is room, scrollable when there is not. As a bare
+      // Centered when there is room, scrollable when there is not. As a bare
       // Center this overflowed its Expanded slot wherever the picker is given a
       // short fixed height — on the guider step (a 240 px box) the "No devices
       // found" line painted straight through the "No matching device?" footnote

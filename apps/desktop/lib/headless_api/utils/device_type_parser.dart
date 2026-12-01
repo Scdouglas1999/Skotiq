@@ -7,7 +7,7 @@ DeviceType? parseDeviceType(String value) {
   final normalized = value.toLowerCase();
   for (final dt in DeviceType.values) {
     final name = dt.name.toLowerCase();
-    // The trailing underscore is a Dart artefact, not part of the vocabulary:
+    // The trailing underscore is a Dart artifact, not part of the vocabulary:
     // `DeviceType.switch_` is spelled that way only because `switch` is a
     // reserved word. No client guesses `switch_`, and one that sends the
     // obvious `switch` was being told the rig had no switches at all.

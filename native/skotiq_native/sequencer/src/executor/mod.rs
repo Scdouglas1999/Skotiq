@@ -511,7 +511,7 @@ pub(crate) struct AutofocusUnguidedHold {
 /// Wording rule: say what the run DID (stopped taking frames), what it did NOT
 /// do (touch the mount), and what clears it (a human, or restarting the
 /// guider). The message the owner actually saw for this failure was `Change
-/// Filter failed: Operation cancelled`, which named neither the cause nor the
+/// Filter failed: Operation canceled`, which named neither the cause nor the
 /// consequence.
 pub(crate) fn autofocus_trigger_unguided_hold(
     trigger_id: &str,

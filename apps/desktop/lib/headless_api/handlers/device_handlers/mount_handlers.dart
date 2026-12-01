@@ -117,7 +117,7 @@ extension MountDeviceHandlers on DeviceHandlers {
   }
 
   /// GET `/api/mount/site-capabilities` — which directions this driver can
-  /// honour, so a remote client can grey out what will not work rather than
+  /// honor, so a remote client can gray out what will not work rather than
   /// offering it and reporting a failure afterwards.
   Future<Response> handleMountSiteCapabilities(Request request) async {
     final backend = container.read(deviceBackendProvider);

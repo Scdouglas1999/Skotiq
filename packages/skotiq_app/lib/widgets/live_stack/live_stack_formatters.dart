@@ -24,7 +24,7 @@ String liveStackFilterDisplayName(String filterKey) {
   return filterKey;
 }
 
-/// Chart-palette dot colour for an optical filter (Observatory rule: filters
+/// Chart-palette dot color for an optical filter (Observatory rule: filters
 /// may use the chart palette in charts, dots, and thumbnails, never on chrome).
 /// Delegates to [FilterColors.forName] so Red Night and light themes stay safe.
 Color liveStackFilterDotColor(String filterKey, SkotiqColors colors) {

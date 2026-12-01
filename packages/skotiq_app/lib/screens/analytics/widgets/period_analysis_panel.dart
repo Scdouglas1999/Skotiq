@@ -63,7 +63,7 @@ String blsPeakLabel(double bestPeriodDays) =>
 class PeriodAnalysisPanel extends ConsumerStatefulWidget {
   final SkotiqColors colors;
 
-  /// Photometry from the session currently being analysed.
+  /// Photometry from the session currently being analyzed.
   final List<LightCurvePoint> lightCurve;
 
   /// The same object measured across every night of the campaign, when the
@@ -92,7 +92,7 @@ class _PeriodAnalysisPanelState extends ConsumerState<PeriodAnalysisPanel> {
       TextEditingController(text: _maxPeriod.toStringAsFixed(1));
   final _customPeriodController = TextEditingController();
 
-  /// Analyse the whole campaign by default when one is available: a single
+  /// Analyze the whole campaign by default when one is available: a single
   /// night can only ever bound the period from below.
   bool _useCampaignScope = true;
 
@@ -724,7 +724,7 @@ class _PeriodAnalysisPanelState extends ConsumerState<PeriodAnalysisPanel> {
         if (_isBrightening(bls)) ...[
           const SizedBox(height: SkotiqTokens.spaceXs),
           // Not a caveat on a detection — a statement that the search did not
-          // find one. The box that maximised SR sits ABOVE the baseline, which
+          // find one. The box that maximized SR sits ABOVE the baseline, which
           // is what pure noise usually produces.
           Text(
             'Best box is brighter than the baseline: this is an anti-transit '
@@ -774,8 +774,8 @@ class _PeriodAnalysisPanelState extends ConsumerState<PeriodAnalysisPanel> {
     );
   }
 
-  /// The BLS box that maximises SR can be brighter than the out-of-box
-  /// baseline (negative depth). Labelling that "Depth" under a heading that
+  /// The BLS box that maximizes SR can be brighter than the out-of-box
+  /// baseline (negative depth). Labeling that "Depth" under a heading that
   /// says "Transit Search" presents a brightening as a transit.
   static bool _isBrightening(BlsResult bls) => bls.transitDepth < 0;
 

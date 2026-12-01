@@ -536,7 +536,7 @@ mod tests {
     /// `${target.name}` renders the synthetic `untargeted` label rather than
     /// erroring: an untargeted run (every calibration sequence) must still be
     /// able to save its frames. `${target.id}` below keeps the strict
-    /// behaviour — it is a join key, not a display label.
+    /// behavior — it is a join key, not a display label.
     #[test]
     fn missing_target_name_renders_untargeted_label() {
         let mut ctx = ctx_with_target();

@@ -11,7 +11,7 @@ import '../annotation_type_colors.dart';
 /// toggleable overlays — rejection map, coverage map, and a vector catalog
 /// annotation layer drawn at each [Annotation]'s pixel position.
 ///
-/// This is the post-session analogue of the live viewer but, like
+/// This is the post-session analog of the live viewer but, like
 /// `MasterPreviewView`, reads on-disk artifacts rather than an in-memory buffer
 /// (the batch master never lives in the Dart heap). The image-map overlays blend
 /// a second PNG at low opacity; the annotation layer is *vector* (labels +
@@ -20,7 +20,7 @@ import '../annotation_type_colors.dart';
 /// viewer's child subtree — the viewer's single `Transform` moves it. A shared
 /// [TransformationController] drives a rebuild on zoom so stroke/label sizes can
 /// be damped by 1/zoom (positions are never re-transformed here).
-/// One finishing-result "after" layer for [MasterOverlayView]: a labelled,
+/// One finishing-result "after" layer for [MasterOverlayView]: a labeled,
 /// full-frame preview PNG of a non-destructive finishing pass (background
 /// extraction / deconvolution / star reduction) rendered beside its master.
 class FinishingResultLayer {
@@ -42,7 +42,7 @@ class FinishingResultLayer {
 
 /// The finishing-result "after" layers for [master] that exist on disk — one
 /// per persisted finishing FITS path (background extraction / deconvolution /
-/// star reduction / colour calibration), pointing at its sibling preview PNG so
+/// star reduction / color calibration), pointing at its sibling preview PNG so
 /// [MasterOverlayView] can A/B each pass against the raw master. Empty when no
 /// master / no finishing artifacts have been produced. Shared by the workbench
 /// and narrative session-review heroes.
@@ -316,7 +316,7 @@ class _MasterOverlayViewState extends State<MasterOverlayView> {
   }
 }
 
-/// A labelled overlay-visibility toggle (icon + name + [SkotiqSwitch]).
+/// A labeled overlay-visibility toggle (icon + name + [SkotiqSwitch]).
 class _OverlayToggle extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -484,7 +484,7 @@ double annotationContainScale(
       .clamp(0.0, viewport.height / layerHeight);
 }
 
-/// The un-zoomed local-space centre of [a] inside [viewport] for a
+/// The un-zoomed local-space center of [a] inside [viewport] for a
 /// [layerWidth]×[layerHeight] annotation layer. This is intentionally
 /// **independent of the InteractiveViewer transform**: the painter sits inside
 /// the viewer's child subtree, so the viewer's single `Transform(matrix)` moves

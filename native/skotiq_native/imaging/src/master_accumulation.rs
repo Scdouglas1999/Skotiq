@@ -1280,7 +1280,7 @@ mod tests {
         );
     }
 
-    // Online clip behaviour
+    // Online clip behavior
 
     #[test]
     fn online_clip_rejects_a_late_transient() {

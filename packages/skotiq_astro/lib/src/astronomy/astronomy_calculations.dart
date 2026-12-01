@@ -239,7 +239,7 @@ class AstronomyCalculations {
   /// to the true equator and equinox of [dt] and returns the mean J2000 place.
   ///
   /// The planetarium draws EVERYTHING in one frame, and that frame is J2000 —
-  /// the frame the star and DSO catalogues are published in. Ephemerides
+  /// the frame the star and DSO catalogs are published in. Ephemerides
   /// (VSOP87D planets, the Sun, the Moon) naturally come out referred to the
   /// equinox of date, so they are brought here before they reach the chart.
   /// Without it the two families were drawn ~22 arcmin apart in 2026 — Jupiter
@@ -275,7 +275,7 @@ class AstronomyCalculations {
     apparent: apparent,
   );
 
-  /// True (geometric) altitude and azimuth of the Sun's centre, degrees.
+  /// True (geometric) altitude and azimuth of the Sun's center, degrees.
   /// Azimuth is measured east of north.
   static (double alt, double az) sunAltAz({
     required DateTime dt,
@@ -653,7 +653,7 @@ class AstronomyCalculations {
 
   /// Hour angle of a target (degrees) for the given instant and location.
   ///
-  /// HA = LST - RA, normalised to (-180, 180]. Negative means the target is
+  /// HA = LST - RA, normalized to (-180, 180]. Negative means the target is
   /// east of the local meridian (rising side); positive means west (setting
   /// side); zero is the meridian transit. This is the quantity a German
   /// equatorial mount uses to decide which side of the pier it must sit on, so

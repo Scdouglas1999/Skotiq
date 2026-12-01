@@ -202,7 +202,7 @@ extension _SkyCanvasPainterProjectionAndGlow on SkyCanvasPainter {
     return FontWeight.w400;
   }
 
-  /// Colour for a star, preferring its measured B-V colour index over its
+  /// Color for a star, preferring its measured B-V color index over its
   /// spectral-type letter.
   ///
   /// The HYG loader populates [Star.colorIndex], and B-V is a continuous
@@ -390,11 +390,11 @@ extension _SkyCanvasPainterProjectionAndGlow on SkyCanvasPainter {
   }
 }
 
-// B-V colour index to display colour
+// B-V color index to display color
 //
-// B-V is a continuous measurement, so it can drive a continuous colour ramp
+// B-V is a continuous measurement, so it can drive a continuous color ramp
 // instead of the seven discrete buckets the spectral-type path produces.
-// Quantised and memoised because this is evaluated per star per frame.
+// Quantized and memoized because this is evaluated per star per frame.
 
 const double _bvLutMin = -0.4;
 const double _bvLutMax = 2.0;
@@ -415,14 +415,14 @@ Color _bvToColor(double bv) {
 }
 
 Color _computeBvColor(double bv) {
-  // Ballesteros (2012): effective temperature from the B-V colour index.
+  // Ballesteros (2012): effective temperature from the B-V color index.
   final t = 4600.0 * (1.0 / (0.92 * bv + 1.7) + 1.0 / (0.92 * bv + 0.62));
   return _blackbodyColor(t.clamp(1500.0, 40000.0));
 }
 
 /// Approximate sRGB for a blackbody at [kelvin] (Tanner Helland's fit).
 ///
-/// Normalised so the brightest channel is full: the renderer carries per-star
+/// Normalized so the brightest channel is full: the renderer carries per-star
 /// brightness separately (alpha and the atlas tint), so only the hue matters
 /// here — otherwise cool stars would be dimmed twice.
 Color _blackbodyColor(double kelvin) {

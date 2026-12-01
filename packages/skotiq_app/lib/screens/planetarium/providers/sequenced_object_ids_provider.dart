@@ -2,14 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-/// Names a sequence target should be recognised by when matching it against a
+/// Names a sequence target should be recognized by when matching it against a
 /// catalog object.
 ///
 /// A `TargetHeaderNode` carries only a free-text `targetName` (its
-/// `catalogTargetId` is a DB row id, runtime-only and never serialised), and
+/// `catalogTargetId` is a DB row id, runtime-only and never serialized), and
 /// generators qualify that name — "M31 (Panel 1/9)" for a mosaic, "NGC 7000 —
 /// East" for a hand-split field. Matching on the raw string alone would fail to
-/// recognise the very targets the user is imaging, so the base designation
+/// recognize the very targets the user is imaging, so the base designation
 /// before the first qualifier is contributed as well.
 ///
 /// The separator set matches `targetQueueNamesMatch` in the sequencer's Target

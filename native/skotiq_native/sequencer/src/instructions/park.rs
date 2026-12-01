@@ -100,7 +100,7 @@ pub async fn execute_unpark(ctx: &InstructionContext) -> InstructionResult {
     // Not parked is not an error — there is simply nothing to do, and saying so
     // in the log keeps the no-op visible instead of silent.
     //
-    // A parked-state read that FAILS is not a licence to skip: an unpark on an
+    // A parked-state read that FAILS is not a license to skip: an unpark on an
     // already-unparked mount is the milder outcome, so fall through and issue
     // it.
     match ctx.run.device_ops.mount_is_parked(&mount_id).await {

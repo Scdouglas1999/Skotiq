@@ -336,7 +336,7 @@ impl Drop for KeepaliveInProgress {
 /// Every marker left behind makes `can_reconnect()` refuse, and the heartbeat
 /// is the only thing that retries: a stale `reconnecting` flag, a non-zero
 /// attempt counter after the attempts ran out, or a reader still Restarting
-/// after its recovery was cancelled each stranded the server for the rest of
+/// after its recovery was canceled each stranded the server for the rest of
 /// the night, although it answered again a minute later.
 struct RecoveryInProgress {
     reconnecting: Arc<AtomicBool>,

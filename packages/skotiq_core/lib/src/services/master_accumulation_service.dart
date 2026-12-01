@@ -238,7 +238,7 @@ class MasterAccumulationService {
         'label': label,
         'calibration': calibration,
         'settings': settings.toBridgeSettings(),
-        // A fold started without a run id is not cancellable, and the native
+        // A fold started without a run id is not cancelable, and the native
         // side says so rather than pretending. With one,
         // `api_post_session_cancel` stops it at its next frame and the sidecar
         // is left untouched.

@@ -14,10 +14,10 @@
 //!   rank. DepthLock's bounds use it so they never overstate.
 //! * [`percentile_interpolated`] — linear between the two bracketing ranks.
 //!   Continuous in `q`, which matters when a percentile is differenced against
-//!   another (the accumulating master's normalisation scale).
+//!   another (the accumulating master's normalization scale).
 //!
 //! The median has two conventions for an even count. [`median_sorted`] and
-//! [`median_in_place`] take the mean of the two centre elements;
+//! [`median_in_place`] take the mean of the two center elements;
 //! [`median_upper_in_place`] takes the upper one, as nearest-rank does at
 //! `q = 0.5`. A MAD-based sigma inherits the choice, so it comes in both
 //! forms ([`mad_sigma`], [`mad_sigma_upper`]); for an odd count they agree.
@@ -37,8 +37,8 @@ use rayon::prelude::*;
 /// for normally distributed data.
 pub const MAD_TO_SIGMA: f64 = 1.4826;
 
-/// Median of an already-sorted slice: the centre element, or the mean of the
-/// two centre elements for an even count.
+/// Median of an already-sorted slice: the center element, or the mean of the
+/// two center elements for an even count.
 pub fn median_sorted(sorted: &[f64]) -> f64 {
     let n = sorted.len();
     if n == 0 {
@@ -62,7 +62,7 @@ pub fn median_of(values: &[f64]) -> f64 {
     median_in_place(&mut values.to_vec())
 }
 
-/// Median of `values` taking the upper of the two centre elements for an even
+/// Median of `values` taking the upper of the two center elements for an even
 /// count, which is what [`percentile_nearest_rank`] answers at `q = 0.5`.
 /// Selects rather than sorts, so `values` is left partitioned, not ordered.
 pub fn median_upper_in_place(values: &mut [f64]) -> f64 {
@@ -84,13 +84,13 @@ pub fn median_upper_in_place_f32(values: &mut [f32]) -> f32 {
 
 /// Robust standard deviation of `values` about `center`: the median absolute
 /// deviation times [`MAD_TO_SIGMA`]. The median inside is [`median_sorted`]'s
-/// (mean of the two centres).
+/// (mean of the two centers).
 pub fn mad_sigma(values: &[f64], center: f64) -> f64 {
     let mut deviations: Vec<f64> = values.iter().map(|v| (v - center).abs()).collect();
     median_in_place(&mut deviations) * MAD_TO_SIGMA
 }
 
-/// [`mad_sigma`] with the upper-centre median ([`median_upper_in_place`])
+/// [`mad_sigma`] with the upper-center median ([`median_upper_in_place`])
 /// inside, for the estimators defined that way.
 pub fn mad_sigma_upper(values: &[f64], center: f64) -> f64 {
     let mut deviations: Vec<f64> = values.iter().map(|v| (v - center).abs()).collect();
@@ -103,7 +103,7 @@ pub fn median_and_sigma(values: &mut [f64]) -> (f64, f64) {
     (median, mad_sigma(values, median))
 }
 
-/// [`median_and_sigma`] by the upper-centre convention throughout. `values`
+/// [`median_and_sigma`] by the upper-center convention throughout. `values`
 /// is left partitioned, not ordered.
 pub fn median_and_sigma_upper(values: &mut [f64]) -> (f64, f64) {
     let median = median_upper_in_place(values);
@@ -389,7 +389,7 @@ mod tests {
         assert_eq!(percentile_interpolated(&sorted, 0.9), 8.1);
 
         // The extremes: nearest-rank and interpolated span the full range,
-        // floor cannot reach the minimum's neighbour the same way.
+        // floor cannot reach the minimum's neighbor the same way.
         assert_eq!(percentile_nearest_rank(&sorted, 0.0), 0.0);
         assert_eq!(percentile_nearest_rank(&sorted, 1.0), 9.0);
         assert_eq!(percentile_interpolated(&sorted, 1.0), 9.0);

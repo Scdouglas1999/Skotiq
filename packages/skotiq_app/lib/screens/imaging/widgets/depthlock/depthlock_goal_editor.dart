@@ -41,7 +41,7 @@ class DepthLockMasterChoice {
 /// calibration right — and keeps every number that follows from those behind
 /// **Advanced**. The error floor in particular is not typed: it is
 /// derived from the operator's own masters, because a number invented at the
-/// keyboard is the one input that can make a calibration artefact look like
+/// keyboard is the one input that can make a calibration artifact look like
 /// sky signal.
 ///
 /// The same form creates and revises, because a revision IS a replacement
@@ -928,7 +928,7 @@ class _FloorLine extends StatelessWidget {
 }
 
 /// One master, described by what went into it. The path is a tooltip, not the
-/// line: an operator recognises "20 × 120 s at −10 °C", not a directory.
+/// line: an operator recognizes "20 × 120 s at −10 °C", not a directory.
 class _MasterRow extends StatelessWidget {
   const _MasterRow({
     required this.label,

@@ -40,7 +40,7 @@ class MultiFovOverlay extends ConsumerStatefulWidget {
   final double viewRotationDeg;
 
   /// Projection the sky view is currently drawn with. Defaults to the sky
-  /// view's own default so existing call sites keep their behaviour.
+  /// view's own default so existing call sites keep their behavior.
   final SkyProjection projection;
 
   /// Celestial frame the sky view is centered on. In
@@ -392,7 +392,7 @@ class _MultiFovPainter extends CustomPainter {
       ..strokeWidth = isActive ? 1.6 : 1.1;
     canvas.drawRect(rect, border);
 
-    // Corner brackets emphasise the sensor framing.
+    // Corner brackets emphasize the sensor framing.
     _drawCornerBrackets(canvas, rect, border);
 
     final tick = Paint()

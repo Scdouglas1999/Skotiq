@@ -16,7 +16,7 @@ import 'curated_camera_sensors.dart';
 /// which row wins, because every candidate still has to hit a row's own name
 /// exactly:
 ///
-///  * case, spaces, hyphens, underscores and dots are normalised away, so
+///  * case, spaces, hyphens, underscores and dots are normalized away, so
 ///    "ASI1600MM-Cool", "asi1600mm cool" and "ASI1600MM_COOL" are one name;
 ///  * a leading vendor token is dropped ("ZWO ASI533MC Pro" → "ASI533MC Pro"),
 ///    because ASCOM drivers prepend the brand and the brand is not part of
@@ -64,7 +64,7 @@ class CameraSensorDatabase {
   }
 
   /// Strips case and separators. Nothing semantic is removed, so two different
-  /// models can never normalise to the same key.
+  /// models can never normalize to the same key.
   static String normalize(String value) =>
       value.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '');
 

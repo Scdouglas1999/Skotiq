@@ -255,7 +255,7 @@ pub(super) async fn set_panel_brightness(
         .cover_calibrator_calibrator_on(cc_id, brightness)
         .await?;
 
-    // Wait for calibrator to stabilize (10s timeout, non-cancellable to
+    // Wait for calibrator to stabilize (10s timeout, non-cancelable to
     // match `set_panel_brightness`).
     let _ = wait_for_calibrator_state(
         ctx,

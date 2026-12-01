@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'settings_provider.dart' show appSettingsProvider;
-// TailnetDetector is the single source of truth for recognising a Tailscale
+// TailnetDetector is the single source of truth for recognizing a Tailscale
 // tailnet interface address (100.64.0.0/10 or fd7a:115c::/32), shared with the
 // QR/pairing validator and the NetworkBackend timeout tuning so the three
 // never drift.

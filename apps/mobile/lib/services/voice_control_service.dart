@@ -166,7 +166,7 @@ class SequenceStatusSnapshot {
   /// Empty string when no filter is in use.
   final String currentFilter;
 
-  /// Friendly name of the running behaviour-tree node ("Expose 300s
+  /// Friendly name of the running behavior-tree node ("Expose 300s
   /// Ha", "Autofocus", "Center on target", …).
   final String currentNodeName;
 

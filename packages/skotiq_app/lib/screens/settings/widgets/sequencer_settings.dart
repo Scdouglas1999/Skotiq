@@ -596,7 +596,7 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
               ],
             ),
             // Smart Night defaults live here too because
-            // they all govern sequence-builder behaviour. The wizard
+            // they all govern sequence-builder behavior. The wizard
             // mutates these values as the user adjusts knobs, and reads
             // them back on next launch so preferences persist across
             // restarts.

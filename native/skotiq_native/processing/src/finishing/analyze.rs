@@ -1,4 +1,4 @@
-//! Post-session **analysis + photometric colour-calibration** pipeline.
+//! Post-session **analysis + photometric color-calibration** pipeline.
 //!
 //! Three stateless, JSON-in / JSON-out functions that wrap the committed native
 //! analysis cores (`skotiq_imaging::{optimizer, color_calibration}` plus the
@@ -9,9 +9,9 @@
 //!   weights. No pixels are touched (the optimizer is a cheap analytic predictor).
 //! * [`detect_stars_photometry`] — detect stars on a master and measure each
 //!   star's per-channel background-subtracted aperture flux. This is the raw
-//!   photometry the **Dart side** cross-matches against a star catalogue to
-//!   assign each star a colour index `B − V`.
-//! * [`color_calibrate`] — given the Dart-matched, colour-indexed stars,
+//!   photometry the **Dart side** cross-matches against a star catalog to
+//!   assign each star a color index `B − V`.
+//! * [`color_calibrate`] — given the Dart-matched, color-indexed stars,
 //!   solve the per-channel white balance ([`color_calibration::solve_color_calibration`])
 //!   and apply it to a master ([`color_calibration::apply_color_calibration`]),
 //!   writing the rebalanced linear FITS.
@@ -168,7 +168,7 @@ const DEFAULT_APERTURE_RADIUS: usize = 3;
 /// `post_session::DetectionArgs` exposes for registration).
 ///
 /// The production [`StarDetectionConfig::default`] is tuned for real CCD frames
-/// and deliberately rejects idealised/undersampled PSFs. These optional
+/// and deliberately rejects idealized/undersampled PSFs. These optional
 /// overrides let callers loosen the hot-pixel / SNR / sharpness gates for
 /// unusual masters (very short stacks, undersampled optics, synthetic data).
 /// Each `0`/unset field keeps the production default for that knob.
@@ -186,7 +186,7 @@ struct PhotometryDetectionArgs {
     /// Minimum SNR (default 5.0).
     min_snr: f64,
     /// Maximum sharpness, 0..1 (default 0.95; raise toward 1.0 to keep
-    /// tight/idealised PSFs the hot-pixel gate would otherwise reject).
+    /// tight/idealized PSFs the hot-pixel gate would otherwise reject).
     max_sharpness: f64,
 }
 
@@ -209,7 +209,7 @@ struct DetectStarsPhotometryArgs {
 /// metrics (`flux`/`snr`/`hfr`/`fwhm`/`eccentricity`) come from the mono
 /// detection plane; `channel_flux[c]` is the background-subtracted aperture flux
 /// in image channel `c` — the photometry the Dart side cross-matches against a
-/// catalogue to assign a colour index.
+/// catalog to assign a color index.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct StarPhotometryDto {
@@ -229,7 +229,7 @@ struct StarPhotometryDto {
     eccentricity: f64,
     /// Peak ADU of the detection on the rescaled (0..65535) mono detection
     /// plane. A detection whose peak sits at/near that ceiling is saturated and
-    /// its per-channel `channelFlux` ratios are unreliable for colour work, so
+    /// its per-channel `channelFlux` ratios are unreliable for color work, so
     /// the Dart cross-matcher rejects it (SPCC saturation rejection).
     peak: f64,
     /// Background-subtracted aperture flux per image channel, in channel order.
@@ -341,7 +341,7 @@ fn detect_stars_photometry_impl(
 /// Used when the caller does not pass an explicit `whiteRefBv`.
 const DEFAULT_WHITE_REF_BV: f64 = 0.65;
 
-/// One Dart-matched, colour-indexed star (mirrors
+/// One Dart-matched, color-indexed star (mirrors
 /// [`skotiq_imaging::color_calibration::ColorStar`]).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -349,7 +349,7 @@ struct MatchedStarArgs {
     /// Background-subtracted flux of this star in each image channel, in channel
     /// order. Must contain exactly `channels` entries.
     channel_flux: Vec<f64>,
-    /// Catalogue colour index `B − V` for the matched source.
+    /// Catalog color index `B − V` for the matched source.
     catalog_bv: f64,
 }
 
@@ -359,14 +359,14 @@ struct MatchedStarArgs {
 struct ColorCalibrateArgs {
     /// Master FITS to rebalance (required).
     input_fits: String,
-    /// Where to write the colour-calibrated master (required).
+    /// Where to write the color-calibrated master (required).
     output_fits: String,
     /// Image channel count (the per-star `channelFlux` length must match).
     channels: usize,
-    /// Reference colour index a neutral star is solved for. `null`/absent ⇒
+    /// Reference color index a neutral star is solved for. `null`/absent ⇒
     /// [`DEFAULT_WHITE_REF_BV`] (G2V / solar).
     white_ref_bv: Option<f64>,
-    /// The Dart-matched, colour-indexed stars (need at least
+    /// The Dart-matched, color-indexed stars (need at least
     /// `color_calibration::MIN_MATCHED_STARS`).
     matched_stars: Vec<MatchedStarArgs>,
 }
@@ -449,7 +449,7 @@ fn color_calibrate_impl(args: ColorCalibrateArgs) -> Result<ColorCalibrateResult
     ));
     // The rebalance is a per-channel scale on the input's own grid. The solve
     // that produced it came from a plate-matched star list, so an output that
-    // dropped the WCS could not be re-solved against the catalogue it was
+    // dropped the WCS could not be re-solved against the catalog it was
     // calibrated with, and every later step in the chain would inherit no
     // astrometry.
     carry_source_header(&mut header, &source_header);
@@ -543,7 +543,7 @@ fn mono_u16_detection_plane(
     ImageData::from_u16(width as u32, height as u32, 1, &u16data)
 }
 
-/// Measure background-subtracted aperture flux for a star centred at `(cx, cy)`
+/// Measure background-subtracted aperture flux for a star centered at `(cx, cy)`
 /// in every channel of a channel-interleaved f64 master.
 ///
 /// For each channel: sum the pixels inside a circular aperture of radius
@@ -551,7 +551,7 @@ fn mono_u16_detection_plane(
 /// surrounding annulus (radius `radius+1 ..= radius+2`), and subtract
 /// `background_per_pixel × aperture_area`. The per-channel result is floored at
 /// `0` (a star cannot have negative flux; a non-positive value would only mean
-/// the aperture is dominated by noise, and the colour solver rejects
+/// the aperture is dominated by noise, and the color solver rejects
 /// non-positive fluxes per channel anyway).
 fn aperture_flux_per_channel(
     interleaved: &[f64],
@@ -604,7 +604,7 @@ fn aperture_flux_per_channel(
         }
 
         // Local background per pixel = median of the annulus (robust to a nearby
-        // neighbour leaking in). No annulus samples ⇒ treat background as 0.
+        // neighbor leaking in). No annulus samples ⇒ treat background as 0.
         let bg_per_pixel = if annulus.is_empty() {
             0.0
         } else {
@@ -722,7 +722,7 @@ mod tests {
     }
 
     /// Relaxed star-detection overrides for clean synthetic Gaussian PSFs (the
-    /// production default detector deliberately rejects idealised single-peak
+    /// production default detector deliberately rejects idealized single-peak
     /// Gaussians). Mirrors post_session's `synthetic_align().detection`.
     fn synthetic_detection() -> serde_json::Value {
         serde_json::json!({
@@ -846,7 +846,7 @@ mod tests {
             "inputFits": path.to_string_lossy(),
             "aperture": 3,
             // Relaxed detection for clean synthetic Gaussian PSFs (the production
-            // default detector deliberately rejects idealised single-peak PSFs —
+            // default detector deliberately rejects idealized single-peak PSFs —
             // see post_session's synthetic_align). This is the real, user-exposed
             // `detection` knob, not a test backdoor.
             "detection": synthetic_detection()
@@ -868,7 +868,7 @@ mod tests {
                 s.channel_flux[0]
             );
         }
-        // maxStars cap is honoured.
+        // maxStars cap is honored.
         let capped = serde_json::json!({
             "inputFits": path.to_string_lossy(),
             "maxStars": 2,
@@ -929,7 +929,7 @@ mod tests {
     /// readable image of the same geometry.
     #[test]
     fn color_calibrate_solves_applies_and_writes() {
-        // Plant a 3-channel star population with a known imbalance + colour slopes
+        // Plant a 3-channel star population with a known imbalance + color slopes
         // (mirrors color_calibration's own synthetic generator).
         let a = [3.00, 3.10, 2.55];
         let b = [0.30, 0.00, -0.40];
@@ -1019,9 +1019,9 @@ mod tests {
 
     // WCS carry-over
 
-    /// A colour-calibrated master must keep the astrometry its own colour solve
+    /// A color-calibrated master must keep the astrometry its own color solve
     /// depended on: the matched stars came from a plate solve, and an output that
-    /// dropped the WCS could not be re-matched against the same catalogue.
+    /// dropped the WCS could not be re-matched against the same catalog.
     #[test]
     fn color_calibrate_preserves_wcs() {
         // Same synthetic star population the round-trip test uses.

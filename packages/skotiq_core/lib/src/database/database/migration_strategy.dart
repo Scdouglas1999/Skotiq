@@ -58,7 +58,7 @@ extension _SkotiqDatabaseMigration on SkotiqDatabase {
         // stamped inside it, for the reason `onCreate` gives: drift runs
         // `onUpgrade` in auto-commit and writes `user_version` after the
         // callback, so a kill part-way through would leave a file half at the
-        // new schema and labelled with the old version, and the rebuild steps
+        // new schema and labeled with the old version, and the rebuild steps
         // are not re-runnable over that.
         //
         // Drift's `transaction()` rather than a raw `BEGIN`: the chain reaches

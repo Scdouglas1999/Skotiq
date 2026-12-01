@@ -79,7 +79,7 @@ void openDarkroomForMaster(BuildContext context, int masterId) {
 /// Open the Darkroom on [masterId] from a control that names the master row
 /// itself, or refuse where the operator pressed.
 ///
-/// One resolver, one behaviour: no Darkroom control on a client lands on a
+/// One resolver, one behavior: no Darkroom control on a client lands on a
 /// gate screen.
 void openDarkroomForMasterRow(
   BuildContext context,

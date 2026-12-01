@@ -150,10 +150,10 @@ class ResolvedCameraSensorSpecs {
     null => null,
   };
 
-  /// Where every resolved value came from, as one labelled sentence per
+  /// Where every resolved value came from, as one labeled sentence per
   /// distinct source phrase.
   ///
-  /// Grouped by phrase and labelled with the fields it covers, rather than
+  /// Grouped by phrase and labeled with the fields it covers, rather than
   /// collapsed to one line per tier. Collapsing by tier swallowed exactly the
   /// clause that matters most: on a camera whose every figure comes from the
   /// published specification, "the published pixel pitch" and "the published
@@ -209,9 +209,9 @@ class ResolvedCameraSensorSpecs {
 /// The phrase that marks a planner caveat as being about an unresolvable
 /// sensor spec.
 ///
-/// The producer ([sensorSpecCaveat]) and the recognisers (the Plan screen's
+/// The producer ([sensorSpecCaveat]) and the recognizers (the Plan screen's
 /// risk banner, the Smart Night builder's prompt) share it, so a reworded
-/// caveat cannot silently stop being recognised.
+/// caveat cannot silently stop being recognized.
 const String _sensorSpecCaveatMarker = 'is not published for';
 
 /// The caveat for a sensor field that missed at every tier of the chain.

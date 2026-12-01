@@ -76,7 +76,7 @@ Future<Directory> resolveSkotiqDataDirectory({
   final override = _dataDirOverride(environment);
   if (override != null) {
     // path_provider creates the platform folder before handing it back;
-    // callers that only ever saw that behaviour would break on a relocated
+    // callers that only ever saw that behavior would break on a relocated
     // root that does not exist yet.
     return _ensure(override);
   }

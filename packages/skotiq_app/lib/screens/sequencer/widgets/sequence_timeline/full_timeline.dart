@@ -1,6 +1,6 @@
 part of '../sequence_timeline.dart';
 
-/// The three twilight band hues as NAMES rather than painted colours.
+/// The three twilight band hues as NAMES rather than painted colors.
 ///
 /// [SkotiqChartColors] tokens the astronomical band only; civil and
 /// nautical have no chart token yet, so they are named here as the same kind of

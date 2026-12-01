@@ -6,7 +6,7 @@ import 'package:skotiq_design/skotiq_design.dart';
 /// Canonical Skotiq slider — Material [Slider] themed with the design
 /// system track and thumb colors.
 ///
-/// Pass `null` for [onChanged] to disable the control. The disabled state greys
+/// Pass `null` for [onChanged] to disable the control. The disabled state grays
 /// the track and thumb via [SliderThemeData] (not an [Opacity] wrapper).
 ///
 /// For a bare slider with no caption, omit [label].

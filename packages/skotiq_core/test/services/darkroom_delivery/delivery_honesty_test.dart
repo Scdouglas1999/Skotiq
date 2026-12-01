@@ -295,7 +295,7 @@ void main() {
       expect(report.destinations.single.problems.single, contains('journal'));
       expect(
         report.summary,
-        contains('1 not journalled'),
+        contains('1 not journaled'),
         reason: 'the morning report states the journal write failed',
       );
       expect(

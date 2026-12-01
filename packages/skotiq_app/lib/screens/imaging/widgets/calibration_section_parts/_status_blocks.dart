@@ -80,13 +80,13 @@ class _StatusBlock extends ConsumerWidget {
 
 /// Empty-state block shown when no defect map exists for the current
 /// (camera, sensor, temperature bucket) tuple. Falls back to scanning
-/// neighbouring temperature buckets so the user is offered the nearest
+/// neighboring temperature buckets so the user is offered the nearest
 /// existing map as a one-click alternative — this covers the common
 /// case where the cooler set-point sits 5C away from the temperature the
 /// darks were captured at.
 class _NoMapForBucketBlock extends ConsumerWidget {
   /// Range of buckets to probe around the current temperature when
-  /// looking for an existing map at a neighbouring set-point. 9 buckets
+  /// looking for an existing map at a neighboring set-point. 9 buckets
   /// at 5C each spans 40C of cooler range, which covers everything from
   /// a -25C uncooled CMOS at one extreme to a TEC running at +15C on a
   /// hot night at the other.
@@ -146,7 +146,7 @@ class _NoMapForBucketBlock extends ConsumerWidget {
     );
   }
 
-  /// Probe neighbouring temperature buckets (alternating outward from the
+  /// Probe neighboring temperature buckets (alternating outward from the
   /// current bucket) and return the closest one that has a stored map.
   /// Returns null if no map exists anywhere within the probed range.
   ///

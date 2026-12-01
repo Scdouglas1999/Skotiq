@@ -35,9 +35,9 @@ class HipsSurveyEntry {
   /// Whether [baseUrl] has been live-verified against the published pyramid.
   final bool baseUrlVerified;
 
-  /// The survey's publisher acknowledgement, as a STATIC string.
+  /// The survey's publisher acknowledgment, as a STATIC string.
   ///
-  /// Attribution is a licence obligation attached to the IMAGERY, so it must
+  /// Attribution is a license obligation attached to the IMAGERY, so it must
   /// not depend on a `properties` fetch succeeding: a survey whose pyramid is
   /// resolved at runtime fetches no `properties` document at all, while its
   /// imagery still streams through the hips2fits cutout path.
@@ -80,7 +80,7 @@ class HipsSurveyEntry {
 /// `null` rather than a plausible-looking guess).
 ///
 /// The CDS mirror root used for the verified entries is the public hips.cds
-/// distribution host. DSS2 colour and DSS2 red are the two live-verified
+/// distribution host. DSS2 color and DSS2 red are the two live-verified
 /// pyramids; their base URLs were confirmed to serve a valid `properties`
 /// document and an `Allsky` map at the advertised orders.
 class HipsSurveyRegistry {
@@ -98,13 +98,13 @@ class HipsSurveyRegistry {
   /// Every [SurveySource] is present; this is asserted by
   /// [debugAssertExhaustive] and the registry test so adding a new survey
   /// without an entry fails loudly rather than producing a silent gap.
-  /// The DSS acknowledgement STScI requires with any DSS-derived image.
+  /// The DSS acknowledgment STScI requires with any DSS-derived image.
   static const String _dssCredit =
       'Digitized Sky Survey - STScI/NASA, Healpixed by CDS';
   static const String _dssCreditUrl =
       'http://archive.stsci.edu/dss/copyright.html';
 
-  /// The 2MASS acknowledgement (all three bands share one publisher set).
+  /// The 2MASS acknowledgment (all three bands share one publisher set).
   static const String _twomassCredit =
       'Two Micron All Sky Survey (2MASS) - University of Massachusetts and '
       'IPAC/Caltech, funded by NASA and NSF, Healpixed by CDS';
@@ -123,7 +123,7 @@ class HipsSurveyRegistry {
     ),
     // DSS2 blue — live-verified direct pyramid. Together with DSS2 red
     // (DSS2Merged) this is one of the two mono DSS2 pyramids CDS publishes and
-    // composes into its DSS2 colour map; its `properties`/Allsky were confirmed
+    // composes into its DSS2 color map; its `properties`/Allsky were confirmed
     // live at order 9.
     SurveySource.dss2Blue: HipsSurveyEntry(
       source: SurveySource.dss2Blue,
@@ -137,7 +137,7 @@ class HipsSurveyRegistry {
     // from the CDS registry + properties (never fabricated here). Their
     // attribution is still baked in — their imagery reaches the screen via the
     // hips2fits cutout path whether or not a pyramid is ever resolved, and the
-    // publishers' acknowledgement requirements apply to that imagery too.
+    // publishers' acknowledgment requirements apply to that imagery too.
     SurveySource.dss2IR: HipsSurveyEntry(
       source: SurveySource.dss2IR,
       hipsId: 'CDS/P/DSS2/NIR',
@@ -208,7 +208,7 @@ class HipsSurveyRegistry {
   /// The canonical CDS HiPS id for [source] (e.g. `CDS/P/DSS2/red`).
   static String hipsIdFor(SurveySource source) => entryFor(source).hipsId;
 
-  /// The publisher acknowledgement to display whenever [source]'s imagery is on
+  /// The publisher acknowledgment to display whenever [source]'s imagery is on
   /// screen. Always non-empty — every survey in the registry carries one.
   static String attributionCreditFor(SurveySource source) =>
       entryFor(source).attributionCredit;

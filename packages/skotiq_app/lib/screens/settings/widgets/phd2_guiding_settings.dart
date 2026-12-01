@@ -176,7 +176,7 @@ class _Phd2GuidingSettingsState extends ConsumerState<Phd2GuidingSettings> {
   }
 
   /// Persist a PHD2 connection field and surface any failure. Mirrors the
-  /// path-selector's await+report behaviour so a host/port edit that fails to
+  /// path-selector's await+report behavior so a host/port edit that fails to
   /// persist (e.g. a remote write error) is reported instead of silently lost.
   Future<void> _save(Future<void> Function() write, String what) async {
     try {

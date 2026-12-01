@@ -168,7 +168,7 @@ class OnboardingNextStepsStep extends ConsumerWidget {
   }
 }
 
-/// One labelled fact in the rig summary. An absent value renders as an em dash
+/// One labeled fact in the rig summary. An absent value renders as an em dash
 /// in muted type rather than hiding the row, so the user sees the complete
 /// shape of their profile.
 class _SummaryLine extends StatelessWidget {
@@ -230,7 +230,7 @@ class _SummaryLine extends StatelessWidget {
 /// A tappable next-step row: glyph + title + one line + chevron.
 ///
 /// A row, not a card: a tappable container inside a panel is a row (05 §9),
-/// and the icon takes `textMuted` rather than a per-row tint — status colours
+/// and the icon takes `textMuted` rather than a per-row tint — status colors
 /// mean status, and none of these four is a status.
 class _NextStepCard extends StatefulWidget {
   const _NextStepCard({

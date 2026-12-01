@@ -59,15 +59,15 @@ mod colour_classification_tests {
     use super::*;
 
     /// ARTEMISCOLOURTYPE 0 is UNKNOWN — "either the device is not a camera or
-    /// the colour cannot be determined" (AtikDefs.h:56) — and it is also the
+    /// the color cannot be determined" (AtikDefs.h:56) — and it is also the
     /// value `connect`'s out-parameter keeps when ArtemisColourProperties
     /// fails. It must never resolve to a sensor description: publishing mono
     /// for an undetermined sensor strips BAYERPAT from every frame of the
-    /// session, so a one-shot-colour camera images all night undebayered.
+    /// session, so a one-shot-color camera images all night undebayered.
     #[test]
     fn unknown_colour_type_is_not_a_sensor_description() {
         assert_eq!(atik_sensor_colour(ARTEMIS_COLOUR_UNKNOWN), None);
-        // The seed the connect path initialises the out-parameter with is
+        // The seed the connect path initializes the out-parameter with is
         // exactly that value, so a swallowed SDK failure cannot masquerade as
         // an answer.
         assert_eq!(ARTEMIS_COLOUR_UNKNOWN, 0);
@@ -106,7 +106,7 @@ mod colour_classification_tests {
         }
     }
 
-    /// A colour type a future SDK adds is as undetermined as UNKNOWN for this
+    /// A color type a future SDK adds is as undetermined as UNKNOWN for this
     /// build: we know it is not the RGGB we can debayer, and we do not know it
     /// is mono either.
     #[test]
@@ -133,12 +133,12 @@ mod colour_classification_tests {
         );
     }
 
-    /// A body whose driver has no colour property still images.
+    /// A body whose driver has no color property still images.
     ///
     /// Older mono bodies and older AtikCameras builds answer NotImplemented, and
     /// refusing that answer made them impossible to connect — a camera that
     /// imaged fine in 6.2.0 became unusable. Mono is not a guess here: a camera
-    /// with no colour property is not a CFA sensor, and `bayer_pattern: None` is
+    /// with no color property is not a CFA sensor, and `bayer_pattern: None` is
     /// already the "do not debayer" state.
     #[test]
     fn a_driver_without_the_colour_property_connects_as_mono() {
@@ -168,7 +168,7 @@ mod colour_classification_tests {
     }
 
     /// A CFA the SDK names and this build cannot map is still refused — that is
-    /// a real colour filter array whose layout we would be guessing at.
+    /// a real color filter array whose layout we would be guessing at.
     #[test]
     fn an_unmappable_colour_filter_array_is_still_refused() {
         for colour_type in [3, 4, 99] {

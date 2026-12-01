@@ -3,7 +3,7 @@
 // Every successful (or failed) conversational build is logged to a
 // dedicated table so the user can see what they've asked the AI to
 // build and what came back. The history is also surfaced in the
-// Sequencer history tab labelled as "Conversational" entries.
+// Sequencer history tab labeled as "Conversational" entries.
 
 import 'dart:async';
 import 'dart:convert';

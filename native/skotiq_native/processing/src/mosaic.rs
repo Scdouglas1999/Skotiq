@@ -399,7 +399,7 @@ mod tests {
     }
 
     /// CD-matrix WCS for an axis-aligned tangent plane (no rotation), RA flipping
-    /// left, CRPIX at the geometric centre.
+    /// left, CRPIX at the geometric center.
     fn make_wcs(ra: f64, dec: f64, scale_arcsec: f64, w: u32, h: u32) -> SipWcs {
         let scale_deg = scale_arcsec / 3600.0;
         SipWcs::tan_only(

@@ -4,7 +4,7 @@ import 'dart:convert';
 /// Severity of a single [NightFinding] surfaced by the Night Doctor.
 ///
 /// Ordered least→most urgent so the report view can rank findings and pick the
-/// dominant badge colour for the headline.
+/// dominant badge color for the headline.
 enum NightFindingSeverity {
   /// Informational — a neutral observation about the night, no action needed.
   info,
@@ -170,7 +170,7 @@ class NightReport {
   /// frames, too few to judge, or frames carrying no quality metrics.
   ///
   /// The score is a DEGRADATION score — it starts at 100 and only subtracts
-  /// per-finding penalties — so a night with nothing to analyse scores a
+  /// per-finding penalties — so a night with nothing to analyze scores a
   /// perfect 100 unless it carries this sentinel instead. The UI must render
   /// it as "Not graded", never as a number.
   ///

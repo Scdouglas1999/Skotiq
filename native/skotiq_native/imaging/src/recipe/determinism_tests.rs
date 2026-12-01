@@ -3,7 +3,7 @@
 //! Every case renders the same recipe cold twice, warm twice, and with the cache
 //! switched off, and asserts the results are byte-identical. A property sweep
 //! covers a spread of geometries, channel counts and seeds so a defect that only
-//! shows on an odd width or a colour master is not hidden by one lucky size.
+//! shows on an odd width or a color master is not hidden by one lucky size.
 
 use std::sync::Arc;
 

@@ -386,7 +386,7 @@ where
 
 /// [`watch_slew`] for a caller that neither stops the mount nor needs the
 /// read error: `probe` reports a failed read as a sample without a slewing
-/// state, and a cancelled watch leaves the slew running.
+/// state, and a canceled watch leaves the slew running.
 pub async fn wait_for_slew_arrival<P, F, C, G>(
     target: Option<(f64, f64)>,
     timings: &SlewArrivalTimings,

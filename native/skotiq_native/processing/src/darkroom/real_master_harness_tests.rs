@@ -157,7 +157,7 @@ fn darkroom_real_composite() {
         .to_string();
     let mut recipe = reply["draft"]["recipe"].clone();
 
-    // The color proof the dawn draft builder runs when no catalogue star is
+    // The color proof the dawn draft builder runs when no catalog star is
     // available: balance on the field's stars at full resolution, then pin.
     let steps = recipe["steps"].as_array().cloned().unwrap_or_default();
     if let Some(index) = steps.iter().position(|s| s["opId"] == "color_calibrate") {

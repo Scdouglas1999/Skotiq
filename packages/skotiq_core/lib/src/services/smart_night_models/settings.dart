@@ -126,7 +126,7 @@ enum SmartNightAfCadence {
   onTempDelta,
 }
 
-/// Compact "user prefs" envelope owned by the wizard. The wizard initialises
+/// Compact "user prefs" envelope owned by the wizard. The wizard initializes
 /// it from per-profile defaults if available; otherwise from these sane
 /// values. Not stored in a DB table — the wizard mutates a copy per build
 /// and the resulting tree is what gets persisted to the sequence library.

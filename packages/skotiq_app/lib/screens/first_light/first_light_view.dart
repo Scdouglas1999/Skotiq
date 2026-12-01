@@ -316,7 +316,7 @@ class _List extends StatelessWidget {
       case FirstLightFilter.confirmed:
         // Confirmed = reviewed AND not dismissed. A dismissed detection is also
         // marked reviewed (markReviewed sets reviewed=true, dismissed=true), so
-        // without the !dismissed guard every dismissed artefact would pollute
+        // without the !dismissed guard every dismissed artifact would pollute
         // the curated submit list the instant anything is dismissed.
         return rows
             .where((r) => r.reviewed && !r.dismissed)

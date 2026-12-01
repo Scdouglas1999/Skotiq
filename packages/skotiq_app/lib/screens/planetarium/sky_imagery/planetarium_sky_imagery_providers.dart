@@ -23,7 +23,7 @@ import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 ///
 /// The star chart is the better view above this, and tiles fetched there are
 /// wasted bandwidth on a connection an observatory often does not have. Below
-/// it the HYG catalogue thins out fast — ~2.9 stars per square degree, so a
+/// it the HYG catalog thins out fast — ~2.9 stars per square degree, so a
 /// 1.5-degree field carries around fifteen — and imagery becomes the only way
 /// to show what is there. 8 degrees is also comfortably wider than any normal
 /// imaging field, so a user framing a target is always inside the imagery band.

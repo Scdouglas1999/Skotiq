@@ -272,7 +272,7 @@ class _LiveStackDarkroomPanelState
           ),
           const SizedBox(height: SkotiqTokens.spaceMd),
 
-          // Generalised Hyperbolic Stretch
+          // Generalized Hyperbolic Stretch
           SkotiqPanel(
             head: const PanelHead(label: 'Hyperbolic stretch'),
             child: Column(

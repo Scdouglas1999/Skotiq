@@ -53,7 +53,7 @@ and one that needs better flats.
 
 If the frame on screen cannot anchor a region, the panel says so in one line
 and says what to do instead: plate-solve the sub, open a mono sub instead of a
-colour render, or save the preview to disk first.
+color render, or save the preview to disk first.
 
 ### Marking on the live stack
 
@@ -327,7 +327,7 @@ The limits:
 DepthLock refuses what it cannot measure honestly rather than returning a
 number anyway. It needs:
 
-- **Monochrome, linear, 16-bit data.** Not a colour render, not a stretched
+- **Monochrome, linear, 16-bit data.** Not a color render, not a stretched
   preview.
 - **Calibration masters that say they are masters** — `FRAMETYP=MASTER` or
   an `IMAGETYP` such as `Master Dark` (the calibration library writes both),
@@ -354,7 +354,7 @@ number anyway. It needs:
 
 ## What DepthLock is not
 
-- **Not aesthetic judgement.** It says nothing about whether the image looks
+- **Not aesthetic judgment.** It says nothing about whether the image looks
   good, whether the stretch is right, or whether the field is worth more time
   for any reason other than depth at the scale you asked for.
 - **Not detection.** It does not find anything. It measures a patch you chose,

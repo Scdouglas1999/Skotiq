@@ -272,7 +272,7 @@ class _PluginStatusPill extends StatelessWidget {
     if (!enabled) {
       // Off takes precedence over a stale "Fired" timestamp. If it did fire
       // before being disabled, keep the relative time as the pill value so the
-      // operator still sees when it last did something, labelled "Disabled".
+      // operator still sees when it last did something, labeled "Disabled".
       return StatusPill(
         icon: LucideIcons.power,
         label: lastFiredAt != null ? 'Disabled' : '',

@@ -206,7 +206,7 @@ class _OnboardingSummaryStepState extends ConsumerState<OnboardingSummaryStep> {
   }
 }
 
-/// One labelled block of the review: an eyebrow over key/value rows, in a
+/// One labeled block of the review: an eyebrow over key/value rows, in a
 /// `well` inside the step panel.
 ///
 /// A value the user never supplied renders as an em dash in muted type, never

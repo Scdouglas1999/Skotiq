@@ -184,7 +184,7 @@ class LlmSettingsService {
   }
 
   /// Write the API key for [kind] to the secure store. Empty string
-  /// deletes the key (matching [SecretsStore.write] behaviour).
+  /// deletes the key (matching [SecretsStore.write] behavior).
   Future<void> writeApiKey(LlmProviderKind kind, String key) async {
     await _secrets.write(LlmSecretField.fieldFor(kind), key);
     _notify();

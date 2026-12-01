@@ -18,7 +18,7 @@ abstract final class ShellChromeMetrics {
   /// taller than a dense control row — the empty space is the affordance.
   static const double topBandHeight = 58.0;
 
-  /// One window control: a 30x30 square, glyph centred.
+  /// One window control: a 30x30 square, glyph centered.
   static const double windowButtonSize = 30.0;
 
   /// Corner radius on [windowButtonSize].

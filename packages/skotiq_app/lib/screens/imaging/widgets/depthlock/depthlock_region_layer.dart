@@ -158,7 +158,7 @@ final depthLockRegionEditTargetProvider = StateProvider<String?>((ref) => null);
 /// Bumped each time the operator says the rectangles are finished.
 ///
 /// A counter rather than a flag because the panel acts on the transition, and
-/// a second commit after a cancelled editor has to be distinguishable from the
+/// a second commit after a canceled editor has to be distinguishable from the
 /// first. The panel listens; the layer never needs to know what happens next.
 final depthLockRegionCommitProvider = StateProvider<int>((ref) => 0);
 
@@ -421,9 +421,9 @@ class _DepthLockRegionLayerState extends ConsumerState<DepthLockRegionLayer> {
           top: SkotiqTokens.spaceLg,
           left: 0,
           right: 0,
-          // topCenter, not the default centre: a Positioned with left/right/top
+          // topCenter, not the default center: a Positioned with left/right/top
           // and no height hands its child a BOUNDED height, so a plain Align
-          // centres the strip vertically in the whole canvas instead of
+          // centers the strip vertically in the whole canvas instead of
           // leaving it at the top.
           child: Padding(
             padding: const EdgeInsets.symmetric(

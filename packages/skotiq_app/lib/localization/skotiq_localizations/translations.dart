@@ -25,7 +25,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     // Scope claim. Kept in step with what is actually wired: chrome (nav
     // rail, status bar, title bar, Settings) plus the Dashboard briefing.
     // Imaging, the Sequencer and Analytics are still English, and the option
-    // is labelled "(beta)" in the picker for that reason.
+    // is labeled "(beta)" in the picker for that reason.
     'generalLanguageDesc':
         'Translates menus, navigation, the status bar, Settings and the '
             'Dashboard; Imaging, the Sequencer and Analytics stay in English',
@@ -977,7 +977,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'nightPanelAfChartPoints': 'Autofocus curve, {count} points',
     'nightPanelAfDone': 'Done',
     'nightPanelAfFailed': 'Failed',
-    'nightPanelAfCancelled': 'Cancelled',
+    'nightPanelAfCancelled': 'Canceled',
     'nightPanelAfFit': 'fit R² {r2}',
     'nightPanelAfHfr': 'HFR px',
     'nightPanelAfMinimum': 'min ≈ {position} · {hfr}',

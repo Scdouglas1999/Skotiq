@@ -75,7 +75,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
   /// Wall clock for the present-tense readouts.
   ///
   /// [_calculateData] runs on mount and on a ra/dec (or settings) change only,
-  /// so without a tick the chips labelled "Alt:" and "Airmass:" — present
+  /// so without a tick the chips labeled "Alt:" and "Airmass:" — present
   /// tense, no timestamp — keep stating whatever the sky looked like when the
   /// card first built.
   ///
@@ -455,7 +455,7 @@ class _AltitudeChartState extends ConsumerState<AltitudeChart> {
   Widget _buildCurrentValues(SkotiqColors colors) {
     final altitude = _currentAltitude;
     // Unknown altitude: show the same em dash the Coordinates card uses, with no
-    // severity colouring. A red "0.0°" here read as "your target is on the
+    // severity coloring. A red "0.0°" here read as "your target is on the
     // horizon", which the app cannot know without an observing site.
     // Wrap, not Row: these chips size to their own content, so in a narrow
     // framing rail (or a phone in landscape) a fixed Row had no way to yield and

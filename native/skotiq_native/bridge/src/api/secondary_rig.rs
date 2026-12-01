@@ -274,7 +274,7 @@ pub async fn api_secondary_rig_stop() -> Result<(), SkotiqError> {
         Ok(())
     };
     // Keep the barrier in place until teardown completes so a primary dither
-    // cannot move the mount while the cancelled exposure is still draining.
+    // cannot move the mount while the canceled exposure is still draining.
     skotiq_sequencer::executor_handle().dither_barrier().take();
     tracing::info!("Secondary rig stopped");
     teardown

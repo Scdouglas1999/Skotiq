@@ -198,7 +198,7 @@ mixin _CatalogCardBuilders on ConsumerState<CatalogSettingsScreen> {
   /// (`4.2`, `4.4`) or a year-month stamp (`2023.12`), so components are
   /// compared numerically and left to right; a shorter version is treated as
   /// zero-padded (`4` < `4.1`). Anything that does not parse as numbers falls
-  /// back to "not newer": an unrecognised string is not evidence of an update,
+  /// back to "not newer": an unrecognized string is not evidence of an update,
   /// and the badge exists to send the user to a download that will actually
   /// give them something they do not have.
   static bool _isNewerCatalogVersion(String installed, String fetchable) {

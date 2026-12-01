@@ -72,7 +72,7 @@ pub(super) fn build_progress_callback(
             // missing name is honest, a stale one is not.
             prog.current_node_name = node_names.read().get(&update.node_id).cloned();
             prog.current_node_status = Some(update.status);
-            // `legacy_message` synthesises the UI's message
+            // `legacy_message` synthesizes the UI's message
             // shape from the structured fields (or returns the raw
             // lifecycle message verbatim), so prog.message preserves
             // its existing UI contract.
@@ -184,7 +184,7 @@ pub(super) fn build_progress_callback(
                     });
                 }
                 // Only Success closes a target. A target node that
-                // failed, was cancelled or was skipped did not
+                // failed, was canceled or was skipped did not
                 // "complete" it, and `SequencerEvent::TargetCompleted`
                 // is rendered to the operator as "Completed target: X".
                 if update.status == NodeStatus::Success {

@@ -479,7 +479,7 @@ pub(crate) fn reject_label(reject: &Reject) -> String {
 /// The calibration report is written out as `HISTORY` cards so the identity of
 /// every applied dark / flat / bias — and every correction that did **not** run
 /// — travels with the file rather than only with the database row that indexed
-/// it. `CALWARN` summarises the same thing as a single boolean card a reader can
+/// it. `CALWARN` summarizes the same thing as a single boolean card a reader can
 /// branch on without parsing prose.
 ///
 /// Observation metadata ([`MasterProvenance`]) comes from the subs' own headers

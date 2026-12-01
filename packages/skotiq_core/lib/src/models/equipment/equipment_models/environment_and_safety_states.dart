@@ -13,7 +13,7 @@ class WeatherState extends Equatable implements DeviceSlotState<WeatherState> {
   final double? cloudCover;
   final double? dewPoint;
 
-  /// Wind speed as reported by the native device layer, in metres/second.
+  /// Wind speed as reported by the native device layer, in meters/second.
   ///
   /// Use [windSpeedKph] anywhere the value is compared with Skotiq's
   /// operator-facing weather thresholds, which are stored in km/h.

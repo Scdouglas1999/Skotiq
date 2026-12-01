@@ -36,7 +36,7 @@ Phd2State? phd2StateAfterEvent(GuidingEvent event) => switch (event) {
   GuidingEvent_GuideStats() => null,
 };
 
-/// Serialises guiding commands issued through [Phd2Controller] so a double-tap
+/// Serializes guiding commands issued through [Phd2Controller] so a double-tap
 /// — or a UI command racing a programmatic one — cannot fire the same native
 /// call twice or leave a late Start active after the user pressed Stop. Stop is
 /// issued immediately to interrupt settling, then issued once more after any
@@ -117,7 +117,7 @@ class Phd2Controller {
   /// not authoritative).
   bool _userDisconnectRequested = false;
 
-  /// Cancellable backoff between relaunch attempts so an explicit Disconnect
+  /// Cancelable backoff between relaunch attempts so an explicit Disconnect
   /// can wake the sleeping loop immediately instead of waiting out the delay.
   Timer? _relaunchTimer;
   Completer<void>? _relaunchWake;
@@ -251,7 +251,7 @@ class Phd2Controller {
     }
   }
 
-  /// Cancellable backoff sleep for the relaunch loop. Completes normally after
+  /// Cancelable backoff sleep for the relaunch loop. Completes normally after
   /// [delay], or early when [_cancelRelaunch] fires (user Disconnect / dispose).
   Future<void> _sleep(Duration delay) {
     _relaunchTimer?.cancel();
@@ -264,7 +264,7 @@ class Phd2Controller {
   }
 
   /// Wake the relaunch backoff immediately so a pending auto-launch/reconnect
-  /// timer is cancelled the moment the user disconnects (the loop then re-reads
+  /// timer is canceled the moment the user disconnects (the loop then re-reads
   /// [_userDisconnectRequested] and bails).
   void _cancelRelaunch() {
     _relaunchTimer?.cancel();
@@ -581,7 +581,7 @@ class Phd2Controller {
 
     if (backend.hostPlace.rigIsHere) {
       // Desktop owns launch + socket connect via DeviceService (polls port,
-      // launches the configured binary). The requested endpoint is honoured
+      // launches the configured binary). The requested endpoint is honored
       // rather than silently discarded — for a local host DeviceService still
       // auto-launches; for a remote host it connects over TCP without spawning.
       await ref
@@ -678,7 +678,7 @@ class Phd2Controller {
   /// before `settleTime` seconds of "in range" have elapsed. The settle-time
   /// and settle-timeout sliders have overlapping ranges (time up to 60 s,
   /// timeout down to 30 s), so this impossible ordering is reachable from the
-  /// UI. Normalise it at the backend boundary so a mis-set pair degrades to a
+  /// UI. Normalize it at the backend boundary so a mis-set pair degrades to a
   /// just-achievable settle instead of a guaranteed failure.
   static double _effectiveSettleTimeout(
     double settleTime,

@@ -239,7 +239,7 @@ pub enum ProgressDetail {
     /// live progress payload from a plugin-dispatched
     /// `NodeType::PluginNode`. `detail` is an opaque JSON value the
     /// plugin author chose — Rust forwards it verbatim. The bridge
-    /// re-serialises it as a string so the FRB wire format stays
+    /// re-serializes it as a string so the FRB wire format stays
     /// primitive (FRB does not bridge `serde_json::Value`).
     ///
     /// Emitted from `plugin_node.rs`: one synthetic "started" tick while the node
@@ -531,7 +531,7 @@ impl ProgressDetail {
                     format!("{}/{}", plugin_id, node_type_id)
                 } else {
                     let compact = serde_json::to_string(detail)
-                        .unwrap_or_else(|_| "<unserialisable>".to_string());
+                        .unwrap_or_else(|_| "<unserializable>".to_string());
                     format!("{}/{}: {}", plugin_id, node_type_id, compact)
                 }
             }

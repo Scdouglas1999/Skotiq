@@ -60,11 +60,11 @@ pub(crate) async fn sim_fault(key: &str) -> Result<(), SimDeviceError> {
         })
 }
 
-/// A mechanism travelling from one value to another over a known time.
+/// A mechanism traveling from one value to another over a known time.
 ///
 /// Shared by the cover's lid and the panel's brightness because both have the
 /// same property that matters here: the value a caller reads mid-flight is
-/// somewhere in between, not the commanded endpoint. Modelled as a start
+/// somewhere in between, not the commanded endpoint. Modeled as a start
 /// instant plus a duration (like `SimSlew`) rather than a per-tick integrator
 /// so there is no "first read establishes the baseline" hazard — the motion is
 /// fully determined by the command that started it.

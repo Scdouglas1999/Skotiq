@@ -43,7 +43,7 @@ class LombScargleResult {
   /// How many full cycles of [bestPeriod] the observations actually cover.
   double get observedCycles => cyclesCovered(timeBaseline, bestPeriod);
 
-  /// Whether the peak is a real period measurement rather than an artefact of
+  /// Whether the peak is a real period measurement rather than an artifact of
   /// running out of baseline.
   ///
   /// A periodogram cannot see beyond the length of the run: when the true

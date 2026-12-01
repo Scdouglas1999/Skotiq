@@ -97,11 +97,11 @@ class _NodePaletteContentState extends ConsumerState<_NodePaletteContent> {
   }
 }
 
-/// One eyebrow-labelled group of palette rows.
+/// One eyebrow-labeled group of palette rows.
 ///
 /// Flat, not collapsible: the palette is a list to scan, and a chevron per
 /// group turned eight nodes into eight decisions. The category is a label, not
-/// a colour — chrome carries no rainbow (02 "What Observatory is not").
+/// a color — chrome carries no rainbow (02 "What Observatory is not").
 class _NodeCategorySection extends ConsumerWidget {
   final NodePaletteCategory category;
   final SkotiqColors colors;

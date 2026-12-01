@@ -307,7 +307,7 @@ class SessionDiagnostics {
   }
 
   /// Live optical-train analysis for the active session, or `null` when
-  /// there is nothing to analyse (no live session, no PSF tiles).
+  /// there is nothing to analyze (no live session, no PSF tiles).
   ///
   /// Uses the same data path as the analytics tab so the values shown
   /// in the History dialog match the live dashboard — pulled directly

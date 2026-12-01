@@ -44,7 +44,7 @@ fn display_field(width: u32, height: u32, seed: u64) -> OpImage {
         .expect("the display frame keeps its geometry")
 }
 
-/// A one-pixel colour frame, so a single triple can be reasoned about exactly.
+/// A one-pixel color frame, so a single triple can be reasoned about exactly.
 fn swatch(r: f32, g: f32, b: f32) -> OpImage {
     OpImage::new(1, 1, 3, vec![r, g, b], wcs_header(1, 1, 3))
         .expect("the swatch geometry is consistent")
@@ -154,7 +154,7 @@ fn the_boost_moves_color_and_not_brightness() {
 
 #[test]
 fn full_protection_withdraws_the_boost_at_both_ends_of_the_range() {
-    // A near-black and a near-white swatch keep their colour; a mid-tone one
+    // A near-black and a near-white swatch keep their color; a mid-tone one
     // does not, so the protection is a function of luminance and not a constant.
     for (r, g, b) in [(0.02_f32, 0.01_f32, 0.005_f32), (0.99, 0.98, 0.995)] {
         let base = swatch(r, g, b);

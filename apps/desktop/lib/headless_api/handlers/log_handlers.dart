@@ -63,7 +63,7 @@ import 'package:skotiq_core/utils.dart';
 /// provider container so a hot-reload of the service is picked up
 /// automatically. The SSE handler is the only handler that opens a
 /// long-lived subscription; that subscription is bound to the request
-/// stream lifecycle (cancelled on client disconnect).
+/// stream lifecycle (canceled on client disconnect).
 class LogHandlers implements RouteSource {
   @override
   Map<ApiEndpoint, Function> get routes => {
@@ -215,7 +215,7 @@ class LogHandlers implements RouteSource {
       source: 'LogHandlers',
     );
 
-    // Defence in depth: reject anything that looks remotely path-like
+    // Defense in depth: reject anything that looks remotely path-like
     // BEFORE running the LoggingService regex. The regex itself is
     // anchored and would reject these, but having the explicit reasons
     // recorded helps audit-log triage.
@@ -247,7 +247,7 @@ class LogHandlers implements RouteSource {
 
     final logDir = _logger.logDirectory;
     if (logDir == null) {
-      // The logging service has not yet initialised — usually a test
+      // The logging service has not yet initialized — usually a test
       // harness without an app-data dir. Reported as 404 because the
       // request is well-formed; there just isn't a log file to serve.
       return jsonNotFound({
@@ -274,7 +274,7 @@ class LogHandlers implements RouteSource {
     }
 
     final resolvedDir = Directory(logDir).absolute.resolveSymbolicLinksSync();
-    // Compare canonicalised paths. The parent of resolvedPath MUST equal
+    // Compare canonicalized paths. The parent of resolvedPath MUST equal
     // resolvedDir; we cannot just `startsWith` because that would let
     // `/var/log_evil/...` pass when `/var/log/` is allowed.
     final resolvedParent = File(resolvedPath).parent.absolute.path;
@@ -497,7 +497,7 @@ class LogHandlers implements RouteSource {
         source: 'LogHandlers',
       );
       // Conservative retry hint: 5 s on disconnect. Mirrors the
-      // run-watch SSE handler so client behaviour is uniform.
+      // run-watch SSE handler so client behavior is uniform.
       write('retry: 5000\n\n');
 
       // 1. Initial replay from the ring buffer.

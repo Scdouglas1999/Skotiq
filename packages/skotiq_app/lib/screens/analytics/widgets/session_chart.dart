@@ -40,7 +40,7 @@ class SessionChart extends StatelessWidget {
   final List<ChartDataPoint> dataPoints;
 
   /// The series hue this chart names, as a fixed [SkotiqChartColors]
-  /// constant. It is a NAME, not the colour that gets painted: [build] runs it
+  /// constant. It is a NAME, not the color that gets painted: [build] runs it
   /// through [SkotiqChartColors.forTheme] so red night receives a red-axis
   /// series instead. Mapping here rather than at each caller means a chart
   /// added later cannot reintroduce a blue line on a red-night page.

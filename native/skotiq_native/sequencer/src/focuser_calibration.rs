@@ -271,7 +271,7 @@ pub struct FocuserBacklashCalibration {
     pub above: DirectionalScan,
     /// Where in the travel this was measured — the from-below optimum, which
     /// is true optical focus. Backlash varies along the travel, so the figure
-    /// is only claimed for this neighbourhood.
+    /// is only claimed for this neighborhood.
     pub measured_at_position: i32,
     /// The run-up each scan point was approached with.
     pub clearance_steps: i32,

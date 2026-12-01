@@ -93,7 +93,7 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
   int _consecutiveFetchFailures = 0;
 
   /// Monotonically identifies the currently displayed stacking session.
-  /// Cancelling a timer cannot cancel an HTTP/FFI Future already in flight, so
+  /// Canceling a timer cannot cancel an HTTP/FFI Future already in flight, so
   /// every completion also checks this generation and its backend authority.
   int _sessionGeneration = 0;
   SkotiqBackend? _sessionAuthority;

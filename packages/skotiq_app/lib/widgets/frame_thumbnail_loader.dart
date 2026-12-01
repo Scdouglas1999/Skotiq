@@ -143,8 +143,8 @@ class FrameThumbnail extends ConsumerWidget {
 
   final BoxFit fit;
 
-  /// Whether the placeholder and spinner are centred in the available space.
-  /// False where the caller already centres the tile's contents.
+  /// Whether the placeholder and spinner are centered in the available space.
+  /// False where the caller already centers the tile's contents.
   final bool center;
 
   const FrameThumbnail({
@@ -208,7 +208,7 @@ class FrameThumbnail extends ConsumerWidget {
           return _placeholder();
         }
         // A thumbnail is image DATA, so red night re-emits its luminance on
-        // the red axis instead of putting a full-colour frame on screen.
+        // the red axis instead of putting a full-color frame on screen.
         return _decodedToCell(
           (cacheWidth) => Image.memory(
             bytes,

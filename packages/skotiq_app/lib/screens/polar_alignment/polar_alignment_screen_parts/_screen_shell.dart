@@ -22,7 +22,7 @@ extension _ScreenShell on _PolarAlignmentScreenState {
   }
 
   /// [roomy] is whether the header row has the width for the device chips
-  /// and the labelled Back and History beside the title, the tabs and the
+  /// and the labeled Back and History beside the title, the tabs and the
   /// primary. Without it the chips drop to a strip under the header and Back
   /// and History shed their labels, rather than the row overflowing.
   Widget _buildHeaderFor(
@@ -105,7 +105,7 @@ extension _ScreenShell on _PolarAlignmentScreenState {
             ),
       actions: <Widget>[
         if (roomy) _buildEquipmentIndicators(colors),
-        // The way back, as a labelled header action — the shape the Darkroom
+        // The way back, as a labeled header action — the shape the Darkroom
         // editor and the mosaic screens use. A bare arrow between the title
         // and History read as a stray glyph. While a run is in flight the way
         // back is refused anyway, and on a phone a disabled control is width
@@ -264,7 +264,7 @@ extension _ScreenShell on _PolarAlignmentScreenState {
   /// The header's phase action(s) — the screen's ONE primary.
   ///
   /// These lived in a 16px footer bar at the bottom of the screen, beside a
-  /// status line that repeated every unmet prerequisite in warning colour.
+  /// status line that repeated every unmet prerequisite in warning color.
   /// 02 rule 4 puts a page's single primary in its header, and the blocker
   /// travels with the button it blocks, as its tooltip.
   List<Widget> _headerPrimary() {

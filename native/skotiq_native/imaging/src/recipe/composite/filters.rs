@@ -21,7 +21,7 @@
 //!   RGB.
 //! * Anything else has no conventional color combination and the plan says why
 //!   instead of inventing a channel: a set missing one of red, green and blue
-//!   gets no color composite, because synthesising the missing primary would
+//!   gets no color composite, because synthesizing the missing primary would
 //!   be color the camera never recorded.
 //!
 //! When the masters allow more than one combination the plan carries the
@@ -42,9 +42,9 @@ pub enum FilterRole {
     Blue,
     /// Hydrogen-alpha, 656.3 nm.
     HAlpha,
-    /// Doubly ionised oxygen, 500.7 nm.
+    /// Doubly ionized oxygen, 500.7 nm.
     Oiii,
-    /// Singly ionised sulphur, 671.6 nm.
+    /// Singly ionized sulfur, 671.6 nm.
     Sii,
     /// A three-channel master from a one-shot-color (Bayer) camera.
     Color,
@@ -537,7 +537,7 @@ fn choose_reference(
                 .integration_seconds
                 .total_cmp(&inputs[*b].integration_seconds)
                 // Equal depth resolves to the earlier input, so the choice
-                // never depends on the iterator's tie behaviour.
+                // never depends on the iterator's tie behavior.
                 .then(b.cmp(a))
         })
     };

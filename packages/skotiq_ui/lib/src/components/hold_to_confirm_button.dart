@@ -81,7 +81,7 @@ class _HoldToConfirmButtonState extends State<HoldToConfirmButton>
   late AnimationController _controller;
 
   /// True between [_handleHoldStart] and the moment the controller settles
-  /// back at 0 (either after confirmation or after a cancelled hold). Used
+  /// back at 0 (either after confirmation or after a canceled hold). Used
   /// to draw the progress ring and the confirm-text overlay.
   bool _holding = false;
 

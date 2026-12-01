@@ -85,7 +85,7 @@ class PeerManifestService {
   /// The manifest of everything [jobId] published for [peerId].
   ///
   /// Throws [UnknownDeliveryPeerException] when no enabled peer destination
-  /// carries that peer id — a manifest served to an unrecognised caller would
+  /// carries that peer id — a manifest served to an unrecognized caller would
   /// hand one desktop another desktop's night.
   ///
   /// A file a job published that is no longer on disk is not offered — it is

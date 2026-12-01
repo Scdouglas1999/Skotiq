@@ -76,7 +76,7 @@ ProfileFieldResult<double> _parseReducerFactor(String raw) {
 
 /// Round an optical quantity to 4 decimal places.
 ///
-/// A focal length in millimetres is never known to better than that, and the
+/// A focal length in millimeters is never known to better than that, and the
 /// raw product carries binary-float noise (`550 * 0.8 == 440.00000000000006`)
 /// that would otherwise make an open-and-save cycle rewrite the very row it
 /// just read — the same "a no-op save mutates the profile" shape this section

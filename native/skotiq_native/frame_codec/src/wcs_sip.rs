@@ -55,7 +55,7 @@ const SIP_NEWTON_ITERS: usize = 8;
 /// CD + full SIP astrometry for one frame, ported from `gnomonic_projection.dart`.
 ///
 /// Field names are the wire contract (camelCase via serde rename) shared with the
-/// bridge JSON and the Dart `SolvedWcs`; do not rename. The CD-only behaviour is
+/// bridge JSON and the Dart `SolvedWcs`; do not rename. The CD-only behavior is
 /// recovered by leaving every SIP order at `0`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SipWcs {
@@ -152,7 +152,7 @@ pub struct PlateSolveResult {
 impl SipWcs {
     /// The WCS of a solve of a `width` × `height` frame: the solved position
     /// (the solver's reference point, which the result reports for the
-    /// frame's centre pixel), the solver's own CD matrix (it carries any skew
+    /// frame's center pixel), the solver's own CD matrix (it carries any skew
     /// and mirroring) and its SIP polynomials. A solver that gave no usable CD
     /// matrix gets one from its scale and rotation ([`Self::from_pointing`]).
     ///
@@ -189,7 +189,7 @@ impl SipWcs {
         wcs.is_invertible().then_some(wcs)
     }
 
-    /// A distortion-free WCS for a `width` × `height` frame centred on
+    /// A distortion-free WCS for a `width` × `height` frame centered on
     /// `(ra, dec)` degrees, at `scale_arcsec` per pixel, rotated by
     /// `rotation_deg` east of north, with the sky's own parity (east left of
     /// north).
@@ -203,7 +203,7 @@ impl SipWcs {
     ) -> Self {
         let scale_deg = scale_arcsec / 3600.0;
         let (sin, cos) = rotation_deg.to_radians().sin_cos();
-        // The centre of an N-pixel axis is (N + 1) / 2 in 1-based FITS pixels.
+        // The center of an N-pixel axis is (N + 1) / 2 in 1-based FITS pixels.
         Self::tan_only(
             ra,
             dec,
@@ -219,7 +219,7 @@ impl SipWcs {
     /// The astrometry a FITS header carries, or `None` when it carries none.
     ///
     /// * `CRVAL1/2` are required.
-    /// * `CRPIX1/2` default to the image centre, `(NAXIS + 1) / 2`.
+    /// * `CRPIX1/2` default to the image center, `(NAXIS + 1) / 2`.
     /// * The linear part is read as wcslib reads it (WCS Papers I and II):
     ///   a `PC` matrix scaled by `CDELT` when any `PCi_j` card is present,
     ///   otherwise the `CD` matrix when any `CDi_j` card is, otherwise
@@ -681,7 +681,7 @@ fn tan_project(crval1: f64, crval2: f64, ra: f64, dec: f64) -> Option<(f64, f64)
 }
 
 /// Gnomonic (TAN) inverse projection: intermediate world coords `(ξ, η)` deg →
-/// celestial `(ra, dec)` deg, relative to the tangent point. `ra` is normalised
+/// celestial `(ra, dec)` deg, relative to the tangent point. `ra` is normalized
 /// to `[0, 360)`.
 fn tan_deproject(crval1: f64, crval2: f64, xi_deg: f64, eta_deg: f64) -> (f64, f64) {
     let ra0 = crval1.to_radians();
@@ -808,7 +808,7 @@ pub enum GridScale {
 /// A SIP polynomial maps pixel offsets to pixel offsets, so term `(i, j)`
 /// scales by the pixel-size ratio to the power `i + j − 1`.
 pub fn rescale_header_wcs(header: &mut FitsHeader, scale: GridScale) {
-    // Pixel centres are at whole 1-based coordinates, so the corner the grid
+    // Pixel centers are at whole 1-based coordinates, so the corner the grid
     // scales about is at 0.5.
     for key in ["CRPIX1", "CRPIX2"] {
         if let Some(crpix) = header.get_float(key) {
@@ -867,7 +867,7 @@ mod tests {
 
     /// A representative CD matrix: ~2 arcsec/px, ~12° rotation, RA-flipped (the
     /// sign convention of `SipWcs::from_pointing`). Reference pixel at the
-    /// centre of a 2048×2048 frame (1-based FITS CRPIX).
+    /// center of a 2048×2048 frame (1-based FITS CRPIX).
     fn sample_wcs() -> SipWcs {
         let scale = 2.0 / 3600.0; // deg/px
         let rot = 12.0_f64.to_radians();
@@ -875,7 +875,7 @@ mod tests {
         SipWcs::tan_only(
             83.633, // ~M42 RA
             -5.391, // ~M42 Dec
-            1024.5, // 1-based centre of a 2048-wide frame
+            1024.5, // 1-based center of a 2048-wide frame
             1024.5,
             -scale * c,
             scale * s,
@@ -1070,7 +1070,7 @@ mod tests {
         let moved = cropped.pixel_to_world(600.0, 260.0);
         assert!((moved.0 - sky.0).abs() < 1e-12 && (moved.1 - sky.1).abs() < 1e-12);
 
-        // Pixel (700, 300) lies in the 2x2 block whose centre is the coarse
+        // Pixel (700, 300) lies in the 2x2 block whose center is the coarse
         // pixel (349.75, 149.75), and at (1400.5, 600.5) on a 2x finer grid.
         for (scale, x, y) in [
             (GridScale::Coarser(2), 349.75, 149.75),

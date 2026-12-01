@@ -113,7 +113,7 @@ IconData darkroomSiblingIcon(DarkroomSiblingDraft sibling) {
 ///  * who wrote a branch — an autopilot draft is a first interpretation, a user
 ///    recipe is a decision;
 ///  * where a branch diverged — the step of its parent it stopped matching;
-///  * why a delete was refused — named branches, not a greyed-out button.
+///  * why a delete was refused — named branches, not a grayed-out button.
 class _DarkroomBranchBar extends ConsumerStatefulWidget {
   /// The family this bar draws, and the recipe inside it that is open.
   final DarkroomBranchScope scope;
@@ -1169,7 +1169,7 @@ class _ChipStripState extends State<_ChipStrip> {
               PointerDeviceKind.invertedStylus,
               PointerDeviceKind.unknown,
             },
-            // The strip draws its own scrollbar below; the behaviour's would be
+            // The strip draws its own scrollbar below; the behavior's would be
             // a second one over the same viewport.
             scrollbars: false,
           ),

@@ -163,7 +163,7 @@ pub(crate) enum POAValueType {
 ///
 /// `config_id` and `value_type` are held as `c_int` rather than the Rust enums they
 /// mirror: the SDK is free to report a discriminant this build does not know, and
-/// materialising that as a Rust enum would be undefined behaviour.
+/// materializing that as a Rust enum would be undefined behavior.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub(crate) struct POAConfigAttributes {

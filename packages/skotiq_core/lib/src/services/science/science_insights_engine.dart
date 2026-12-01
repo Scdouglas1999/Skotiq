@@ -20,7 +20,7 @@ import 'science_status.dart';
 import 'sub_exposure_noise.dart';
 
 /// Severity tier — matches the standard four-level palette used elsewhere
-/// in the app (Success / Info / Warning / Error). UI converts to a colour.
+/// in the app (Success / Info / Warning / Error). UI converts to a color.
 enum ScienceInsightSeverity { success, info, warning, error }
 
 class ScienceInsight {
@@ -28,7 +28,7 @@ class ScienceInsight {
   /// for de-duplicating between Imaging and Analytics surfaces.
   final String id;
 
-  /// Severity tier — drives icon and accent colour.
+  /// Severity tier — drives icon and accent color.
   final ScienceInsightSeverity severity;
 
   /// Short headline (1 line).

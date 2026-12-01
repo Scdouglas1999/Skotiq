@@ -415,7 +415,7 @@ impl DevicePoller {
                 // Tracking resumed before the wait elapsed: a future loss
                 // starts its wait afresh.
                 if *is_tracking && state.tracking.limit_detected_at().is_some() {
-                    tracing::info!("Mount tracking resumed, cancelling tracking limit wait");
+                    tracing::info!("Mount tracking resumed, canceling tracking limit wait");
                     state.reset_tracking_limit_detection();
                 }
                 state.telemetry.mount_is_tracking = Some(*is_tracking);

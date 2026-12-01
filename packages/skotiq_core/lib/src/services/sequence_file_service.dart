@@ -84,7 +84,7 @@ class SequenceFileService {
   /// failure is not raised as an exception.
   /// Returns the path written, or `null` when nothing was written. Dismissing
   /// the platform save dialog returns `null` so callers do not report a
-  /// cancelled export as a successful save.
+  /// canceled export as a successful save.
   ///
   /// The path is returned rather than a bare `true` because on Android/iOS the
   /// destination is inside the app sandbox — the caller has to hand it to the

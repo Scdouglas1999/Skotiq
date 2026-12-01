@@ -84,7 +84,7 @@ class HistogramPainter extends CustomPainter {
 ///
 /// A looping operator watches each frame while the next one exposes, so the
 /// canvas keeps showing the last image: progress is a thin line along the top
-/// edge and one compact pill at the top centre, and neither takes the pointer.
+/// edge and one compact pill at the top center, and neither takes the pointer.
 class ExposureProgressOverlay extends StatelessWidget {
   final ExposureProgress progress;
   final SkotiqColors colors;
@@ -96,7 +96,7 @@ class ExposureProgressOverlay extends StatelessWidget {
   /// cancel — the native waiter goes on publishing progress until the driver
   /// reports not-exposing or the duration deadline passes — so a running bar
   /// counts down to a frame that will never arrive. Nothing is known about how
-  /// long the driver takes to honour an abort, so this state is indeterminate
+  /// long the driver takes to honor an abort, so this state is indeterminate
   /// by construction.
   final bool isAborting;
 

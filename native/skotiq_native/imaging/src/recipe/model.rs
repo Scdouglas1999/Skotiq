@@ -666,7 +666,7 @@ impl OpImage {
         self.data.len() * std::mem::size_of::<f32>()
     }
 
-    /// The FITS header travelling with these pixels.
+    /// The FITS header traveling with these pixels.
     pub fn header(&self) -> &FitsHeader {
         &self.header
     }
@@ -734,10 +734,10 @@ pub fn wcs_from_header(header: &FitsHeader) -> Option<SipWcs> {
     SipWcs::from_header(header).filter(SipWcs::is_invertible)
 }
 
-/// One catalogue star with genuine photometry, in degrees.
+/// One catalog star with genuine photometry, in degrees.
 ///
-/// `b_minus_v` is a catalogue measurement. A value derived from the frame's own
-/// instrumental magnitude makes the colour fit circular and is never supplied
+/// `b_minus_v` is a catalog measurement. A value derived from the frame's own
+/// instrumental magnitude makes the color fit circular and is never supplied
 /// here; a star without a real `B − V` is left out of the result. A request
 /// names the fields in camelCase (`raDeg`, `bMinusV`); a missing one is `0`.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -749,20 +749,20 @@ pub struct CatalogStar {
     pub dec_deg: f64,
     /// Johnson V magnitude.
     pub v_mag: f64,
-    /// Johnson `B − V` colour index.
+    /// Johnson `B − V` color index.
     pub b_minus_v: f64,
 }
 
-/// Faults a photometric catalogue reports.
+/// Faults a photometric catalog reports.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum CatalogError {
-    /// No catalogue data covers this field on this install.
+    /// No catalog data covers this field on this install.
     #[error("photometric catalog unavailable: {reason}")]
     Unavailable {
-        /// Why no catalogue is usable, in the words the user reads.
+        /// Why no catalog is usable, in the words the user reads.
         reason: String,
     },
-    /// The catalogue was reachable and the query failed.
+    /// The catalog was reachable and the query failed.
     #[error("photometric catalog query failed: {reason}")]
     QueryFailed {
         /// The underlying failure.
@@ -789,13 +789,13 @@ pub trait PhotometryCatalog: Send + Sync {
         mag_limit: f64,
     ) -> Result<Vec<CatalogStar>, CatalogError>;
 
-    /// A short, stable digest of the star data this catalogue answers from.
+    /// A short, stable digest of the star data this catalog answers from.
     ///
     /// [`OpContext::identity`] carries it into the render cache key verbatim, so
-    /// two catalogues whose answers differ key differently and neither can be
+    /// two catalogs whose answers differ key differently and neither can be
     /// served a boundary the other produced. Two handles that would answer every
     /// query alike return the same string; anything that can reach a pixel —
-    /// a star added, a magnitude corrected, a colour index revised — changes it.
+    /// a star added, a magnitude corrected, a color index revised — changes it.
     ///
     /// It is a digest rather than the data itself because the key is stored as a
     /// string: an implementation over a million stars returns a fingerprint of
@@ -851,7 +851,7 @@ impl fmt::Debug for OpContext {
 }
 
 impl OpContext {
-    /// A context with no cancel raised, no catalogue, no plate solve, at full
+    /// A context with no cancel raised, no catalog, no plate solve, at full
     /// resolution.
     pub fn new() -> Self {
         Self {
@@ -870,7 +870,7 @@ impl OpContext {
         self
     }
 
-    /// Attach a photometric catalogue. Operations that need one and find none
+    /// Attach a photometric catalog. Operations that need one and find none
     /// return [`OpError::Unavailable`], which the engine records as an explicit
     /// skip.
     pub fn with_catalog(mut self, catalog: Arc<dyn PhotometryCatalog>) -> Self {
@@ -925,7 +925,7 @@ impl OpContext {
         }
     }
 
-    /// The photometric catalogue, if one is attached.
+    /// The photometric catalog, if one is attached.
     pub fn catalog(&self) -> Option<&Arc<dyn PhotometryCatalog>> {
         self.catalog.as_ref()
     }
@@ -953,9 +953,9 @@ impl OpContext {
     /// pyramid level, or the photometry invalidates the boundaries that
     /// depended on it.
     ///
-    /// A catalogue contributes [`PhotometryCatalog::identity`], not merely its
+    /// A catalog contributes [`PhotometryCatalog::identity`], not merely its
     /// presence: a handle whose stars changed keys differently, so no caller has
-    /// to clear the cache to keep one star list's colours out of another's
+    /// to clear the cache to keep one star list's colors out of another's
     /// render.
     pub fn identity(&self) -> String {
         let mut out = match &self.catalog {
@@ -1071,7 +1071,7 @@ pub trait DarkroomOp: Send + Sync {
     /// Registry id, stable across versions (`background_extract`, `stretch`).
     fn id(&self) -> &'static str;
 
-    /// Registry version. A behaviour change ships a new version; the old
+    /// Registry version. A behavior change ships a new version; the old
     /// implementation stays registered so existing recipes keep rendering.
     fn version(&self) -> u32;
 
@@ -1116,7 +1116,7 @@ pub trait DarkroomOp: Send + Sync {
 
     /// Every parameter the operation reads, in the order the editor lists
     /// them. [`Params`](super::Params) reads a payload against this table and
-    /// the operation catalogue publishes it.
+    /// the operation catalog publishes it.
     fn params(&self) -> &'static [ParamSpec];
 
     /// The parameters that replay what a step with `params` measured

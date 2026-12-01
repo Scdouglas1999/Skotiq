@@ -77,7 +77,7 @@ fn the_luminance_layer_is_continuous_near_zero_color() {
     let b = r.clone();
     let l = vec![50.0_f32; n];
     let [ro, ..] = apply_luminance([&r, &g, &b], &l, n, 1, [0.0; 3]);
-    // Grey in, grey out at every brightness, through both branches.
+    // Gray in, gray out at every brightness, through both branches.
     for value in ro {
         assert!((value - 50.0).abs() < 1e-3, "{value}");
     }

@@ -215,7 +215,7 @@ fn default_sweep_window_spans_enough_hfr_for_a_v_curve() {
 }
 
 /// Exposure has to move pixels: an 8 s frame and a 2 s frame that come back
-/// 99.7% bit-identical make every exposure-dependent behaviour untestable.
+/// 99.7% bit-identical make every exposure-dependent behavior untestable.
 #[test]
 fn longer_exposure_collects_more_signal() {
     // The bias pedestal is a fixed electronic offset and does not integrate,
@@ -298,7 +298,7 @@ fn background_is_noise_rather_than_a_ramp() {
 
 /// Saturation must be reachable, and must clip at the advertised ceiling
 /// rather than wrapping. Without this, saturation handling, clipping and
-/// `maxAdu` behaviour have nothing true to react to.
+/// `maxAdu` behavior have nothing true to react to.
 #[test]
 fn long_exposure_saturates_star_cores_at_the_ceiling() {
     let buffer = frame(&SimFrameRequest {
@@ -518,7 +518,7 @@ fn binned_signal_scales_with_bin_area_above_the_pedestal() {
 #[test]
 fn read_noise_does_not_grow_with_binning() {
     // A bias frame collects no charge, so its spread is read noise alone.
-    // Gain 300 puts the conversion at 1 ADU/e-, clear of the quantisation
+    // Gain 300 puts the conversion at 1 ADU/e-, clear of the quantization
     // floor that would otherwise swamp a 3.2 e- measurement.
     let bias_noise = |bin_x, bin_y| {
         stddev(&frame(&SimFrameRequest {
@@ -684,7 +684,7 @@ fn star(ra_deg: f64, dec_deg: f64, mag: f64) -> crate::simulator::sky::SkyStar {
     }
 }
 
-/// A star at the tangent point lands on the sensor's centre pixel.
+/// A star at the tangent point lands on the sensor's center pixel.
 #[test]
 fn tan_projection_puts_the_pointing_at_the_frame_centre() {
     let sky = sky_view(Vec::new());
@@ -736,7 +736,7 @@ fn tan_projection_places_a_known_offset_on_the_predicted_pixel() {
     assert!((east.1 - SIM_H as f64 / 2.0).abs() < 0.05, "{east:?}");
 }
 
-/// A rotator angle turns the field about the sensor centre.
+/// A rotator angle turns the field about the sensor center.
 #[test]
 fn rotation_turns_the_field_about_the_frame_centre() {
     let mut sky = sky_view(Vec::new());
@@ -744,7 +744,7 @@ fn rotation_turns_the_field_about_the_frame_centre() {
     let target = star(sky.centre_ra_deg, sky.centre_dec_deg + north_deg, 8.0);
     sky.rotation_deg = 90.0;
     let rotated = project_star(&sky, SIM_W as f64, SIM_H as f64, &target).unwrap();
-    // What was 100 px above the centre is now 100 px to one side of it, at
+    // What was 100 px above the center is now 100 px to one side of it, at
     // the same radius.
     let dx = rotated.0 - SIM_W as f64 / 2.0;
     let dy = rotated.1 - SIM_H as f64 / 2.0;
@@ -766,12 +766,12 @@ fn stars_beyond_the_tangent_horizon_do_not_project() {
     .is_none());
 }
 
-/// A catalogue field renders stars the REAL detector finds, which is the
+/// A catalog field renders stars the REAL detector finds, which is the
 /// whole bar: a frame the detector cannot measure is one the solver cannot
 /// solve either.
 #[test]
 fn a_sky_field_yields_detectable_stars() {
-    // A synthetic grid rather than a real catalogue, so the test does not
+    // A synthetic grid rather than a real catalog, so the test does not
     // need a star database installed.
     let sky = sky_view(grid_field(0.7756));
     let request = SimFrameRequest {
@@ -806,7 +806,7 @@ fn the_brightest_sky_star_lands_at_its_projected_pixel() {
 }
 
 /// A pointing change moves the field, which is what makes Slew & Center and
-/// the centring loop exercisable offline.
+/// the centering loop exercisable offline.
 #[test]
 fn moving_the_pointing_moves_the_rendered_field() {
     let stars = vec![star(83.822, -5.391, 8.0)];
@@ -825,7 +825,7 @@ fn moving_the_pointing_moves_the_rendered_field() {
     let before = brightest_star_in(&centred);
     let after = brightest_star_in(&nudged);
     // The star is fixed on the sky, so dropping the pointing south puts it
-    // further north of centre — UP the frame, at a smaller row.
+    // further north of center — UP the frame, at a smaller row.
     assert!(
         (before.1 - after.1 - 200.0).abs() < 2.0,
         "dropping the pointing 200 px south should move the star 200 px up \
@@ -887,7 +887,7 @@ fn sky_stars_defocus_with_the_focuser() {
     );
 }
 
-/// A field radius covers the sensor's corners, not just its centre.
+/// A field radius covers the sensor's corners, not just its center.
 #[test]
 fn field_radius_covers_the_sensor_diagonal() {
     let scale = 0.7756;

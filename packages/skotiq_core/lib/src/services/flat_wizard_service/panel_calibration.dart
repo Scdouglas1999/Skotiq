@@ -388,7 +388,7 @@ extension FlatWizardPanelCalibration on FlatWizardService {
         success: false,
         cancelled: true,
         iterations: used,
-        errorMessage: 'Cancelled',
+        errorMessage: 'Canceled',
       );
 
   /// The result for a test frame that produced no measurement, or null when

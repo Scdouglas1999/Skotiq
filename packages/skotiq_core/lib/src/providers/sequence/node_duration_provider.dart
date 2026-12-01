@@ -28,7 +28,7 @@ import 'plan_timer_provider.dart';
 ///                               overhead.
 ///   * other leaves            — per-node overhead from [SequenceOverheadConfig].
 ///
-/// Disabled nodes contribute 0 — matching the executor's behaviour.
+/// Disabled nodes contribute 0 — matching the executor's behavior.
 ///
 /// The family reads its id out of [_nodeRollupMapProvider], which computes the
 /// WHOLE tree's rollup in one cached post-order DFS, so painting an N-node tree

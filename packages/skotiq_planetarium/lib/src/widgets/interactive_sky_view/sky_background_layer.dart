@@ -5,7 +5,7 @@ part of '../interactive_sky_view.dart';
 /// The planetarium package is a leaf: it knows how to draw a star chart and
 /// nothing about survey imagery, tile pyramids or the network. But at the
 /// narrow fields an astrophotographer actually frames at, a star chart is
-/// mostly empty sky — the HYG catalogue carries about three stars per square
+/// mostly empty sky — the HYG catalog carries about three stars per square
 /// degree, so a 1.5 degree field around M42 contains roughly a dozen of them.
 /// Real imagery behind the chart fills it, and the imagery stack lives above
 /// this package (it needs HTTP, HEALPix and a tile cache).

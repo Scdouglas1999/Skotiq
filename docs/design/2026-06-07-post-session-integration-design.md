@@ -34,9 +34,9 @@ Supersedes the rigid-only path in `stacking.rs` (`compute_affine_transform`, `ap
 
 **Detection.** Reuse `detect_stars` on the `detection_plane` (luminance proxy for RGB) but tighten for registration: SNR-thresholded, saturation-rejected, edge-margin-rejected, and capped to the brightest `N` (default 200) by flux. Add **flux-weighted centroid refinement** (intensity-weighted barycenter in a small window) and a per-star **PSF sanity gate** (reject stars whose `frame_eccentricity`-style axis ratio implies a hot pixel or trail) to get sub-pixel, outlier-free control points.
 
-**Matching — geometric-invariant, robust to rotation/scale/flip.** Replace nearest-neighbour-by-flux (`match_stars`) with a **triangle/quad asterism matcher** (the astrometry.net / PixInsight StarAlignment approach):
+**Matching — geometric-invariant, robust to rotation/scale/flip.** Replace nearest-neighbor-by-flux (`match_stars`) with a **triangle/quad asterism matcher** (the astrometry.net / PixInsight StarAlignment approach):
 
-- Build the *k* (default 8) nearest neighbours of each reference star; form **quads** (4-star groups) and compute a **scale/rotation/translation/flip-invariant hash** (the 4-point geometric hash: order the 4 stars, normalise by the most-distant pair, encode the inner two as `(xc, yd)` — invariant under similarity *and* mirror because we canonicalise handedness explicitly).
+- Build the *k* (default 8) nearest neighbors of each reference star; form **quads** (4-star groups) and compute a **scale/rotation/translation/flip-invariant hash** (the 4-point geometric hash: order the 4 stars, normalize by the most-distant pair, encode the inner two as `(xc, yd)` — invariant under similarity *and* mirror because we canonicalize handedness explicitly).
 - Hash reference quads into a spatial bucket map; for each target quad look up matching reference quads by hash distance; each hash agreement votes for a set of star-pair correspondences.
 - This is **robust to large rotation, modest scale change, and meridian-flip mirroring** with no prior — exactly the cases rigid NN-flux matching fails on.
 - Fallback: if the camera reports no flip and a plate-solve WCS exists for both frames (`WcsInfo` in `fits.rs`), seed correspondences from sky coordinates first (fast path), then refine with quads.
@@ -46,7 +46,7 @@ Supersedes the rigid-only path in `stacking.rs` (`compute_affine_transform`, `ap
 - `TransformModel::Similarity` (4 dof: translation + rotation + uniform scale) — minimal sample 2 pairs.
 - `TransformModel::Affine` (6 dof) — minimal sample 3 pairs; **default** for most rigs (handles small differential field rotation + plate-scale drift).
 - `TransformModel::Homography` (8 dof, projective) — minimal sample 4 pairs; for wide fields / uncorrected optics.
-- `TransformModel::ThinPlateSpline { control_points }` — **optional distortion correction** layered *after* a global affine/homography: TPS warp fit to the inlier residuals (regularised, λ default auto from residual scatter) to soak up field curvature / differential refraction. This is the PixInsight "distortion correction" knob.
+- `TransformModel::ThinPlateSpline { control_points }` — **optional distortion correction** layered *after* a global affine/homography: TPS warp fit to the inlier residuals (regularized, λ default auto from residual scatter) to soak up field curvature / differential refraction. This is the PixInsight "distortion correction" knob.
 
 After RANSAC, **refine** the model with a full least-squares fit over all inliers (Levenberg–Marquardt for homography/TPS; closed-form normal equations for similarity/affine). Report inlier count, RMS residual, peak residual, and the chosen model.
 
@@ -80,7 +80,7 @@ pub fn align_frame(
 - `Resampler::CatmullRom` (cubic, default — good sharpness/ringing tradeoff).
 - `Resampler::Lanczos { a }` (a=3 default, **highest quality**, the PixInsight default for registration; windowed-sinc separable kernel).
 
-All resamplers clamp to image bounds, track a **per-output-pixel coverage mask** (0 where the source mapped outside the frame — fed to integration so edges that only some frames cover are weighted/rejected correctly), and operate per-channel in `f64` to avoid intermediate quantisation. Separable Lanczos/Catmull-Rom is `rayon`-parallel over output rows.
+All resamplers clamp to image bounds, track a **per-output-pixel coverage mask** (0 where the source mapped outside the frame — fed to integration so edges that only some frames cover are weighted/rejected correctly), and operate per-channel in `f64` to avoid intermediate quantization. Separable Lanczos/Catmull-Rom is `rayon`-parallel over output rows.
 
 ### 1.2 `integration/weighting.rs` — per-sub frame weighting
 
@@ -101,15 +101,15 @@ pub enum WeightFormula { Snr, SnrSquared, FwhmInverse, Custom { snr_pow, fwhm_po
 pub fn frame_weight(q: &FrameQuality, ref_q: &FrameQuality, f: &WeightFormula) -> f64;
 ```
 
-Default formula mirrors PixInsight's *PSF Signal Weight* spirit: `w ∝ SNR² · (fwhm_ref/fwhm)^a · (1-ecc)^b`, normalised so the best sub = 1.0. Weights also drive a **quality-gate auto-cull** (drop subs below a percentile / above an FWHM multiple) surfaced as a recommendation, not silently applied.
+Default formula mirrors PixInsight's *PSF Signal Weight* spirit: `w ∝ SNR² · (fwhm_ref/fwhm)^a · (1-ecc)^b`, normalized so the best sub = 1.0. Weights also drive a **quality-gate auto-cull** (drop subs below a percentile / above an FWHM multiple) surfaced as a recommendation, not silently applied.
 
 ### 1.3 `integration/normalize.rs` — light-frame normalization
 
-Brings every aligned sub onto the reference's photometric scale **before** integration (essential for correct rejection — un-normalised frames make sigma-clip reject signal):
+Brings every aligned sub onto the reference's photometric scale **before** integration (essential for correct rejection — un-normalized frames make sigma-clip reject signal):
 
 - **Additive (background) match:** estimate background per frame (robust low-percentile / iterative-clipped mean) and subtract the offset to the reference background.
 - **Multiplicative (scale) match:** ratio of reference-to-frame signal estimated from a robust linear fit of frame-vs-reference pixels over a shared sample mask (excludes stars/saturation/zero-coverage).
-- **Optional local normalization:** a coarse grid (default 8×8) of additive+multiplicative coefficients, bilinearly interpolated per pixel, to correct **gradient drift** between subs (sky gradient changing through the night) — the PixInsight LocalNormalization analogue. Off by default (global), on for "long night / moving moon" smart preset.
+- **Optional local normalization:** a coarse grid (default 8×8) of additive+multiplicative coefficients, bilinearly interpolated per pixel, to correct **gradient drift** between subs (sky gradient changing through the night) — the PixInsight LocalNormalization analog. Off by default (global), on for "long night / moving moon" smart preset.
 
 ```rust
 pub struct NormalizationCoeffs { pub scale: f64, pub offset: f64, pub local_grid: Option<Grid> }
@@ -202,7 +202,7 @@ Closes the calibration gaps next to the existing `calibration.rs` (which only *a
 
 ### 1.8 FITS F32 master output (small extension to `fits.rs`)
 
-`write_fits` currently writes 16-bit. Add `write_fits_f32(path, &ImageData /*F32*/, &FitsHeader)` (BITPIX=-32, BZERO=0/BSCALE=1, IEEE float big-endian per FITS spec) so linear masters survive without quantisation. `read_fits` already returns `(ImageData, FitsHeader)`; extend its BITPIX handling to read -32 if not already present. This is the only change to an existing native file.
+`write_fits` currently writes 16-bit. Add `write_fits_f32(path, &ImageData /*F32*/, &FitsHeader)` (BITPIX=-32, BZERO=0/BSCALE=1, IEEE float big-endian per FITS spec) so linear masters survive without quantization. `read_fits` already returns `(ImageData, FitsHeader)`; extend its BITPIX handling to read -32 if not already present. This is the only change to an existing native file.
 
 ---
 
@@ -277,7 +277,7 @@ class IntegrationSettings {
 
 Mirrors `StackAndShareService` idiom but targets the **batch** engine and is **not** gated by the live singleton (different native entry point). Pipeline:
 
-1. **Select** accepted subs via the existing `StackLightSelector.selectForSession` / `selectForTarget` (`stack_light_selector.dart`) — already supports multi-night and honours accepted/quality gates. Reuse verbatim.
+1. **Select** accepted subs via the existing `StackLightSelector.selectForSession` / `selectForTarget` (`stack_light_selector.dart`) — already supports multi-night and honors accepted/quality gates. Reuse verbatim.
 2. **Calibrate match** via existing `CalibrationService` + `DarkLibraryService.findBestMatch` (`calibration_service.dart`, `dark_library_service.dart`) for the dark; resolve master flat from the **new `FlatLibrary`** (§3.4) by filter/optics/temperature; bias/defect-map from settings/library.
 3. **Build the JSON args** (sub paths + calibration master paths + `IntegrationSettings.toJson()` + reference choice + output paths under the session folder via `naming.rs` conventions).
 4. **Invoke** `apiIntegrateSession(argsJson)` on an isolate; stream progress events to a `ValueNotifier`/`Stream` for the UI.
@@ -315,7 +315,7 @@ Parallels `dark_library_service.dart` (`createMasterDark` median-combine in an i
 
 ### 4.1 Session Review / Morning Report — `lib/screens/session_review/session_review_screen.dart`
 
-The cohesive "review the night" surface (the current biggest gap). One screen, panelled with `SkotiqCard`:
+The cohesive "review the night" surface (the current biggest gap). One screen, paneled with `SkotiqCard`:
 
 - **Sub gallery + cull rail** — promote and reuse the existing `screens/analytics/widgets/image_thumbnail_strip.dart` (quality badges, HFR chip, accept/reject context menu via `ImagesDao`) from its dialog into a first-class panel; add **blink mode** (cycle subs at N fps to spot clouds/satellites/bad subs by eye — a long-requested missing feature) and multi-select cull.
 - **Per-sub detail** — reuse `screens/sequencer/widgets/run_dashboard/frame_detail_dialog.dart` (`showForFrame(imageId)`), but **lift the reject-only restriction** so it opens for any sub (accepted or rejected) with preview + metrics + forensics.
@@ -362,7 +362,7 @@ Each phase is independently committable and **must pass its gate before commit**
 
 **Needs real-data tuning before claiming parity (honest deferrals — flag, don't fake):**
 - **Noise/weight evaluator constants** — the SNR/FWHM/ecc weight exponents and the auto-cull percentiles need tuning against real sub sets; ship defensible defaults, expose the knobs, revisit with real frames (matches the "made honest, not functional" lesson in MEMORY.md).
-- **TPS distortion + local normalization** — algorithmically correct but the regularisation λ / grid resolution need real wide-field data; ship behind off-by-default presets (P9).
+- **TPS distortion + local normalization** — algorithmically correct but the regularization λ / grid resolution need real wide-field data; ship behind off-by-default presets (P9).
 - **Drizzle** — correct reconstruction, but pixfrac/scale sweet spots and the "is it actually under-sampled + dithered" auto-detector need on-sky validation; off by default.
 - **Accumulation rejection vs full batch re-clip** — running online clip is the accepted accumulation tradeoff, not bit-identical to re-integrating every night's full population; the master records `accumulation_mode` so the UI can offer a "full re-integrate from archived subs" path when subs are still on disk.
 

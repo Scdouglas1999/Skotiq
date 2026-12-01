@@ -14,11 +14,11 @@ use serde::{Deserialize, Serialize};
 /// flux.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SciencePhotometryConfig {
-    /// Target object identifier in the catalogue used by the science
+    /// Target object identifier in the catalog used by the science
     /// pipeline (e.g. `"V0376 Per"`, `"KIC-9832227"`, `"TIC-25155310"`).
     /// Surfaced as the FITS `OBJCAT` keyword.
     pub target_designation: String,
-    /// Reference stars (catalogue IDs) used for differential photometry.
+    /// Reference stars (catalog IDs) used for differential photometry.
     /// Empty when `apply_differential` is false. Surfaced as the FITS
     /// `REFSTARS` keyword (comma-separated).
     #[serde(default)]
@@ -159,11 +159,11 @@ pub struct PhotometryCheckpoint {
 
 /// Per-frame quality gates for photometric capture.
 ///
-/// All thresholds are honoured by the runtime when
+/// All thresholds are honored by the runtime when
 /// `SciencePhotometryConfig::reduce_live` is true. A frame failing any
 /// gate is routed to the Image Grading reject folder and its
 /// `photometry_measurements` row is marked `is_outlier = true` (so the
-/// offline pipeline can still re-analyse the data if desired).
+/// offline pipeline can still re-analyze the data if desired).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct PhotometryQualityGates {
     /// Minimum target SNR to accept. AAVSO publishes per-band SNR

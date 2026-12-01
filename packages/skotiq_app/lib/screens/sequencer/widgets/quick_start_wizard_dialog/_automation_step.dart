@@ -165,7 +165,7 @@ extension _AutomationStep on _QuickStartWizardDialogState {
   /// Sequencer Settings / equipment profile rather than wizard defaults.
   /// Why: the original wizard silently overwrote the user's preferences
   /// with hardcoded numbers; surfacing the source makes the wizard's
-  /// behaviour discoverable instead of surprising.
+  /// behavior discoverable instead of surprising.
   Widget _buildSavedDefaultsHint(SkotiqColors colors) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

@@ -75,14 +75,14 @@ class PostSessionIntegrationService {
   /// Optional fail-soft plate-solver for the finished master FITS, injected at
   /// the provider boundary (where the `PlateSolveService` Riverpod `_ref`
   /// lives). When null, WCS persistence is skipped gracefully — annotation /
-  /// colour calibration stay un-lit, but the master persist is unaffected.
+  /// color calibration stay un-lit, but the master persist is unaffected.
   final MasterPlateSolver? _plateSolver;
 
-  /// Optional fail-soft catalog colour calibrator for the finished master FITS,
+  /// Optional fail-soft catalog color calibrator for the finished master FITS,
   /// injected at the provider boundary (where the `ColorCalibrationService` +
   /// on-disk star catalog live). Invoked only when `settings.colorCalibrate` is
   /// set AND the master has a solved WCS (the projection it needs to place
-  /// detections on the sky). When null, the colour-calibration gate is skipped
+  /// detections on the sky). When null, the color-calibration gate is skipped
   /// gracefully — never aborting the master persist.
   final MasterColorCalibrator? _colorCalibrator;
 
@@ -239,7 +239,7 @@ class PostSessionIntegrationService {
       'exposuresSec': exposures,
       'calibration': calibration.toBridgeJson(),
       'settings': settings.toBridgeSettings(),
-      // A run started without a run id is not cancellable, and the native
+      // A run started without a run id is not cancelable, and the native
       // side says so rather than pretending. With one,
       // `api_post_session_cancel` stops it at the next stage boundary and no
       // master is written. Every filter group of one call shares the id, so
@@ -296,9 +296,9 @@ class PostSessionIntegrationService {
     );
     // Plate-solve the finished (possibly drizzled) master FITS and persist its
     // WCS. Fail-soft: a missing solver / failed solve leaves the master
-    // un-annotatable (annotation + colour calibration stay skipped) but never
+    // un-annotatable (annotation + color calibration stay skipped) but never
     // aborts the already-committed persist. Solve BEFORE the optional finishing
-    // passes so the colour-calibration gate has the WCS the catalog match needs.
+    // passes so the color-calibration gate has the WCS the catalog match needs.
     final wcs = await _solveAndStoreWcs(
       masterId: masterId,
       result: result,

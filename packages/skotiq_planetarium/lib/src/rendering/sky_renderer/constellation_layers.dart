@@ -181,7 +181,7 @@ extension _SkyCanvasPainterConstellationLayers on SkyCanvasPainter {
     );
 
     for (final constellation in constellations) {
-      // A constellation centred below the observer's horizon is not in the sky
+      // A constellation centered below the observer's horizon is not in the sky
       // they are looking at. Printing 'GRUS' or 'CRUX' across the ground was the
       // loudest version of this: those figures are never visible from 40N.
       if (_isBehindGround(

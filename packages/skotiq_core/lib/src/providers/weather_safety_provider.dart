@@ -904,7 +904,7 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
     _snoozeTimer?.cancel();
     _snoozeTimer = null;
 
-    // Clear the acknowledgement immediately and fail closed while fresh
+    // Clear the acknowledgment immediately and fail closed while fresh
     // conditions are being fetched. Clearing `snoozeUntil` alone leaves
     // `status == snoozed` until an asynchronous evaluation completes, so the
     // button reads as doing nothing and a stalled remote refresh leaves the

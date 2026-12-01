@@ -38,7 +38,7 @@ class ResolvedCalibration {
 /// The eight plate-solved WCS scalars in FITS terms (CRVAL in degrees,
 /// 1-based CRPIX, the CD matrix). Returned by a [MasterPlateSolver] and
 /// persisted verbatim via [IntegratedMastersDao.updateWcs] so the catalog
-/// annotation overlay and colour calibration can both read it.
+/// annotation overlay and color calibration can both read it.
 class MasterWcsSolution {
   final double crval1;
   final double crval2;
@@ -94,16 +94,16 @@ typedef MasterPlateSolver =
       double? hintDecDegrees,
     });
 
-/// A fail-soft catalog colour calibration of a finished master FITS.
+/// A fail-soft catalog color calibration of a finished master FITS.
 /// Implementations wrap [ColorCalibrationService.calibrate] (at the provider
 /// boundary, where the Riverpod `_ref` + on-disk star catalog live): they detect
 /// + photometer stars on [masterFits], project them with [wcs], cross-match to
-/// catalogue B–V, solve the per-channel white balance, and write the rebalanced
+/// catalog B–V, solve the per-channel white balance, and write the rebalanced
 /// master to [outputFits].
 ///
 /// Returns the written calibrated path on success, or null when no calibrator is
 /// installed, the field cross-matched too few stars (a *skipped* result), or the
-/// solve failed — the master persist is never aborted by colour calibration.
+/// solve failed — the master persist is never aborted by color calibration.
 typedef MasterColorCalibrator =
     Future<String?> Function({
       required String masterFits,

@@ -13,12 +13,12 @@ What it checks (exit code 1 on any failure):
   * onPrimary clears 4.5:1 on primary and accent (filled buttons);
   * primary clears 4.5:1 on bg and surface (used as link/selected text);
   * brandWarm clears 3:1 on every surface — it is a brand/decoration GRAPHIC
-    (WCAG 1.4.11 non-text floor), never text and never a status colour;
+    (WCAG 1.4.11 non-text floor), never text and never a status color;
   * brandWarm stays visibly distinct from warning: CIEDE2000 DeltaE >= 15,
     so a decoration can never read as a caution;
   * the three text roles stay strictly ordered (primary brighter than
     secondary brighter than muted on dark palettes; reverse on light);
-  * red night puts every colour on the pure red channel (G == B == 0).
+  * red night puts every color on the pure red channel (G == B == 0).
 
 Red night trades the 4.5:1 floor for wavelength: on a pure-red axis the band
 that clears 4.5:1 on every surface holds only the brightest step, so there
@@ -102,7 +102,7 @@ def _lab(h: str) -> tuple[float, float, float]:
 
 
 def delta_e_00(h1: str, h2: str) -> float:
-    """CIEDE2000 DeltaE between two sRGB hex colours."""
+    """CIEDE2000 DeltaE between two sRGB hex colors."""
     import math
 
     l1, a1, b1 = _lab(h1)
@@ -194,7 +194,7 @@ def main() -> int:
         if c < AA:
             failures.append(f"{name}: onStart on startFill = {c:.2f}:1")
 
-        # brandWarm is a brand/decoration colour — it must never read as a
+        # brandWarm is a brand/decoration color — it must never read as a
         # status, so it gets the non-text 3:1 floor on every surface and a
         # minimum CIEDE2000 distance from this palette's `warning`.
         warm = p["brandWarm"]

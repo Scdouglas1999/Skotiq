@@ -176,7 +176,7 @@ impl DeviceManager {
         // A USB stall, a hub brown-out or a held vendor SDK mutex blocks the
         // download; the ceiling turns it into a failed frame recovery can act
         // on. It fires only at an await point: a vendor FFI call that blocks
-        // its thread forever is not cancelled.
+        // its thread forever is not canceled.
         let native_image = match tokio::time::timeout(
             crate::timeout_ops::Timeouts::image_download_large(),
             mgr.camera_download_image(camera_id),
@@ -184,7 +184,7 @@ impl DeviceManager {
         .await
         {
             Ok(Ok(image)) => image,
-            // An abort releases the download at once; that is a cancelled
+            // An abort releases the download at once; that is a canceled
             // exposure, not a failed one.
             Ok(Err(_)) if exposure_abort_generation(camera_id).await != acquisition_generation => {
                 exposure.cancel();

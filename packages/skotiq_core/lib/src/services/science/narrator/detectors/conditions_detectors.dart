@@ -212,7 +212,7 @@ class SkyDarknessDetector extends NarratorDetector {
           body:
               'The measured sky background is rising. A relative change, not '
               'an absolute SQM reading. Faint targets will start to struggle; '
-              'favour brighter ones.',
+              'favor brighter ones.',
           evidence: NarratorEvidence.scalar(
             value: change,
             unit: 'mag',

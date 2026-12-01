@@ -62,7 +62,7 @@ class RouteCapability {
 /// An immutable capability set granted to a bearer token: an access level per
 /// [ApiResource] plus an [isAdmin] flag that permits everything.
 ///
-/// Three construction paths, all funnelling through [permits] for enforcement:
+/// Three construction paths, all funneling through [permits] for enforcement:
 ///   * [HeadlessAuthGrant.fromCoarse] — the back-compat bridge. A legacy
 ///     `view`/`control`/`admin` scope expands to "every resource at that
 ///     level" so existing tokens keep their exact reach (pinned by the

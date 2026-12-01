@@ -654,7 +654,7 @@ class NotificationEventClassifier {
   /// friendly name -> the device id we could not humanize -> the device type
   /// -> a generic noun. The empty-string case is real: some backend
   /// disconnect events carry no `device_id` at all (see
-  /// `UsbDisconnectLog.recordDisconnect`, which synthesises `<unknown>` for
+  /// `UsbDisconnectLog.recordDisconnect`, which synthesizes `<unknown>` for
   /// the same reason).
   static String _disconnectedDeviceName(String deviceId, String deviceType) {
     if (deviceId.isNotEmpty) {

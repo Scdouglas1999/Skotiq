@@ -158,7 +158,7 @@ class ActiveOperationsNotifier extends StateNotifier<ActiveOperationsState>
     state = state.withoutOperation(type);
   }
 
-  /// Cancel an operation (if cancellable).
+  /// Cancel an operation (if cancelable).
   void cancelOperation(OperationType type, {String? operationId}) {
     // The actual cancellation logic would be handled by the caller
     // This just removes the tracking

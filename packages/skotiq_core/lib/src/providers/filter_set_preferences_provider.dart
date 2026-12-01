@@ -13,7 +13,7 @@ import 'target_suggestion_provider.dart';
 
 /// Skotiq's filter choice for [target] on this rig
 /// ([SmartNightService.chooseFilters]): from its catalog type, the filters
-/// on the wheel, the camera's color and the emission catalogued inside it.
+/// on the wheel, the camera's color and the emission cataloged inside it.
 final targetFilterChoiceProvider = FutureProvider.autoDispose
     .family<SmartNightFilterChoice, TargetSuggestion>((ref, target) async {
       final exposureContext = await ref.watch(

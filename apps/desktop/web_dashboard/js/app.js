@@ -246,7 +246,7 @@
       subscribeToDataClock((view) => renderStaleIndicator(panelKey, view));
     }
 
-    // Honour ?debug=1 in the URL to allow manual server URL entry. The page
+    // Honor ?debug=1 in the URL to allow manual server URL entry. The page
     // CSP restricts the dashboard to its own origin; manual URL entry is a
     // power-user escape hatch and is hidden by default.
     state.debugMode = new URLSearchParams(window.location.search).get('debug') === '1';
@@ -852,7 +852,7 @@
       // Map the server's error codes to actionable text.
       let msg = e.message || 'Pairing failed';
       if (msg.includes(WIRE_ERROR_CODES.invalidPairingCode)) {
-        msg = 'Pairing code is not recognised. Check the code on the desktop console.';
+        msg = 'Pairing code is not recognized. Check the code on the desktop console.';
       } else if (msg.includes(WIRE_ERROR_CODES.pairingCodeExpired)) {
         msg = 'Pairing code expired. Click Pair again to request a new one.';
       } else if (msg.includes(WIRE_ERROR_CODES.pairingCodeAlreadyUsed)) {
@@ -1027,7 +1027,7 @@
     for (const btn of buttons) {
       // The d-pad emergency Stop stays usable whenever connected, even if
       // no mount is currently reported. Better a no-op than a runaway slew
-      // that can't be cancelled.
+      // that can't be canceled.
       if (btn.id === 'btn-mount-stop') {
         btn.disabled = !api.isConnected;
         continue;
@@ -1067,7 +1067,7 @@
   function resolveInitialTheme() {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
     if (stored === 'light' || stored === 'dark') return stored;
-    // First load with no stored choice: honour the OS preference, defaulting
+    // First load with no stored choice: honor the OS preference, defaulting
     // to dark (the dashboard's native palette) when the query is unsupported.
     if (window.matchMedia &&
         window.matchMedia('(prefers-color-scheme: light)').matches) {
@@ -1116,7 +1116,7 @@
     }
   }
 
-  // Repaint the few canvas surfaces that cache CSS-variable colours so a theme
+  // Repaint the few canvas surfaces that cache CSS-variable colors so a theme
   // flip is reflected without waiting for the next data tick.
   function repaintThemedCanvases() {
     try { if (typeof drawGuideGraph === 'function') drawGuideGraph(); } catch (_) {}
@@ -1683,7 +1683,7 @@
   }
 
   async function fetchAllStatus() {
-    // Honour the server's own retry window instead of firing a dozen requests
+    // Honor the server's own retry window instead of firing a dozen requests
     // into a bucket we know is empty: each would be refused.
     if (api.rateLimitRemainingSecs > 0) {
       repaintDataState();
@@ -2214,7 +2214,7 @@
     state.pendingImageFetchTimer = setTimeout(() => {
       state.pendingImageFetchTimer = null;
       // One-shot fallback only — if the WS event arrives between scheduling
-      // and now, handleServerEvent already cancelled the timer.
+      // and now, handleServerEvent already canceled the timer.
       addLogEntry('system',
         'No exposure_complete event after ' + Math.round(waitMs / 1000) +
         's; fetching last image as fallback');
@@ -3092,8 +3092,8 @@
       showToast(summary);
     } catch (e) {
       if (e && e.kind === 'job_cancelled') {
-        addLogEntry('focuser', 'Autofocus cancelled');
-        showToast('Autofocus cancelled');
+        addLogEntry('focuser', 'Autofocus canceled');
+        showToast('Autofocus canceled');
         return;
       }
       // The host's reason arrives wrapped in its own "failed" prefixes.
@@ -3190,7 +3190,7 @@
       showToast('Enter a target sky PA in degrees', 'error');
       return;
     }
-    // Normalise to [0, 360).
+    // Normalize to [0, 360).
     const normalised = ((v % 360) + 360) % 360;
     try {
       await api.rotatorMoveTo(state.rotatorDeviceId, normalised);
@@ -3569,7 +3569,7 @@
   // since the server started and is empty again after a relaunch — while the
   // frames themselves are on disk and listed by `/api/images`. So when the
   // buffer is empty the panel reads the library's newest row and shows THAT,
-  // labelled for what it is, and only says nothing was captured when the
+  // labeled for what it is, and only says nothing was captured when the
   // library is empty too.
   //
   // Read at most once per empty streak: `fetchLastImage` puts it back to
@@ -3916,7 +3916,7 @@
       slewEl.classList.toggle('hidden-inline', !ms.isSlewing);
     }
 
-    // Pier side — centralised formatter.
+    // Pier side — centralized formatter.
     const pierEl = document.getElementById('mount-pier');
     if (pierEl && ms.sideOfPier !== undefined) {
       pierEl.textContent = formatPierSide(ms.sideOfPier);
@@ -4897,7 +4897,7 @@
     // Picking a target slews to it, which is what the operator most often
     // wants from a phone in the field. The mount panel's goto inputs are also
     // filled so a manual abort or retry is one tap away.
-    // A coordinate the catalogue did not send as a number is not a coordinate.
+    // A coordinate the catalog did not send as a number is not a coordinate.
     const targetRa = wireNumber(target.ra);
     const targetDec = wireNumber(target.dec);
     if (targetRa == null || targetDec == null) {
@@ -6174,7 +6174,7 @@
     if (phaseEl) phaseEl.textContent = state.polarAlignment.phase || 'idle';
     if (errEl) {
       // `isFinite` coerces, so a string error figure would pass it and then throw
-      // on `.toFixed`. The colour class keys off the same gated value, so an
+      // on `.toFixed`. The color class keys off the same gated value, so an
       // unreadable error cannot render green.
       const v = wireNumber(state.polarAlignment.totalErrorArcmin);
       errEl.textContent = v != null ? v.toFixed(2) + "'" : '--';
@@ -6883,10 +6883,10 @@
     } catch (e) {
       const cancelled = e && e.kind === 'job_cancelled';
       document.getElementById('framing-action-status').textContent =
-        cancelled ? 'Centering cancelled' : 'Centering failed';
+        cancelled ? 'Centering canceled' : 'Centering failed';
       setWizardError(
         'framing-modal',
-        cancelled ? 'Centering was cancelled.' : 'Centering failed: ' + e.message,
+        cancelled ? 'Centering was canceled.' : 'Centering failed: ' + e.message,
       );
       addLogEntry('error', describeApiError(e, 'Centering'));
     }

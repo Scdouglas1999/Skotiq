@@ -161,7 +161,7 @@ fn offset_accumulates_across_pulses() {
     let two = apply_offset_delta(one, 1.5, 0.0);
     assert!((two.0 - 3.0).abs() < 1e-9, "two pulses should sum: {two:?}");
     // Reversing returns to the origin: without this, calibration's
-    // "restore toward baseline" reverse pulses would never recentre.
+    // "restore toward baseline" reverse pulses would never recenter.
     let back = apply_offset_delta(two, -3.0, 0.0);
     assert!(
         back.0.abs() < 1e-9,

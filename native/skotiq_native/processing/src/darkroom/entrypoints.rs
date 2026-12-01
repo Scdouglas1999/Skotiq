@@ -33,7 +33,7 @@ pub struct DarkroomPreview {
     pub width: u32,
     /// Height of the rendered level in pixels.
     pub height: u32,
-    /// Whether the render carried colour channels.
+    /// Whether the render carried color channels.
     pub is_color: bool,
     /// Row-major RGBA8 samples, four bytes per pixel.
     pub rgba: Vec<u8>,

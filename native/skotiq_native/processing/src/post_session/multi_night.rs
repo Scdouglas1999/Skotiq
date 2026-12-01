@@ -108,7 +108,7 @@ impl BuildDrizzleArgs {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct MasterBuildArgs {
-    /// Cancellation id ([`post_session_cancel`]); empty ⇒ not cancellable.
+    /// Cancellation id ([`post_session_cancel`]); empty ⇒ not cancelable.
     pub(crate) run_id: String,
     /// The frame whose pixel grid every sub is registered onto.
     pub(crate) grid_reference: BuildReferenceArgs,

@@ -259,7 +259,7 @@ class AuthIdentity {
 /// `provenance_json` blob with the AUTHENTICATED principal before it is stored,
 /// returning the corrected JSON string.
 ///
-/// This is the calibration/mosaic publish trust boundary, the analogue of
+/// This is the calibration/mosaic publish trust boundary, the analog of
 /// `sanitizeContributionProvenance` for the fused-tile path: the `accountId`,
 /// `displayName`, and `rigId` identity fields a `Provenance` carries are
 /// producer-controlled and can name a different account, so an uploader could

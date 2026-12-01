@@ -561,7 +561,7 @@ class _ObservatorySectionsState extends State<_ObservatorySections> {
                     Readout(value: null, label: 'Guide star'),
                     // No label and no row reserved for one: the value is the
                     // whole widget, for a number that already has a label
-                    // beside it (the centre of a progress ring).
+                    // beside it (the center of a progress ring).
                     Readout(value: '61%', size: ReadoutSize.sm),
                   ],
                 ),

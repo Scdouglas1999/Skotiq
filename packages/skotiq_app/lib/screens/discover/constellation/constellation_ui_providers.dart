@@ -96,7 +96,7 @@ final constellationPrivacyProvider =
 
 /// The user's locally-imaged integration depth (seconds) inside a shared
 /// target's cone — the numerator of the "your local depth" bar. Reads the
-/// personal atlas coverage and sums every local tile whose centre falls within
+/// personal atlas coverage and sums every local tile whose center falls within
 /// the target's shared [SharedTarget.radiusDeg] cone, so the displayed overlap
 /// matches the swarm radius chosen when the target was shared (and what
 /// contribute ships).

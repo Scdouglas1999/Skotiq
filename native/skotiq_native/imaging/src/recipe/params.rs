@@ -4,7 +4,7 @@
 //! An operation's parameters are a JSON object. Each operation declares every
 //! key once as a [`ParamSpec`] (name, type, range, default, the words an editor
 //! shows) and lists them in [`DarkroomOp::params`]. The same table is what
-//! [`Params`] reads against and what the operation catalogue publishes, so the
+//! [`Params`] reads against and what the operation catalog publishes, so the
 //! editor, the autopilot draft and the operation cannot disagree about a range
 //! or a default.
 //!

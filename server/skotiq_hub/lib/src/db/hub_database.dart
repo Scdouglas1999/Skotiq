@@ -412,7 +412,7 @@ class HubDatabase {
     // so each carries the consent
     // that gated it: the retraction (force-release / panel reset) can revoke the
     // matching consent, and the finalize/close attribution can read the license +
-    // honour the contributor's named-vs-anonymous choice. Guarded so existing DBs
+    // honor the contributor's named-vs-anonymous choice. Guarded so existing DBs
     // upgrade in place. `attribution_consent` defaults to 1 (credited) so a row
     // written before the column existed is not retroactively forced anonymous.
     _ensureColumn('collaborative_mosaic_panels', 'license', 'TEXT');

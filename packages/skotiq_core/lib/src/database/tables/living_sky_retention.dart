@@ -43,7 +43,7 @@ class LivingSkyRetention extends Table {
 /// constants (not an enum) so a forward-compatible reader/writer degrades
 /// gracefully and a new sweep can be added without a schema change.
 abstract final class LivingSkyRetentionScope {
-  /// Pillar B — `transient_detections` age-out of dismissed/artefact rows.
+  /// Pillar B — `transient_detections` age-out of dismissed/artifact rows.
   static const String transientDetections = 'transient_detections';
 
   /// Pillar A — `<atlasRoot>/cache` cutout/delta LRU sweep.

@@ -185,7 +185,7 @@ pub(crate) async fn settle_bar_warning(
     ))
 }
 
-/// Run a guider start, ending it when the run is cancelled.
+/// Run a guider start, ending it when the run is canceled.
 async fn cancelable<T>(
     ctx: &InstructionContext,
     start: impl std::future::Future<Output = T>,
@@ -344,7 +344,7 @@ pub(crate) async fn sample_post_settle_rms<S>(
 /// stopped. While any move is in progress the guiding triggers stand down.
 ///
 /// Call [`MountMotion::end`] when the move is over. A move dropped without it
-/// (a cancelled future) still ends, from a spawned task.
+/// (a canceled future) still ends, from a spawned task.
 pub(crate) struct MountMotion {
     trigger_state: Option<Arc<tokio::sync::RwLock<crate::triggers::TriggerState>>>,
 }
@@ -516,9 +516,7 @@ pub(crate) async fn resume_guiding_after_motion(
     let problem = match started {
         None => {
             if let Err(error) = ctx.run.device_ops.guider_stop().await {
-                tracing::warn!(
-                    "[GUIDING] The guider did not stop after a cancelled start: {error}"
-                );
+                tracing::warn!("[GUIDING] The guider did not stop after a canceled start: {error}");
             }
             return ctx.check_cancelled();
         }
@@ -717,7 +715,7 @@ async fn start_guiding(
     };
     let Some(started) = cancelable(ctx, start).await else {
         if let Err(error) = ctx.run.device_ops.guider_stop().await {
-            tracing::warn!("[GUIDING] The guider did not stop after a cancelled start: {error}");
+            tracing::warn!("[GUIDING] The guider did not stop after a canceled start: {error}");
         }
         return ctx
             .check_cancelled()
@@ -901,7 +899,7 @@ pub fn validate_calibration_quality(
     if !calib.is_calibrated {
         return Err(
             "Guider reports it is not calibrated after StartGuiding completed. \
-             This usually means calibration was cancelled or failed silently."
+             This usually means calibration was canceled or failed silently."
                 .to_string(),
         );
     }

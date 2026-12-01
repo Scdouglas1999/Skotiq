@@ -122,7 +122,7 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   @override
   Future<void> sequencerStop({String? origin}) async {
     // A remote client's stop is an operator action; the origin is not
-    // forwarded because the host treats an unlabelled stop as operator.
+    // forwarded because the host treats an unlabeled stop as operator.
     await _post(SequencerApi.stop);
   }
 

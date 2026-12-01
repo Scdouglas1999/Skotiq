@@ -106,7 +106,7 @@ class UsbDisconnectLog {
       // Empty deviceId means the event carried no device identifier —
       // count it under a synthetic key so the total still reflects the
       // disconnect, but per-device queries don't surface it as the same
-      // device. Matches the existing notification-router behaviour
+      // device. Matches the existing notification-router behavior
       // (`equipment.device_id` defaults to '').
       deviceId = '<unknown>';
     }

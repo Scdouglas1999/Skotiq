@@ -34,7 +34,7 @@ async fn detach_sim_camera(device_id: &str) {
 /// The guard for this file's half of the two-paths defect: a
 /// `device_id.starts_with("sim_")` shortcut into a `rand::thread_rng()` star
 /// painter on `POST /api/camera/expose` — what the Imaging screen calls —
-/// while the sequencer's DeviceManager download renders the catalogue field.
+/// while the sequencer's DeviceManager download renders the catalog field.
 /// Measured on the release build: two captures at an identical pointing share
 /// zero of their 40 brightest stars, and ASTAP finds 151 stars and still
 /// answers `No solution found!` at every FOV from 9.5 deg to 0.4 deg.
@@ -42,10 +42,10 @@ async fn detach_sim_camera(device_id: &str) {
 /// Deliberately asserted on `camera_start_exposure_configured_opt` — the
 /// production call site — and not on the renderer, because the renderer was
 /// never the broken part. Point this path back at a random generator and
-/// the centre-star assertion fails: a random field has no reason to put a
+/// the center-star assertion fails: a random field has no reason to put a
 /// star on the tangent point.
 ///
-/// Needs no astap binary and no star database: it synthesises its own area
+/// Needs no astap binary and no star database: it synthesizes its own area
 /// file and drives the real parser, index, projection and renderer.
 #[tokio::test]
 async fn the_manual_capture_path_renders_the_catalogue_sky() {
@@ -53,7 +53,7 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
 
     let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
 
-    // A grid of catalogue stars centred on the pointing, spaced ~90 px at
+    // A grid of catalog stars centered on the pointing, spaced ~90 px at
     // the simulated rig's 0.776"/px so the detector resolves them apart.
     let ra_hours = 5.59_f64;
     let dec_deg = -5.39_f64;
@@ -92,7 +92,7 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
 
     {
         // The simulated mount keeps coordinates of date; point it at the
-        // grid's J2000 centre the way a slew would.
+        // grid's J2000 center the way a slew would.
         let (mount_ra, mount_dec) = crate::device_manager::epoch::MountFrame::for_driver(
             crate::device::DriverType::Simulator,
         )
@@ -123,7 +123,7 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
     let raw = crate::last_frame::raw(&device_id).await;
 
     // Put the singletons back before asserting, so a failure here does not
-    // leave a catalogue sky armed for every other simulator test.
+    // leave a catalog sky armed for every other simulator test.
     get_sim_mount().write().await.status.connected = false;
     let _ = crate::solver::preference::save(&previous);
     detach_sim_camera(&device_id).await;
@@ -144,8 +144,8 @@ async fn the_manual_capture_path_renders_the_catalogue_sky() {
         stars.len()
     );
 
-    // Placed by the projection, not merely present: the grid's centre star
-    // sits at the tangent point, which lands on the sensor's centre pixel at
+    // Placed by the projection, not merely present: the grid's center star
+    // sits at the tangent point, which lands on the sensor's center pixel at
     // any plate scale. A randomly scattered field fails this.
     let centre_x = f64::from(raw.width) / 2.0;
     let centre_y = f64::from(raw.height) / 2.0;
@@ -331,10 +331,10 @@ async fn cancelling_a_simulated_exposure_stops_it_and_stores_nothing() {
 /// mount reports.
 ///
 /// `the_manual_capture_path_renders_the_catalogue_sky` above proves the
-/// geometry with a synthetic catalogue and no external binary, so it can run
+/// geometry with a synthetic catalog and no external binary, so it can run
 /// on CI. It does not prove the frame is SOLVABLE, and "solvable" is the
 /// whole point of the defect: Slew & Center, framing, mosaic tiles,
-/// meridian-flip recentre and polar alignment all call a solver, not a star
+/// meridian-flip recenter and polar alignment all call a solver, not a star
 /// detector. The sequencer's download path has had that proof
 /// (`a_downloaded_simulator_frame_solves_at_the_mounts_pointing`); this path
 /// — the one the Imaging screen uses — did not, which is precisely how it
@@ -376,7 +376,7 @@ async fn a_manual_capture_frame_solves_at_the_mounts_pointing() {
     let dec_deg = -5.39_f64;
     {
         // The simulated mount keeps coordinates of date; point it at the
-        // grid's J2000 centre the way a slew would.
+        // grid's J2000 center the way a slew would.
         let (mount_ra, mount_dec) = crate::device_manager::epoch::MountFrame::for_driver(
             crate::device::DriverType::Simulator,
         )
@@ -404,7 +404,7 @@ async fn a_manual_capture_frame_solves_at_the_mounts_pointing() {
     let raw = crate::last_frame::raw(&device_id).await;
 
     // Put the singletons back before asserting, so a failure here does not
-    // leave a catalogue sky armed for every other simulator test.
+    // leave a catalog sky armed for every other simulator test.
     get_sim_mount().write().await.status.connected = false;
     let _ = crate::solver::preference::save(&previous);
     detach_sim_camera(&device_id).await;

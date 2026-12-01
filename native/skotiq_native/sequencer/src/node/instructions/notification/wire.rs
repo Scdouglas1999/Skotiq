@@ -6,7 +6,7 @@ pub struct NotificationConfig {
     pub message: String,
     pub level: NotificationLevel,
     /// per-node override list of NotificationTransportKind
-    /// names (Dart-side enum, serialised as string). When set, the Dart
+    /// names (Dart-side enum, serialized as string). When set, the Dart
     /// NotificationRouter dispatches via these transports instead of the
     /// matrix's `custom` rule. `None` (or empty) = inherit matrix routing.
     #[serde(default, skip_serializing_if = "Option::is_none")]

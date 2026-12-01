@@ -7,7 +7,7 @@ typedef FinderChartCatalogSnapshot = ({
   List<DeepSkyObject> dsos,
 });
 
-/// The patch of sky a finder chart covers: an equatorial centre plus the
+/// The patch of sky a finder chart covers: an equatorial center plus the
 /// short-axis field of view, in degrees.
 ///
 /// Charts are always described in equatorial coordinates even when the
@@ -25,7 +25,7 @@ typedef FinderChartRegion = ({
 /// exported PDF is a durable artifact: it must wait for both spatial indexes
 /// and preserve load failures instead of treating them as empty catalogs.
 ///
-/// Takes the region as a parameter rather than reading the live view centre, so
+/// Takes the region as a parameter rather than reading the live view center, so
 /// a chart titled for an object cannot be filled from wherever the user
 /// happened to have panned. The exporter decides which region it is charting
 /// and asks for exactly that.
@@ -78,12 +78,12 @@ final finderChartCatalogSnapshotProvider = FutureProvider.autoDispose
 /// Both exporters go through this so the PDF's header, its footer coordinates
 /// and its star field cannot disagree:
 ///
-///  * When the chart is titled for an object ([subject] non-null) it is centred
+///  * When the chart is titled for an object ([subject] non-null) it is centered
 ///    on that object, not on the live view — otherwise the title names an
 ///    object that appears nowhere on the page.
 ///  * The pose is always [SkyViewMode.equatorial]. In the horizontal frame
 ///    `centerRA`/`centerDec` hold the preserved *inactive* equatorial pose, so
-///    rendering or printing them reports a centre tens of degrees from where the
+///    rendering or printing them reports a center tens of degrees from where the
 ///    user is looking.
 ({FinderChartRegion region, SkyViewState pose}) finderChartPose({
   required SkyViewState viewState,

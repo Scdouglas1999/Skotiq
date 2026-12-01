@@ -35,7 +35,7 @@ class _SaveTemplateDialogState extends ConsumerState<_SaveTemplateDialog>
   /// is not one, so an empty sequence counts 0 rather than 1.
   int get _instructionCount => visibleInstructionCount(widget.sequence);
 
-  /// Creating a NEW template out of an empty sequence produces a catalogue
+  /// Creating a NEW template out of an empty sequence produces a catalog
   /// entry that applies nothing, so that is refused. Re-saving an existing
   /// template row is not: the user may be there to fix its name or
   /// description, and blocking that would strand them with no way to edit
@@ -306,7 +306,7 @@ class _SaveTemplateDialogState extends ConsumerState<_SaveTemplateDialog>
                     ),
                     const SizedBox(width: 12),
                     // An empty sequence produces an empty template, which
-                    // then shows up in the catalogue and applies to nothing.
+                    // then shows up in the catalog and applies to nothing.
                     // The info line above states the reason in place.
                     SkotiqButton(
                       label: _isSaving

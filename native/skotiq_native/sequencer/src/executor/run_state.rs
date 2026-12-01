@@ -501,7 +501,7 @@ impl RunControl {
     }
 
     /// End the run from inside it as failed, for `reason`: the node tree is
-    /// cancelled and the run's verdict is a failure that gives `reason`.
+    /// canceled and the run's verdict is a failure that gives `reason`.
     pub(crate) fn end_run_failed(&self, reason: String) {
         self.state.inner.ended_failed.lock().get_or_insert(reason);
         self.is_cancelled.store(true, Ordering::Relaxed);

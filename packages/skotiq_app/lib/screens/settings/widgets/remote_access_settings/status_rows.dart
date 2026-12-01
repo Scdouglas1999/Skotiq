@@ -78,7 +78,7 @@ class _StatusRow extends StatelessWidget {
   /// used for diagnostics the operator needs to paste elsewhere.
   final String? copyValue;
 
-  /// How many lines the value may occupy before it is ellipsised.
+  /// How many lines the value may occupy before it is ellipsized.
   final int valueMaxLines;
 
   const _StatusRow({

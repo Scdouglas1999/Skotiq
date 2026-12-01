@@ -640,7 +640,7 @@ class RigConnectionService extends ChangeNotifier {
         }),
       );
 
-      // The loopback hop is local, so the tunnel is dialled over http even
+      // The loopback hop is local, so the tunnel is dialed over http even
       // when the appliance serves https; its token stays end-to-end.
       final relayServer = DiscoveredServer(
         name: savedServerDisplayName ?? 'Relay: $trimmedId',

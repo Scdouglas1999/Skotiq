@@ -107,13 +107,13 @@ class _ImagingPreviewToolbarState extends ConsumerState<ImagingPreviewToolbar> {
       binning: exposureSettings.binning,
       // Screen px per image px, as measured by the preview itself. The viewer
       // state's zoom is a fit-relative multiplier, so printing it as a
-      // percentage labelled a 4144 px frame letterboxed into ~990 px "100%".
+      // percentage labeled a 4144 px frame letterboxed into ~990 px "100%".
       zoom: '${(ref.watch(previewDisplayScaleProvider) * 100).round()}%',
       sky: latestTransparency?.qualityBucket,
     );
 
     // No `overflow:` group. SkotiqToolbar's overflow fit lays out BOTH
-    // candidate bars and paints one, so every labelled action appears twice in
+    // candidate bars and paints one, so every labeled action appears twice in
     // the widget and semantics trees — two "Overlays" buttons to a screen
     // reader. This bar scrolls instead (below), which puts one node per
     // control on screen at every width.
@@ -446,7 +446,7 @@ class _DepthLockRegionButton extends ConsumerWidget {
   }
 }
 
-/// The single labelled "Overlays" entry point. Tapping opens a menu with one
+/// The single labeled "Overlays" entry point. Tapping opens a menu with one
 /// row per overlay, checked while that overlay is on.
 class OverlaysMenuButton extends ConsumerStatefulWidget {
   const OverlaysMenuButton({

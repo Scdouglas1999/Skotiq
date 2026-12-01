@@ -71,7 +71,7 @@ class PairingNotifier extends StateNotifier<PairingState> {
   int _queuedOperations = 0;
 
   /// deviceId -> pairedAt for every device known when the outstanding code was
-  /// issued. A completed pairing is recognised by joining on deviceId (a
+  /// issued. A completed pairing is recognized by joining on deviceId (a
   /// re-pair deletes and re-adds the same id, so the timestamp is part of the
   /// identity) — never by comparing list lengths, which proves nothing about
   /// which row is new.
@@ -260,7 +260,7 @@ class PairingNotifier extends StateNotifier<PairingState> {
   /// Cancel the current pairing session.
   ///
   /// The code remains visible if durable invalidation fails, so the operator
-  /// is never told a still-live credential was cancelled.
+  /// is never told a still-live credential was canceled.
   Future<bool> cancelPairing() {
     return _enqueue(() async {
       if (!mounted) return false;
@@ -360,7 +360,7 @@ class PairingNotifier extends StateNotifier<PairingState> {
     });
   }
 
-  /// Give a paired device a name the operator will recognise.
+  /// Give a paired device a name the operator will recognize.
   ///
   /// Every phone pairs under a fixed per-platform name ("Android companion"),
   /// so the list is a stack of identical rows and revoking the handset you sold

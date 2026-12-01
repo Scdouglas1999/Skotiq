@@ -41,7 +41,7 @@ class NarratorHandlers implements RouteSource {
 
   /// GET `/api/narrator/recent?limit=` — sessionless recent feed, scoped
   /// server-side to the most-recent session that has events (matches the local
-  /// `watchRecentFeed` behaviour).
+  /// `watchRecentFeed` behavior).
   Future<Response> handleRecent(Request request) async {
     final limit =
         optionalQueryInt(

@@ -17,7 +17,7 @@ migration maps.
 |---|---|---|
 | `01-audit.md` | What is wrong with the current UI, with screenshot evidence in `audit/` | everyone, once |
 | `02-design-language.md` | The five rules, the vocabulary, the four signature moments | everyone, every time |
-| `03-tokens.md` | Exact colour / type / space / radius / motion values AND the Dart edit for each | wave 0 agent; reference for all |
+| `03-tokens.md` | Exact color / type / space / radius / motion values AND the Dart edit for each | wave 0 agent; reference for all |
 | `04-shell.md` | Top bar, rail, page header, instrument bar, narrow layout, command palette | wave 1 agent |
 | `05-components.md` | Every shared component: API, sizes, states, what it replaces | wave 2 agent |
 | `06-screens.md` | Screen-by-screen layout, removals, files | wave 3 agents (one per screen) |

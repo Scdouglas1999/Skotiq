@@ -73,7 +73,7 @@ class InteractiveSkyView extends ConsumerStatefulWidget {
   final bool measurementMode;
 
   /// An optional layer composited beneath the star field — real sky imagery,
-  /// typically, for the narrow fields where the star catalogue runs out.
+  /// typically, for the narrow fields where the star catalog runs out.
   ///
   /// See [SkyBackgroundLayer]: the host supplies the widget and states whether
   /// it is currently opaque, and the sky view stops painting its own background
@@ -122,7 +122,7 @@ class _InteractiveSkyViewState extends ConsumerState<InteractiveSkyView>
 
   /// Sky point the running zoom must keep under [_zoomAnchorPoint], and the
   /// screen position to keep it at. Both null when the zoom has no anchor (the
-  /// double-tap reset, a keyboard zoom), in which case the view centre is what
+  /// double-tap reset, a keyboard zoom), in which case the view center is what
   /// stays put.
   ///
   /// Wheel zoom anchors on the cursor: the sky point under it stays under it,
@@ -397,7 +397,7 @@ class _InteractiveSkyViewState extends ConsumerState<InteractiveSkyView>
         // Cached so the momentum ticker, which runs outside build, converts
         // pixels to sky angle at the same scale the painter uses.
         _lastViewSize = Size(constraints.maxWidth, constraints.maxHeight);
-        // Publish the canvas shape so the catalogue queries fetch a region that
+        // Publish the canvas shape so the catalog queries fetch a region that
         // actually covers the window. They take a SHORT-AXIS field of view, so
         // without this a wide window's outer columns have no star data at all.
         // Deferred: providers must not be written during a build.
@@ -424,7 +424,7 @@ class _InteractiveSkyViewState extends ConsumerState<InteractiveSkyView>
           child: GestureDetector(
             onScaleStart: (details) {
               // A new touch always cancels any in-flight momentum glide, and
-              // takes the centre back from any in-flight wheel zoom.
+              // takes the center back from any in-flight wheel zoom.
               _stopMomentum();
               _clearZoomAnchor();
 

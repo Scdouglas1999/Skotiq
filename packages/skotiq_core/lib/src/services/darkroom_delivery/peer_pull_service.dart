@@ -319,7 +319,7 @@ class PeerPullService {
       throw DeliveryFailure(
         _kindForStatus(response.statusCode),
         'the rig answered ${response.statusCode} to the delivery '
-        'acknowledgement: ${body.isEmpty ? 'no body' : body}',
+        'acknowledgment: ${body.isEmpty ? 'no body' : body}',
       );
     }
   }

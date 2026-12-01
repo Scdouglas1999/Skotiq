@@ -558,7 +558,7 @@ pub(crate) fn run_integration_within(
     );
 
     // Write the master FITS. This is the last cancellation point: past the
-    // write the master exists, and a run that reported itself cancelled while a
+    // write the master exists, and a run that reported itself canceled while a
     // complete master sat on disk would misdescribe it.
     check_stage(&cancel, "writing", None, None)?;
     emit_integration_progress("writing", FRACTION_WRITE, None, None);

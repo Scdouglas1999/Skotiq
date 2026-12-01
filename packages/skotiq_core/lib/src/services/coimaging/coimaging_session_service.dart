@@ -73,8 +73,8 @@ class CoImagingSessionService {
   /// [recordCompletedSub] / [recordContribution] fail CLOSED on a null record.
   final CoImagingContributionConsentResolver? _consentResolver;
 
-  /// The angular tolerance (degrees) within which a captured / centred frame's
-  /// sky centre is treated as belonging to a live session's target. A session
+  /// The angular tolerance (degrees) within which a captured / centered frame's
+  /// sky center is treated as belonging to a live session's target. A session
   /// radius is ~1.5 deg; 2.0 keeps a slightly-off plate-solve or a framing-offset
   /// tile inside the match while staying well clear of an unrelated target.
   static const double membershipMatchToleranceDeg = 2.0;
@@ -123,7 +123,7 @@ class CoImagingSessionService {
   ///
   /// When the caller already holds the session's identity (e.g. it joined from a
   /// browsed [CoImagingSession] card), it MAY pass [targetName] / [targetRaDeg]
-  /// / [targetDecDeg] so the durable membership carries the sky centre — the join
+  /// / [targetDecDeg] so the durable membership carries the sky center — the join
   /// participant payload itself does not echo target coordinates, and those are
   /// what [framingOffsetFor] (RA-scaling by cos(dec)), [evaluateBaton] (altitude
   /// trigger), and [membershipsForPoint] (the in-process auto-contribute filter)
@@ -152,7 +152,7 @@ class CoImagingSessionService {
         rigId: rigId,
         role: role,
       );
-      // Backfill the sky centre when the caller did not supply it so the durable
+      // Backfill the sky center when the caller did not supply it so the durable
       // row is never coordinate-less (the join payload carries no coordinates).
       var name = targetName;
       var raDeg = targetRaDeg;
@@ -329,7 +329,7 @@ class CoImagingSessionService {
   }
 
   /// The (raDeg, decDeg) pointing DELTA this rig should add to the session
-  /// target's centre so its optical centre sits at `centre + offset`, making
+  /// target's center so its optical center sits at `centre + offset`, making
   /// the hub's framing slot a real coverage tile that rejects walking /
   /// correlated noise.
   ///
@@ -356,7 +356,7 @@ class CoImagingSessionService {
       return (raDeg: 0.0, decDeg: 0.0);
     }
     // RA scaling needs the target declination; self-heal from a live session if
-    // the membership row predates carrying the centre (e.g. an early join).
+    // the membership row predates carrying the center (e.g. an early join).
     final decDeg = row.targetDecDeg ?? (await _sessionCenter(sessionId)).decDeg;
     return offsetDeltaDegrees(
       raArcsec: raArcsec,
@@ -382,8 +382,8 @@ class CoImagingSessionService {
     return (raDeg: (raArcsec / 3600.0) / safeCos, decDeg: decArcsec / 3600.0);
   }
 
-  /// The absolute RA/Dec (degrees) this rig should centre on for [sessionId]:
-  /// the session centre plus this rig's framing offset. Returns null when not an
+  /// The absolute RA/Dec (degrees) this rig should center on for [sessionId]:
+  /// the session center plus this rig's framing offset. Returns null when not an
   /// active member. This is the one value the centering/slew routine consumes.
   Future<({double raDeg, double decDeg})?> framedCenterFor(
     String sessionId, {
@@ -398,11 +398,11 @@ class CoImagingSessionService {
     );
   }
 
-  /// The active memberships whose session-target centre lies within
+  /// The active memberships whose session-target center lies within
   /// [toleranceDeg] of the given sky point (degrees). Used to attribute a
-  /// centring/slew target or a freshly captured frame to the live session(s) it
+  /// centering/slew target or a freshly captured frame to the live session(s) it
   /// belongs to WITHOUT a hub round-trip — the durable membership row already
-  /// carries the session centre. Empty when this rig is not co-imaging the point.
+  /// carries the session center. Empty when this rig is not co-imaging the point.
   Future<List<CoImagingSessionRow>> membershipsForPoint({
     required double raDeg,
     required double decDeg,
@@ -426,7 +426,7 @@ class CoImagingSessionService {
   }
 
   /// The absolute RA/Dec (degrees) this rig points at when the requested
-  /// target centre belongs to a live co-imaging session it is in: the centre
+  /// target center belongs to a live co-imaging session it is in: the center
   /// plus this rig's hub-assigned framing offset, so the rigs tile the field
   /// instead of stacking identically. Null when the rig is not an active
   /// member of any session covering the point. The session is found from the
@@ -450,7 +450,7 @@ class CoImagingSessionService {
     return null;
   }
 
-  /// Where this rig points for a target at [raHours]/[decDeg]: the centre of
+  /// Where this rig points for a target at [raHours]/[decDeg]: the center of
   /// its tile when the target is a live co-imaging session's that it is in,
   /// null for an ordinary target.
   Future<({double raHours, double decDeg})?> framedTarget({
@@ -617,7 +617,7 @@ class CoImagingSessionService {
   ///   * when it has set (or dropped below the floor), RELEASE the baton so the
   ///     next site east can claim it.
   ///
-  /// The rig knows its own [latitudeDeg]/[longitudeDeg]; the target centre is
+  /// The rig knows its own [latitudeDeg]/[longitudeDeg]; the target center is
   /// taken from the durable membership (or filled from a live session once). No
   /// hub change is needed — every rig folds into the SAME `activeTileFor(session)`
   /// tile, so the depth survives the hand-off. [atUtc] defaults to now (injectable

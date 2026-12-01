@@ -1,15 +1,15 @@
 /// The photometry the dawn autopilot lends a Darkroom render.
 ///
-/// `color_calibrate@1` fits a Johnson B−V colour-versus-flux regression against
+/// `color_calibrate@1` fits a Johnson B−V color-versus-flux regression against
 /// stars the CALLER supplies: nothing photometric ships in a form the native
 /// side can read on its own. With no stars attached the operation records itself
 /// as explicitly skipped with that reason, which is honest but leaves every
-/// colour master un-calibrated — so the autopilot resolves the field's catalogue
+/// color master un-calibrated — so the autopilot resolves the field's catalog
 /// stars here and hands them over.
 ///
 /// Two things can stop it, and each is stated rather than passed through as an
 /// empty list: a master with no solved WCS cannot be placed on the sky at all,
-/// and a catalogue with no colour-indexed star in the field has nothing to fit.
+/// and a catalog with no color-indexed star in the field has nothing to fit.
 library;
 
 import 'package:skotiq_astro/skotiq_astro.dart';
@@ -20,9 +20,9 @@ import '../frame_header.dart';
 import '../../models/imaging/gnomonic_projection.dart';
 import 'dawn_master_resolver.dart';
 
-/// The catalogue stars for one master's field, or the reason there are none.
+/// The catalog stars for one master's field, or the reason there are none.
 class DawnPhotometry {
-  /// One entry per usable catalogue star, in the `catalogStars` wire shape the
+  /// One entry per usable catalog star, in the `catalogStars` wire shape the
   /// Darkroom context takes: `{raDeg, decDeg, vMag, bMinusV}`.
   final List<Map<String, dynamic>> stars;
 
@@ -38,16 +38,16 @@ class DawnPhotometry {
   /// A field the autopilot could not lend photometry for.
   const DawnPhotometry.unavailable(String reason) : this._(const [], reason);
 
-  /// True when at least one colour-indexed star was found.
+  /// True when at least one color-indexed star was found.
   bool get hasStars => stars.isNotEmpty;
 }
 
-/// Reads the catalogue stars covering a master's field.
+/// Reads the catalog stars covering a master's field.
 class DawnPhotometryResolver {
   /// Production uses the shared APASS cache/online service with HYG fallback.
   final StarConeSearch _coneSearch;
 
-  /// Faintest catalogue V magnitude requested, matching `color_calibrate@1`'s
+  /// Faintest catalog V magnitude requested, matching `color_calibrate@1`'s
   /// own `magLimit` default so the stars handed over are the stars the fit
   /// would have asked for.
   final double magnitudeLimit;
@@ -62,7 +62,7 @@ class DawnPhotometryResolver {
   }) : _coneSearch = coneSearch,
        _readHeader = readHeader;
 
-  /// Catalogue stars for [master]'s field.
+  /// Catalog stars for [master]'s field.
   ///
   /// A library row may lack WCS even when the master file is solved. Read
   /// its header before declaring the field unavailable.
@@ -122,7 +122,7 @@ class DawnPhotometryResolver {
     }
     // Fixed order by right ascension, then declination, then magnitude: the
     // native side sorts the same way, and sorting here keeps two runs over the
-    // same field byte-identical even when the catalogue changes its row order.
+    // same field byte-identical even when the catalog changes its row order.
     stars.sort((a, b) {
       final byRa = (a['raDeg'] as double).compareTo(b['raDeg'] as double);
       if (byRa != 0) return byRa;

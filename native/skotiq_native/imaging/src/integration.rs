@@ -109,11 +109,11 @@ pub enum Reject {
     None,
     /// Classic iterated sigma clipping: drop samples more than `low`·σ below or
     /// `high`·σ above the (weighted) mean, recompute, repeat to convergence.
-    /// The batch analogue of the live stacker's online clip.
+    /// The batch analog of the live stacker's online clip.
     SigmaClip { low: f64, high: f64 },
     /// Winsorized sigma clipping: instead of *dropping* outliers when measuring
     /// scatter, *clamp* them to the current `±kσ` bound, then measure σ on the
-    /// Winsorized set. This stabilises the σ estimate against the very outliers
+    /// Winsorized set. This stabilizes the σ estimate against the very outliers
     /// it is trying to find, so it does not need as many iterations and does not
     /// over-reject the wings. A robust default for ≳15 subs.
     WinsorizedSigmaClip { low: f64, high: f64 },
@@ -299,7 +299,7 @@ pub struct IntegrationConfig {
     pub combine: Combine,
     /// Which rejection algorithm runs per pixel.
     pub reject: Reject,
-    /// Output pixel type. `F32` keeps the master linear and unquantised (the
+    /// Output pixel type. `F32` keeps the master linear and unquantized (the
     /// archival default); `U16` rescales into 16-bit for the legacy viewer path.
     pub output_type: PixelType,
     /// Emit the per-pixel rejection-count map.
@@ -466,12 +466,12 @@ pub fn integrate_frames_with_spatial_weights(
     })
 }
 
-/// The integration result before it is quantised into an [`ImageData`].
+/// The integration result before it is quantized into an [`ImageData`].
 ///
-/// Why this exists: [`crate::calibration_masters::combine_master_frames`] normalises a
+/// Why this exists: [`crate::calibration_masters::combine_master_frames`] normalizes a
 /// master flat by its own mean and must do that in `f64`, before any rounding.
-/// Handing it the finalised `F32`/`U16` master would make it normalise
-/// already-quantised values.
+/// Handing it the finalized `F32`/`U16` master would make it normalize
+/// already-quantized values.
 pub(crate) struct IntegratedColumns {
     /// Integrated pixel values, interleaved like [`ImageData`], in `f64`.
     pub(crate) master: Vec<f64>,
@@ -592,8 +592,8 @@ fn integrate_columns_weighted(
 
     // The work is embarrassingly parallel over output rows. Each row-task
     // gathers, for every pixel/channel it owns, the column of samples across all
-    // contributing frames and runs the full rejector + combiner. We parallelise
-    // over rows (not pixels) so the reusable sample scratch buffer is amortised
+    // contributing frames and runs the full rejector + combiner. We parallelize
+    // over rows (not pixels) so the reusable sample scratch buffer is amortized
     // across a whole row, and each task writes a contiguous, disjoint output
     // slice — no locking. Output order is (y, x, channel), interleaved exactly
     // like the final `ImageData` buffer.
@@ -792,10 +792,10 @@ fn apply_rejection(samples: &mut Vec<Sample>, reject: Reject, iteration_limit: u
 
 /// Iterated sigma clipping. When `winsorize` is true the σ estimate is computed
 /// on the *Winsorized* set (outliers clamped to the current bound) rather than
-/// the raw set, which stabilises σ against the very outliers it is hunting.
+/// the raw set, which stabilizes σ against the very outliers it is hunting.
 ///
 /// The mean used for the clip is **weighted** so a high-weight sub's value is
-/// trusted more when deciding where the population centre lies. Variance is
+/// trusted more when deciding where the population center lies. Variance is
 /// likewise weighted (reliability-weighted unbiased variance) so the σ
 /// threshold scales with the trusted scatter.
 fn sigma_clip(
@@ -1134,7 +1134,7 @@ fn weighted_mean_sigma(samples: &[Sample]) -> (f64, f64) {
 /// weighted mean/σ on the clamped set. This yields a scatter estimate that is
 /// not inflated by the outliers, so the subsequent clip threshold is honest.
 fn winsorized_mean_sigma(samples: &[Sample], low: f64, high: f64) -> (f64, f64) {
-    // Robust initial centre/scale from the median + MAD so the Winsorizing
+    // Robust initial center/scale from the median + MAD so the Winsorizing
     // bounds are not themselves corrupted by the outliers.
     let mut vals: Vec<f64> = samples.iter().map(|s| s.value).collect();
     let med = median_in_place(&mut vals);
@@ -1171,7 +1171,7 @@ fn winsorized_mean_sigma(samples: &[Sample], low: f64, high: f64) -> (f64, f64) 
 }
 
 /// Pack the f64 accumulator into the requested output [`ImageData`]. For `F32`
-/// the linear values are stored verbatim (archival, no quantisation). For `U16`
+/// the linear values are stored verbatim (archival, no quantization). For `U16`
 /// the values are clamped into `[0, 65535]` (the caller is responsible for
 /// having normalized into ADU range; we do not auto-stretch here).
 fn finalize_master(
@@ -1532,7 +1532,7 @@ mod tests {
         assert_eq!(out.stats.total_rejected, 0);
     }
 
-    // Rejection map localises the outlier to the right pixel
+    // Rejection map localizes the outlier to the right pixel
 
     #[test]
     fn rejection_map_localises_a_satellite_trail_pixel() {

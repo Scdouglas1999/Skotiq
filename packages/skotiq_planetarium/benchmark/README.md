@@ -34,7 +34,7 @@ A committed, deterministic worst case (`fixtures/stress_scene.json`, ~2 MB):
 
 * **14,000 stars** over magnitude 1.0–13.0 with a steep faint-end power-law
   distribution (most stars near the faint limit — stresses the dim-star atlas
-  batch hardest) and a full B–V colour spread.
+  batch hardest) and a full B–V color spread.
 * **900 DSOs** of mixed types (galaxies, open/globular clusters, planetary/
   emission/reflection nebulae, supernova remnants) with extents 0.5–60 arcmin so
   both the point and ellipse glyph branches run.

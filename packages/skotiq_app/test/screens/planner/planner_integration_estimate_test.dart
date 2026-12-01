@@ -138,6 +138,6 @@ void main() {
 
   testWidgets('the field preview says what it draws', (tester) async {
     await pumpPlanner(tester, 4);
-    expect(find.text('Size not catalogued'), findsOneWidget);
+    expect(find.text('Size not cataloged'), findsOneWidget);
   });
 }

@@ -160,7 +160,7 @@ class PhotometricCatalogMatcher implements TransientCatalogMatcher {
 ///      source is the headline *possible unknown transient*. This fills
 ///      `catalogMatch` / `confidence` / refines `kind` before anything persists.
 ///   3. Suppress residuals that fall on a position a human has already dismissed
-///      as an artefact (so the same hot pixel / registration dipole is not
+///      as an artifact (so the same hot pixel / registration dipole is not
 ///      re-announced every clear night).
 ///   4. Persist the survivors to [TransientDetections] and return the rows.
 ///
@@ -226,7 +226,7 @@ class FirstLightService {
   /// is kept.
   static const int maxCandidatesPerFrame = 25;
 
-  /// Default retention horizon: triaged-artefact transient history older than
+  /// Default retention horizon: triaged-artifact transient history older than
   /// this is reclaimable by [pruneOldDetections]. Long enough that a season's
   /// worth of dismissals stays available for review; short enough that the
   /// append-only log does not grow without bound on a constrained appliance.
@@ -493,18 +493,18 @@ class FirstLightService {
     return confirmed;
   }
 
-  /// Mark a detection reviewed; [dismissed] flags it as a triaged artefact so
+  /// Mark a detection reviewed; [dismissed] flags it as a triaged artifact so
   /// the next scan suppresses the same position.
   Future<void> markReviewed(int id, {bool dismissed = false}) {
     return _dao.markReviewed(id, dismissed: dismissed);
   }
 
-  /// Age out triaged-artefact transient history so the append-only log does not
+  /// Age out triaged-artifact transient history so the append-only log does not
   /// grow unbounded across a multi-season run on a constrained appliance.
   ///
   /// Only **dismissed** rows older than [horizon] (default
-  /// [defaultRetentionHorizon]) are reclaimed — an explicit human judgement of
-  /// "artefact". Un-reviewed candidates and confirmed/named discoveries are
+  /// [defaultRetentionHorizon]) are reclaimed — an explicit human judgment of
+  /// "artifact". Un-reviewed candidates and confirmed/named discoveries are
   /// **never** pruned (a possible transient must never be silently reclaimed),
   /// and the recent set the feed renders is untouched because the horizon is far
   /// older than the bounded feed window. Records progress against the
@@ -588,7 +588,7 @@ class FirstLightService {
   }
 
   /// Confidence for an unmatched residual. A clean newSource PSF scores highest;
-  /// a dipole or elongated streak is penalised (likely an artefact / already
+  /// a dipole or elongated streak is penalized (likely an artifact / already
   /// shape-classified). A degraded (network-down) cross-match shaves a little so
   /// a maybe-known unknown sorts below a confirmed one.
   double _confidenceForUnknown(TransientCandidate c, {required bool degraded}) {
@@ -605,7 +605,7 @@ class FirstLightService {
       case TransientKind.dipole:
         shape = 0.2;
       case TransientKind.unknown:
-        // No shape claim was made, so score it like the artefact-leaning class
+        // No shape claim was made, so score it like the artifact-leaning class
         // without asserting it IS one.
         shape = 0.2;
     }

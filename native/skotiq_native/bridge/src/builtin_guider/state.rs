@@ -130,7 +130,7 @@ impl GuideSnapshot {
     /// one Auto Select click logs "chose a guide star at (967.8, 724.3) px"
     /// and then "locked guide star at (24.8, 25.3) px", and the
     /// operator-facing banner shows the second — the corner of a 1920x1080
-    /// guide frame for a star locked near its centre. PHD2's own `find_star`
+    /// guide frame for a star locked near its center. PHD2's own `find_star`
     /// answers in frame coordinates, so the two guider backends disagree as
     /// well.
     pub(crate) fn star_frame_position(&self) -> (f64, f64) {
@@ -277,7 +277,7 @@ pub(crate) struct BuiltinGuiderState {
     /// exactly on a reversal. `None` until the first Dec correction.
     pub(crate) last_dec_direction: Option<DecDirection>,
     /// Signed per-axis correction demand (ms) that was too short for the mount
-    /// to honour and is being carried into the next frame. See [`PulseDebt`].
+    /// to honor and is being carried into the next frame. See [`PulseDebt`].
     pub(crate) pulse_debt: PulseDebt,
     /// Index into the bounded dither pattern, advanced once per dither and wrapped
     /// by [`DITHER_PATTERN_POINTS`] so successive dithers walk to fresh pixels

@@ -192,7 +192,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   /// Sections matching the live search query, best match first.
   ///
-  /// The query is tokenised and every token must match, because
+  /// The query is tokenized and every token must match, because
   /// [SettingsSectionDef.matches] is a substring test over single indexed
   /// phrases: the whole string "capture folder" is not a substring of any one
   /// row title, so the two-word phrase a user actually types returned "No
@@ -266,7 +266,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           // while the settings body only gets ~580 px because the shell's
           // navigation rail already ate 220 px; a 260 px sidebar then leaves
           // ~320 px of detail, which is not enough for a settings row and
-          // made the accent-colour swatches, path pickers, autofocus filter
+          // made the accent-color swatches, path pickers, autofocus filter
           // table and calibration status cards overflow off-screen.
           final singlePane = Responsive.isPhone(context) ||
               (constraints.hasBoundedWidth &&

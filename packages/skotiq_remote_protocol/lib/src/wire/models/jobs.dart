@@ -5,8 +5,8 @@ library;
 import '../wire_time.dart';
 
 /// Where a job is in its life. Transitions:
-///   queued  -> running -> succeeded | failed | cancelled
-///   queued  -> cancelled (when cancelled before the host picks it up)
+///   queued  -> running -> succeeded | failed | canceled
+///   queued  -> canceled (when canceled before the host picks it up)
 enum JobState {
   queued,
   running,

@@ -119,7 +119,7 @@ class TargetSchedulerNode extends SequenceNode {
     return sum >= 0.95 && sum <= 1.05;
   }
 
-  /// Sum of all five weights — surfaced in the UI's "normalised: 1.00"
+  /// Sum of all five weights — surfaced in the UI's "normalized: 1.00"
   /// indicator.
   double get weightsSum =>
       altitudeWeight +
@@ -129,7 +129,7 @@ class TargetSchedulerNode extends SequenceNode {
       airmassWeight;
 
   /// Return a copy whose weights sum to exactly 1.0. Used by the
-  /// properties-editor "Normalise" button so users don't have to nudge five
+  /// properties-editor "Normalize" button so users don't have to nudge five
   /// sliders by hand.
   TargetSchedulerNode normalisedWeights() {
     final sum = weightsSum;
@@ -359,7 +359,7 @@ BinningMode _rustStringToBinningMode(String? value) {
 /// semantics.
 ///
 /// SmartExposure is a *leaf* in the Dart tree (no childIds): the per-filter
-/// behaviour is fully encoded in the [plans] field. The Rust executor
+/// behavior is fully encoded in the [plans] field. The Rust executor
 /// dispatches each plan row through the existing `TakeExposure` /
 /// `ChangeFilter` instruction nodes via the InstructionRegistry, so a
 /// hand-authored `FilterChange → Loop(N) → TakeExposure` chain and a

@@ -82,7 +82,7 @@ pub(crate) fn frame_setting(
 // The simulated sky and the plate scale it hangs off now live in
 // `crate::simulator::capture`, next to the renderer, so the Imaging screen's manual
 // capture and this sequencer download cannot drift apart. Imported here only
-// for the tests below, which pin their behaviour.
+// for the tests below, which pin their behavior.
 #[cfg(test)]
 use crate::simulator::capture::{
     sim_plate_scale_arcsec_per_px, sim_sky_view, SIM_DEFAULT_FOCAL_LENGTH_MM,
@@ -244,7 +244,7 @@ mod sim_camera_tests {
     }
 
     /// An aborted exposure has no frame to hand back. Returning one made abort
-    /// indistinguishable from success, so a cancelled sequence still produced
+    /// indistinguishable from success, so a canceled sequence still produced
     /// a saved light frame.
     #[tokio::test]
     async fn download_after_abort_is_refused() {
@@ -386,7 +386,7 @@ mod sim_sky_wiring_tests {
     /// This is the guard on the whole change: the sim's own suite measures star
     /// counts, HFR and the autofocus V-curve against that field, so a camera-only
     /// rig — which has no pointing to render — must never be switched onto a
-    /// catalogue sky.
+    /// catalog sky.
     #[tokio::test]
     async fn a_rig_with_no_mount_gets_no_sky_view() {
         let _serialized = sim_singleton_test_lock().lock().await;
@@ -433,14 +433,14 @@ mod sim_sky_wiring_tests {
     /// to the frame request unguarded on every machine that does not have them.
     /// Replacing that line with `sky: None` kept all 498 default tests green.
     ///
-    /// This test needs neither binary nor database: it synthesises its own area
+    /// This test needs neither binary nor database: it synthesizes its own area
     /// file and drives the real parser, index, cap lookup, TAN projection and
     /// renderer through `camera_download_image`. Sever the wiring and it fails.
     #[tokio::test]
     async fn a_downloaded_frame_carries_the_catalogue_field() {
         let _serialized = sim_singleton_test_lock().lock().await;
 
-        // A grid of catalogue stars centred on the pointing, spaced ~90 px at the
+        // A grid of catalog stars centered on the pointing, spaced ~90 px at the
         // simulated rig's 0.776"/px so the detector resolves them individually.
         let ra_hours = 5.59_f64;
         let dec_deg = -5.39_f64;
@@ -518,7 +518,7 @@ mod sim_sky_wiring_tests {
             .expect("download frame");
 
         // Put the singletons back before asserting, so a failure here does not
-        // leave a catalogue sky armed for every other simulator test.
+        // leave a catalog sky armed for every other simulator test.
         get_sim_mount().write().await.status.connected = false;
         get_sim_camera().write().await.status.connected = false;
         let _ = crate::solver::preference::save(&previous);
@@ -537,8 +537,8 @@ mod sim_sky_wiring_tests {
             stars.len()
         );
 
-        // Placed by the projection, not merely present: the grid's centre star
-        // sits at the tangent point, which lands on the sensor's centre pixel at
+        // Placed by the projection, not merely present: the grid's center star
+        // sits at the tangent point, which lands on the sensor's center pixel at
         // any plate scale.
         let centre_x = f64::from(image.width) / 2.0;
         let centre_y = f64::from(image.height) / 2.0;
@@ -634,7 +634,7 @@ mod sim_sky_wiring_tests {
             .expect("download frame");
 
         // Put the singletons back before asserting, so a failure here does not
-        // leave a catalogue sky armed for every other simulator test.
+        // leave a catalog sky armed for every other simulator test.
         get_sim_mount().write().await.status.connected = false;
         get_sim_camera().write().await.status.connected = false;
         let _ = crate::solver::preference::save(&previous);

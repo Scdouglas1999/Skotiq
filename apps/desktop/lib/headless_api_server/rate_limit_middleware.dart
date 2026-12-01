@@ -161,7 +161,7 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
   /// direct-bind deployment those headers are attacker-controlled, so keying
   /// off them lets a client rotate the header to evade both the pairing
   /// lockout and the bearer-token failure limiter. Forwarding headers are
-  /// honoured only when the appliance is explicitly configured to sit behind
+  /// honored only when the appliance is explicitly configured to sit behind
   /// the documented loopback reverse proxy (see [_rateLimitTrustProxyHeaders]).
   String _rateLimitClientKey(Request request) {
     return headlessRateLimitClientKey(

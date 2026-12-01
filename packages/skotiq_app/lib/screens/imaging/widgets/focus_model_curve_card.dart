@@ -29,7 +29,7 @@ part 'focus_model_curve_card/chart.dart';
 part 'focus_model_curve_card/actions.dart';
 part 'focus_model_curve_card/filter_offsets.dart';
 
-/// Visualisation card combining a scatter plot of focus data points with the
+/// Visualization card combining a scatter plot of focus data points with the
 /// fitted regression line, per-filter offsets, and the current prediction.
 ///
 /// Set [compact] for the embedded summary preview on the camera tab — that

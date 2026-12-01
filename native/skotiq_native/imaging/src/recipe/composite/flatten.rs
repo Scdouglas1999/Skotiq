@@ -13,7 +13,7 @@
 //!   stars: aperture photometry of the same isolated, unsaturated stars in each
 //!   plane and in the reference plane (the luminance master, or the mean of the
 //!   color planes), and a low-degree polynomial fitted to `log10(plane / reference)`
-//!   across the field. Each plane is divided by the fitted surface, normalised
+//!   across the field. Each plane is divided by the fitted surface, normalized
 //!   to its own median so the field's overall balance is left to color
 //!   calibration. The degree (0, 1 or 2) is chosen by the Bayesian information
 //!   criterion, so a plane whose stars show no trend gets no correction.
@@ -105,7 +105,7 @@ const PHOTOMETRY_MIN_SNR: f64 = 30.0;
 /// A photometry star has no other detection within this many of its HFRs.
 const ISOLATION_HFR: f64 = 8.0;
 
-/// A polynomial over normalised frame coordinates.
+/// A polynomial over normalized frame coordinates.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Surface {
     /// Total degree.
@@ -303,7 +303,7 @@ fn aperture_flux(plane: &[f32], width: usize, height: usize, star: &PhotometrySt
 /// The throughput fit of one plane.
 #[derive(Debug, Clone)]
 pub struct ThroughputFit {
-    /// `log10(plane / reference)` across the field, normalised to median zero.
+    /// `log10(plane / reference)` across the field, normalized to median zero.
     pub surface: Surface,
     /// Stars the final fit kept.
     pub stars: usize,
@@ -426,7 +426,7 @@ fn clipped_fit(
     result
 }
 
-/// Normal-equation least squares over normalised coordinates.
+/// Normal-equation least squares over normalized coordinates.
 fn least_squares(samples: &[&(f64, f64, f64)], terms: &[(u32, u32)]) -> Option<Vec<f64>> {
     let n = terms.len();
     let mut ata = vec![0.0; n * n];

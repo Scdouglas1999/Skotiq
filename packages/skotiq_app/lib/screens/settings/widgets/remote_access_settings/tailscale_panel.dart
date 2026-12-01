@@ -2,7 +2,7 @@ part of '../remote_access_settings.dart';
 
 /// "Reach this rig from anywhere over Tailscale" panel.
 ///
-/// Behaviour contract:
+/// Behavior contract:
 ///   * When the desktop has a detected tailnet address AND the server is bound
 ///     beyond loopback ([WebServerState.tailscaleReachable]) we render a QR that
 ///     embeds the **tailnet** host (`100.x.y.z` / `[fd7a:115c::…]`) — never the

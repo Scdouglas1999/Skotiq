@@ -207,7 +207,7 @@ class UpdateNotifier extends StateNotifier<UpdateState> {
   /// Run a check only if the throttle interval has elapsed since the last one.
   ///
   /// This is what startup calls. [checkForUpdates] stays unthrottled so a
-  /// button labelled "Check for updates" always actually checks — a button
+  /// button labeled "Check for updates" always actually checks — a button
   /// that silently does nothing is worse than no button.
   Future<void> checkForUpdatesIfDue({DateTime? now}) async {
     await _startupState;

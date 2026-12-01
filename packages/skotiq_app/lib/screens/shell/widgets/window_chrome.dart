@@ -431,7 +431,7 @@ class SidebarChromeHeader extends StatelessWidget {
             ),
           )
         else
-          // Collapsed the rail is 64 px wide: the mark alone, centred.
+          // Collapsed the rail is 64 px wide: the mark alone, centered.
           const Padding(
             padding: EdgeInsets.only(bottom: SkotiqTokens.spaceMd),
             child: Center(child: SkotiqMark(size: 26)),

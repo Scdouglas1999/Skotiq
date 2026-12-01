@@ -150,7 +150,7 @@ function tokenWasEverAccepted() {
   return inMemoryTokenAccepted;
 }
 
-/// Record that the desktop honoured the credential this device is carrying.
+/// Record that the desktop honored the credential this device is carrying.
 /// Called on the first successful exchange, so a typed token that works stops
 /// being described as unproven from then on.
 function noteTokenAccepted() {
@@ -192,7 +192,7 @@ function saveOpts(opts) {
 //    (`defaultTokenBucketConfigs`) and answers a denial with 429 +
 //    `retryAfterSecs` + a `retry-after` header. This page shares that budget
 //    with every other tab the operator has open, so a 429 is a normal thing to
-//    meet, not a bug. Every request goes through one gate that honours the
+//    meet, not a bug. Every request goes through one gate that honors the
 //    server's own retry window; nothing here retries inside it, and the raw
 //    429 body never reaches the screen.
 //
@@ -223,7 +223,7 @@ const client = new SkotiqClient({
 ///
 /// [credentialSource] is the source in use, [token] the credential that was
 /// refused (null when this device was carrying none), and [wasAccepted] whether
-/// the desktop had ever honoured it.
+/// the desktop had ever honored it.
 function credentialRefusalText(source, token, wasAccepted) {
   if (source === 'session-cookie') {
     return 'This browser\'s Skotiq session has ended. Sign in again on the '
@@ -319,7 +319,7 @@ async function apiFetch(name, opts) {
     // and the caller is handed the rig's own account of what it lacked.
     const scope = await scopeRefusalDetail(res);
     if (scope) {
-      // The rig honoured this credential enough to tell us what it is short
+      // The rig honored this credential enough to tell us what it is short
       // of, which is the same proof of acceptance a 2xx is.
       if (token && credentialSource === 'paired') noteTokenAccepted();
       throw new SkotiqApiError(
@@ -344,7 +344,7 @@ async function apiFetch(name, opts) {
     }
     throw new SkotiqApiError('auth_required', 'Pairing is no longer accepted');
   }
-  // A 2xx carrying this credential is the rig honouring it. That is the one
+  // A 2xx carrying this credential is the rig honoring it. That is the one
   // moment a typed token stops being unproven, and it is what lets a later
   // refusal be described as a revocation rather than as a typo.
   //
@@ -671,7 +671,7 @@ async function endSessionCookie() {
 function pairingErrorText(data, status) {
   const raw = String((data && (data.error || data.message)) || '');
   if (raw.includes(WIRE_ERROR_CODES.invalidPairingCode)) {
-    return 'Pairing code is not recognised. Check it against the rig.';
+    return 'Pairing code is not recognized. Check it against the rig.';
   }
   if (raw.includes(WIRE_ERROR_CODES.pairingCodeExpired)) {
     return 'Pairing code expired. Request a new one.';
@@ -809,7 +809,7 @@ async function startPairing(code) {
 
 function deviceLabel() {
   // The desktop's paired-device row should show something the operator
-  // recognises — phone/tablet/browser model is good enough.
+  // recognizes — phone/tablet/browser model is good enough.
   const ua = navigator.userAgent || 'web';
   // Try to extract a brand+OS hint without dragging in a full parser.
   let label = 'Web';
@@ -994,7 +994,7 @@ function noteFrameEvent(evt) {
 /// The state the snapshot actually reports.
 ///
 /// `progress.state` is the executor's own `SequenceExecutionState`, an enum
-/// with no member for a cancelled run: once a run is stopped it reads `idle`
+/// with no member for a canceled run: once a run is stopped it reads `idle`
 /// while `sequencer.state` — the field the same snapshot carries straight from
 /// `/api/sequencer/status` — reads `cancelled`. So: the executor block wins
 /// while it is describing a live run, and the moment it falls back to `idle`
@@ -1196,7 +1196,7 @@ function renderSnapshot(data) {
 
   // state 'unknown' means the server's read failed. Never fall back to
   // 'Idle' there — the run may well still be going. With nothing named and a
-  // state that is not idle either (a cancelled run keeps no current node),
+  // state that is not idle either (a canceled run keeps no current node),
   // the state word itself is the only true thing left to show.
   //
   // Every candidate is a wire STRING, so every candidate is read as one: a
@@ -1623,7 +1623,7 @@ const RUN_STATE_EVENT_NAMES = [
 /// The tick families, subscribed so they can be COUNTED.
 ///
 /// They never take a row — [noteFeedEvent] folds anything
-/// [isProgressTickEvent] recognises — but without a subscription they do not
+/// [isProgressTickEvent] recognizes — but without a subscription they do not
 /// reach this page at all, and the fold row would then be a mechanism that
 /// only ever fired in its own tests. Counting them is what lets the panel say
 /// "the rig is working, these updates are in the bar" rather than sit silent
@@ -1744,7 +1744,7 @@ function feedEventKey(evt) {
   // same event arriving on the stream and again in the snapshot's recent ring
   // carries the same seq, so it still de-dupes to one row.
   //
-  // Absent only on events that carry no seq at all (a client-synthesised entry,
+  // Absent only on events that carry no seq at all (a client-synthesized entry,
   // or an older host that does not stamp one). Those fall back to timestamp+
   // type — all they carry — and take the collision the seq is meant to avoid.
   if (evt && evt.seq !== undefined && evt.seq !== null) {
@@ -1943,12 +1943,12 @@ async function refreshFrame() {
 
     // Meta (timestamp + HFR) from custom response headers.
     //
-    // The HFR is LABELLED, because it is not the number the session report,
+    // The HFR is LABELED, because it is not the number the session report,
     // the reject threshold or the Analytics "Mean HFR" show for the same
     // frame: this one is the live-preview measurement (the median of the
     // brightest half of the detected stars), the graded one is the mean over
     // every detected star, and on the sim rig they differ by 8-19%. An
-    // operator who sets a reject threshold from an unlabelled 2.00 here is
+    // operator who sets a reject threshold from an unlabeled 2.00 here is
     // calibrating against the wrong scale. The server names its measurement on
     // `x-frame-hfr-basis`; an older server that sends no name gets no label
     // rather than a guessed one.

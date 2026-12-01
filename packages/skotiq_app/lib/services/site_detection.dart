@@ -202,8 +202,8 @@ Future<SiteDetected?> _store(
   );
 }
 
-/// The elevation a fix measured, to the metre, or null when it measured
-/// none. A GPS height is above the ellipsoid, within a few tens of metres of
+/// The elevation a fix measured, to the meter, or null when it measured
+/// none. A GPS height is above the ellipsoid, within a few tens of meters of
 /// sea level: close enough for refraction, and better than 0 m.
 double? siteElevationFromFix(PositioningResult? fix) {
   final altitude = fix?.altitudeMetres;

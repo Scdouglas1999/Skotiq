@@ -91,7 +91,7 @@ class _DestinationEditorDialogState
   bool _nameMissing = false;
 
   /// True once the operator asks for the stored key to be removed. Applied on
-  /// save so a cancelled dialog leaves the keyring alone.
+  /// save so a canceled dialog leaves the keyring alone.
   bool _clearStoredKey = false;
 
   /// The row id a partially-successful create left behind, so a retry updates
@@ -147,7 +147,7 @@ class _DestinationEditorDialogState
     // `deliveryKindLabel` is the one place a transport is named, and it already
     // spells the acronyms the way the buttons that open this dialog do.
     // Lowercasing its answer here turned "SFTP" into "sftp", so the header read
-    // "Add sftp" directly under a button labelled "Add SFTP destination".
+    // "Add sftp" directly under a button labeled "Add SFTP destination".
     final title = _isEditing
         ? 'Edit ${widget.view!.destination.name}'
         : 'Add ${deliveryKindLabel(widget.kind)}';

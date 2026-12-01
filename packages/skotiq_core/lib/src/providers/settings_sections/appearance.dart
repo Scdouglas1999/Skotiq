@@ -1,6 +1,6 @@
 // Visual appearance / shell-chrome knobs surfaced in
 // Settings → Appearance. Owns the values driving the Material theme,
-// localisation, and shell layout.
+// localization, and shell layout.
 //
 // Owns:
 //   * theme, language, accentColor, fontSize, uiScale, sidebarCollapsed

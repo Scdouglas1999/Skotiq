@@ -147,7 +147,7 @@ impl DarkroomOp for CropV1 {
                 // recipe's full-resolution origin against a downsampled size
                 // read as a 20x overshoot at level 3 where the real one is
                 // 2.6x — and a zoomed-out preview is exactly where an operator
-                // meets this string. The recipe's own numbers follow, labelled
+                // meets this string. The recipe's own numbers follow, labeled
                 // as the other space they live in.
                 reason: format!(
                     "crop origin ({x0}, {y0}) lies outside the {width}x{height} image at render \

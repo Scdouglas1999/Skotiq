@@ -174,7 +174,7 @@ pub(crate) fn growth_impl(args: GrowthArgs) -> Result<GrowthResult, String> {
         };
         for fold in &tile.provenance.folds {
             // Retractions carry a "retract:" label prefix + a negative
-            // weight_added; honour them by subtracting from the original night.
+            // weight_added; honor them by subtracting from the original night.
             let (key, sign) = if let Some(stripped) = fold.label.strip_prefix("retract:") {
                 (stripped.to_string(), -1.0)
             } else {

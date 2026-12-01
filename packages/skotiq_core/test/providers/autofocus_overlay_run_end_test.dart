@@ -259,7 +259,7 @@ void main() {
       final state = container.read(autofocusOverlayProvider);
       expect(state.isRunning, isFalse);
       expect(state.hasError, isFalse);
-      expect(state.status, 'Autofocus cancelled');
+      expect(state.status, 'Autofocus canceled');
       expect(state.cancelled, isTrue);
     });
 

@@ -287,7 +287,7 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
       ],
     );
 
-    // A phone header carries the title and this one menu. Adding the labelled
+    // A phone header carries the title and this one menu. Adding the labeled
     // primary beside it overflowed the row by 5.8 px at 430 dp — the label is
     // simply wider than the space left, so the control moves into the menu
     // rather than the type getting smaller (07: reduce content, never scale).
@@ -545,7 +545,7 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
   /// orchestrator's already-stretched RGBA (matched by id).
   ///
   /// [channels] describes [buffer]'s layout (`1` = mono plane, `3` = interleaved
-  /// RGB16) so the stretch renders an OSC integration in colour rather than
+  /// RGB16) so the stretch renders an OSC integration in color rather than
   /// misreading interleaved samples as a mono plane.
   Uint8List? _resolveDisplayRgba(
     StackAndShareResult result,
@@ -621,12 +621,12 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
   ///     single-channel STF; [StackViewerStretch.linear] does a min/max linear
   ///     map to grayscale.
   ///   * `3` (interleaved RGB16, OSC) — [StackViewerStretch.autoStf] delegates
-  ///     to the stacking-engine seam's per-channel colour STF (the same curve
-  ///     the native colour-capture path produces); [StackViewerStretch.linear]
-  ///     does a per-channel min/max linear map preserving colour balance.
+  ///     to the stacking-engine seam's per-channel color STF (the same curve
+  ///     the native color-capture path produces); [StackViewerStretch.linear]
+  ///     does a per-channel min/max linear map preserving color balance.
   ///
   /// Both stretches are genuine, distinct renderings — neither is a no-op nor a
-  /// grayscale fallback for colour data.
+  /// grayscale fallback for color data.
   /// The STF branches call synchronous seams in `skotiq_core`
   /// ([ImagingBackend.autoStretchImage] and [StackingEngineSeam.autoStretch]),
   /// so they still occupy this isolate — but off the build phase, after the
@@ -763,10 +763,10 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
 
   /// Build the annotated share-card spec from the run's stats.
   ///
-  /// The card carries whatever colour the export's RGBA buffer holds — for an
-  /// OSC result that buffer is the per-channel-stretched colour rendering, so
-  /// the PNG / JPEG / share-card output is colour automatically; this spec only
-  /// supplies the overlay geometry + stat text and is colour-agnostic.
+  /// The card carries whatever color the export's RGBA buffer holds — for an
+  /// OSC result that buffer is the per-channel-stretched color rendering, so
+  /// the PNG / JPEG / share-card output is color automatically; this spec only
+  /// supplies the overlay geometry + stat text and is color-agnostic.
   ShareCardSpec _buildShareCardSpec(StackAndShareResult result) {
     return ShareCardSpec(
       title: result.targetName ?? 'Stacked result',
@@ -809,7 +809,7 @@ class _StackResultScreenState extends ConsumerState<StackResultScreen> {
     // CSV first: it is the format AstroBin's acquisition importer reads, so the
     // button does what its name promises with one file. The picker still allows
     // .md / .json for anyone who wants the copy-paste block or the payload, and
-    // the service honours whichever extension comes back.
+    // the service honors whichever extension comes back.
     final outputPath = await picker.chooseExportPath(
       confirmButtonText: 'Export AstroBin acquisition details',
       suggestedName: _suggestedFileName(result, 'csv'),

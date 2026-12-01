@@ -164,7 +164,7 @@ pub struct SubFrame {
 /// 65504), so the contract is spelled out here:
 ///
 /// * [`SensorInfo::bit_depth`] is the **ADC resolution** — how many significant
-///   bits the sensor digitises (12 for an ASI1600MM). It describes precision,
+///   bits the sensor digitizes (12 for an ASI1600MM). It describes precision,
 ///   NOT the numeric range of the delivered samples.
 /// * [`SensorInfo::max_adu`] is the **pixel-container full scale** — the largest
 ///   value that can actually appear in the `u16` pixel buffer this driver hands

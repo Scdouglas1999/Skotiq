@@ -60,7 +60,7 @@ class ElementRefreshConfig {
 
   /// Defensible bounds for the MPCORB brightness filter. Absolute magnitude
   /// H for minor planets spans roughly 3.3 (the largest, 1 Ceres) to ~33 for
-  /// the faintest catalogued near-Earth objects, so `[-5, 40]` comfortably
+  /// the faintest cataloged near-Earth objects, so `[-5, 40]` comfortably
   /// admits every realistic threshold while rejecting nonsense values
   /// (NaN/infinity, `1e9`, deeply negative) that would silently disable or
   /// balloon the parse.

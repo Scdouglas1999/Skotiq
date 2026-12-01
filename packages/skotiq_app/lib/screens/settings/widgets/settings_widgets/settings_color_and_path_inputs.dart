@@ -162,7 +162,7 @@ class _SettingsColorPickerState extends State<SettingsColorPicker> {
     // live accessibility tree for Settings → Appearance listed "Accent color"
     // with ZERO children, so a screen-reader or keyboard user could neither
     // find the swatches nor tell which one was active — while the switch in the
-    // row below reported itself as "toggle button … [off]". The colour names
+    // row below reported itself as "toggle button … [off]". The color names
     // were already in `accentColors` and simply thrown away; a swatch whose
     // only description is its pixels needs them most.
     return MergeSemantics(

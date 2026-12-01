@@ -215,9 +215,9 @@ class SolveDropDetector extends NarratorDetector {
       return const [];
     }
     if (rate >= minRate) {
-      // Grey zone ([minRate, healthyRate)): hold. An open episode only re-arms
+      // Gray zone ([minRate, healthyRate)): hold. An open episode only re-arms
       // on a *fully* healthy rate (≥ healthyRate), handled by the branch above —
-      // a grey-zone rate neither fires nor re-arms.
+      // a gray-zone rate neither fires nor re-arms.
       return const [];
     }
     if (!_wasHealthy || _open) return const [];

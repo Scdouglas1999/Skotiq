@@ -57,7 +57,7 @@ class SessionInsight {
   /// after every session.
   final String id;
 
-  /// Insight category — drives the icon + Apply behaviour in the UI.
+  /// Insight category — drives the icon + Apply behavior in the UI.
   final SessionInsightKind kind;
 
   /// One-line human description (e.g. "M31 was below 50° for 1h 47m").

@@ -26,7 +26,7 @@ class WeatherSafetyNoSourceRule implements RefAwareSequenceValidator {
   List<ValidationIssue> validate(Sequence sequence, ValidationContext ctx) {
     final weatherSettings = ctx.ref.read(weatherSettingsProvider);
     if (!weatherSettings.weatherSafetyEnabled) {
-      // Safety disabled: the trigger is neutralised elsewhere (the start paths
+      // Safety disabled: the trigger is neutralized elsewhere (the start paths
       // push `fail_open`), so there is nothing to warn about.
       return const [];
     }

@@ -15,7 +15,7 @@ enum Phd2State {
   paused,
   lostLock,
 
-  /// PHD2 reported a state string we do not recognise (new/unmapped AppState),
+  /// PHD2 reported a state string we do not recognize (new/unmapped AppState),
   /// or the process is in an indeterminate phase. Distinct from [stopped] so
   /// the UI never falsely offers "Start" over a possibly-live process — an
   /// unknown state is treated as potentially active (Stop is offered, Start is

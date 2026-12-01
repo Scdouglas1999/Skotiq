@@ -43,7 +43,7 @@ const Set<FrameType> _skyRequiringFrameTypes = {
 /// the sky unless it clearly does not, and a disabled node's children are NOT
 /// walked away from — a light frame anywhere in the tree, enabled or reachable
 /// only through a disabled parent, still counts. Wrongly unparking is the
-/// behaviour that already shipped; wrongly REFUSING to unpark would strand a
+/// behavior that already shipped; wrongly REFUSING to unpark would strand a
 /// real imaging run against a parked mount, which is far worse.
 bool sequenceNeedsMountOffPark(Sequence sequence) {
   for (final node in sequence.nodes.values) {

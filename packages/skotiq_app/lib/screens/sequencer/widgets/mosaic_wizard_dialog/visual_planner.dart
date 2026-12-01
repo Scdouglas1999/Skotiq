@@ -287,7 +287,7 @@ class _PanelLayer extends StatelessWidget {
           final cosDec =
               math.cos(decRad).abs() < 0.001 ? 0.001 : math.cos(decRad);
           // Dragging right moves the visible sky right, i.e. the
-          // mosaic centre shifts to lower RA. dy follows screen
+          // mosaic center shifts to lower RA. dy follows screen
           // coordinates (down = negative dec).
           final dRaHours = -dxDeg / 15.0 / cosDec;
           final dDecDeg = dyDeg;
@@ -312,8 +312,8 @@ class _PanelLayer extends StatelessWidget {
                 ),
               ),
             ),
-            // The numbers are their own layer, drawn AFTER the centre handle.
-            // Moving them from each cell's centre to its top-left corner
+            // The numbers are their own layer, drawn AFTER the center handle.
+            // Moving them from each cell's center to its top-left corner
             // cleared the handle for ODD grids, where the handle sits in the
             // middle of a cell — but an even grid puts the handle on the
             // shared CORNER of four cells, which is exactly where a top-left
@@ -338,7 +338,7 @@ class _PanelLayer extends StatelessWidget {
     _PanelPosition p,
     Offset centerPx,
   ) {
-    // RA is circular: a mosaic centred at 0.0h puts its western column near
+    // RA is circular: a mosaic centered at 0.0h puts its western column near
     // 23.9h, and a plain subtraction reads that as +358.5 degrees instead of
     // -1.5, positioning the whole column a sky away and off the canvas. Wrap
     // the separation into (-180, 180] so panels either side of the 0h seam land
@@ -404,11 +404,11 @@ class _PanelLayer extends StatelessWidget {
 
   /// The panel number, drawn in its own top-most layer.
   ///
-  /// It sits in the cell's top-left corner rather than its centre: centred,
-  /// the middle panel of any odd grid hides under the drag-centre handle.
+  /// It sits in the cell's top-left corner rather than its center: centered,
+  /// the middle panel of any odd grid hides under the drag-center handle.
   /// It is pointer-transparent so a tap still toggles the panel
   /// underneath, and it is the last thing painted so neither the handle nor
-  /// a neighbouring panel's overlap fill can sit on top of a digit.
+  /// a neighboring panel's overlap fill can sit on top of a digit.
   Widget _panelNumber(_PanelPosition p, Offset centerPx) {
     final g = _panelGeometry(p, centerPx);
 

@@ -187,7 +187,7 @@ final visibleNodeOrderProvider = Provider.autoDispose<List<VisibleNode>>((ref) {
 ///
 /// Gated on the RESOLVED density because the Left / Right arrows must not
 /// quietly toggle fold state the user cannot see: in Comfortable and Compact —
-/// including a Ledger preference the canvas is too narrow to honour — there
+/// including a Ledger preference the canvas is too narrow to honor — there
 /// are no folded rows, so the arrows keep their container meaning.
 FoldGroup? _foldGroupForSelection(WidgetRef ref, String nodeId) {
   if (ref.read(canvasSequencerDensityProvider) != SequencerDensity.ledger) {
@@ -293,7 +293,7 @@ void _moveSelection(
 
   if (extend) {
     // Shift+arrow: extend multi-selection. Reuse the same range-select
-    // helper that Shift+Click uses so the behaviour matches mouse input.
+    // helper that Shift+Click uses so the behavior matches mouse input.
     ref.read(multiSelectedNodeIdsProvider.notifier).rangeSelect(nextId);
   } else {
     ref.read(multiSelectedNodeIdsProvider.notifier).clear();

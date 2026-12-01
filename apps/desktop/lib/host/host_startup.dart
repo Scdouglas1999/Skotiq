@@ -35,7 +35,7 @@ final class HostStop {
   final Future<void> Function() action;
 
   /// Stopping this can command a device: the API server cancels the jobs it
-  /// runs, and a cancelled centering aborts the slew, a cancelled autofocus
+  /// runs, and a canceled centering aborts the slew, a canceled autofocus
   /// halts the focuser. A window close leaves these to the process exit.
   final bool endsRigWork;
 }

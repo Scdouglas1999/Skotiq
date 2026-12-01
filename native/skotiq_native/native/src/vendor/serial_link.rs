@@ -1,6 +1,6 @@
 //! The serial transport shared by the Sky-Watcher, iOptron and LX200 mount
 //! drivers and the Gemini accessories: connecting to a port, exchanging
-//! commands over it, scanning the machine's ports, and the cancellable
+//! commands over it, scanning the machine's ports, and the cancelable
 //! pulse-guide wait.
 //!
 //! Each protocol passes its own framing, deadlines, baud rates and probes;
@@ -513,7 +513,7 @@ fn describe_port_type(port_type: &serialport::SerialPortType) -> String {
 }
 
 /// Waits out a pulse-guide `duration`, or until `cancel` is notified.
-/// Returns `true` when cancelled.
+/// Returns `true` when canceled.
 ///
 /// `Notify::notified` only sees notifications sent after the future is
 /// created, so a cancel from before this call does not end the wait.

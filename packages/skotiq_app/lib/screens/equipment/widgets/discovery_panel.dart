@@ -273,7 +273,7 @@ class _DiscoveryPanelState extends ConsumerState<DiscoveryPanel>
 
   /// `[radio] [KNOWN DEVICES] [7 devices · Last scan 21:52] … [Rescan] [Scan all] [v]`
   ///
-  /// On a phone the eyebrow, the summary and two labelled buttons do not fit
+  /// On a phone the eyebrow, the summary and two labeled buttons do not fit
   /// 312 px — measured, the row overflowed by 243 px. Below
   /// [_discoveryHeadCompactWidth] the summary sits under the eyebrow and the
   /// two scans become icon buttons with the same tooltips.

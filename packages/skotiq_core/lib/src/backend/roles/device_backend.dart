@@ -510,7 +510,7 @@ abstract class DeviceBackend implements BackendRole {
   /// the mount is slewing.
   Future<void> mountSetPark(String deviceId);
 
-  /// Which site/time directions this mount's driver can actually honour.
+  /// Which site/time directions this mount's driver can actually honor.
   Future<MountSiteCapabilities> mountSiteCapabilities(String deviceId);
 
   /// The site the mount itself is configured for. Longitude is EAST-positive.
@@ -617,7 +617,7 @@ abstract class DeviceBackend implements BackendRole {
   Future<void> domePark(String deviceId);
 
   /// Move the dome to its home position. ASCOM domes have no explicit unpark
-  /// verb; finding home releases the parked state (standard ASCOM behaviour).
+  /// verb; finding home releases the parked state (standard ASCOM behavior).
   Future<void> domeFindHome(String deviceId);
 
   Future<void> domeAbortSlew(String deviceId);

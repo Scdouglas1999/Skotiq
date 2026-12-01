@@ -2,16 +2,16 @@ import 'radar_tile_decoder.dart';
 
 /// Provider-specific radar reflectivity colormaps.
 ///
-/// Each provider paints its tiles with a fixed colour ramp encoding rainfall
+/// Each provider paints its tiles with a fixed color ramp encoding rainfall
 /// intensity (reflectivity, dBZ). To recover a per-cell intensity from the tile
 /// pixels we match each opaque pixel to the nearest ramp anchor and read off its
-/// normalised intensity. The anchors below are the canonical colours of each
+/// normalized intensity. The anchors below are the canonical colors of each
 /// provider's scheme; they are the single source of truth shared by the decoder
 /// and its tests, so the colormap mapping is pinned and cannot silently drift.
 class RadarColormaps {
   RadarColormaps._();
 
-  /// RainViewer colour scheme 2 ("Universal Blue"), the default scheme our
+  /// RainViewer color scheme 2 ("Universal Blue"), the default scheme our
   /// RainViewer tile URLs request (`.../2/1_1.png`). The ramp runs from light
   /// drizzle (pale blue) through heavy rain to violent storms (magenta).
   ///
@@ -38,7 +38,7 @@ class RadarColormaps {
     ],
   );
 
-  /// NWS / NEXRAD base-reflectivity (N0Q) colour ramp as served by the Iowa
+  /// NWS / NEXRAD base-reflectivity (N0Q) color ramp as served by the Iowa
   /// Environmental Mesonet `nexrad-n0q-900913` WMS layer (used by the NOAA
   /// provider). The canonical NWS reflectivity palette: light green at low dBZ,
   /// rising through yellow and red to white/violet at the most violent echoes.

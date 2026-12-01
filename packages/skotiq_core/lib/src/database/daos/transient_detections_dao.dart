@@ -12,7 +12,7 @@ part 'transient_detections_dao.g.dart';
 ///
 /// Feeds read **newest-first**: a fresh detection is the one a user wants to
 /// triage. Dismissed rows are kept (never deleted) so the difference pipeline
-/// can suppress a residual a human has already judged an artefact rather than
+/// can suppress a residual a human has already judged an artifact rather than
 /// re-announcing it every clear night — [dismissedDetections] exposes that
 /// suppression set.
 @DriftAccessor(tables: [TransientDetections])
@@ -135,7 +135,7 @@ class TransientDetectionsDao extends DatabaseAccessor<SkotiqDatabase>
   /// Coarse `(tileId, rounded-ra, rounded-dec)` signatures of dismissed
   /// detections. The difference pipeline matches a new residual against this
   /// set (within a small positional tolerance, done in the service) to skip
-  /// re-announcing a residual a human has already dismissed as an artefact.
+  /// re-announcing a residual a human has already dismissed as an artifact.
   Future<List<TransientDetectionRow>> dismissedDetections() {
     return (select(
       transientDetections,
@@ -159,7 +159,7 @@ class TransientDetectionsDao extends DatabaseAccessor<SkotiqDatabase>
   }
 
   /// Confirmed discoveries: reviewed AND not dismissed, newest-first. The
-  /// dismissed guard keeps triaged artefacts out of the curated submit list.
+  /// dismissed guard keeps triaged artifacts out of the curated submit list.
   /// Backed by `idx_transient_detections_confirmed
   /// (reviewed, dismissed, detected_at)`.
   Future<List<TransientDetectionRow>> confirmedDetections({int? limit}) {
@@ -171,7 +171,7 @@ class TransientDetectionsDao extends DatabaseAccessor<SkotiqDatabase>
   }
 
   /// Prune the append-only transient log so it does not grow unbounded across a
-  /// multi-season run. Deletes triaged-artefact history — rows that are
+  /// multi-season run. Deletes triaged-artifact history — rows that are
   /// [TransientDetections.dismissed] (a human already judged them noise) OR
   /// reviewed-but-not-a-named-discovery — older than [olderThan]. Unreviewed
   /// rows and confirmed named discoveries are always kept (a possible transient
@@ -183,7 +183,7 @@ class TransientDetectionsDao extends DatabaseAccessor<SkotiqDatabase>
   }) {
     return (delete(transientDetections)..where((t) {
           final aged = t.detectedAt.isSmallerThanValue(olderThan);
-          // Always reclaimable: an explicitly dismissed artefact.
+          // Always reclaimable: an explicitly dismissed artifact.
           var reclaimable = t.dismissed.equals(true);
           if (!keepUnreviewedUnnamed) {
             // Also reclaim reviewed rows that resolved to a catalog object
@@ -233,7 +233,7 @@ class TransientDetectionsDao extends DatabaseAccessor<SkotiqDatabase>
         .get();
   }
 
-  /// Mark a detection reviewed; [dismissed] flags it as a triaged artefact.
+  /// Mark a detection reviewed; [dismissed] flags it as a triaged artifact.
   Future<void> markReviewed(int id, {bool dismissed = false}) async {
     await (update(transientDetections)..where((t) => t.id.equals(id))).write(
       TransientDetectionsCompanion(

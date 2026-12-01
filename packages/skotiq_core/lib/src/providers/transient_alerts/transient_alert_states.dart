@@ -220,7 +220,7 @@ final transientAlertStatesProvider =
 /// "New" filter. Two views of one row must not disagree.
 ///
 /// A user action still wins — that is what an override is — and API-sourced
-/// alerts carry the default [TransientAlertState.newAlert], so their behaviour
+/// alerts carry the default [TransientAlertState.newAlert], so their behavior
 /// is unchanged.
 TransientAlertState resolveTransientAlertState(
   TransientAlert alert,

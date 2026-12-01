@@ -94,7 +94,7 @@ class StackAndShareState {
   /// `resultWidth * resultHeight`; when `resultChannels == 3` this same buffer
   /// holds an OSC integration stored as **interleaved RGB16** (R,G,B per pixel)
   /// of length `resultWidth * resultHeight * 3`. The field name is kept (rather
-  /// than introducing a parallel `resultColor` field) so the colour path does
+  /// than introducing a parallel `resultColor` field) so the color path does
   /// not leave a dead duplicate buffer — the viewer interprets the bytes via
   /// [resultChannels].
   final Uint16List? resultMono;

@@ -53,7 +53,7 @@ class ImportSequenceFlow {
   static bool _running = false;
 
   /// Run the full flow. Returns `true` if a sequence was imported (and saved
-  /// and/or loaded into the editor), `false` if the user cancelled or an
+  /// and/or loaded into the editor), `false` if the user canceled or an
   /// error occurred.
   static Future<bool> run(BuildContext context, WidgetRef ref) async {
     if (_running) return false;
@@ -250,7 +250,7 @@ class ImportSequenceFlow {
 
   /// Parse [content]. If the strict parse fails with [UnsupportedNodeError],
   /// prompt the user to force-import (dropping the unsupported nodes) and
-  /// retry in force mode. Returns `null` if the user cancelled or the file
+  /// retry in force mode. Returns `null` if the user canceled or the file
   /// was otherwise unimportable.
   static Future<ImportResult?> _parseWithRetry(
     BuildContext context,
@@ -578,7 +578,7 @@ class ImportSequenceFlow {
 
   /// Loads [sequence] into the editor via `loadSequence`. If the editor
   /// has unsaved edits, prompts the user before discarding them. Returns
-  /// `true` on success, `false` if the user cancelled.
+  /// `true` on success, `false` if the user canceled.
   static Future<bool> _loadSequenceWithDirtyCheck(
       BuildContext context, WidgetRef ref, Sequence sequence,
       {bool discardUnsaved = false,

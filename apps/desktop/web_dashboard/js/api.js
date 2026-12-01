@@ -73,7 +73,7 @@ class SkotiqApi extends SkotiqClient {
   /// A job-returning action answers `{jobId, status}` at once and does the
   /// work afterwards; `started` is that answer. A host that ran the work
   /// before answering sends the result itself, which is returned as it is.
-  /// A job that fails or is cancelled is thrown with the host's reason, kind
+  /// A job that fails or is canceled is thrown with the host's reason, kind
   /// `job_failed` / `job_cancelled`; one still running after `timeoutMs` is
   /// thrown as `job_timeout` and keeps running on the host.
   async followJob(started, opts) {
@@ -91,7 +91,7 @@ class SkotiqApi extends SkotiqClient {
         const error = (job && job.error) || {};
         throw new SkotiqApiError(
           state === 'failed' ? 'job_failed' : 'job_cancelled',
-          error.message || (state === 'failed' ? 'The host reported a failure' : 'Cancelled'),
+          error.message || (state === 'failed' ? 'The host reported a failure' : 'Canceled'),
           { jobId, code: error.code, details: error.details },
         );
       }

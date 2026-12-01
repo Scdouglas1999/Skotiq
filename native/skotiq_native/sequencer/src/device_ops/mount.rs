@@ -22,7 +22,7 @@ pub trait MountOps: Send + Sync {
     /// reports for this mount, so a commanded position can be compared against
     /// a read-back one.
     ///
-    /// The two are not interchangeable. Catalogue and plate-solve coordinates
+    /// The two are not interchangeable. Catalog and plate-solve coordinates
     /// are J2000, but real mounts want coordinates of date, so the device layer
     /// precesses everything it SENDS (slew, sync) and deliberately leaves
     /// everything it READS in the mount's own frame — the hour-angle maths
@@ -44,12 +44,12 @@ pub trait MountOps: Send + Sync {
 
     /// The inverse of [`Self::mount_readback_frame`]: express a position this
     /// mount READ BACK in J2000, for anything that records or compares it as a
-    /// catalogue coordinate — the FITS `RA`/`DEC` cards and the
+    /// catalog coordinate — the FITS `RA`/`DEC` cards and the
     /// `captured_images` pointing columns, which stackers, solvers and the
     /// Library all read as J2000.
     ///
     /// Hour-angle and altitude maths want the of-date read-back itself; convert
-    /// only what is stored or matched against catalogues. Identity by default.
+    /// only what is stored or matched against catalogs. Identity by default.
     async fn mount_readback_to_j2000(
         &self,
         _mount_id: &str,

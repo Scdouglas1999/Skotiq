@@ -46,7 +46,7 @@ String recoveryActionToFileWire(RecoveryActionType action) => action.name;
 
 /// Read a recovery action written by either codec.
 ///
-/// [fallback] stays per-format on purpose: an unrecognised token has always
+/// [fallback] stays per-format on purpose: an unrecognized token has always
 /// meant `continueExecution` to the DB reader and `retry` to the file reader,
 /// and quietly changing what a corrupt node does at 3am is not a cleanup.
 RecoveryActionType recoveryActionFromWire(

@@ -21,11 +21,11 @@ use serde::{Deserialize, Serialize};
 /// dispatches and does NOT mutate the saved sequence definition on disk.
 ///
 /// The default is `SingleFilter`, and the field is `#[serde(default)]` so
-/// existing sequence JSON deserialises unchanged.
+/// existing sequence JSON deserializes unchanged.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Default)]
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum FilterCycleMode {
-    /// The historical behaviour — the scheduler does NOT override the picked
+    /// The historical behavior — the scheduler does NOT override the picked
     /// subtree's SmartExposure config. Whatever the node was authored with
     /// (`rotate_filters` / `batch_size`) wins, and a single dispatch typically
     /// produces a burst of one filter.
@@ -140,7 +140,7 @@ pub struct TargetSchedulerConfig {
 
     /// multi-filter cycle mode for SmartExposure-bearing
     /// children. `SingleFilter` (the default) preserves the historical
-    /// "one filter per dispatch" behaviour; `RoundRobin { frames_per_burst }`
+    /// "one filter per dispatch" behavior; `RoundRobin { frames_per_burst }`
     /// overrides each `SmartExposure` in the picked subtree to rotate
     /// across all filters with the given batch size, so a mosaic panel
     /// visit produces an LRGB cycle within one dispatch instead of one
@@ -154,7 +154,7 @@ pub struct TargetSchedulerConfig {
     /// min-altitude at the target's current azimuth as not-runnable
     /// (with a skip reason naming the azimuth) — the Rust mirror of the
     /// Dart `HorizonProfile.minAltitudeAt(az)` constraint. `None`
-    /// (default) keeps the flat-floor-only behaviour. Matches
+    /// (default) keeps the flat-floor-only behavior. Matches
     /// NINA/SGP/Ekos horizon profiles. Wire format matches the Dart
     /// `HorizonProfile` samples (`{"samples":[{"az":..,"alt":..}]}`).
     #[serde(default)]

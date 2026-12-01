@@ -1,11 +1,11 @@
 //! The FITS thumbnail generator behind every frame strip in the app.
 //!
 //! Two properties are pinned here. The first is that the generator samples the
-//! frame rather than materialising it: for a 4656 x 3520
+//! frame rather than materializing it: for a 4656 x 3520
 //! ASI1600 frame the whole-frame conversion meant 32.8 MB of allocation and
 //! 16.4 million conversions to
 //! keep 1.2% of them. The second is that every FITS pixel type and both the
-//! mono and colour channel layouts come out with the same pixel values they
+//! mono and color channel layouts come out with the same pixel values they
 //! did through the whole-frame conversion, since a thumbnail that changes
 //! appearance by pixel type is a bug the operator would see and not be able to
 //! explain.

@@ -79,7 +79,7 @@ class MobileSequenceHooks {
 
   /// Resolves when [initialize] finishes. Throws the same error that
   /// [initialize] threw if setup failed — callers must handle that
-  /// rather than silently proceeding with a half-initialised pipeline.
+  /// rather than silently proceeding with a half-initialized pipeline.
   Future<void> waitUntilInitialized() => _initializedCompleter.future;
 
   MobileSequenceHooks(this._ref);
@@ -581,7 +581,7 @@ class MobileSequenceHooks {
 final mobileSequenceHooksProvider = Provider<MobileSequenceHooks>((ref) {
   final hooks = MobileSequenceHooks(ref);
 
-  // Initialise on creation. Errors are logged, then propagated via the
+  // Initialize on creation. Errors are logged, then propagated via the
   // completer so anyone awaiting [waitUntilInitialized] sees them too.
   unawaited(
     hooks.initialize().then(

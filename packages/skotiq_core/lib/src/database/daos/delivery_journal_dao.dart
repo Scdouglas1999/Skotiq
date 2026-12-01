@@ -56,7 +56,7 @@ class DeliveryJournalDao extends DatabaseAccessor<SkotiqDatabase>
   /// The guard is here rather than only at the call site because this write is
   /// the single door every path goes through — the job's own pass, the
   /// overnight sweep, and the loop that records a destination that would not
-  /// open — and because a paired desktop's acknowledgement can land in the
+  /// open — and because a paired desktop's acknowledgment can land in the
   /// middle of a pass, between the moment the file was selected and this
   /// write. Without it the upsert set `state = excluded.state`, which is always
   /// `retrying`, so a re-run of a finished job walked an acknowledged peer row
@@ -304,7 +304,7 @@ class DeliveryJournalDao extends DatabaseAccessor<SkotiqDatabase>
   /// the reason [recordAttempt] gives at length. The guard belongs here as well
   /// as there because these two are reached on paths that never went through
   /// [recordAttempt]: the overnight sweep writes the outcome of an attempt it
-  /// started before it read the row, and the acknowledgement from a paired
+  /// started before it read the row, and the acknowledgment from a paired
   /// desktop can land at any point in between. Without it an acknowledged row
   /// walked back to `failed` while its `delivered_at` stayed set — a row saying
   /// both that the file arrived and that it did not, which the settings page

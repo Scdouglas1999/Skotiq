@@ -227,7 +227,7 @@ class _NotificationToastOverlayState
       return const SizedBox.shrink();
     }
 
-    // Honours the screen's declared transient bottom inset, the same
+    // Honors the screen's declared transient bottom inset, the same
     // declaration the SnackBar path reads: a hardcoded offset lets the one
     // toast surface that carries errors paint over a card that reserved space.
     //

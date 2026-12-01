@@ -437,7 +437,7 @@ impl CameraDriver for AlpacaCameraDriver {
             (None, None)
         };
         let bayer_pattern = bayer_pattern_from_sensor(sensor_type, bayer_offset_x, bayer_offset_y);
-        // A colour sensor with no nameable Bayer order is said once per
+        // A color sensor with no nameable Bayer order is said once per
         // camera and sensor type, where the operator reads it in the log.
         warn_debayer_skip_once(id, sensor_type);
 

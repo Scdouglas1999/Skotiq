@@ -287,7 +287,7 @@ class CoImagingHandlers implements RouteSource {
   }
 
   /// GET `/api/coimaging/sessions/<sessionId>/framing-offset` — the (raDeg,
-  /// decDeg) pointing delta this unattended rig must add to the session centre so
+  /// decDeg) pointing delta this unattended rig must add to the session center so
   /// it frames its assigned coverage tile instead of stacking identically.
   /// The centering routine adds this to its recenter target.
   Future<Response> handleFramingOffset(

@@ -83,13 +83,13 @@ class TransientDetections extends Table {
   TextColumn get catalogMatch => text().nullable()();
 
   /// Cross-match confidence in [0, 1]: how strongly the residual is believed to
-  /// be a real astrophysical change versus a subtraction artefact.
+  /// be a real astrophysical change versus a subtraction artifact.
   RealColumn get confidence => real()();
 
   /// Whether a human has triaged this detection.
   BoolColumn get reviewed => boolean().withDefault(const Constant(false))();
 
-  /// Whether a human dismissed it as an artefact (kept, not deleted, so the
+  /// Whether a human dismissed it as an artifact (kept, not deleted, so the
   /// difference pipeline does not re-surface the same residual every night).
   BoolColumn get dismissed => boolean().withDefault(const Constant(false))();
 }

@@ -96,7 +96,7 @@ Field names are exact (from `push_config.dart`):
    key* → downloads a JSON file. This is the server credential.
    * The code (`FcmServiceAccount.fromJson` in
      `remote_push_delivery.dart`) requires `project_id`, `client_email`,
-     `private_key` (and honours `token_uri`); a key generated this way
+     `private_key` (and honors `token_uri`); a key generated this way
      always has them.
    * Sends go to the FCM **v1** endpoint
      `https://fcm.googleapis.com/v1/projects/<project_id>/messages:send`

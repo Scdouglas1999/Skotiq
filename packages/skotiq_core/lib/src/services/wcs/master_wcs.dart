@@ -3,7 +3,7 @@ import '../../models/imaging/gnomonic_projection.dart';
 
 extension IntegratedMasterWcs on IntegratedMaster {
   /// The master's plate-solved WCS, or null when it was never solved. A row
-  /// without a stored reference pixel is referenced at the image centre.
+  /// without a stored reference pixel is referenced at the image center.
   SolvedWcs? get solvedWcs => SolvedWcs.tryFromFits(
     crval1: wcsCrval1,
     crval2: wcsCrval2,

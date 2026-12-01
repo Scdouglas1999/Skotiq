@@ -12,7 +12,7 @@ import '../providers/planetarium_providers.dart';
 /// against it — but only the planetarium's transport can move it. So scrubbing
 /// the planetarium forward and walking away left the Dashboard reporting a
 /// clock 8.5 h out, "Dark in 3h 54m" instead of 12h 19m, and a 6% moon instead
-/// of 1%, with the fictional value the one labelled "Local". Nothing outside
+/// of 1%, with the fictional value the one labeled "Local". Nothing outside
 /// the planetarium hinted that "now" had been redefined.
 ///
 /// Wrapping the planetarium in this scope returns the clock to the real instant

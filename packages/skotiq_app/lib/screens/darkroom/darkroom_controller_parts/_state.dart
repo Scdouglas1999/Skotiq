@@ -175,7 +175,7 @@ class DarkroomViewState {
   final bool cancelRequested;
 
   /// Why the last render failed, in the engine's words. Null when the last
-  /// render succeeded or was cancelled (a cancellation is not a failure).
+  /// render succeeded or was canceled (a cancellation is not a failure).
   final String? renderError;
 
   /// Which step that failure named, when it named one this build could join to
@@ -184,8 +184,8 @@ class DarkroomViewState {
   /// read, a schema refusal, a stop that did not reach the render.
   final DarkroomRenderFailure? renderFailure;
 
-  /// The phase the last cancelled render stopped in, so the screen can say what
-  /// the operator's stop actually interrupted. Null when nothing was cancelled.
+  /// The phase the last canceled render stopped in, so the screen can say what
+  /// the operator's stop actually interrupted. Null when nothing was canceled.
   final String? cancelledPhase;
 
   /// Why the last reorder was refused, in the engine's words. Null when the

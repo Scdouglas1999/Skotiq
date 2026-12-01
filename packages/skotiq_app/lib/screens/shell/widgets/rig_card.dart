@@ -183,7 +183,7 @@ Future<bool> configuredSavePathExists(
 /// with a status dot; then the save path and — while one is in flight — the
 /// operation strip.
 ///
-/// Expanded it is a card of labelled rows; collapsed to the 64 px rail it is
+/// Expanded it is a card of labeled rows; collapsed to the 64 px rail it is
 /// a rig summary that opens the full device list beside the rail.
 class RigCard extends ConsumerWidget {
   /// Whether the enclosing sidebar is expanded (shows labels).
@@ -666,7 +666,7 @@ String deviceRowSemanticLabel(
 /// readout. A row, not a pill — full width so the tap target is the whole
 /// line the operator is reading.
 ///
-/// Collapsed it is the same fact as a centred glyph with the dot riding its
+/// Collapsed it is the same fact as a centered glyph with the dot riding its
 /// corner; the tooltip then carries the sentence the value used to say.
 class _RigRow extends StatefulWidget {
   final IconData icon;
@@ -1068,9 +1068,9 @@ class _RunStateRowState extends ConsumerState<_RunStateRow> {
       case SequenceExecutionState.failed:
         return InstrumentTone.error;
       case SequenceExecutionState.recovering:
-        // Recovery is its own visible state. The error colour says
+        // Recovery is its own visible state. The error color says
         // "something is wrong, the sequence is fighting through it" — the
-        // same colour as the recovery banner.
+        // same color as the recovery banner.
         return InstrumentTone.error;
       case SequenceExecutionState.stopFailed:
         // Native stop failed — hardware may still be imaging.

@@ -140,7 +140,7 @@ pub async fn execute_slew(
 const UNPARK_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Unpark a parked mount so a slew can go ahead. Returns `Some` to end the
-/// slew: the mount stayed parked, or the run was cancelled while waiting.
+/// slew: the mount stayed parked, or the run was canceled while waiting.
 ///
 /// A park-state read that fails is treated as not parked: old INDI drivers and
 /// some serial mounts cannot report it, and the slew itself is the better test.
@@ -394,7 +394,7 @@ async fn slew_mount(
             }
         }
         _ = wait_for_cancellation(ctx.cancellation_token.clone()) => {
-            tracing::info!("Slew cancelled, aborting...");
+            tracing::info!("Slew canceled, aborting...");
             if let Err(error) = ctx.run.device_ops.mount_abort_slew(mount_id).await {
                 tracing::warn!(
                     "Slew: abort-slew failed on cancel ({}); the mount may still be moving",

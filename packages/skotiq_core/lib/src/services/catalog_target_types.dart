@@ -8,7 +8,7 @@ import '../utils/logging_service.dart';
 /// the object its catalog id, else its name (a designation or a common name
 /// the catalog lists), designates, so a catalog update reclassifies targets
 /// saved before it. A target no name identifies takes the type of the object
-/// whose catalogued size holds its position ([DsoDesignations.containing])
+/// whose cataloged size holds its position ([DsoDesignations.containing])
 /// when it has no type of its own; a position the user entered outside every
 /// object keeps the type stored with it.
 db.DbTarget withCatalogObjectType(db.DbTarget target, DsoDesignations catalog) {

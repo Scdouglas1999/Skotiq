@@ -218,7 +218,7 @@ class _QuickStartWizardDialogState extends ConsumerState<QuickStartWizardDialog>
   int _loopCount = _kWizardExposureCountFallback;
 
   // Persistent text controllers for the numeric fields. Recreating these
-  // inline in build() (the original behaviour) dropped the cursor and could
+  // inline in build() (the original behavior) dropped the cursor and could
   // clobber an in-progress edit; lifting them into State keeps the field
   // alive across rebuilds. The source values only push back into a
   // controller when they change from *outside* the field (preset apply,
@@ -403,7 +403,7 @@ class _QuickStartWizardDialogState extends ConsumerState<QuickStartWizardDialog>
 
     if (_enableAutoGuide) {
       final guideId = const Uuid().v4();
-      // Settle parameters honour the user's Sequencer Settings dither/
+      // Settle parameters honor the user's Sequencer Settings dither/
       // settle preferences (settlePixels + dither-settle-pixels share a
       // semantic). settleTime / settleTimeout don't yet have dedicated
       // start-guiding settings, so we use named fallback constants.
@@ -591,7 +591,7 @@ class _QuickStartWizardDialogState extends ConsumerState<QuickStartWizardDialog>
     }
 
     // -- Park on unrecoverable error. The "Park on Error" safety toggle is an
-    // *abort* concern, not an end-of-session step — so it's modelled as a
+    // *abort* concern, not an end-of-session step — so it's modeled as a
     // RecoveryNode trigger on the TargetHeader (mirroring the weather-abort
     // RecoveryNode above) rather than an unconditional terminal ParkNode. We
     // gate on a lost mount (the canonical unrecoverable hardware fault that
@@ -673,7 +673,7 @@ class _QuickStartWizardDialogState extends ConsumerState<QuickStartWizardDialog>
     }
 
     // Persist optional defaults only after the primary create/save succeeds.
-    // A failed or cancelled primary action must not silently change settings.
+    // A failed or canceled primary action must not silently change settings.
     Object? defaultsError;
     if (_saveAsDefaults) {
       try {

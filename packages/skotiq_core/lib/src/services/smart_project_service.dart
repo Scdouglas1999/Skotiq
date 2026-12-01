@@ -596,7 +596,7 @@ class SmartProjectService {
   /// The observing night a capture belongs to, from its epoch seconds.
   ///
   /// Grouping by UTC calendar day fails twice over: west of Greenwich every
-  /// night is labelled a day late, and east of it the 00:00 UTC boundary falls
+  /// night is labeled a day late, and east of it the 00:00 UTC boundary falls
   /// in the middle of the night and splits one run into two.
   static DateTime observingNightOfEpochSeconds(int epochSeconds) =>
       observingNightOf(

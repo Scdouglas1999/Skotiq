@@ -34,7 +34,7 @@ class HorizonProfile extends Equatable {
   /// Database row id; null for transient instances not yet persisted.
   final int? id;
 
-  /// Display name (e.g. "Backyard south fence + neighbour oak").
+  /// Display name (e.g. "Backyard south fence + neighbor oak").
   final String name;
 
   /// Samples sorted by azimuth ascending. Must contain at least one entry;

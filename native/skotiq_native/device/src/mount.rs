@@ -66,7 +66,7 @@ pub struct MountSiteInfo {
     /// Degrees EAST of Greenwich, negative west. Note that the LX200 wire
     /// format is west-positive; drivers convert, callers never see that.
     pub longitude_deg: f64,
-    /// Metres above sea level, when the protocol carries it.
+    /// Meters above sea level, when the protocol carries it.
     pub elevation_m: Option<f64>,
 }
 

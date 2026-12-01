@@ -80,7 +80,7 @@ class _HealthGradeCard extends StatelessWidget {
 
   // Maps the shared `OpticalHealthGrade` enum to the theme palette. The
   // model deliberately stays UI-agnostic; only the diagnostics widgets need
-  // to know which colour ramp matches the letter.
+  // to know which color ramp matches the letter.
   Color _gradeColor(OpticalHealthGrade grade, SkotiqColors colors) {
     switch (grade) {
       case OpticalHealthGrade.a:

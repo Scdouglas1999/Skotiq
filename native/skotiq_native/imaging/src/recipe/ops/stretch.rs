@@ -1,4 +1,4 @@
-//! The linear → stretched boundary: a generalised hyperbolic stretch (GHS)
+//! The linear → stretched boundary: a generalized hyperbolic stretch (GHS)
 //! evaluated natively in `f32`.
 //!
 //! # The transfer function
@@ -18,9 +18,9 @@
 //! Y(x) = (S(x) − S(0)) / (S(1) − S(0))
 //! ```
 //!
-//! The normalisation is what makes it a *stretch*: the raw arm has its steepest
+//! The normalization is what makes it a *stretch*: the raw arm has its steepest
 //! slope at `SP` and flattens away from it, so rescaling the whole curve back to
-//! `[0, 1]` amplifies the neighbourhood of `SP` and compresses the rest. `b`
+//! `[0, 1]` amplifies the neighborhood of `SP` and compresses the rest. `b`
 //! selects the family — `b > 0` hyperbolic, `b = 0` exponential, `b < 0` the
 //! integral family, which saturates at `t = 1/(|b|·D)` and is clamped there —
 //! and `D` sets how hard the amplification bites. `D = 0` is the identity
@@ -33,7 +33,7 @@
 //! # Domain
 //!
 //! Input is linear ADU on no assumed scale, so the operation takes its own
-//! normalisation: `blackPoint` and `whitePoint` are in ADU and map to `0` and
+//! normalization: `blackPoint` and `whitePoint` are in ADU and map to `0` and
 //! `1`. Both are required — an ADU scale has no defensible default, and guessing
 //! one is how a float master gets read as if it were 16-bit. Output is the
 //! display domain `[0, 1]`, which is why this operation emits
@@ -91,9 +91,9 @@ const B_MAX: f64 = 15.0;
 /// Local intensity when the parameter is absent: the exponential family.
 const B_DEFAULT: f64 = 0.0;
 
-/// Lowest symmetry point, in normalised units.
+/// Lowest symmetry point, in normalized units.
 const SYMMETRY_MIN: f64 = 0.0;
-/// Highest symmetry point, in normalised units.
+/// Highest symmetry point, in normalized units.
 const SYMMETRY_MAX: f64 = 1.0;
 /// Symmetry point when the parameter is absent: the black end, which is the
 /// classic shadow-lifting stretch.
@@ -127,7 +127,7 @@ const AUTO_BISECTION_STEPS: u32 = 64;
 /// fading a pixel's color to white; it is white at the white point.
 const HIGHLIGHT_FADE_START: f64 = 0.85;
 
-const SUMMARY: &str = "Applies a generalised hyperbolic stretch, leaving the linear stage.";
+const SUMMARY: &str = "Applies a generalized hyperbolic stretch, leaving the linear stage.";
 
 const BLACK_POINT: ParamSpec =
     ParamSpec::number("blackPoint", "Black point (ADU)", -POINT_BOUND, POINT_BOUND)
@@ -144,15 +144,15 @@ const D: ParamSpec = ParamSpec::number("d", "Stretch intensity", D_MIN, D_MAX)
     .about("Stretch intensity; 0 is the identity ramp.");
 const B: ParamSpec = ParamSpec::number("b", "Local intensity", B_MIN, B_MAX)
     .or(ParamValue::Number(B_DEFAULT))
-    .about("Local intensity: the generalised-hyperbolic family selector.");
+    .about("Local intensity: the generalized-hyperbolic family selector.");
 const SYMMETRY_POINT: ParamSpec = ParamSpec::number(
     "symmetryPoint",
-    "Symmetry point (normalised)",
+    "Symmetry point (normalized)",
     SYMMETRY_MIN,
     SYMMETRY_MAX,
 )
 .or(ParamValue::Number(SYMMETRY_DEFAULT))
-.about("Normalised position the curve is symmetric about.");
+.about("Normalized position the curve is symmetric about.");
 const COLOR_MODE: ParamSpec = ParamSpec::choice(
     "colorMode",
     "Color handling",
@@ -168,7 +168,7 @@ const PARAMS: &[ParamSpec] = &[BLACK_POINT, WHITE_POINT, D, B, SYMMETRY_POINT, C
 /// The `colorMode` that stretches a color pixel through its channel mean.
 const COLOR_MODE_LUMINANCE: &str = "luminance";
 
-/// Applies a generalised hyperbolic stretch, leaving the linear stage.
+/// Applies a generalized hyperbolic stretch, leaving the linear stage.
 pub struct StretchV1;
 
 /// One step's validated parameters.
@@ -181,7 +181,7 @@ struct Settings {
     d: f64,
     /// Local intensity: the GHS family selector.
     b: f64,
-    /// Normalised position the curve is symmetric about.
+    /// Normalized position the curve is symmetric about.
     symmetry_point: f64,
     /// Whether a color pixel is stretched through its channel mean.
     luminance_mode: bool,
@@ -299,13 +299,13 @@ impl StretchV1 {
     }
 }
 
-/// The GHS transfer, with its normalisation solved once per render.
+/// The GHS transfer, with its normalization solved once per render.
 struct Curve {
     /// Stretch intensity.
     d: f64,
     /// Local intensity.
     b: f64,
-    /// Symmetry point in normalised units.
+    /// Symmetry point in normalized units.
     symmetry: f64,
     /// `S(0)`, the raw curve's value at the black end.
     offset: f64,
@@ -316,7 +316,7 @@ struct Curve {
 }
 
 impl Curve {
-    /// Solve the normalisation for one parameter set.
+    /// Solve the normalization for one parameter set.
     ///
     /// `D = 0` is the identity transfer by definition. A parameter set whose
     /// `b·D` product underflows against `1` has the same limit — its arm is
@@ -355,7 +355,7 @@ impl Curve {
         }
     }
 
-    /// `Y(x)`, the normalised transfer on `[0, 1]`.
+    /// `Y(x)`, the normalized transfer on `[0, 1]`.
     fn eval(&self, x: f64) -> f64 {
         if self.identity {
             return x;
@@ -395,7 +395,7 @@ pub struct StretchAutoParams {
     pub d: f64,
     /// Local intensity.
     pub b: f64,
-    /// Normalised position the curve is symmetric about.
+    /// Normalized position the curve is symmetric about.
     pub symmetry_point: f64,
 }
 
@@ -427,7 +427,7 @@ impl StretchAutoParams {
 ///    pixel: the top of the data, as PixInsight maps the top of the range, so
 ///    no star core is clipped by the stretch itself.
 /// 5. `b = `[`AUTO_B`] and `symmetryPoint = 0`: the midtones transfer function.
-/// 6. `D` lifts the normalised background `(median − blackPoint)/(whitePoint −
+/// 6. `D` lifts the normalized background `(median − blackPoint)/(whitePoint −
 ///    blackPoint)` to [`AUTO_TARGET_BACKGROUND`]. A background already at or
 ///    above the target needs no lift and yields `D = 0`.
 ///
@@ -498,7 +498,7 @@ pub fn auto_params(image: &OpImage) -> Result<StretchAutoParams, OpError> {
     })
 }
 
-/// The `D` that lifts a normalised `background` to `target` under `b`,
+/// The `D` that lifts a normalized `background` to `target` under `b`,
 /// `SP = 0`.
 ///
 /// `Y(x)` is monotone increasing in `D` for a fixed `x ∈ (0, 1)`, so bisection

@@ -21,7 +21,7 @@ final stackResultShareProvider =
 ///
 /// Production uses [BridgeStackingEngineSeam]: a 1-channel (mono) buffer goes
 /// through the native STF (`apiAutoStretchImage`), while a 3-channel
-/// interleaved-RGB16 buffer goes through the seam's per-channel colour STF.
+/// interleaved-RGB16 buffer goes through the seam's per-channel color STF.
 /// Exposed as a provider so widget tests can stub the auto-stretch without
 /// loading the native dynamic library.
 final stackResultStretchEngineProvider =
@@ -31,20 +31,20 @@ final stackResultStretchEngineProvider =
 ///
 /// The viewer offers the two renderings it can produce *honestly* from the
 /// retained u16 buffer: a MAD-based PixInsight Screen-Transfer-Function (STF)
-/// auto-stretch, and a linear (unstretched) min/max mapping. Both honour the
+/// auto-stretch, and a linear (unstretched) min/max mapping. Both honor the
 /// buffer's channel layout — a mono plane renders to grayscale, an interleaved
-/// RGB16 (OSC) integration renders in colour with a per-channel stretch.
+/// RGB16 (OSC) integration renders in color with a per-channel stretch.
 /// Stretch methods the in-memory engine cannot apply are NOT offered: a control
 /// that silently produced identical output would claim a rendering the viewer
 /// never made.
 enum StackViewerStretch {
   /// STF auto-stretch: the native single-channel STF
   /// ([HostLocalBackend.autoStretchImage]) for a mono buffer, or the
-  /// stacking-engine seam's per-channel colour STF for an interleaved-RGB16
+  /// stacking-engine seam's per-channel color STF for an interleaved-RGB16
   /// buffer.
   autoStf,
 
-  /// Linear min/max normalisation: grayscale for a mono buffer, per-channel
-  /// colour for an interleaved-RGB16 buffer.
+  /// Linear min/max normalization: grayscale for a mono buffer, per-channel
+  /// color for an interleaved-RGB16 buffer.
   linear,
 }

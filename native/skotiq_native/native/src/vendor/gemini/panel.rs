@@ -232,7 +232,7 @@ impl GeminiFlatPanel {
         super::send(&self.link, command)
     }
 
-    /// Reads what a travelling Standard panel has sent, and ends the travel
+    /// Reads what a traveling Standard panel has sent, and ends the travel
     /// when the answer is complete or the cover has taken too long.
     fn settle_travel(&self) -> Result<(), DriverError> {
         let mut travel = self.travel();

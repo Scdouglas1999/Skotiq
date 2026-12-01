@@ -150,7 +150,7 @@ pub(crate) fn minutes_until_dark(
 /// Returns `None` when the slew may go ahead: it is dark, or the site is
 /// unknown (see [`daylight_gate_block_reason`]). Returns `Some` to end the
 /// slew: the Sun will not reach the limit within [`MAX_DARKNESS_WAIT`] (the
-/// daylight refusal, unchanged), or the run was cancelled while waiting.
+/// daylight refusal, unchanged), or the run was canceled while waiting.
 pub(crate) async fn wait_for_darkness(
     ctx: &InstructionContext,
     what: &str,
@@ -538,7 +538,7 @@ pub(crate) async fn resolve_frame_filter(
     match resolve_burst_filter(config, ctx).await {
         BurstFilter::Resolved { name, index } => (name, index),
         // A slot number with no name behind it cannot describe a frame: it is
-        // an artefact of an earlier burst, not evidence about this one.
+        // an artifact of an earlier burst, not evidence about this one.
         BurstFilter::Inherit if ctx.current_filter.is_some() => {
             (ctx.current_filter.clone(), ctx.current_filter_index)
         }

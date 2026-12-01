@@ -8,7 +8,7 @@
 /// never throws.
 library;
 
-/// The result of a per-channel colour calibration solve + apply. Mirrors the
+/// The result of a per-channel color calibration solve + apply. Mirrors the
 /// native `ColorCalibrateResult`.
 import '../../utils/json_validation.dart';
 

@@ -38,7 +38,7 @@ class CatalogTab extends ConsumerWidget {
         },
       ),
       // Skeleton rows match TargetCard height so the catalog doesn't
-      // collapse to a centred spinner while the DSO list streams in.
+      // collapse to a centered spinner while the DSO list streams in.
       loading: () => ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: 8,

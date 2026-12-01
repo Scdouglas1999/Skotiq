@@ -72,7 +72,7 @@ extension _ConstellationServiceInternals on ConstellationService {
     return joined?.activeTileId;
   }
 
-  /// Resolve a target's sky centre from the joined hub row, falling back to the
+  /// Resolve a target's sky center from the joined hub row, falling back to the
   /// local target table when the hub did not advertise coordinates.
   Future<({double raDeg, double decDeg})> _targetCenter(
     int targetId,
@@ -94,7 +94,7 @@ extension _ConstellationServiceInternals on ConstellationService {
     );
   }
 
-  /// Local atlas tiles whose centre falls within [radiusDeg] of the cone centre.
+  /// Local atlas tiles whose center falls within [radiusDeg] of the cone center.
   ///
   /// Delegates to [SkyAtlasService.tilesInCone], which prefilters on the indexed
   /// Dec band (`idx_sky_tiles_dec`) before the exact great-circle test, so a

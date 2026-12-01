@@ -2,7 +2,7 @@
 ///
 /// GLADE+ carries ~22 million rows and HyperLEDA ~3 million. Answering a
 /// half-degree annotation query by loading either of them into memory first
-/// froze the app: `File.readAsLines()` materialises every row as a Dart
+/// froze the app: `File.readAsLines()` materializes every row as a Dart
 /// `String` in one list, and the parse loop that follows is synchronous, so
 /// once it starts no other microtask on that isolate ever runs again. On the
 /// rig that presented as a total UI freeze with a multi-gigabyte working set
@@ -24,10 +24,10 @@ import 'dart:math' as math;
 ///
 /// Holds only primitives so it can be sent to a background isolate.
 class CatalogRegionFilter {
-  /// Cone centre right ascension, degrees.
+  /// Cone center right ascension, degrees.
   final double ra;
 
-  /// Cone centre declination, degrees.
+  /// Cone center declination, degrees.
   final double dec;
 
   /// Cone radius, degrees.
@@ -89,11 +89,11 @@ class CatalogRegionFilter {
     return _distanceSquared(objRa, objDec) <= radiusDegrees * radiusDegrees;
   }
 
-  /// Distance ordering key, nearest the cone centre first.
+  /// Distance ordering key, nearest the cone center first.
   double sortKey(double objRa, double objDec) =>
       _distanceSquared(objRa, objDec);
 
-  /// True angular separation from this cone's centre, degrees.
+  /// True angular separation from this cone's center, degrees.
   ///
   /// The small-angle form above is fine for ranking inside one field but is not
   /// safe for deciding whether one cone encloses another, so containment uses

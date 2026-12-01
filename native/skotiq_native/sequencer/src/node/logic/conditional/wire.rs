@@ -5,7 +5,7 @@ pub struct ConditionalConfig {
     pub condition: ConditionalCheck,
     /// Target a specific safety monitor when the condition is
     /// [`ConditionalCheck::SafetyMonitorSafe`]. `None` falls back to the
-    /// profile-default / aggregated safety monitor (current behaviour for
+    /// profile-default / aggregated safety monitor (current behavior for
     /// single-monitor setups). When set, the value is passed through to
     /// [`crate::device_ops::DeviceOps::safety_is_safe`] as
     /// `Some(safety_id)` so multi-safety-monitor configurations can wire a
@@ -39,9 +39,9 @@ impl Default for ConditionalConfig {
 /// conditional at runtime.
 ///
 /// So `#[serde(tag = "type", content = "value")]` makes the Rust struct match
-/// the Dart wire format. Unit variants serialise as
+/// the Dart wire format. Unit variants serialize as
 /// `{"type":"Always"}` (the content tag is omitted for unit variants);
-/// tuple variants serialise as `{"type":"HfrBelow","value":1.5}`. The
+/// tuple variants serialize as `{"type":"HfrBelow","value":1.5}`. The
 /// `#[serde(default)]` on `ConditionalConfig.safety_monitor_id` is
 /// unaffected — it lives on the containing struct.
 ///

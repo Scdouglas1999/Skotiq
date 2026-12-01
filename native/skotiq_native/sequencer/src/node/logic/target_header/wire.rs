@@ -61,14 +61,14 @@ pub struct TargetHeaderConfig {
     // wait. `end_when` is a stop condition: as soon as it becomes true,
     // remaining children are Skipped and the target returns Success.
     //
-    // Both are optional and serialise with `#[serde(default)]`: a sequence
+    // Both are optional and serialize with `#[serde(default)]`: a sequence
     // that does not carry them has neither condition.
     //
     // When BOTH the new fields and the legacy `min_altitude`/`start_after`
     // / `max_altitude`/`end_before` fields are present, the explicit
     // `start_when`/`end_when` wins. When only the legacy fields are
     // present, [`Self::effective_start_when`]/[`Self::effective_end_when`]
-    // synthesise an equivalent trigger via
+    // synthesize an equivalent trigger via
     // [`crate::scheduling::legacy_to_triggers`].
     /// wait condition: target only starts once this becomes true.
     #[serde(default)]
@@ -135,7 +135,7 @@ impl Default for TargetHeaderConfig {
 /// * an absolute total wall-clock integration cap (`total_secs > 0`), OR
 /// * a per-filter breakdown (`per_filter`) — each entry is either an
 ///   [`FilterBudgetEntry::Absolute`] cap in seconds, or a [`FilterBudgetEntry::Ratio`]
-///   that is normalised against the other ratios in the same target to
+///   that is normalized against the other ratios in the same target to
 ///   carve up `total_secs`.
 ///
 /// Both can be combined: "8h LRGB at 4:1:1:1" sets `total_secs = 28_800`
@@ -190,7 +190,7 @@ impl Default for IntegrationBudget {
 pub enum FilterBudgetEntry {
     /// Absolute time in this filter (seconds).
     Absolute(f64),
-    /// Ratio relative to other filters in the same target. Normalised at
+    /// Ratio relative to other filters in the same target. Normalized at
     /// runtime: each ratio gets `(ratio / sum_of_ratios) * total_secs`.
     Ratio(f64),
     /// Count-based completion: "N accepted frames of `sub_secs` each" — the
@@ -319,7 +319,7 @@ impl TargetHeaderConfig {
     /// Returns:
     /// * `Some(start_when)` if the user explicitly set one — the explicit
     ///   field wins over any legacy fields.
-    /// * Otherwise, synthesises a trigger from the legacy
+    /// * Otherwise, synthesizes a trigger from the legacy
     ///   `start_after` / `min_altitude` fields via
     ///   [`crate::scheduling::legacy_to_triggers`].
     /// * `None` when both the explicit and legacy slots are empty —
@@ -352,7 +352,7 @@ impl TargetHeaderConfig {
         .1
     }
 
-    /// poll interval (seconds) honouring zero / pathological
+    /// poll interval (seconds) honoring zero / pathological
     /// inputs by clamping to at least 1s.
     pub fn effective_poll_interval_secs(&self) -> u32 {
         self.trigger_poll_interval_secs.max(1)

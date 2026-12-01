@@ -73,13 +73,13 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
 
   /// Whether the OSC config has already been seeded from the connected camera's
   /// capabilities. Guards the one-time camera-aware defaulting so a user who
-  /// turns the colour switch back OFF is not overridden on the next rebuild.
+  /// turns the color switch back OFF is not overridden on the next rebuild.
   bool _oscDefaultsSeeded = false;
 
-  /// Seed the OSC config once from a connected colour camera.
+  /// Seed the OSC config once from a connected color camera.
   ///
-  /// When the camera reports a Bayer CFA and the colour config is still at its
-  /// pristine mono default (the user has not touched it), default the colour
+  /// When the camera reports a Bayer CFA and the color config is still at its
+  /// pristine mono default (the user has not touched it), default the color
   /// mode to `auto` and preselect the camera's detected pattern. Runs at most
   /// once per panel lifetime and only while live stacking is idle (so it never
   /// rewrites the config of a session already in flight). The state mutation is
@@ -104,13 +104,13 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
       return; // No camera-derived hint yet; try again next build.
     }
     if (!caps.isColor) {
-      // A mono camera is a definitive "no colour default" signal — stop trying.
+      // A mono camera is a definitive "no color default" signal — stop trying.
       _oscDefaultsSeeded = true;
       return;
     }
 
-    // Enable the colour path in `auto` mode and leave the Bayer override unset:
-    // `auto` honours the pattern the reference frame declares via its FITS
+    // Enable the color path in `auto` mode and leave the Bayer override unset:
+    // `auto` honors the pattern the reference frame declares via its FITS
     // BAYERPAT geometry (which the camera's reported pattern should agree with),
     // and the Bayer dropdown's Auto entry surfaces the detected pattern in its
     // label. Pinning an explicit override here would silently override the
@@ -204,7 +204,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
         return;
       }
       // Keep the stack running until every non-empty filter's master is safely
-      // on disk: a cancelled picker or a failed write must not cost the
+      // on disk: a canceled picker or a failed write must not cost the
       // operator any filter's integration.
       final latestState = ref.read(liveStackingProvider);
       final nonEmptyFilters = <String>[
@@ -617,13 +617,13 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
     // `stacked_frame_count - 1`, because the reference frame is not matched
     // against itself and has zero residual by construction. So with no stack
     // running, or with only the reference frame in, both fields still hold
-    // their 0.0 initialiser — and "Average alignment residual 0.00 px" reads as
+    // their 0.0 initializer — and "Average alignment residual 0.00 px" reads as
     // sub-pixel-perfect registration rather than "nothing measured yet".
     final hasAlignedFrames = stats.stackedFrameCount > 1;
 
-    // Seed the OSC defaults from a connected colour camera: when the camera
-    // reports a Bayer mosaic and the user has not yet touched the colour config,
-    // default the colour mode ON and preselect the detected pattern. Wired here
+    // Seed the OSC defaults from a connected color camera: when the camera
+    // reports a Bayer mosaic and the user has not yet touched the color config,
+    // default the color mode ON and preselect the detected pattern. Wired here
     // (not in the OSC section's build) so the seeding never mutates state during
     // a descendant's build.
     _maybeSeedOscDefaultsFromCamera(config);
@@ -996,7 +996,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
           const SizedBox(height: 20),
 
           // Color (OSC) config — debayer Bayer CFA frames to RGB before
-          // integrating. Defaults are camera-aware: a connected colour camera
+          // integrating. Defaults are camera-aware: a connected color camera
           // pre-selects the switch ON and the detected Bayer pattern.
           _OscStackingSection(
             config: config,
@@ -1095,10 +1095,10 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   /// Capabilities of the currently connected camera, or null when none is
   /// connected / the query is still in flight / the driver did not report.
   ///
-  /// Used by the OSC section to default the colour switch ON for a colour
+  /// Used by the OSC section to default the color switch ON for a color
   /// camera and to pre-select its detected Bayer pattern. A null result simply
   /// means "no camera-derived default" — the controls fall back to the config's
-  /// own (mono) defaults, never a guessed colour layout.
+  /// own (mono) defaults, never a guessed color layout.
   CameraCapabilities? _connectedCameraCapabilities() {
     final deviceId = ref.watch(connectedCameraIdProvider);
     if (deviceId == null || deviceId.isEmpty) return null;

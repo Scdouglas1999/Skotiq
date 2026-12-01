@@ -54,7 +54,7 @@ class DsoDesignations {
     return _byKey[key] ?? _byCommonName[key];
   }
 
-  /// The object whose catalogued size holds the position [raHours],
+  /// The object whose cataloged size holds the position [raHours],
   /// [decDegrees]: inside half its major axis of its center. Of nested
   /// objects (a cluster inside a nebula) it is the one the position sits most
   /// centrally in, by distance over that radius. Null outside every object.

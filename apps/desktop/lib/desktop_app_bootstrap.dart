@@ -293,7 +293,7 @@ class GuiRemoteAccess {
   }
 }
 
-/// Initialise the global catalog manager. Failures are non-fatal — the rest
+/// Initialize the global catalog manager. Failures are non-fatal — the rest
 /// of the GUI can still operate without local catalog data — but they are
 /// logged as errors so the operator knows why catalog-backed UI is empty.
 Future<void> initialiseCatalogManager(LoggingService logger) async {
@@ -316,7 +316,7 @@ Future<void> initialiseCatalogManager(LoggingService logger) async {
 
 /// Resolve the "start minimized" setting by reading directly from the
 /// settings DAO before any Riverpod-listening widget exists. Errors here
-/// degrade to "do not minimise" because the alternative is a hidden window
+/// degrade to "do not minimize" because the alternative is a hidden window
 /// with no way to surface it.
 Future<bool> shouldStartMinimized(ProviderContainer container) async {
   final logger = container.read(loggingServiceProvider);

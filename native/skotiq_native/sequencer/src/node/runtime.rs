@@ -1,4 +1,4 @@
-//! RuntimeNode — the live behaviour-tree node built from a NodeDefinition.
+//! RuntimeNode — the live behavior-tree node built from a NodeDefinition.
 //!
 //! Container variants are routed to `node::logic::*` (which need
 //! `&mut self.children` access); every other variant runs its instruction
@@ -270,7 +270,7 @@ async fn retry_after_disconnects(
 enum DisconnectRecoveryOutcome {
     /// Recovery succeeded — the device is reconnected and the tree is unpaused.
     Recovered,
-    /// Recovery gave up or the sequence was cancelled — unwind.
+    /// Recovery gave up or the sequence was canceled — unwind.
     Cancelled,
     /// No recovery driver engaged (no channel / closed) within the window.
     NoDriver,
@@ -343,7 +343,7 @@ pub fn enabled_nodes(root: &dyn Node) -> Vec<&dyn Node> {
     out
 }
 
-/// Base trait for all behaviour-tree nodes.
+/// Base trait for all behavior-tree nodes.
 #[async_trait]
 pub trait Node: Send + Sync {
     fn id(&self) -> &NodeId;
@@ -586,7 +586,7 @@ mod disconnect_recovery_tests {
     use crate::node::context::ExecutionContext;
 
     /// When the recovery driver engages (is_paused) and then resumes the tree
-    /// (clears is_paused without cancelling), the wait resolves to Recovered so
+    /// (clears is_paused without canceling), the wait resolves to Recovered so
     /// the node retries the failed instruction.
     #[tokio::test]
     async fn wait_resolves_recovered_when_driver_pauses_then_resumes() {

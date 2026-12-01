@@ -29,7 +29,7 @@ pub struct SvbonyCamera {
     /// A triggered frame has not been read (the exposure was aborted or its
     /// download failed). The SDK can still hand it out on the next read, which
     /// N.I.N.A. shipped a fix for ("sometimes showing the exposure before the
-    /// latest one after a cancelled exposure"), so the next exposure drains it.
+    /// latest one after a canceled exposure"), so the next exposure drains it.
     pub(crate) unread_frame: bool,
 }
 

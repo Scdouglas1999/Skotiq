@@ -2,7 +2,7 @@
 part of '../equipment_screen.dart';
 
 /// The first-run state: no profile exists yet, so the Devices tab is one
-/// centred column with the setup checklist above the discovery drawer. Every
+/// centered column with the setup checklist above the discovery drawer. Every
 /// button here is secondary or ghost — the page's single primary is "Scan for
 /// devices" in the page header, and both entry points run the same scan.
 class _FirstTimeOnboarding extends StatelessWidget {

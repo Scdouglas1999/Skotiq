@@ -88,7 +88,7 @@ abstract final class SkotiqIcons {
   /// Sky compass / orientation.
   static const IconData compass = LucideIcons.compass;
 
-  /// Catalog / favourite object.
+  /// Catalog / favorite object.
   static const IconData star = LucideIcons.star;
 
   /// Framing / field-of-view frame.

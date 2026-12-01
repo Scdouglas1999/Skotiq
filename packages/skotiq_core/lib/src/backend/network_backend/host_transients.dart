@@ -106,7 +106,7 @@ class HostTransients extends _HostDomain {
     await _post(FirstLightApi.review, path: {'id': id});
   }
 
-  /// Dismiss a First Light detection as a triaged artefact on the host so the
+  /// Dismiss a First Light detection as a triaged artifact on the host so the
   /// next difference scan suppresses the same position.
   Future<void> dismissFirstLightCandidate(int id) async {
     await _post(FirstLightApi.dismiss, path: {'id': id});

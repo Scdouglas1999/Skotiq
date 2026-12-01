@@ -14,7 +14,7 @@ import 'widgets/settings_widgets.dart'
 ///
 /// Each child page is rendered under an embedded [SettingsFormScope], so it
 /// contributes a bounded-height column instead of its own scroll view and
-/// header. Both are then wrapped — with a labelled divider between them — in a
+/// header. Both are then wrapped — with a labeled divider between them — in a
 /// SINGLE outer scroll view: giving each child an [Expanded] scroll region
 /// instead splits the page into two half-height, independently-scrolling panes.
 class _MergedSection extends StatelessWidget {
@@ -100,7 +100,7 @@ class _MergedSection extends StatelessWidget {
   }
 }
 
-/// A labelled band that introduces one of the stacked pages; a search for
+/// A labeled band that introduces one of the stacked pages; a search for
 /// the page's title marks it.
 class _SubHeader extends StatelessWidget {
   const _SubHeader({

@@ -15,7 +15,7 @@ import '../../../widgets/narrator/narrator_detail_sheet.dart';
 /// of a session's narrator events, grouped under local-time hour headers
 /// ("21:00", "22:00"). Each entry shows an absolute HH:MM time, the category
 /// icon, the headline, an optional one-line body and an inline micro-viz; a
-/// thin severity-coloured rail runs down the left with a node per event
+/// thin severity-colored rail runs down the left with a node per event
 /// (discovery/celebrate nodes are larger and carry the sparkles glyph).
 ///
 /// Consumes the frozen core layer (`narratorFeedProvider`) and the frozen card
@@ -550,7 +550,7 @@ class _HourHeader extends StatelessWidget {
 
 const double _kRailWidth = 18;
 
-/// One timeline entry: the left rail (continuous line + a severity-coloured
+/// One timeline entry: the left rail (continuous line + a severity-colored
 /// node) and, to its right, a [NarratorCard] reused verbatim from the frozen
 /// card library — so headline, body-via-detail, micro-viz, and the celebrate
 /// gradient all stay consistent with the dashboard and ticker surfaces.
@@ -607,7 +607,7 @@ class _TimelineRow extends StatelessWidget {
 }
 
 /// The left rail for a single row: a thin vertical line spanning the row's
-/// height with a node centred at the card. Discovery/celebrate nodes are larger
+/// height with a node centered at the card. Discovery/celebrate nodes are larger
 /// and carry the sparkles glyph.
 class _Rail extends StatelessWidget {
   final Color accent;

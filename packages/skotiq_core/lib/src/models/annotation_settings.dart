@@ -68,7 +68,7 @@ abstract class AnnotationSettings with _$AnnotationSettings {
     @Default(500) int maxObjectsToDisplay,
 
     /// Fractional padding around the catalog FOV bounding box. 0.05 = 5%
-    /// padding. Increase if large DSOs whose centre is just off-frame are
+    /// padding. Increase if large DSOs whose center is just off-frame are
     /// getting clipped from the overlay; decrease to query faster on slow
     /// disks.
     @Default(0.05) double catalogBboxPaddingFraction,

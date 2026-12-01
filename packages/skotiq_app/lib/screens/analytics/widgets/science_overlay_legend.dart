@@ -162,7 +162,7 @@ class _LegendEntry {
   /// "what is this?" panel. Used today only by the analytics tab itself.
   final String? readMoreId;
 
-  /// Three-stop colour ramp for swatch displays. When null, no inline swatch
+  /// Three-stop color ramp for swatch displays. When null, no inline swatch
   /// is rendered.
   final List<Color>? gradientColors;
   final List<String>? gradientStops;
@@ -194,7 +194,7 @@ class _GradientRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final swatchSize = compact ? 10.0 : 14.0;
     // The entries above name the ramp as fixed [SkotiqChartColors]
-    // constants; this is where it becomes a painted colour. Red night is a
+    // constants; this is where it becomes a painted color. Red night is a
     // WAVELENGTH constraint, so drawing `seriesGreen` raw put a solid green
     // swatch on a red-night screen — and this strip sits inline on the Imaging
     // HUD, not just in a dialog the user opened on purpose.

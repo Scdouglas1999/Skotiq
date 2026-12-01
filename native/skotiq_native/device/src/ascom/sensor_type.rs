@@ -1,10 +1,10 @@
 //! ASCOM `SensorType` → Bayer element order.
 //!
 //! ASCOM ICameraV3 defines `SensorType` as 0 Monochrome, 1 Color, 2 RGGB,
-//! 3 CMYG, 4 CMYG2, 5 LRGB. The ordinal names the colour-filter *family*, never
+//! 3 CMYG, 4 CMYG2, 5 LRGB. The ordinal names the color-filter *family*, never
 //! the element order: every RGGB-family mosaic reports 2, and which corner of
 //! the 2×2 block holds red is carried only by `BayerOffsetX`/`BayerOffsetY`.
-//! Type 1 is a direct-colour sensor with no Bayer mask, so its offsets name
+//! Type 1 is a direct-color sensor with no Bayer mask, so its offsets name
 //! nothing; types 3..=5 are mosaics with no RGGB-style order to name.
 //!
 //! Deriving a pattern from the family ordinal alone transposes red and blue on
@@ -20,14 +20,14 @@ use skotiq_frame::BayerPattern;
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 
-/// The `SensorType` ordinal for an RGGB-family colour-filter array, the one
+/// The `SensorType` ordinal for an RGGB-family color-filter array, the one
 /// family whose element order [`BayerPattern`] can name.
 pub const SENSOR_TYPE_RGGB: i32 = 2;
 
 /// True when `SensorType` names an RGGB-family mosaic, so `BayerOffsetX` and
 /// `BayerOffsetY` are worth the two property reads.
 ///
-/// Monochrome (0) and direct-colour (1) sensors carry no Bayer mask, the CMYG
+/// Monochrome (0) and direct-color (1) sensors carry no Bayer mask, the CMYG
 /// (3), CMYG2 (4) and LRGB (5) mosaics have no RGGB-style order, and an
 /// unreadable `SensorType` names nothing at all — the offsets are skipped for
 /// every one of them.
@@ -35,34 +35,34 @@ pub fn has_nameable_bayer_order(sensor_type: i32) -> bool {
     sensor_type == SENSOR_TYPE_RGGB
 }
 
-/// True when `SensorType` names one of the colour families (1..=5).
+/// True when `SensorType` names one of the color families (1..=5).
 ///
-/// Colour and Bayer order are independent answers: a direct-colour sensor
-/// (type 1) is colour with no Bayer mask, and the CMYG/CMYG2/LRGB mosaics are
-/// colour with no RGGB-style order. An ordinal outside the enum names no
+/// Color and Bayer order are independent answers: a direct-color sensor
+/// (type 1) is color with no Bayer mask, and the CMYG/CMYG2/LRGB mosaics are
+/// color with no RGGB-style order. An ordinal outside the enum names no
 /// family, so it reads monochrome — debayering a mono frame is a no-op, while
-/// treating a frame as colour on a guess is not.
+/// treating a frame as color on a guess is not.
 pub fn is_colour_sensor(sensor_type: i32) -> bool {
     (1..=5).contains(&sensor_type)
 }
 
-/// The operator-facing reason a colour frame will NOT be debayered, or `None`
+/// The operator-facing reason a color frame will NOT be debayered, or `None`
 /// when the sensor is monochrome, outside the enum, or carries a nameable order.
 ///
-/// A colour sensor with no RGGB-style order — `SensorType` 1 (direct colour) or
+/// A color sensor with no RGGB-style order — `SensorType` 1 (direct color) or
 /// the 3..=5 CMYG/CMYG2/LRGB mosaics — is left undebayered and writes no
 /// `BAYERPAT` card. That is correct for those families, but a Bayer
-/// one-shot-colour camera whose
+/// one-shot-color camera whose
 /// driver MISREPORTS its `SensorType` as 1 loses its debayering and its
 /// `BAYERPAT` card silently. Naming the reason lets that misreport be
-/// recognised from the app rather than hunted, and keeps the copy in one place
+/// recognized from the app rather than hunted, and keeps the copy in one place
 /// across the Windows COM worker and the Alpaca download path.
 pub fn debayer_skip_reason(sensor_type: i32) -> Option<String> {
     if is_colour_sensor(sensor_type) && !has_nameable_bayer_order(sensor_type) {
         Some(format!(
-            "colour sensor (SensorType={sensor_type}) with no nameable Bayer order: the \
+            "color sensor (SensorType={sensor_type}) with no nameable Bayer order: the \
              frame is left undebayered and carries no BAYERPAT card. If this is a Bayer \
-             one-shot-colour camera, its driver is misreporting SensorType — set it to 2 \
+             one-shot-color camera, its driver is misreporting SensorType — set it to 2 \
              (RGGB) so the BayerOffsetX/Y pair can name the element order."
         ))
     } else {
@@ -77,7 +77,7 @@ static REPORTED_DEBAYER_SKIPS: OnceLock<Mutex<HashSet<(String, i32)>>> = OnceLoc
 /// [`debayer_skip_reason`], but only the FIRST time this (device, `SensorType`)
 /// pair asks.
 ///
-/// The download path runs once per exposure, and a CMYG or direct-colour camera
+/// The download path runs once per exposure, and a CMYG or direct-color camera
 /// is *correctly* left undebayered on every one of them — repeating the reason
 /// per frame would bury it in its own noise, and a misreporting driver's
 /// reading is the one that has to be readable. The seen-set is passed in so the
@@ -96,7 +96,7 @@ pub fn take_debayer_skip_reason(
 /// Log the skipped debayer once per (device, `SensorType`), at WARN.
 ///
 /// Called from the frame-download path, so the operator learns from the app's
-/// own log why a colour frame arrived undebayered with no `BAYERPAT` card,
+/// own log why a color frame arrived undebayered with no `BAYERPAT` card,
 /// instead of finding it in the pixels. A `SensorType` that CHANGES — the
 /// driver corrected, or a different camera on the same id — is a new pair and
 /// is reported again.
@@ -183,7 +183,7 @@ mod tests {
         );
     }
 
-    /// SensorType 1 is a direct-colour sensor with no Bayer mask: it is colour,
+    /// SensorType 1 is a direct-color sensor with no Bayer mask: it is color,
     /// its offsets are meaningless, and no `BAYERPAT` card is produced.
     #[test]
     fn direct_colour_sensor_is_colour_without_a_pattern() {
@@ -194,7 +194,7 @@ mod tests {
         assert_eq!(bayer_pattern_from_sensor(1, None, None), None);
     }
 
-    /// Monochrome is neither colour nor masked.
+    /// Monochrome is neither color nor masked.
     #[test]
     fn monochrome_sensor_has_no_pattern() {
         assert!(!is_colour_sensor(0));
@@ -202,7 +202,7 @@ mod tests {
         assert_eq!(bayer_pattern_from_sensor(0, Some(0), Some(0)), None);
     }
 
-    /// CMYG (3), CMYG2 (4) and LRGB (5) are colour and do carry offsets, but
+    /// CMYG (3), CMYG2 (4) and LRGB (5) are color and do carry offsets, but
     /// they index a mosaic [`BayerPattern`] cannot name, so the pattern stays
     /// unknown.
     #[test]
@@ -241,7 +241,7 @@ mod tests {
     }
 
     /// An ordinal outside the enum names no family, so the frame is neither
-    /// claimed colour nor debayered.
+    /// claimed color nor debayered.
     #[test]
     fn out_of_enum_sensor_type_is_mono_without_a_pattern() {
         for sensor_type in [-1, 6, 99] {
@@ -257,9 +257,9 @@ mod tests {
         }
     }
 
-    /// A colour sensor with no nameable order carries a reason the operator can
-    /// read — direct colour (1) and the CMYG/CMYG2/LRGB mosaics (3..=5) — and
-    /// that reason names the SensorType so a misreport can be recognised.
+    /// A color sensor with no nameable order carries a reason the operator can
+    /// read — direct color (1) and the CMYG/CMYG2/LRGB mosaics (3..=5) — and
+    /// that reason names the SensorType so a misreport can be recognized.
     #[test]
     fn colour_without_a_nameable_order_carries_a_reason() {
         for sensor_type in [1, 3, 4, 5] {
@@ -305,7 +305,7 @@ mod tests {
         );
     }
 
-    /// The latch never invents a reason: a nameable-order or non-colour sensor
+    /// The latch never invents a reason: a nameable-order or non-color sensor
     /// stays silent however many times it is asked, and leaves the seen-set
     /// empty so it cannot crowd out a camera that does have something to say.
     #[test]
@@ -325,7 +325,7 @@ mod tests {
     }
 
     /// An RGGB-family sensor (2) HAS a nameable order, monochrome (0) and
-    /// out-of-enum ordinals are not colour: none of them is a skipped-debayer
+    /// out-of-enum ordinals are not color: none of them is a skipped-debayer
     /// reason, so none raises the warning.
     #[test]
     fn a_nameable_or_non_colour_sensor_carries_no_reason() {

@@ -165,7 +165,7 @@ class BackendNotifier extends StateNotifier<SkotiqBackend> {
     // Internet endpoint; NetworkBackend derives `ws`/`wss` from it. The
     // backend itself classifies [host] as LAN vs tailnet (via TailnetDetector)
     // and tunes its request/heartbeat/connection timeouts accordingly — LAN
-    // behaviour is unchanged, remote sessions get longer ceilings to ride out
+    // behavior is unchanged, remote sessions get longer ceilings to ride out
     // DERP-relay latency. [pinnedFingerprint], when supplied (paired rig),
     // makes the `/api/info` handshake fail closed on identity mismatch.
     final backend = _networkBackendFactory(

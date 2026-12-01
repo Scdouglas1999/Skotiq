@@ -38,7 +38,7 @@ class CameraSensorEntry {
   /// Every model string a driver is known to report for this exact sensor.
   ///
   /// This list is the whole of the match set: [CameraSensorDatabase] matches a
-  /// driver string against it after case/punctuation normalisation and nothing
+  /// driver string against it after case/punctuation normalization and nothing
   /// else. No edit-distance, no substring fallback — a name that is not on a
   /// row's list is a miss, because a near-miss name is usually a *different*
   /// camera (ASI2400MC Pro and ASI2600MC Pro differ by two characters and by
@@ -61,12 +61,12 @@ class CameraSensorEntry {
   /// Pixel pitch in microns when the manufacturer publishes it directly.
   final double? publishedPixelSizeMicrons;
 
-  /// Published imaging-area width in millimetres. Used to derive the pitch for
+  /// Published imaging-area width in millimeters. Used to derive the pitch for
   /// rows whose manufacturer publishes an area and a pixel count but no pitch
   /// (every Canon and Nikon body).
   final double? publishedImageAreaWidthMm;
 
-  /// Published imaging-area height in millimetres.
+  /// Published imaging-area height in millimeters.
   final double? publishedImageAreaHeightMm;
 
   /// Read noise in electrons, in the shape(s) the manufacturer published.
@@ -106,11 +106,11 @@ class CameraSensorEntry {
   /// Whether [pixelSizeMicrons] is quoted or computed, for a provenance line.
   bool get pixelSizeIsDerived => publishedPixelSizeMicrons == null;
 
-  /// Physical sensor width in millimetres.
+  /// Physical sensor width in millimeters.
   double get sensorWidthMm =>
       publishedImageAreaWidthMm ?? widthPx * pixelSizeMicrons / 1000;
 
-  /// Physical sensor height in millimetres.
+  /// Physical sensor height in millimeters.
   double get sensorHeightMm =>
       publishedImageAreaHeightMm ?? heightPx * pixelSizeMicrons / 1000;
 }

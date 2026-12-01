@@ -348,7 +348,7 @@ class _MountTabState extends ConsumerState<MountTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                // Stacked, labelled fields: side by side, the labels became
+                // Stacked, labeled fields: side by side, the labels became
                 // "RA (H…" and "Dec (…", and a coordinate is exactly the kind
                 // of value a reader has to be able to check digit by digit.
                 SkotiqTextField(
@@ -490,7 +490,7 @@ class _ActionPairs extends StatelessWidget {
     // Each cell gets its measured width plus a share of the slack in
     // proportion to it. Integer flex factors rounded the split and could hand
     // a cell a fraction of a pixel less than its label needs, which is
-    // enough to ellipsise it ("Unpark" beside "Home" at 160 px did).
+    // enough to ellipsize it ("Unpark" beside "Home" at 160 px did).
     final total = pair[0].minWidth + pair[1].minWidth;
     final slack = width - needed;
     return Row(

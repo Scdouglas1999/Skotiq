@@ -57,7 +57,7 @@ final class HostPoll {
 /// One stream shared by every listener, with the last value replayed to
 /// listeners that arrive later.
 ///
-/// The source is opened by the first listener and cancelled when the last one
+/// The source is opened by the first listener and canceled when the last one
 /// leaves; the last value is kept, so a listener that returns sees it at once
 /// and then whatever the reopened source says differs from it.
 final class SharedLatest<T> {

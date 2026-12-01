@@ -5,7 +5,7 @@ use super::*;
 
 const CHECKPOINT_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// Runs until the run is cancelled. Never returns for a run that keeps no
+/// Runs until the run is canceled. Never returns for a run that keeps no
 /// checkpoint, so the run's `select!` does not read it as a finished task.
 pub(super) async fn run_checkpoint_stream(run: Arc<Run>) {
     let Some(writer) = run.checkpoint.as_ref() else {

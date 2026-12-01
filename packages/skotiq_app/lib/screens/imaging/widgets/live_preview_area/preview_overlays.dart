@@ -1,6 +1,6 @@
 part of '../live_preview_area.dart';
 
-/// Small success-coloured chip that announces the displayed frame has
+/// Small success-colored chip that announces the displayed frame has
 /// been auto-calibrated. Watches `currentImageIsCalibratedProvider` and
 /// collapses to nothing when the answer is false, so it costs zero
 /// pixels for raw / failed-calibration frames.

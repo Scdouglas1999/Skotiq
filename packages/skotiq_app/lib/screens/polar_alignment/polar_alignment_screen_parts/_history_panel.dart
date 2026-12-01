@@ -3,7 +3,7 @@ part of '../polar_alignment_screen.dart';
 /// How a persisted run must be presented in Alignment History.
 ///
 /// A row is written for every terminal run — including one the operator
-/// cancelled — so "there is a row" is not evidence of anything. Only the
+/// canceled — so "there is a row" is not evidence of anything. Only the
 /// residual against the threshold that run was configured with says whether the
 /// polar axis actually got where the operator asked.
 enum PolarAlignmentHistoryOutcome { reachedTarget, stopped }
@@ -58,7 +58,7 @@ extension _HistoryPanel on _PolarAlignmentScreenState {
   }
 
   /// How large a turn the current total error calls for, as a heading and a
-  /// one-line hint, in the error's colour.
+  /// one-line hint, in the error's color.
   Widget _buildAdjustmentMagnitude(
       SkotiqColors colors, PolarAlignmentError error) {
     final totalArcsec = error.totalError;

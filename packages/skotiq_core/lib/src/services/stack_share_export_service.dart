@@ -237,7 +237,7 @@ class StackShareExportService {
   ///  * [ShareExportFormat.shareCard] composites the watermark + stat overlay
   ///    described by [cardSpec] onto the image with [ShareCardRenderer] and
   ///    writes the resulting bytes to disk. The card's file format follows the
-  ///    [outputPath] extension: a `.jpg`/`.jpeg` path emits JPEG (honouring
+  ///    [outputPath] extension: a `.jpg`/`.jpeg` path emits JPEG (honoring
   ///    [jpegQuality]); anything else emits PNG.
   ///
   /// When [result] has a persisted [StackAndShareResult.id], the written path is
@@ -326,7 +326,7 @@ class StackShareExportService {
   /// Composite [spec]'s overlay onto the RGBA buffer and write the share card.
   ///
   /// The output format follows the [outputPath] extension: `.jpg`/`.jpeg`
-  /// emit JPEG (honouring [jpegQuality]); every other extension emits PNG so a
+  /// emit JPEG (honoring [jpegQuality]); every other extension emits PNG so a
   /// `.png` path stays lossless.
   Future<void> _writeShareCard({
     required int width,

@@ -142,7 +142,7 @@ const _infoPassiveDetails = NotificationDetails(
 /// Payload format follows the convention `type[:arg]`. Each route below is
 /// chosen so a tap lands on the screen most relevant to the firing event:
 /// safety/guiding goes to the dashboard summary, exposure failure goes to the
-/// imaging viewport, etc. An unrecognised type answers null rather than a
+/// imaging viewport, etc. An unrecognized type answers null rather than a
 /// fallback screen — a tap that lands somewhere arbitrary teaches the operator
 /// that notifications go nowhere useful.
 ///

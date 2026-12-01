@@ -18,7 +18,7 @@ class SessionExportService {
   final DateTime Function() _now;
 
   /// [nowProvider] supplies the timestamp stamped onto export filenames and
-  /// inside diagnostic dumps: the user's chosen clock, so exports labelled in
+  /// inside diagnostic dumps: the user's chosen clock, so exports labeled in
   /// the operator's timezone match the rest of the session records. Built
   /// once by `sessionExportServiceProvider`.
   SessionExportService({

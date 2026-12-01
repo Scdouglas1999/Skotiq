@@ -45,7 +45,7 @@
 ///   * the **heartbeat** runs every [interval] (15 minutes) and sweeps
 ///     regardless, which is what keeps the pass that reports a destination's
 ///     standing state — suspended rows, rows awaiting a pull — arriving on a
-///     cadence an operator can recognise in the log.
+///     cadence an operator can recognize in the log.
 ///
 /// **A pass says that it ran.** The journal is the only record a sweep leaves,
 /// and a surface that read it once — the Delivery settings page — went on
@@ -87,7 +87,7 @@ class DeliveryRetrySweeper {
 
   Timer? _timer;
 
-  /// The short-cadence due check. Armed and cancelled with [_timer].
+  /// The short-cadence due check. Armed and canceled with [_timer].
   Timer? _dueTimer;
 
   /// Guards a whole pass so a slow [sweepOnce] never overlaps the next tick.
@@ -125,7 +125,7 @@ class DeliveryRetrySweeper {
   Stream<DeliveryRunReport> get passes => _passes.stream;
 
   /// True once [start] has armed the periodic sweep and [stop] has not
-  /// cancelled it.
+  /// canceled it.
   bool get isRunning => _timer != null;
 
   /// True while a pass is in flight.

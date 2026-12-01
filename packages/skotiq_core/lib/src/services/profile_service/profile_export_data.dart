@@ -89,7 +89,7 @@ List<dynamic> profilesFromExportDocument(String json) {
     return profiles;
   }
 
-  // A sequence export is the neighbouring `.json` in the same folder and the
+  // A sequence export is the neighboring `.json` in the same folder and the
   // import picker offers it, so name it rather than letting the bare-map path
   // below mistake its `name` field for a profile's.
   if (data.containsKey('nodes') && data.containsKey('rootNodeId')) {
@@ -115,7 +115,7 @@ List<dynamic> profilesFromExportDocument(String json) {
   );
 }
 
-/// Fields only an equipment-profile export carries, used to recognise the
+/// Fields only an equipment-profile export carries, used to recognize the
 /// pre-envelope bare-map export without accepting unrelated JSON.
 const Set<String> _legacyProfileFields = {
   'focalLength',

@@ -79,7 +79,7 @@ impl Affine2 {
     /// The same map between two images of pyramid level `level`.
     ///
     /// A level-`n` pixel `i` is the box mean of level-0 pixels
-    /// `[i·2ⁿ, (i+1)·2ⁿ − 1]`, so its centre sits at `s·i + c` in level-0
+    /// `[i·2ⁿ, (i+1)·2ⁿ − 1]`, so its center sits at `s·i + c` in level-0
     /// coordinates with `s = 2ⁿ` and `c = (s − 1)/2`. The level map is therefore
     /// `T_n(x) = (T_0(s·x + c) − c)/s`.
     pub fn at_level(&self, level: u32) -> Self {
@@ -260,7 +260,7 @@ const REFINE_MAX_STARS: usize = 800;
 ///
 /// The detector's centroid is good to about a tenth of a pixel, which is the
 /// size of the residual a color composite cannot hide. Each detection is
-/// re-centred with SExtractor's windowed centroid (`XWIN`): a Gaussian-weighted
+/// re-centered with SExtractor's windowed centroid (`XWIN`): a Gaussian-weighted
 /// first moment of the background-subtracted pixels, iterated to convergence,
 /// which reaches a few hundredths of a pixel on a well-exposed star.
 fn precise_stars(image: &OpImage, plane: DetectionPlane, max: usize) -> Vec<(f64, f64)> {

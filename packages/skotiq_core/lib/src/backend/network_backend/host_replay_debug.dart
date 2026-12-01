@@ -108,7 +108,7 @@ class HostReplayDebug extends _HostDomain {
     if (response['status'] != 'ok' || response['enabled'] != enabled) {
       throw const FormatException(
         'POST /api/sequencer/replay-debug/settings/enabled returned an '
-        'invalid acknowledgement',
+        'invalid acknowledgment',
       );
     }
   }
@@ -125,7 +125,7 @@ class HostReplayDebug extends _HostDomain {
     if (response['status'] != 'ok' || response['retentionDays'] != days) {
       throw const FormatException(
         'POST /api/sequencer/replay-debug/settings/retention returned an '
-        'invalid acknowledgement',
+        'invalid acknowledgment',
       );
     }
   }

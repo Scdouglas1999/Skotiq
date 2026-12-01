@@ -1,5 +1,5 @@
 // ignore_for_file: invalid_use_of_protected_member
-// Save-as-snippet dialog plus icon, colour and accessibility helpers shared by
+// Save-as-snippet dialog plus icon, color and accessibility helpers shared by
 // the tree's rows.
 //
 // The icon / status / category lookups are FREE functions rather than methods

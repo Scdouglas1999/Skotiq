@@ -70,7 +70,7 @@ final treeNodeKeyRegistryProvider =
 /// That bug was `Scrollable.ensureVisible`, which does not scroll *a*
 /// scrollable — it walks EVERY ancestor `Scrollable` and scrolls each one so
 /// the target is visible in it. The builder sits inside the sequencer screen's
-/// `TabBarView` pager, so revealing a row also asked the pager to centre it:
+/// `TabBarView` pager, so revealing a row also asked the pager to center it:
 /// the whole screen lurched sideways toward the next (lazily empty) page and
 /// the page physics sprang it back. During a run the auto-follow fires on every
 /// step, so the screen bounced at every node change.
@@ -442,7 +442,7 @@ class _SequenceTreeState extends ConsumerState<SequenceTree> {
     // only half out from under the stack is not the row the pins are
     // explaining — it is itself one of the things that needs explaining — so
     // the ancestors of the first complete row are the honest set, and the
-    // half-hidden container ends up pinned rather than left unlabelled for the
+    // half-hidden container ends up pinned rather than left unlabeled for the
     // 28 px it takes to finish leaving. The fallback covers a viewport too
     // short to hold one whole row: there the first partly visible row anchors,
     // exactly as it always did.

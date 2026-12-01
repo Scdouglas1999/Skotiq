@@ -49,7 +49,7 @@ final depthLockGoalsProvider =
 /// Analysis-queue health and whether the goal store is available at all.
 ///
 /// A DepthLock goal cannot be created against a host whose settings storage
-/// never initialised, and the panel has to say so rather than failing at the
+/// never initialized, and the panel has to say so rather than failing at the
 /// create call.
 final depthLockStatusProvider = FutureProvider<DepthLockStatus>((ref) async {
   return ref.watch(depthLockBackendProvider).depthLockStatus();

@@ -62,9 +62,9 @@ class _ScienceValueRejected implements Exception {
 
 /// Authority key for a science row's [SettingsTextInput].
 ///
-/// The backend identity on its own is not enough here: these rows normalise
+/// The backend identity on its own is not enough here: these rows normalize
 /// what the operator typed (trim, upper-case, clamp to range), and when the
-/// normalised value equals what was already stored the input has no change to
+/// normalized value equals what was already stored the input has no change to
 /// react to and would keep showing the raw text — "100000" over a stored
 /// "65535". Folding a per-commit counter in makes every accepted write
 /// re-assert the stored value. `identical` on two equal ints is true, which is
@@ -430,9 +430,9 @@ class ScienceSettingsPage extends ConsumerWidget {
 /// rows kept re-implementing badly: authoritative-value sync (so a value
 /// written by another client or restored from a backup shows up here), an
 /// authority key (so switching rigs discards a half-typed edit instead of
-/// writing it to the new host), a serialised write tail, and a rollback that
+/// writing it to the new host), a serialized write tail, and a rollback that
 /// puts the stored value back when a write is refused. This row adds only what
-/// is science-specific — normalisation, per-field validation shown in the
+/// is science-specific — normalization, per-field validation shown in the
 /// subtitle, and the failure toast.
 class _ScienceTextRow extends ConsumerStatefulWidget {
   final String title;
@@ -741,7 +741,7 @@ class _ScienceCameraAutoRowState extends ConsumerState<_ScienceCameraAutoRow> {
 
 /// Numeric camera-property row backed by a raw settings key, rendered on the
 /// canonical [SettingsTextInput] so the read-noise, gain, and saturation rows
-/// inherit the serialised write tail and the rollback-on-refusal, and so a
+/// inherit the serialized write tail and the rollback-on-refusal, and so a
 /// value the auto-configure switch writes from the connected camera reaches
 /// the field without a hand-rolled post-frame resync.
 ///
