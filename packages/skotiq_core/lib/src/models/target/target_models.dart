@@ -1,5 +1,5 @@
 import 'package:equatable/equatable.dart';
-import 'package:skotiq_astro/skotiq_astro.dart' show DsoType;
+import 'package:skotiq_astro/skotiq_astro.dart' show DsoKind, DsoType, DsoTypeExtension;
 
 enum TargetType {
   galaxy,
@@ -13,42 +13,23 @@ enum TargetType {
   other,
 }
 
-/// The target type a catalog object of [type] is.
-TargetType targetTypeForDso(DsoType type) {
-  switch (type) {
-    case DsoType.galaxy:
-    case DsoType.galaxyPair:
-    case DsoType.galaxyTriplet:
-    case DsoType.galaxyGroup:
-      return TargetType.galaxy;
-    case DsoType.nebula:
-    case DsoType.emissionNebula:
-    case DsoType.reflectionNebula:
-    case DsoType.planetaryNebula:
-    case DsoType.darkNebula:
-    case DsoType.hiiRegion:
-    case DsoType.supernova:
-      return TargetType.nebula;
-    case DsoType.openCluster:
-    case DsoType.globularCluster:
-    case DsoType.clusterWithNebulosity:
-    case DsoType.clusterWithEmissionNebula:
-    case DsoType.clusterWithReflectionNebula:
-    case DsoType.association:
-    case DsoType.starCloud:
-      return TargetType.cluster;
-    case DsoType.star:
-    case DsoType.doubleStar:
-    case DsoType.nova:
-      return TargetType.star;
-    default:
-      return TargetType.other;
-  }
-}
+/// The target type a catalog object of [type] is: its kind
+/// ([DsoType.kind]).
+TargetType targetTypeForDso(DsoType type) => switch (type.kind) {
+  DsoKind.galaxy => TargetType.galaxy,
+  DsoKind.nebula || DsoKind.planetaryNebula => TargetType.nebula,
+  DsoKind.cluster || DsoKind.starGroup => TargetType.cluster,
+  DsoKind.star || DsoKind.doubleStar => TargetType.star,
+  DsoKind.other => TargetType.other,
+};
 
-/// The target type an object-type text ("Spiral galaxy", "Comet") names;
-/// null for no text.
+/// The target type an object-type text names: a catalog object type
+/// ("Star Cloud", "OpC") by [targetTypeForDso], any other text ("Spiral
+/// galaxy", "Comet") by its words; null for no text.
 TargetType? targetTypeForObjectType(String? objectType) {
+  if (DsoType.parse(objectType) case final type?) {
+    return targetTypeForDso(type);
+  }
   final normalized = objectType?.toLowerCase().trim();
   if (normalized == null || normalized.isEmpty) return null;
   if (normalized.contains('galaxy')) return TargetType.galaxy;
