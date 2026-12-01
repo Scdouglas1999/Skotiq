@@ -139,6 +139,8 @@ extension _HeadlessApiServerHandlerInitialization on HeadlessApiServer {
       PlanningDataHandlers(container),
       FocusModelHandlers(container),
       _stackingHandlers,
+      StackAndShareHandlers(container, jobManager: _jobManager),
+      LiveStackFramesHandlers(container, jobManager: _jobManager),
       PostSessionHandlers(container, jobManager: _jobManager),
       DarkroomDeliveryHandlers(container),
       DepthLockHandlers(container),

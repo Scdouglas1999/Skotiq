@@ -13,6 +13,7 @@ import 'package:skotiq_core/src/models/imaging/stack_and_share_models.dart';
 import 'package:skotiq_core/src/providers/backend_provider.dart';
 import 'package:skotiq_core/src/providers/stack_and_share_provider.dart';
 import 'package:skotiq_bridge/skotiq_bridge.dart' as bridge;
+import 'package:skotiq_core/src/services/stack_and_share_runner.dart';
 import 'package:skotiq_core/src/services/stack_and_share_service.dart';
 import 'package:skotiq_core/src/services/stack_light_selector.dart';
 import 'package:skotiq_core/src/providers/stack_and_share_service_provider.dart';
@@ -85,6 +86,35 @@ class _FakeStackAndShareService implements StackAndShareService {
     _lastRaw = raw;
     _lastRgba = rgba;
     return result!;
+  }
+}
+
+/// A linked client's runner: the host stacked, so no buffer comes back.
+class _HostRunner implements StackAndShareRunner {
+  _HostRunner(this.result);
+
+  final StackAndShareResult result;
+
+  @override
+  Future<StackSelectionCounts> selection({
+    required int sessionId,
+    required StackAndShareConfig config,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<StackAndShareRun> run({
+    required int sessionId,
+    required StackAndShareConfig config,
+    void Function(StackAndShareProgress progress)? onProgress,
+  }) async {
+    onProgress?.call(
+      const StackAndShareProgress(
+        phase: StackAndSharePhase.complete,
+        framesTotal: 4,
+        framesProcessed: 4,
+      ),
+    );
+    return StackAndShareRun(result: result);
   }
 }
 
@@ -399,7 +429,7 @@ void main() {
     });
 
     test(
-      'remote mode refuses the local pipeline before invoking its service',
+      'a linked client stacks through the host runner, never this process',
       () async {
         final backend = _MockNetworkBackend();
         final fake = _FakeStackAndShareService(result: _result());
@@ -413,12 +443,39 @@ void main() {
         );
         addTearDown(container.dispose);
 
+        expect(
+          container.read(stackAndShareRunnerProvider),
+          isA<LinkedStackAndShareRunner>(),
+        );
         await container.read(stackAndShareProvider.notifier).runForSession(7);
 
         expect(fake.runCount, 0);
+      },
+    );
+
+    test(
+      'a run the host stacked shows its saved result with its channels',
+      () async {
+        final hostResult = _result(id: 9).copyWith(isColor: true, channels: 3);
+        final container = ProviderContainer(
+          overrides: [
+            stackAndShareRunnerProvider.overrideWithValue(
+              _HostRunner(hostResult),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final sub = container.listen(stackAndShareProvider, (_, __) {});
+        addTearDown(sub.close);
+
+        await container.read(stackAndShareProvider.notifier).runForSession(7);
+
         final state = container.read(stackAndShareProvider);
-        expect(state.progress.phase, StackAndSharePhase.error);
-        expect(state.errorMessage, contains('imaging host'));
+        expect(state.isComplete, isTrue);
+        expect(state.result?.id, 9);
+        expect(state.resultChannels, 3);
+        expect(state.resultMono, isNull);
+        expect(state.progress.framesProcessed, 4);
       },
     );
   });

@@ -18,6 +18,7 @@ export 'handlers/session_handlers.dart';
 export 'handlers/target_handlers.dart';
 export 'handlers/sequence_management_handlers.dart';
 export 'handlers/flat_wizard_handlers.dart';
+export 'handlers/live_stack_frames_handlers.dart';
 export 'handlers/mosaic_handlers.dart';
 export 'handlers/coimaging_handlers.dart';
 export 'handlers/analytics_handlers.dart';
@@ -47,6 +48,7 @@ export 'handlers/planning_data_handlers.dart';
 export 'handlers/focus_model_handlers.dart';
 
 // Live stacking (EAA real-time integration) control surface
+export 'handlers/stack_and_share_handlers.dart';
 export 'handlers/stacking_handlers.dart';
 
 // post-session integration / finishing ("finish last night") control surface

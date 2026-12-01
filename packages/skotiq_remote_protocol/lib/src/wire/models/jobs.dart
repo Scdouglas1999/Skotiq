@@ -50,7 +50,9 @@ enum JobOperation {
   postSessionExtractBackground('post-session.extract-background'),
   postSessionMasterAccumulate('post-session.master-accumulate'),
   mosaicIntegrate('mosaic.integrate'),
-  mosaicStitch('mosaic.stitch');
+  mosaicStitch('mosaic.stitch'),
+  stackAndShare('stacking.stack-and-share'),
+  liveStackAddFrames('stacking.add-frames');
 
   const JobOperation(this.wire);
 
@@ -82,6 +84,10 @@ class RemoteJob {
   final String state;
   final double? progress;
   final String? progressMessage;
+
+  /// The operation's own account of its progress, for a job whose progress
+  /// is more than a fraction and a sentence; its shape is the operation's.
+  final Map<String, dynamic>? progressDetail;
   final Map<String, dynamic>? result;
   final Map<String, dynamic>? error;
   final DateTime? createdAt;
@@ -95,6 +101,7 @@ class RemoteJob {
     this.commandId,
     this.progress,
     this.progressMessage,
+    this.progressDetail,
     this.result,
     this.error,
     this.createdAt,
@@ -138,6 +145,7 @@ class RemoteJob {
       state: rawState,
       progress: (json['progress'] as num?)?.toDouble(),
       progressMessage: json['progressMessage'] as String?,
+      progressDetail: _objectOrNull(json['progressDetail']),
       result: json['result'] is Map
           ? Map<String, dynamic>.from(json['result'] as Map)
           : null,
@@ -159,6 +167,7 @@ class RemoteJob {
     if (updatedAt != null) 'updatedAt': updatedAt!.toWireTime(),
     if (progress != null) 'progress': progress,
     if (progressMessage != null) 'progressMessage': progressMessage,
+    if (progressDetail != null) 'progressDetail': progressDetail,
     if (result != null) 'result': result,
     if (error != null) 'error': error,
   };
@@ -175,6 +184,7 @@ class RemoteJob {
       state: data['state'] as String? ?? 'unknown',
       progress: (data['progress'] as num?)?.toDouble(),
       progressMessage: data['message'] as String?,
+      progressDetail: _objectOrNull(data['progressDetail']),
       result: data['result'] is Map
           ? Map<String, dynamic>.from(data['result'] as Map)
           : null,
@@ -183,6 +193,9 @@ class RemoteJob {
           : null,
     );
   }
+
+  static Map<String, dynamic>? _objectOrNull(Object? raw) =>
+      raw is Map ? Map<String, dynamic>.from(raw) : null;
 
   static DateTime? _parseDate(Object? raw) {
     if (raw is! String) return null;

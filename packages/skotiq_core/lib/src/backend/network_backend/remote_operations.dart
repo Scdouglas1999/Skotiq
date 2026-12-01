@@ -44,11 +44,21 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
     String jobId, {
     Duration timeout = const Duration(minutes: 10),
     Duration pollInterval = const Duration(seconds: 5),
+  }) => followJob(jobId, timeout: timeout, pollInterval: pollInterval);
+
+  /// [awaitJobCompletion] that also hands every snapshot before the end, from
+  /// the stream or a poll, to [onUpdate].
+  Future<RemoteJob> followJob(
+    String jobId, {
+    required Duration timeout,
+    required Duration pollInterval,
+    void Function(RemoteJob snapshot)? onUpdate,
   }) async {
     final initial = await getJob(jobId);
     if (initial.isTerminal) {
       return initial;
     }
+    onUpdate?.call(initial);
     final completer = Completer<RemoteJob>();
     StreamSubscription<RemoteJob>? sub;
     Timer? pollTimer;
@@ -61,17 +71,23 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
       completer.complete(job);
     }
 
-    sub = watchJob(jobId).listen((snapshot) {
+    void observe(RemoteJob snapshot) {
+      if (completer.isCompleted) return;
       if (snapshot.isTerminal) {
         finish(snapshot);
+      } else {
+        onUpdate?.call(snapshot);
       }
-    });
+    }
+
+    sub = watchJob(jobId).listen(observe);
 
     // Concurrent poll to catch terminations the WS stream might miss
     // (e.g. when we reconnect after the JobCompleted frame). Use a one-shot
     // timer that reschedules only after the request settles: Timer.periodic
     // would overlap slow host requests and amplify a degraded connection.
     late final Future<void> Function() poll;
+    Object? lastPollError;
     void schedulePoll() {
       if (completer.isCompleted) return;
       pollTimer = Timer(pollInterval, () => unawaited(poll()));
@@ -80,13 +96,10 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
     poll = () async {
       if (completer.isCompleted) return;
       try {
-        final snap = await getJob(jobId);
-        if (snap.isTerminal) {
-          finish(snap);
-        }
-      } catch (_) {
-        // Silent retry — the next poll tick will try again. The timeout
-        // protects against indefinite hangs.
+        observe(await getJob(jobId));
+      } catch (error) {
+        // The next tick retries; a timeout names the last failure.
+        lastPollError = error;
       } finally {
         schedulePoll();
       }
@@ -99,7 +112,8 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
       pollTimer?.cancel();
       completer.completeError(
         TimeoutException(
-          'Job $jobId did not reach a terminal state within $timeout',
+          'Job $jobId did not reach a terminal state within $timeout'
+          '${lastPollError == null ? '' : '; the last poll failed: $lastPollError'}',
         ),
       );
     });

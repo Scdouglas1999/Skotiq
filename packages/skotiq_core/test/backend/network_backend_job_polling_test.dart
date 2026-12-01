@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +48,48 @@ void main() {
     expect(result.state, 'succeeded');
     expect(calls, 3);
     expect(maxInFlight, 1);
+  });
+
+  test('a job the host stops answering for times out naming why', () async {
+    var calls = 0;
+    final client = MockClient(
+      (request) async => calls++ == 0
+          ? http.Response(
+              jsonEncode({
+                'jobId': 'job-2',
+                'operation': 'plateSolve',
+                'state': 'running',
+              }),
+              200,
+              headers: const {'content-type': 'application/json'},
+            )
+          : http.Response(
+              jsonEncode({'error': 'no such job', 'code': 'job_not_found'}),
+              404,
+              headers: const {'content-type': 'application/json'},
+            ),
+    );
+    final backend = NetworkBackend(
+      serverHost: 'example.invalid',
+      httpClient: client,
+      autoConnectWebSocket: false,
+    );
+    addTearDown(backend.dispose);
+
+    await expectLater(
+      backend.awaitJobCompletion(
+        'job-2',
+        pollInterval: const Duration(milliseconds: 5),
+        timeout: const Duration(milliseconds: 200),
+      ),
+      throwsA(
+        isA<TimeoutException>().having(
+          (e) => e.message,
+          'message',
+          contains('the last poll failed'),
+        ),
+      ),
+    );
   });
 
   // A linked client's plate solve that found nothing is a result with a

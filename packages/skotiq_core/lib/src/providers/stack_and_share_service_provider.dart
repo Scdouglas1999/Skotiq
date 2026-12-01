@@ -4,10 +4,12 @@ import 'auto_stretch_provider.dart';
 import 'backend_provider.dart';
 import 'calibration_service_providers.dart';
 import 'capability_provider.dart';
+import 'host_role.dart';
 import 'dark_library_provider.dart';
 import 'database_provider.dart';
 import 'live_stacking_service_provider.dart';
 import 'logging_service_provider.dart';
+import '../services/stack_and_share_runner.dart';
 import '../services/stack_and_share_service.dart';
 import '../services/stacking_engine_seam.dart';
 import 'stack_light_selector_provider.dart';
@@ -29,6 +31,20 @@ final stackAndShareServiceProvider = Provider<StackAndShareService>((ref) {
     },
   );
 });
+
+/// Runs Stack & Share where the frames are: here on the imaging host, on the
+/// host for a linked client.
+final stackAndShareRunnerProvider = hostRoleProvider<StackAndShareRunner>(
+  here: (ref) => LocalStackAndShareRunner(
+    service: ref.watch(stackAndShareServiceProvider),
+    selector: () => ref.read(stackLightSelectorProvider),
+  ),
+  linked: (ref, host) => LinkedStackAndShareRunner(
+    host: host.stackAndShare,
+    results: host.liveStack,
+  ),
+  name: 'stackAndShareRunnerProvider',
+);
 
 /// A [StackAndShareService] for the backend that is current for [ref], reading
 /// its collaborators through [ref]. It goes stale when the backend changes and

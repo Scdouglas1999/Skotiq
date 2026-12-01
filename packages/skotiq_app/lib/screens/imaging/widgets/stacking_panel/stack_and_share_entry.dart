@@ -17,7 +17,7 @@ class _StackAndShareEntry extends StatelessWidget {
   final int? sessionId;
 
   /// The sessions the operator can pick from, newest first; empty while a run
-  /// is imaging (its session is the one stacked) or on a linked client.
+  /// is imaging (its session is the one stacked).
   final List<ImagingSession> pickable;
 
   /// Whether live stacking is currently running (singleton-exclusivity gate).
@@ -26,8 +26,8 @@ class _StackAndShareEntry extends StatelessWidget {
   /// Whether the selection preview is currently being computed.
   final bool isBusy;
 
-  /// Whether this UI is controlling a separate imaging host. Stack & Share's
-  /// result database and artifacts are host-local in this release.
+  /// Whether this UI is controlling a separate imaging host, which then
+  /// stacks the session and keeps the result.
   final bool isRemoteMode;
 
   final ValueChanged<int> onSessionPicked;
@@ -49,14 +49,11 @@ class _StackAndShareEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     // Live stacking takes precedence in the disabled reason: even with a valid
     // session, the singleton engine is busy.
-    final disabledReason = isRemoteMode
-        ? 'Stack & Share uses session files and result storage on the imaging '
-            'host. Open Skotiq on that computer to run it.'
-        : liveStackingActive
-            ? 'Stop live stacking to run Stack & Share'
-            : sessionId == null
-                ? 'No session has taken frames yet'
-                : null;
+    final disabledReason = liveStackingActive
+        ? 'Stop live stacking to run Stack & Share'
+        : sessionId == null
+            ? 'No session has taken frames yet'
+            : null;
 
     // Only enable when there is a session, live stacking is idle, and we are not
     // mid-preview. The reason text is mutually exclusive with an active handler.

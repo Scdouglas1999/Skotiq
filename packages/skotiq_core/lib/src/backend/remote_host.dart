@@ -60,6 +60,7 @@ export 'network_backend.dart'
         HostSequenceLibrary,
         HostSettingsRows,
         HostSkyAtlas,
+        HostStackAndShare,
         HostTransients,
         HostUpdates,
         HostWeather,
@@ -171,6 +172,8 @@ final class RemoteHost {
   HostLiveStack get liveStack => _backend;
 
   HostMosaics get mosaics => _backend;
+
+  HostStackAndShare get stackAndShare => _backend;
 
   HostPlanningData get planning => _backend;
 

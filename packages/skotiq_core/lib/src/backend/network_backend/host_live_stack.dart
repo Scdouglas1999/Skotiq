@@ -26,6 +26,18 @@ mixin HostLiveStack on NetworkBackendTransport {
     return stackingGetResult();
   }
 
+  /// Have the host add [imagePaths] (host paths, oldest first) to its
+  /// running stack as a `stacking.add-frames` job; returns the job id once
+  /// the host has taken them on.
+  Future<String> stackingAddFrames(List<String> imagePaths) async {
+    final response = await _post(
+      StackingApi.addFrames,
+      body: LiveStackFramesRequest(imagePaths: imagePaths).toJson(),
+      maxAttempts: 1,
+    );
+    return requiredString(response, 'jobId', 'POST /api/stacking/frames');
+  }
+
   /// Fetch the current stacked result: dimensions + stats (JSON) plus the raw
   /// little-endian u16 pixel buffer (binary).
   ///

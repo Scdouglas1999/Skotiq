@@ -453,10 +453,9 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
   int? _pickedStackSessionId;
 
   /// The sessions Stack & Share can pick from when no run is imaging: those
-  /// that took frames, newest first. A run's own session is the only choice
-  /// while it images, and a client cannot run Stack & Share at all.
+  /// that took frames, newest first (the host's on a linked client). A run's
+  /// own session is the only choice while it images.
   List<ImagingSession> _pickableStackSessions() {
-    if (ref.read(isRemoteClientProvider)) return const [];
     if (ref.read(sessionStateProvider).dbSessionId != null) return const [];
     final sessions = ref.read(allSessionsProvider).valueOrNull ?? const [];
     return [
@@ -479,30 +478,23 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
 
   /// Entry point for the **Stack-and-Share Loop** (component C10).
   ///
-  /// Resolves the selection summary for [sessionId] up front so the launcher
+  /// Resolves what a run of [sessionId] would stack up front so the launcher
   /// dialog can render the per-filter / integration preview the operator
-  /// confirms, then opens [StackAndShareDialog]. Selection runs against the
-  /// shared Drift instance via [stackLightSelectorProvider]; the dialog's own
-  /// orchestrator re-selects internally when the run starts.
+  /// confirms, then opens [StackAndShareDialog]. The run selects again when it
+  /// starts.
   ///
   /// Errors are surfaced, never swallowed: a session with no qualifying lights
   /// ([NoLightsToStackException]) or any other selection failure is shown via an
   /// [ErrorDialog] rather than silently opening an empty launcher.
   Future<void> _openStackAndShare(int sessionId) async {
     if (_isOpeningStackAndShare) return;
-    if (ref.read(isRemoteClientProvider)) {
-      context.showInfoSnackBar(
-        'Stack & Share must be run on the imaging host in this release.',
-      );
-      return;
-    }
     final opening = _stackAndShareOpenings.beginLatest();
     setState(() => _isOpeningStackAndShare = true);
 
-    StackSelectionSummary? selection;
+    StackSelectionCounts? selection;
     Object? selectionError;
     try {
-      selection = await ref.read(stackLightSelectorProvider).selectForSession(
+      selection = await ref.read(stackAndShareRunnerProvider).selection(
             sessionId: sessionId,
             config: StackAndShareConfig.defaults,
           );
@@ -661,7 +653,7 @@ class _StackingPanelState extends ConsumerState<StackingPanel> {
                 isRemoteMode: stacksOnHost,
                 onSessionPicked: (id) =>
                     setState(() => _pickedStackSessionId = id),
-                onPressed: stackSessionId == null || stacksOnHost
+                onPressed: stackSessionId == null
                     ? null
                     : () => _openStackAndShare(stackSessionId),
               ),
