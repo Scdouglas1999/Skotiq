@@ -226,6 +226,13 @@ void main() {
       );
 
       expect(find.textContaining('TNS: skipped: no API key'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Alert settings'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Settings > Science on the imaging computer'),
+        findsOneWidget,
+      );
     });
   });
 

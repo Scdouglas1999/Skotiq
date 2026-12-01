@@ -533,6 +533,11 @@ class _TransientSettingsDialogState
     final colors = SkotiqColors.of(context);
     final settings = ref.watch(transientAlertSettingsProvider);
     final notifier = ref.read(transientAlertSettingsProvider.notifier);
+    // A linked client's own Science page fills this machine's keyring, which
+    // the host never reads.
+    final keyHome = ref.watch(linkedHostTransientsProvider) == null
+        ? ''
+        : ' on the imaging computer';
 
     return SkotiqDialog(
       title: 'Alert settings',
@@ -580,9 +585,10 @@ class _TransientSettingsDialogState
           const SizedBox(height: SkotiqTokens.spaceSm),
           Text(
             'TNS is the only feed this build queries, and it needs a bot ID, '
-            'bot name and API key from Settings > Science. AAVSO, MPEC and '
-            'CBAT have no working feed: VSX answers positional catalog '
-            'queries, not alert notices.',
+            'bot name and API key from Settings > Science'
+            '$keyHome. '
+            'AAVSO, MPEC and CBAT have no working feed: VSX answers '
+            'positional catalog queries, not alert notices.',
             style: SkotiqTypography.captionSm.copyWith(color: colors.textMuted),
           ),
           const SizedBox(height: SkotiqTokens.spaceLg),
