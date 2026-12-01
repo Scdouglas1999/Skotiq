@@ -13,7 +13,7 @@ extension _ConnectedDeviceMotionDialogs on _ConnectedDeviceCardState {
       builder: (dialogContext, host) => GoToPositionDialog<int>(
         title: 'Move focuser',
         submitLabel: 'Move',
-        initialPosition: focuserState.position ?? 0,
+        initialPosition: focuserState.position,
         maxPosition: focuserState.maxPosition,
         onSubmit: (position) async {
           await ref.read(deviceServiceProvider).moveFocuserTo(position);
@@ -58,7 +58,7 @@ extension _ConnectedDeviceMotionDialogs on _ConnectedDeviceCardState {
         submitLabel: 'Rotate',
         busyLabel: 'Rotating...',
         unit: 'degrees',
-        initialPosition: rotatorState.position ?? 0.0,
+        initialPosition: rotatorState.position,
         minPosition: range.min,
         maxPosition: range.max,
         notice: capsError == null

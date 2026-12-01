@@ -33,7 +33,7 @@ class _MockDeviceService extends Mock implements DeviceService {}
 /// [FocusPanel] does, so `Navigator.pop` genuinely dismisses the route.
 Future<void> _openDialog(
   WidgetTester tester, {
-  required int initialPosition,
+  required int? initialPosition,
   required int? maxPosition,
   required Future<void> Function(int position) onSubmit,
   Future<void> Function()? onHalt,
@@ -67,6 +67,20 @@ Future<void> _openDialog(
 }
 
 void main() {
+  testWidgets('a position the driver has not reported prefills nothing',
+      (tester) async {
+    await _openDialog(
+      tester,
+      initialPosition: null,
+      maxPosition: 50000,
+      onSubmit: (_) async {},
+    );
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      isEmpty,
+    );
+  });
+
   testWidgets('invalid input shows an error and never issues a move',
       (tester) async {
     var calls = 0;

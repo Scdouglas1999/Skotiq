@@ -63,7 +63,7 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
     showDialog<void>(
       context: context,
       builder: (_) => GoToPositionDialog<int>(
-        initialPosition: focuserState.position ?? 0,
+        initialPosition: focuserState.position,
         // Null when the driver hasn't reported a travel limit; the dialog must
         // validate against the real max only when it is actually known rather
         // than fabricating a ceiling.

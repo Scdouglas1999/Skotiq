@@ -17,10 +17,10 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 ///    succeeds or the halt completes.
 class GoToPositionDialog<T extends num> extends StatefulWidget {
   /// Value the field starts on, usually where the device is now.
-  final T initialPosition;
+  final T? initialPosition;
 
   /// Lowest value the device takes.
-  final T? minPosition;
+  final num minPosition;
 
   /// Upper limit, or null when the driver has not reported one. A
   /// non-positive value from a broken or unknown driver is treated the same
@@ -47,11 +47,11 @@ class GoToPositionDialog<T extends num> extends StatefulWidget {
 
   const GoToPositionDialog({
     super.key,
-    required this.initialPosition,
+    this.initialPosition,
     required this.maxPosition,
     required this.onSubmit,
     required this.onHalt,
-    this.minPosition,
+    this.minPosition = 0,
     this.title = 'Go to position',
     this.fieldLabel = 'Position',
     this.submitLabel = 'Go',
@@ -80,7 +80,7 @@ class _GoToPositionDialogState<T extends num>
   /// re-submits mid-command.
   bool get _inFlight => _submitting || _halting;
 
-  num get _min => widget.minPosition ?? 0;
+  num get _min => widget.minPosition;
 
   /// A real, positive ceiling the driver reported, or null.
   num? get _knownMax {
@@ -97,7 +97,11 @@ class _GoToPositionDialogState<T extends num>
     super.initState();
     final initial = widget.initialPosition;
     _controller = TextEditingController(
-      text: _whole ? initial.toString() : initial.toStringAsFixed(1),
+      text: initial == null
+          ? ''
+          : _whole
+              ? initial.toString()
+              : initial.toStringAsFixed(1),
     );
   }
 
