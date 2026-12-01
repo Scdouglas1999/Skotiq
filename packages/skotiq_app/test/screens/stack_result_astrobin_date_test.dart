@@ -2,14 +2,12 @@
 //
 // AstroBin requires a date on every acquisition row, and the export sources it
 // from the imaging session's start time so restacking old data does not stamp
-// it with today. That lookup runs on the export tap, so it has to actually
-// resolve the session list rather than read a stream provider that has not
-// emitted yet — a synchronous `.valueOrNull` on a cold provider is null, and
-// the fallback is the run's own timestamp, i.e. today.
+// it with today. The session is read by id from the imaging host's records.
 
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +17,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
+import '../harness/mock_database.dart' show mockDatabase;
 import '../harness/provider_teardown.dart';
 
 const _sessionId = 42;
@@ -52,16 +50,14 @@ StackAndShareResult _restack() => StackAndShareResult(
       stats: const LiveStackingStats(stackedFrameCount: 18),
     );
 
-ImagingSession _session() => ImagingSession(
-      id: _sessionId,
-      name: 'M51',
+ImagingSessionsCompanion _session() => ImagingSessionsCompanion.insert(
+      id: const Value(_sessionId),
+      name: const Value('M51'),
       startTime: DateTime(2026, 5, 28, 22, 10),
-      totalExposures: 18,
-      successfulExposures: 18,
-      failedExposures: 0,
-      totalIntegrationSecs: 5400,
-      autofocusCount: 0,
-      status: 'completed',
+      totalExposures: const Value(18),
+      successfulExposures: const Value(18),
+      totalIntegrationSecs: const Value(5400),
+      status: const Value('completed'),
     );
 
 Uint8List _rgba2x2() {
@@ -95,6 +91,8 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
+    final db = mockDatabase();
+    await tester.runAsync(() => db.sessionsDao.createSession(_session()));
     final result = _restack();
     final csvPath = '${tempDir.path}/m51-astrobin.csv';
     var pickedExtensions = const <String>[];
@@ -103,10 +101,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          inMemoryDatabaseOverride(),
-          // Emits on a microtask, exactly like drift's watchAllSessions: a
-          // synchronous read at tap time sees AsyncLoading.
-          allSessionsProvider.overrideWith((ref) => Stream.value([_session()])),
+          databaseProvider.overrideWithValue(db),
           stackResultViewerProvider(result.id!)
               .overrideWith((ref) async => result),
           stackAndShareProvider.overrideWith(
