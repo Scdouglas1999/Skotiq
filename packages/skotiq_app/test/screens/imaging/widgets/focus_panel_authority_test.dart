@@ -50,14 +50,7 @@ void main() {
     when(() => serviceA.isAutofocusRunning).thenReturn(false);
     when(() => serviceB.isAutofocusRunning).thenReturn(false);
     when(
-      () => serviceA.runAutofocus(
-        exposureTime: any(named: 'exposureTime'),
-        stepSize: any(named: 'stepSize'),
-        stepsOut: any(named: 'stepsOut'),
-        method: any(named: 'method'),
-        binning: any(named: 'binning'),
-        useSettingsDefaults: any(named: 'useSettingsDefaults'),
-      ),
+      () => serviceA.runAutofocus(),
     ).thenAnswer((_) => resultA.future);
 
     final handle = await pumpAppScreen(

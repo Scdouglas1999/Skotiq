@@ -150,7 +150,9 @@ class _RigBackend extends DisconnectedBackend {
   Future<FocuserStatus> getFocuserStatus(String deviceId) async {
     final moving = _focuserReadsWhileMoving > 0;
     if (moving) _focuserReadsWhileMoving--;
-    log.add(moving ? 'focuser status moving' : 'focuser status $_focuserTarget');
+    log.add(
+      moving ? 'focuser status moving' : 'focuser status $_focuserTarget',
+    );
     return FocuserStatus(
       connected: true,
       position: moving ? _focuserTarget - 100 : _focuserTarget,

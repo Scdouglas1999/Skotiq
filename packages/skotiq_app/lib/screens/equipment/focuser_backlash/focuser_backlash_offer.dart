@@ -1,10 +1,5 @@
-/// The ONE place an autofocus launch is intercepted to offer a backlash
-/// measurement.
-///
-/// Four surfaces start autofocus (the focuser control strip, the imaging focus
-/// panel, the dashboard quick action and the focus-model card's empty state).
-/// The interception lives here so the offer cannot drift into four different
-/// promises, and so there is one place to read what it does.
+/// Where every hand-started autofocus offers a backlash measurement first
+/// ([runAutofocusWithOffer]).
 ///
 /// The rules it enforces:
 ///   * The offer is an OFFER. Declining runs the focus operation immediately —
@@ -20,10 +15,36 @@ library;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'focuser_backlash_calibration_dialog.dart';
+
+/// Runs autofocus on [service] from the saved autofocus settings, offering
+/// the backlash measurement first if one is due and waiting for focus-panel
+/// edits still being saved. [onStarted] hears when the run itself starts,
+/// after the offer. Throws what the run throws.
+Future<AutofocusResult> runAutofocusWithOffer(
+  BuildContext context,
+  WidgetRef ref,
+  DeviceService service, {
+  VoidCallback? onStarted,
+}) async {
+  final focusSettings = ref.read(focusSettingsProvider.notifier);
+  late AutofocusResult result;
+  await runWithBacklashOffer(
+    context,
+    ref,
+    proceed: () async {
+      await focusSettings.saved;
+      onStarted?.call();
+      result = await service.runAutofocus();
+    },
+  );
+  return result;
+}
 
 /// Runs [proceed], offering the backlash measurement first if one is due.
 ///

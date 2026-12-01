@@ -77,42 +77,27 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
     );
   }
 
-  /// Run Autofocus, which may stop to offer a backlash measurement first.
-  ///
-  /// Shares the one interception in `focuser_backlash_offer.dart` with the
-  /// focuser control strip, so the offer makes the same promises on both
-  /// surfaces. Declining runs the focus immediately.
   Future<void> _runAutofocus() async {
+    final service = ref.read(deviceServiceProvider);
     if (_isOfferingCalibration ||
         _isRunningAutofocus ||
-        ref.read(deviceServiceProvider).isAutofocusRunning) {
+        service.isAutofocusRunning) {
       return;
     }
     setState(() => _isOfferingCalibration = true);
     try {
-      await runWithBacklashOffer(context, ref, proceed: _startAutofocus);
-    } finally {
-      if (mounted) {
-        setState(() => _isOfferingCalibration = false);
-      }
-    }
-  }
-
-  Future<void> _startAutofocus() async {
-    final service = ref.read(deviceServiceProvider);
-    setState(() => _isRunningAutofocus = true);
-
-    try {
-      final settings = ref.read(focusSettingsProvider);
-      final result = await service.runAutofocus(
-        exposureTime: settings.exposureTime,
-        stepSize: settings.afStepSize,
-        stepsOut: settings.stepsOut,
-        method: settings.method,
-        binning: 1,
-        useSettingsDefaults: false,
+      final result = await runAutofocusWithOffer(
+        context,
+        ref,
+        service,
+        onStarted: () {
+          if (!_isCurrentService(service)) return;
+          setState(() {
+            _isOfferingCalibration = false;
+            _isRunningAutofocus = true;
+          });
+        },
       );
-
       if (mounted && _isCurrentService(service)) {
         context.showSuccessSnackBar(
             'Autofocus complete! Position: ${result.bestPosition}, HFR: ${result.bestHfr.toStringAsFixed(2)}');
@@ -127,7 +112,10 @@ class _FocusPanelState extends ConsumerState<FocusPanel> {
       }
     } finally {
       if (_isCurrentService(service)) {
-        setState(() => _isRunningAutofocus = false);
+        setState(() {
+          _isOfferingCalibration = false;
+          _isRunningAutofocus = false;
+        });
       }
     }
   }

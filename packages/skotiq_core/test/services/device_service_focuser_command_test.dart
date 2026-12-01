@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/settings/app_settings_state.g.dart';
+import 'package:skotiq_core/src/providers/settings_provider.dart';
 import 'package:skotiq_core/src/models/imaging/autofocus_request.dart';
 import 'package:skotiq_core/src/backend/disconnected_backend.dart';
 import 'package:skotiq_core/src/backend/skotiq_backend.dart';
@@ -167,30 +169,21 @@ void main() {
     'autofocus owns global session state until its real run settles',
     () async {
       final backend = _FocuserBackend(blockAutofocus: true);
-      final container = _container(backend);
+      final container = _container(
+        backend,
+        settings: const AppSettingsState(useFilterFocusOffsets: false),
+      );
       addTearDown(container.dispose);
+      await container.read(appSettingsProvider.future);
       _connectFocuser(container, isAbsolute: true);
       _connectCamera(container);
       final service = container.read(deviceServiceProvider);
 
-      final firstRun = service.runAutofocus(
-        exposureTime: 1,
-        stepSize: 10,
-        stepsOut: 3,
-        useSettingsDefaults: false,
-      );
+      final firstRun = service.runAutofocus();
       await backend.autofocusStarted.future;
       expect(container.read(sessionStateProvider).isAutofocusing, isTrue);
 
-      await expectLater(
-        service.runAutofocus(
-          exposureTime: 1,
-          stepSize: 10,
-          stepsOut: 3,
-          useSettingsDefaults: false,
-        ),
-        throwsA(isA<Exception>()),
-      );
+      await expectLater(service.runAutofocus(), throwsA(isA<Exception>()));
       expect(container.read(sessionStateProvider).isAutofocusing, isTrue);
 
       backend.releaseAutofocus.complete();
@@ -203,13 +196,25 @@ void main() {
 ProviderContainer _container(
   SkotiqBackend backend, {
   EquipmentProfileModel? profile,
+  AppSettingsState? settings,
 }) {
   return ProviderContainer(
     overrides: [
       backendProvider.overrideWith((ref) => _BackendNotifier(ref, backend)),
       activeEquipmentProfileProvider.overrideWithValue(profile),
+      if (settings != null)
+        appSettingsProvider.overrideWith(() => _FixedSettings(settings)),
     ],
   );
+}
+
+class _FixedSettings extends AppSettingsNotifier {
+  _FixedSettings(this.settings);
+
+  final AppSettingsState settings;
+
+  @override
+  Future<AppSettingsState> build() async => settings;
 }
 
 void _connectFocuser(

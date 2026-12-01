@@ -523,19 +523,24 @@ class FocusSettingsNotifier extends StateNotifier<FocusSettings> {
     if (next != state) state = next;
   }
 
+  /// Completes once every panel edit made so far is saved, so a run that
+  /// reads the saved settings sees them.
+  Future<void> get saved => _saved;
+  Future<void> _saved = Future<void>.value();
+
   /// Apply an edit from the panel and save the autofocus fields it changed.
   void update(FocusSettings newSettings) {
     final before = state;
     state = newSettings;
     if (newSettings.stepSize != before.stepSize) _manualStepSet = true;
     _pendingWrites++;
-    unawaited(
-      _persist(before, newSettings).whenComplete(() {
-        _pendingWrites--;
-        final settings = _ref.read(appSettingsProvider).valueOrNull;
-        if (_pendingWrites == 0 && settings != null) _adopt(settings);
-      }),
-    );
+    final write = _persist(before, newSettings).whenComplete(() {
+      _pendingWrites--;
+      final settings = _ref.read(appSettingsProvider).valueOrNull;
+      if (_pendingWrites == 0 && settings != null) _adopt(settings);
+    });
+    final earlier = _saved;
+    _saved = Future.wait<void>([earlier, write]).then((_) {});
   }
 
   Future<void> _persist(FocusSettings before, FocusSettings next) async {

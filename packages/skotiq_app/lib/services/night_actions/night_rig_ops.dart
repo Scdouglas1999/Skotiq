@@ -157,17 +157,8 @@ class ServiceNightRigOps implements NightRigOps {
   @override
   void stopCapture() => _capture.stop();
 
-  // The same request as the dashboard's quick action: persisted autofocus
-  // settings supply every field, the explicit values are only fallbacks.
   @override
-  Future<AutofocusResult> autofocus() => _devices.runAutofocus(
-        exposureTime: 3.0,
-        stepSize: 100,
-        stepsOut: 7,
-        method: 'VCurve',
-        binning: 1,
-        useSettingsDefaults: true,
-      );
+  Future<AutofocusResult> autofocus() => _devices.runAutofocus();
 
   @override
   Future<void> cancelAutofocus() => _devices.cancelAutofocus();

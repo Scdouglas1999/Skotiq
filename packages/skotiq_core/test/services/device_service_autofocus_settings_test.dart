@@ -40,9 +40,7 @@ void main() {
       await container.read(appSettingsProvider.future);
       _seedConnectedEquipment(container);
 
-      final result = await container
-          .read(deviceServiceProvider)
-          .runAutofocus(exposureTime: 1, stepSize: 1, stepsOut: 1);
+      final result = await container.read(deviceServiceProvider).runAutofocus();
 
       expect(result.bestPosition, 12345);
       expect(backend.events, ['filter:0', 'autofocus', 'filter:1']);
@@ -70,9 +68,7 @@ void main() {
       _seedConnectedEquipment(container);
 
       await expectLater(
-        container
-            .read(deviceServiceProvider)
-            .runAutofocus(exposureTime: 1, stepSize: 1, stepsOut: 1),
+        container.read(deviceServiceProvider).runAutofocus(),
         throwsA(
           isA<StateError>().having(
             (error) => error.message,
@@ -86,48 +82,8 @@ void main() {
   );
 
   test(
-    'manual panel values override basics but retain advanced settings',
+    'manual autofocus runs with the operator\'s failure HFR tolerance',
     () async {
-      final backend = _AutofocusCaptureBackend();
-      final container = _buildContainer(
-        backend,
-        AppSettingsState(
-          useFilterFocusOffsets: false,
-          afCurveFitting: 'Parabolic',
-          afNumberOfAttempts: 3,
-          afFilterSettingsJson: AutofocusSettings.encodeFilterSettingsJson({
-            'R': const FilterAutofocusConfig(gain: 90, offset: 12),
-          }),
-        ),
-      );
-      addTearDown(container.dispose);
-      await container.read(appSettingsProvider.future);
-      _seedConnectedEquipment(container);
-
-      await container
-          .read(deviceServiceProvider)
-          .runAutofocus(
-            exposureTime: 2.5,
-            stepSize: 77,
-            stepsOut: 6,
-            method: 'Star HFR',
-            binning: 4,
-            useSettingsDefaults: false,
-          );
-
-      expect(backend.exposureTime, 2.5);
-      expect(backend.stepSize, 77);
-      expect(backend.binning, 4);
-      expect(backend.curveFitting, 'Parabolic');
-      expect(backend.numberOfAttempts, 3);
-      expect(backend.gain, 90);
-      expect(backend.offset, 12);
-    },
-  );
-
-  for (final useSettingsDefaults in [true, false]) {
-    test('manual autofocus runs with the operator\'s failure HFR tolerance '
-        '(useSettingsDefaults: $useSettingsDefaults)', () async {
       final backend = _AutofocusCaptureBackend();
       final container = _buildContainer(
         backend,
@@ -140,108 +96,57 @@ void main() {
       await container.read(appSettingsProvider.future);
       _seedConnectedEquipment(container);
 
-      await container
-          .read(deviceServiceProvider)
-          .runAutofocus(
-            exposureTime: 2,
-            stepSize: 50,
-            stepsOut: 4,
-            useSettingsDefaults: useSettingsDefaults,
-          );
+      await container.read(deviceServiceProvider).runAutofocus();
 
       expect(backend.request?.failureHfrToleranceRatio, 2.4);
-    });
-  }
+    },
+  );
 
-  group('the request each kind of run sends', () {
-    const panel = (
-      exposureTime: 2.5,
-      stepSize: 77,
-      stepsOut: 6,
-      method: 'Star HFR',
-      binning: 3,
-    );
-    const ids = {'deviceId': 'focuser-1', 'cameraId': 'camera-1'};
-    const tableAdvanced = {
-      'curveFitting': 'Hyperbolic',
-      'numberOfAttempts': 1,
-      'exposuresPerPoint': 1,
-      'rSquaredThreshold': 0.7,
-      'outerCropRatio': 1.0,
-      'innerCropRatio': 0.0,
-      'useBrightestNStars': 10,
-      'focuserSettleTimeMs': 500,
-      'backlashCompMethod': 'Overshoot',
-      'backlashIn': 0,
-      'backlashOut': 0,
-      'failureHfrToleranceRatio': 1.6,
-    };
-
-    Future<Map<String, Object>> sent({
-      required bool useSettingsDefaults,
-      required bool settingsLoaded,
-    }) async {
+  group('the request a manual run sends', () {
+    test('comes from the saved settings', () async {
       final backend = _AutofocusCaptureBackend();
-      final container = settingsLoaded
-          ? _buildContainer(
-              backend,
-              const AppSettingsState(useFilterFocusOffsets: false),
-            )
-          : _buildUnloadedContainer(backend);
+      final container = _buildContainer(
+        backend,
+        const AppSettingsState(useFilterFocusOffsets: false),
+      );
       addTearDown(container.dispose);
-      if (settingsLoaded) await container.read(appSettingsProvider.future);
+      await container.read(appSettingsProvider.future);
       _seedConnectedEquipment(container);
-      await container
-          .read(deviceServiceProvider)
-          .runAutofocus(
-            exposureTime: panel.exposureTime,
-            stepSize: panel.stepSize,
-            stepsOut: panel.stepsOut,
-            method: panel.method,
-            binning: panel.binning,
-            useSettingsDefaults: useSettingsDefaults,
-          );
-      return backend.request!.toWireJson();
-    }
-
-    test('from the settings', () async {
-      expect(await sent(useSettingsDefaults: true, settingsLoaded: true), {
-        ...ids,
+      await container.read(deviceServiceProvider).runAutofocus();
+      expect(backend.request!.toWireJson(), {
+        'deviceId': 'focuser-1',
+        'cameraId': 'camera-1',
         'exposureTime': 4.0,
         'stepSize': 50,
         'stepsOut': 4,
         'method': 'Star HFR',
         'binning': 1,
-        ...tableAdvanced,
+        'curveFitting': 'Hyperbolic',
+        'numberOfAttempts': 1,
+        'exposuresPerPoint': 1,
+        'rSquaredThreshold': 0.7,
+        'outerCropRatio': 1.0,
+        'innerCropRatio': 0.0,
+        'useBrightestNStars': 10,
+        'focuserSettleTimeMs': 500,
+        'backlashCompMethod': 'Overshoot',
+        'backlashIn': 0,
+        'backlashOut': 0,
+        'failureHfrToleranceRatio': 1.6,
       });
     });
 
-    test('from the panel, settings loaded', () async {
-      expect(await sent(useSettingsDefaults: false, settingsLoaded: true), {
-        ...ids,
-        'exposureTime': 2.5,
-        'stepSize': 77,
-        'stepsOut': 6,
-        'method': 'Star HFR',
-        'binning': 3,
-        ...tableAdvanced,
-      });
+    test('is not sent before the settings load', () async {
+      final backend = _AutofocusCaptureBackend();
+      final container = _buildUnloadedContainer(backend);
+      addTearDown(container.dispose);
+      _seedConnectedEquipment(container);
+      await expectLater(
+        container.read(deviceServiceProvider).runAutofocus(),
+        throwsA(isA<Exception>()),
+      );
+      expect(backend.request, isNull);
     });
-
-    test(
-      'from the panel, settings not loaded yet: the table defaults',
-      () async {
-        expect(await sent(useSettingsDefaults: false, settingsLoaded: false), {
-          ...ids,
-          'exposureTime': 2.5,
-          'stepSize': 77,
-          'stepsOut': 6,
-          'method': 'Star HFR',
-          'binning': 3,
-          ...tableAdvanced,
-        });
-      },
-    );
   });
 
   test('moving filter-wheel sentinel has no current filter name', () {

@@ -34,8 +34,7 @@ import '../errors/skotiq_error.dart' show saysCanceled;
 import '../models/equipment/equipment_models.dart';
 import '../models/imaging/autofocus_request.dart';
 import '../models/operation_type.dart';
-import '../models/imaging/imaging_models.dart'
-    show AutofocusSettings, FilterAutofocusConfig;
+import '../models/imaging/imaging_models.dart' show AutofocusSettings;
 import '../utils/device_id.dart';
 import 'camera_temperature_poller.dart';
 import 'camera_warmup_controller.dart';
@@ -625,23 +624,10 @@ class DeviceService {
       _trackInFlight(() => rotator.setReversed(reversed));
   Future<void> syncRotatorToPa(double positionAngle) =>
       _trackInFlight(() => rotator.syncToPa(positionAngle));
-  Future<AutofocusResult> runAutofocus({
-    required double exposureTime,
-    required int stepSize,
-    required int stepsOut,
-    String method = 'VCurve',
-    int binning = 1,
-    bool useSettingsDefaults = true,
-  }) => _trackInFlight(
-    () => _runAutofocus(
-      exposureTime: exposureTime,
-      stepSize: stepSize,
-      stepsOut: stepsOut,
-      method: method,
-      binning: binning,
-      useSettingsDefaults: useSettingsDefaults,
-    ),
-  );
+
+  /// Run autofocus with the saved autofocus settings, the active filter's
+  /// own values first. Refused until the settings have loaded.
+  Future<AutofocusResult> runAutofocus() => _trackInFlight(_runAutofocus);
   Future<void> cancelAutofocus() => _trackInFlight(_cancelAutofocus);
 
   final void Function()? _autofocusSucceeded;
