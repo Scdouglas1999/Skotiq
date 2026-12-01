@@ -222,17 +222,7 @@ final class _LocalTransientReports implements TransientReports {
         await _ref.read(secretsStoreProvider).read(SecretField.tnsApiKey);
     return _ref.read(transientSubmissionServiceProvider).submitToTns(
           detection: detection,
-          creds: TnsCredentials(
-            botId: settings.tnsBotId,
-            botName: settings.tnsBotName,
-            reportingGroupId: settings.tnsReportingGroupId,
-            dataSourceId: settings.tnsDataSourceId,
-            reporterName: settings.tnsReporterName.isNotEmpty
-                ? settings.tnsReporterName
-                : settings.observerName,
-            apiKey: apiKey,
-            useSandbox: settings.tnsUseSandbox,
-          ),
+          creds: settings.tnsCredentials(apiKey: apiKey),
         );
   }
 }

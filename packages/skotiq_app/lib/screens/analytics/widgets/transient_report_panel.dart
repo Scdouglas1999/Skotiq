@@ -14,6 +14,11 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../utils/exported_file_reveal.dart';
 
+/// The API key the readiness gate and the TNS preview carry. The real key is
+/// read from the secrets store and checked at submit time, so it never sits
+/// in preview or report state.
+const _keyPending = 'pending';
+
 /// Panel for submitting / exporting a confirmed First Light transient detection
 /// to AAVSO, the MPC, or the TNS.
 ///
@@ -409,7 +414,7 @@ class _TransientReportPanelState extends ConsumerState<TransientReportPanel> {
             ) &&
             TransientKind.fromWire(d.kind).isPlausibleMover;
       case TransientReportFormat.tns:
-        return _tnsCreds(settings).isComplete;
+        return settings.tnsCredentials(apiKey: _keyPending).isComplete;
     }
   }
 
@@ -468,25 +473,6 @@ class _TransientReportPanelState extends ConsumerState<TransientReportPanel> {
     }
   }
 
-  TnsCredentials _tnsCreds(ScienceSettings settings) {
-    // The secret api key is read async at submit time; for the gate we only
-    // need the non-secret identifiers + the cached has-key flag. We optimistic-
-    // enable on the non-secret fields and verify the key at submit time.
-    return TnsCredentials(
-      botId: settings.tnsBotId,
-      botName: settings.tnsBotName,
-      reportingGroupId: settings.tnsReportingGroupId,
-      dataSourceId: settings.tnsDataSourceId,
-      reporterName: settings.tnsReporterName.isNotEmpty
-          ? settings.tnsReporterName
-          : settings.observerName,
-      // The real TNS API key is injected and re-validated at submit time; this
-      // identifier-preview construction carries a non-secret sentinel so the
-      // credential never lives in preview/report state.
-      apiKey: 'pending',
-    );
-  }
-
   String _buildPreview(TransientDetectionRow d, ScienceSettings settings) {
     switch (_format) {
       case TransientReportFormat.aavso:
@@ -503,7 +489,7 @@ class _TransientReportPanelState extends ConsumerState<TransientReportPanel> {
           astrometricCatalog: settings.mpcAstrometricCatalog,
         );
       case TransientReportFormat.tns:
-        final creds = _tnsCreds(settings);
+        final creds = settings.tnsCredentials(apiKey: _keyPending);
         final json = _reportService.buildTnsReportJson(
           detection: d,
           creds: creds,

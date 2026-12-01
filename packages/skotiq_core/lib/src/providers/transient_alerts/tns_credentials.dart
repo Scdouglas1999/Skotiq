@@ -5,6 +5,22 @@ part of '../transient_alert_provider.dart';
 bool tnsBotConfigured(ScienceSettings science) =>
     science.tnsBotId > 0 && science.tnsBotName.trim().isNotEmpty;
 
+/// The TNS credentials the Science settings name.
+extension ScienceTnsCredentials on ScienceSettings {
+  /// The bot, reporting group and data source from these settings with the
+  /// bot's [apiKey]. The reporter is the TNS reporter name, or the observer
+  /// name when that is empty.
+  TnsCredentials tnsCredentials({required String apiKey}) => TnsCredentials(
+    botId: tnsBotId,
+    botName: tnsBotName,
+    reportingGroupId: tnsReportingGroupId,
+    dataSourceId: tnsDataSourceId,
+    reporterName: tnsReporterName.isNotEmpty ? tnsReporterName : observerName,
+    apiKey: apiKey,
+    useSandbox: tnsUseSandbox,
+  );
+}
+
 /// Whether this machine can query TNS: a bot in [science] and its API key in
 /// [secrets].
 Future<bool> tnsCredentialsReadyHere(

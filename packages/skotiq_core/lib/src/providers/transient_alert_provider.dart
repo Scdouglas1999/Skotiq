@@ -11,6 +11,8 @@ import '../models/target/target_models.dart';
 import '../utils/logging_service.dart';
 import '../services/notification/secrets_store.dart';
 import '../services/transients/transient_alert_mapper.dart';
+import '../services/transients/transient_report_service.dart'
+    show TnsCredentials;
 import '../settings/setting.dart';
 import '../settings/store_settings.dart';
 import 'database_provider.dart';
