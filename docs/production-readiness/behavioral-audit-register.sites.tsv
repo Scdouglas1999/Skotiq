@@ -2712,9 +2712,6 @@ packages/skotiq_core/lib/src/services/backup_service.dart	getConfiguredBackupDir
 packages/skotiq_core/lib/src/services/backup_service.dart	setBackupDirectory	literal_null_coalesce	1	V0026	final trimmed = directoryPath?.trim() ?? '';
 packages/skotiq_core/lib/src/services/backup_service/sequence_codec.dart	_importTargets	literal_null_coalesce	1	V0121	isFavorite: Value(target['isFavorite'] as bool? ?? false),
 packages/skotiq_core/lib/src/services/calibration/calibration_frame_groups.dart	-	literal_null_coalesce	1	V0887	) => '${filter ?? ''}|$gain|$offset|${binX}x$binY';
-packages/skotiq_core/lib/src/services/calibration/calibration_selection.dart	selectFlat	literal_null_coalesce	1	O7-07	(filter.isEmpty || sameFilter(r.filter ?? '', filter)) &&
-packages/skotiq_core/lib/src/services/calibration/calibration_selection.dart	selectFlat	literal_null_coalesce	1	R9-114	final filter = ctx.filter?.trim() ?? '';
-packages/skotiq_core/lib/src/services/calibration/calibration_selection.dart	selectFlat	literal_null_coalesce	1	R9-114	final train = ctx.opticalTrainId?.trim() ?? '';
 packages/skotiq_core/lib/src/services/calibration_backlog_service.dart	key	literal_null_coalesce	1	V0856	gain ?? '',
 packages/skotiq_core/lib/src/services/calibration_backlog_service.dart	key	literal_null_coalesce	1	V0855	if (kind == CalibrationFrameKind.flat) filter ?? '',
 packages/skotiq_core/lib/src/services/calibration_backlog_service.dart	key	literal_null_coalesce	1	V0857	offset ?? '',
