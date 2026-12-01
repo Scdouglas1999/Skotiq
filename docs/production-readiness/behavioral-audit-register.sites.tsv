@@ -105,9 +105,6 @@ apps/desktop/lib/headless_api/handlers/sequencer/sequencer_checkpoint_handlers.d
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_conditions_handlers.dart	_handleSequencerUpdateWeatherVerdict	literal_null_coalesce	1	V0428	advisory: optionalBool(payload, 'advisory') ?? false,
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerPutEditorSequence	literal_null_coalesce	1	V0287	final isDirty = optionalBool(payload, 'isDirty') ?? false;
 apps/desktop/lib/headless_api/handlers/sequencer/sequencer_lifecycle_handlers.dart	_handleSequencerStart	literal_null_coalesce	1	R91-02	optionalBool(payload, 'ignoreUnavailableHistory') ?? false;
-apps/desktop/lib/headless_api/handlers/session_handlers.dart	handleCreateImage	guessed_now_timestamp	1	V0067	: (DateTime.tryParse(capturedAtMs?.toString() ?? '') ?? DateTime.now())
-apps/desktop/lib/headless_api/handlers/session_handlers.dart	handleCreateImage	literal_null_coalesce	1	V0067	: (DateTime.tryParse(capturedAtMs?.toString() ?? '') ?? DateTime.now())
-apps/desktop/lib/headless_api/handlers/session_handlers.dart	handleCreateImage	literal_null_coalesce	1	V0067	isPlateSolved: Value(optionalBool(payload, 'isPlateSolved') ?? false),
 apps/desktop/lib/headless_api/handlers/static_file_handlers.dart	handleRoot	literal_null_coalesce	1	V0226	final accept = request.headers['accept'] ?? '';
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryBool(query, 'prioritizeIncomplete') ?? false;
 apps/desktop/lib/headless_api/handlers/suggestion_handlers.dart	handleGetSuggestionsForTonight	literal_null_coalesce	1	V0036	optionalQueryDouble(query, 'minScore', min: 0, max: 100) ?? 0.0;
@@ -1922,19 +1919,12 @@ packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_recor
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	capturedSubs: json['capturedSubs'] as int? ?? 0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	isFavorite: json['isFavorite'] as bool? ?? false,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	totalPlannedSubs: json['totalPlannedSubs'] as int? ?? 0,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_imaging_records.dart	_companionToCreateJson	literal_null_coalesce	1	V0457	'isPlateSolved': read(companion.isPlateSolved) ?? false,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_imaging_records.dart	_producingThumbnailFromApiJson	literal_null_coalesce	1	V0469	producingNodeId: json['producingNodeId'] as String? ?? '',
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_polar_alignment_log.dart	_entryFromRemote	literal_null_coalesce	1	V0369	finalAltitudeError: row.finalAltitudeError ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_polar_alignment_log.dart	_entryFromRemote	literal_null_coalesce	1	V0368	finalAzimuthError: row.finalAzimuthError ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_polar_alignment_log.dart	_entryFromRemote	literal_null_coalesce	1	V0370	finalTotalError: row.finalTotalError ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_polar_alignment_log.dart	_entryFromRemote	literal_null_coalesce	1	V0366	initialAltitudeError: row.initialAltitudeError ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_polar_alignment_log.dart	_entryFromRemote	literal_null_coalesce	1	V0365	initialAzimuthError: row.initialAzimuthError ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_polar_alignment_log.dart	_entryFromRemote	literal_null_coalesce	1	V0367	initialTotalError: row.initialTotalError ?? 0.0,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/wire_rows.dart	imagingSessionFromWireJson	literal_null_coalesce	1	V0467	(json['totalIntegrationSecs'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/wire_rows.dart	imagingSessionFromWireJson	literal_null_coalesce	1	V0468	autofocusCount: json['autofocusCount'] as int? ?? 0,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/wire_rows.dart	imagingSessionFromWireJson	literal_null_coalesce	1	V0466	failedExposures: json['failedExposures'] as int? ?? 0,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/wire_rows.dart	imagingSessionFromWireJson	literal_null_coalesce	1	V0465	successfulExposures: json['successfulExposures'] as int? ?? 0,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/wire_rows.dart	imagingSessionFromWireJson	literal_null_coalesce	1	V0464	totalExposures: json['totalExposures'] as int? ?? 0,
 packages/skotiq_core/lib/src/backend/network_backend/host_files.dart	getHostCaptureDiskSpace	literal_null_coalesce	1	V0121	DateTime.tryParse(json['sampledAt'] as String? ?? '')?.toLocal() ??
 packages/skotiq_core/lib/src/backend/network_backend/host_files.dart	getHostCaptureDiskSpace	literal_null_coalesce	1	V0001	details['path'] as String? ?? '',
 packages/skotiq_core/lib/src/backend/network_backend/host_files.dart	getHostCaptureDiskSpace	literal_null_coalesce	1	V0121	freeBytes: (json['freeBytes'] as num?)?.toInt() ?? 0,
@@ -2301,11 +2291,6 @@ packages/skotiq_core/lib/src/models/imaging/sip_terms.dart	decodeSolvedSip	liter
 packages/skotiq_core/lib/src/models/imaging/sip_terms.dart	decodeSolvedSip	literal_null_coalesce	1	V0162	bpOrder: (map['bpOrder'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/models/imaging/stack_and_share/astrobin_export_metadata.dart	AstroBinExportMetadata.fromJson	literal_null_coalesce	1	V0357	frames: (json['frames'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/models/imaging/stack_and_share/astrobin_export_metadata.dart	AstroBinExportMetadata.fromJson	literal_null_coalesce	1	V0356	integrationSecs: (json['integrationSecs'] as num?)?.toDouble() ?? 0,
-packages/skotiq_core/lib/src/models/live_view/live_view_frame.dart	LiveViewFrame.fromMetadata	guessed_now_timestamp	1	V0121	serverTimestamp: ts ?? DateTime.now().toUtc(),
-packages/skotiq_core/lib/src/models/live_view/live_view_frame.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final h = (json['h'] as num?)?.toInt() ?? 0;
-packages/skotiq_core/lib/src/models/live_view/live_view_frame.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final w = (json['w'] as num?)?.toInt() ?? 0;
-packages/skotiq_core/lib/src/models/live_view/live_view_frame.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final x = (json['x'] as num?)?.toInt() ?? 0;
-packages/skotiq_core/lib/src/models/live_view/live_view_frame.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final y = (json['y'] as num?)?.toInt() ?? 0;
 packages/skotiq_core/lib/src/models/meridian_flip_settings.g.dart	_$MeridianFlipSettingsFromJson	literal_null_coalesce	1	V0014	(json['pauseBeforeMeridianMinutes'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/models/meridian_flip_settings.g.dart	_$MeridianFlipSettingsFromJson	literal_null_coalesce	1	V0014	(json['trackingLimitWaitMinutes'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/models/meridian_flip_settings.g.dart	_$MeridianFlipSettingsFromJson	literal_null_coalesce	1	V0014	hourAngleThreshold: (json['hourAngleThreshold'] as num?)?.toDouble() ?? 0.5,
@@ -3348,6 +3333,10 @@ packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	dispose	e
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	_ensureAccessToken	guessed_now_timestamp	1	V0121	final clock = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	buildFcmAssertionJwt	guessed_now_timestamp	1	V0121	final issued = (now ?? DateTime.now()).toUtc();
 packages/skotiq_remote_protocol/lib/src/push/remote_push_delivery.dart	providerToken	guessed_now_timestamp	1	V0121	final clock = (now ?? DateTime.now()).toUtc();
+packages/skotiq_remote_protocol/lib/src/socket/live_view_frames.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final h = (json['h'] as num?)?.toInt() ?? 0;
+packages/skotiq_remote_protocol/lib/src/socket/live_view_frames.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final w = (json['w'] as num?)?.toInt() ?? 0;
+packages/skotiq_remote_protocol/lib/src/socket/live_view_frames.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final x = (json['x'] as num?)?.toInt() ?? 0;
+packages/skotiq_remote_protocol/lib/src/socket/live_view_frames.dart	LiveViewRegion.fromJson	literal_null_coalesce	1	V0121	final y = (json['y'] as num?)?.toInt() ?? 0;
 packages/skotiq_remote_protocol/lib/src/wire/models/calibration.dart	RemoteDarkLibraryEntry.fromJson	literal_null_coalesce	1	V0121	exposureDuration: (json['exposureDuration'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_remote_protocol/lib/src/wire/models/calibration.dart	RemoteDarkLibraryEntry.fromJson	literal_null_coalesce	1	V0121	fileExists: json['fileExists'] as bool? ?? false,
 packages/skotiq_remote_protocol/lib/src/wire/models/calibration.dart	RemoteDarkLibraryEntry.fromJson	literal_null_coalesce	1	V0121	fileName: json['fileName'] as String? ?? '',
