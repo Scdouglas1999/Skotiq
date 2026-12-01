@@ -44,6 +44,7 @@ final frameForensicsReadsProvider = hostRoleProvider<FrameForensicsReads>(
 final forensicsRecordsForSessionProvider = FutureProvider.family
     .autoDispose<List<FrameForensicsRecord>, String?>((ref, sessionId) async {
       if (sessionId == null) return const <FrameForensicsRecord>[];
-      final svc = ref.watch(forensicsServiceProvider);
-      return svc.loadRecentForSession(sessionId);
+      return ref
+          .watch(frameForensicsReadsProvider)
+          .loadRecentForSession(sessionId);
     });
