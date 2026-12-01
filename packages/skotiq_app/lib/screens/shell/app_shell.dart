@@ -70,6 +70,29 @@ String topRouteLocation(GoRouter router) {
       AppRoute.tonight.path;
 }
 
+/// The location the rail lights for [router]'s stack (see
+/// [ShellNavigation.railLocation]): a setup tool pushed over a screen leaves
+/// that screen lit.
+@visibleForTesting
+String railRouteLocation(GoRouter router) {
+  final stack = <String>[];
+  void visit(List<RouteMatchBase> matches) {
+    for (final match in matches) {
+      switch (match) {
+        case ShellRouteMatch(:final matches):
+          visit(matches);
+        case RouteMatch(:final matchedLocation):
+          stack.add(matchedLocation);
+      }
+    }
+  }
+
+  visit(router.routerDelegate.currentConfiguration.matches);
+  return stack.isEmpty
+      ? AppRoute.tonight.path
+      : ShellNavigation.railLocation(stack);
+}
+
 class AppShell extends ConsumerStatefulWidget {
   final Widget child;
 
@@ -410,6 +433,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
   }
 
+  String _getRailLocation(BuildContext context) {
+    final router = GoRouter.maybeOf(context);
+    return router == null ? AppRoute.tonight.path : railRouteLocation(router);
+  }
+
   int _getCurrentIndex(BuildContext context) {
     final location = _getCurrentLocation(context);
 
@@ -421,7 +449,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       }
     });
 
-    return ShellNavigation.railIndexFor(location);
+    return ShellNavigation.railIndexFor(_getRailLocation(context));
   }
 
   void _onTabSelected(int index, BuildContext context) {
@@ -483,6 +511,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final currentRoute = AppRoute.of(currentLocation);
     final shownByScreen = currentRoute?.showsItself ?? const {};
     final currentIndex = _getCurrentIndex(context);
+    final railLocation = _getRailLocation(context);
 
     final isSideNavExpanded =
         sidebarCollapsed != null ? !sidebarCollapsed : _fallbackSideNavExpanded;
@@ -587,7 +616,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                   if (phoneRail && !keyboardVisible)
                                     SkotiqBottomNavigation(
                                       vertical: true,
-                                      currentRoute: currentLocation,
+                                      currentRoute: railLocation,
                                       onRouteSelected: goToRoute,
                                     ),
                                   if (!useBottomNav)
@@ -738,7 +767,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                             // away is one an operator can only lose by.
                             if (useBottomNav && !phoneRail && !keyboardVisible)
                               SkotiqBottomNavigation(
-                                currentRoute: currentLocation,
+                                currentRoute: railLocation,
                                 onRouteSelected: goToRoute,
                               ),
                           ],

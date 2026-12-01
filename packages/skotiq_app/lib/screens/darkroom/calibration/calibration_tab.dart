@@ -119,7 +119,7 @@ class _CaptureLinks extends StatelessWidget {
           icon: LucideIcons.sun,
           variant: ButtonVariant.ghost,
           size: ButtonSize.small,
-          onPressed: () => context.go(AppRoute.flatWizard.path),
+          onPressed: () => context.push(AppRoute.flatWizard.path),
         ),
         SkotiqButton(
           label: 'Night-end darks and bias',

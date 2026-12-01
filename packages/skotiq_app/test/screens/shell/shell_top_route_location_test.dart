@@ -52,6 +52,10 @@ import 'package:skotiq_core/models.dart';
             path: '/stack-result',
             builder: (_, __) => const Text('stack result'),
           ),
+          GoRoute(
+            path: '/polar-alignment',
+            builder: (_, __) => const Text('polar alignment'),
+          ),
         ],
       ),
     ],
@@ -162,6 +166,42 @@ void main() {
     expect(topRouteLocation(built.router), '/imaging/preview/42');
     expect(
       ShellNavigation.railIndexFor(topRouteLocation(built.router)),
+      ShellNavigation.rail.indexOf(AppRoute.imaging),
+    );
+  });
+
+  testWidgets(
+      'a setup tool pushed over Tonight keeps Tonight lit, and closing it '
+      'returns there', (tester) async {
+    final built = buildRouter();
+    addTearDown(built.router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: built.router));
+    await tester.pumpAndSettle();
+
+    unawaited(built.shellKey.currentContext!.push('/polar-alignment'));
+    await tester.pumpAndSettle();
+    expect(topRouteLocation(built.router), '/polar-alignment');
+    expect(railRouteLocation(built.router), '/dashboard');
+    expect(
+      ShellNavigation.railIndexFor(railRouteLocation(built.router)),
+      ShellNavigation.rail.indexOf(AppRoute.tonight),
+    );
+
+    built.router.pop();
+    await tester.pumpAndSettle();
+    expect(topRouteLocation(built.router), '/dashboard');
+  });
+
+  testWidgets('a setup tool reached on its own lights Imaging', (tester) async {
+    final built = buildRouter();
+    addTearDown(built.router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: built.router));
+    await tester.pumpAndSettle();
+
+    built.router.go('/polar-alignment');
+    await tester.pumpAndSettle();
+    expect(
+      ShellNavigation.railIndexFor(railRouteLocation(built.router)),
       ShellNavigation.rail.indexOf(AppRoute.imaging),
     );
   });

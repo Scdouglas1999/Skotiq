@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_core/errors.dart';
@@ -10,6 +11,7 @@ import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../utils/path_tail.dart';
+import '../../router/app_routes.dart';
 import '../../tours/tour_target.dart';
 import 'flat_failure_diagnosis.dart';
 import 'widgets/flat_build_master_step.dart';
@@ -85,6 +87,13 @@ class _FlatWizardScreenState extends ConsumerState<FlatWizardScreen> {
                 label: 'Capturing',
                 tone: ChipTone.success,
                 dot: true,
+              ),
+            // A phone header has no room for it; the bottom bar and the
+            // system back leave instead.
+            if (!narrow)
+              _BackButton(
+                compact:
+                    MediaQuery.sizeOf(context).width < _folderLabelMinWidth,
               ),
             _SaveFolderButton(
               compact: MediaQuery.sizeOf(context).width < _folderLabelMinWidth,
