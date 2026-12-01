@@ -283,7 +283,7 @@ body {
 }
 
 /* Lost contact. The base dot is already red, but naming the state keeps the
-   colour bound to the meaning rather than to the default. */
+   color bound to the meaning rather than to the default. */
 .status-dot.error {
   background: var(--accent-red);
 }
@@ -460,7 +460,7 @@ body {
 }
 
 .panel.is-collapsed {
-  /* Collapse to just the header; auto-rows in the grid let neighbours reflow. */
+  /* Collapse to just the header; auto-rows in the grid let neighbors reflow. */
   align-self: start;
   min-height: 0;
 }
@@ -776,7 +776,7 @@ body {
 }
 
 /* The library fallback: the newest captured frame, shown when this server
-   process has no live preview buffer. The container is a centring flex row,
+   process has no live preview buffer. The container is a centering flex row,
    so the image and its label need their own column. */
 .image-preview-library {
   display: flex;
@@ -969,7 +969,7 @@ body {
    the CONTAINER: the fill is zero-width here and has nothing to draw with. */
 .progress-bar-container.unknown {
   /* --text-muted, not --border-color: the track is 6px tall, and a hatch drawn
-     in the divider colour measures 1.38:1 against it — a texture nobody would
+     in the divider color measures 1.38:1 against it — a texture nobody would
      see. This one is a state indicator, so it is held to the 3:1 floor for
      non-text content. */
   background-image: repeating-linear-gradient(
@@ -1911,7 +1911,7 @@ input[type="range"] {
 
 /* Compact session-analytics sparkline (transparency trend). The container
    gives the canvas a deterministic box; the canvas itself fills it via JS-
-   driven resize so DPR scaling is honoured. */
+   driven resize so DPR scaling is honored. */
 .ops-sparkline-container {
   position: relative;
   width: 100%;

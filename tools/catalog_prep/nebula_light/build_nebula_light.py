@@ -28,7 +28,7 @@ The rule:
     their type: the sources do not classify them.
   - A source entry matches an OpenNGC nebula when it names the nebula in its
     own identification column (RCW, WISE, Cederblad, Magakian), or when its
-    position lies within the nebula's catalogued extent (half its major
+    position lies within the nebula's cataloged extent (half its major
     axis) plus MATCH_TOLERANCE_ARCMIN, which covers the rounding of the 1900
     and 1950 source positions (0.1 min of RA, 1 arcmin of Dec). The source's
     own extent is not used: a large shell such as Barnard's Loop (Sh2-276)

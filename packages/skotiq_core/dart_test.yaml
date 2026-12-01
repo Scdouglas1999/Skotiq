@@ -11,7 +11,7 @@
 # network):
 #
 #   1. Tag registration (this file). The `live-network` tag is declared in the
-#      top-level `tags:` map below so the test runner recognises it: a test that
+#      top-level `tags:` map below so the test runner recognizes it: a test that
 #      carries an *undeclared* tag is itself an error under `dart test`, so a
 #      `@Tags(['live-network'])` annotation will not even load without this
 #      declaration. Declaring it here is also what lets the tag be selected or
@@ -38,7 +38,7 @@
 tags:
   # The live-network tag covers any test that performs real outbound network
   # I/O against an external service (the CDS HiPS mirrors, for the HiPS framing
-  # tile layer). Registered here so the runner recognises the tag; it is *not*
+  # tile layer). Registered here so the runner recognizes the tag; it is *not*
   # hard-skipped in config — the env-var gate in the test body
   # (SKOTIQ_LIVE_NETWORK=1) is the single switch that enables real fetches,
   # keeping CI and default `flutter test` runs offline and deterministic.
@@ -51,17 +51,17 @@ tags:
   # live-network this tag is NOT env-gated: on a machine that has sshd the
   # tests run and prove the transport against the real wire, and on one that
   # does not they skip themselves with a reason naming the missing binary.
-  # Registered here so the runner recognises the tag and so a run that wants
+  # Registered here so the runner recognizes the tag and so a run that wants
   # only these (`--tags real-sshd`) or none of them
   # (`--exclude-tags real-sshd`) can say so.
   real-sshd:
 
   # The golden tag covers pixel-diff / perceptual golden tests whose baselines
-  # are host-specific (GPU rasteriser + font hinting differ across OSes). The
+  # are host-specific (GPU rasterizer + font hinting differ across OSes). The
   # committed baselines were captured on one host and produce ~1-1.5% diffs on
   # others, so these are EXCLUDED from `melos run test` (Linux CI + default
   # local runs) via `--exclude-tags golden` and run opt-in via
-  # `melos run test:golden`. Registered here so `dart test` recognises the tag;
+  # `melos run test:golden`. Registered here so `dart test` recognizes the tag;
   # not hard-skipped in config so the opt-in command can still select it.
   # See docs/testing/golden-tests.md.
   golden:

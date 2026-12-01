@@ -177,7 +177,7 @@ echo "== headless smoke test =="
 # starts in headless mode without crashing. The bridge .so is loaded at runtime
 # via the Flutter bundle's lib/ rpath, so a clean headless boot proves the
 # Dart<->Rust FFI library resolves on Linux. We run under xvfb because the GTK
-# embedder still initialises a display even in headless app mode.
+# embedder still initializes a display even in headless app mode.
 EXE="$BUNDLE/skotiq"
 if [ ! -x "$EXE" ]; then
   # Fall back to whatever single executable the bundle produced.

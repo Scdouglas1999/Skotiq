@@ -9,13 +9,13 @@ render the sky the mount is pointing at. Plate solving is NOT special-cased for
 the simulator -- `api/plate_solve.rs` shells out to the real ASTAP binary -- so
 under the simulator every plate-solve-dependent feature is unexercisable:
 Slew & Center, the centering dialog, the framing wizard, mosaic tile solving,
-meridian-flip recentre, blind solve, the catalog overlay (which needs a WCS),
+meridian-flip recenter, blind solve, the catalog overlay (which needs a WCS),
 the plate-solving settings Test button, and polar alignment's solve path.
 
 This harness is the reference implementation and the acceptance test for fixing
-that: it renders a gnomonic (TAN) projection of real catalogue stars onto the
+that: it renders a gnomonic (TAN) projection of real catalog stars onto the
 simulated sensor geometry and hands the frame back to ASTAP. If ASTAP recovers
-the commanded centre, the simulator can drive the whole automated-imaging spine
+the commanded center, the simulator can drive the whole automated-imaging spine
 with no hardware attached.
 
 Measured result (D05, 2026-08-09, this machine):
@@ -33,10 +33,10 @@ sub-pixel throughout.
 
 Two traps this harness already fell into, both worth keeping:
 
-* **Catalogue depth is the limiter, not the projection.** Rendered from the
-  app's bundled HYG catalogue (2.9 stars/deg^2), a 400mm field holds 6 stars and
+* **Catalog depth is the limiter, not the projection.** Rendered from the
+  app's bundled HYG catalog (2.9 stars/deg^2), a 400mm field holds 6 stars and
   ASTAP aborts with "Only 4 stars found in image". Rendered from ASTAP's own D05
-  Gaia set (500 stars/deg^2 -- the very catalogue the solver matches against) the
+  Gaia set (500 stars/deg^2 -- the very catalog the solver matches against) the
   same field holds 300+ and solves. Read the solver's database and the simulated
   sky cannot disagree with it by construction.
 

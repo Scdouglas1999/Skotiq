@@ -476,7 +476,7 @@ def cmd_click(args: argparse.Namespace) -> int:
         except Exception:
             continue
         # A zero-area or offscreen node is a semantics ghost, not the control the
-        # caller means; clicking its centre would land on whatever is underneath.
+        # caller means; clicking its center would land on whatever is underneath.
         if ext.width <= 0 or ext.height <= 0:
             continue
         x, y = ext.x + ext.width // 2, ext.y + ext.height // 2
@@ -550,7 +550,7 @@ def cmd_resize(args: argparse.Namespace) -> int:
     for. Those differ in two ways that would otherwise be invisible: the X
     server clamps to the Xvfb screen (1920x1200 by default), and GTK enforces
     the widget tree's own minimum. A sweep that assumed its request was
-    honoured would record "the phone layout did not appear at 420px" when the
+    honored would record "the phone layout did not appear at 420px" when the
     window never actually got to 420px.
     """
     win = _app_window(args.profile)

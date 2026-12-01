@@ -204,7 +204,7 @@ body {
 .pair-status.error { color: var(--accent-red); }
 .pair-status.success { color: var(--accent-green); }
 /* Something the operator did (signing out), not something that happened to
-   them — stated in the reading colour rather than the alarm one. */
+   them — stated in the reading color rather than the alarm one. */
 .pair-status.info { color: var(--text-secondary); }
 
 .pair-advanced {
@@ -522,7 +522,7 @@ body {
 /* The server sent no percentage. An empty track is a claim of its own — "0%,
    nothing has happened yet" — and that is a different, checkable state, so
    unknown gets its own hatch rather than borrowing the zero render. Drawn in
-   --text-muted: a 10px track hatched in the divider colour is a texture nobody
+   --text-muted: a 10px track hatched in the divider color is a texture nobody
    sees, and this one carries state, so it is held to the 3:1 non-text floor. */
 .bar.unknown {
   background-image: repeating-linear-gradient(
@@ -672,7 +672,7 @@ body {
 /* Executor message — quieter than either banner: it is the run narrating
    itself, which is normal, and only its CONTENT says whether something is
    wrong. Reads as body text on the page's own surface rather than as an alert
-   colour the message has not earned. */
+   color the message has not earned. */
 .seq-message {
   margin: var(--gap) var(--pad) 0;
   padding: 10px 14px;
