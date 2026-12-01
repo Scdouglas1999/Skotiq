@@ -95,7 +95,8 @@ class _ThresholdSliders extends StatelessWidget {
         _DoubleRow(
           colors: colors,
           label: 'Max guiding RMS',
-          unit: '"',
+          // Frames record their guiding RMS in guide-camera pixels.
+          unit: 'px',
           metric: 'guiding',
           value: rules.maxGuidingRmsTotalArcsec,
           available: guiding,

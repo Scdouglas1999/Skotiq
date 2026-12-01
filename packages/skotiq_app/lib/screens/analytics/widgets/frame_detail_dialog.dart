@@ -233,7 +233,7 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
           '${widget.assessment!.advisoryScore.toStringAsFixed(0)} / 100'
         ),
       if (image.guidingRmsTotal != null)
-        ('Guiding RMS', '${image.guidingRmsTotal!.toStringAsFixed(2)}"'),
+        ('Guiding RMS', '${image.guidingRmsTotal!.toStringAsFixed(2)} px'),
       if (image.focuserPosition != null)
         ('Focuser position', '${image.focuserPosition} steps'),
       if (image.mountAltitude != null)

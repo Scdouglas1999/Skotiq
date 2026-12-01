@@ -149,6 +149,8 @@ struct ScriptedDomeRotatorOps {
     guider_polls_before_lock: AtomicU32,
     /// The guider's reported RMS, in guide-camera pixels.
     guider_rms_total: Mutex<f64>,
+    /// The total RMS the guider shows, in arcseconds.
+    guider_shown_rms_arcsec: Option<f64>,
     guider_calibration: Option<GuidingCalibration>,
     /// What `mount_is_tracking` answers; `None` defers to the null mount.
     mount_tracking: Mutex<Option<bool>>,
@@ -326,6 +328,7 @@ impl ScriptedDomeRotatorOps {
             guider_resume_never_guides: false,
             guider_polls_before_lock: AtomicU32::new(0),
             guider_rms_total: Mutex::new(0.7),
+            guider_shown_rms_arcsec: None,
             guider_calibration: None,
             mount_tracking: Mutex::new(None),
             dither_error: None,
@@ -673,6 +676,11 @@ impl ScriptedDomeRotatorOps {
 
     fn with_guider_rms(self, rms_total: f64) -> Self {
         *self.guider_rms_total.lock().unwrap() = rms_total;
+        self
+    }
+
+    fn with_guider_shown_rms_arcsec(mut self, arcsec: f64) -> Self {
+        self.guider_shown_rms_arcsec = Some(arcsec);
         self
     }
 
@@ -1149,6 +1157,7 @@ impl GuiderOps for ScriptedDomeRotatorOps {
             rms_ra: rms_total / std::f64::consts::SQRT_2,
             rms_dec: rms_total / std::f64::consts::SQRT_2,
             rms_total,
+            shown_rms_arcsec: self.guider_shown_rms_arcsec,
         })
     }
     async fn guider_get_calibration(&self) -> DeviceResult<GuidingCalibration> {

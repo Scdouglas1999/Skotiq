@@ -1,5 +1,6 @@
-// The Guide tab's numbers: RMS over the same samples the center chart draws,
-// the plan's dither cadence, and a few formatters.
+// The Guide tab's numbers: the guide RMS PHD2 shows, the peak over the
+// samples the center chart draws, the plan's dither cadence, and a few
+// formatters.
 //
 // The distances are computed in guide-camera pixels and shown in arcseconds
 // only when the guider reports its pixel scale (plan N4).
@@ -16,8 +17,9 @@ import '../../data/plan/night_plan_inputs.dart';
 import '../../data/plan/plan_steps_provider.dart';
 import '../../data/session/guide_series_provider.dart';
 
-/// RMS and peak of the guide samples in the chart's window. Null fields when
-/// there are no samples.
+/// The guide RMS PHD2 shows ([guideStatsProvider]) and the peak and count of
+/// the recent guide samples. Null fields when there are no samples; a null
+/// RMS while guiding has not measured a step since it started.
 @immutable
 class NightGuideRms {
   const NightGuideRms(
@@ -35,27 +37,17 @@ class NightGuideRms {
 final nightGuideRmsProvider = Provider<NightGuideRms>((ref) {
   final samples = ref.watch(nightGuideRecentSamplesProvider);
   if (samples.isEmpty) return const NightGuideRms();
-  double rms(Iterable<double> values) {
-    var sum = 0.0;
-    var n = 0;
-    for (final v in values) {
-      sum += v * v;
-      n++;
-    }
-    return math.sqrt(sum / n);
-  }
-
-  final ra = rms(samples.map((s) => s.raPx));
-  final dec = rms(samples.map((s) => s.decPx));
+  final stats = ref.watch(guideStatsProvider);
+  final measured = stats.frameCount > 0;
   final peak = samples.fold<double>(
     0,
     (worst, s) =>
         math.max(worst, math.sqrt(s.raPx * s.raPx + s.decPx * s.decPx)),
   );
   return NightGuideRms(
-    ra: ra,
-    dec: dec,
-    total: math.sqrt(ra * ra + dec * dec),
+    ra: measured ? stats.rmsRa : null,
+    dec: measured ? stats.rmsDec : null,
+    total: measured ? stats.rmsTotal : null,
     peak: peak,
     count: samples.length,
   );

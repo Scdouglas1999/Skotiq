@@ -36,17 +36,19 @@ impl GuiderOps for UnifiedDeviceOps {
     }
 
     async fn guider_get_status(&self) -> DeviceResult<GuidingStatus> {
-        let status = active_guider()
-            .await?
+        let guider = active_guider().await?;
+        let status = guider
             .status()
             .await
             .map_err(sequencer_error(skotiq_sequencer::DeviceKind::Guider))?;
+        let shown_rms_arcsec = guider.shown_rms_arcsec(&status).await;
         Ok(GuidingStatus {
             is_guiding: status.state == crate::guider::GuiderActivity::Guiding,
             stop_reason: crate::guider::stop_reason::current(),
             rms_ra: status.rms_ra,
             rms_dec: status.rms_dec,
             rms_total: status.rms_total,
+            shown_rms_arcsec,
         })
     }
 

@@ -110,8 +110,8 @@ void main() {
       expect(shown.map((p) => p.ra), ra);
       expect(shown.every((p) => p.ra != 0), isTrue);
 
-      final expectedRa = _rms(ra.sublist(ra.length - 100));
-      final expectedDec = _rms(dec.sublist(dec.length - 100));
+      final expectedRa = _phd2Rms(ra.sublist(ra.length - 100));
+      final expectedDec = _phd2Rms(dec.sublist(dec.length - 100));
       final expectedTotal = math.sqrt(
         expectedRa * expectedRa + expectedDec * expectedDec,
       );
@@ -155,10 +155,12 @@ void main() {
   );
 }
 
-double _rms(List<double> values) {
+/// PHD2's graph RMS of one axis: the population standard deviation.
+double _phd2Rms(List<double> values) {
+  final mean = values.reduce((a, b) => a + b) / values.length;
   var sum = 0.0;
   for (final value in values) {
-    sum += value * value;
+    sum += (value - mean) * (value - mean);
   }
   return math.sqrt(sum / values.length);
 }

@@ -434,11 +434,9 @@ class Phd2Controller {
   }
 
   void _handleGuideStep() {
-    // GuideStatsNotifier handles the proper rolling RMS calculation
-    // Just update the UI state provider with the current stats
     final stats = ref.read(guideStatsProvider);
     if (_starLossActive) {
-      final rms = stats.rmsTotal;
+      final rms = ref.read(guideStatsProvider.notifier).lockDistanceRmsPx;
       if (rms.isFinite && rms > 0 && rms <= 2) {
         final now = _now();
         _stableGuidingSince ??= now;

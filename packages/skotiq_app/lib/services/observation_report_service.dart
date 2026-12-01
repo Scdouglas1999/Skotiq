@@ -362,7 +362,7 @@ class ObservationReportService {
               _statCell(
                 'Avg Guiding RMS',
                 session.avgGuidingRms != null
-                    ? '${session.avgGuidingRms!.toStringAsFixed(2)}"'
+                    ? '${session.avgGuidingRms!.toStringAsFixed(2)} px'
                     : '-',
               ),
               _statCell(
@@ -417,13 +417,13 @@ class ObservationReportService {
             if (guidingValues.isNotEmpty)
               pw.TableRow(children: [
                 _statCell('RMS Min',
-                    '${_listMin(guidingValues).toStringAsFixed(2)}"'),
+                    '${_listMin(guidingValues).toStringAsFixed(2)} px'),
                 _statCell('RMS Max',
-                    '${_listMax(guidingValues).toStringAsFixed(2)}"'),
+                    '${_listMax(guidingValues).toStringAsFixed(2)} px'),
                 _statCell('RMS Mean',
-                    '${_listMean(guidingValues).toStringAsFixed(2)}"'),
+                    '${_listMean(guidingValues).toStringAsFixed(2)} px'),
                 _statCell('RMS Median',
-                    '${_listMedian(guidingValues).toStringAsFixed(2)}"'),
+                    '${_listMedian(guidingValues).toStringAsFixed(2)} px'),
               ]),
           ],
         ),

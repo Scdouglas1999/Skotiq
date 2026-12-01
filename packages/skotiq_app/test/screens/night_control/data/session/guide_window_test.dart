@@ -8,6 +8,7 @@ import 'package:skotiq_app/services/night_session/night_guide_samples.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/utils/guide_distance.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_core/providers.dart';
 
 import 'session_test_support.dart';
 
@@ -94,8 +95,9 @@ void main() {
       expect(recent.length, 61);
     });
 
-    test('the chart spans the window and the legend describes only it',
-        () async {
+    test(
+        'the chart spans the window; the legend RMS is PHD2\'s and the peak '
+        'is the window\'s', () async {
       // An hour of quiet guiding, then 140 s of 1 px error.
       final quiet = _samples(minutes: 60);
       final rough = <NightGuideSample>[
@@ -113,6 +115,14 @@ void main() {
         guideScaleProvider.overrideWithValue(null),
       ]);
       final container = h.container;
+      container.read(guideStatsProvider.notifier).applyHostStats(
+            const Phd2GuideStats(
+              rmsRa: 0.62,
+              rmsDec: 0.1,
+              rmsTotal: 0.63,
+              frameCount: 100,
+            ),
+          );
 
       container.read(nightGuideWindowProvider.notifier).state =
           NightGuideWindow.twoMinutes;
@@ -121,17 +131,16 @@ void main() {
       expect(vm.from, rough.last.t.subtract(const Duration(minutes: 2)));
       String legend(NightSeriesVm vm, String key) =>
           vm.legend.firstWhere((m) => m.label.key == key).value!;
-      expect(legend(vm, 'nightSessionGuideRa'), '1.00 px');
+      expect(legend(vm, 'nightSessionGuideRa'), '0.62 px');
+      expect(legend(vm, 'nightSessionGuidePeak'), '1.00 px');
 
       container.read(nightGuideWindowProvider.notifier).state =
           NightGuideWindow.night;
       vm = container.read(nightGuideSeriesProvider);
       expect(vm.from, quiet.first.t);
       expect(vm.to, rough.last.t);
-      // Over the night the rough patch is a small part of the RMS.
-      expect(double.parse(legend(vm, 'nightSessionGuideRa').split(' ').first),
-          lessThan(0.4));
-      expect(legend(vm, 'nightSessionGuideRms'), isNotEmpty);
+      expect(legend(vm, 'nightSessionGuideRa'), '0.62 px');
+      expect(legend(vm, 'nightSessionGuideRms'), '0.63 px');
     });
   });
 

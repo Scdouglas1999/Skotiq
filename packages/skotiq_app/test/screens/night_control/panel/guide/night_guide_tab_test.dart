@@ -85,6 +85,20 @@ class _Samples extends NightGuideSamplesNotifier {
   }
 }
 
+/// PHD2's numbers for [_Samples]: RA ±0.3 and Dec ∓0.4 px around zero.
+class _Stats extends GuideStatsNotifier {
+  _Stats(super.ref) {
+    applyHostStats(
+      const Phd2GuideStats(
+        rmsRa: 0.3,
+        rmsDec: 0.4,
+        rmsTotal: 0.5,
+        frameCount: 40,
+      ),
+    );
+  }
+}
+
 List<Override> _connected({
   NightActionInputs? inputs,
   RecordingActionApi? api,
@@ -95,6 +109,7 @@ List<Override> _connected({
       // Stopped, so the guide-star poll does not start in a widget test.
       phd2StateProvider.overrideWith((ref) => Phd2State.stopped),
       nightGuideSamplesProvider.overrideWith(_Samples.new),
+      guideStatsProvider.overrideWith(_Stats.new),
     ];
 
 void main() {
@@ -191,6 +206,37 @@ void main() {
     expect(find.textContaining('″'), findsNothing);
     expect(find.textContaining('arcsec'), findsNothing);
     expect(find.text('±0.5 px'), findsOneWidget, reason: 'scatter scale');
+  });
+
+  testWidgets('a stopped guider\'s RMS is a dash, not 0.00', (tester) async {
+    await pumpPanelTab(
+      tester,
+      const NightGuideTab(),
+      overrides: [
+        ..._connected(),
+        guideStatsProvider.overrideWith(GuideStatsNotifier.new),
+      ],
+    );
+    expectCleanLayout(tester);
+    expect(find.text('0.00 px'), findsNothing);
+    expect(find.text('0.50 px'), findsOneWidget, reason: 'peak of the samples');
+  });
+
+  testWidgets('the RMS says it is PHD2\'s, over PHD2\'s default window', (
+    tester,
+  ) async {
+    await pumpPanelTab(tester, const NightGuideTab(), overrides: _connected());
+    final hint = find.byWidgetPredicate(
+      (w) =>
+          w is Tooltip &&
+          (w.message ?? '').contains('RMS as PHD2 shows it') &&
+          (w.message ?? '').contains('last 100 guide steps'),
+    );
+    expect(hint, findsOneWidget);
+    expect(
+      find.descendant(of: hint, matching: find.text('RA RMS')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('guide error reads in arcseconds once the scale is reported', (

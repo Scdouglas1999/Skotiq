@@ -102,20 +102,22 @@ final guidingStopReasonProvider = StateProvider<String?>((ref) {
 final guiderSettleTimeoutProvider =
     StateProvider<({DateTime at, String error})?>((ref) => null);
 
-/// Provider for current guide stats with rolling RMS calculation
+/// The guide statistics every screen shows. RMS and peak follow PHD2's
+/// graph ([GuideRmsWindow]): the same numbers PHD2 shows, in guide-camera
+/// pixels.
 final guideStatsProvider =
     StateNotifierProvider<GuideStatsNotifier, Phd2GuideStats>((ref) {
       return GuideStatsNotifier(ref);
     });
 
-/// Notifier that maintains rolling RMS statistics
 class GuideStatsNotifier extends StateNotifier<Phd2GuideStats> {
   final Ref ref;
   late final _BackendGuidingEventBinding _events;
   LoggingService get _logger => ref.read(loggingServiceProvider);
 
-  final _rmsRaCalculator = RollingRmsCalculator(windowSize: 100);
-  final _rmsDecCalculator = RollingRmsCalculator(windowSize: 100);
+  final _window = GuideRmsWindow();
+  final _lockRa = RollingRmsCalculator(windowSize: phd2DefaultGraphLength);
+  final _lockDec = RollingRmsCalculator(windowSize: phd2DefaultGraphLength);
   int _frameCount = 0;
   int _loopFrameCount = 0;
 
@@ -166,9 +168,20 @@ class GuideStatsNotifier extends StateNotifier<Phd2GuideStats> {
           _loopFrameCount++;
         }
         updateStarData(snr, starMass);
+      // PHD2's graph leaves dither and settling steps out. The built-in
+      // guider ends some settles without an event, so its window keeps them.
+      case GuidingEvent_DitherStarted() when _guiderIsPhd2:
+        _window.dithered();
+      case GuidingEvent_Settling() when _guiderIsPhd2:
+        _window.settleBegan();
+      case GuidingEvent_Settled() || GuidingEvent_SettleTimedOut():
+        _window.settleDone();
       case GuidingEvent_GuidingStopped():
         _logger.debug('Received GuidingStopped', source: 'GuideStatsNotifier');
-        reset();
+        _window.settleDone();
+        _endGuidingSession();
+      case GuidingEvent_Disconnected():
+        _window.clear();
       case _:
         break;
     }
@@ -177,33 +190,16 @@ class GuideStatsNotifier extends StateNotifier<Phd2GuideStats> {
   void _handleGuideStep(GuidingEvent_Correction step) {
     final residuals = finiteGuideResiduals(step);
     if (residuals == null) return;
-    final raDistance = residuals.ra;
-    final decDistance = residuals.dec;
-
-    _rmsRaCalculator.add(raDistance);
-    _rmsDecCalculator.add(decDistance);
+    _window.guideStep(residuals.ra, residuals.dec);
+    _lockRa.add(residuals.ra);
+    _lockDec.add(residuals.dec);
     _frameCount++;
-
-    // Formula: sqrt(mean(x²)) for each axis
-    final rmsRa = _rmsRaCalculator.rms;
-    final rmsDec = _rmsDecCalculator.rms;
-
-    // Per-axis PEAK is the worst single-frame absolute excursion over the same
-    // rolling window the RMS is computed from. RollingRmsCalculator already
-    // tracks it; surface it so the panel's RA/Dec Peak tiles read the real
-    // worst-case figure instead of a never-populated 0.00.
-    final peakRa = _rmsRaCalculator.peak;
-    final peakDec = _rmsDecCalculator.peak;
-
-    // Total RMS is pythagorean combination of RA and Dec RMS
-    final rmsTotal = math.sqrt(rmsRa * rmsRa + rmsDec * rmsDec);
-
     state = Phd2GuideStats(
-      rmsRa: rmsRa,
-      rmsDec: rmsDec,
-      rmsTotal: rmsTotal,
-      peakRa: peakRa,
-      peakDec: peakDec,
+      rmsRa: _window.raPx,
+      rmsDec: _window.decPx,
+      rmsTotal: _window.totalPx,
+      peakRa: _window.peakRaPx,
+      peakDec: _window.peakDecPx,
       // A guide step carries no star statistics; the GuideStats event sent
       // with each step does.
       snr: state.snr,
@@ -213,9 +209,38 @@ class GuideStatsNotifier extends StateNotifier<Phd2GuideStats> {
     );
   }
 
+  /// Root mean square distance of the star from the lock position over this
+  /// guiding session's last 100 steps, pixels: what "the star is back"
+  /// judgments need. Not the RMS any screen shows.
+  double get lockDistanceRmsPx {
+    final ra = _lockRa.rms;
+    final dec = _lockDec.rms;
+    return math.sqrt(ra * ra + dec * dec);
+  }
+
+  /// Guiding stopped: the shown statistics start over. PHD2 keeps its graph,
+  /// and so its RMS window, for the next start; the other guiders start a
+  /// new window with each session.
+  void _endGuidingSession() {
+    if (!_guiderIsPhd2) _window.clear();
+    _clearShown();
+  }
+
+  bool get _guiderIsPhd2 =>
+      guiderKindOf(
+        ref.read(guiderStateProvider).deviceId,
+        ref.read(backendProvider).hostPlace,
+      ) ==
+      GuiderKind.phd2;
+
   void reset() {
-    _rmsRaCalculator.clear();
-    _rmsDecCalculator.clear();
+    _window.clear();
+    _clearShown();
+  }
+
+  void _clearShown() {
+    _lockRa.clear();
+    _lockDec.clear();
     _frameCount = 0;
     _loopFrameCount = 0;
     state = const Phd2GuideStats(

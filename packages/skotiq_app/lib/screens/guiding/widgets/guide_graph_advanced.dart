@@ -95,6 +95,10 @@ class GuideGraphAdvanced extends StatelessWidget {
   /// suffix travels with the value instead of being hard-coded to arcsec.
   final String rmsUnit;
 
+  /// Says over which steps and how the RMS readouts are computed, shown on
+  /// hover. Null shows none.
+  final String? rmsHint;
+
   /// Unit suffix for the plotted errors / Y-axis labels. Same contract as
   /// [rmsUnit]: the axis must not claim arcseconds when it is plotting raw
   /// guide-camera pixels.
@@ -122,6 +126,7 @@ class GuideGraphAdvanced extends StatelessWidget {
     this.rmsDec,
     this.rmsTotal,
     this.rmsUnit = '"',
+    this.rmsHint,
     this.valueUnit = '"',
     this.onTimeScaleChanged,
     this.onYScaleChanged,
@@ -264,7 +269,8 @@ class GuideGraphAdvanced extends StatelessWidget {
     // selectors), the three RMS readouts can exceed the Flexible's width and
     // log a RenderFlex overflow. Scale the whole block down to fit rather than
     // clip a digit off a number — the values stay legible and aligned left.
-    return FittedBox(
+    final hint = rmsHint;
+    final stats = FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Row(
@@ -297,6 +303,7 @@ class GuideGraphAdvanced extends StatelessWidget {
         ],
       ),
     );
+    return hint == null ? stats : Tooltip(message: hint, child: stats);
   }
 
   Widget _buildRmsValue(

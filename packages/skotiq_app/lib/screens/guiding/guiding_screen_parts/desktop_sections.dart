@@ -272,6 +272,7 @@ mixin _GuidingDesktopSections
       rmsDec: hasRmsSamples ? shown(stats.rmsDec) : null,
       rmsTotal: hasRmsSamples ? shown(stats.rmsTotal) : null,
       rmsUnit: guideDistance(0, scale).unit,
+      rmsHint: context.l10n.text('guideRmsWindowHint'),
       onTimeScaleChanged: (scale) => setState(() => _timeScale = scale),
       onYScaleChanged: (scale) => setState(() => _yScale = scale),
     );

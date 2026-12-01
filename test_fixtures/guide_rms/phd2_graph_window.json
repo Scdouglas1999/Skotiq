@@ -1,0 +1,1392 @@
+{
+  "about": "PHD2 event lines and the guide RMS PHD2's graph shows for them: population standard deviation of RADistanceRaw and DECDistanceRaw over the last 100 accepted steps (the graph's default x length), total = hypot(ra, dec). A step is not accepted when it is the first after GuidingDithered or arrives between SettleBegin and SettleDone. Source: OpenPHDGuiding/phd2 9174a18 src/graph.cpp 798, 986-988, 1071-1078; src/guiding_stats.cpp 444-458.",
+  "cases": [
+    {
+      "name": "a dither step and settling steps are left out, and the mean is removed",
+      "lines": [
+        {
+          "Event": "GuideStep",
+          "Frame": 1,
+          "RADistanceRaw": 1.0,
+          "DECDistanceRaw": 0.5,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 2,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": -0.5,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuidingDithered",
+          "dx": 3.0,
+          "dy": 3.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 3,
+          "RADistanceRaw": 10.0,
+          "DECDistanceRaw": 10.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "SettleBegin"
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 4,
+          "RADistanceRaw": 8.0,
+          "DECDistanceRaw": -8.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "Settling",
+          "Distance": 11.3,
+          "Time": 1.0,
+          "SettleTime": 10.0,
+          "StarLocked": true
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 5,
+          "RADistanceRaw": 5.0,
+          "DECDistanceRaw": 5.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "Settling",
+          "Distance": 7.1,
+          "Time": 2.0,
+          "SettleTime": 10.0,
+          "StarLocked": true
+        },
+        {
+          "Event": "SettleDone",
+          "Status": 0,
+          "TotalFrames": 3,
+          "DroppedFrames": 0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 6,
+          "RADistanceRaw": 3.0,
+          "DECDistanceRaw": 0.5,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 7,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": -0.5,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        }
+      ],
+      "expected": {
+        "raPx": 0.707107,
+        "decPx": 0.5,
+        "totalPx": 0.866025,
+        "samples": 4
+      },
+      "rootMeanSquareOfEveryStep": {
+        "raPx": 5.437962,
+        "decPx": 5.209881,
+        "totalPx": 7.530889
+      }
+    },
+    {
+      "name": "the window is the last 100 steps and outlives a stop and restart",
+      "lines": [
+        {
+          "Event": "GuideStep",
+          "Frame": 1,
+          "RADistanceRaw": 0.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 2,
+          "RADistanceRaw": 1.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 3,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 4,
+          "RADistanceRaw": 3.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 5,
+          "RADistanceRaw": 4.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 6,
+          "RADistanceRaw": 5.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 7,
+          "RADistanceRaw": 6.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 8,
+          "RADistanceRaw": 7.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 9,
+          "RADistanceRaw": 8.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 10,
+          "RADistanceRaw": 9.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 11,
+          "RADistanceRaw": 10.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 12,
+          "RADistanceRaw": 11.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 13,
+          "RADistanceRaw": 12.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 14,
+          "RADistanceRaw": 13.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 15,
+          "RADistanceRaw": 14.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 16,
+          "RADistanceRaw": 15.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 17,
+          "RADistanceRaw": 16.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 18,
+          "RADistanceRaw": 17.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 19,
+          "RADistanceRaw": 18.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 20,
+          "RADistanceRaw": 19.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 21,
+          "RADistanceRaw": 20.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 22,
+          "RADistanceRaw": 21.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 23,
+          "RADistanceRaw": 22.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 24,
+          "RADistanceRaw": 23.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 25,
+          "RADistanceRaw": 24.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 26,
+          "RADistanceRaw": 25.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 27,
+          "RADistanceRaw": 26.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 28,
+          "RADistanceRaw": 27.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 29,
+          "RADistanceRaw": 28.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 30,
+          "RADistanceRaw": 29.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 31,
+          "RADistanceRaw": 30.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 32,
+          "RADistanceRaw": 31.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 33,
+          "RADistanceRaw": 32.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 34,
+          "RADistanceRaw": 33.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 35,
+          "RADistanceRaw": 34.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 36,
+          "RADistanceRaw": 35.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 37,
+          "RADistanceRaw": 36.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 38,
+          "RADistanceRaw": 37.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 39,
+          "RADistanceRaw": 38.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 40,
+          "RADistanceRaw": 39.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 41,
+          "RADistanceRaw": 40.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 42,
+          "RADistanceRaw": 41.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 43,
+          "RADistanceRaw": 42.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 44,
+          "RADistanceRaw": 43.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 45,
+          "RADistanceRaw": 44.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 46,
+          "RADistanceRaw": 45.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 47,
+          "RADistanceRaw": 46.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 48,
+          "RADistanceRaw": 47.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 49,
+          "RADistanceRaw": 48.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 50,
+          "RADistanceRaw": 49.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 51,
+          "RADistanceRaw": 50.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 52,
+          "RADistanceRaw": 51.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 53,
+          "RADistanceRaw": 52.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 54,
+          "RADistanceRaw": 53.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 55,
+          "RADistanceRaw": 54.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 56,
+          "RADistanceRaw": 55.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 57,
+          "RADistanceRaw": 56.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 58,
+          "RADistanceRaw": 57.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 59,
+          "RADistanceRaw": 58.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 60,
+          "RADistanceRaw": 59.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 61,
+          "RADistanceRaw": 60.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 62,
+          "RADistanceRaw": 61.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 63,
+          "RADistanceRaw": 62.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 64,
+          "RADistanceRaw": 63.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 65,
+          "RADistanceRaw": 64.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 66,
+          "RADistanceRaw": 65.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 67,
+          "RADistanceRaw": 66.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 68,
+          "RADistanceRaw": 67.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 69,
+          "RADistanceRaw": 68.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 70,
+          "RADistanceRaw": 69.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 71,
+          "RADistanceRaw": 70.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 72,
+          "RADistanceRaw": 71.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 73,
+          "RADistanceRaw": 72.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 74,
+          "RADistanceRaw": 73.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 75,
+          "RADistanceRaw": 74.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 76,
+          "RADistanceRaw": 75.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 77,
+          "RADistanceRaw": 76.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 78,
+          "RADistanceRaw": 77.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 79,
+          "RADistanceRaw": 78.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 80,
+          "RADistanceRaw": 79.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 81,
+          "RADistanceRaw": 80.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 82,
+          "RADistanceRaw": 81.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 83,
+          "RADistanceRaw": 82.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 84,
+          "RADistanceRaw": 83.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 85,
+          "RADistanceRaw": 84.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 86,
+          "RADistanceRaw": 85.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 87,
+          "RADistanceRaw": 86.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 88,
+          "RADistanceRaw": 87.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 89,
+          "RADistanceRaw": 88.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 90,
+          "RADistanceRaw": 89.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 91,
+          "RADistanceRaw": 90.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 92,
+          "RADistanceRaw": 91.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 93,
+          "RADistanceRaw": 92.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 94,
+          "RADistanceRaw": 93.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 95,
+          "RADistanceRaw": 94.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 96,
+          "RADistanceRaw": 95.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 97,
+          "RADistanceRaw": 96.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 98,
+          "RADistanceRaw": 97.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 99,
+          "RADistanceRaw": 98.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 100,
+          "RADistanceRaw": 99.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 101,
+          "RADistanceRaw": 100.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 102,
+          "RADistanceRaw": 101.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 103,
+          "RADistanceRaw": 102.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 104,
+          "RADistanceRaw": 103.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 105,
+          "RADistanceRaw": 104.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 106,
+          "RADistanceRaw": 105.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 107,
+          "RADistanceRaw": 106.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 108,
+          "RADistanceRaw": 107.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 109,
+          "RADistanceRaw": 108.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 110,
+          "RADistanceRaw": 109.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 111,
+          "RADistanceRaw": 110.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 112,
+          "RADistanceRaw": 111.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 113,
+          "RADistanceRaw": 112.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 114,
+          "RADistanceRaw": 113.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 115,
+          "RADistanceRaw": 114.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 116,
+          "RADistanceRaw": 115.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 117,
+          "RADistanceRaw": 116.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 118,
+          "RADistanceRaw": 117.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 119,
+          "RADistanceRaw": 118.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 120,
+          "RADistanceRaw": 119.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuidingStopped"
+        },
+        {
+          "Event": "StartGuiding"
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 121,
+          "RADistanceRaw": 120.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 122,
+          "RADistanceRaw": 121.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 123,
+          "RADistanceRaw": 122.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 124,
+          "RADistanceRaw": 123.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 125,
+          "RADistanceRaw": 124.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 126,
+          "RADistanceRaw": 125.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 127,
+          "RADistanceRaw": 126.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 128,
+          "RADistanceRaw": 127.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 129,
+          "RADistanceRaw": 128.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 130,
+          "RADistanceRaw": 129.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 131,
+          "RADistanceRaw": 130.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 132,
+          "RADistanceRaw": 131.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 133,
+          "RADistanceRaw": 132.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 134,
+          "RADistanceRaw": 133.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 135,
+          "RADistanceRaw": 134.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 136,
+          "RADistanceRaw": 135.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 137,
+          "RADistanceRaw": 136.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 138,
+          "RADistanceRaw": 137.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 139,
+          "RADistanceRaw": 138.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 140,
+          "RADistanceRaw": 139.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 141,
+          "RADistanceRaw": 140.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 142,
+          "RADistanceRaw": 141.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 143,
+          "RADistanceRaw": 142.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 144,
+          "RADistanceRaw": 143.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 145,
+          "RADistanceRaw": 144.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 146,
+          "RADistanceRaw": 145.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 147,
+          "RADistanceRaw": 146.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 148,
+          "RADistanceRaw": 147.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 149,
+          "RADistanceRaw": 148.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 150,
+          "RADistanceRaw": 149.0,
+          "DECDistanceRaw": 1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        }
+      ],
+      "expected": {
+        "raPx": 28.86607,
+        "decPx": 0.0,
+        "totalPx": 28.86607,
+        "samples": 100
+      }
+    },
+    {
+      "name": "a steady offset from the lock position has no spread",
+      "lines": [
+        {
+          "Event": "GuideStep",
+          "Frame": 1,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": -1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 2,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": -1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 3,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": -1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 4,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": -1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        },
+        {
+          "Event": "GuideStep",
+          "Frame": 5,
+          "RADistanceRaw": 2.0,
+          "DECDistanceRaw": -1.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        }
+      ],
+      "expected": {
+        "raPx": 0.0,
+        "decPx": 0.0,
+        "totalPx": 0.0,
+        "samples": 5
+      }
+    },
+    {
+      "name": "one step has no spread",
+      "lines": [
+        {
+          "Event": "GuideStep",
+          "Frame": 1,
+          "RADistanceRaw": 3.0,
+          "DECDistanceRaw": 4.0,
+          "SNR": 20.0,
+          "StarMass": 5000.0
+        }
+      ],
+      "expected": {
+        "raPx": 0.0,
+        "decPx": 0.0,
+        "totalPx": 0.0,
+        "samples": 1
+      }
+    }
+  ]
+}

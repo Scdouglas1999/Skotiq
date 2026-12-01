@@ -646,3 +646,33 @@ mod consecutive_reject_limit {
         }
     }
 }
+
+/// A frame's guide RMS (its `GUIDERMS` card and its row) is the RMS the
+/// guider shows, in arcseconds, not the pixel distance from the lock
+/// position that settle bounds are judged in.
+#[tokio::test]
+async fn a_frame_records_the_guide_rms_the_guider_shows_in_arcseconds() {
+    let ops = ScriptedDomeRotatorOps::new()
+        .with_guiding(true)
+        .with_guider_rms(0.7)
+        .with_guider_shown_rms_arcsec(1.25);
+    let rig = crate::RunRig::default();
+    let identity = crate::FrameIdentity::default();
+    let ctx = crate::instructions::sample_frame_context(
+        &ops,
+        &crate::instructions::CaptureFacts {
+            rig: &rig,
+            identity: &identity,
+            commanded_secs: 1.0,
+            binning: (1, 1),
+            frame_type: "Light",
+            exposure_started_at: chrono::Utc::now(),
+            filter: (None, None),
+            target_name: None,
+            set_temp_c: None,
+        },
+        &ImageData::default(),
+    )
+    .await;
+    assert_eq!(ctx.guide_rms_arcsec, Some(1.25));
+}

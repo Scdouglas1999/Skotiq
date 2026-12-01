@@ -10,9 +10,17 @@ pub struct GuidingStatus {
     /// run, an action or the operator). `None` when nothing asked: a guider
     /// that is not guiding with no reason lost its star.
     pub stop_reason: Option<crate::GuidingStopReason>,
+    /// Root mean square distance of the guide star from the lock position,
+    /// per axis and total, in guide-camera pixels: what settle and recovery
+    /// bounds are judged in.
     pub rms_ra: f64,
     pub rms_dec: f64,
     pub rms_total: f64,
+    /// Total guide RMS as the guider shows it, in arcseconds: for PHD2 the
+    /// RMS under its graph (`skotiq_phd2::GuideRmsWindow`) times PHD2's pixel
+    /// scale. `None` when the guider reports no pixel scale or no steps yet.
+    /// Frame records and the `GUIDERMS` header card carry this one.
+    pub shown_rms_arcsec: Option<f64>,
 }
 
 /// How bright a guide star measures: PHD2's signal-to-noise ratio and its

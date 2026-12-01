@@ -200,16 +200,6 @@ double nightGuideSpan(Iterable<double> values, {double floor = 0.5}) {
   return nightNiceCeil(math.max(floor, math.min(peak, limit)));
 }
 
-double _rms(Iterable<double> values) {
-  var sum = 0.0;
-  var n = 0;
-  for (final v in values) {
-    sum += v * v;
-    n++;
-  }
-  return math.sqrt(sum / n);
-}
-
 /// The guiding chart's lines (arcseconds when the scale is known, else
 /// pixels), dither marks and legend.
 final nightGuideSeriesProvider = Provider<NightSeriesVm>((ref) {
@@ -222,10 +212,13 @@ final nightGuideSeriesProvider = Provider<NightSeriesVm>((ref) {
   // Pixels stay pixels when the guider has not reported a scale.
   double shown(double px) => scale == null ? px : px * scale;
   String distance(double px) => guideDistanceText(px, scale);
+  final stats = ref.watch(guideStatsProvider);
+  // No RMS until guiding measures a step: a stopped guider's zeros are not
+  // a measurement.
+  String? rms(double px) => stats.frameCount > 0 ? distance(px) : null;
   final dithers = ref.watch(
     nightSessionEventsProvider.select((events) => events.dithers),
   );
-  final stats = ref.watch(guideStatsProvider);
   if (samples.isEmpty) {
     return const NightSeriesVm(
       lines: <SeriesLineVm>[
@@ -246,8 +239,6 @@ final nightGuideSeriesProvider = Provider<NightSeriesVm>((ref) {
   final duration = window.duration;
   // A fixed span, so the trace scrolls rather than stretches.
   final from = duration == null ? samples.first.t : to.subtract(duration);
-  final rmsRa = _rms(samples.map((s) => s.raPx));
-  final rmsDec = _rms(samples.map((s) => s.decPx));
   final peak = samples.fold<double>(
     0,
     (worst, s) => math.max(worst, math.max(s.raPx.abs(), s.decPx.abs())),
@@ -282,15 +273,15 @@ final nightGuideSeriesProvider = Provider<NightSeriesVm>((ref) {
     legend: <MetricVm>[
       MetricVm(
         label: const NightText('nightSessionGuideRms'),
-        value: distance(math.sqrt(rmsRa * rmsRa + rmsDec * rmsDec)),
+        value: rms(stats.rmsTotal),
       ),
       MetricVm(
         label: const NightText('nightSessionGuideRa'),
-        value: distance(rmsRa),
+        value: rms(stats.rmsRa),
       ),
       MetricVm(
         label: const NightText('nightSessionGuideDec'),
-        value: distance(rmsDec),
+        value: rms(stats.rmsDec),
       ),
       MetricVm(
         label: const NightText('nightSessionGuidePeak'),
