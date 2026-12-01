@@ -82,6 +82,22 @@ void main() {
     ]);
   });
 
+  test('a paused run stays held until the focuser reports arrival', () async {
+    container.read(focuserStateProvider.notifier)
+      ..setConnecting('focuser-1', 'Focuser')
+      ..setConnected(maxPosition: 10000, isAbsolute: true);
+    run(SequenceExecutionState.paused);
+    await container.read(deviceServiceProvider).moveFocuserTo(5200);
+    expect(backend.log, [
+      'hold manual focuser move',
+      'focuser 5200',
+      'focuser status moving',
+      'focuser status moving',
+      'focuser status 5200',
+      'release manual focuser move',
+    ]);
+  });
+
   test('Park is never refused', () async {
     run(SequenceExecutionState.running);
     await container.read(deviceServiceProvider).parkMount();
@@ -118,6 +134,31 @@ class _RigBackend extends DisconnectedBackend {
   Future<void> filterWheelSetPosition(String deviceId, int position) async {
     log.add('filter $position');
     _filterPosition = position;
+  }
+
+  var _focuserTarget = 5000;
+  var _focuserReadsWhileMoving = 0;
+
+  @override
+  Future<void> focuserMoveTo(String deviceId, int position) async {
+    log.add('focuser $position');
+    _focuserTarget = position;
+    _focuserReadsWhileMoving = 2;
+  }
+
+  @override
+  Future<FocuserStatus> getFocuserStatus(String deviceId) async {
+    final moving = _focuserReadsWhileMoving > 0;
+    if (moving) _focuserReadsWhileMoving--;
+    log.add(moving ? 'focuser status moving' : 'focuser status $_focuserTarget');
+    return FocuserStatus(
+      connected: true,
+      position: moving ? _focuserTarget - 100 : _focuserTarget,
+      moving: moving,
+      maxPosition: 10000,
+      isAbsolute: true,
+      hasTemperature: false,
+    );
   }
 
   @override
