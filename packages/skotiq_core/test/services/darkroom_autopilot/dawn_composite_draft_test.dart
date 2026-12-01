@@ -234,7 +234,7 @@ void main() {
     expect((provedStep['params'] as Map)['whiteReference'], 'averageStar');
 
     final color = draft.steps[draft.indexOfOp('color_calibrate')];
-    final params = color['params'] as Map<String, dynamic>;
+    final params = color.params;
     expect(params['whiteReference'], 'averageStar');
     expect(params['neutralizeBackground'], true);
     expect(params['channelScale'], [0.75, 1.0, 0.5]);
@@ -248,12 +248,10 @@ void main() {
 
   test('the re-measured stretch keeps its color-preserving mode', () async {
     final draft = (await _build(_CompositeDarkroom())).draft!;
-    final stretch =
-        draft.steps[draft.indexOfOp('stretch')]['params']
-            as Map<String, dynamic>;
+    final stretch = draft.steps[draft.indexOfOp('stretch')].params;
     expect(stretch['blackPoint'], 2100.0);
     expect(stretch['colorMode'], 'luminance');
-    expect(draft.steps.first['opId'], DarkroomOpIds.channelCombine);
+    expect(draft.steps.first.opId, DarkroomOpIds.channelCombine);
   });
 
   test('a set that does not combine returns the reason and no draft', () async {
