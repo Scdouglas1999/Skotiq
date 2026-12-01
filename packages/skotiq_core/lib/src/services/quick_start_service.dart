@@ -20,6 +20,8 @@ import '../utils/json_validation.dart';
 import '../models/backend/backend_types.dart';
 import '../utils/logging_service.dart';
 import '../database/rows/imaging_session_status.dart';
+import '../database/stores/host_records.dart';
+import '../providers/host_role.dart';
 part 'quick_start_service/quick_start_models.dart';
 part 'quick_start_service/quick_start_providers.dart';
 
@@ -72,6 +74,46 @@ class LocalQuickStartRecords implements QuickStartRecords {
   @override
   Future<int?> plannedFrames(int sequenceId) async =>
       (await checkpointsDao.getCheckpoint(sequenceId))?.totalFrames;
+}
+
+/// [QuickStartRecords] of a linked host. The host does not serve its stored
+/// checkpoints, so no plan total is known.
+class HostQuickStartRecords implements QuickStartRecords {
+  HostQuickStartRecords({
+    required this.sessions,
+    required this.targets,
+    required this.sequences,
+    required this.profiles,
+  });
+
+  final SessionHistory sessions;
+  final TargetLibrary targets;
+  final SequenceLibrary sequences;
+  final EquipmentProfileLibrary profiles;
+
+  @override
+  Future<List<db.ImagingSession>> newestSessions(int limit) async =>
+      (await sessions.watchAllSessions().first).take(limit).toList();
+
+  @override
+  Future<db.DbTarget?> target(int id) async =>
+      (await targets.getAllTargets()).where((t) => t.id == id).firstOrNull;
+
+  @override
+  Future<db.DbSequence?> sequence(int id) async =>
+      (await sequences.watchAllSequences().first)
+          .where((s) => s.id == id)
+          .firstOrNull;
+
+  @override
+  Future<String?> profileName(int id) async =>
+      (await profiles.watchAllProfiles().first)
+          .where((p) => p.id == id)
+          .firstOrNull
+          ?.name;
+
+  @override
+  Future<int?> plannedFrames(int sequenceId) async => null;
 }
 
 /// The Continue Session prompt's context: the newest run in [records], when
