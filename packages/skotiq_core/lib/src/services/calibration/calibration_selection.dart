@@ -245,9 +245,8 @@ class CalibrationKey {
         !_bothNameTheSame(have.opticalTrainId, opticalTrainId)) {
       return false;
     }
-    if (filter != null && !sameFilter(have.filter ?? '', filter!)) {
-      return false;
-    }
+    final wanted = filter;
+    if (wanted != null && !_sameFilterName(have.filter, wanted)) return false;
     return rule._exposureAgrees(have, this) &&
         rule._temperatureAgrees(have, this);
   }
@@ -256,6 +255,10 @@ class CalibrationKey {
     final trimmed = value?.trim();
     return trimmed == null || trimmed.isEmpty ? null : trimmed;
   }
+
+  /// A record that names no filter was taken through none.
+  static bool _sameFilterName(String? have, String need) =>
+      have == null ? filterIdentity(need).isEmpty : sameFilter(have, need);
 
   static bool _bothNameTheSame(String? have, String? need) =>
       have == null || need == null || have == need;
