@@ -5,7 +5,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../sequencer/widgets/run_dashboard/frame_detail_dialog.dart';
+import '../analytics/widgets/frame_detail_dialog.dart';
 import 'session_review_controller.dart';
 import 'widgets/build_in_darkroom_button.dart';
 import 'widgets/darkroom_pass_banner.dart';
