@@ -85,10 +85,11 @@ class TargetSuggestionService {
 
   /// One catalog or library object as tonight's suggestion, scored and
   /// described like every suggestion of [getSuggestionsForTonight] but never
-  /// filtered out: an object that does not clear the floor tonight, or that
-  /// could not be scored (no scorer on an unlinked phone), comes back with
-  /// score 0 and no hours above the floor. Null under midnight sun, when
-  /// there is no night to plan.
+  /// filtered out. An object that never clears the floor tonight comes back
+  /// with score 0 and no hours above it; one that could not be scored (no
+  /// scorer on an unlinked phone) with score 0 and its time above the floor
+  /// from [AltitudeFloor.windowAbove]. Null under midnight sun, when there is
+  /// no night to plan.
   Future<TargetSuggestion?> forCatalogObject({
     required DbTarget target,
     required double latitude,
@@ -228,9 +229,9 @@ class _TonightSuggestionScorer {
     final sky = _nightSky(observationTime, latitude, longitude);
     if (sky == null) return null;
     final object = _targetToCelestialObject(target);
-    TargetScore? score;
+    List<TargetScore>? scores;
     try {
-      final scores = await scorer.scoreForNight(
+      scores = await scorer.scoreForNight(
         NightScoringRequest(
           latitudeDeg: latitude,
           longitudeDeg: longitude,
@@ -243,25 +244,25 @@ class _TonightSuggestionScorer {
           targets: [object],
         ),
       );
-      score = scores.firstOrNull;
     } catch (error) {
       warnings.add('Could not score ${target.name} for tonight: $error');
     }
+    TargetScore unscored({AltitudeFloor? floor}) => _unscored(
+      object,
+      sky,
+      now: observationTime,
+      latitude: latitude,
+      longitude: longitude,
+      floor: floor,
+    );
+    final score = switch (scores) {
+      [final scored, ...] => scored,
+      // The scorer leaves out an object that never clears the floor.
+      [] => unscored(),
+      null => unscored(floor: floor),
+    };
     return build(
-      scored: [
-        (
-          target: target,
-          score:
-              score ??
-              _unscored(
-                object,
-                sky,
-                now: observationTime,
-                latitude: latitude,
-                longitude: longitude,
-              ),
-        ),
-      ],
+      scored: [(target: target, score: score)],
       config: const TargetSuggestionConfig(),
       sessions: const [],
       nightWindow: sky.night,
@@ -295,15 +296,17 @@ class _TonightSuggestionScorer {
     );
   }
 
-  /// [object] with score 0 and no time above the floor: where it stands now,
-  /// and its highest point of the night (its culmination when that falls in
-  /// the night, else the higher end of the night).
+  /// [object] with score 0: where it stands now, its highest point of the
+  /// night (its culmination when that falls in the night, else the higher end
+  /// of the night) and, given the [floor], its longest stretch above it in
+  /// the night; with no floor, no time above it.
   TargetScore _unscored(
     CelestialObject object,
     _NightSky sky, {
     required DateTime now,
     required double latitude,
     required double longitude,
+    AltitudeFloor? floor,
   }) {
     final raDeg = object.coordinates.raDegrees;
     final decDeg = object.coordinates.dec;
@@ -335,6 +338,14 @@ class _TonightSuggestionScorer {
             !transit.isAfter(sky.night.end)
         ? altitudeAt(transit)
         : max(altitudeAt(sky.night.start), altitudeAt(sky.night.end));
+    final above = floor?.windowAbove(
+      raDeg: raDeg,
+      decDeg: decDeg,
+      from: sky.night.start,
+      until: sky.night.end,
+      latitudeDeg: latitude,
+      longitudeDeg: longitude,
+    );
     return TargetScore(
       target: object,
       totalScore: 0,
@@ -355,7 +366,11 @@ class _TonightSuggestionScorer {
           dec2Deg: sky.moonJ2000.$2,
         ),
         peakAltitude: peak,
-        hoursAboveMinAlt: 0,
+        hoursAboveMinAlt: above == null
+            ? 0
+            : above.end.difference(above.start).inSeconds / 3600,
+        aboveFloorFrom: above?.start,
+        aboveFloorUntil: above?.end,
       ),
     );
   }

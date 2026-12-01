@@ -79,9 +79,29 @@ void main() {
       );
       expect(suggestion, isNotNull);
       expect(suggestion!.totalScore, 0);
-      expect(suggestion.visibility.hoursAboveMinAlt, 0);
       // M31 culminates near the zenith at 40 N on a November night.
       expect(suggestion.visibility.peakAltitude, greaterThan(80));
+      // Its time above the floor is still the floor's own answer.
+      final night = planningNight(
+        now: DateTime.utc(2026, 11, 16, 1),
+        latitudeDeg: 40,
+        longitudeDeg: -75,
+      )!;
+      final above = _floor.windowAbove(
+        raDeg: 0.712 * 15,
+        decDeg: 41.2,
+        from: night.start,
+        until: night.end,
+        latitudeDeg: 40,
+        longitudeDeg: -75,
+      )!;
+      expect(suggestion.visibility.aboveFloorFrom, above.start);
+      expect(suggestion.visibility.aboveFloorUntil, above.end);
+      expect(
+        suggestion.visibility.hoursAboveMinAlt,
+        above.end.difference(above.start).inSeconds / 3600,
+      );
+      expect(suggestion.visibility.hoursAboveMinAlt, greaterThan(4));
       verify(
         () => logger.warning(
           any(that: contains('Could not score M31')),

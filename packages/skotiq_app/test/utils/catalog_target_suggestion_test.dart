@@ -22,6 +22,26 @@ class _SiteSettings extends AppSettingsNotifier {
 
 class _MockLogger extends Mock implements LoggingService {}
 
+class _FakeGoalService extends Mock implements IntegrationGoalService {}
+
+const _profile = EquipmentProfileModel(
+  id: 1,
+  name: 'OSC, no filter wheel',
+  focalLength: 250,
+  aperture: 51,
+  cameraName: 'ZWO ASI2600MC Pro',
+);
+
+const _exposureContext = SmartNightExposureContext(
+  camera: CameraExposureSpec(readNoiseE: 1.5, fullWellE: 51000, qePeak: 0.91),
+  bortleClass: 5,
+  focalLengthMm: 250,
+  apertureMm: 51,
+  pixelSizeMicrons: 3.76,
+  userCapSeconds: 300,
+  floorSeconds: 10,
+);
+
 /// 20:00 at the site on a November evening.
 final _evening = DateTime.utc(2026, 11, 16, 1);
 
@@ -292,5 +312,68 @@ void main() {
     );
     expect(library.ensured, ['M31']);
     await tester.pump();
+  });
+
+  testWidgets('a plan built from the sky chart gets the Planner\'s window',
+      (tester) async {
+    final goals = _FakeGoalService();
+    when(() => goals.progressForTarget(any()))
+        .thenAnswer((_) async => const []);
+    final planner = (await tester.runAsync(
+      () => service.getSuggestionsForTonight(
+        config: const TargetSuggestionConfig(minScore: 0),
+        latitude: 40,
+        longitude: -75,
+        targets: [_row(id: 77, name: 'M31', ra: 0.712, dec: 41.2)],
+        sessions: const [],
+        observationTime: _evening,
+        floor: _floor,
+      ),
+    ))!
+        .single;
+    final (fromChart, fromPlanner) = await _withRef(
+      tester,
+      [
+        ...overrides(),
+        activeEquipmentProfileProvider.overrideWithValue(_profile),
+        effectiveFiltersProvider.overrideWithValue(const []),
+        smartNightExposureContextProvider.overrideWith(
+          (ref) async => _exposureContext,
+        ),
+        integrationGoalServiceProvider.overrideWithValue(goals),
+      ],
+      (ref) async {
+        final chart = await catalogTargetSuggestion(
+          ref: ref,
+          targetName: 'M31',
+          raHours: 0.712,
+          decDegrees: 41.2,
+          catalogId: 'M31',
+          objectType: 'Galaxy',
+        );
+        return (
+          await buildPlanTonightTargetSequenceFromSuggestion(
+            ref: ref,
+            target: chart,
+          ),
+          await buildPlanTonightTargetSequenceFromSuggestion(
+            ref: ref,
+            target: planner,
+          ),
+        );
+      },
+    );
+    expect(
+      fromChart.plannedTarget.windowStart,
+      fromPlanner.plannedTarget.windowStart,
+    );
+    expect(
+      fromChart.plannedTarget.windowEnd,
+      fromPlanner.plannedTarget.windowEnd,
+    );
+    expect(
+      fromChart.plannedTarget.integrationSecs,
+      fromPlanner.plannedTarget.integrationSecs,
+    );
   });
 }
