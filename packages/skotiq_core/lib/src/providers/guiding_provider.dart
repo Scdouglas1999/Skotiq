@@ -18,6 +18,7 @@ import '../utils/logging_service.dart';
 import '../backend/phd2_status_poll.dart';
 import '../settings/guide_settle.dart';
 import '../utils/device_id.dart';
+import '../utils/guide_rms_window.dart';
 import '../utils/rolling_rms_calculator.dart';
 import 'backend_provider.dart';
 import 'database_provider.dart' show activeProfileProvider;
