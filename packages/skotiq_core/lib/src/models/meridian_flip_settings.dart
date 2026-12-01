@@ -226,6 +226,16 @@ abstract class MeridianFlipSettings with _$MeridianFlipSettings {
     return retryDelaysSeconds[attempt];
   }
 
+  /// Hours past the meridian at which the flip is due, or null for the
+  /// tracking-limit methods, whose moment only the mount knows. The run
+  /// flips earlier when the mount reports a limit before this hour angle.
+  double? get flipHourAngle => switch (triggerMethod) {
+    MeridianTriggerMethod.minutesPastMeridian => minutesPastMeridian / 60.0,
+    MeridianTriggerMethod.hourAngleThreshold => hourAngleThreshold,
+    MeridianTriggerMethod.minutesBeforeLimit ||
+    MeridianTriggerMethod.onTrackingLimitHit => null,
+  };
+
   /// How long before the flip the run stops tracking and taking frames, in
   /// minutes of hour angle (the pre-meridian hold to the flip threshold);
   /// null when there is no hold. The hold runs under the two methods that

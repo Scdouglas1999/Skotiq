@@ -24,11 +24,11 @@ class _Mount extends MountStateNotifier {
     state = const MountState(
       connectionState: DeviceConnectionState.connected,
       isTracking: true,
-      sideOfPier: 'West',
+      sideOfPier: PierSide.west,
     );
   }
 
-  void pier(String side) => state = state.copyWith(sideOfPier: side);
+  void pier(PierSide side) => state = state.copyWith(sideOfPier: side);
 }
 
 class _Progress extends RunRecordNotifier {
@@ -109,7 +109,7 @@ class _Rig {
   void emit(sk_events.SkotiqEvent event) =>
       container.read(eventHistoryProvider.notifier).addEvent(event);
 
-  void pier(String side) =>
+  void pier(PierSide side) =>
       (container.read(mountStateProvider.notifier) as _Mount).pier(side);
 
   NightFlipState get flip => container.read(nightFlipProvider);
@@ -211,7 +211,7 @@ void main() {
     rig.emit(_triggerFired(_t0));
     expect(rig.flip.doneForThisTransit, isFalse);
 
-    rig.pier('East');
+    rig.pier(PierSide.east);
     expect(rig.flip.doneForThisTransit, isTrue);
 
     rig.emit(_outcome(DateTime(2026, 11, 3, 22, 51, 28), 'failed'));
@@ -233,16 +233,16 @@ void main() {
 
     // Recovery on the new side keeps retrying; the mount's new side is not
     // taken as where this flip started.
-    rig.pier('East');
+    rig.pier(PierSide.east);
     rig.emit(_attemptFailed(DateTime(2026, 11, 3, 22, 42, 26), 2, 60));
     expect(rig.flip.doneForThisTransit, isTrue);
-    expect(rig.flip.pierAtStart, 'west');
+    expect(rig.flip.pierAtStart, PierSide.west);
   });
 
   test('a pier change with no flip under way is not a flip', () {
     final rig = _Rig();
     addTearDown(rig.container.dispose);
-    rig.pier('East');
+    rig.pier(PierSide.east);
     expect(rig.flip.doneForThisTransit, isFalse);
   });
 
@@ -252,7 +252,7 @@ void main() {
     final execution = rig.container.read(runRecordProvider.notifier);
     execution.setLifecycle(SequenceExecutionState.running);
     rig.emit(_triggerFired(_t0));
-    rig.pier('East');
+    rig.pier(PierSide.east);
     expect(rig.flip.doneForThisTransit, isTrue);
 
     execution.setLifecycle(SequenceExecutionState.failed);
@@ -265,7 +265,7 @@ void main() {
     final rig = _Rig();
     addTearDown(rig.container.dispose);
     rig.emit(_triggerFired(_t0));
-    rig.pier('East');
+    rig.pier(PierSide.east);
     expect(rig.flip.doneForThisTransit, isTrue);
 
     rig.emit(_triggerFired(_t0.add(const Duration(hours: 3))));

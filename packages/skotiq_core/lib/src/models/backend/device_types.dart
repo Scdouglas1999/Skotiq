@@ -30,6 +30,18 @@ const String guideCameraLabel = 'guide camera';
 enum DriverType { ascom, alpaca, indi, native, simulator }
 
 /// Side of pier for German Equatorial mounts
-enum PierSide { east, west, unknown }
+enum PierSide {
+  east,
+  west,
+  unknown;
+
+  /// 'East' or 'West', as frame records store it and the app shows it; null
+  /// when the mount does not say.
+  String? get label => switch (this) {
+    PierSide.east => 'East',
+    PierSide.west => 'West',
+    PierSide.unknown => null,
+  };
+}
 
 enum CameraState { idle, waiting, exposing, reading, download, error }

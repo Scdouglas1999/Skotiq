@@ -273,10 +273,10 @@ class _PositionSectionState extends ConsumerState<_PositionSection> {
         ? null
         : AstronomyCalculations.hourAngleHours(ra, lst);
     final toFlip = countdown.isArmed ? countdown.timeToFlip : null;
-    final pierKey = switch (mount.sideOfPier?.trim().toLowerCase()) {
-      'east' || 'pierside_east' => 'nightScopePierEast',
-      'west' || 'pierside_west' => 'nightScopePierWest',
-      _ => null,
+    final pierKey = switch (mount.sideOfPier) {
+      PierSide.east => 'nightScopePierEast',
+      PierSide.west => 'nightScopePierWest',
+      PierSide.unknown => null,
     };
 
     final (status, statusTone) = !connected

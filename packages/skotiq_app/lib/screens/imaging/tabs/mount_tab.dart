@@ -18,7 +18,6 @@ import 'package:skotiq_core/utils.dart' show CoordinateParser;
 import '../../../services/mount_command_service.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/slew_dropdown_button.dart';
-import '../widgets/meridian_flip_countdown_banner.dart' show pierSideLabel;
 import '../widgets/panel_widgets.dart';
 import '../../../router/app_routes.dart';
 import '../../../utils/watch_while_shown.dart';
@@ -646,11 +645,7 @@ class _StatusBlock extends StatelessWidget {
   }
 
   /// The reported side of pier, or null when the mount does not say.
-  String? get _pierSide {
-    final side = mountState.sideOfPier?.trim();
-    if (!isConnected || side == null || side.isEmpty) return null;
-    return pierSideLabel(side);
-  }
+  String? get _pierSide => isConnected ? mountState.sideOfPier.label : null;
 
   @override
   Widget build(BuildContext context) {

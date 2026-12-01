@@ -124,7 +124,7 @@ Future<void> _pump(WidgetTester tester) async {
           disabledReason: null,
           method: MeridianTriggerMethod.minutesPastMeridian,
           hourAngleHours: -3.1,
-          sideOfPier: 'East',
+          sideOfPier: PierSide.east,
         ),
       ),
     ],

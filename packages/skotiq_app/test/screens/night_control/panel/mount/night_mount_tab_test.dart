@@ -108,7 +108,7 @@ void main() {
           disabledReason: 'Already past meridian: flip imminent',
           method: MeridianTriggerMethod.minutesPastMeridian,
           hourAngleHours: 4.75,
-          sideOfPier: null,
+          sideOfPier: PierSide.unknown,
         ),
       ),
     ]);

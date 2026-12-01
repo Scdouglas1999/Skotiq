@@ -11,6 +11,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show ditherCadenceFor;
 import 'package:skotiq_ui/skotiq_ui.dart' show MetricGridTone;
 
 import '../../../../services/night_session/night_session_events.dart';
@@ -170,7 +171,8 @@ DateTime? _moonSetTonight(TonightNight night) {
   return set;
 }
 
-/// "Dither after #45": the running exposure step dithers every N frames.
+/// "Dither after #45": the running exposure step dithers every N frames, by
+/// the run's rule ([ditherCadenceFor]).
 ///
 /// The frame number continues this session's frame count. Falls back to a
 /// dither-interval trigger's cadence when the step itself has none. Null when
@@ -178,9 +180,12 @@ DateTime? _moonSetTonight(TonightNight night) {
 /// never dithers after a burst's last frame).
 UpcomingItemVm? _nextDither(Ref ref, NightPlanTree? tree) {
   final active = ref.watch(nightActiveStepProvider)?.node;
-  if (active is ExposureNode && active.frameType == FrameType.light) {
-    final every = active.ditherEvery;
-    if (every != null && every > 0) {
+  if (active is ExposureNode) {
+    final every = ditherCadenceFor(
+      active,
+      ref.watch(appSettingsProvider).valueOrNull,
+    );
+    if (every != null) {
       final frames = nightNodeFrames(
         active.id,
         tally: ref.watch(nodeExposureTallyProvider),
@@ -196,25 +201,17 @@ UpcomingItemVm? _nextDither(Ref ref, NightPlanTree? tree) {
       );
     }
   }
-  // A Smart Exposure dithers on each filter's own cadence; the filter
-  // exposing now says which one. The cadence counts inside one burst, and
-  // the executor never dithers after a burst's last frame, so it only ever
-  // fires when a burst is longer than it: rotating filters one frame at a
-  // time, a plan's "dither every 2" never dithers.
+  // A Smart Exposure dithers on the cadence of the filter exposing now.
   if (active is SmartExposureNode) {
     final filter =
         ref.watch(sequenceProgressProvider.select((p) => p.currentFilter));
-    final plan = active.plans.where((p) => p.filterName == filter).firstOrNull;
-    final every = plan?.ditherEvery;
-    if (plan != null && every != null && every > 0) {
-      final burst = active.loopUntilStopped
-          ? 1
-          : active.rotateFilters || plan.depthGoal != null
-              ? active.batchSize
-              : plan.count;
-      if (burst > every) {
-        return UpcomingItemVm(kind: UpcomingKind.dither, everyFrames: every);
-      }
+    final every = ditherCadenceFor(
+      active,
+      ref.watch(appSettingsProvider).valueOrNull,
+      filter: filter,
+    );
+    if (every != null) {
+      return UpcomingItemVm(kind: UpcomingKind.dither, everyFrames: every);
     }
   }
   final trigger = tree?.entries

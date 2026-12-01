@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../backend/device_capabilities.dart' show TrackingRate;
+import '../backend/device_types.dart' show PierSide;
 import '../../errors/device_connect_exception.dart';
 import '../../errors/error_text.dart';
 import '../../errors/skotiq_error.dart';

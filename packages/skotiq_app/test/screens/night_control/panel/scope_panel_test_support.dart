@@ -90,7 +90,7 @@ const MountState kTrackingMount = MountState(
   azimuth: 171.2,
   isTracking: true,
   isParked: false,
-  sideOfPier: 'West',
+  sideOfPier: PierSide.west,
   trackingRate: TrackingRate.sidereal,
   canSetTrackingRate: true,
 );

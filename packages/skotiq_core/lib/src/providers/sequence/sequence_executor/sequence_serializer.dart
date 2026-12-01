@@ -21,7 +21,7 @@ import '../../focuser_backlash_provider.dart'
     show measuredFocuserBacklashStepsProvider;
 import '../../meridian_flip_provider.dart';
 import '../../settings_provider.dart';
-import '../exposure_dither.dart';
+import '../../../settings/dither_cadence.dart';
 import '../sequencer_defaults.dart';
 
 /// Translates the Dart sequence model into the JSON the Rust executor loads.

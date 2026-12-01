@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show ditherCadenceFor;
 
 import '../../../../utils/guide_distance.dart';
 import '../../data/plan/night_plan_inputs.dart';
@@ -60,38 +61,32 @@ final nightGuideRmsProvider = Provider<NightGuideRms>((ref) {
   );
 });
 
-/// How many frames the run dithers after: the running exposure step's, else
-/// the first light step's, else a dither-interval trigger's. A light step is an
-/// exposure or a smart exposure (whose filter plans carry the number). A step
-/// without its own number takes the app's dither setting when the run is
-/// sent, and so does a run with no plan loaded yet. Null when nothing
-/// dithers.
+/// How many frames the run dithers after: the running light step's, else the
+/// first light step's, else a dither-interval trigger's, by the run's own
+/// rule ([ditherCadenceFor]). A run with no plan loaded yet takes the app's
+/// dither setting. Null when nothing dithers.
 final nightDitherEveryProvider = Provider<int?>((ref) {
   final settings = ref.watch(appSettingsProvider).valueOrNull;
-  final appEvery = settings != null && settings.ditherEnabled
-      ? settings.ditherEveryFrames
-      : null;
-  int? positive(int? every) => every != null && every > 0 ? every : null;
-  int? stepEvery(SequenceNode node) => switch (node) {
-        ExposureNode(:final ditherEvery) => ditherEvery,
-        SmartExposureNode(:final plans) =>
-          plans.map((plan) => plan.ditherEvery).nonNulls.firstOrNull,
-        _ => null,
-      };
   bool isLightStep(SequenceNode node) =>
       (node is ExposureNode && node.frameType == FrameType.light) ||
       node is SmartExposureNode;
 
   final active = ref.watch(nightActiveStepProvider)?.node;
   if (active is ExposureNode || active is SmartExposureNode) {
-    return positive(stepEvery(active!) ?? appEvery);
+    final filter =
+        ref.watch(sequenceProgressProvider.select((p) => p.currentFilter));
+    return ditherCadenceFor(active!, settings, filter: filter);
   }
   final tree = ref.watch(nightPlanTreeProvider);
-  if (tree == null) return positive(appEvery);
+  if (tree == null) {
+    return settings != null &&
+            settings.ditherEnabled &&
+            settings.ditherEveryFrames > 0
+        ? settings.ditherEveryFrames
+        : null;
+  }
   for (final entry in tree.steps) {
-    if (isLightStep(entry.node)) {
-      return positive(stepEvery(entry.node) ?? appEvery);
-    }
+    if (isLightStep(entry.node)) return ditherCadenceFor(entry.node, settings);
   }
   for (final entry in tree.entries) {
     final node = entry.node;
