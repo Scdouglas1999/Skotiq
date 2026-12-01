@@ -97,9 +97,8 @@ class RestoreResult {
   /// The activity holding the rig that refused this restore.
   final RigActivity? heldBy;
 
-  /// Whether this process reloaded what it holds of the merged stores; null
-  /// when nothing was reloaded.
-  final bool? reloaded;
+  /// Whether this process reloaded what it holds of the merged stores.
+  final bool reloaded;
 
   const RestoreResult({
     required this.success,
@@ -114,7 +113,7 @@ class RestoreResult {
     this.pendingRestart = false,
     this.safetyBackupPath,
     this.heldBy,
-    this.reloaded,
+    this.reloaded = false,
   });
 
   RestoreResult _withReloaded(bool reloaded) => RestoreResult(

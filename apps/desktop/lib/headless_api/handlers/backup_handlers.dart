@@ -453,7 +453,7 @@ class BackupHandlers implements RouteSource {
             'finish.',
       };
     }
-    final reloaded = result.reloaded ?? false;
+    final reloaded = result.reloaded;
     return {
       'status': 'restored',
       ...result.toWire(),
