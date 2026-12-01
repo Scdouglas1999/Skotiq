@@ -291,7 +291,10 @@ void main(List<String> args) async {
   final lastGasp = DesktopLastGasp(
     recordFile: resolveDesktopSessionRecordFile(bootPaths.dataDirectory),
     safeRig: () async {
-      final safed = await safeRigForDesktopShutdown(container);
+      final safed = await safeRigForHostShutdown(
+        container,
+        reason: 'Skotiq is shutting down',
+      );
       if (!safed) {
         logger.info(
           'Linked or disconnected: this app owns no rig, so nothing is safed '
