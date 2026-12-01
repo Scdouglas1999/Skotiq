@@ -50,113 +50,105 @@ class FileSystemHandlers implements RouteSource {
     }
     final bool listFrames = fileKind == 'frames';
 
-    try {
-      // Compute the allow-listed roots once per request. Roots that don't
-      // exist on disk are dropped (we can't canonicalize a non-existent path).
-      final roots = await _paths.browseRoots();
+    // Compute the allow-listed roots once per request. Roots that don't
+    // exist on disk are dropped (we can't canonicalize a non-existent path).
+    final roots = await _paths.browseRoots();
 
-      if (requestedPath == null || requestedPath.trim().isEmpty) {
-        // Top-level listing: return only the allow-listed roots so the caller
-        // cannot enumerate the full filesystem via a single empty-path request.
-        return jsonOk(
-          RemoteDirectoryListing(
-            currentPath: null,
-            parentPath: null,
-            directories: [
-              for (final root in roots)
-                RemoteDirectoryEntry(
-                  name: root.label,
-                  path: root.canonicalPath,
-                ),
-            ],
-          ).toJson(),
-        );
-      }
-
-      // Canonicalize and enforce the allow-list BEFORE probing Directory.exists()
-      // so callers cannot use 404 vs 403 responses as an existence oracle for
-      // paths outside the configured browse roots.
-      final directory = Directory(requestedPath);
-      final canonicalRequested = await _paths.canonicalize(directory.path);
-      final allowed = _paths.isUnderAnyRoot(canonicalRequested, roots);
-      if (!allowed) {
-        _logError(
-          '[API] Browse rejected: $canonicalRequested is not under any '
-          'allow-listed root (${roots.map((r) => r.canonicalPath).join(", ")})',
-        );
-        return jsonForbidden({
-          'error': 'path_not_allowed',
-          'message':
-              'The requested path is not under an allow-listed browse root',
-          'allowedRoots': roots
-              .map((r) => {'name': r.label, 'path': r.canonicalPath})
-              .toList(),
-        });
-      }
-
-      final exists = await directory.exists();
-      if (!exists) {
-        return jsonNotFound({'error': 'Directory not found'});
-      }
-
-      final listed = await directory.list(followLinks: false).toList();
-      int byName(FileSystemEntity a, FileSystemEntity b) => p
-          .basename(a.path)
-          .toLowerCase()
-          .compareTo(p.basename(b.path).toLowerCase());
-      final entries = listed.whereType<Directory>().toList()..sort(byName);
-      // A link is never listed as a file: its target may be anywhere.
-      final frameFiles = listFrames
-          ? (listed
-                .whereType<File>()
-                .where((file) => FrameFiles.isFrame(file.path))
-                .toList()
-              ..sort(byName))
-          : const <File>[];
-
-      // Use the canonicalized path so the client sees the same shape we
-      // verified against the allow-list, not whatever they passed in.
-      final normalizedPath = canonicalRequested;
-      final parentCanonical = p.dirname(normalizedPath);
-      // Parent only exposed if it's also under an allow-listed root — prevents
-      // a "browse up out of the allow-list" hop after reaching an allowed dir.
-      final parentAllowed =
-          parentCanonical != normalizedPath &&
-          _paths.isUnderAnyRoot(parentCanonical, roots);
-      // Listed children must each be canonicalized + checked. A symlink in an
-      // allowed root that targets /etc must not let the caller hop out.
-      final children = <RemoteDirectoryEntry>[];
-      for (final entry in entries) {
-        final childCanonical = await _paths.canonicalize(entry.path);
-        if (!_paths.isUnderAnyRoot(childCanonical, roots)) {
-          continue;
-        }
-        children.add(
-          RemoteDirectoryEntry(
-            name: p.basename(entry.path),
-            path: childCanonical,
-          ),
-        );
-      }
-
+    if (requestedPath == null || requestedPath.trim().isEmpty) {
+      // Top-level listing: return only the allow-listed roots so the caller
+      // cannot enumerate the full filesystem via a single empty-path request.
       return jsonOk(
         RemoteDirectoryListing(
-          currentPath: normalizedPath,
-          parentPath: parentAllowed ? parentCanonical : null,
-          directories: children,
-          files: [
-            for (final file in frameFiles)
-              RemoteDirectoryEntry(
-                name: p.basename(file.path),
-                path: p.join(normalizedPath, p.basename(file.path)),
-              ),
+          currentPath: null,
+          parentPath: null,
+          directories: [
+            for (final root in roots)
+              RemoteDirectoryEntry(name: root.label, path: root.canonicalPath),
           ],
         ).toJson(),
       );
-    } catch (e) {
-      _logError('[API] Browse directories error: $e');
-      return jsonInternalServerError({'error': 'internal_error'});
     }
+
+    // Canonicalize and enforce the allow-list BEFORE probing Directory.exists()
+    // so callers cannot use 404 vs 403 responses as an existence oracle for
+    // paths outside the configured browse roots.
+    final directory = Directory(requestedPath);
+    final canonicalRequested = await _paths.canonicalize(directory.path);
+    final allowed = _paths.isUnderAnyRoot(canonicalRequested, roots);
+    if (!allowed) {
+      _logError(
+        '[API] Browse rejected: $canonicalRequested is not under any '
+        'allow-listed root (${roots.map((r) => r.canonicalPath).join(", ")})',
+      );
+      return jsonForbidden({
+        'error': 'path_not_allowed',
+        'message':
+            'The requested path is not under an allow-listed browse root',
+        'allowedRoots': roots
+            .map((r) => {'name': r.label, 'path': r.canonicalPath})
+            .toList(),
+      });
+    }
+
+    final exists = await directory.exists();
+    if (!exists) {
+      return jsonNotFound({'error': 'Directory not found'});
+    }
+
+    final listed = await directory.list(followLinks: false).toList();
+    int byName(FileSystemEntity a, FileSystemEntity b) => p
+        .basename(a.path)
+        .toLowerCase()
+        .compareTo(p.basename(b.path).toLowerCase());
+    final entries = listed.whereType<Directory>().toList()..sort(byName);
+    // A link is never listed as a file: its target may be anywhere.
+    final frameFiles = listFrames
+        ? (listed
+              .whereType<File>()
+              .where((file) => FrameFiles.isFrame(file.path))
+              .toList()
+            ..sort(byName))
+        : const <File>[];
+
+    // Use the canonicalized path so the client sees the same shape we
+    // verified against the allow-list, not whatever they passed in.
+    final normalizedPath = canonicalRequested;
+    final parentCanonical = p.dirname(normalizedPath);
+    // Parent only exposed if it's also under an allow-listed root — prevents
+    // a "browse up out of the allow-list" hop after reaching an allowed dir.
+    final parentAllowed =
+        parentCanonical != normalizedPath &&
+        _paths.isUnderAnyRoot(parentCanonical, roots);
+    // Listed children must each be canonicalized + checked. A symlink in an
+    // allowed root that targets /etc must not let the caller hop out.
+    final children = <RemoteDirectoryEntry>[];
+    for (final entry in entries) {
+      final childCanonical = await _paths.canonicalize(entry.path);
+      if (!_paths.isUnderAnyRoot(childCanonical, roots)) {
+        continue;
+      }
+      children.add(
+        RemoteDirectoryEntry(
+          name: p.basename(entry.path),
+          path: childCanonical,
+        ),
+      );
+    }
+
+    return jsonOk(
+      RemoteDirectoryListing(
+        currentPath: normalizedPath,
+        parentPath: parentAllowed ? parentCanonical : null,
+        directories: children,
+        files: [
+          for (final file in frameFiles)
+            RemoteDirectoryEntry(
+              name: p.basename(file.path),
+              path: p.join(normalizedPath, p.basename(file.path)),
+            ),
+        ],
+      ).toJson(),
+    );
   }
 
   Future<Response> handleValidateDirectory(Request request) async {

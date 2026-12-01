@@ -69,14 +69,10 @@ class PlanningDataHandlers implements RouteSource {
   /// GET /api/integration-goals?targetId=
   Future<Response> handleGetIntegrationGoals(Request request) async {
     final targetId = _intParam(request, 'targetId');
-    try {
-      final goals = targetId != null
-          ? await _goalService.listForTarget(targetId)
-          : await _goalService.listAll();
-      return jsonOk({'goals': goals.map((g) => g.toJson()).toList()});
-    } catch (e) {
-      return jsonInternalServerError({'error': 'Failed to list goals: $e'});
-    }
+    final goals = targetId != null
+        ? await _goalService.listForTarget(targetId)
+        : await _goalService.listAll();
+    return jsonOk({'goals': goals.map((g) => g.toJson()).toList()});
   }
 
   /// GET /api/integration-goals/captured-count?targetId=&filter=
@@ -93,15 +89,11 @@ class PlanningDataHandlers implements RouteSource {
     if (filter == null) {
       return jsonBadRequest({'error': 'Missing filter'});
     }
-    try {
-      final count = await _goalService.capturedFrameCount(
-        targetId: targetId,
-        filter: filter,
-      );
-      return jsonOk({'count': count});
-    } catch (e) {
-      return jsonInternalServerError({'error': 'Failed to count frames: $e'});
-    }
+    final count = await _goalService.capturedFrameCount(
+      targetId: targetId,
+      filter: filter,
+    );
+    return jsonOk({'count': count});
   }
 
   /// POST /api/integration-goals — upsert.
@@ -151,32 +143,22 @@ class PlanningDataHandlers implements RouteSource {
         message: 'Specify exactly one of id, targetId, or all=true',
       );
     }
-    try {
-      if (deleteAll) {
-        await _goalService.deleteAll();
-        return jsonOk({'success': true});
-      }
-      if (targetId != null) {
-        await _goalService.deleteForTarget(targetId);
-        return jsonOk({'success': true});
-      }
-      await _goalService.delete(id!);
+    if (deleteAll) {
+      await _goalService.deleteAll();
       return jsonOk({'success': true});
-    } catch (e) {
-      return jsonInternalServerError({'error': 'Failed to delete goal: $e'});
     }
+    if (targetId != null) {
+      await _goalService.deleteForTarget(targetId);
+      return jsonOk({'success': true});
+    }
+    await _goalService.delete(id!);
+    return jsonOk({'success': true});
   }
 
   /// GET /api/scheduler/removed-targets
   Future<Response> handleGetSchedulerRemovedTargets(Request request) async {
-    try {
-      final ids = await _queueService.removedTargetIds();
-      return jsonOk({'targetIds': ids.toList()..sort()});
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to list removed targets: $e',
-      });
-    }
+    final ids = await _queueService.removedTargetIds();
+    return jsonOk({'targetIds': ids.toList()..sort()});
   }
 
   /// POST /api/scheduler/removed-targets — `{"targetId": N}` removes one
@@ -197,18 +179,12 @@ class PlanningDataHandlers implements RouteSource {
         );
       }
     }
-    try {
-      if (removeAll) {
-        await _queueService.removeAll();
-      } else {
-        await _queueService.remove(targetId!);
-      }
-      return jsonOk({'success': true});
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to remove target from the scheduler queue: $e',
-      });
+    if (removeAll) {
+      await _queueService.removeAll();
+    } else {
+      await _queueService.remove(targetId!);
     }
+    return jsonOk({'success': true});
   }
 
   /// DELETE /api/scheduler/removed-targets?targetId= — put one target back.
@@ -219,31 +195,17 @@ class PlanningDataHandlers implements RouteSource {
       'targetId',
       min: 1,
     );
-    try {
-      await _queueService.readmit(targetId);
-      return jsonOk({'success': true});
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to readmit target into the scheduler queue: $e',
-      });
-    }
+    await _queueService.readmit(targetId);
+    return jsonOk({'success': true});
   }
 
   /// GET /api/target-constraints?targetId=
   Future<Response> handleGetTargetConstraints(Request request) async {
     final targetId = _intParam(request, 'targetId');
-    try {
-      final constraints = targetId != null
-          ? await _constraintService.listForTarget(targetId)
-          : await _constraintService.listAll();
-      return jsonOk({
-        'constraints': constraints.map((c) => c.toJson()).toList(),
-      });
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to list constraints: $e',
-      });
-    }
+    final constraints = targetId != null
+        ? await _constraintService.listForTarget(targetId)
+        : await _constraintService.listAll();
+    return jsonOk({'constraints': constraints.map((c) => c.toJson()).toList()});
   }
 
   /// POST /api/target-constraints — insert.
@@ -311,46 +273,30 @@ class PlanningDataHandlers implements RouteSource {
         message: 'Specify exactly one of id, targetId, or all=true',
       );
     }
-    try {
-      if (deleteAll) {
-        await _constraintService.deleteAll();
-        return jsonOk({'success': true});
-      }
-      if (targetId != null) {
-        await _constraintService.deleteForTarget(targetId);
-        return jsonOk({'success': true});
-      }
-      await _constraintService.delete(id!);
+    if (deleteAll) {
+      await _constraintService.deleteAll();
       return jsonOk({'success': true});
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to delete constraint: $e',
-      });
     }
+    if (targetId != null) {
+      await _constraintService.deleteForTarget(targetId);
+      return jsonOk({'success': true});
+    }
+    await _constraintService.delete(id!);
+    return jsonOk({'success': true});
   }
 
   /// GET /api/horizon-profiles
   Future<Response> handleGetHorizonProfiles(Request request) async {
-    try {
-      final profiles = await loadHorizonProfiles(
-        container.read(databaseProvider),
-      );
-      return jsonOk({'profiles': profiles.map((p) => p.toJson()).toList()});
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to list horizon profiles: $e',
-      });
-    }
+    final profiles = await loadHorizonProfiles(
+      container.read(databaseProvider),
+    );
+    return jsonOk({'profiles': profiles.map((p) => p.toJson()).toList()});
   }
 
   /// GET /api/projects
   Future<Response> handleGetProjects(Request request) async {
-    try {
-      final projects = await _projectService.listProjects();
-      return jsonOk({'projects': projects.map((p) => p.toJson()).toList()});
-    } catch (e) {
-      return jsonInternalServerError({'error': 'Failed to list projects: $e'});
-    }
+    final projects = await _projectService.listProjects();
+    return jsonOk({'projects': projects.map((p) => p.toJson()).toList()});
   }
 
   /// GET /api/projects/targets?projectId=
@@ -360,14 +306,8 @@ class PlanningDataHandlers implements RouteSource {
       'projectId',
       min: 1,
     );
-    try {
-      final targets = await _projectService.listTargets(projectId);
-      return jsonOk({'targets': targets.map((t) => t.toJson()).toList()});
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to list project targets: $e',
-      });
-    }
+    final targets = await _projectService.listTargets(projectId);
+    return jsonOk({'targets': targets.map((t) => t.toJson()).toList()});
   }
 
   /// GET /api/projects/progress?projectId=
@@ -377,13 +317,7 @@ class PlanningDataHandlers implements RouteSource {
       'projectId',
       min: 1,
     );
-    try {
-      final progress = await _projectService.buildProgress(projectId);
-      return jsonOk(progress.toJson());
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to build project progress: $e',
-      });
-    }
+    final progress = await _projectService.buildProgress(projectId);
+    return jsonOk(progress.toJson());
   }
 }

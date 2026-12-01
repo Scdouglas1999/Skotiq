@@ -361,11 +361,8 @@ class BackupHandlers implements RouteSource {
       // Re-throw so errorTranslationMiddleware renders the structured body.
       // The orphaned upload was already cleaned up at the throw site above.
       rethrow;
-    } catch (e) {
-      // Keep the explicit try/catch here because this handler streams the
-      // request body and owns a partial-file on disk on error. The
-      // errorTranslationMiddleware would still log and 500, but we must not
-      // leave a half-written file behind.
+    } on Object {
+      // The handler owns the partial file it streamed to disk.
       if (destination != null) {
         final cleanupError = await _deleteIfExists(destination);
         if (cleanupError != null) {
@@ -375,8 +372,7 @@ class BackupHandlers implements RouteSource {
           );
         }
       }
-      _logError('[API] Upload restore backup error: $e');
-      return jsonInternalServerError({'error': 'internal_error'});
+      rethrow;
     }
   }
 

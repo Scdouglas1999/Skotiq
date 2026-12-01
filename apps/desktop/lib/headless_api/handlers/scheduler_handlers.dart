@@ -59,16 +59,10 @@ class SchedulerHandlers implements RouteSource {
   /// "nothing eligible"; the slave fetches this instead and mirrors the real
   /// host pick.
   Future<Response> handlePreviewDecision(Request request) async {
-    try {
-      final decision = await container.read(
-        schedulerPreviewDecisionProvider.future,
-      );
-      return jsonOk(decision.toJson());
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to compute scheduler preview: $e',
-      });
-    }
+    final decision = await container.read(
+      schedulerPreviewDecisionProvider.future,
+    );
+    return jsonOk(decision.toJson());
   }
 
   Future<Map<String, dynamic>> _schedulerState() async {
@@ -86,13 +80,7 @@ class SchedulerHandlers implements RouteSource {
 
   /// GET /api/scheduler/state
   Future<Response> handleGetState(Request request) async {
-    try {
-      return jsonOk(await _schedulerState());
-    } catch (e) {
-      return jsonInternalServerError({
-        'error': 'Failed to read scheduler state: $e',
-      });
-    }
+    return jsonOk(await _schedulerState());
   }
 
   /// POST /api/scheduler/control
