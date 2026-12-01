@@ -130,6 +130,7 @@ Future<void> _resetWorkspace(Directory root) async {
       await dir.delete(recursive: true);
     }
   }
+  copyAuditScope(root);
 }
 
 Future<ProcessResult> _runAudit(

@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'src/audit_scope.dart';
 import 'src/cli.dart';
+import 'src/dart_imports.dart';
 
 /// Bridge-boundary audit.
 ///
@@ -21,15 +21,13 @@ import 'src/cli.dart';
 /// exception is attached to the import, so it follows the code when a file
 /// moves or is renamed; an id no import uses is reported as prunable.
 ///
-/// It complements `dependency_hygiene.dart`, which only verifies that imported
-/// packages are *declared* in pubspec — that check would happily allow a UI
-/// package to import `skotiq_bridge` so long as the dependency is declared.
-/// This audit enforces the *direction* the dependency-hygiene check does not.
+/// The architecture rules audit reads the same imports (src/dart_imports.dart)
+/// and the same whitelist for its package-direction rule; this audit is the
+/// report of every bridge importer and the exception it carries.
 ///
 /// Output: docs/production-readiness/bridge-boundary.{json,md}
 /// Exit code: 1 when un-whitelisted violations exist (unless
 /// --no-fail-on-violation).
-const _defaultWhitelistPath = 'tools/production/bridge_boundary_whitelist.json';
 const _jsonOutputPath = 'docs/production-readiness/bridge-boundary.json';
 const _markdownOutputPath = 'docs/production-readiness/bridge-boundary.md';
 
@@ -40,12 +38,6 @@ const _allowedPackagePrefixes = <String>[
   'packages/skotiq_core/',
   'packages/skotiq_bridge/',
 ];
-
-final _bridgeImportPattern = RegExp(
-  r'''(?:import|export)\s+['"]package:skotiq_bridge/[^'"]+['"]''',
-);
-
-final _markerPattern = RegExp(r'^\s*//\s*bridge-boundary:\s*([\w.-]+)\s*$');
 
 void main(List<String> args) {
   final failOnViolation = !args.contains('--no-fail-on-violation');
@@ -60,8 +52,8 @@ void main(List<String> args) {
 
   final whitelistPath = whitelistArg != null
       ? _resolve(root, whitelistArg)
-      : _resolve(root, _defaultWhitelistPath);
-  final whitelist = _loadWhitelist(whitelistPath);
+      : _resolve(root, defaultBridgeExceptionsPath);
+  final whitelist = loadBridgeExceptions(whitelistPath);
 
   final importers = _findBridgeImporters(root);
 
@@ -173,12 +165,19 @@ List<_Importer> _findBridgeImporters(String root) {
   for (final rel in files) {
     if (_isAllowed(rel)) continue;
     final contents = File(_resolve(root, rel)).readAsStringSync();
-    if (!_bridgeImportPattern.hasMatch(contents)) continue;
+    final lines = contents.split('\n');
+    final imports = [
+      for (final d in dartDirectives(lines))
+        if (!d.isPart && d.package == 'skotiq_bridge') d,
+    ];
+    if (imports.isEmpty) continue;
     importers.add(
       _Importer(
         relativePath: rel,
-        symbols: _extractSymbols(contents),
-        markerIds: _markerIds(contents),
+        symbols: _extractSymbols(contents, [
+          for (final d in imports) lines[d.line - 1],
+        ]),
+        markerIds: [for (final d in imports) d.boundaryMarker],
       ),
     );
   }
@@ -190,14 +189,9 @@ List<_Importer> _findBridgeImporters(String root) {
 /// Handles both `show A, B` imports (symbols are explicit) and prefixed
 /// `as foo` imports (collect `foo.Symbol` references in the body). Falls back
 /// to `<unresolved-import>` so an importer is never silently dropped.
-List<String> _extractSymbols(String contents) {
+List<String> _extractSymbols(String contents, List<String> importLines) {
   final symbols = <String>{};
-  final lines = contents.split('\n');
-  for (final line in lines) {
-    final match = _bridgeImportPattern.firstMatch(line);
-    if (match == null) {
-      continue;
-    }
+  for (final line in importLines) {
     final showMatch = RegExp(r'\bshow\s+([^;]+)').firstMatch(line);
     if (showMatch != null) {
       for (final s in showMatch.group(1)!.split(',')) {
@@ -231,40 +225,6 @@ List<String> _extractSymbols(String contents) {
   }
   final sorted = symbols.toList()..sort();
   return sorted;
-}
-
-/// The exception id written above each bridge import, null where there is
-/// none.
-List<String?> _markerIds(String contents) {
-  final lines = contents.split('\n');
-  final ids = <String?>[];
-  for (var i = 0; i < lines.length; i++) {
-    if (!_bridgeImportPattern.hasMatch(lines[i])) {
-      continue;
-    }
-    final marker = i == 0 ? null : _markerPattern.firstMatch(lines[i - 1]);
-    ids.add(marker?.group(1));
-  }
-  return ids;
-}
-
-/// Exception id -> reason.
-Map<String, String> _loadWhitelist(String path) {
-  final file = File(path);
-  if (!file.existsSync()) {
-    return const {};
-  }
-  final decoded = jsonDecode(file.readAsStringSync());
-  final result = <String, String>{};
-  if (decoded is Map && decoded['allow'] is List) {
-    for (final entry in decoded['allow'] as List) {
-      if (entry is Map && entry['id'] is String) {
-        result[entry['id'] as String] =
-            (entry['reason'] as String?) ?? 'no reason given';
-      }
-    }
-  }
-  return result;
 }
 
 bool _isAllowed(String relativePath) {

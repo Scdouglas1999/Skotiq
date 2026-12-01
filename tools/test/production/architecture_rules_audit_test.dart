@@ -30,6 +30,40 @@ void main() {
   );
 
   _case(
+    'skotiq_app importing skotiq_bridge without an exception fails',
+    (root) => _bridgeImport(root, marker: null),
+    exitCode: 1,
+    stderrHas: [
+      '[package-direction]',
+      'skotiq_app imports skotiq_bridge without a reviewed exception',
+      'bridge_boundary_whitelist.json',
+    ],
+  );
+
+  _case(
+    'skotiq_app importing skotiq_bridge under an unknown exception fails',
+    (root) => _bridgeImport(root, marker: 'not_listed'),
+    exitCode: 1,
+    stderrHas: ['under the unknown exception "not_listed"'],
+  );
+
+  _case(
+    'skotiq_app importing skotiq_bridge under a listed exception passes',
+    (root) => _bridgeImport(root, marker: 'status_types'),
+    exitCode: 0,
+  );
+
+  _case('a skotiq_app test importing skotiq_bridge passes', (root) async {
+    await _bridgeImport(root, marker: null);
+    await Directory(
+      '${root.path}/packages/skotiq_app/test',
+    ).create(recursive: true);
+    await File(
+      '${root.path}/packages/skotiq_app/lib/screens/status.dart',
+    ).rename('${root.path}/packages/skotiq_app/test/status_test.dart');
+  }, exitCode: 0);
+
+  _case(
     'skotiq_core declaring skotiq_app in its pubspec fails',
     (root) => _write(
       root,
@@ -1284,6 +1318,46 @@ String _dartSwitch(String name, int types) => [
   '  };',
   '}',
 ].join('\n');
+
+/// skotiq_bridge in the workspace, the app depending on it, one reviewed
+/// exception (`status_types`), and an app library importing the bridge under
+/// [marker].
+Future<void> _bridgeImport(Directory root, {required String? marker}) async {
+  await _write(
+    root,
+    'packages/skotiq_bridge/pubspec.yaml',
+    _pubspec('skotiq_bridge', []),
+  );
+  await _write(root, 'packages/skotiq_bridge/lib/skotiq_bridge.dart', '');
+  await _write(
+    root,
+    'packages/skotiq_app/pubspec.yaml',
+    _pubspec('skotiq_app', [
+      'skotiq_astro',
+      'skotiq_core',
+      'skotiq_ui',
+      'skotiq_bridge',
+    ]),
+  );
+  await _write(
+    root,
+    'tools/production/bridge_boundary_whitelist.json',
+    jsonEncode({
+      'allow': [
+        {'id': 'status_types', 'reason': 'a display-only bridge enum'},
+      ],
+    }),
+  );
+  await _write(
+    root,
+    'packages/skotiq_app/lib/screens/status.dart',
+    [
+      if (marker != null) '// bridge-boundary: $marker',
+      "import 'package:skotiq_bridge/skotiq_bridge.dart' show Status;",
+      '',
+    ].join('\n'),
+  );
+}
 
 String _pubspec(String name, List<String> deps) => [
   'name: $name',
