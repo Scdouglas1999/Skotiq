@@ -47,9 +47,13 @@ Future<RestoredOpenPlan?> readKeptOpenPlan({
   required SettingsDao settings,
   required SequenceFileService files,
   required Future<Sequence?> Function(int id) loadSaved,
-}) async {
-  final dao = settings;
+}) => _keptPlan(settings, files, loadSaved);
 
+Future<RestoredOpenPlan?> _keptPlan(
+  SettingsDao dao,
+  SequenceFileService files,
+  Future<Sequence?> Function(int id) loadSaved,
+) async {
   final raw = await dao.getSetting(kOpenPlanKey);
   if (raw == null || raw.isEmpty) {
     final legacy = await dao.getSetting(kLegacyEditorDraftKey);
