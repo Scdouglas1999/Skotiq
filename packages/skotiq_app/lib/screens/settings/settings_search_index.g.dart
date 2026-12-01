@@ -12,7 +12,6 @@ const Map<String, List<String>> kSettingsSearchTerms = {
   'about': [
     'About',
     'License',
-    'Software update',
     'System information',
   ],
   'adaptive-conditions': [
@@ -803,7 +802,8 @@ const Map<String, List<String>> kSettingsSearchTerms = {
     'Wrap multi-target plans in a TargetScheduler so',
   ],
   'updates': [
-    'Appliance updates',
+    'Software update',
+    'Updates',
   ],
   'weather-safety': [
     'Alert distance',

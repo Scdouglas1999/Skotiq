@@ -130,14 +130,14 @@ void main() {
 
   testWidgets('the best match is listed first', (tester) async {
     await _pump(tester);
-    // 'updates' matches About (a row title) and Appliance Updates (the section
-    // itself). About sits earlier in the sidebar, so only ranking can put the
-    // section a user asked for at the top.
-    final results = await _search(tester, 'updates');
-    expect(results, contains('About'));
+    // 'logs' matches Files & storage (a row title) and Logs (the section
+    // itself). Files & storage sits earlier in the sidebar, so only ranking
+    // can put the section a user asked for at the top.
+    final results = await _search(tester, 'logs');
+    expect(results, contains('Files & storage'));
     expect(
-      results.indexOf('Appliance updates'),
-      lessThan(results.indexOf('About')),
+      results.indexOf('Logs'),
+      lessThan(results.indexOf('Files & storage')),
     );
   });
 

@@ -12,7 +12,6 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../utils/snackbar_helper.dart';
 import 'settings_widgets.dart';
-import 'this_machine_update_card.dart';
 
 /// Canonical public home used by both mobile and desktop About layouts.
 const String kSkotiqRepositoryUrl = 'https://github.com/Scdouglas1999/Skotiq';
@@ -154,8 +153,6 @@ class AboutSettings extends ConsumerWidget {
                         ],
                       ],
                     ),
-              const SizedBox(height: 32),
-              const ThisMachineUpdateCard(),
               const SizedBox(height: 32),
               _LicenseCard(
                 onOpenUrl: (url) => _launchUrl(context, ref, url),

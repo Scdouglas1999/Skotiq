@@ -12,34 +12,35 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../utils/confirm_dialog.dart';
 import '../../../utils/snackbar_helper.dart';
 import 'admin_only.dart';
+import 'machine_section.dart';
 import 'settings_widgets.dart';
+import 'this_machine_update_card.dart';
 
-/// The Settings page for the connected appliance's updates: the host's
-/// section, or where this copy's own update check is.
+/// The Settings page for updates: this copy of Skotiq's own, and on a linked
+/// client the imaging computer's too, each under a heading naming the machine.
 class UpdateSettings extends ConsumerWidget {
   const UpdateSettings({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = SkotiqColors.of(context);
-    final host = ref.watch(linkedHostUpdatesProvider);
+    final linked = ref.watch(linkedHostUpdatesProvider) != null;
     return SettingsPage(
-      title: 'Appliance updates',
-      description: 'Check for, stage, and apply updates to the connected rig',
+      title: 'Updates',
+      description: linked
+          ? 'Update Skotiq on the imaging computer and on '
+              '${thisMachineName()}'
+          : 'Check for and install a new version of Skotiq',
       children: [
-        if (host == null)
-          _InfoCard(
-            colors: colors,
-            icon: LucideIcons.info,
-            // Point at the check that actually exists: nothing configures the
-            // desktop updater's server URL, and the Linux build is a tarball
-            // with no installer at all.
-            text: 'This page manages updates on a REMOTE appliance; connect to '
-                'a rig to use it. For this copy of Skotiq, use Settings > '
-                'About > Check for updates.',
-          )
-        else
+        if (linked) ...[
+          const MachineSectionHeader(SettingsMachine.imagingComputer),
           const HostUpdatesSection(),
+          const SizedBox(height: 32),
+          const MachineSectionHeader(SettingsMachine.here),
+        ],
+        const SizedBox(
+          width: double.infinity,
+          child: ThisMachineUpdateCard(),
+        ),
       ],
     );
   }

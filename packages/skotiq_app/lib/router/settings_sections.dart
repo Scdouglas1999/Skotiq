@@ -82,6 +82,13 @@ enum SettingsSectionId {
     titleKey: 'settingsHelpTutorials',
     scope: SettingsScope.thisDevice,
   ),
+  updates(
+    'updates',
+    SettingsGroupId.general,
+    icon: LucideIcons.downloadCloud,
+    title: 'Updates',
+    scope: SettingsScope.eachGroup,
+  ),
   about(
     'about',
     SettingsGroupId.general,
@@ -258,12 +265,6 @@ enum SettingsSectionId {
     SettingsGroupId.advanced,
     icon: LucideIcons.archive,
     title: 'Backup & restore',
-  ),
-  updates(
-    'updates',
-    SettingsGroupId.advanced,
-    icon: LucideIcons.downloadCloud,
-    title: 'Appliance updates',
   ),
   capturedImages(
     'captured-images',

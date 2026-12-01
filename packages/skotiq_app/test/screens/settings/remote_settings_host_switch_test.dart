@@ -463,7 +463,9 @@ void main() {
       _app(
         initialBackend: hostA,
         receiveNotifier: (value) => notifier = value,
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -510,7 +512,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -553,7 +557,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -597,7 +603,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -635,7 +643,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -690,7 +700,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -738,7 +750,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -784,7 +798,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
@@ -829,7 +845,9 @@ void main() {
       _app(
         initialBackend: backend,
         receiveNotifier: (_) {},
-        child: const SettingsFormScope(narrow: true, child: UpdateSettings()),
+        child: const SettingsFormScope(
+            narrow: true,
+            child: SingleChildScrollView(child: HostUpdatesSection())),
       ),
     );
     await tester.pump();
