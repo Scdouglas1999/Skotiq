@@ -65,7 +65,7 @@ enum ImagingSection {
         depthLock => const SidePanelSection(
             icon: SkotiqIcons.target,
             tooltip: 'DepthLock: goals for faint detail',
-            label: 'DepthLock',
+            label: 'Depth',
           ),
       };
 }
