@@ -6,7 +6,10 @@ import 'backend_provider.dart';
 import 'rig_activity.dart';
 import '../models/rig_activity.dart';
 import 'linked_host.dart';
+import '../services/frame_registrar.dart';
 import '../services/imaging_service.dart';
+import 'logging_service_provider.dart';
+import 'dark_library_provider.dart' show darkLibraryServiceProvider;
 
 /// The headless camera exposure owns the sensor through readout and download.
 final rawCameraExposureInFlightProvider = StateProvider<bool>((ref) => false);
@@ -20,6 +23,10 @@ final imagingServiceProvider = Provider<ImagingService>((ref) {
     rigHeld: () => rigHeldBy(ref.read, starting: RigActivity.manualCapture),
     hostFiles: ref.watch(linkedHostFilesProvider),
     hostRecords: ref.watch(linkedHostImagingRecordsProvider),
+    frameRegistrar: () => FrameRegistrar(
+      darkLibrary: ref.read(darkLibraryServiceProvider),
+      logger: ref.read(loggingServiceProvider),
+    ),
   );
   ref.onDispose(service.retire);
   return service;

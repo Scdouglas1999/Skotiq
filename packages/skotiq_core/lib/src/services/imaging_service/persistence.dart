@@ -143,6 +143,14 @@ extension _ImagingServicePersistence on ImagingService {
     final imageId = await records.createImage(row.toCompanion());
     if (!_hasBackendAuthority(backend)) return null;
 
+    // The library files the frame by its path on this machine; a companion's
+    // host files its own.
+    final registrar = _frameRegistrar?.call();
+    if (!fileOnHost && registrar != null) {
+      await registrar.fileCalibrationFrame(row, source: 'ImagingService');
+      if (!_hasBackendAuthority(backend)) return null;
+    }
+
     final eccentricity = capturedImage.stats.eccentricity;
     final fwhm = capturedImage.stats.fwhm;
     if (eccentricity != null || fwhm != null) {
