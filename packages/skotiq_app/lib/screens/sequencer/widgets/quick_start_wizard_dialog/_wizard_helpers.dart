@@ -150,32 +150,21 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     _syncFilterControllers();
   }
 
-  bool _isCommonFilter(String name) {
-    final lower = name.toLowerCase();
-    return lower == 'l' ||
-        lower == 'r' ||
-        lower == 'g' ||
-        lower == 'b' ||
-        lower == 'ha' ||
-        lower == 'h-alpha' ||
-        lower == 'oiii' ||
-        lower == 'sii';
-  }
+  /// Whether [name] is one of the single-band filters the presets pick from
+  /// (L, R, G, B, Ha, OIII, SII by the filter-name rule: "Luminance",
+  /// "Halpha", "O3" count). A multi-band filter is never preset-picked.
+  bool _isCommonFilter(String name) =>
+      _kPresetBands.contains(filterIdentity(name));
 
   double _defaultExposureForFilter(String name) {
     final smartExposure = _exposureContext?.recommendForFilter(name)?.seconds;
     if (smartExposure != null && smartExposure.isFinite && smartExposure > 0) {
       return smartExposure;
     }
-
-    final lower = name.toLowerCase();
-    if (lower == 'ha' ||
-        lower == 'h-alpha' ||
-        lower == 'oiii' ||
-        lower == 'sii') {
-      return _kWizardNarrowbandFallbackSecs; // 5 minutes for narrowband
-    }
-    return _kWizardBroadbandFallbackSecs; // 2 minutes for broadband
+    return FilterExposureSpec.fromName(name).category ==
+            FilterCategory.narrowband
+        ? _kWizardNarrowbandFallbackSecs
+        : _kWizardBroadbandFallbackSecs;
   }
 
   void _onTargetSearch(String query) {
@@ -390,28 +379,23 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
       _selectedPreset = preset;
 
       for (final config in _filterConfigs) {
-        final lower = config.filterName.toLowerCase();
+        final band = filterIdentity(config.filterName);
 
         switch (preset) {
           case _ExposurePreset.lrgbBroadband:
-            config.enabled =
-                lower == 'l' || lower == 'r' || lower == 'g' || lower == 'b';
+            config.enabled = const {'L', 'R', 'G', 'B'}.contains(band);
             config.exposureSecs = _defaultExposureForFilter(config.filterName);
             config.exposureEdited = false;
             config.binning = BinningMode.one;
 
           case _ExposurePreset.narrowbandSho:
-            config.enabled = lower == 'sii' ||
-                lower == 'ha' ||
-                lower == 'h-alpha' ||
-                lower == 'oiii';
+            config.enabled = const {'SII', 'HA', 'OIII'}.contains(band);
             config.exposureSecs = _defaultExposureForFilter(config.filterName);
             config.exposureEdited = false;
             config.binning = BinningMode.one;
 
           case _ExposurePreset.narrowbandHaOiii:
-            config.enabled =
-                lower == 'ha' || lower == 'h-alpha' || lower == 'oiii';
+            config.enabled = const {'HA', 'OIII'}.contains(band);
             config.exposureSecs = _defaultExposureForFilter(config.filterName);
             config.exposureEdited = false;
             config.binning = BinningMode.one;
@@ -567,3 +551,6 @@ extension _QuickStartWizardHelpers on _QuickStartWizardDialogState {
     _loadExposureContext();
   }
 }
+
+/// The filter bands the presets choose among.
+const Set<String> _kPresetBands = {'L', 'R', 'G', 'B', 'HA', 'OIII', 'SII'};
