@@ -271,6 +271,7 @@ class DeviceService {
     NotificationRouter Function()? notices,
     void Function()? autofocusSucceeded,
   }) : _attempts = attempts ?? ConnectAttempts(),
+       _ports = ports,
        _sendManualCommand = manualCommand,
        _hostDevices = hostDevices,
        _notices = notices,
@@ -483,6 +484,13 @@ class DeviceService {
   ) => _queryRecommendedCameraSettings(deviceId);
   Future<void> setCameraCooling({required bool enabled, double? targetTemp}) =>
       _setCameraCooling(enabled: enabled, targetTemp: targetTemp);
+
+  /// Cool the camera to [target] °C, the operator's "cool to" on every
+  /// screen. A warm-up in progress gives way, a target past the setpoint
+  /// range the cooler reports is sent as the nearest end of it, and the
+  /// cooling settings and camera state record the setpoint. Returns the
+  /// setpoint sent.
+  Future<double> coolCamera(double target) => _coolCamera(target);
   Future<CameraWarmupOutcome> warmCamera({double ratePerMin = 2.0}) =>
       _warmCamera(ratePerMin: ratePerMin);
 
@@ -677,6 +685,7 @@ class DeviceService {
   Future<void> stopGuiding() => _stopGuiding();
 
   final ManualCommandSender _sendManualCommand;
+  final DeviceControlPorts _ports;
 
   /// A manual [command], sent only when the run admits it. A linked host
   /// admits it again and holds its own paused run.
