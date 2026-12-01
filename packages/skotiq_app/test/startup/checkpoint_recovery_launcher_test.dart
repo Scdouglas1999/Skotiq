@@ -14,6 +14,7 @@ import 'package:skotiq_app/startup/checkpoint_recovery_launcher.dart';
 import 'package:skotiq_app/router/app_router.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/services.dart' show kOpenPlanKey;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../harness/mock_backend.dart';
@@ -109,6 +110,75 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 20));
+  });
+
+  testWidgets(
+      'with no run to recover, the plan open at the last close comes back '
+      'and the launcher says it is not saved', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1400, 900);
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    final backend = mockBackend();
+    when(() => backend.getCheckpointInfo()).thenAnswer((_) async => null);
+    final database = mockDatabase();
+    addTearDown(database.close);
+
+    final lastLaunch = ProviderContainer(
+      overrides: [databaseProvider.overrideWithValue(database)],
+    );
+    addTearDown(lastLaunch.dispose);
+    lastLaunch
+        .read(currentSequenceProvider.notifier)
+        .createSequence(name: 'M34 tonight');
+    await lastLaunch
+        .read(settingsDaoProvider)
+        .setSetting(kOpenPlanKey, openPlanJson(lastLaunch.read)!);
+
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(body: Text('Tonight')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final container = ProviderContainer(
+      overrides: [
+        backendProvider.overrideWith(
+          (ref) => TestBackendNotifier(ref, backend),
+        ),
+        databaseProvider.overrideWithValue(database),
+        appRouterProvider.overrideWithValue(router),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp.router(
+          theme: SkotiqTheme.dark,
+          routerConfig: router,
+          builder: (context, child) =>
+              CheckpointRecoveryLauncher(child: child!),
+        ),
+      ),
+    );
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.text('Recover sequence?'), findsNothing);
+    expect(container.read(currentSequenceProvider)?.name, 'M34 tonight');
+    expect(find.textContaining('Restored "M34 tonight"'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('StartupPrompts runs the checkpoint launcher', (tester) async {
