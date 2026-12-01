@@ -95,7 +95,16 @@ void main() {
     final db = SkotiqDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     final tableColumns = db.capturedImages.$columns.map((c) => c.$name).toSet();
-    final captured = _insertedColumns(_fullRow()).keys.toSet();
+    final inserted = _insertedColumns(_fullRow());
+    expect(
+      [
+        for (final e in inserted.entries)
+          if (e.value == null) e.key,
+      ],
+      isEmpty,
+      reason: 'the fixture sets every column a capture writes',
+    );
+    final captured = inserted.keys.toSet();
     expect(
       tableColumns.difference(captured).difference(_afterCaptureColumns),
       isEmpty,

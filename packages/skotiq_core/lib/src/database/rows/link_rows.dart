@@ -8,9 +8,11 @@ import '../daos/images_dao.dart' show ProducingNodeThumbnail;
 import '../database.dart' show ImagingSession;
 import 'frame_row.dart';
 
-/// How a database row crosses the link between a host and its clients: the
+/// How a session row crosses the link between a host and its clients: the
 /// row's generated drift codec, with instants as wire times. Host and client
-/// ship together, so a column added to such a table crosses with no edit here.
+/// ship together, so a column added to the table crosses with no edit here.
+/// Captured-image rows keep drift's default codec, with instants in
+/// milliseconds since the epoch, which the web dashboard also reads.
 const ValueSerializer linkRowSerializer = _LinkRowSerializer();
 
 final class _LinkRowSerializer extends ValueSerializer {
