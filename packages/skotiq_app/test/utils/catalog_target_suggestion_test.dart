@@ -64,6 +64,9 @@ ndb.DbTarget _row({
     );
 
 class _Library implements TargetLibraryService {
+  _Library({this.existing});
+
+  final ndb.DbTarget? existing;
   final ensured = <String>[];
 
   @override
@@ -88,7 +91,7 @@ class _Library implements TargetLibraryService {
     required double decDegrees,
     String? catalogId,
   }) async =>
-      null;
+      existing;
 
   @override
   noSuchMethod(Invocation invocation) => throw UnimplementedError(
@@ -207,5 +210,87 @@ void main() {
       suggestion.warnings.map((w) => w.type),
       contains(WarningType.belowHorizon),
     );
+  });
+
+  testWidgets('making a suggestion writes no library row', (tester) async {
+    final suggestion = await _withRef(
+      tester,
+      overrides(),
+      (ref) => catalogTargetSuggestion(
+        ref: ref,
+        targetName: 'M31',
+        raHours: 0.712,
+        decDegrees: 41.2,
+        objectType: 'Galaxy',
+      ),
+    );
+    expect(library.ensured, isEmpty);
+    expect(suggestion.targetId, 0);
+  });
+
+  testWidgets('an object already in the library keeps its row', (tester) async {
+    library = _Library(
+      existing: _row(id: 12, name: 'M31', ra: 0.712, dec: 41.2),
+    );
+    final suggestion = await _withRef(
+      tester,
+      overrides(),
+      (ref) => catalogTargetSuggestion(
+        ref: ref,
+        targetName: 'Andromeda Galaxy',
+        raHours: 0.712,
+        decDegrees: 41.2,
+        objectType: 'Galaxy',
+      ),
+    );
+    expect(library.ensured, isEmpty);
+    expect(suggestion.targetId, 12);
+    expect(suggestion.targetName, 'Andromeda Galaxy');
+  });
+
+  testWidgets('adding the object to a sequence puts it in the library',
+      (tester) async {
+    late WidgetRef ref;
+    late BuildContext context;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ...overrides(),
+          activeEquipmentProfileProvider.overrideWithValue(null),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Consumer(
+              builder: (c, r, _) {
+                ref = r;
+                context = c;
+                return const SizedBox.shrink();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    final suggestion = (await tester.runAsync(
+      () => catalogTargetSuggestion(
+        ref: ref,
+        targetName: 'M31',
+        raHours: 0.712,
+        decDegrees: 41.2,
+        objectType: 'Galaxy',
+      ),
+    ))!;
+    expect(library.ensured, isEmpty);
+    // With no equipment profile the options dialog refuses after the target
+    // is in the library.
+    await tester.runAsync(
+      () => addPlanTonightTargetToSequencer(
+        context: context,
+        ref: ref,
+        target: suggestion,
+      ),
+    );
+    expect(library.ensured, ['M31']);
+    await tester.pump();
   });
 }

@@ -1,6 +1,6 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:skotiq_core/database.dart' show DbTarget;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
@@ -189,7 +189,9 @@ Future<TargetSuggestion> framingTargetSuggestion({
 
 /// A catalog or planetarium object as tonight's [TargetSuggestion], scored
 /// by the same scorer as the Planner's
-/// ([TargetSuggestionService.forCatalogObject]).
+/// ([TargetSuggestionService.forCatalogObject]). Its target id is the
+/// library row the object already has, else 0: making a suggestion writes
+/// nothing; adding it to a sequence does ([_inLibrary]).
 Future<TargetSuggestion> catalogTargetSuggestion({
   required WidgetRef ref,
   required String targetName,
@@ -219,41 +221,67 @@ Future<TargetSuggestion> catalogTargetSuggestion({
     logging: ref.read(loggingServiceProvider),
   );
 
-  // Ensure a host/local library row exists so integration goals and progress
-  // use a stable numeric id (not a synthetic hash fallback).
+  final now = ref.read(clockProvider).instant;
   final libraryTarget =
-      await ref.read(targetLibraryServiceProvider).ensureCatalogTarget(
+      await ref.read(targetLibraryServiceProvider).findCatalogTarget(
             targetName: targetName,
             raHours: raHours,
             decDegrees: decDegrees,
             catalogId: catalogId,
-            objectType: objectType,
-            magnitude: magnitude,
-            sizeArcmin: sizeArcmin,
-            constellation: constellation,
           );
 
   final suggestion =
       await ref.read(targetSuggestionServiceProvider).forCatalogObject(
-            target: libraryTarget.copyWith(
+            target: DbTarget(
+              id: libraryTarget?.id ?? 0,
               name: targetName,
-              catalogId: Value(catalogId),
+              catalogId: catalogId,
               ra: raHours,
               dec: decDegrees,
-              objectType: Value(objectType),
-              magnitude: Value(magnitude),
-              sizeArcmin: Value(sizeArcmin),
-              constellation: Value(constellation),
+              objectType: objectType,
+              magnitude: magnitude,
+              sizeArcmin: sizeArcmin,
+              constellation: constellation,
+              minAltitude: libraryTarget?.minAltitude ?? 30,
+              priority: libraryTarget?.priority ?? 5,
+              totalPlannedSubs: libraryTarget?.totalPlannedSubs ?? 0,
+              capturedSubs: libraryTarget?.capturedSubs ?? 0,
+              totalIntegrationSecs: libraryTarget?.totalIntegrationSecs ?? 0,
+              goalIntegrationSecs: libraryTarget?.goalIntegrationSecs ?? 0,
+              createdAt: libraryTarget?.createdAt ?? now,
+              updatedAt: libraryTarget?.updatedAt ?? now,
+              isFavorite: libraryTarget?.isFavorite ?? false,
             ),
             latitude: settings.latitude,
             longitude: settings.longitude,
-            observationTime: ref.read(clockProvider).instant,
+            observationTime: now,
             floor: ref.read(altitudeFloorProvider),
           );
   if (suggestion == null) {
     throw const SmartNightBuildException(smartNightNoDarkWindowMessage);
   }
   return suggestion;
+}
+
+/// [target] with its target-library row, written now when it has none
+/// (target id 0 or below): a catalog object added to a sequence joins the
+/// library, so its goals and progress follow it.
+Future<TargetSuggestion> _inLibrary(
+  WidgetRef ref,
+  TargetSuggestion target,
+) async {
+  if (target.targetId > 0) return target;
+  final row = await ref.read(targetLibraryServiceProvider).ensureCatalogTarget(
+        targetName: target.targetName,
+        raHours: target.raHours,
+        decDegrees: target.decDegrees,
+        catalogId: target.catalogId,
+        objectType: target.objectType,
+        magnitude: target.magnitude,
+        sizeArcmin: target.sizeArcmin,
+        constellation: target.constellation,
+      );
+  return target.copyWith(targetId: row.id);
 }
 
 Future<bool> addPlanTonightTargetToSequencer({
@@ -264,6 +292,8 @@ Future<bool> addPlanTonightTargetToSequencer({
   bool includeSessionPreamble = false,
 }) async {
   try {
+    target = await _inLibrary(ref, target);
+    if (!context.mounted) return false;
     final options = await showAutoBuildOptions(context, ref, target);
     if (options == null || !context.mounted) return false;
     final built = await buildPlanTonightTargetSequenceFromSuggestion(
@@ -322,9 +352,14 @@ Future<bool> addFramedTargetToSequencer({
   }
 
   try {
-    final suggestion = sourceSuggestion?.copyWith(
-            raHours: target.raHours, decDegrees: target.decDegrees) ??
-        await framingTargetSuggestion(ref: ref, target: target);
+    final suggestion = await _inLibrary(
+      ref,
+      sourceSuggestion?.copyWith(
+            raHours: target.raHours,
+            decDegrees: target.decDegrees,
+          ) ??
+          await framingTargetSuggestion(ref: ref, target: target),
+    );
     if (!context.mounted) return false;
     final options = await showAutoBuildOptions(context, ref, suggestion);
     if (options == null || !context.mounted) return false;
@@ -332,7 +367,7 @@ Future<bool> addFramedTargetToSequencer({
       ref: ref,
       target: target,
       options: options,
-      sourceSuggestion: sourceSuggestion,
+      sourceSuggestion: suggestion,
       rotationDegrees: rotationDegrees,
       includeSessionPreamble: includeSessionPreamble,
     );
