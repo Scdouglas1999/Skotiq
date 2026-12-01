@@ -248,11 +248,11 @@ void main() {
     // The tree announces the target exactly once — through its real row, which
     // is scrolled away but still mounted. The pin adds no second node, or a
     // reader would hear every ancestor twice.
-    expect(find.bySemanticsLabel(RegExp('M 42')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^M 42')), findsOneWidget);
     expect(
       find.descendant(
         of: _pinnedStack(),
-        matching: find.bySemanticsLabel(RegExp('M 42')),
+        matching: find.bySemanticsLabel(RegExp('^M 42')),
       ),
       findsNothing,
     );
