@@ -1647,7 +1647,6 @@ packages/skotiq_app/lib/screens/sequencer/widgets/preflight_validation_dialog/se
 packages/skotiq_app/lib/screens/sequencer/widgets/quick_start_wizard_dialog/_filter_step.dart	_buildFilterRow	literal_null_coalesce	1	V0121	config.enabled = value ?? false;
 packages/skotiq_app/lib/screens/sequencer/widgets/quick_start_wizard_dialog/_review_step.dart	_buildReviewStep	literal_null_coalesce	1	V0157	onChanged: (v) => _update(() => _saveAsDefaults = v ?? false),
 packages/skotiq_app/lib/screens/sequencer/widgets/quick_start_wizard_dialog/_wizard_helpers.dart	_rePreviewExposures	comment_best_effort	1	V0508	// Best-effort refresh of the smart context in case the active profile /
-packages/skotiq_app/lib/screens/sequencer/widgets/run_dashboard/frame_detail_dialog.dart	_safeExists	empty_catch	1	V0087	} catch (_) {
 packages/skotiq_app/lib/screens/sequencer/widgets/science_photometry_properties.dart	didUpdateWidget	literal_null_coalesce	1	V0086	_syncField(_gainCtl, _gainFocus, node.gain?.toString() ?? '',
 packages/skotiq_app/lib/screens/sequencer/widgets/science_photometry_properties.dart	didUpdateWidget	literal_null_coalesce	1	V0086	_syncField(_offsetCtl, _offsetFocus, node.offset?.toString() ?? '',
 packages/skotiq_app/lib/screens/sequencer/widgets/science_photometry_properties.dart	initState	literal_null_coalesce	1	V0086	TextEditingController(text: widget.node.offset?.toString() ?? '');
