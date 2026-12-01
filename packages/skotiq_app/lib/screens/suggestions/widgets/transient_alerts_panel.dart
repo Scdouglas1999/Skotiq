@@ -9,9 +9,9 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/transient_type_style.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../../transients/transient_alert_settings_dialog.dart';
 
 part 'transient_alerts_panel_parts/_alert_tiles.dart';
-part 'transient_alerts_panel_parts/_settings_dialog.dart';
 
 Future<void> _runAlertStateAction(
   BuildContext context,
@@ -336,7 +336,8 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
     }
     if (check.skippedSources.isNotEmpty) {
       final reasons = check.skippedSources.entries
-          .map((entry) => '${_transientSourceLabel(entry.key)}: ${entry.value}')
+          .map((entry) =>
+              '${TransientSourceStyle.shortLabel(entry.key)}: ${entry.value}')
           .join('; ');
       return check.contactedAnySource
           ? 'Not polled: $reasons.'
@@ -376,7 +377,7 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
   void _showSettingsDialog(BuildContext context, WidgetRef ref) {
     showDialog(
       context: context,
-      builder: (context) => _TransientSettingsDialog(),
+      builder: (context) => const TransientAlertSettingsDialog(),
     );
   }
 }

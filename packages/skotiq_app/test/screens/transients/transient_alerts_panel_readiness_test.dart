@@ -268,9 +268,8 @@ void main() {
     });
   });
 
-  // The eight "Types to Monitor" chips are a subscription list drawn with tick
-  // marks, so assistive tech must not read them as plain buttons with no state
-  // while the checkboxes in the same dialog report on/off correctly.
+  // The eight monitored-type chips are a subscription list, so assistive tech
+  // must hear which are on.
   testWidgets('monitored-type chips expose their on/off state', (tester) async {
     final handle = tester.ensureSemantics();
     await _pump(
@@ -282,14 +281,11 @@ void main() {
     await tester.tap(find.byTooltip('Alert settings'));
     await tester.pumpAndSettle();
 
-    final chip = find.descendant(
-      of: find.byType(FilterChip),
-      matching: find.text('Nova'),
-    );
+    final chip = find.widgetWithText(SkotiqChip, 'Nova');
     expect(chip, findsOneWidget);
     final node = tester.getSemantics(chip);
-    expect(node.hasFlag(SemanticsFlag.hasCheckedState), isTrue);
-    expect(node.hasFlag(SemanticsFlag.isChecked), isTrue);
+    expect(node.hasFlag(SemanticsFlag.hasSelectedState), isTrue);
+    expect(node.hasFlag(SemanticsFlag.isSelected), isTrue);
 
     handle.dispose();
   });

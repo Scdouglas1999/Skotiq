@@ -1,10 +1,7 @@
 import 'package:skotiq_core/models.dart';
 
-/// One naming for [SafetyFailMode] shared by every settings page that shows it.
-///
-/// The mode is stored once but is now surfaced on two pages (Sequencer >
-/// Safety, Weather Safety). Keeping the strings here is what stops the two
-/// from describing the same stored value differently.
+/// The one naming of [SafetyFailMode] for Sequencer > Safety, Weather Safety
+/// and the Weather screen.
 extension SafetyFailModeLabels on SafetyFailMode {
   String get label => switch (this) {
         SafetyFailMode.failClosed => 'Fail Closed (Park)',
@@ -22,22 +19,24 @@ extension SafetyFailModeLabels on SafetyFailMode {
               'unavailable',
       };
 
-  /// What this mode means for a rig that has no weather source at all — the
-  /// case the Weather Safety page must state, because the master switch there
-  /// is what arms it.
-  String get noSourceConsequence => switch (this) {
+  /// What this mode does while no weather or safety data arrives, by the
+  /// sequencer's no-data table: fail closed treats it as unsafe weather (with
+  /// auto-park on the mount parks and the run ends, otherwise the run holds),
+  /// fail open carries on, and warn only carries on with a warning.
+  String get noDataConsequence => switch (this) {
         SafetyFailMode.failClosed =>
-          'With $label, missing data counts as unsafe: a run will refuse to '
-              'start and the rig is parked.',
+          'With $label, missing data counts as unsafe: with auto-park on the '
+              'mount parks and the run ends; with it off the run holds until '
+              'the sky reads safe.',
         SafetyFailMode.failOpen =>
-          'With $label, missing data counts as safe and runs continue '
+          'With $label, missing data counts as safe and imaging goes on '
               'unchecked.',
         SafetyFailMode.warnOnly =>
-          'With $label, missing data counts as safe and only a warning is '
-              'shown.',
+          'With $label, missing data counts as safe: imaging goes on and a '
+              'warning is shown.',
       };
 
-  /// The modes, in the order both pages present them.
+  /// The modes, in the order the settings pages present them.
   static const List<SafetyFailMode> choices = [
     SafetyFailMode.failClosed,
     SafetyFailMode.failOpen,

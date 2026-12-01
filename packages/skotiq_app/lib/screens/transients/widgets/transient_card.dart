@@ -172,7 +172,7 @@ class _TransientCardState extends State<TransientCard> {
           _DetailRow(
             icon: SkotiqIcons.search,
             label: 'Source',
-            value: _getSourceLabel(widget.alert.source),
+            value: TransientSourceStyle.label(widget.alert.source),
             colors: colors,
           ),
           const SizedBox(height: SkotiqTokens.spaceSm),
@@ -355,21 +355,6 @@ class _TransientCardState extends State<TransientCard> {
         ),
       ),
     );
-  }
-
-  String _getSourceLabel(TransientSource source) {
-    switch (source) {
-      case TransientSource.aavso:
-        return 'AAVSO';
-      case TransientSource.tns:
-        return 'Transient Name Server';
-      case TransientSource.mpec:
-        return 'Minor Planet Electronic Circulars';
-      case TransientSource.cbat:
-        return 'Central Bureau for Astronomical Telegrams';
-      case TransientSource.manual:
-        return 'Manual Entry';
-    }
   }
 
   String _formatDateTime(DateTime dateTime) =>

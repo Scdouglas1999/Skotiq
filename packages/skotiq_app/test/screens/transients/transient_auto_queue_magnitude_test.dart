@@ -134,7 +134,7 @@ void main() {
     );
 
     expect(find.textContaining('brighter than mag 12.5'), findsOneWidget);
-    expect(find.text('<= 12.5'), findsOneWidget);
+    expect(find.text('mag 12.5'), findsOneWidget);
   });
 
   testWidgets('enabling auto-queue exposes its magnitude and applies edits',
@@ -149,13 +149,13 @@ void main() {
     );
     expect(slider!.min, 5.0);
     expect(slider.max, 20.0);
-    expect(find.text('<= 10.0'), findsOneWidget);
+    expect(find.text('mag 10.0'), findsOneWidget);
 
     slider.onChanged!(16.0);
     await tester.pumpAndSettle();
 
     expect(_settings.state.autoQueueMagnitude, 16.0);
-    expect(find.text('<= 16.0'), findsOneWidget);
+    expect(find.text('mag 16.0'), findsOneWidget);
   });
 
   testWidgets('a threshold fainter than the feed filter is called out',

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../reject_algorithm_labels.dart';
+
 /// Editor for [IntegrationSettings]: smart-default presets front-and-centre with
 /// a collapsible "Advanced" section exposing every knob.
 ///
@@ -57,8 +59,11 @@ class IntegrationSettingsPanel extends StatefulWidget {
         'Normalization '
         '${_IntegrationSettingsPanelState._normLabel(s.normalization)}');
     add(!s.normalizationEnabled, 'No normalization');
-    add(s.reject != base.reject,
-        'Reject ${_IntegrationSettingsPanelState._rejectLabel(s.reject)}');
+    add(
+        s.reject != base.reject,
+        s.reject == RejectAlgorithm.none
+            ? RejectAlgorithm.none.label
+            : 'Reject ${s.reject.label}');
     add(s.rejectLow != base.rejectLow || s.rejectHigh != base.rejectHigh,
         'Thresholds ${s.rejectLow}/${s.rejectHigh}');
     add(s.generateRejectionMap != base.generateRejectionMap,
@@ -220,7 +225,7 @@ class _IntegrationSettingsPanelState extends State<IntegrationSettingsPanel> {
               '25+ linear-fit.',
           value: _s.reject,
           values: RejectAlgorithm.values,
-          labelOf: _rejectLabel,
+          labelOf: (r) => r.label,
           onChanged: (v) =>
               _emit(_s.copyWith(reject: v, clearSourcePreset: true)),
         ),
@@ -353,17 +358,6 @@ class _IntegrationSettingsPanelState extends State<IntegrationSettingsPanel> {
 
   static String _normLabel(NormalizationMode m) =>
       m == NormalizationMode.global ? 'Global' : 'Local grid';
-
-  static String _rejectLabel(RejectAlgorithm r) => switch (r) {
-        RejectAlgorithm.auto => 'Auto (by sub count)',
-        RejectAlgorithm.none => 'None',
-        RejectAlgorithm.sigmaClip => 'Sigma clip',
-        RejectAlgorithm.winsorizedSigma => 'Winsorized sigma',
-        RejectAlgorithm.linearFit => 'Linear fit',
-        RejectAlgorithm.percentile => 'Percentile',
-        RejectAlgorithm.minMax => 'Min/max',
-        RejectAlgorithm.generalizedEsd => 'Generalized ESD',
-      };
 }
 
 class _PresetChips extends StatelessWidget {
@@ -419,16 +413,6 @@ class _ReadoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    final rejectLabel = switch (resolvedReject) {
-      RejectAlgorithm.percentile => 'Percentile clip',
-      RejectAlgorithm.winsorizedSigma => 'Winsorized sigma',
-      RejectAlgorithm.linearFit => 'Linear fit',
-      RejectAlgorithm.sigmaClip => 'Sigma clip',
-      RejectAlgorithm.minMax => 'Min/max',
-      RejectAlgorithm.none => 'No rejection',
-      RejectAlgorithm.generalizedEsd => 'Generalized ESD',
-      RejectAlgorithm.auto => 'Auto',
-    };
     final cull = autoCullPercentile;
     return SkotiqPanel(
       padding: const EdgeInsets.all(SkotiqTokens.spaceMd),
@@ -444,7 +428,7 @@ class _ReadoutCard extends StatelessWidget {
               children: [
                 Text(
                   'Will integrate $subCount accepted sub'
-                  '${subCount == 1 ? '' : 's'} using $rejectLabel'
+                  '${subCount == 1 ? '' : 's'} using ${resolvedReject.label}'
                   '${cull != null ? '. Recommends culling the worst '
                       '${(cull * 100).round()}%' : ''}.',
                   style: SkotiqTypography.bodySm.copyWith(

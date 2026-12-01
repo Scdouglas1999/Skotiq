@@ -5,7 +5,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 
 import '../../../widgets/help/field_help_copy.dart';
-import 'safety_fail_mode_labels.dart';
+import '../../../utils/safety_fail_mode_labels.dart';
 import 'settings_widgets.dart';
 
 /// The heading of the meridian-flip settings, which links point at with

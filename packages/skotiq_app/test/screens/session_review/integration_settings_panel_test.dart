@@ -234,4 +234,39 @@ void main() {
     await tester.pump();
     expect(find.text('Same knobs as Balanced.'), findsOneWidget);
   });
+
+  testWidgets('the readout and the algorithm picker name a rejector alike',
+      (tester) async {
+    for (final reject in [RejectAlgorithm.percentile, RejectAlgorithm.none]) {
+      await tester.pumpWidget(_harness(
+        child: IntegrationSettingsPanel(
+          key: ValueKey(reject),
+          settings: IntegrationSettings.defaults.copyWith(reject: reject),
+          subCount: 5,
+          resolvedReject: reject,
+          onChanged: (_) {},
+        ),
+      ));
+      await tester.pump();
+      await tester.tap(find.text('Advanced settings'));
+      await tester.pumpAndSettle();
+
+      final readout = tester
+          .widgetList<Text>(find.textContaining('Will integrate'))
+          .single
+          .data!;
+      final picked = RegExp(r'using (.+?)(\. Recommends|\.$)')
+          .firstMatch(readout)!
+          .group(1)!;
+      expect(find.text(picked), findsOneWidget, reason: '$reject');
+    }
+  });
+
+  test('turning rejection off reads as "No rejection" in the deltas', () {
+    final deltas = IntegrationSettingsPanel.deltasFromBalanced(
+      IntegrationSettings.defaults.copyWith(reject: RejectAlgorithm.none),
+    );
+    expect(deltas, contains('No rejection'));
+    expect(deltas.where((d) => d.startsWith('Reject No')), isEmpty);
+  });
 }

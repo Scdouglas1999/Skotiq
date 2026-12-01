@@ -58,8 +58,9 @@ void main() {
     );
     expect(
       find.textContaining(
-        'With Fail Closed (Park), missing data counts as unsafe: a run will '
-        'refuse to start and the rig is parked.',
+        'With Fail Closed (Park), missing data counts as unsafe: with '
+        'auto-park on the mount parks and the run ends; with it off the run '
+        'holds until the sky reads safe.',
       ),
       findsOneWidget,
     );
@@ -120,5 +121,19 @@ void main() {
       find.textContaining('inactive until "Enable weather safety" is on'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+      'with weather safety off the inactive note follows the '
+      'sentence cleanly', (tester) async {
+    final handle = await _pump(tester, masterEnabled: false);
+    addTearDown(handle.container.dispose);
+
+    expect(
+      find.textContaining('reads safe: inactive until "Enable weather safety" '
+          'is on'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('.:'), findsNothing);
   });
 }

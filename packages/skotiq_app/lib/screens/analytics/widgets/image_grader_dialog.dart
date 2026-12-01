@@ -23,11 +23,8 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/authority_bound_dialog.dart';
 import '../analytics_screen.dart' show dbSessionImagesProvider;
-import 'package:skotiq_core/utils.dart' show SampleStats;
 
 part 'image_grader_dialog_parts/_threshold_controls.dart';
-
-typedef ImageGraderPsfMetric = ({double? fwhm, double? eccentricity});
 
 /// Load the PSF metrics used by the grader from the authoritative host.
 ///
@@ -35,46 +32,19 @@ typedef ImageGraderPsfMetric = ({double? fwhm, double? eccentricity});
 /// [ScienceDao] there silently disables the FWHM and eccentricity rules. The
 /// network backend already exposes the host's session science products; local
 /// mode continues to read Drift directly.
-Future<Map<int, ImageGraderPsfMetric>> loadImageGraderPsfMetrics({
+Future<Map<int, PsfFrameMetric>> loadImageGraderPsfMetrics({
   required ScienceProducts products,
   required List<DbCapturedImage> frames,
   int? sessionId,
 }) async {
-  final frameIds = frames.map((frame) => frame.id).toSet();
   final tiles = sessionId != null
       ? await products.getPsfTilesForSession(sessionId)
       : await products.getAllSessionlessPsfTiles();
-
-  final grouped = <int, List<PsfFieldTileRow>>{};
-  for (final tile in tiles) {
-    final imageId = tile.capturedImageId;
-    if (imageId == null || !frameIds.contains(imageId)) continue;
-    grouped.putIfAbsent(imageId, () => []).add(tile);
-  }
-
-  final result = <int, ImageGraderPsfMetric>{};
-  for (final entry in grouped.entries) {
-    final fwhms = <double>[];
-    final eccentricities = <double>[];
-    for (final tile in entry.value) {
-      if (tile.starCount <= 0) continue;
-      if (tile.medianFwhm.isFinite && tile.medianFwhm > 0) {
-        fwhms.add(tile.medianFwhm);
-      }
-      if (tile.medianEccentricity.isFinite && tile.medianEccentricity > 0) {
-        eccentricities.add(tile.medianEccentricity);
-      }
-    }
-    final fwhm = _imageGraderMedian(fwhms);
-    final eccentricity = _imageGraderMedian(eccentricities);
-    if (fwhm != null || eccentricity != null) {
-      result[entry.key] = (fwhm: fwhm, eccentricity: eccentricity);
-    }
-  }
-  return result;
+  return psfMetricsByFrame(
+    tiles,
+    frameIds: frames.map((frame) => frame.id).toSet(),
+  );
 }
-
-double? _imageGraderMedian(List<double> values) => SampleStats.median(values);
 
 FrameGradeRules resolveImageGraderRules(
   ScienceSettings settings,
@@ -125,7 +95,7 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
   /// sources them here — same data the capture-time auto-grader uses, so
   /// the preview and the automatic path can never disagree. Frames without
   /// PSF products simply have no entry and skip those rules.
-  Map<int, ImageGraderPsfMetric> _psfMetricsByImage = const {};
+  Map<int, PsfFrameMetric> _psfMetricsByImage = const {};
   bool _psfMetricsLoading = true;
   String? _psfMetricsError;
 

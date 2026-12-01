@@ -315,4 +315,24 @@ void main() {
       );
     });
   });
+
+  group('ContributionLicense.offeredBy', () {
+    test('a hub that advertises nothing takes every shareable license', () {
+      expect(
+        ContributionLicense.offeredBy(const []),
+        ContributionLicense.offered,
+      );
+      expect(
+        ContributionLicense.offered,
+        isNot(contains(ContributionLicense.private)),
+      );
+    });
+
+    test('keeps the offered order and drops what the hub does not accept', () {
+      expect(ContributionLicense.offeredBy(const ['cc0', 'cc-by', 'private']), [
+        ContributionLicense.ccBy,
+        ContributionLicense.cc0,
+      ]);
+    });
+  });
 }

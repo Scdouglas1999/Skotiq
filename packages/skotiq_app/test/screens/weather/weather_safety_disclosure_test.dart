@@ -13,19 +13,20 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/screens/weather/weather_screen.dart';
+import 'package:skotiq_app/utils/safety_fail_mode_labels.dart';
 import 'package:skotiq_core/models.dart';
 
 final _now = DateTime(2026, 7, 29, 22, 0);
 
 void main() {
   group('weatherNoDataRuleText', () {
-    test('fail-closed says a run stops and the mount parks', () {
+    test('fail-closed says the mount parks and the run ends', () {
       expect(
         weatherNoDataRuleText(
           monitoring: true,
           failMode: SafetyFailMode.failClosed,
         ),
-        contains('mount parks'),
+        contains('mount parks and the run ends'),
       );
     });
 
@@ -46,6 +47,24 @@ void main() {
           failMode: SafetyFailMode.failClosed,
         ),
         contains('never stops a run'),
+      );
+    });
+
+    test('the Weather screen states the settings pages\' no-data rule', () {
+      for (final mode in SafetyFailMode.values) {
+        expect(
+          weatherNoDataRuleText(monitoring: true, failMode: mode),
+          mode.noDataConsequence,
+          reason: '$mode',
+        );
+      }
+    });
+
+    test('warn only counts missing data as safe and warns', () {
+      expect(
+        SafetyFailMode.warnOnly.noDataConsequence,
+        'With Warn Only, missing data counts as safe: imaging goes on and a '
+        'warning is shown.',
       );
     });
 

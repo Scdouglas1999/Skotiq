@@ -93,4 +93,33 @@ void main() {
       expect(await container.read(tnsCredentialsReadyProvider.future), isFalse);
     });
   });
+
+  group('ScienceSettings.tnsCredentials', () {
+    test('reads every TNS field and the key it is given', () {
+      final creds = const ScienceSettings(
+        tnsBotId: 42,
+        tnsBotName: 'skotiq-bot',
+        tnsReportingGroupId: 7,
+        tnsDataSourceId: 9,
+        tnsReporterName: 'A. Observer',
+        observerName: 'Someone Else',
+        tnsUseSandbox: true,
+      ).tnsCredentials(apiKey: 'key');
+      expect(creds.botId, 42);
+      expect(creds.botName, 'skotiq-bot');
+      expect(creds.reportingGroupId, 7);
+      expect(creds.dataSourceId, 9);
+      expect(creds.reporterName, 'A. Observer');
+      expect(creds.apiKey, 'key');
+      expect(creds.useSandbox, isTrue);
+      expect(creds.isComplete, isTrue);
+    });
+
+    test('an empty TNS reporter falls back to the observer name', () {
+      final creds = const ScienceSettings(
+        observerName: 'Someone Else',
+      ).tnsCredentials(apiKey: '');
+      expect(creds.reporterName, 'Someone Else');
+    });
+  });
 }

@@ -14,6 +14,7 @@ import '../models/imaging/night_report.dart';
 import '../models/site/location_settings.dart';
 import 'frame_quality_assessment_service.dart';
 import 'optical_train_diagnostics_service.dart';
+import 'science/psf_frame_metrics.dart';
 import '../utils/logging_service.dart';
 part 'night_analysis_service/detectors.dart';
 part 'night_analysis_service/night_data.dart';
@@ -361,26 +362,16 @@ class NightAnalysisService {
     }
   }
 
-  /// Per-sub field-median FWHM from the science `PsfFieldTiles` table, averaged
-  /// across tiles per frame. Fail-soft to empty.
-  ///
-  /// `medianFwhm` is non-nullable with a `0.0` default (science.dart:139); a tile
-  /// the pipeline never measured reads back as `0.0`. Those tiles are excluded
-  /// from the per-frame average so an un-measured tile cannot drag a frame's FWHM
-  /// toward zero.
+  /// Per-sub FWHM from the session's PSF field tiles, by the same rule as the
+  /// Image grader ([psfMetricsByFrame]). Fail-soft to empty.
   Future<Map<int, double>> _loadPsfFwhm(int? sessionId) async {
     if (sessionId == null) return const {};
     try {
-      final rows = await _science.getPsfTilesForSession(sessionId);
-      final sums = <int, double>{};
-      final counts = <int, int>{};
-      for (final r in rows) {
-        final id = r.capturedImageId;
-        if (id == null || r.medianFwhm <= 0) continue;
-        sums[id] = (sums[id] ?? 0) + r.medianFwhm;
-        counts[id] = (counts[id] ?? 0) + 1;
-      }
-      return {for (final e in sums.entries) e.key: e.value / counts[e.key]!};
+      final tiles = await _science.getPsfTilesForSession(sessionId);
+      return {
+        for (final MapEntry(:key, :value) in psfMetricsByFrame(tiles).entries)
+          if (value.fwhm != null) key: value.fwhm!,
+      };
     } catch (_) {
       return const {};
     }

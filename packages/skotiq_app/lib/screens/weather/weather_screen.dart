@@ -15,6 +15,7 @@ import 'widgets/satellite_legend.dart';
 import '../../tours/tour_target.dart';
 import '../../router/settings_sections.dart';
 import '../../router/app_routes.dart';
+import '../../utils/safety_fail_mode_labels.dart';
 
 part 'weather_screen/header_and_radar_controls.dart';
 part 'weather_screen/safety_and_settings.dart';

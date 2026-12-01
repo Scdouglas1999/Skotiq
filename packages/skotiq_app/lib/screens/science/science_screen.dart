@@ -8,6 +8,7 @@ import '../../router/analytics_route.dart';
 import '../analytics/widgets/science_analytics_tab.dart';
 import '../analytics/widgets/science_export_hub.dart';
 import '../first_light/first_light_view.dart';
+import '../transients/transient_alert_settings_dialog.dart';
 import '../transients/transients_screen.dart';
 
 /// Analytics > Science: the measurements, first light and observing alerts

@@ -78,17 +78,7 @@ class FirstLightHandlers implements RouteSource {
     final apiKey = await container
         .read(secretsStoreProvider)
         .read(SecretField.tnsApiKey);
-    final creds = TnsCredentials(
-      botId: settings.tnsBotId,
-      botName: settings.tnsBotName,
-      reportingGroupId: settings.tnsReportingGroupId,
-      dataSourceId: settings.tnsDataSourceId,
-      reporterName: settings.tnsReporterName.isNotEmpty
-          ? settings.tnsReporterName
-          : settings.observerName,
-      apiKey: apiKey,
-      useSandbox: settings.tnsUseSandbox,
-    );
+    final creds = settings.tnsCredentials(apiKey: apiKey);
     if (!creds.isComplete) {
       return jsonBadRequest({
         'success': false,

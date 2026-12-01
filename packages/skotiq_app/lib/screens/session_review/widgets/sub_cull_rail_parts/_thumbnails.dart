@@ -170,39 +170,40 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// Full-bleed single-sub view used by blink mode.
-class _BlinkView extends ConsumerWidget {
+/// Full-bleed single-sub view used by blink mode. While the next sub's
+/// thumbnail loads, the previous one stays on screen.
+class _BlinkView extends ConsumerStatefulWidget {
   final DbCapturedImage sub;
   const _BlinkView({required this.sub});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_BlinkView> createState() => _BlinkViewState();
+}
+
+class _BlinkViewState extends ConsumerState<_BlinkView> {
+  Uint8List? _shown;
+
+  @override
+  Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
+    final sub = widget.sub;
+    final thumbnail = ref.watch(subThumbnailProvider(sub.id));
+    if (!thumbnail.isLoading) _shown = thumbnail.valueOrNull;
+    final bytes = _shown;
     return Container(
       color: colors.background,
       padding: const EdgeInsets.all(SkotiqTokens.spaceLg),
       child: Column(
         children: [
           Expanded(
-            child: FutureBuilder<Uint8List>(
-              future:
-                  ref.read(imagingBackendProvider).getImageThumbnail(sub.id),
-              builder: (context, snapshot) {
-                final bytes = snapshot.data;
-                if (bytes != null && bytes.isNotEmpty) {
-                  return Image.memory(bytes, fit: BoxFit.contain);
-                }
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: SkotiqMark(size: 36),
-                  );
-                }
-                return Center(
-                  child: Icon(SkotiqIcons.imageOff,
-                      size: 48, color: colors.textMuted),
-                );
-              },
-            ),
+            child: bytes != null && bytes.isNotEmpty
+                ? Image.memory(bytes, fit: BoxFit.contain)
+                : thumbnail.isLoading
+                    ? const Center(child: SkotiqMark(size: 36))
+                    : Center(
+                        child: Icon(SkotiqIcons.imageOff,
+                            size: 48, color: colors.textMuted),
+                      ),
           ),
           const SizedBox(height: SkotiqTokens.spaceSm),
           Text(

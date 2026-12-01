@@ -5,7 +5,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
-import 'safety_fail_mode_labels.dart';
+import '../../../utils/safety_fail_mode_labels.dart';
 import 'settings_widgets.dart';
 
 class WeatherSafetySettings extends ConsumerStatefulWidget {
@@ -39,13 +39,6 @@ class _WeatherSafetySettingsState extends ConsumerState<WeatherSafetySettings> {
           autoParkEnabled: autoParkEnabled,
           autoResumeEnabled: autoResumeEnabled,
         );
-  }
-
-  /// Append the master-switch prerequisite to a row description when weather
-  /// safety is off, so a row showing "on" cannot read as active protection.
-  static String _withPrerequisite(String description, bool masterEnabled) {
-    if (masterEnabled) return description;
-    return '$description: inactive until "Enable weather safety" is on';
   }
 
   @override
@@ -285,16 +278,10 @@ class WeatherSafetyPolicyRows extends ConsumerWidget {
         sources.monitor != SafetySourceReading.absent;
     if (!anyConnected) {
       return 'No weather device or safety monitor is connected. '
-          '${failMode.noSourceConsequence}';
+          '${failMode.noDataConsequence}';
     }
     return '${describe('Weather device', sources.weather)} · '
         '${describe('Safety monitor', sources.monitor)}';
-  }
-
-  /// Append the master-switch prerequisite when weather safety is off.
-  static String _withPrerequisite(String description, bool masterEnabled) {
-    if (masterEnabled) return description;
-    return '$description: inactive until "Enable weather safety" is on';
   }
 
   @override
@@ -329,4 +316,14 @@ class WeatherSafetyPolicyRows extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// [description] with the master-switch prerequisite appended when weather
+/// safety is off, so a row showing "on" cannot read as active protection.
+String _withPrerequisite(String description, bool masterEnabled) {
+  if (masterEnabled) return description;
+  final clause = description.endsWith('.')
+      ? description.substring(0, description.length - 1)
+      : description;
+  return '$clause: inactive until "Enable weather safety" is on';
 }

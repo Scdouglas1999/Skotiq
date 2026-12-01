@@ -9,6 +9,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../constellation/constellation_ui_providers.dart'
     show constellationHubInfoProvider;
+import '../contribution_license_label.dart';
 
 /// The per-upload consent the contribute sheet resolves: the sharing [license]
 /// and whether the contributor wants name-credited [attributionConsent].
@@ -184,12 +185,7 @@ class _MosaicContributeSheetState
     // a guessed license just before the host advertises a different set.
     final licenses = hub == null
         ? const <ContributionLicense>[]
-        : _shareableLicenses
-            .where(
-              (license) =>
-                  advertised.isEmpty || advertised.contains(license.wireName),
-            )
-            .toList(growable: false);
+        : ContributionLicense.offeredBy(advertised);
     final hasCompatibleLicense = licenses.isNotEmpty;
     final current = licenses.contains(_license)
         ? _license
@@ -252,7 +248,9 @@ class _MosaicContributeSheetState
               isExpanded: true,
               value: current.wireName,
               items: licenses.map((l) => l.wireName).toList(growable: false),
-              itemLabels: licenses.map(_licenseLabel).toList(growable: false),
+              itemLabels: licenses
+                  .map((license) => license.label)
+                  .toList(growable: false),
               onChanged: _busy
                   ? null
                   : (wire) => setState(() {
@@ -346,31 +344,6 @@ class _MosaicContributeSheetState
             'Could not save your sharing choice: ${userFacingError(error)}';
       });
     }
-  }
-}
-
-/// The shareable licenses offered for a panel-master upload, in order of
-/// permissiveness. `private` is never offered — uploading into a shared mosaic
-/// is inherently a share, so the hub rejects a non-shareable license.
-const List<ContributionLicense> _shareableLicenses = <ContributionLicense>[
-  ContributionLicense.ccBy,
-  ContributionLicense.ccBySa,
-  ContributionLicense.ccByNc,
-  ContributionLicense.cc0,
-];
-
-String _licenseLabel(ContributionLicense license) {
-  switch (license) {
-    case ContributionLicense.cc0:
-      return 'CC0: public domain (no attribution required)';
-    case ContributionLicense.ccBy:
-      return 'CC BY: credit required, any use';
-    case ContributionLicense.ccBySa:
-      return 'CC BY-SA: credit + share-alike';
-    case ContributionLicense.ccByNc:
-      return 'CC BY-NC: credit, non-commercial only';
-    case ContributionLicense.private:
-      return 'Private: not shared';
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../reject_algorithm_labels.dart';
 import '../session_review_controller.dart';
 import '../../../widgets/master_preview/master_preview_view.dart';
 
@@ -306,7 +307,7 @@ class _RecipeChips extends StatelessWidget {
       children: [
         _Chip(
           icon: SkotiqIcons.filter,
-          label: 'Reject: ${_rejectLabel(settings.reject)}',
+          label: 'Reject: ${settings.reject.shortLabel}',
           colors: colors,
           onTap: () =>
               onEdit(settings.copyWith(reject: _nextReject(settings.reject))),
@@ -651,33 +652,12 @@ class _DiffPill extends StatelessWidget {
 String _recipeSummary(IntegrationSettings s) {
   final parts = <String>[
     _combineLabel(s.combine),
-    _rejectLabel(s.reject),
+    s.reject.shortLabel,
     'clip ${s.rejectLow.toStringAsFixed(1)}/${s.rejectHigh.toStringAsFixed(1)}',
     if (s.weightingEnabled) 'weighted',
     if (s.drizzle) 'drizzle',
   ];
   return parts.join(' · ');
-}
-
-String _rejectLabel(RejectAlgorithm r) {
-  switch (r) {
-    case RejectAlgorithm.auto:
-      return 'auto';
-    case RejectAlgorithm.none:
-      return 'none';
-    case RejectAlgorithm.sigmaClip:
-      return 'sigma';
-    case RejectAlgorithm.winsorizedSigma:
-      return 'winsorized';
-    case RejectAlgorithm.linearFit:
-      return 'linear-fit';
-    case RejectAlgorithm.percentile:
-      return 'percentile';
-    case RejectAlgorithm.minMax:
-      return 'min/max';
-    case RejectAlgorithm.generalizedEsd:
-      return 'ESD';
-  }
 }
 
 String _combineLabel(CombineMode c) {

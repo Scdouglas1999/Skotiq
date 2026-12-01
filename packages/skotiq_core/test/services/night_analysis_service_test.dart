@@ -550,6 +550,50 @@ void main() {
       },
     );
 
+    test('a sub reads its FWHM only from PSF tiles that found stars, as the '
+        'Image grader does', () async {
+      final sessionId = await insertSession();
+      for (var i = 0; i < NightAnalysisService.minGradableSubs; i++) {
+        final imageId = await db
+            .into(db.capturedImages)
+            .insert(
+              CapturedImagesCompanion.insert(
+                filePath: '/lights/bare_$i.fits',
+                fileName: 'bare_$i.fits',
+                frameType: const Value('light'),
+                exposureDuration: 120.0,
+                capturedAt: DateTime.utc(
+                  2026,
+                  6,
+                  7,
+                  22,
+                ).add(Duration(minutes: 2 * i)),
+                sessionId: Value(sessionId),
+                isAccepted: const Value(true),
+              ),
+            );
+        await db
+            .into(db.psfFieldTiles)
+            .insert(
+              PsfFieldTilesCompanion.insert(
+                sessionId: Value(sessionId),
+                capturedImageId: Value(imageId),
+                tileRow: 0,
+                tileCol: 0,
+                starCount: const Value(0),
+                medianFwhm: const Value(3.0),
+              ),
+            );
+      }
+
+      final report = await svc.computeReport(
+        sessionId: sessionId,
+        persist: false,
+      );
+      expect(report.graded, isFalse);
+      expect(report.headline, contains('no quality measurements'));
+    });
+
     test('computeReport with persist:false does not write a row', () async {
       final sessionId = await insertSession();
       for (var i = 0; i < 10; i++) {
