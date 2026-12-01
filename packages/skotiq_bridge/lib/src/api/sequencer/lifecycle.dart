@@ -128,7 +128,8 @@ Future<void> apiSequencerSetCheckpointDir({required String path}) => RustLib
 Future<bool> apiSequencerHasCheckpoint() =>
     RustLib.instance.api.crateApiSequencerLifecycleApiSequencerHasCheckpoint();
 
-/// Get info about the current checkpoint
+/// Get info about the current checkpoint. `Ok(None)` when there is none; an
+/// `Err` when the file cannot be read.
 Future<CheckpointInfoApi?> apiSequencerGetCheckpointInfo() => RustLib
     .instance
     .api
@@ -205,6 +206,16 @@ class CheckpointInfoApi {
   /// app died under it, which is the only interrupted run.
   final String? ended;
 
+  /// The app's `sequence_runs` row of the run the checkpoint was saved
+  /// from; `None` for a checkpoint written before it was recorded.
+  final PlatformInt64? sequenceRunId;
+
+  /// The app's `imaging_sessions` row that run filed its frames in.
+  final PlatformInt64? imagingSessionId;
+
+  /// What the plan images: "sequence" or "mosaic".
+  final String kind;
+
   /// Frames each Take Exposures step of the plan already has, by node id;
   /// empty for a checkpoint written before it was recorded.
   final Map<String, int> framesDoneByStep;
@@ -221,6 +232,9 @@ class CheckpointInfoApi {
     required this.canResume,
     required this.ageSeconds,
     this.ended,
+    this.sequenceRunId,
+    this.imagingSessionId,
+    required this.kind,
     required this.framesDoneByStep,
     required this.filterFramesDoneByStep,
   });
@@ -234,6 +248,9 @@ class CheckpointInfoApi {
       canResume.hashCode ^
       ageSeconds.hashCode ^
       ended.hashCode ^
+      sequenceRunId.hashCode ^
+      imagingSessionId.hashCode ^
+      kind.hashCode ^
       framesDoneByStep.hashCode ^
       filterFramesDoneByStep.hashCode;
 
@@ -249,6 +266,9 @@ class CheckpointInfoApi {
           canResume == other.canResume &&
           ageSeconds == other.ageSeconds &&
           ended == other.ended &&
+          sequenceRunId == other.sequenceRunId &&
+          imagingSessionId == other.imagingSessionId &&
+          kind == other.kind &&
           framesDoneByStep == other.framesDoneByStep &&
           filterFramesDoneByStep == other.filterFramesDoneByStep;
 }

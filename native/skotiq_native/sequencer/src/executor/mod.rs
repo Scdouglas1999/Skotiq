@@ -177,6 +177,7 @@ impl SequenceExecutor {
                 commands: RunCommands::default(),
                 decision_tx,
                 active_sequence_run_id: Arc::new(StdRwLock::new(None)),
+                active_imaging_session_id: Arc::new(StdRwLock::new(None)),
                 devices: Arc::default(),
                 sky: SkyFeed::new(),
                 defect_map_apply: Arc::new(RwLock::new(None)),
@@ -326,6 +327,8 @@ struct ExecutorShared {
     /// The `sequence_runs.id` the app inserted for this run, stamped into
     /// every [`crate::decision::DecisionEvent`].
     active_sequence_run_id: Arc<StdRwLock<Option<i64>>>,
+    /// The `imaging_sessions.id` the app opened for this run.
+    active_imaging_session_id: Arc<StdRwLock<Option<i64>>>,
     devices: Arc<StdRwLock<AssignedDevices>>,
     /// The live sky readings the app feeds in.
     sky: SkyFeed,

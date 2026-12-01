@@ -313,18 +313,19 @@ pub async fn api_sequencer_get_recovery_history_json() -> Result<String, SkotiqE
         .map_err(|e| SkotiqError::serialization_error(format!("Recovery history serialise: {}", e)))
 }
 
-/// Replay Debug — stamp the active `sequence_runs.id` onto the
-/// executor so every subsequent emitted DecisionEvent carries it as
-/// `sequence_run_id`. Called by the Dart side immediately after the
-/// `sequence_runs` row is inserted.
-///
-/// Pass `None` (Dart `null`) to clear the slot — useful at run end /
-/// reset.
+/// Stamp the app's records of the run about to start onto the executor:
+/// every later DecisionEvent carries `sequence_run_id`, and the run's
+/// checkpoint carries both ids. Called right after the app inserts the
+/// `sequence_runs` row; `None` for both clears the stamp at run end.
 pub async fn api_sequencer_set_active_sequence_run_id(
     sequence_run_id: Option<i64>,
+    imaging_session_id: Option<i64>,
 ) -> Result<(), SkotiqError> {
     let executor = skotiq_sequencer::executor_handle();
-    executor.set_active_sequence_run_id(sequence_run_id);
+    executor.set_active_run(skotiq_sequencer::checkpoint::RunRecords {
+        sequence_run_id,
+        imaging_session_id,
+    });
     Ok(())
 }
 

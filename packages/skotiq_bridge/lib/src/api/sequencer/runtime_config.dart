@@ -162,18 +162,17 @@ Future<String?> apiSequencerGetCurrentRecoveryJson() => RustLib.instance.api
 Future<String> apiSequencerGetRecoveryHistoryJson() => RustLib.instance.api
     .crateApiSequencerRuntimeConfigApiSequencerGetRecoveryHistoryJson();
 
-/// Replay Debug — stamp the active `sequence_runs.id` onto the
-/// executor so every subsequent emitted DecisionEvent carries it as
-/// `sequence_run_id`. Called by the Dart side immediately after the
-/// `sequence_runs` row is inserted.
-///
-/// Pass `None` (Dart `null`) to clear the slot — useful at run end /
-/// reset.
+/// Stamp the app's records of the run about to start onto the executor:
+/// every later DecisionEvent carries `sequence_run_id`, and the run's
+/// checkpoint carries both ids. Called right after the app inserts the
+/// `sequence_runs` row; `None` for both clears the stamp at run end.
 Future<void> apiSequencerSetActiveSequenceRunId({
   PlatformInt64? sequenceRunId,
+  PlatformInt64? imagingSessionId,
 }) => RustLib.instance.api
     .crateApiSequencerRuntimeConfigApiSequencerSetActiveSequenceRunId(
       sequenceRunId: sequenceRunId,
+      imagingSessionId: imagingSessionId,
     );
 
 /// Push the latest composite sky-conditions score to the executor. All

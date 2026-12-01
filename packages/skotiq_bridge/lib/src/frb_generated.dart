@@ -1065,6 +1065,7 @@ abstract class RustLibApi extends BaseApi {
   Future<void>
   crateApiSequencerRuntimeConfigApiSequencerSetActiveSequenceRunId({
     PlatformInt64? sequenceRunId,
+    PlatformInt64? imagingSessionId,
   });
 
   Future<void> crateApiSequencerLifecycleApiSequencerSetCheckpointDir({
@@ -7877,7 +7878,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: DcoCodec(
           decodeSuccessData: dco_decode_opt_box_autoadd_checkpoint_info_api,
-          decodeErrorData: null,
+          decodeErrorData: dco_decode_skotiq_error,
         ),
         constMeta:
             kCrateApiSequencerLifecycleApiSequencerGetCheckpointInfoConstMeta,
@@ -8411,15 +8412,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<void>
   crateApiSequencerRuntimeConfigApiSequencerSetActiveSequenceRunId({
     PlatformInt64? sequenceRunId,
+    PlatformInt64? imagingSessionId,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           var arg0 = cst_encode_opt_box_autoadd_i_64(sequenceRunId);
+          var arg1 = cst_encode_opt_box_autoadd_i_64(imagingSessionId);
           return wire
               .wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id(
                 port_,
                 arg0,
+                arg1,
               );
         },
         codec: DcoCodec(
@@ -8428,7 +8432,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         ),
         constMeta:
             kCrateApiSequencerRuntimeConfigApiSequencerSetActiveSequenceRunIdConstMeta,
-        argValues: [sequenceRunId],
+        argValues: [sequenceRunId, imagingSessionId],
         apiImpl: this,
       ),
     );
@@ -8438,7 +8442,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   get kCrateApiSequencerRuntimeConfigApiSequencerSetActiveSequenceRunIdConstMeta =>
       const TaskConstMeta(
         debugName: "api_sequencer_set_active_sequence_run_id",
-        argNames: ["sequenceRunId"],
+        argNames: ["sequenceRunId", "imagingSessionId"],
       );
 
   @override
@@ -12003,8 +12007,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CheckpointInfoApi dco_decode_checkpoint_info_api(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return CheckpointInfoApi(
       sequenceName: dco_decode_String(arr[0]),
       timestamp: dco_decode_String(arr[1]),
@@ -12013,9 +12017,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       canResume: dco_decode_bool(arr[4]),
       ageSeconds: dco_decode_i_64(arr[5]),
       ended: dco_decode_opt_String(arr[6]),
-      framesDoneByStep: dco_decode_Map_String_u_32_None(arr[7]),
+      sequenceRunId: dco_decode_opt_box_autoadd_i_64(arr[7]),
+      imagingSessionId: dco_decode_opt_box_autoadd_i_64(arr[8]),
+      kind: dco_decode_String(arr[9]),
+      framesDoneByStep: dco_decode_Map_String_u_32_None(arr[10]),
       filterFramesDoneByStep: dco_decode_Map_String_Map_String_u_32_None_None(
-        arr[8],
+        arr[11],
       ),
     );
   }
@@ -16757,6 +16764,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_canResume = sse_decode_bool(deserializer);
     var var_ageSeconds = sse_decode_i_64(deserializer);
     var var_ended = sse_decode_opt_String(deserializer);
+    var var_sequenceRunId = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_imagingSessionId = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_kind = sse_decode_String(deserializer);
     var var_framesDoneByStep = sse_decode_Map_String_u_32_None(deserializer);
     var var_filterFramesDoneByStep =
         sse_decode_Map_String_Map_String_u_32_None_None(deserializer);
@@ -16768,6 +16778,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       canResume: var_canResume,
       ageSeconds: var_ageSeconds,
       ended: var_ended,
+      sequenceRunId: var_sequenceRunId,
+      imagingSessionId: var_imagingSessionId,
+      kind: var_kind,
       framesDoneByStep: var_framesDoneByStep,
       filterFramesDoneByStep: var_filterFramesDoneByStep,
     );
@@ -22632,6 +22645,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.canResume, serializer);
     sse_encode_i_64(self.ageSeconds, serializer);
     sse_encode_opt_String(self.ended, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.sequenceRunId, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.imagingSessionId, serializer);
+    sse_encode_String(self.kind, serializer);
     sse_encode_Map_String_u_32_None(self.framesDoneByStep, serializer);
     sse_encode_Map_String_Map_String_u_32_None_None(
       self.filterFramesDoneByStep,

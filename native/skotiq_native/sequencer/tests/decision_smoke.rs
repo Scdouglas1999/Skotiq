@@ -11,7 +11,12 @@ async fn executor_emit_decision_round_trips_through_channel() {
     let executor = SequenceExecutor::new();
     let mut rx = executor.handle().subscribe_decisions();
 
-    executor.handle().set_active_sequence_run_id(Some(42));
+    executor
+        .handle()
+        .set_active_run(skotiq_sequencer::checkpoint::RunRecords {
+            sequence_run_id: Some(42),
+            imaging_session_id: None,
+        });
     let event = DecisionEvent::new(
         DecisionCategory::SchedulerPick,
         "picked M27",
@@ -105,7 +110,12 @@ async fn category_wire_keys_are_distinct() {
 async fn active_run_id_is_stamped_when_emit_does_not_set_one() {
     let executor = SequenceExecutor::new();
     let mut rx = executor.handle().subscribe_decisions();
-    executor.handle().set_active_sequence_run_id(Some(99));
+    executor
+        .handle()
+        .set_active_run(skotiq_sequencer::checkpoint::RunRecords {
+            sequence_run_id: Some(99),
+            imaging_session_id: None,
+        });
 
     let event = DecisionEvent::new(
         DecisionCategory::FrameAccepted,

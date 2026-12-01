@@ -173,9 +173,12 @@ void main() {
         config['observer_profile'] as Map<String, dynamic>,
       );
     });
-    when(() => backend.sequencerSetActiveSequenceRunId(any())).thenAnswer((
-      inv,
-    ) async {
+    when(
+      () => backend.sequencerSetActiveSequenceRunId(
+        any(),
+        imagingSessionId: any(named: 'imagingSessionId'),
+      ),
+    ).thenAnswer((inv) async {
       pushedRunIds.add(inv.positionalArguments.first as int);
     });
     when(() => backend.sequencerStop(origin: any(named: 'origin'))).thenAnswer((

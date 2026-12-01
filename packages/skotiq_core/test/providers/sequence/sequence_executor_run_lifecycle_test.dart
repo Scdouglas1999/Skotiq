@@ -188,7 +188,10 @@ void _stubConfirmingStop(
 /// specific gating/failure is required.
 void _stubBackendForStart(MockBackend backend) {
   when(
-    () => backend.sequencerSetActiveSequenceRunId(any()),
+    () => backend.sequencerSetActiveSequenceRunId(
+      any(),
+      imagingSessionId: any(named: 'imagingSessionId'),
+    ),
   ).thenAnswer((_) async {});
   when(() => backend.sequencerSetSavePath(any())).thenAnswer((_) async {});
   when(

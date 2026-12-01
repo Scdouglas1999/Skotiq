@@ -353,6 +353,7 @@ async fn a_checkpoint_tells_the_app_the_frames_each_step_has() {
     let mut second = executor_for(&dir);
     let restored = second
         .get_checkpoint_info()
+        .expect("the checkpoint reads")
         .expect("the stopped run kept its checkpoint");
     assert_eq!(
         restored.frames_done_by_step.get("frames").copied(),
@@ -369,6 +370,7 @@ async fn a_checkpoint_tells_the_app_the_frames_each_step_has() {
     let stopped_again = second
         .executor
         .get_checkpoint_info()
+        .expect("the checkpoint reads")
         .expect("the run stopped again keeps its checkpoint");
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(

@@ -82,7 +82,10 @@ void main() {
       () => backend.polarAlignmentEvents,
     ).thenAnswer((_) => const Stream.empty());
     when(
-      () => backend.sequencerSetActiveSequenceRunId(any()),
+      () => backend.sequencerSetActiveSequenceRunId(
+        any(),
+        imagingSessionId: any(named: 'imagingSessionId'),
+      ),
     ).thenAnswer((_) async {});
     db = SkotiqDatabase.forTesting(NativeDatabase.memory());
   });

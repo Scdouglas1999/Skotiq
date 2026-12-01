@@ -5,7 +5,9 @@
 //! the file back to keep a part somebody else wrote.
 
 use super::{ExecutorState, RunCell, RunConfigStore, RunRig};
-use crate::checkpoint::{CheckpointManager, RunEnd, SessionCheckpoint, TriggerStateSnapshot};
+use crate::checkpoint::{
+    CheckpointManager, RunEnd, RunRecords, SessionCheckpoint, TriggerStateSnapshot,
+};
 use crate::node::resume::ResumeRecord;
 use crate::scheduling::integration_budget::BudgetRegistry;
 use crate::triggers::TriggerManager;
@@ -27,6 +29,9 @@ pub(crate) struct CheckpointSources {
     pub budget_registry: BudgetRegistry,
     pub nodes: crate::node::context::NodeStates,
     pub resume: ResumeRecord,
+    /// The app's records of the run, as they stood when the run started:
+    /// the app clears its stamp before the run's last write.
+    pub records: RunRecords,
 }
 
 pub(crate) struct CheckpointWriter {
@@ -51,6 +56,7 @@ impl CheckpointWriter {
         let state = progress.state;
 
         let mut checkpoint = SessionCheckpoint::new(sources.sequence.clone());
+        checkpoint.set_records(sources.records);
         checkpoint.current_node = progress.current_node_id.clone();
         checkpoint.executor_state = state;
         checkpoint.completed_exposures = progress.completed_exposures;
