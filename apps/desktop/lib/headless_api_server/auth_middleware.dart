@@ -294,16 +294,10 @@ extension _HeadlessApiServerAuthMiddleware on HeadlessApiServer {
   );
 
   /// 429 for a client whose bad tokens tripped the failure limiter.
-  Response _authenticationRateLimited(String requestId) => jsonRateLimited(
-    {
-      'error': 'Rate limit exceeded',
-      'message': 'Too many authentication failures',
-      'requestId': requestId,
-    },
-    headers: {
-      HeadlessApiServer._requestIdHeader: requestId,
-      'retry-after': '60',
-    },
+  Response _authenticationRateLimited(String requestId) => rateLimited(
+    message: 'Too many authentication failures',
+    retryAfterSecs: _tokenResolver.failureWindow.inSeconds,
+    requestId: requestId,
   );
 
   /// stash the authenticated principal's digest + the

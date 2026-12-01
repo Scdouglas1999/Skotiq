@@ -5,6 +5,8 @@ import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 
+import 'request_context.dart' show requestIdHeader;
+
 const jsonContentType = 'application/json';
 const jsonResponseHeaders = {'content-type': jsonContentType};
 
@@ -69,6 +71,31 @@ Response jsonUpgradeRequired(Object? body, {Map<String, String>? headers}) {
 
 Response jsonRateLimited(Object? body, {Map<String, String>? headers}) {
   return jsonResponse(body, statusCode: 429, headers: headers);
+}
+
+/// The host's one 429: `{code: 'rate_limited', message, retryAfterSecs,
+/// requestId?, ...details}`, with the wait also in `retry-after`. The wait is
+/// at least one second.
+Response rateLimited({
+  required String message,
+  required int retryAfterSecs,
+  String? requestId,
+  Map<String, Object?> details = const {},
+}) {
+  final wait = retryAfterSecs < 1 ? 1 : retryAfterSecs;
+  return jsonRateLimited(
+    {
+      ...details,
+      'code': ApiErrorBody.codeForStatus(429),
+      'message': message,
+      'retryAfterSecs': wait,
+      if (requestId != null) 'requestId': requestId,
+    },
+    headers: {
+      'retry-after': '$wait',
+      if (requestId != null) requestIdHeader: requestId,
+    },
+  );
 }
 
 Response jsonInternalServerError(Object? body, {Map<String, String>? headers}) {

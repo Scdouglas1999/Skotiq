@@ -334,7 +334,8 @@ const String _pairPageHtml = r'''
           } else {
             startBtn.disabled = false;
             startBtn.textContent = 'Start pairing';
-            var msg = (res.body && res.body.error) || 'Could not start pairing.';
+            var msg = (res.body && (res.body.message || res.body.error))
+              || 'Could not start pairing.';
             showResult('err', escapeHtml(msg));
           }
         })

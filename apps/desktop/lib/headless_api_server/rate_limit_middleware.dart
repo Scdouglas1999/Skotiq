@@ -69,8 +69,8 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
     );
   }
 
-  /// The 429 both buckets answer: `{code: 'rate_limited', message, bucket,
-  /// maxRequests, retryAfterSecs, requestId}` and a `retry-after` header.
+  /// The 429 both buckets answer ([rateLimited], with the bucket and its
+  /// ceiling).
   Response _denyRateLimited({
     required Request request,
     required String path,
@@ -105,16 +105,11 @@ extension _HeadlessApiServerRateLimitMiddleware on HeadlessApiServer {
         'retryAfterSeconds': decision.retryAfterSeconds,
       },
     );
-    return jsonRateLimited(
-      {
-        'code': 'rate_limited',
-        'message': message,
-        'bucket': bucketLabel,
-        'maxRequests': decision.maxRequests,
-        'retryAfterSecs': decision.retryAfterSeconds,
-        'requestId': requestId,
-      },
-      headers: {'retry-after': decision.retryAfterSeconds.toString()},
+    return rateLimited(
+      message: message,
+      retryAfterSecs: decision.retryAfterSeconds,
+      requestId: requestId,
+      details: {'bucket': bucketLabel, 'maxRequests': decision.maxRequests},
     );
   }
 

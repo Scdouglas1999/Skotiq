@@ -234,14 +234,14 @@ function rateLimitRemainingSecs() {
 }
 
 /// Read the server's retry window off a 429. Prefers the JSON body's
-/// `retryAfterSecs` (rate_limit_middleware `_denyRateLimited`), falls back to
+/// `retryAfterSecs` (every 429 the host sends carries it), falls back to
 /// the `retry-after` header, and finally to one second — the smallest window
 /// the server ever asks for.
 async function retryAfterSecsFrom(res) {
   let secs = null;
   try {
     const body = await res.clone().json();
-    const raw = body && (body.retryAfterSecs ?? body.retryAfterSeconds);
+    const raw = body && body.retryAfterSecs;
     if (typeof raw === 'number' && isFinite(raw) && raw > 0) secs = raw;
   } catch { /* body is not the JSON shape we know — fall through */ }
   if (secs == null) {
