@@ -45,16 +45,6 @@ extension SessionLifecycleSettingsSection on AppSettingsNotifier {
   Future<void> setAdaptiveSwapEnabledByDefault(bool value) =>
       _set(AppSettingDefs.adaptiveSwapEnabledByDefault, value);
 
-  /// Default conditions-score floor (0..=100) seeded into a new
-  /// scheduler when [adaptiveSwapEnabledByDefault] is true.
-  Future<void> setAdaptiveSwapDefaultThreshold(double value) =>
-      _set(AppSettingDefs.adaptiveSwapDefaultThreshold, value);
-
-  /// Default `swapHysteresisSecs` (seconds between consecutive swaps)
-  /// seeded into a new scheduler.
-  Future<void> setAdaptiveSwapDefaultHysteresisSecs(double value) =>
-      _set(AppSettingDefs.adaptiveSwapDefaultHysteresisSecs, value);
-
   /// Per-axis composer weights for the live ConditionsScore. The map is
   /// JSON-encoded under `adaptive_swap.score_weights`. Unknown keys are
   /// stripped at parse time; missing axes fall back to the defaults.

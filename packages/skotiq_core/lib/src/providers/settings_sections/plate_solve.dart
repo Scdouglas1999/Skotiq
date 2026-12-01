@@ -73,18 +73,9 @@ extension PlateSolveSettingsSection on AppSettingsNotifier {
       ..invalidate(plateSolverDetectionProvider);
   }
 
-  Future<void> setPlateSolveTimeout(int value) =>
-      _set(AppSettingDefs.plateSolveTimeout, value);
-
-  Future<void> setPlateSolveSearchRadius(double value) =>
-      _set(AppSettingDefs.plateSolveSearchRadius, value);
-
   Future<void> setBlindSolve(bool value) =>
       _set(AppSettingDefs.blindSolve, value);
 
   Future<void> setCenteringSyncMount(bool value) =>
       _set(AppSettingDefs.centeringSyncMount, value);
-
-  Future<void> setCenteringToleranceArcsec(double value) =>
-      _set(AppSettingDefs.centeringToleranceArcsec, value);
 }

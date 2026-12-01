@@ -831,6 +831,8 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettingsState> {
   }
 
   /// Save [value] for [setting] and show it.
+  Future<void> set<T>(Setting<T> setting, T value) => _set(setting, value);
+
   Future<void> _set<T>(Setting<T> setting, T value) =>
       _setAll([setting.to(value)]);
 

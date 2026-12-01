@@ -204,10 +204,19 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'autoFocusEveryMinutes',
     'auto_focus_every_minutes',
     60,
+    inputMin: 0,
+    inputMax: 240,
     seeded: true,
   ),
   BoolSetting('ditherEnabled', 'dither_enabled', true, seeded: true),
-  IntSetting('ditherEveryFrames', 'dither_every_frames', 3, seeded: true),
+  IntSetting(
+    'ditherEveryFrames',
+    'dither_every_frames',
+    3,
+    inputMin: 1,
+    inputMax: 20,
+    seeded: true,
+  ),
 
   /// Times a failed camera exposure is retried before it counts as a failure
   /// (0 = one attempt). Only faults that can clear are retried.
@@ -327,11 +336,20 @@ const List<Setting<Object?>> kAppSettingsTable = [
     adminOnly: AdminOnly.hostProgram,
     heldNatively: true,
   ),
-  IntSetting('plateSolveTimeout', 'plate_solve_timeout', 60, seeded: true),
+  IntSetting(
+    'plateSolveTimeout',
+    'plate_solve_timeout',
+    60,
+    inputMin: 10,
+    inputMax: 300,
+    seeded: true,
+  ),
   DoubleSetting(
     'plateSolveSearchRadius',
     'plate_solve_search_radius',
     30.0,
+    inputMin: 1,
+    inputMax: 180,
     seeded: true,
   ),
   BoolSetting('blindSolve', 'blind_solve', false, seeded: true),

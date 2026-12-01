@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show AppSettingDefs;
 
 import '../../../widgets/help/field_help_copy.dart';
 import 'settings_widgets.dart';
@@ -59,36 +60,23 @@ class _PlateSolveParametersSectionState
             SettingRow(
               title: 'Timeout',
               subtitle: 'Maximum time to attempt a solve before giving up',
-              trailing: SettingsNumberInput(
-                authoritativeValue: settings.plateSolveTimeout.toDouble(),
+              trailing: SettingsNumberInput.of(
+                AppSettingDefs.plateSolveTimeout,
+                settings: settings,
                 authorityKey: authority,
                 suffix: 'sec',
-                min: 10,
-                max: 300,
-                decimals: 0,
-                onChanged: (value) {
-                  return ref
-                      .read(appSettingsProvider.notifier)
-                      .setPlateSolveTimeout(value.toInt());
-                },
               ),
             ),
             SettingRow(
               title: 'Search radius',
               helpId: FieldHelpId.plateSolverSearchRadius,
               subtitle: 'How far around the expected position to search',
-              trailing: SettingsNumberInput(
-                authoritativeValue: settings.plateSolveSearchRadius,
+              trailing: SettingsNumberInput.of(
+                AppSettingDefs.plateSolveSearchRadius,
+                settings: settings,
                 authorityKey: authority,
                 suffix: '°',
-                min: 1,
-                max: 180,
                 decimals: 1,
-                onChanged: (value) {
-                  return ref
-                      .read(appSettingsProvider.notifier)
-                      .setPlateSolveSearchRadius(value);
-                },
               ),
             ),
             SettingRow(
@@ -124,19 +112,13 @@ class _PlateSolveParametersSectionState
                   'centering must land. The Center step, the recenters during '
                   'a run and centering started by hand all use it; the solve '
                   'exposure is the equipment profile\'s centering exposure.',
-              trailing: SettingsNumberInput(
+              trailing: SettingsNumberInput.of(
+                AppSettingDefs.centeringToleranceArcsec,
                 key: const ValueKey('centering-tolerance'),
-                authoritativeValue: settings.centeringToleranceArcsec,
+                settings: settings,
                 authorityKey: authority,
                 suffix: 'arcsec',
-                min: 1,
-                max: 600,
                 decimals: 1,
-                onChanged: (value) {
-                  return ref
-                      .read(appSettingsProvider.notifier)
-                      .setCenteringToleranceArcsec(value);
-                },
               ),
             ),
           ],

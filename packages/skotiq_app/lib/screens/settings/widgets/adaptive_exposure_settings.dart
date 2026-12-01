@@ -132,15 +132,13 @@ class _AdaptiveExposureSettingsState
                     subtitle:
                         'The darkness your planned exposures were chosen for, '
                         'in mag/arcsec²',
-                    trailing: SettingsNumberInput(
+                    trailing: SettingsNumberInput.of(
+                      AppSettingDefs.adaptiveExposureReferenceMag,
                       key: const ValueKey('adaptive-reference-mag'),
-                      authoritativeValue: settings.adaptiveExposureReferenceMag,
+                      settings: settings,
                       authorityKey: authority,
                       suffix: 'mag',
-                      min: 14,
-                      max: 24,
                       decimals: 2,
-                      onChanged: notifier.setAdaptiveExposureReferenceMag,
                     ),
                   ),
                   SettingRow(

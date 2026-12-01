@@ -23,12 +23,6 @@ extension PreflightSettingsSection on AppSettingsNotifier {
   Future<void> setPreflightStrictness(PreflightStrictness value) =>
       _set(AppSettingDefs.preflightStrictness, value);
 
-  /// Maximum age in days for the last polar alignment before pre-flight
-  /// considers it stale. Zero disables the freshness check; positive values
-  /// are clamped to [1, 365].
-  Future<void> setPolarAlignmentMaxAgeDays(int value) =>
-      _set(AppSettingDefs.polarAlignmentMaxAgeDays, value);
-
   /// Minimum coverage (number of dark frames) before a (gain, offset,
   /// temp, duration, binning) combination is considered "well covered".
   /// Clamped to [1, 1000].

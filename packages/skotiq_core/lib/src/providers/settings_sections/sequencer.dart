@@ -47,18 +47,6 @@ extension SequencerSettingsSection on AppSettingsNotifier {
   Future<void> setUseFilterFocusOffsets(bool value) =>
       _set(AppSettingDefs.useFilterFocusOffsets, value);
 
-  Future<void> setAutoFocusEveryMinutes(int value) =>
-      _set(AppSettingDefs.autoFocusEveryMinutes, value);
-
   Future<void> setDitherEnabled(bool value) =>
       _set(AppSettingDefs.ditherEnabled, value);
-
-  Future<void> setDitherEveryFrames(int value) =>
-      _set(AppSettingDefs.ditherEveryFrames, value);
-
-  Future<void> setCameraRetries(int value) =>
-      _set(AppSettingDefs.cameraRetries, value);
-
-  Future<void> setFilterWheelRetries(int value) =>
-      _set(AppSettingDefs.filterWheelRetries, value);
 }
