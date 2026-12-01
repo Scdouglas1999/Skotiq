@@ -137,7 +137,7 @@ final secretsStoreProvider = Provider<SecretsStore>((ref) {
 });
 
 /// One-shot migration: moves plaintext secrets out of `app_settings`
-/// blobs and into the secure store. Runs on first `notificationRouter`
+/// blobs and into the secure store. Runs on first `notificationRouterProvider`
 /// build and is idempotent. Exposed as a provider so the app shell can
 /// `ref.read` it during startup if it wants to surface migration
 /// progress / errors.

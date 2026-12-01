@@ -14,12 +14,10 @@ extension _SkotiqDatabaseMigrationV51 on SkotiqDatabase {
   /// `{aOrder,bOrder,a,b,apOrder,bpOrder,ap,bp}` and is null when the solve
   /// carried no SIP terms.
   ///
-  /// Like the v44 master WCS columns and `fwhm`, these are raw-DDL columns
-  /// (not declared on the Drift [CapturedImages] table), so they are
-  /// retrofitted with guarded `ALTER TABLE ... ADD COLUMN`. The add is guarded
-  /// by [_columnExists] because fresh installs add the same columns in
-  /// `_ensureCapturedImagesProducingNodeColumns`, and the v2–v17 chain can
-  /// recreate `captured_images` mid-upgrade.
+  /// The columns are declared on the Drift [CapturedImages] table, so a fresh
+  /// install creates them; an upgrade retrofits them with guarded
+  /// `ALTER TABLE ... ADD COLUMN`. The add is guarded by [_columnExists]
+  /// because the v2–v17 chain can recreate `captured_images` mid-upgrade.
   Future<void> _upgradeSchemaV51(Migrator m, int from) async {
     if (from < 51) {
       if (!await _columnExists('captured_images', 'solved_cd1_1')) {

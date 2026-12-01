@@ -61,10 +61,9 @@ extension _DeviceServiceSlots on DeviceService {
   /// on the current backend. So this reads only live connection state, and an
   /// empty id counts as no device.
   ///
-  /// The per-type `_getCameraDeviceId` / `_getFocuserDeviceId` /
-  /// `_getRotatorDeviceId` / `_getFilterWheelDeviceId` / `_getGuiderDeviceId`
-  /// wrappers all delegate here; four of them keep a `Future` return type
-  /// purely because ~20 call sites `await` them.
+  /// The camera and focuser wrappers (`_getCameraDeviceId` /
+  /// `_getFocuserDeviceId`) delegate here and keep a `Future` return type
+  /// because their call sites `await` them.
   String? _connectedDeviceIdFor(DeviceType type) {
     final slot = readDeviceSlot(_ref.container, type);
     final deviceId = slot.deviceId;

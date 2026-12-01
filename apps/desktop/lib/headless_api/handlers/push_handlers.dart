@@ -3,7 +3,7 @@
 /// A paired phone, once it has obtained its FCM (Android) or APNs (iOS)
 /// token, posts it here so the desktop's remote-push delivery can fan a
 /// critical alert out to it over cellular — the path the LAN UDP broadcaster
-/// cannot reach. These endpoints are NOT in `publicPaths`: a token
+/// cannot reach. These endpoints are NOT public routes (`RouteCapability.public`): a token
 /// registration must come from an already-paired client (the same bearer
 /// token the rest of the authenticated API uses), so an off-host attacker
 /// cannot enroll a rogue recipient.

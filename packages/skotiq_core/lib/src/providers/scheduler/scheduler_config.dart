@@ -1,7 +1,7 @@
 part of '../scheduler_provider.dart';
 
 /// Live stream of every integration goal. Driven by
-/// `IntegrationGoalService.watchAll`; used by [_schedulerAutoReevalProvider]
+/// `IntegrationGoalService.watchAll`; used by [schedulerAutoReevalProvider]
 /// to wake the engine whenever the operator edits goals.
 final integrationGoalsStreamProvider = StreamProvider<List<IntegrationGoal>>((
   ref,

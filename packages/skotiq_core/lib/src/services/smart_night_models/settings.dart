@@ -110,10 +110,10 @@ enum SmartNightStrategy {
 
 /// AF cadence policy.
 ///
-/// Mirrors what the executor's `AutofocusOnFilterChange` /
-/// `AutofocusEveryNExposures` / temp-delta gates already implement; the
-/// wizard surfaces one toggle group and SmartNightService maps it to the
-/// per-target sub-tree the executor understands.
+/// The wizard surfaces one toggle group for the executor's autofocus triggers
+/// (on filter change, every N exposures, temperature delta), and
+/// SmartNightService maps it to the per-target sub-tree the executor
+/// understands.
 enum SmartNightAfCadence {
   /// Autofocus after every N exposures.
   everyNFrames,

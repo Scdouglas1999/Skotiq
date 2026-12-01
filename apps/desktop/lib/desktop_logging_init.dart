@@ -62,7 +62,7 @@ Future<String> resolveDesktopProfileDirectory({
 
 /// Resolves and creates this instance's data root and log directory.
 ///
-/// Separate from [initialiseDesktopLogging] so the path decision is reachable
+/// Separate from the native bridge start in [startDesktopProcess] so the path decision is reachable
 /// without the native bridge: everything after this point in the bootstrap
 /// requires a loadable `libskotiq_bridge`.
 ///

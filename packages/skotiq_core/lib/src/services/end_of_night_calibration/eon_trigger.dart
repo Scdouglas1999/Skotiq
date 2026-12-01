@@ -21,7 +21,6 @@ enum EonEndReason {
   /// The plan ran out of targets and completed.
   targetsComplete('the plan completed'),
 
-  /// Dawn ended the run.
   dawn('dawn ended imaging'),
 
   /// Something in front of the telescope ended imaging.

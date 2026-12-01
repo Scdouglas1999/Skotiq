@@ -14,7 +14,6 @@ class Sequences extends Table {
   // The root node ID of the behavior tree (nullable for new sequences)
   TextColumn get rootNodeId => text().nullable()();
 
-  // Estimated duration in minutes
   IntColumn get estimatedDurationMins =>
       integer().withDefault(const Constant(0))();
 

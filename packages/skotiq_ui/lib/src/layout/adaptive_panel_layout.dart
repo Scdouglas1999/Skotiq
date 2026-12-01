@@ -573,7 +573,6 @@ class _PhoneSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Grab handle.
             Center(
               child: Container(
                 margin: const EdgeInsets.symmetric(

@@ -229,10 +229,8 @@ class _LogViewerState extends ConsumerState<LogViewer>
             ),
             const SizedBox(height: 32),
           ],
-          // Filter bar
           _buildFilterBar(colors),
           const SizedBox(height: 12),
-          // Action buttons
           _buildActionBar(colors),
           const SizedBox(height: 12),
           // Log count indicator
@@ -280,7 +278,6 @@ class _LogViewerState extends ConsumerState<LogViewer>
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        // Level filter buttons
         _LevelFilterButton(
           label: 'All',
           isSelected: _minLevel == LogLevel.debug,
@@ -307,7 +304,6 @@ class _LogViewerState extends ConsumerState<LogViewer>
             _applyFilters();
           }),
         ),
-        // Source dropdown
         if (_availableSources.isNotEmpty) _buildSourceDropdown(),
         // Search field
         SettingsControlBox(

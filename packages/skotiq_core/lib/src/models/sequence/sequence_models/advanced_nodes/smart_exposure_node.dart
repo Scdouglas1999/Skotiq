@@ -85,8 +85,8 @@ class SmartExposureNode extends SequenceNode {
   /// usually a UX mistake.
   int get distinctFilterCount => plans.map((p) => p.filterName).toSet().length;
 
-  /// True when at least two plans share the same filter name. Surfaced by
-  /// [SmartExposureDuplicateFilterRule].
+  /// True when at least two plans share the same filter name. Surfaced by the
+  /// smart-exposure validation rules.
   bool get hasDuplicateFilter => distinctFilterCount != plans.length;
 
   @override

@@ -72,7 +72,6 @@ extension _ObjectDetailsPanelHeaderSections on ObjectDetailsPanel {
       children: [
         _buildThumbnail(dso),
         const SizedBox(width: 12),
-        // Name and details
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +94,6 @@ extension _ObjectDetailsPanelHeaderSections on ObjectDetailsPanel {
                 ),
               ),
               const SizedBox(height: 8),
-              // Magnitude and size in a row
               Row(
                 children: [
                   if (object.magnitude != null)

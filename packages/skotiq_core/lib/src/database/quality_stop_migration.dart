@@ -1,6 +1,6 @@
 /// The one-time move of saved sequences from quality stops to notices.
 ///
-/// Owner decision 2026-10-06: only a risk to the hardware pauses or ends a run
+/// Owner rule: only a risk to the hardware pauses or ends a run
 /// by itself. A trigger that judges the frames (HFR, focus drift, guiding RMS,
 /// drift, transparency) used to pause or end the run in every sequence that
 /// had one, and new triggers now notify. Sequences saved before that change

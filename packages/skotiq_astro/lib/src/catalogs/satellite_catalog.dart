@@ -415,7 +415,6 @@ class SatelliteCatalog {
       }
     }
 
-    // Download from network
     try {
       final text = await _downloadTle(source.url);
       final elements = TleParser.parse(text);

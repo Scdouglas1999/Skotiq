@@ -255,9 +255,8 @@ class TargetSchedulerProperties extends ConsumerWidget {
   }
 }
 
-// Local helpers — kept private to this file so they don't pollute the design
-// system. If the same pattern shows up in a second editor we'll promote them
-// to skotiq_ui.
+// Local helpers, private to this file rather than in the design system while
+// this is their only editor.
 
 /// Weight slider that updates its thumb locally on every drag frame but only
 /// commits the value (which re-instantiates the scoring service and re-scores

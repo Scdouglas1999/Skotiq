@@ -473,7 +473,6 @@ class WeatherSafetyNotifier extends StateNotifier<WeatherSafetyState> {
     }
     bool useFailMode = false;
 
-    // If no data sources are available, apply fail mode
     if (!hasLiveHardwareSource && currentAlert == null) {
       useFailMode = true;
       dataSource = SafetyDataSource.unavailable;

@@ -867,7 +867,7 @@ class SequenceSerializer {
 
   /// Build the Rust-side MeridianFlipConfig JSON for a [MeridianFlipNode].
   ///
-  /// The Rust struct [`MeridianFlipConfig`](native/.../lib.rs:875) carries no
+  /// The Rust struct `MeridianFlipConfig` carries no
   /// `#[serde(default)]` on most fields, so the JSON MUST include every
   /// required field. Two sources drive the final config:
   ///

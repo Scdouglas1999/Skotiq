@@ -333,7 +333,7 @@ class LanPushNotificationReceiver {
 }
 
 /// Test-only injection point — production wiring binds a real
-/// `RawDatagramSocket`. Tests construct a `_TestInjector` that pushes
+/// `RawDatagramSocket`. Tests construct a [LanPushTestInjector] that pushes
 /// pre-encoded datagrams into the receiver without touching the
 /// network stack.
 class LanPushTestInjector {

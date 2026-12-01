@@ -958,7 +958,7 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
   /// such row is logged at warning severity via [logger] if provided.
   /// `errors` covers permission denied / I/O errors on `File.length()`.
   ///
-  /// Existing databases predating this change will have hundreds or thousands
+  /// Databases from before file sizes were recorded have hundreds or thousands
   /// of rows with NULL file_size; running this once after upgrade brings
   /// them up to par with newly-inserted rows. We deliberately don't
   /// auto-run on schema upgrade — the I/O could be large on a Pi with

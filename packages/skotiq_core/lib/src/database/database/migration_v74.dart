@@ -90,10 +90,9 @@ extension _SkotiqDatabaseMigrationV74 on SkotiqDatabase {
     );
   }
 
-  /// Grading became relative by default (owner, 2026-11-16: "Skotiq should
-  /// never run off absolutes by default, everything should be relative").
-  /// The absolute limits a profile holds only because they were the old
-  /// defaults (HFR 3.5 px, eccentricity 0.8, at least 10 stars) are turned
+  /// Grading became relative by default (owner rule: never run off absolutes by
+  /// default). The absolute limits a profile holds only because they were the
+  /// old defaults (HFR 3.5 px, eccentricity 0.8, at least 10 stars) are turned
   /// off; any other value is the user's choice and is kept. A database whose
   /// marker row says it went through the rule is left alone.
   Future<void> _gradingRelativeV74() async {

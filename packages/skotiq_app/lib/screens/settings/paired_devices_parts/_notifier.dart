@@ -8,7 +8,6 @@ final pairingProvider =
   return PairingNotifier(ref.watch(hostPairingStoreProvider));
 });
 
-/// Pairing state
 class PairingState {
   final String? pairingCode;
   final DateTime? expiresAt;
@@ -64,7 +63,6 @@ class PairingState {
   }
 }
 
-/// Pairing state notifier
 class PairingNotifier extends StateNotifier<PairingState> {
   Timer? _expirationTimer;
   Timer? _countdownTimer;

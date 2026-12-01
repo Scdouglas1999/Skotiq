@@ -528,7 +528,7 @@ class MobileSequenceHooks {
   Future<void> handleCriticalBatteryForTesting() => _handleCriticalBattery();
 
   /// The phone's battery reached critical. That says nothing about the rig,
-  /// so nothing is paused or stopped (owner decision 2026-10-06: only a risk
+  /// so nothing is paused or stopped (owner rule: only a risk
   /// to the hardware pauses a run by itself). PowerService has
   /// already shown the low-battery notification.
   Future<void> _handleCriticalBattery() async {

@@ -326,7 +326,6 @@ extension _SkyCanvasPainterCoordinateLayers on SkyCanvasPainter {
     // Memoized per paint (see [_lstHours]).
     final lst = _lstHours;
 
-    // Draw altitude circles
     for (var alt = 0; alt <= 90; alt += 30) {
       final path = Path();
       var firstPoint = true;

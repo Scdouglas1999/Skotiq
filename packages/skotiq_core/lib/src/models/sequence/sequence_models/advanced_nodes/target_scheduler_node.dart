@@ -295,8 +295,7 @@ abstract class FilterPlan with _$FilterPlan {
       _$FilterPlanFromJson(json);
 
   /// Estimated integration time for this row, in seconds (count * duration).
-  /// Does NOT include filter change or dither overhead — that's added by
-  /// `SmartExposureNode.estimateTotalSecs`.
+  /// Does not include filter change or dither overhead.
   double get integrationSecs => count * durationSecs;
 }
 

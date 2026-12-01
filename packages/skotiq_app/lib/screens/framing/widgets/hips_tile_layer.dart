@@ -45,7 +45,7 @@
 // ## Failure surfacing
 //
 // A `properties` fetch failure is surfaced (logged via the loader's error sink
-// path and exposed through [HipsLayerPropertiesState]); the layer then stays
+// path); the layer then stays
 // transparent and the single survey snapshot remains visible — never a silent
 // blank. Per-tile fetch failures are surfaced by the loader into the snapshot's
 // `failures` list (an attribution/diagnostic concern handled by the screen).

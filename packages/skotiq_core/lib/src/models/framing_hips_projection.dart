@@ -35,7 +35,7 @@
 //    `FramingProvider._recenterFromPan` and `_recalculateMosaicPanels`.
 //  * Rotation is applied as `rotate about canvas center` exactly as
 //    `FramingSurveyImagePainter.paint` does
-//    (`framing_background_painters.dart:67-73`): the unrotated screen point is
+//    (`framing_background_painters.dart`): the unrotated screen point is
 //    rotated by `rotation` degrees about the canvas center to get the final
 //    on-screen point, and inverted by rotating by `-rotation` for the inverse.
 //
@@ -153,8 +153,8 @@ class FramingProjectionView {
 /// Plate-scale resolution shared by the framing canvas and the HiPS tile layer.
 ///
 /// [resolveForCanvas] is a *pure mirror* of `FramingCanvas._resolvePlateScale`
-/// (`packages/skotiq_app/lib/screens/framing/widgets/framing_canvas.dart`,
-/// lines 89-111). Extracting it here lets the canvas background AND the tile
+/// (`packages/skotiq_app/lib/screens/framing/widgets/framing_canvas.dart`).
+/// Extracting it here lets the canvas background AND the tile
 /// layer call one function so they derive byte-identical geometry — without this
 /// the two could drift and HiPS tiles would no longer register with the survey
 /// background / FOV overlay.

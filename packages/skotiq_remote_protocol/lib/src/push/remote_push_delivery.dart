@@ -239,7 +239,7 @@ String buildFcmAssertionJwt(
 /// On each [deliver] it: refreshes a cached OAuth2 access token if needed,
 /// then POSTs one `messages:send` request per registered Android token.
 /// A `404 NOT_FOUND` / `UNREGISTERED` response prunes the stale token from
-/// the [PushTokenSource]. A `400 INVALID_ARGUMENT` is deliberately NOT
+/// the [PushTokenStore]. A `400 INVALID_ARGUMENT` is deliberately NOT
 /// pruned: 400 signals a malformed *payload*, not a dead token, and dropping
 /// the recipient on a payload bug would silently and permanently delete a
 /// live device from the safety-alert fan-out.
@@ -494,7 +494,7 @@ class SecureSocketApnsTransport implements ApnsHttp2Transport {
 ///
 /// On each [deliver] it mints/reuses an ES256 provider JWT, then POSTs one
 /// request per registered APNs token. A `410 Gone` prunes the stale token
-/// from the [PushTokenSource]. A `400` is NOT pruned: APNs reuses 400 for
+/// from the [PushTokenStore]. A `400` is NOT pruned: APNs reuses 400 for
 /// several payload/config faults (DeviceTokenNotForTopic, BadCertificate-
 /// Environment, PayloadEmpty, …) that are not dead-recipient conditions, so
 /// pruning on 400 would silently drop live devices from the safety fan-out.

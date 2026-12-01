@@ -320,8 +320,8 @@ class NotificationRouter {
   /// wire has proved by now — degrading to the cause-neutral sentence rather
   /// than inventing an author. The phone push is handed to [StopPushArbiter]:
   /// it waits out the authorship grace, fires at most once per stop episode,
-  /// and stays silent when the operator pressed Stop themselves (owner
-  /// decision 2, 2026-08-14).
+  /// and stays silent when the operator pressed Stop themselves
+  /// (owner rule).
   void _routeStopped(
     NotificationRoutingRule rule,
     Map<String, String> contextValues,

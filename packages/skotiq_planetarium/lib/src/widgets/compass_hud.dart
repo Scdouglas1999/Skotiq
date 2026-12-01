@@ -59,7 +59,6 @@ class _CompassHudPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     canvas.drawCircle(compassCenter, compassRadius, bgPaint);
 
-    // Outer ring
     final ringPaint = Paint()
       ..color = ImageOverlayColors.foreground.withValues(alpha: 0.3)
       ..style = PaintingStyle.stroke
@@ -182,7 +181,6 @@ class _CompassHudPainter extends CustomPainter {
     final arcHeight = size.height - 16;
     const arcTop = 8.0;
 
-    // Background arc
     final bgRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(arcLeft, arcTop, arcWidth, arcHeight),
       const Radius.circular(SkotiqTokens.radiusXs),
@@ -229,13 +227,11 @@ class _CompassHudPainter extends CustomPainter {
       }
     }
 
-    // Current altitude indicator
     final altY = arcTop + arcHeight - (altitude.clamp(0, 90) / 90 * arcHeight);
     final indicatorPaint = Paint()
       ..color = altitude >= 0 ? SkyPlotColors.good : SkyPlotColors.poor
       ..style = PaintingStyle.fill;
 
-    // Triangle indicator
     final triPath = Path()
       ..moveTo(arcLeft + arcWidth - 2, altY)
       ..lineTo(arcLeft + arcWidth + 4, altY - 4)

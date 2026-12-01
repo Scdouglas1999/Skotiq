@@ -73,7 +73,7 @@ final remoteEditorSyncStateProvider = Provider<RemoteEditorSyncState>(
 /// Every change the operator makes here (an edit, opening a saved plan, a new
 /// plan) is written into the host's editor, so the host runs, mirrors and can
 /// save the plan this client shows. The host's own changes come back through
-/// the editor mirror (`_applySequenceEditorMirror`); the last writer wins.
+/// the editor mirror (`OpenPlanChannel`); the last writer wins.
 ///
 /// Unsaved edits are also saved to the host's library after a quiet spell
 /// via [SequenceRepository.saveSequence] (the host's `save-full`).

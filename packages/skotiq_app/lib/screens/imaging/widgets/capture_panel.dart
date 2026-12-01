@@ -57,13 +57,13 @@ class CapturePanel extends ConsumerWidget {
     final sensitivity = ref.watch(cameraSensitivityProvider);
     final hostSuffix = isRemoteMode ? ' (host)' : '';
 
-    // The whole observing night (owner, 2026-11-08: "always the whole
-    // night"). `recentSessionFramesProvider` is the night's kept frames on the
-    // host and, mirrored, on a linked client, rebuilt from the database after
-    // a crash or a restart, so a restored run's session row (which starts
-    // over) does not decide the count. Both numbers come from that one list
-    // so they cannot contradict each other; the session row stands in only
-    // until the night has a frame.
+    // The whole observing night (owner rule: always the whole night).
+    // `recentSessionFramesProvider` is the night's kept frames on the host and,
+    // mirrored, on a linked client, rebuilt from the database after a crash or
+    // a restart, so a restored run's session row (which starts over) does not
+    // decide the count. Both numbers come from that one list so they cannot
+    // contradict each other; the session row stands in only until the night has
+    // a frame.
     final nightCounted = sessionImages.isNotEmpty;
     final capturedCount = nightCounted
         ? sessionImages.length

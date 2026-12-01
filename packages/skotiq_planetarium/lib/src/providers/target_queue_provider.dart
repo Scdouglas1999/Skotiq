@@ -265,7 +265,6 @@ class TargetQueueNotifier extends StateNotifier<TargetQueueState> {
 
     state = state.copyWith(targets: updatedTargets, clearActiveTarget: true);
 
-    // Auto-advance to next pending target if enabled
     if (state.autoAdvance) {
       final nextPending = updatedTargets.cast<QueuedTarget?>().firstWhere(
         (t) => t?.status == QueuedTargetStatus.pending,
@@ -289,7 +288,6 @@ class TargetQueueNotifier extends StateNotifier<TargetQueueState> {
 
     state = state.copyWith(targets: updatedTargets, clearActiveTarget: true);
 
-    // Auto-advance to next pending target if enabled
     if (state.autoAdvance) {
       final nextPending = updatedTargets.cast<QueuedTarget?>().firstWhere(
         (t) => t?.status == QueuedTargetStatus.pending,

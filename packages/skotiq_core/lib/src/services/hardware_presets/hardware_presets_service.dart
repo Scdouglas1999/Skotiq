@@ -92,8 +92,8 @@ class HardwarePresetsService {
   }
 
   /// Resolves a connected camera's reported [cameraName] to a preset so it can
-  /// auto-suggest acquisition defaults. Matching mirrors
-  /// `HardwareSpecsService.matchCamera`: names are normalized (lower-cased,
+  /// auto-suggest acquisition defaults. Names
+  /// are normalized (lower-cased,
   /// non-alphanumerics stripped) and compared first for an exact alias/name hit,
   /// then for a containment hit. Overrides take priority over built-ins.
   ///

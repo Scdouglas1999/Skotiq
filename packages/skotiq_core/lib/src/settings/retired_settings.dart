@@ -15,8 +15,8 @@ const Set<String> retiredSettingKeys = {
   'cooling_behavior',
   // Simulation mode is installed natively (debug builds only).
   'use_simulation_mode',
-  // A failed autofocus never parks the rig or ends the run (owner decision
-  // 2026-10-06), so there is no failure action left to choose.
+  // A failed autofocus never parks the rig or ends the run (owner rule),
+  // so there is no failure action left to choose.
   'af_failure_action',
   // The switch for the science pipeline's second frame grader: a frame's
   // verdict is the run's grader's alone.

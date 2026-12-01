@@ -28,7 +28,7 @@ import 'package:skotiq_remote_protocol/wire.dart';
 import 'auth_policy.dart';
 
 /// HTTP header name carrying the per-request id. Echoed back on every
-/// non-WebSocket response by `_requestTrackingMiddleware`.
+/// non-WebSocket response by `requestTracking`.
 const String requestIdHeader = 'x-request-id';
 
 /// Shelf request-context key holding the per-request id assigned by the

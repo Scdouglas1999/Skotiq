@@ -112,5 +112,3 @@ class _TelegramTransportSectionState
     );
   }
 }
-
-// Discord (routing-aware)

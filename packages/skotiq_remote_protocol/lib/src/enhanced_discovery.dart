@@ -752,13 +752,11 @@ class EnhancedSkotiqDiscovery {
     try {
       discovery = await startDiscovery(skotiqMdnsServiceType);
 
-      // Collect discovered services
       final completer = Completer<List<DiscoveredServer>>();
 
       discovery.addServiceListener((service, status) async {
         if (status == ServiceStatus.found) {
           try {
-            // Resolve the service to get host and port
             final resolvedService = await resolve(service);
 
             if (resolvedService.host != null && resolvedService.port != null) {
@@ -781,7 +779,6 @@ class EnhancedSkotiqDiscovery {
                 txt: resolvedService.txt,
               );
 
-              // Avoid duplicates
               if (!servers.any(
                 (s) => s.host == server.host && s.webPort == server.webPort,
               )) {

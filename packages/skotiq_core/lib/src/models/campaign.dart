@@ -30,7 +30,7 @@ class Campaign {
   final String filter;
 
   /// Total accepted frames credited so far across every night. Incremented on
-  /// the acceptance path (`SequenceExecutor._registerSequenceFrame`).
+  /// the frame-acceptance path.
   final int acceptedCount;
 
   /// Desired total accepted-frame count — the campaign goal.

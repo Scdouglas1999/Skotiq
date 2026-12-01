@@ -13,8 +13,6 @@ import 'skotiq_colors.dart';
 abstract final class SkotiqTypography {
   SkotiqTypography._();
 
-  // Font families
-
   /// Primary font for UI text — Hanken Grotesk (bundled variable font).
   ///
   /// A quiet, clean grotesque chosen to give the UI a precision-instrument
@@ -86,7 +84,7 @@ abstract final class SkotiqTypography {
   // [readoutLabel] for the label, never a bare `TextStyle(fontFamily: mono)`.
   //
   // `.copyWith(fontSize:)` is forbidden exactly as `TextStyle(fontSize:)` is;
-  // `design_tokens_audit.dart` matches both.
+  // `ui_consistency_audit.dart` matches both.
 
   /// Display - the Tonight hero line, and nothing else.
   /// 28px, Semi-bold
@@ -281,8 +279,6 @@ abstract final class SkotiqTypography {
     letterSpacing: 1.6,
   );
 
-  // Heading styles
-
   /// H1 - Page titles, hero text
   /// 32px, Semi-bold
   @Deprecated('Use pageTitle/sectionTitle/display/readout*')
@@ -355,8 +351,6 @@ abstract final class SkotiqTypography {
     letterSpacing: 0.25,
   );
 
-  // Body styles
-
   /// Body large - Primary reading text
   /// 16px, Regular
   static const TextStyle bodyLg = TextStyle(
@@ -400,8 +394,6 @@ abstract final class SkotiqTypography {
     height: 1.46,
     letterSpacing: 0,
   );
-
-  // Label styles
 
   /// Label large - Button text, navigation items
   /// 14px, Medium
@@ -474,8 +466,6 @@ abstract final class SkotiqTypography {
     height: 1.27,
     letterSpacing: 0.1,
   );
-
-  // Caption & utility styles
 
   /// Caption - Metadata, timestamps
   /// 12px, Regular
@@ -584,8 +574,6 @@ abstract final class SkotiqTypography {
     letterSpacing: 0,
   );
 
-  // Special styles
-
   /// Stat value - Large statistic displays
   /// 36px, Bold
   @Deprecated('Use pageTitle/sectionTitle/display/readout*')
@@ -654,8 +642,6 @@ abstract final class SkotiqTypography {
     letterSpacing: 0,
   );
 
-  // Theme integration
-
   /// Material [TextTheme] wired to Skotiq semantic colors.
   static TextTheme textTheme(SkotiqColors colors) {
     return TextTheme(
@@ -677,24 +663,18 @@ abstract final class SkotiqTypography {
     );
   }
 
-  // Helper methods
-
-  /// Apply a color to any text style
   static TextStyle withColor(TextStyle style, Color color) {
     return style.copyWith(color: color);
   }
 
-  /// Make any style bold
   static TextStyle bold(TextStyle style) {
     return style.copyWith(fontWeight: FontWeight.w700);
   }
 
-  /// Make any style medium weight
   static TextStyle medium(TextStyle style) {
     return style.copyWith(fontWeight: FontWeight.w500);
   }
 
-  /// Make any style italic
   static TextStyle italic(TextStyle style) {
     return style.copyWith(fontStyle: FontStyle.italic);
   }

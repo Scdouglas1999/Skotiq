@@ -85,7 +85,7 @@ extension _PlanetariumShell on _PlanetariumScreenState {
                           // fields where the star catalog runs out (~3 stars
                           // per square degree). Off unless the user turns it on
                           // AND the view is zoomed in past the threshold, so
-                          // the common case allocates nothing. `occludes` is
+                          // the common case allocates nothing. `occludesSkyGradient` is
                           // false until tiles are actually on screen, which is
                           // what keeps the view from ever going blank while
                           // imagery loads — or forever, offline.

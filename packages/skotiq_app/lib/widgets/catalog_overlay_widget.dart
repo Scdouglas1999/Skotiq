@@ -1,9 +1,9 @@
-// Catalog overlay widget for the imaging preview (F5-CATALOG-OVERLAY).
+// Catalog overlay widget for the imaging preview.
 //
 // Composes three things:
 //   * A `CustomPaint` that draws one marker per projected catalog object
 //   * A `MouseRegion` + `GestureDetector` for hover-tooltip and click
-//   * A `_CatalogObjectDetailsPanel` shown on selection
+//   * A `CatalogOverlayDetailsPanel` shown on selection
 //
 // Why a separate widget (not part of `AnnotationOverlay`): the existing
 // annotation overlay paints objects that came out of the slow SIMBAD /

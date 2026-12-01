@@ -437,7 +437,6 @@ extension AnnotationPipeline on AnnotationService {
   }) async {
     final annotations = <CelestialObjectAnnotation>[];
 
-    // Use SNR-based cutoff if provided, otherwise use minMagnitude
     final effectiveMagnitudeCutoff = snrBasedMagnitudeCutoff ?? minMagnitude;
 
     // Calculate search radius (diagonal of FOV)

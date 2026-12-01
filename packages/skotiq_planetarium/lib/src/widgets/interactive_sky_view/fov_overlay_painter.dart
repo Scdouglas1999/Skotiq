@@ -64,7 +64,6 @@ class _FOVOverlayPainter extends CustomPainter {
       northAngleRad = projector.northAngleAt(target) ?? northAngleRad;
     }
 
-    // Draw FOV rectangle
     canvas.save();
     canvas.translate(rectCenter.dx, rectCenter.dy);
     canvas.rotate(rotation * math.pi / 180 + northAngleRad);
@@ -82,14 +81,12 @@ class _FOVOverlayPainter extends CustomPainter {
 
     canvas.drawRect(rect, borderPaint);
 
-    // Draw corner brackets
     final bracketLength = math.min(rectWidth, rectHeight) * 0.1;
     final bracketPaint = Paint()
       ..color = FieldOfViewColors.green
       ..strokeWidth = 3
       ..style = PaintingStyle.stroke;
 
-    // Top-left
     canvas.drawLine(
       Offset(-rectWidth / 2, -rectHeight / 2 + bracketLength),
       Offset(-rectWidth / 2, -rectHeight / 2),
@@ -101,7 +98,6 @@ class _FOVOverlayPainter extends CustomPainter {
       bracketPaint,
     );
 
-    // Top-right
     canvas.drawLine(
       Offset(rectWidth / 2 - bracketLength, -rectHeight / 2),
       Offset(rectWidth / 2, -rectHeight / 2),
@@ -113,7 +109,6 @@ class _FOVOverlayPainter extends CustomPainter {
       bracketPaint,
     );
 
-    // Bottom-right
     canvas.drawLine(
       Offset(rectWidth / 2, rectHeight / 2 - bracketLength),
       Offset(rectWidth / 2, rectHeight / 2),
@@ -125,7 +120,6 @@ class _FOVOverlayPainter extends CustomPainter {
       bracketPaint,
     );
 
-    // Bottom-left
     canvas.drawLine(
       Offset(-rectWidth / 2 + bracketLength, rectHeight / 2),
       Offset(-rectWidth / 2, rectHeight / 2),
@@ -154,7 +148,6 @@ class _FOVOverlayPainter extends CustomPainter {
       );
     }
 
-    // Draw rotation indicator
     if (rotation != 0) {
       canvas.drawLine(
         Offset(0, -rectHeight / 2 - 20),

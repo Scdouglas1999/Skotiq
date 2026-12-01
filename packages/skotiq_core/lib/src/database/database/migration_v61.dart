@@ -3,7 +3,7 @@ part of '../database.dart';
 extension _SkotiqDatabaseMigrationV61 on SkotiqDatabase {
   /// Version 61 — saved sequences' quality stops become notices.
   ///
-  /// Owner decision 2026-10-06: only a risk to the hardware pauses or ends a
+  /// Owner rule: only a risk to the hardware pauses or ends a
   /// run by itself. A Recovery node whose trigger judges the frames (HFR,
   /// focus drift, guiding RMS, drift, transparency) and pauses or ends the
   /// run, and an exposure trigger set to pause or end the run, now notify

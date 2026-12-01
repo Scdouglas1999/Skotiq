@@ -68,7 +68,7 @@ enum NotificationCategory {
   /// A quality problem the sequencer judged — a Center that could not solve,
   /// guiding RMS over a limit, a dither that did not settle, a post-flip
   /// check — and carried on through, because the operator has not asked for
-  /// such problems to stop the run (owner decision 2026-10-06).
+  /// such problems to stop the run (owner rule).
   problemNoticed('Problem noticed'),
   exposureFailed('Exposure failed'),
 
@@ -202,7 +202,7 @@ enum NotificationCategory {
   /// Critical categories are the ones an unattended operator must not miss:
   /// they default into the `systemPush` (mobile) transport in the routing
   /// matrix and drive the Run Dashboard's persistent critical banner. Both
-  /// the matrix defaults ([_criticalByDefault]) and any criticality check
+  /// the matrix defaults and any criticality check
   /// elsewhere derive from this one list so they can never drift.
   bool get isCritical {
     switch (this) {
@@ -594,13 +594,13 @@ bool _systemPushByDefault(NotificationCategory c) {
     case NotificationCategory.targetCompleted:
     case NotificationCategory.meridianFlipPerformed:
     // A run that stopped without the operator asking is the other way a night
-    // ends, and the person it matters to is asleep (owner decision 2,
-    // 2026-08-14). Their own press is withheld further down the pipeline —
+    // ends, and the person it matters to is asleep (owner rule).
+    // Their own press is withheld further down the pipeline —
     // see [StopPushArbiter] — so this default cannot buzz for a deliberate
     // Stop.
     case NotificationCategory.sequenceStopped:
     // A failed interval autofocus keeps the run going on the last good focus
-    // (owner decision 10, 2026-08-14) — the person asleep next to the rig
+    // (owner rule) — the person asleep next to the rig
     // must hear that the night continued degraded, or the decision row is
     // invisible until morning.
     case NotificationCategory.autofocusContinued:

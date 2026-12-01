@@ -79,7 +79,6 @@ final class DarkroomDestination extends Destination {
   /// The page of [target], the target key the build jobs use.
   const DarkroomDestination.target(String this.target) : framingCheck = false;
 
-  /// The framing check of [target].
   const DarkroomDestination.framingCheck(String this.target)
     : framingCheck = true;
 

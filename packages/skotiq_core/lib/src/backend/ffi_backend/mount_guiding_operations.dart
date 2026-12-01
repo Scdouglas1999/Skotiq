@@ -325,12 +325,8 @@ mixin _FfiMountGuidingOperations on _FfiBackendBase {
 
   @override
   Future<double> rotatorGetAngle(String deviceId) async {
-    // Note: bridge returns RotatorStatus, we need to extract position
-    // Or we can add a specific getter. api_get_rotator_status returns RotatorStatus.
-    // Wait, api.rs has api_get_rotator_status.
-    // But I implemented api_rotator_get_angle in real_device_ops.rs.
-    // In api.rs, I implemented api_get_rotator_status which calls real_device_ops.rotator_get_angle.
-    // I should probably use apiGetRotatorStatus and extract position.
+    // The bridge has no angle getter; the angle is the rotator status's
+    // position.
     final status = await _native(
       'apiGetRotatorStatus',
       () => bridge.apiGetRotatorStatus(deviceId: deviceId),

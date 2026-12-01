@@ -65,14 +65,12 @@ extension _SkyCanvasPainterMarkers on SkyCanvasPainter {
     final offset = _celestialToScreen(coord, center, scale);
     if (offset == null) return;
 
-    // Apply animation if enabled
     double pulseScale = 1.0;
     double glowOpacity = 0.3;
     if (qualityConfig.enableSelectionAnimation &&
         selectionAnimationPhase != null) {
       // Sinusoidal pulse between 1.0 and 1.1
       pulseScale = 1.0 + 0.1 * math.sin(selectionAnimationPhase! * 2 * math.pi);
-      // Pulsing glow opacity
       glowOpacity =
           0.2 + 0.2 * math.sin(selectionAnimationPhase! * 2 * math.pi);
     }
@@ -139,7 +137,6 @@ extension _SkyCanvasPainterMarkers on SkyCanvasPainter {
     final offset = _celestialToScreen(coord, center, scale);
     if (offset == null) return;
 
-    // Color based on tracking status
     Color markerColor;
     switch (status) {
       case MountRenderStatus.tracking:
@@ -158,7 +155,6 @@ extension _SkyCanvasPainterMarkers on SkyCanvasPainter {
         return; // Don't draw if disconnected
     }
 
-    // Outer glow - use cached blur
     if (qualityConfig.useBlurEffects) {
       final glowPaint = _PaintCache.getBlurPaint(8, markerColor, alpha: 0.3);
       canvas.drawCircle(offset, 20, glowPaint);
@@ -200,7 +196,6 @@ extension _SkyCanvasPainterMarkers on SkyCanvasPainter {
       paint,
     );
 
-    // Inner dot
     final dotPaint = Paint()
       ..color = markerColor
       ..style = PaintingStyle.fill;

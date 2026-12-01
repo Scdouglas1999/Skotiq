@@ -315,7 +315,6 @@ class _ScaleIndicator extends StatelessWidget {
   /// snapping to the nearest nice value.
   static const double _targetBarPx = 60;
 
-  /// Thickness of the bar.
   static const double _barThickness = 3;
 
   @override

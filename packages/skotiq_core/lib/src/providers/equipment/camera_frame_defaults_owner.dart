@@ -16,7 +16,6 @@ typedef CameraFrameDefaults = ({int? gain, int? offset, String? readoutMode});
 typedef StateCameraFrameDefaults =
     void Function(String deviceId, CameraFrameDefaults defaults);
 
-/// A camera and its frame defaults.
 typedef StatedFrameDefaults = ({String deviceId, CameraFrameDefaults defaults});
 
 /// The connected imaging camera and its frame defaults: the active equipment

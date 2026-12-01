@@ -65,7 +65,7 @@ class SavedServer implements PairedHost {
   @override
   final int port;
 
-  /// Bearer token minted by the desktop's `PairingService.verifyCode`.
+  /// Bearer token minted by the desktop's `PairingService.verifyPairing`.
   /// `null` when the host has auth disabled (LAN-only dev setups).
   /// In secure storage this is `null` vs missing both serialise to "no
   /// token"; consumers must treat both identically.
@@ -435,9 +435,10 @@ class SavedServersStorageKeys {
   /// never imported as a new row (it may name a rig the operator removed).
   static const migrated = 'skotiq.saved_servers.migrated.v1';
 
-  /// The rig this phone linked to last: `{"id": <row id>, "host": <address
-  /// it was reached at>}`. The host differs from the row's when the row was
-  /// reached over its tailnet address.
+  /// The rig this phone linked to last, as
+  /// `{"id": <row id>, "host": <address>}` with the address it was reached at.
+  /// The host differs from the row's when the row was reached over its tailnet
+  /// address.
   static const current = 'skotiq.saved_servers.current.v1';
 
   /// Secure-storage key prefix for per-row bearer tokens. The full key

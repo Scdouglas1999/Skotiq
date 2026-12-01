@@ -17,7 +17,7 @@ part 'autofocus_settings/filter_settings_builders.dart';
 
 /// What a failed autofocus does, stated where its one remaining setting
 /// lives. There is no failure action to choose: a failed autofocus never
-/// parks the mount or ends the run (owner decision 2026-10-06).
+/// parks the mount or ends the run (owner rule).
 const String kAfFailureToleranceSubtitle =
     'A failed autofocus never parks or ends the run: the focuser goes back '
     'where it was, you get a notification, and imaging continues. Frames '

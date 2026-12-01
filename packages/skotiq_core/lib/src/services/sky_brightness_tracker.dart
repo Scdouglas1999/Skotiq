@@ -91,7 +91,6 @@ class SkyBrightnessTracker {
     required double exposureTime,
     required DateTime timestamp,
   }) {
-    // Normalize ADU to ADU per second for comparison
     final aduPerSecond = adu / exposureTime;
 
     _samples.add(

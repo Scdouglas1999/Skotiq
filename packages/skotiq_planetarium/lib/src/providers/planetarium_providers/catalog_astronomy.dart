@@ -390,10 +390,8 @@ final sunPositionProvider = Provider<(double ra, double dec)>((ref) {
 /// Moon position for the current time, in **J2000** — see [sunPositionProvider]
 /// for why. Distance (km) is frame independent and passes through.
 ///
-/// This also puts the moon-separation scoring in `planning_providers.dart` on
-/// the same frame as the J2000 target it measures against.
-///
-/// Uses minute precision - moon moves ~0.5 arcmin per minute which is fine for rendering.
+/// Uses minute precision - moon moves ~0.5 arcmin per minute which is fine for
+/// rendering.
 final moonPositionProvider = Provider<(double ra, double dec, double distance)>(
   (ref) {
     final time = ref.watch(_currentMinuteProvider);

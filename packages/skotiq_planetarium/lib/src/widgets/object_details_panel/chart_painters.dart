@@ -188,7 +188,6 @@ class _AltitudeGraphPainter extends CustomPainter {
       canvas.drawPath(path, linePaint);
     }
 
-    // Draw current time indicator
     final currentHour = now.hour + now.minute / 60;
     final currentX = (currentHour / 24) * size.width;
     canvas.drawLine(
@@ -298,7 +297,6 @@ class _AirmassChartPainter extends CustomPainter {
         gridPaint,
       );
 
-      // Y-axis label
       final tp = TextPainter(
         text: TextSpan(text: am.toStringAsFixed(1), style: labelStyle),
         textDirection: TextDirection.ltr,
@@ -362,7 +360,6 @@ class _AirmassChartPainter extends CustomPainter {
       );
     }
 
-    // Draw current time indicator
     final currentMinute = now.hour * 60 + now.minute;
     final currentX = leftMargin + (currentMinute / (24 * 60)) * chartWidth;
     canvas.drawLine(
@@ -385,7 +382,6 @@ class _AirmassChartPainter extends CustomPainter {
           ) +
           topMargin;
 
-      // Draw diamond marker
       final markerPath = Path()
         ..moveTo(bestX, bestY - 4)
         ..lineTo(bestX + 4, bestY)
@@ -399,7 +395,6 @@ class _AirmassChartPainter extends CustomPainter {
           ..style = PaintingStyle.fill,
       );
 
-      // Label "best" below marker
       final bestLabel = TextPainter(
         text: TextSpan(
           text: 'best',

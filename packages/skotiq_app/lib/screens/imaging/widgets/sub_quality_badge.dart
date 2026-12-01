@@ -9,22 +9,14 @@ import '../../../services/night_session/night_session_frames.dart';
 
 /// Compact per-sub quality badge for the live preview.
 ///
-/// Surfaces the three quality metrics that matter at the eyepiece while a
-/// sub is on screen (HFR, eccentricity and star count) beside the run's
+/// Surfaces the three quality metrics that matter at the eyepiece while a sub
+/// is on screen (HFR, eccentricity and star count) beside the run's
 /// ACCEPT/REJECT verdict on that frame. The verdict is the run grader's, the
-/// one the frame strip, the frame pill and Tonight's Last frame show.
-///
-/// Why a distinct widget from [ImageStatsOverlay]: that overlay is a generic
-/// raw-stats readout (median/mean/etc.) painted on an ad-hoc black scrim.
-/// This badge is quality-focused and styled to match the other top-right
-/// preview badges ([RawPreviewStatusBadge] / the calibrated badge).
+/// one the frame strip, the frame pill and Tonight's Last frame show. It is
+/// styled to match the other top-right preview badges ([RawPreviewStatusBadge]
+/// / the calibrated badge).
 ///
 /// Reads:
-/// * [lastImageStatsProvider]: the HFR / star-count snapshot of the most
-///   recently captured frame, the run's own measurement of it. When `null`
-///   (no frame yet) the badge renders nothing rather than fabricating zeros.
-/// * [nightFrameRunVerdictProvider]: the run's verdict on the frame on
-///   screen. A frame no run graded (a manual capture) has no verdict chip.
 class SubQualityBadge extends ConsumerWidget {
   /// Per-frame eccentricity from the science row, or `null` when unavailable.
   final double? eccentricity;

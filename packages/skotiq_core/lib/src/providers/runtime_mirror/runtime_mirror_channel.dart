@@ -6,7 +6,7 @@ import '../../backend/skotiq_backend.dart';
 class RuntimeApplyContext {
   const RuntimeApplyContext(this.container, {this.networkBackend});
 
-  /// A `Ref`, `ProviderContainer` or `WidgetRef` (see [readProvider]).
+  /// The provider container the value is read from (see [read]).
   final ProviderContainer container;
 
   /// The connection to the host when applying on a linked client; null when

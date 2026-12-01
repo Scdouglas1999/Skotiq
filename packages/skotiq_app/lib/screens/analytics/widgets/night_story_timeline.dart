@@ -434,7 +434,7 @@ class _FilterChipRow extends StatelessWidget {
   }
 }
 
-/// A single category chip. Mirrors `_QualityFilterChip` in the captures strip:
+/// A single category chip:
 /// a [ChoiceChip] tinted by the primary accent when selected.
 class _StoryFilterChip extends StatelessWidget {
   final String label;

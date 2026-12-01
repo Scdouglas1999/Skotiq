@@ -4,19 +4,18 @@ import '../../models/equipment/equipment_models.dart';
 import '../../services/device_service/device_ports.dart';
 import 'device_connection_notifier.dart';
 
-// Switch device state provider, mirroring the safety-monitor
-// shape (Audit C1). The notifier owns the connect-with-retry loop and the
-// `autoReconnectEnabled` flag that `DeviceService._getAutoReconnectFor`
-// consults when a Disconnected event arrives.
+// Switch device state provider, the same shape as the safety-monitor one. The
+// notifier owns the connect-with-retry loop and the `autoReconnectEnabled` flag
+// the device service consults when a Disconnected event arrives.
 //
 // Per-channel state mutation is driven by [DeviceService.setSwitchChannel],
 // which calls the Rust bridge (`api_switch_set_state`) and then calls
-// [setChannelState] here to reconcile the cached snapshot. The
-// [setChannels] helper is used by [DeviceService.refreshSwitchChannels]
-// to populate the channel snapshot on connect and on manual refresh.
+// [setChannelState] here to reconcile the cached snapshot. The [setChannels]
+// helper is used by [DeviceService.refreshSwitchChannels] to populate the
+// channel snapshot on connect and on manual refresh.
 //
-// Note: All async callbacks and stream listeners check `mounted` before
-// updating state to prevent updates after disposal.
+// All async callbacks and stream listeners check `mounted` before updating
+// state, so nothing updates after disposal.
 
 final switchStateProvider =
     StateNotifierProvider<SwitchStateNotifier, SwitchState>((ref) {

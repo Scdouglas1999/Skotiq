@@ -224,7 +224,7 @@ extension _SessionReviewControllerHelpers on SessionReviewController {
   /// pending — the Night Doctor is still reviewing this session ... once
   /// analysis completes" card, which is a false statement once the analysis has
   /// thrown and nothing is left running. So the failure is logged and raised on
-  /// [SessionReviewState.error], which `SessionReviewScreen` shows as a toast.
+  /// [SessionReviewState.error], which the session review screen shows as a toast.
   ///
   /// Preferring the stored report unconditionally computes the verdict once per
   /// session and never again, so a night analysed before a detector fix — or

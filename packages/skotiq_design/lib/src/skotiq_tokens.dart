@@ -40,8 +40,6 @@ abstract final class SkotiqTokens {
   /// 64px - Large section spacing
   static const double space5xl = 64.0;
 
-  // Edge insets (padding/margin)
-
   static const EdgeInsets paddingXs = EdgeInsets.all(spaceXs);
   static const EdgeInsets paddingSm = EdgeInsets.all(spaceSm);
   static const EdgeInsets paddingMd = EdgeInsets.all(spaceMd);
@@ -92,8 +90,6 @@ abstract final class SkotiqTokens {
     vertical: spaceSm,
   );
 
-  // Border radius scale
-
   // There are four radii in the Observatory language and no others: 4 for
   // chips, 6 for controls, 8 for panels, 12 for the floating layer.
 
@@ -123,7 +119,6 @@ abstract final class SkotiqTokens {
   static const double radiusInline4 = radiusXs;
   static const double radiusInline8 = radiusLg;
 
-  // Convenience BorderRadius objects
   static final BorderRadius borderRadiusXs = BorderRadius.circular(radiusXs);
   static final BorderRadius borderRadiusSm = BorderRadius.circular(radiusSm);
   static final BorderRadius borderRadiusMd = BorderRadius.circular(radiusMd);
@@ -202,8 +197,6 @@ abstract final class SkotiqTokens {
 
   /// Alias of [curveStandard]. Deprecated.
   static const Curve curveSettle = curveStandard;
-
-  // Icon sizes
 
   /// 14px - Inline icons
   static const double iconXs = 14.0;
@@ -300,8 +293,6 @@ abstract final class SkotiqTokens {
   /// A region width, never a device class.
   static const double twoColumnContentWidth = 1080.0;
 
-  // Component sizes
-
   /// 32px - the standard button height (03 section 3.3).
   static const double buttonHeight = 32.0;
 
@@ -397,7 +388,6 @@ abstract final class SkotiqTokens {
   /// 14% - chip fills, score badges, the checklist "done" disc.
   static const double opacityStatusFill = 0.14;
 
-  /// 40% - disabled state.
   static const double opacityDisabled = 0.40;
 
   /// 8% - dividers: white on the dark palettes, black on light.
@@ -459,8 +449,6 @@ abstract final class SkotiqTokens {
   /// Darken amount for filled button border. Deprecated: buttons have no
   /// border.
   static const double buttonBorderDarken = 0.12;
-
-  // Panel row layout (imaging side panel)
 
   /// Internal padding for grouped panel sections in the imaging side panel.
   static const double panelSectionPadding = 14.0;

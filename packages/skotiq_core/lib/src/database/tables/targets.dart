@@ -17,7 +17,6 @@ class Targets extends Table {
   RealColumn get ra => real()(); // Right ascension in decimal hours
   RealColumn get dec => real()(); // Declination in decimal degrees
 
-  // Optional position angle for framing
   RealColumn get positionAngle => real().nullable()();
 
   RealColumn get magnitude => real().nullable()(); // Visual magnitude

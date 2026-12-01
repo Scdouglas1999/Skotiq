@@ -27,7 +27,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
           const SizedBox(height: SkotiqTokens.spaceLg),
         ],
 
-        // Download progress
         if (_isDownloading && !_isDeleting) ...[
           _buildDownloadProgress(context),
           const SizedBox(height: 32),
@@ -87,7 +86,6 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         ),
         const SizedBox(height: 32),
 
-        // Annotation catalog section
         _buildAnnotationCatalogSection(context),
         const SizedBox(height: 32),
 
@@ -99,11 +97,9 @@ extension _CatalogSettingsViewBuilders on _CatalogSettingsScreenState {
         const ElementRefreshCard(),
         const SizedBox(height: 32),
 
-        // Download section
         _buildDownloadSection(context),
         const SizedBox(height: 32),
 
-        // Actions
         _buildActionsSection(context),
         const SizedBox(height: 32),
 

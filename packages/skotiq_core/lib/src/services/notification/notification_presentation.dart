@@ -185,7 +185,7 @@ class NotificationPresentation {
     // weather abort at 3 a.m. claim a human asked for it.
     //
     // The phone hears about a run that ended without the operator asking
-    // (owner decision 2, 2026-08-14); their own press never gets that far,
+    // (owner rule); their own press never gets that far,
     // the router's StopPushArbiter withholds it.
     NotificationCategory.sequenceStopped => const NotificationPresentation(
       title: 'Sequence stopped',
@@ -245,8 +245,8 @@ class NotificationPresentation {
       eventCategory: EventCategory.sequencer,
       inAppSuccess: true,
     ),
-    // The run continues on the last good focus (owner decision 10,
-    // 2026-08-14). Muted by the same switch as autofocusFailed, but at the
+    // The run continues on the last good focus (owner rule).
+    // Muted by the same switch as autofocusFailed, but at the
     // ordinary tier: the run surviving is news, not an emergency.
     NotificationCategory.autofocusContinued => const NotificationPresentation(
       title: 'Autofocus failed: continuing',
@@ -288,8 +288,8 @@ class NotificationPresentation {
       eventCategory: EventCategory.sequencer,
       tone: NotificationTone.caution,
     ),
-    // A quality problem the run carried on through (owner decision
-    // 2026-10-06): news for the person asleep, not an alarm.
+    // A quality problem the run carried on through (owner rule):
+    // news for the person asleep, not an alarm.
     NotificationCategory.problemNoticed => const NotificationPresentation(
       title: 'Problem noticed: the run continues',
       body: '\${problem.source}: \${problem.message}',

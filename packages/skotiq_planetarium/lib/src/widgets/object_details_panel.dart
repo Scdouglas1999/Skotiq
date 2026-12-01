@@ -138,7 +138,6 @@ class ObjectDetailsPanel extends ConsumerWidget {
 
               if (showVisibilityGraph) ...[
                 const SizedBox(height: 16),
-                // Visibility graph (altitude over time)
                 _buildVisibilityGraph(ref, txtColor, accent),
                 const SizedBox(height: 16),
                 _buildAirmassChart(ref, txtColor, accent),

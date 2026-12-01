@@ -57,7 +57,6 @@ class _MeasurementOverlayPainter extends CustomPainter {
       dec2Deg: end.dec,
     );
 
-    // Connecting line.
     final linePaint = Paint()
       ..color = _lineColor
       ..strokeWidth = 1.5

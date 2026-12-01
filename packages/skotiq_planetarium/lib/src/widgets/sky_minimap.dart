@@ -109,7 +109,6 @@ class _SkyMinimapPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = size.width / 2 - 4;
 
-    // Draw altitude circles (30°, 60°)
     _drawAltitudeCircles(canvas, center, radius);
 
     _drawCardinalDirections(canvas, center, radius);
@@ -127,7 +126,6 @@ class _SkyMinimapPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.5;
 
-    // 30° and 60° altitude circles
     for (final alt in [30.0, 60.0]) {
       final circleRadius = radius * (1 - alt / 90);
       canvas.drawCircle(center, circleRadius, paint);
@@ -234,7 +232,6 @@ class _SkyMinimapPainter extends CustomPainter {
       height: fovRadius * 1.5, // Typical camera aspect ratio
     );
 
-    // Semi-transparent fill
     final fillPaint = Paint()
       ..color = SkyPlotColors.openCluster.withValues(alpha: 0.3)
       ..style = PaintingStyle.fill;
@@ -246,7 +243,6 @@ class _SkyMinimapPainter extends CustomPainter {
       ..strokeWidth = 1.5;
     canvas.drawRect(fovRect, borderPaint);
 
-    // Center crosshair
     final crossPaint = Paint()
       ..color = SkyPlotColors.openCluster
       ..strokeWidth = 1;
@@ -261,7 +257,6 @@ class _SkyMinimapPainter extends CustomPainter {
         ..color = SkyPlotColors.poor
         ..style = PaintingStyle.fill;
 
-      // Small warning dot
       canvas.drawCircle(
         Offset(viewCenter.dx, center.dy + radius - 8),
         3,

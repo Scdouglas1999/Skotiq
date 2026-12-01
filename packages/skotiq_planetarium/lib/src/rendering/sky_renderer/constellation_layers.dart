@@ -194,7 +194,6 @@ extension _SkyCanvasPainterConstellationLayers on SkyCanvasPainter {
       final offset = _celestialToScreen(constellation.center, center, scale);
 
       if (offset != null && _isInView(offset, size)) {
-        // Use cached TextPainter for constellation labels
         final textPainter = _TextCache.get(
           constellation.name.toUpperCase(),
           textStyle,
@@ -220,7 +219,6 @@ extension _SkyCanvasPainterConstellationLayers on SkyCanvasPainter {
     Offset center,
     double scale,
   ) {
-    // Gold/amber fill with 20% opacity
     final fillPaint = Paint()
       ..color =
           const Color(0x33DAA520) // goldenrod at ~20% opacity

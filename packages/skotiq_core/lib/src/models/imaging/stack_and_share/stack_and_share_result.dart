@@ -9,7 +9,6 @@ class StackAndShareResult {
   /// Owning imaging session id, if any.
   final int? sessionId;
 
-  /// Target id, if any.
   final int? targetId;
 
   /// Target name, denormalised for display.

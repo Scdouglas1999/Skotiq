@@ -160,9 +160,9 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
     // 4.73:1 worst case, on surfaceOverlay — the tightest colour in this
     // palette, and the first one to re-measure if a surface is ever lifted.
     error: Color(0xFFE86A6A),
-    // Deliberately stays the OLD primary blue: status (download captions,
-    // NodeStatus.running) must remain distinguishable from selection now that
-    // selection uses the chosen accent.
+    // Stays a blue apart from the accent: status (download captions,
+    // NodeStatus.running) must stay distinguishable from selection, which uses
+    // the chosen accent.
     info: Color(0xFF6EB3EC),
     // The mark's warm lane and pole star, #FFD9A8 — 11.12:1 on the worst
     // surface and DeltaE 15.61 from warning, so a decoration never reads as
@@ -194,19 +194,15 @@ class SkotiqColors extends ThemeExtension<SkotiqColors> {
     borderHighlight: Color(0xFFC6CED8),
     textPrimary: Color(0xFF14181F),
     textSecondary: Color(0xFF4F5966),
-    // WCAG AA: #8A939E was only 3.11:1 on the white surface — the worst
-    // offender in any palette. #616873 clears the floor on every surface here,
-    // 4.65:1 worst case on surfaceHover, which is the darkest ground a light
-    // theme puts text on.
+    // WCAG AA: clears the floor on every surface here, 4.65:1 worst case on
+    // surfaceHover, which is the darkest ground a light theme puts text on.
     textMuted: Color(0xFF616873),
-    // The four status roles are consumed as small STATUS TEXT — the Darkroom
-    // step card's "Applied by the last render", an in-progress "Downloading…"
-    // caption — and they were originally tuned against `surface` alone, which
-    // is the LIGHTEST thing they land on. Darkened, hue and saturation
-    // preserved, until each clears 4.5:1 on every surface in this palette;
-    // surfaceHover is the one that decides it (4.61–4.66:1).
-    // `light_contrast_test.dart` measures all of them so the floor fails a
-    // build instead of a review.
+    // The four status roles are drawn as small status text (the Darkroom step
+    // card's "Applied by the last render", an in-progress "Downloading…"
+    // caption). Each is darkened, hue and saturation kept, until it clears
+    // 4.5:1 on every surface in this palette; surfaceHover is the one that
+    // decides it (4.61–4.66:1). `light_contrast_test.dart` measures all of them
+    // so the floor fails a build instead of a review.
     success: Color(0xFF277549),
     warning: Color(0xFF8F5D14),
     error: Color(0xFFBC3838),

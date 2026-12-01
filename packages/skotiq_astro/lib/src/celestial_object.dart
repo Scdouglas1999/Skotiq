@@ -102,7 +102,7 @@ class SolarSystemBody extends Star {
 
 /// Deep sky object types: the OpenNGC type codes, with the nebulae refined
 /// to emission or reflection where published catalogs classify them
-/// ([openNgcType]).
+/// ([dsoTypeFromOpenNgcCode]).
 enum DsoType {
   /// Single star (often misidentified as DSO)
   star,

@@ -203,7 +203,7 @@ class RecoveryNode extends SequenceNode {
 
   /// This node watching [value]. A node still at its default Retry — which on
   /// a trigger means "pause the run after that many firings" — gets Notify
-  /// when it is given a quality trigger (owner decision 2026-10-06: only a
+  /// when it is given a quality trigger (owner rule: only a
   /// risk to the hardware stops a run by itself). An action the operator
   /// chose is kept.
   RecoveryNode withTriggerType(TriggerType? value) {

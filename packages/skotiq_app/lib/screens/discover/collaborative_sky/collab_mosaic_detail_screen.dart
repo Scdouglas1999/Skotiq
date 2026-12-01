@@ -275,7 +275,7 @@ class _Body extends ConsumerWidget {
 /// local [MosaicProject] via [CollaborativeMosaicService.joinMosaicAsParticipant]
 /// — mirroring the hub grid into a durable project — then route to the mosaic
 /// project screen so the rig can claim panels and capture. In-flight state
-/// disables the button + shows a spinner, mirroring `_JoinSessionButton`;
+/// disables the button + shows a spinner;
 /// failures surface a snackbar via [describeConstellationError].
 class _JoinMosaicButton extends ConsumerStatefulWidget {
   final CollabMosaic mosaic;

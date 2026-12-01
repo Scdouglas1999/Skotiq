@@ -164,7 +164,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
   /// Whether a quality problem the sequencer judges — guiding RMS over the
   /// limit, a Center that cannot solve, a dither that does not settle, a
   /// failed post-flip check — stops the run. Off: the operator is notified
-  /// and the run keeps imaging (owner decision 2026-10-06).
+  /// and the run keeps imaging (owner rule).
   BoolSetting(
     'stopRunOnQualityProblems',
     'stop_run_on_quality_problems',
@@ -174,8 +174,8 @@ const List<Setting<Object?>> kAppSettingsTable = [
   ),
 
   /// A run held by a mount fault solves, syncs and resumes on its own. On
-  /// by default: the app recovers without anyone watching (owner decision
-  /// 2026-11-17).
+  /// by default: the app recovers without anyone watching
+  /// (owner rule).
   BoolSetting(
     'mountGuardAutoSyncResume',
     'mount_guard_auto_sync_resume',
@@ -770,12 +770,10 @@ const List<Setting<Object?>> kAppSettingsTable = [
   /// RuntimeConfig.default_quality_check is set to None at start.
   BoolSetting('enableImageGrading', 'image_grading_enabled', false),
 
-  // Every check is relative to the night by default (owner, 2026-11-16:
-  // "Skotiq should never run off absolutes by default, everything should be
-  // relative"). The absolute limits stay available and ship off; the
-  // relative ones judge a frame against the recent accepted frames of its
-  // own target and filter. `migrateGradingToRelative` turns off the old
-  // absolute defaults on profiles that still hold them.
+  // Every check is relative to the night by default (owner rule: never run off
+  // absolutes by default). The absolute limits stay available and ship off; the
+  // relative ones judge a frame against the recent accepted frames of its own
+  // target and filter.
 
   /// Reject if HFR exceeds this absolute pixel value. `null` => don't
   /// apply the absolute check (the default).

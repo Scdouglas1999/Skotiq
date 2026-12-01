@@ -8,7 +8,7 @@ import 'package:http/http.dart' as http;
 /// Retried failures: 5xx responses, dropped sockets, TLS handshakes cut
 /// mid-flight, client-level connection errors, and per-attempt timeouts.
 /// Open-Meteo publishes a single API host that degrades under load by
-/// answering 502 or killing TLS handshakes outright (observed 2026-06-11,
+/// answering 502 or killing TLS handshakes outright (at times
 /// ~1-in-4 requests succeeding); a short retry pass turns most of those
 /// blips into successes without masking real outages.
 ///

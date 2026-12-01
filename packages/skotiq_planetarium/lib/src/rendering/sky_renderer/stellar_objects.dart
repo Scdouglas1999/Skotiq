@@ -623,7 +623,6 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
         }
       }
 
-      // Draw observed marker if this DSO has been logged
       if (observedObjectIds.isNotEmpty && _isDsoObserved(dso)) {
         _drawObservedMarker(canvas, offset, displaySize);
       }
@@ -755,7 +754,6 @@ extension _SkyCanvasPainterStellarObjects on SkyCanvasPainter {
       designation = ngcIc ?? dso.name;
     }
 
-    // Append common name if available and different from designation
     if (dso.commonNames != null && dso.commonNames!.isNotEmpty) {
       final firstName = dso.commonNames!.split(',').first.trim();
       if (firstName.isNotEmpty && firstName != designation) {

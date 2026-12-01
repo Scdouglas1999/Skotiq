@@ -3,14 +3,11 @@ part of '../node_progress_panels.dart';
 /// The last live progress a node reported this session, kept after the run
 /// moves on.
 ///
-/// `_NodeItem` carries five of these slots as private fields
-/// (`_lastKnownStatus` … `_lastKnownRunFilter`) so the tree's inline panel can
-/// outlive the per-node progress maps being cleared on the success path —
-/// without them the card fell back to "0 / 4 frames" directly above the four
-/// thumbnails it had just captured. The inspector's Activity tab needs the
-/// identical memory, so the rule lives here once instead of being cloned into
-/// a second widget: a null field in [SequenceProgress] never erases the last
-/// non-null value this node was seen with.
+/// [lastKnownNodeActivityProvider] holds one per node, so the tree's inline
+/// panel and the inspector's Activity tab outlive the per-node progress maps
+/// being cleared on the success path and agree about what the node last did. A
+/// null field in [SequenceProgress] never erases the last non-null value this
+/// node was seen with.
 class NodeActivitySnapshot {
   final NodeStatus? status;
   final double? percent;

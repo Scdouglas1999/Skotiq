@@ -16,10 +16,8 @@ extension _SkyCanvasPainterSolarBodies on SkyCanvasPainter {
 
     const sunColor = Color(0xFFFFEB3B);
 
-    // Outer glow
     _drawGlow(canvas, offset, 25, sunColor, 20.0, opacity: 0.25);
 
-    // Mid glow
     _drawGlow(canvas, offset, 15, sunColor, 10.0, opacity: 0.5);
 
     // Sun disc (always drawn)
@@ -28,7 +26,6 @@ extension _SkyCanvasPainterSolarBodies on SkyCanvasPainter {
       ..style = PaintingStyle.fill;
     canvas.drawCircle(offset, 10, sunPaint);
 
-    // Sun label
     final textStyle = SkotiqTypography.canvas(
       color: sunColor,
       fontSize: 10,
@@ -78,7 +75,6 @@ extension _SkyCanvasPainterSolarBodies on SkyCanvasPainter {
     final moonPixelRadius = (apparentSizeDeg / 2) * scale;
     final moonRadius = moonPixelRadius.clamp(8.0, 80.0);
 
-    // Glow scaled to moon size
     final glowRadius = moonRadius * 1.6;
     if (qualityConfig.useBlurEffects) {
       final glowPaint = _PaintCache.getBlurPaint(
@@ -140,14 +136,12 @@ extension _SkyCanvasPainterSolarBodies on SkyCanvasPainter {
       canvas.restore();
     }
 
-    // Moon outline
     final outlinePaint = Paint()
       ..color = const Color(0x60ECEFF1)
       ..style = PaintingStyle.stroke
       ..strokeWidth = moonRadius > 20 ? 1.5 : 1.0;
     canvas.drawCircle(offset, moonRadius, outlinePaint);
 
-    // Moon label with illumination %
     final illuminationPct = (illumination * 100).round();
     final labelStyle = SkotiqTypography.canvas(
       color: const Color(0xFFB0BEC5),
@@ -176,7 +170,6 @@ extension _SkyCanvasPainterSolarBodies on SkyCanvasPainter {
 
       final planetColor = Color(planet.color);
 
-      // Planet glow - use cached blur
       if (qualityConfig.useBlurEffects) {
         final glowPaint = _PaintCache.getBlurPaint(6, planetColor, alpha: 0.3);
         canvas.drawCircle(offset, 8, glowPaint);

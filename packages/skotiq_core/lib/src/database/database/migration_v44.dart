@@ -7,7 +7,7 @@ extension _SkotiqDatabaseMigrationV44 on SkotiqDatabase {
   /// The additive `integrated_masters` columns persist:
   ///   * the per-master **plate-solved WCS** as the eight FITS scalars in the
   ///     CD-matrix form ASTAP / `WcsInfo::from_plate_solve`
-  ///     (`imaging/src/fits.rs:1094`) emit — reference world coordinates
+  ///     (`imaging/src/fits.rs`) emit — reference world coordinates
   ///     (`wcs_crval1`, `wcs_crval2`), reference pixel (`wcs_crpix1`,
   ///     `wcs_crpix2`), and the CD matrix (`wcs_cd1_1`, `wcs_cd1_2`,
   ///     `wcs_cd2_1`, `wcs_cd2_2`). The master's own solved WCS is what the

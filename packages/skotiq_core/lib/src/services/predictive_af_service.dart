@@ -32,7 +32,7 @@ part 'predictive_af_service/focus_model_store.dart';
 ///     prediction, dampen it, or force a real sweep?
 ///   * [recordPredictionVsActual] — post-AF: feed the actual converged
 ///     position back so drift tracking can surface re-train prompts.
-///   * [getModel] / [listModels] / [exportModel] / [importModel] — UI.
+///   * [getModel] / [listModels] / [exportModel] — UI.
 ///   * [clearSamples] — the "Re-train" button (clears samples but keeps
 ///     the row + lifetime counter).
 class PredictiveAfService {

@@ -49,8 +49,7 @@ class SequenceTreeIndex {
   SequenceTreeIndex._(this._childrenByParent, this._parentById, this._nodes);
 
   /// Build a fresh tree index from [seq]. Eager — runs both index passes
-  /// up-front so subsequent lookups are O(1) / O(K). Equivalent to the
-  /// previous `_buildChildrenIndex` + `_buildParentIndex` on `Sequence`.
+  /// up-front so subsequent lookups are O(1) / O(K).
   factory SequenceTreeIndex.from(Sequence seq) {
     final nodes = seq.nodes;
 

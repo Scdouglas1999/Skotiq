@@ -459,7 +459,6 @@ class CloudMotionAnalyzer {
     final points = <(double, double)>[];
     final numRings = (radiusKm / spacingKm).ceil();
 
-    // Center point
     points.add((centerLat, centerLon));
 
     // Concentric rings

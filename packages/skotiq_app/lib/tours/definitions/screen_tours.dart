@@ -41,7 +41,6 @@ const List<TourStep> _dashboardTour = [
   ),
 ];
 
-// Equipment tour (10 steps)
 const List<TourStep> _equipmentTour = [
   TourStep(
     id: 'et_welcome',
@@ -121,7 +120,6 @@ const List<TourStep> _equipmentTour = [
   ),
 ];
 
-// Imaging tour (15 steps)
 const List<TourStep> _imagingTour = [
   TourStep(
     id: 'it_welcome',
@@ -241,7 +239,6 @@ const List<TourStep> _imagingTour = [
   ),
 ];
 
-// Guiding tour (10 steps)
 const List<TourStep> _guidingTour = [
   TourStep(
     id: 'gt_welcome',
@@ -321,7 +318,6 @@ const List<TourStep> _guidingTour = [
   ),
 ];
 
-// Sequencer tour (12 steps)
 const List<TourStep> _sequencerTour = [
   TourStep(
     id: 'st_welcome',
@@ -409,7 +405,6 @@ const List<TourStep> _sequencerTour = [
   ),
 ];
 
-// Planetarium tour (10 steps)
 const List<TourStep> _planetariumTour = [
   TourStep(
     id: 'pt_welcome',
@@ -487,7 +482,6 @@ const List<TourStep> _planetariumTour = [
   ),
 ];
 
-// Framing tour (10 steps)
 const List<TourStep> _framingTour = [
   TourStep(
     id: 'ft_welcome',
@@ -565,7 +559,6 @@ const List<TourStep> _framingTour = [
   ),
 ];
 
-// Analytics tour (8 steps)
 const List<TourStep> _analyticsTour = [
   TourStep(
     id: 'at_welcome',
@@ -621,7 +614,6 @@ const List<TourStep> _analyticsTour = [
   ),
 ];
 
-// Flat wizard tour (8 steps)
 const List<TourStep> _flatWizardTour = [
   TourStep(
     id: 'fwt_welcome',
@@ -685,7 +677,6 @@ const List<TourStep> _flatWizardTour = [
   ),
 ];
 
-// Weather tour (8 steps)
 const List<TourStep> _weatherTour = [
   TourStep(
     id: 'wt_welcome',
@@ -749,7 +740,6 @@ const List<TourStep> _weatherTour = [
   ),
 ];
 
-// Settings tour (10 steps)
 const List<TourStep> _settingsTour = [
   TourStep(
     id: 'stt_welcome',
@@ -829,7 +819,6 @@ const List<TourStep> _settingsTour = [
   ),
 ];
 
-// Polar alignment tour (10 steps)
 const List<TourStep> _polarAlignmentTour = [
   TourStep(
     id: 'pat_welcome',

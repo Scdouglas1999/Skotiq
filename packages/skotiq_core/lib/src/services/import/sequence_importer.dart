@@ -32,7 +32,7 @@ import 'telescopius_csv_importer.dart';
 /// exceptions:
 ///
 ///   * [UnknownFormatError] — couldn't sniff any supported format.
-///     For CSVs with no recognized schema, [tryPreviewGenericCsv] returns
+///     For CSVs with no recognized schema, [previewGenericCsv] returns
 ///     a [CsvPreview] the UI can use to drive the column-mapping dialog.
 ///   * [MalformedSourceError] — file looked like one of the formats but
 ///     parsing failed.
@@ -90,7 +90,7 @@ class SequenceImporter {
   ///      `items: [...]` with a top-level `version`.
   ///   6. ICS — leading `BEGIN:VCALENDAR`.
   ///   7. Generic CSV — any text that looks like CSV. The caller should
-  ///      call [tryPreviewGenericCsv] to surface a column-mapping dialog.
+  ///      call [previewGenericCsv] to surface a column-mapping dialog.
   ///
   /// Throws [UnknownFormatError] if no detector matched.
   SourceFormat detectFormat(String content) {

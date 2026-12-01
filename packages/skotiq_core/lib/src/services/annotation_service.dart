@@ -379,7 +379,6 @@ class AnnotationService {
       return 'Plate solver not installed \u2014 install ASTAP or configure a solver in Settings';
     }
 
-    // Timeout
     if (lower.contains('timed out') || lower.contains('timeout')) {
       return 'Solver timed out \u2014 try a longer timeout, shorter exposure, or add coordinate hints from mount';
     }

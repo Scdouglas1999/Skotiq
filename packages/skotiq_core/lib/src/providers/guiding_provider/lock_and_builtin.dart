@@ -231,7 +231,6 @@ class BuiltinGuiderConfigNotifier
         'Failed to set built-in guider config: $e',
         source: 'BuiltinGuiderConfig',
       );
-      // Revert on failure
       if (mounted &&
           generation == _backendGeneration &&
           ref.backendScopeOver(backend).isCurrent) {

@@ -270,7 +270,7 @@ extension SessionThumbnailHandlers on SessionHandlers {
   /// Returns `{jobId}` immediately. The background job walks every row in
   /// `captured_images` and (a) skips rows whose source FITS is missing
   /// (counted as `skipped`), (b) skips rows whose sidecar already exists
-  /// on disk (counted as `already_present`), (c) regenerates the sidecar
+  /// on disk (counted as `alreadyPresent`), (c) regenerates the sidecar
   /// for everything else.
   ///
   /// Cancellable via `POST /api/jobs/{jobId}/cancel`. Emits `JobProgress`

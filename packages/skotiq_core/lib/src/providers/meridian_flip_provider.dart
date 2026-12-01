@@ -558,7 +558,7 @@ class MeridianFlipStandaloneMonitor extends StateNotifier<void> {
   /// Minimum interval between trigger fires.
   ///
   /// Why: the Rust sequencer trigger has a 10-minute cooldown
-  /// (triggers.rs:1268). Match it so a single meridian crossing doesn't
+  /// (`triggers.rs`). Match it so a single meridian crossing doesn't
   /// spam the operator with notifications while they are walking to the
   /// scope to act on the alert.
   static const Duration _cooldown = Duration(minutes: 10);

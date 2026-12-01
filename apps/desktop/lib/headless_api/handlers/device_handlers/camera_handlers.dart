@@ -229,10 +229,9 @@ extension CameraDeviceHandlers on DeviceHandlers {
       _logInfo('busy check skipped for $deviceId: status read failed ($error)');
     }
 
-    // Reject exposure parameters the camera cannot honour rather than
-    // letting the vendor SDK silently clamp them and reporting success.
-    // Runs before `beginCommand` so a rejected request never registers a
-    // command id. See [_validateExposureAgainstCapabilities].
+    // Reject exposure parameters the camera cannot honor rather than letting
+    // the vendor SDK silently clamp them and reporting success. See
+    // [_validateExposureAgainstCapabilities].
     await _validateExposureAgainstCapabilities(
       backend: backend,
       deviceId: deviceId,
@@ -249,10 +248,6 @@ extension CameraDeviceHandlers on DeviceHandlers {
     // Status and capabilities both awaited. Take camera ownership in the same
     // synchronous turn as the final admission check and hold it until download.
     _refuseWhileRigHeld();
-    // register the command BEFORE kicking off the exposure so a
-    // FrameAccepted event that arrives during `await
-    // backend.cameraStartExposure` (rare but possible on fast cameras) can
-    // still be correlated.
 
     final inFlight = container.read(rawCameraExposureInFlightProvider.notifier);
     inFlight.state = true;
@@ -557,8 +552,8 @@ extension CameraDeviceHandlers on DeviceHandlers {
         'x-image-meta': encoded.metaHeaderValue,
         'x-frame-timestamp': timestamp,
         'x-frame-exposure-secs': image.exposureTime.toString(),
-        // The HFR and the name of the measurement travel together — see
-        // [kFrameHfrBasisHeader] for why an unqualified number here misleads.
+        // The HFR and the name of its measurement travel together
+        // ([kFrameHfrBasisHeader]).
         if (image.stats.hfr != null) ...{
           'x-frame-hfr': image.stats.hfr!.toString(),
           kFrameHfrBasisHeader: kFrameHfrBasisLivePreview,

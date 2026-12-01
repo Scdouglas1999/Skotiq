@@ -20,7 +20,7 @@ part of '../interactive_sky_view.dart';
 /// `SkyCanvasPainter` normally opens every base-layer paint by filling the
 /// canvas with an opaque twilight gradient, which would bury [child]
 /// completely. Setting [occludesSkyGradient] suppresses that fill (see
-/// [SkyCanvasPainterBackgroundControl.suppressOpaqueBackground]) so [child]
+/// `SkyCanvasPainter.paintsOpaqueBackground`) so [child]
 /// becomes the background the stars are drawn over.
 ///
 /// That makes [occludesSkyGradient] a promise, and the host owns it: while it

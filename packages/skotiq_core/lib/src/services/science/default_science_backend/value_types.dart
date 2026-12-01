@@ -61,22 +61,8 @@ class _QualityResult {
   const _QualityResult({required this.frame, required this.tiles});
 }
 
-/// Convert a pixel-space motion vector (dxPixels, dyPixels in image pixels)
-/// to a celestial position angle measured North-through-East in degrees,
-/// given a WCS rotation in degrees.
-///
-/// WHY: the rotation convention here is "WCS rotation = angle from celestial
-/// North to image up (after the standard pixel-Y → sky-Y flip)", matching
-/// the FITS CROTA2 sense used by ASTAP and Astrometry.net. Under that
-/// convention the inverse-rotation matrix is the *transpose* of the standard
-/// 2D rotation, which is what we apply here. If a future plate solver
-/// reports rotation in the opposite sense, flip the sign of `wcsRotationDegrees`
-/// at the boundary rather than rewriting this transform.
-///
-/// Visible for tests so the convention can be verified against known WCS
-/// solutions and MPC astrometric reports.
-/// Position angle in degrees (north through east, [0, 360)) of the motion
-/// from one sky position to another.
+/// Position angle in degrees (north through east, [0, 360)) of the motion from
+/// one sky position to another.
 double skyPositionAngleDegrees({
   required double fromRaDegrees,
   required double fromDecDegrees,

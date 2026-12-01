@@ -2,15 +2,12 @@ import 'package:skotiq_astro/filters.dart';
 import '../../../models/imaging/imaging_models.dart' show FrameType;
 import '../../../models/sequence/sequence_models.dart';
 
-/// Which catalog target a graded frame belongs to and how long it was
-/// actually exposed, derived from the producing node and the sequence tree.
+/// Which catalog target a graded frame belongs to and how long it was actually
+/// exposed, derived from the producing node and the sequence tree.
 ///
-/// This replaces the former frame-registration constants — `target_id=NULL`
-/// and a hardcoded `exposureDuration: 1.0` — that quietly broke two things on
-/// every imaging path:
-///   * per-target integration-goal completion (the live scheduler counted
-///     `WHERE target_id = ?`, always got 0, and imaged one target all night), and
-///   * all integration-time accounting (every frame recorded as 1 second).
+/// Per-target integration-goal completion counts `WHERE target_id = ?` and all
+/// integration-time accounting sums the exposure, so both come from here and
+/// never from a constant.
 class FrameAttribution {
   /// DB `targets.id` of the enclosing [TargetHeaderNode], or `null` when the
   /// producing node has no target ancestor carrying a catalog id (e.g. an

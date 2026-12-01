@@ -159,9 +159,7 @@ class _BrainSettingsPanelState extends State<BrainSettingsPanel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Header
           _buildHeader(colors),
-          // Content
           Expanded(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -175,7 +173,6 @@ class _BrainSettingsPanelState extends State<BrainSettingsPanel> {
               ),
             ),
           ),
-          // Actions
           if (_hasChanges) _buildActions(colors),
         ],
       ),

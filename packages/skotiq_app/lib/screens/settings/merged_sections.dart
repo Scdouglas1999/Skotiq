@@ -166,16 +166,11 @@ class FilesAndStorageSettings extends StatelessWidget {
   }
 }
 
-/// Autofocus = autofocus + predictive AF + focus model
-/// (keys `autofocus` + `predictive-af` + `focus-model`).
+/// Autofocus = autofocus + predictive AF + focus model (keys `autofocus` +
+/// `predictive-af` + `focus-model`).
 ///
-/// `focus-model` was in [kMergedSectionAliases] pointing here from the start,
-/// and `kSettingsSectionIndex` lists it, but nothing ever mounted
-/// [FocusModelSettings] — repo-wide its only references were its own
-/// declaration. So a whole settings screen shipped with no route into it, and
-/// the deep link resolved to an Autofocus pane that did not contain it. The
-/// pane is remote-only and says so off-network, which matches how the other
-/// appliance-backed sections behave rather than hiding itself.
+/// The focus model pane is remote-only and says so off-network, which matches
+/// how the other appliance-backed sections behave rather than hiding itself.
 class AutofocusMergedSettings extends StatelessWidget {
   const AutofocusMergedSettings({super.key});
 

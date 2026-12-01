@@ -5,7 +5,7 @@ extension _FramingSurveyOperations on FramingNotifier {
   /// cache, then Aladin HiPS2FITS, then NASA SkyView.
   ///
   /// A cached snapshot is served only when both the image file *and* its FOV
-  /// companion sidecar ([_fovSidecarPath]) are present: without the stored FOV
+  /// companion sidecar are present: without the stored FOV
   /// the [FramingPlateScale] registration linkage cannot be rebuilt, so the
   /// entry is a MISS and the fetch goes to the network rather than serving a
   /// scale-less image. Every successful load pairs the decoded image with the

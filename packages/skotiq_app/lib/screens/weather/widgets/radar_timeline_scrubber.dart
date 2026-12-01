@@ -13,7 +13,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 /// Chosen by TIMESTAMP, never by list position. The providers do not agree on
 /// an order: RainViewer sorts ascending, Open-Meteo / MET Norway walk an
 /// ascending hourly series, but NOAA NEXRAD builds its frames from timestamps
-/// sorted reverse-chronologically (noaa_radar_provider.dart:348), so its
+/// sorted reverse-chronologically (`noaa_radar_provider.dart`), so its
 /// newest frame is `frames.first` and its two-hour-old frame is `frames.last`.
 /// Nothing between the provider and the widget re-sorts. Picking "the last
 /// non-forecast entry" would therefore open a NOAA user on the OLDEST frame —

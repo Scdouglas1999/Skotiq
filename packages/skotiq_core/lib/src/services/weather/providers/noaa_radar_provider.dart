@@ -300,7 +300,6 @@ class NoaaRadarProvider extends RadarProvider {
           final end = DateTime.parse(parts[1]);
           final period = _parseDuration(parts[2]);
 
-          // Generate timestamps from start to end with given period
           var current = start;
           while (current.isBefore(end) || current.isAtSameMomentAs(end)) {
             timestamps.add(current);

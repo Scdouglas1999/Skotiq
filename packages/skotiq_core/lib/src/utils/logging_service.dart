@@ -982,7 +982,7 @@ class LoggingService {
   /// why the Dart entries need their own file). Anchored to defeat
   /// path-traversal probes (`..\\skotiq.log` would not match because
   /// the regex is anchored AND the caller pre-strips path separators —
-  /// see [_validateLogFilename] in the handler).
+  /// see the log-download handler).
   /// The Dart arm requires the day stamp: unlike the tracing appender, which
   /// also answers to the bare handle name, this service only ever creates
   /// `skotiq-dart.log.YYYY-MM-DD`, so a bare `skotiq-dart.log` in the

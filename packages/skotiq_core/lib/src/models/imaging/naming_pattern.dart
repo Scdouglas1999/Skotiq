@@ -33,8 +33,8 @@ class NamingPattern extends Equatable {
   static const String noFilterLabel = 'nofilter';
 
   /// `$TARGET` of a frame taken with no target: a calibration frame is filed
-  /// under its frame type, a sky frame as untargeted. The run's labels
-  /// (`calibration_target_label` and `NO_TARGET_LABEL` in the sequencer).
+  /// under its frame type, a sky frame as untargeted (the run's
+  /// `NO_TARGET_LABEL` in the sequencer's expression resolver).
   static String noTargetLabel(FrameType frameType) => switch (frameType) {
     FrameType.dark ||
     FrameType.flat ||

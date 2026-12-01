@@ -41,7 +41,6 @@ class AutofocusOverlayState {
   /// Whether the overlay should be visible at all
   final bool isVisible;
 
-  /// Focus range for the current run
   final FocusRange? focusRange;
 
   /// Star crops from the latest measurement

@@ -26,7 +26,6 @@ abstract interface class GraphScaleOption {
   String get label;
 }
 
-/// Time scale options for the graph
 enum GraphTimeScale implements GraphScaleOption {
   oneMinute(Duration(minutes: 1), '1m'),
   fiveMinutes(Duration(minutes: 5), '5m'),

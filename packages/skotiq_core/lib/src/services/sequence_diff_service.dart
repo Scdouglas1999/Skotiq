@@ -7,8 +7,8 @@ part 'sequence_diff_service/node_field_diff.dart';
 /// The diff is tree-aware rather than text-based: comparing two stored
 /// JSON blobs as strings is useless for the operator ("the order of
 /// keys changed" is not actionable), so this walks the node graphs and
-/// classifies each node into [SequenceDiffChange.added],
-/// [SequenceDiffChange.removed], or [SequenceDiffChange.modified] using
+/// classifies each node into [SequenceDiffResult.added],
+/// [SequenceDiffResult.removed], or [SequenceDiffResult.modified] using
 /// a stable identity strategy:
 ///
 ///   1. **Same node id in both**: candidate for "modified". Every

@@ -270,15 +270,13 @@ class DawnAutopilotService {
 
   /// Queue one pass over [sessionId], or refuse because one is already live.
   ///
-  /// **The guard is the durable row, not a screen's latch.** Session Review
-  /// kept a per-screen `_darkroomRunning` flag, so navigating away and back
-  /// built a fresh screen state that offered to start a pass again while the
-  /// first pass was still rendering. Two passes then ran over one session's
-  /// masters — fighting for the render cache and for the one cancellation id
-  /// [renderIdFor] derives per job — and a Stop, which finds the session's
-  /// newest live job, halted one of them. `darkroom_jobs` is the only record
-  /// both presses can see, and any surface that grows a "process now" button
-  /// later reaches this method rather than re-deriving the rule.
+  /// **The guard is the durable row, not a screen's latch.** A per-screen flag
+  /// is lost when the operator navigates away and back, and two passes over one
+  /// session's masters fight for the render cache and for the one cancellation
+  /// id [renderIdFor] derives per job, while a Stop, which finds the session's
+  /// newest live job, halts only one of them. `darkroom_jobs` is the only
+  /// record every press can see, and any surface that grows a "process now"
+  /// button reaches this method rather than re-deriving the rule.
   ///
   /// **Why the enqueues are serialized.** The check and the insert are two
   /// awaits, so two calls that arrive together could both read an empty queue

@@ -143,7 +143,6 @@ extension _SkyCanvasPainterPaintLifecycle on SkyCanvasPainter {
           _drawHorizonGlow(canvas, size, center, scale);
         }
 
-        // Draw light pollution dome effect (quality mode only)
         if (qualityConfig.enableLightPollution) {
           _drawLightPollutionDome(canvas, size, center, scale);
         }
@@ -226,7 +225,6 @@ extension _SkyCanvasPainterPaintLifecycle on SkyCanvasPainter {
         _drawVariableStars(canvas, size, center, scale);
       }
 
-      // Draw minor planets (asteroids and comets)
       if (config.showMinorPlanets && minorPlanets.isNotEmpty) {
         _drawMinorPlanets(canvas, size, center, scale);
       }

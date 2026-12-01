@@ -12,7 +12,7 @@ import '../../utils/logging_service.dart';
 /// The scheduler scores the `targets` table, never the builder's tree, so the
 /// two are separate copies of "where is this object" and both must be moved
 /// together. The run path re-points the row when the sequence is STARTED
-/// (`SequenceExecutor._refreshCatalogCoordinates`); this reconciles them at
+/// (`_refreshCoordinates` in `run_target_binding.dart`); this reconciles them at
 /// EDIT time, so an evaluation between the edit and the next run scores the
 /// coordinates the operator can see.
 ///

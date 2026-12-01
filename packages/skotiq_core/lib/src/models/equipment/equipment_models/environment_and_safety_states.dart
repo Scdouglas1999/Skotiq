@@ -113,7 +113,6 @@ class WeatherState extends Equatable implements DeviceSlotState<WeatherState> {
   ];
 }
 
-/// Safety monitor state
 class SafetyMonitorState extends Equatable
     implements DeviceSlotState<SafetyMonitorState> {
   @override

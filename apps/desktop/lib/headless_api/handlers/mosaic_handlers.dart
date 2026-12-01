@@ -89,7 +89,6 @@ class MosaicHandlers implements RouteSource {
       options: options,
     );
 
-    // Find the root node ID
     String? rootNodeId;
     for (final entry in nodes.entries) {
       if (entry.value is InstructionSetNode) {

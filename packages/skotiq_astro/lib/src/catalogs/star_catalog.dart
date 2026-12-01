@@ -18,7 +18,7 @@ part 'star_catalog/fallback_bright_stars.dart';
 
 final _starCatalogLog = Logger('skotiq.StarCatalog');
 
-/// How the last [HygStarCatalog.loadObjects] resolved.
+/// How the last [HygStarCatalog.load] resolved.
 ///
 /// The two failing outcomes both serve the built-in bright-star list, but they
 /// need different words in front of the user: a missing file is fixed by

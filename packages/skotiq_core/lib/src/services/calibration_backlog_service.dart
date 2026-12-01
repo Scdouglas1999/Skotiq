@@ -217,7 +217,7 @@ class CalibrationBacklogException implements Exception {
 /// A group is covered when the library holds a master of the same kind and
 /// capture setting created after the group's last frame: for darks the same
 /// exposure, for flats the same filter, for darks and bias a temperature
-/// within [calibrationBacklogTemperatureGapC]. Masters are built with the
+/// within the dark library's temperature tolerance. Masters are built with the
 /// native builders (winsorized sigma-clipped mean for darks and bias, the
 /// unit-mean flat builder for flats) and registered in `dark_library` and
 /// `flat_library`, which is where the calibration matcher, the Darkroom build

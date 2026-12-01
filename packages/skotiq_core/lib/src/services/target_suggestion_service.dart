@@ -857,7 +857,6 @@ class _TonightSuggestionScorer {
         }
       }
 
-      // Then apply the configured sort mode
       switch (sortMode) {
         case SuggestionSortMode.bestScore:
           return b.totalScore.compareTo(a.totalScore);

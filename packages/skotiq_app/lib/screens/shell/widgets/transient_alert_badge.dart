@@ -98,7 +98,7 @@ class _TransientAlertBadgeState extends ConsumerState<TransientAlertBadge>
     // Those need it because their menus open inside the nested `Navigator`
     // go_router's `ShellRoute` hands `AppShell`, whose overlay starts at the
     // shell's content edge — so a global coordinate passed straight through
-    // counts that origin twice. THIS badge is built by `TitleBar`, which sits
+    // counts that origin twice. THIS badge is built by `ShellTopBand`, which sits
     // in the shell `Column` ABOVE that `Navigator`. `showMenu` therefore
     // resolves the ROOT navigator, whose overlay is the whole window at
     // (0, 0), and global coordinates already ARE overlay-local here.

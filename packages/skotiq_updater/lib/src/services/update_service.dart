@@ -678,7 +678,6 @@ class UpdateService {
 
     _currentDownloadToken = CancelToken();
 
-    // Download the package
     try {
       await _downloader.download(
         manifest.downloadUrl,

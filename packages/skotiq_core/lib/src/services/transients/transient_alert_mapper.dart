@@ -21,7 +21,7 @@ TransientAlert transientAlertFromDetection(TransientDetectionRow detection) {
   // `TransientAlert.magnitude` is an APPARENT magnitude: the card buckets it
   // NAKED EYE / BINOCULAR / SMALL SCOPE, the feed filters on
   // `magnitudeThreshold`, `shouldNotify` auto-queues anything at or under
-  // `autoQueueMagnitude`, and `addAlertToTargets` copies it into the target
+  // `autoQueueMagnitude`, and adding an alert to targets copies it into the target
   // library. A First Light detection has no apparent magnitude at all — the
   // difference-image pipeline measures only `delta_mag`, a brightness CHANGE
   // against the atlas template, and there is no photometric zero point behind

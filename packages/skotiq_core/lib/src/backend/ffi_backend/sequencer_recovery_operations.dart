@@ -265,17 +265,10 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
     await bridge.apiSequencerUpdateSkyBrightness(mag: mag);
   }
 
-  // Recovery mode
-  //
-  // The Rust bridge exposes:
-  //   * `sequencer_recovery_try_now()` -> Result<(), SkotiqError>
-  //   * `sequencer_recovery_abort()`   -> Result<(), SkotiqError>
-  //   * `sequencer_update_recovery_config(update)` -> Result<(), …>
-  //   * `sequencer_get_current_recovery_json()` -> Result<Option<String>, …>
-  //   * `sequencer_get_recovery_history_json()` -> Result<String, …>
-  //
-  // These are reachable via the typed FRB-generated `bridge.apiSequencer*`
-  // wrappers (a later migration replaced the dynamic-dispatch shims).
+  // Recovery mode: the typed FRB wrappers over the bridge's
+  // `api_sequencer_recovery_try_now`, `api_sequencer_recovery_abort`,
+  // `api_sequencer_get_current_recovery_json` and
+  // `api_sequencer_get_recovery_history_json`.
 
   @override
   Future<void> recoveryTryNow() async {

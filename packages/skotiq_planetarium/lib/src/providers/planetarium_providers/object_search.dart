@@ -411,7 +411,6 @@ class ObjectSearchNotifier extends StateNotifier<ObjectSearchState> {
         }
       }
 
-      // Check well-known star name aliases
       String? starNameAlias;
       for (final entry in _wellKnownStarNames.entries) {
         final score = _scoreMatch(q, entry.key);
@@ -443,7 +442,6 @@ class ObjectSearchNotifier extends StateNotifier<ObjectSearchState> {
               continue;
             }
 
-            // Check proper name
             final nameScore = _scoreMatch(q, star.name);
             if (nameScore != null) {
               scored.add(
@@ -524,7 +522,6 @@ class ObjectSearchNotifier extends StateNotifier<ObjectSearchState> {
             int? bestScore;
             String matchSource = 'id';
 
-            // Check well-known ID match
             final normalizedId = dso.id.toLowerCase().replaceAll(' ', '');
             if (wellKnownIds.contains(normalizedId)) {
               bestScore = 1; // Good match via well-known name

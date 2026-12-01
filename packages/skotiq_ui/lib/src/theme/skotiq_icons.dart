@@ -42,7 +42,6 @@ abstract final class SkotiqIcons {
   /// Focuser (drawtube / focus motor).
   static const IconData focuser = LucideIcons.focus;
 
-  /// Filter wheel.
   static const IconData filterWheel = LucideIcons.disc;
 
   /// Active optical filter (selection / filter state, distinct from the wheel).
@@ -51,7 +50,6 @@ abstract final class SkotiqIcons {
   /// Autoguider.
   static const IconData guider = LucideIcons.crosshair;
 
-  /// Field rotator.
   static const IconData rotator = LucideIcons.rotateCw;
 
   /// Observatory dome / roll-off roof.
@@ -167,7 +165,6 @@ abstract final class SkotiqIcons {
 
   // Actions
 
-  /// Add / create new.
   static const IconData add = LucideIcons.plus;
 
   /// Remove / subtract (inline, non-destructive).
@@ -281,7 +278,6 @@ abstract final class SkotiqIcons {
   /// Sliders / parameter tuning.
   static const IconData sliders = LucideIcons.sliders;
 
-  /// Tools / wrench.
   static const IconData tools = LucideIcons.wrench;
 
   /// Tunable AI / brain (autoguider brain, smart features).
@@ -386,10 +382,8 @@ abstract final class SkotiqIcons {
   /// subsystem tells the operator they are protected when they are not.
   static const IconData shieldOff = LucideIcons.shieldOff;
 
-  /// Locked.
   static const IconData lock = LucideIcons.lock;
 
-  /// Unlocked.
   static const IconData unlock = LucideIcons.unlock;
 
   /// Credential / key.
