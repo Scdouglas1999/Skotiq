@@ -187,18 +187,10 @@ class _ElementRefreshCardState extends ConsumerState<ElementRefreshCard> {
               ),
             ),
             const SizedBox(width: 12),
-            AccessibleDropdown<ElementRefreshSchedule>(
+            SkotiqDropdown.of<ElementRefreshSchedule>(
               value: config.schedule,
-              dropdownColor: colors.surface,
-              style: SkotiqTypography.bodySm.copyWith(
-                color: colors.textPrimary,
-              ),
-              items: ElementRefreshSchedule.values
-                  .map((s) => DropdownMenuItem(
-                        value: s,
-                        child: Text(s.displayName),
-                      ))
-                  .toList(),
+              options: ElementRefreshSchedule.values,
+              labelOf: (s) => s.displayName,
               // Disabled while a save is in flight (double-submit guard) or a
               // refresh is running.
               onChanged: (status.isRefreshing || _savingSchedule)

@@ -389,17 +389,14 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AccessibleDropdownFormField<TriggerConditionType>(
+          SkotiqDropdown.of<TriggerConditionType>(
             key: const ValueKey('trigger_condition_dropdown'),
-            initialValue: _condition,
-            decoration: const InputDecoration(labelText: 'Condition'),
-            items: TriggerConditionType.values.map((c) {
-              return DropdownMenuItem(
-                value: c,
-                child: Text(_conditionName(c)),
-              );
-            }).toList(),
+            value: _condition,
+            options: TriggerConditionType.values,
+            labelOf: _conditionName,
             onChanged: _onConditionChanged,
+            label: 'Condition',
+            isExpanded: true,
           ),
           const SizedBox(height: 16),
           // Threshold field(s): drift uses two side-by-side inputs (RA / Dec),
@@ -464,25 +461,18 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
             ),
           ],
           const SizedBox(height: 16),
-          AccessibleDropdownFormField<TriggerActionType>(
-            initialValue: _action,
+          SkotiqDropdown.of<TriggerActionType>(
+            value: _action,
+            options: TriggerActionType.values,
+            labelOf: triggerActionName,
+            onChanged: (v) => setState(() => _action = v),
+            label: 'Action',
+            helperText: 'Checked after each exposure node. Notify tells '
+                'you once each time the condition starts to hold, and the '
+                'run keeps imaging. Pause and End the run act only when '
+                '"Stop the run for quality problems" is on in Settings > '
+                'Sequencer; otherwise they notify too.',
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Action',
-              helperText: 'Checked after each exposure node. Notify tells '
-                  'you once each time the condition starts to hold, and the '
-                  'run keeps imaging. Pause and End the run act only when '
-                  '"Stop the run for quality problems" is on in Settings > '
-                  'Sequencer; otherwise they notify too.',
-              helperMaxLines: 5,
-            ),
-            items: TriggerActionType.values.map((a) {
-              return DropdownMenuItem(
-                value: a,
-                child: Text(triggerActionName(a)),
-              );
-            }).toList(),
-            onChanged: (v) => setState(() => _action = v!),
           ),
           const SizedBox(height: 16),
           _StableNumberField(

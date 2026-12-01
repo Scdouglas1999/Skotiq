@@ -396,62 +396,36 @@ class _AddRigDialogState extends State<_AddRigDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _label('Telescope', colors),
-              AccessibleDropdown<TelescopeSpecs>(
+              SkotiqDropdown.of<TelescopeSpecs>(
                 isExpanded: true,
                 value: _telescope,
-                dropdownColor: colors.surfaceAlt,
-                items: [
-                  for (final t in _telescopes)
-                    DropdownMenuItem(
-                      value: t,
-                      child: Text(
-                        '${_isFromProfile(t) ? 'My rig: ' : ''}${t.name} · '
-                        '${t.focalLengthMm.toStringAsFixed(0)}mm'
-                        '${t.apertureMm > 0 ? ' f/${t.focalRatio.toStringAsFixed(1)}' : ''}',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.textPrimary),
-                      ),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _telescope = v ?? _telescope),
+                options: _telescopes,
+                labelOf: (t) =>
+                    '${_isFromProfile(t) ? 'My rig: ' : ''}${t.name} · '
+                    '${t.focalLengthMm.toStringAsFixed(0)}mm'
+                    '${t.apertureMm > 0 ? ' f/${t.focalRatio.toStringAsFixed(1)}' : ''}',
+                onChanged: (v) => setState(() => _telescope = v),
               ),
               const SizedBox(height: 8),
               _label('Camera', colors),
-              AccessibleDropdown<CameraSensorSpecs>(
+              SkotiqDropdown.of<CameraSensorSpecs>(
                 isExpanded: true,
                 value: _camera,
-                dropdownColor: colors.surfaceAlt,
-                items: [
-                  for (final c in _cameras)
-                    DropdownMenuItem(
-                      value: c,
-                      child: Text(
-                        '${_isFromProfile(c) ? 'My rig: ' : ''}${c.name} · '
-                        '${c.widthMm.toStringAsFixed(1)}×'
-                        '${c.heightMm.toStringAsFixed(1)}mm',
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: colors.textPrimary),
-                      ),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _camera = v ?? _camera),
+                options: _cameras,
+                labelOf: (c) =>
+                    '${_isFromProfile(c) ? 'My rig: ' : ''}${c.name} · '
+                    '${c.widthMm.toStringAsFixed(1)}×'
+                    '${c.heightMm.toStringAsFixed(1)}mm',
+                onChanged: (v) => setState(() => _camera = v),
               ),
               const SizedBox(height: 8),
               _label('Reducer / Barlow', colors),
-              AccessibleDropdown<double>(
+              SkotiqDropdown.of<double>(
                 isExpanded: true,
                 value: _multiplier,
-                dropdownColor: colors.surfaceAlt,
-                items: [
-                  for (final (label, value) in _multipliers)
-                    DropdownMenuItem(
-                      value: value,
-                      child: Text(label,
-                          style: TextStyle(color: colors.textPrimary)),
-                    ),
-                ],
-                onChanged: (v) =>
-                    setState(() => _multiplier = v ?? _multiplier),
+                options: [for (final (_, value) in _multipliers) value],
+                labelOf: (v) => _multipliers.firstWhere((m) => m.$2 == v).$1,
+                onChanged: (v) => setState(() => _multiplier = v),
               ),
               const SizedBox(height: 16),
               Container(

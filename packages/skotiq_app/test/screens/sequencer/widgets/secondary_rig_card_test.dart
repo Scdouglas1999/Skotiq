@@ -55,18 +55,22 @@ void main() {
       findsOneWidget,
     );
 
-    final dropdown = tester.widget<DropdownButton<String>>(
-      find.byType(DropdownButton<String>),
+    final cameraSelect = find.byWidgetPredicate(
+      (w) => w is SkotiqDropdown && w.label == 'Secondary camera',
     );
+    final dropdown = tester.widget<SkotiqDropdown>(cameraSelect);
     expect(dropdown.value, isNull);
-    expect(dropdown.items!.map((item) => item.value), ['secondary-camera']);
+    expect(
+      [for (var i = 0; i < dropdown.items.length; i++) dropdown.labelFor(i)],
+      ['Secondary camera'],
+    );
 
     final start = tester.widget<SkotiqButton>(
       find.widgetWithText(SkotiqButton, 'Start secondary'),
     );
     expect(start.onPressed, isNull);
 
-    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.tap(cameraSelect);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Secondary camera').last);
     await tester.pumpAndSettle();

@@ -385,30 +385,19 @@ class _CloudSyncCardState extends ConsumerState<CloudSyncCard> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  AccessibleDropdownFormField<SyncProvider>(
-                    initialValue: _provider,
-                    decoration: const InputDecoration(
-                      labelText: 'Provider',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    items: const [
-                      DropdownMenuItem(
-                        value: SyncProvider.webdav,
-                        child: Text('WebDAV (Nextcloud, ownCloud)'),
-                      ),
-                      DropdownMenuItem(
-                        value: SyncProvider.s3,
-                        child: Text('S3-compatible (AWS, MinIO, Backblaze B2)'),
-                      ),
-                    ],
+                  SkotiqDropdown.of<SyncProvider>(
+                    value: _provider,
+                    options: SyncProvider.values,
+                    labelOf: (p) => switch (p) {
+                      SyncProvider.webdav => 'WebDAV (Nextcloud, ownCloud)',
+                      SyncProvider.s3 =>
+                        'S3-compatible (AWS, MinIO, Backblaze B2)',
+                    },
                     onChanged: _busy
                         ? null
-                        : (value) {
-                            if (value != null) {
-                              setState(() => _provider = value);
-                            }
-                          },
+                        : (value) => setState(() => _provider = value),
+                    label: 'Provider',
+                    isExpanded: true,
                   ),
                   const SizedBox(height: 12),
                   if (_provider == SyncProvider.webdav)

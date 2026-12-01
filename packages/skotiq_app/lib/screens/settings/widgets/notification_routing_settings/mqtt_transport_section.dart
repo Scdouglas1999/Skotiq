@@ -126,15 +126,12 @@ class _MqttTransportSectionState extends ConsumerState<_MqttTransportSection> {
             ),
             SettingRow(
               title: 'QoS',
-              trailing: AccessibleDropdown<int>(
+              trailing: SkotiqDropdown.of<int>(
                 value: _qos,
-                items: const [
-                  DropdownMenuItem(value: 0, child: Text('0 (at most once)')),
-                  DropdownMenuItem(value: 1, child: Text('1 (at least once)')),
-                ],
-                onChanged: (v) {
-                  if (v != null) setState(() => _qos = v);
-                },
+                options: const [0, 1],
+                labelOf: (q) =>
+                    q == 0 ? '0 (at most once)' : '1 (at least once)',
+                onChanged: (v) => setState(() => _qos = v),
               ),
             ),
             SettingRow(

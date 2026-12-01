@@ -121,46 +121,28 @@ class _LiveStackingPropertiesState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _sectionLabel(theme, 'Broadcast mode'),
-        AccessibleDropdownFormField<LiveStackingMode>(
-          initialValue: node.mode,
-          items: LiveStackingMode.values
-              .map((m) => DropdownMenuItem(
-                    value: m,
-                    child: Text(m.label),
-                  ))
-              .toList(),
-          onChanged: (v) {
-            if (v == null) return;
-            _update((n) => n.copyWith(mode: v));
-          },
-          decoration: const InputDecoration(
-            labelText: 'Mode',
-            helperText:
-                'Broadcast only keeps memory clean; Record also writes JPEG '
-                'snapshots to disk.',
-            border: OutlineInputBorder(),
-          ),
+        SkotiqDropdown.of<LiveStackingMode>(
+          value: node.mode,
+          options: LiveStackingMode.values,
+          labelOf: (m) => m.label,
+          onChanged: (v) => _update((n) => n.copyWith(mode: v)),
+          label: 'Mode',
+          helperText:
+              'Broadcast only keeps memory clean; Record also writes JPEG '
+              'snapshots to disk.',
+          isExpanded: true,
         ),
         const SizedBox(height: 16),
         _sectionLabel(theme, 'Stack combine method'),
-        AccessibleDropdownFormField<LiveStackingMethod>(
-          initialValue: node.stackMethod,
-          items: LiveStackingMethod.values
-              .map((m) => DropdownMenuItem(
-                    value: m,
-                    child: Text(m.label),
-                  ))
-              .toList(),
-          onChanged: (v) {
-            if (v == null) return;
-            _update((n) => n.copyWith(stackMethod: v));
-          },
-          decoration: const InputDecoration(
-            labelText: 'Stack method',
-            helperText:
-                'Average is fastest; Median+Rej and Sigma reject outliers.',
-            border: OutlineInputBorder(),
-          ),
+        SkotiqDropdown.of<LiveStackingMethod>(
+          value: node.stackMethod,
+          options: LiveStackingMethod.values,
+          labelOf: (m) => m.label,
+          onChanged: (v) => _update((n) => n.copyWith(stackMethod: v)),
+          label: 'Stack method',
+          helperText:
+              'Average is fastest; Median+Rej and Sigma reject outliers.',
+          isExpanded: true,
         ),
         const SizedBox(height: 16),
         _sectionLabel(theme, 'Broadcast'),

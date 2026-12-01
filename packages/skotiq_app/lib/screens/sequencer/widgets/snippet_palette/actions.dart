@@ -523,35 +523,13 @@ class _CreateSnippetDialogState extends State<_CreateSnippetDialog> {
                 border: Border.all(color: colors.border),
               ),
               child: DropdownButtonHideUnderline(
-                child: AccessibleDropdown<SnippetCategory>(
+                child: SkotiqDropdown.of<SnippetCategory>(
                   value: _selectedCategory,
+                  options: SnippetCategory.values,
+                  labelOf: owner._getCategoryDisplayName,
+                  onChanged: (value) =>
+                      setState(() => _selectedCategory = value),
                   isExpanded: true,
-                  dropdownColor: colors.surfaceOverlay,
-                  style: TextStyle(
-                    fontSize: SkotiqTypography.fontSize14,
-                    color: colors.textPrimary,
-                  ),
-                  items: SnippetCategory.values.map((category) {
-                    return DropdownMenuItem(
-                      value: category,
-                      child: Row(
-                        children: [
-                          Icon(
-                            owner._getCategoryIcon(category),
-                            size: 16,
-                            color: owner._getCategoryColor(category),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(owner._getCategoryDisplayName(category)),
-                        ],
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() => _selectedCategory = value);
-                    }
-                  },
                 ),
               ),
             ),

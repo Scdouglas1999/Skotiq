@@ -244,43 +244,18 @@ extension _FilterStep on _QuickStartWizardDialogState {
             flex: 2,
             child: SizedBox(
               height: 32,
-              child: AccessibleDropdownFormField<BinningMode>(
-                initialValue: config.binning,
-                dropdownColor: colors.surfaceAlt,
-                style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: SkotiqTypography.fontSize12),
-                decoration: InputDecoration(
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-                    borderSide: BorderSide(color: colors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusMd),
-                    borderSide: BorderSide(color: colors.border),
-                  ),
-                  filled: true,
-                  fillColor: colors.surfaceAlt,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                ),
-                items: BinningMode.values.map((mode) {
-                  return DropdownMenuItem(
-                    value: mode,
-                    child: Text(mode.label,
-                        style: TextStyle(color: colors.textPrimary)),
-                  );
-                }).toList(),
+              child: SkotiqDropdown.of<BinningMode>(
+                value: config.binning,
+                options: BinningMode.values,
+                labelOf: (mode) => mode.label,
                 onChanged: config.enabled
-                    ? (value) {
-                        if (value != null) {
-                          _update(() {
-                            config.binning = value;
-                            _selectedPreset = _ExposurePreset.custom;
-                          });
-                        }
-                      }
+                    ? (value) => _update(() {
+                          config.binning = value;
+                          _selectedPreset = _ExposurePreset.custom;
+                        })
                     : null,
+                dense: true,
+                isExpanded: true,
               ),
             ),
           ),

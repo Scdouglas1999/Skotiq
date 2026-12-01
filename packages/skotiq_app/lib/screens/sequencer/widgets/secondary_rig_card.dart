@@ -91,23 +91,15 @@ class SecondaryRigCard extends ConsumerWidget {
                         : config.cameraId != null && selectedId == null
                             ? 'The previously selected camera is unavailable.'
                             : null;
-                return AccessibleDropdownFormField<String>(
-                  initialValue: selectedId,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: 'Secondary camera',
-                    helperText: helperText,
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                  items: [
-                    for (final camera in selectable)
-                      DropdownMenuItem(
-                        value: camera.id,
-                        child: Text(camera.name),
-                      ),
-                  ],
+                return SkotiqDropdown.of<String>(
+                  value: selectedId,
+                  options: [for (final camera in selectable) camera.id],
+                  labelOf: (id) =>
+                      selectable.firstWhere((c) => c.id == id).name,
                   onChanged: controlsLocked ? null : notifier.setCamera,
+                  label: 'Secondary camera',
+                  helperText: helperText,
+                  isExpanded: true,
                 );
               },
               loading: () => const LinearProgressIndicator(),
@@ -157,23 +149,13 @@ class SecondaryRigCard extends ConsumerWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: AccessibleDropdownFormField<SecondaryDitherPolicy>(
-                    initialValue: config.ditherPolicy,
+                  child: SkotiqDropdown.of<SecondaryDitherPolicy>(
+                    value: config.ditherPolicy,
+                    options: SecondaryDitherPolicy.values,
+                    labelOf: (p) => p.label,
+                    onChanged: controlsLocked ? null : notifier.setDitherPolicy,
+                    label: 'On dither',
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'On dither',
-                      border: OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                    items: [
-                      for (final p in SecondaryDitherPolicy.values)
-                        DropdownMenuItem(value: p, child: Text(p.label)),
-                    ],
-                    onChanged: controlsLocked
-                        ? null
-                        : (p) {
-                            if (p != null) notifier.setDitherPolicy(p);
-                          },
                   ),
                 ),
               ],

@@ -306,27 +306,16 @@ class _ScienceSurfaceExplorerState extends State<ScienceSurfaceExplorer> {
               ),
               const Spacer(),
               if (layerNames.isNotEmpty)
-                AccessibleDropdown<String>(
+                SkotiqDropdown.of<String>(
                   value: _selectedLayer,
-                  items: layerNames
-                      .map(
-                        (layer) => DropdownMenuItem(
-                          value: layer,
-                          child: Text(_labelForLayer(layer)),
-                        ),
-                      )
-                      .toList(growable: false),
-                  onChanged: (value) {
-                    if (value == null) {
-                      return;
-                    }
-                    // The readout names a tile of the OLD layer; keeping it
-                    // would print one layer's value under another's name.
-                    setState(() {
-                      _selectedLayer = value;
-                      _selectedTile = null;
-                    });
-                  },
+                  options: layerNames,
+                  labelOf: _labelForLayer,
+                  // The readout names a tile of the OLD layer; keeping it
+                  // would print one layer's value under another's name.
+                  onChanged: (value) => setState(() {
+                    _selectedLayer = value;
+                    _selectedTile = null;
+                  }),
                 ),
             ],
           ),

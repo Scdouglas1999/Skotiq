@@ -45,6 +45,13 @@ class SkotiqDropdown extends StatefulWidget {
   /// can mix the two without a step in the baseline.
   final bool dense;
 
+  /// A caption above the control, drawn as [SkotiqTextField.label] is, and
+  /// the control's accessible name.
+  final String? label;
+
+  /// A muted line below the control that says what the choice does.
+  final String? helperText;
+
   const SkotiqDropdown({
     super.key,
     this.value,
@@ -55,6 +62,8 @@ class SkotiqDropdown extends StatefulWidget {
     this.onChanged,
     this.isExpanded = false,
     this.dense = false,
+    this.label,
+    this.helperText,
   });
 
   /// A select over values of any type: [options] in order, each shown as
@@ -73,6 +82,8 @@ class SkotiqDropdown extends StatefulWidget {
     String? hint,
     bool isExpanded = false,
     bool dense = false,
+    String? label,
+    String? helperText,
   }) {
     final index = options.indexWhere((option) => option == value);
     return SkotiqDropdown(
@@ -91,6 +102,8 @@ class SkotiqDropdown extends StatefulWidget {
             },
       isExpanded: isExpanded,
       dense: dense,
+      label: label,
+      helperText: helperText,
     );
   }
 
@@ -195,9 +208,10 @@ class _SkotiqDropdownState extends State<SkotiqDropdown> {
     // it can press, and announces neither usefully; that is how the export
     // sheet's step picker reached AT-SPI as ROLE_PANEL. `MergeSemantics` is
     // what folds the `Text` below into the annotation above it.
-    return MergeSemantics(
+    final control = MergeSemantics(
       child: Semantics(
         button: true,
+        label: widget.label,
         enabled: _isEnabled,
         // The control is always [_boxHeight] tall, and saying so here gives it
         // an intrinsic height. A bare LayoutBuilder has none: inside an
@@ -219,6 +233,32 @@ class _SkotiqDropdownState extends State<SkotiqDropdown> {
           ),
         ),
       ),
+    );
+    if (widget.label == null && widget.helperText == null) return control;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        if (widget.label != null) ...<Widget>[
+          Text(
+            widget.label!,
+            style: SkotiqTypography.caption.copyWith(
+              color: _open || _focused
+                  ? colors.textPrimary
+                  : colors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: SkotiqTokens.spaceXs),
+        ],
+        control,
+        if (widget.helperText != null) ...<Widget>[
+          const SizedBox(height: SkotiqTokens.spaceXs),
+          Text(
+            widget.helperText!,
+            style: SkotiqTypography.captionSm.copyWith(color: colors.textMuted),
+          ),
+        ],
+      ],
     );
   }
 

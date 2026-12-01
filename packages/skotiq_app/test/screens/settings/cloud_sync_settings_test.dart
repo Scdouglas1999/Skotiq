@@ -180,10 +180,7 @@ Future<void> _pumpCard(WidgetTester tester, SyncService service) async {
   );
   for (var i = 0; i < 20; i++) {
     await tester.pump(const Duration(milliseconds: 20));
-    if (find
-        .byType(DropdownButtonFormField<SyncProvider>)
-        .evaluate()
-        .isNotEmpty) {
+    if (find.byWidgetPredicate(_isProviderSelect).evaluate().isNotEmpty) {
       break;
     }
   }
@@ -202,8 +199,11 @@ Future<void> _enter(WidgetTester tester, String label, String text) async {
   await tester.pump();
 }
 
+bool _isProviderSelect(Widget w) =>
+    w is SkotiqDropdown && w.label == 'Provider';
+
 Future<void> _selectS3(WidgetTester tester) async {
-  await tester.tap(find.byType(DropdownButtonFormField<SyncProvider>));
+  await tester.tap(find.byWidgetPredicate(_isProviderSelect));
   await tester.pumpAndSettle();
   // The S3 entry only exists in the opened menu overlay (the closed button
   // shows the current WebDAV value), so `.last` targets the menu item.
@@ -254,7 +254,7 @@ void main() {
   testWidgets('defaults_to_webdav_and_shows_webdav_fields', (tester) async {
     await _pumpCard(tester, makeService());
 
-    expect(find.byType(DropdownButtonFormField<SyncProvider>), findsOneWidget);
+    expect(find.byWidgetPredicate(_isProviderSelect), findsOneWidget);
     expect(find.text('Server URL'), findsOneWidget);
     expect(find.text('Username'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
