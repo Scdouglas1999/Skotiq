@@ -33,9 +33,18 @@ class _FixedBackendNotifier extends BackendNotifier {
 
 /// The remote guard renders the screen's chrome (including the header) with
 /// no database work, which is all this test needs.
+/// A linked host with the address that names it among this client's hosts.
+NetworkBackend _linkedHost() {
+  final host = _MockNetworkBackend();
+  when(() => host.scheme).thenReturn('http');
+  when(() => host.serverHost).thenReturn('rig.local');
+  when(() => host.serverPort).thenReturn(8080);
+  return host;
+}
+
 List<Override> _overrides() => [
       backendProvider.overrideWith(
-        (ref) => _FixedBackendNotifier(ref, _MockNetworkBackend()),
+        (ref) => _FixedBackendNotifier(ref, _linkedHost()),
       ),
       mosaicProjectsDaoProvider.overrideWith(
         (ref) => throw StateError('no DAO work in this test'),

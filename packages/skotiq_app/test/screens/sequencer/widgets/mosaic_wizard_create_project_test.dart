@@ -247,6 +247,9 @@ void main() {
     final service = _MockService();
     final calls = _recordCreateCalls(service, returns: 1);
     final host = _MockNetworkBackend();
+    when(() => host.scheme).thenReturn('http');
+    when(() => host.serverHost).thenReturn('rig.local');
+    when(() => host.serverPort).thenReturn(8080);
     Map<String, dynamic>? sent;
     when(() => host.mosaicCreateProject(any())).thenAnswer((invocation) async {
       sent = invocation.positionalArguments.single as Map<String, dynamic>;
