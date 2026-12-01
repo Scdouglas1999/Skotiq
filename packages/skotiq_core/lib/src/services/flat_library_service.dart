@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:skotiq_astro/filters.dart' show sameFilterAndBandwidth;
+
 import '../database/daos/flat_library_dao.dart';
 import '../models/calibration/calibration_library_models.dart';
 import '../models/imaging/integrated_master.dart';
@@ -181,8 +183,8 @@ class FlatMasterBuild {
 }
 
 /// The master flat of [rows] for a light being calibrated as it is captured:
-/// a flat of exactly the light's [filter] (the same name ignoring case and
-/// surrounding space; no filter takes a flat recorded with none), then
+/// a flat of the light's [filter] ([sameFilterAndBandwidth]; no filter takes a
+/// flat recorded with none), then
 /// [selectFlat] over the capture tuple, binning and temperature. Null when
 /// none qualifies: a light never takes another filter's flat.
 FlatLibraryEntry? liveFlatFor(
@@ -196,7 +198,7 @@ FlatLibraryEntry? liveFlatFor(
 }) {
   final candidates = [
     for (final row in rows)
-      if (_sameFilterName(row.filter, filter)) row,
+      if (sameFilterAndBandwidth(row.filter, filter)) row,
   ];
   final selection = selectFlat(
     candidates.map(flatLibraryRecord),
@@ -213,14 +215,4 @@ FlatLibraryEntry? liveFlatFor(
   );
   if (selection == null) return null;
   return candidates.firstWhere((row) => row.id == selection.record.id);
-}
-
-/// Whether a flat recorded with filter [flat] is the light's [light] filter
-/// by name: the same text ignoring case and surrounding space, or both none.
-bool _sameFilterName(String? flat, String? light) {
-  final a = flat?.trim().toLowerCase();
-  final b = light?.trim().toLowerCase();
-  final aNone = a == null || a.isEmpty;
-  final bNone = b == null || b.isEmpty;
-  return aNone || bNone ? aNone && bNone : a == b;
 }

@@ -497,14 +497,14 @@ void main() {
       createdAt: night.add(const Duration(days: 1)),
     );
 
-    for (final filter in ['Ha 3nm', 'H-alpha 3nm', 'ha 3 nm', 'Ha']) {
+    for (final filter in ['Ha 3nm', 'H-alpha 3nm', 'ha 3 nm']) {
       expect(
         CalibrationBacklogService.isCovered(group, [master(filter)], 2),
         isTrue,
         reason: 'master filter $filter',
       );
     }
-    for (final filter in ['Ha 7nm', 'OIII 3nm']) {
+    for (final filter in ['Ha 7nm', 'Ha', 'OIII 3nm']) {
       expect(
         CalibrationBacklogService.isCovered(group, [master(filter)], 2),
         isFalse,

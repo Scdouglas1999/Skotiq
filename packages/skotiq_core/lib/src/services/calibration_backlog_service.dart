@@ -561,8 +561,8 @@ class CalibrationBacklogService {
   /// name, when both name one), darks within 0.01 s of
   /// its exposure, darks and bias at the group's set-point when both state
   /// one, otherwise within [toleranceC] of the group's temperature (the
-  /// tolerance the matcher picks masters by), flats of the same filter by the
-  /// filter-name rule and of the same bandwidth when both state one.
+  /// tolerance the matcher picks masters by), flats of the same filter by
+  /// [sameFilterAndBandwidth].
   static bool isCovered(
     CalibrationBacklogGroup group,
     List<CalibrationMasterRecord> masters,
@@ -588,7 +588,7 @@ class CalibrationBacklogService {
     for (final m in masters) {
       if (!m.isMaster || m.createdAt.isBefore(group.lastCapturedAt)) continue;
       if (group.kind == CalibrationFrameKind.flat &&
-          !sameFilterAndBandwidth(m.filter ?? '', group.filter ?? '')) {
+          !sameFilterAndBandwidth(m.filter, group.filter)) {
         continue;
       }
       if (covers(m, need, rule)) return true;
