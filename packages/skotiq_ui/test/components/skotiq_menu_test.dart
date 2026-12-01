@@ -62,6 +62,26 @@ void main() {
     expect(await result, ('up',));
   });
 
+  testWidgets('a rect menu opens against the rect and reports the pick', (
+    tester,
+  ) async {
+    final context = await _pump(tester);
+    final result = showSkotiqMenuAtRect<String>(
+      context,
+      const Rect.fromLTWH(400, 120, 200, 0),
+      _entries,
+    );
+    await tester.pumpAndSettle();
+
+    final first = tester.getRect(find.text('Move up'));
+    expect(first.top, greaterThanOrEqualTo(120));
+    expect(first.left, greaterThanOrEqualTo(400));
+
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(await result, ('delete',));
+  });
+
   testWidgets('a disabled row takes no pick and says why on hover', (
     tester,
   ) async {

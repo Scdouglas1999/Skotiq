@@ -84,6 +84,16 @@ Future<(T,)?> showSkotiqMenuAt<T>(
   List<SkotiqMenuEntry<T>> entries,
 ) => _show(context, menuPositionFromPoint(context, globalPosition), entries);
 
+/// Opens [entries] against [globalAnchor], a rect in global coordinates: part
+/// of a control (a thumbnail's corner) or a menu-wide box ending at a
+/// control's trailing edge, so the menu lines up with that edge. Returns the
+/// value picked the way [showSkotiqMenu] does.
+Future<(T,)?> showSkotiqMenuAtRect<T>(
+  BuildContext context,
+  Rect globalAnchor,
+  List<SkotiqMenuEntry<T>> entries,
+) => _show(context, menuPositionFromRect(context, globalAnchor), entries);
+
 Future<(T,)?> _show<T>(
   BuildContext context,
   RelativeRect position,
