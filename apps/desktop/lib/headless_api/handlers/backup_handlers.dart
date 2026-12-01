@@ -589,6 +589,7 @@ class BackupHandlers implements RouteSource {
     return jsonConflict({
       'error': restoreHeldMessage(held),
       'code': 'imaging_active',
+      'activity': held.name,
     });
   }
 

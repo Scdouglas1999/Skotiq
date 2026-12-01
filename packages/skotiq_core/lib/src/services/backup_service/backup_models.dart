@@ -318,4 +318,4 @@ Future<Directory> resolveDefaultBackupDirectory({
 
 /// Why a restore waits while [held] holds the rig.
 String restoreHeldMessage(RigActivity held) =>
-    'Stop the active capture or sequence before restoring a backup.';
+    '${held.busy}. Wait for it to end before restoring a backup.';

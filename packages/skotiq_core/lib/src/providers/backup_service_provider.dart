@@ -12,17 +12,15 @@ import 'settings_provider.dart'
 import 'profiles_provider.dart' show equipmentProfilesProvider;
 import 'sequence/sequence_catalog_sync.dart' show savedSequencesProvider;
 import 'sequence/sequence_progress.dart' show sequenceExecutionStateProvider;
-import 'rig_activity.dart' show RigRead;
-import 'session_provider.dart' show sessionStateProvider;
+import 'rig_activity.dart' show RigRead, rigHeldBy;
 import '../models/rig_activity.dart';
 import '../models/sequence/sequence_models.dart';
 
-/// The activity a backup restore started now would wait for, or null.
-RigActivity? restoreHeldBy(RigRead read) {
-  if (read(sequenceExecutionStateProvider).isBusy) return RigActivity.sequence;
-  if (read(sessionStateProvider).isCapturing) return RigActivity.manualCapture;
-  return null;
-}
+/// The activity a backup restore started now would wait for, or null: any
+/// activity holding the rig, or a run still writing its records.
+RigActivity? restoreHeldBy(RigRead read) =>
+    rigHeldBy(read) ??
+    (read(sequenceExecutionStateProvider).isBusy ? RigActivity.sequence : null);
 
 final backupServiceProvider = Provider<BackupService>(
   (ref) =>
