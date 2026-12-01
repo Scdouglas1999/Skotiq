@@ -1,65 +1,27 @@
 /**
  * Skotiq Headless API Client
  *
- * Wraps all REST and WebSocket endpoints exposed by the headless server.
- * Handles authentication, request retries, and event streaming.
+ * The dashboard's calls to the host, by route, over the shared browser client
+ * (js/client.js), plus the event WebSocket.
  */
 
-/**
- * Typed failure from a REST call. Callers switch on `kind` instead of
- * pattern-matching message text:
- *
- *   'unreachable'   the fetch never completed — the server is gone, not slow.
- *                   This is the only proof the dashboard gets that the rig it
- *                   is painting green may have been off for an hour.
- *   'timeout'       the request was aborted at _requestTimeoutMs.
- *   'rate_limited'  429. `retryAfterSecs` is the server's own window
- *                   (rate_limit_middleware `_denyRateLimited`).
- *   'scope_denied'  403 that NAMES the capability it refused on
- *                   (`requiredResource` + `requiredLevel`, from
- *                   `HeadlessAuthPolicy.scopeDenialBody`). The credential was
- *                   ACCEPTED and is not permitted here — a different event
- *                   from one the server would not accept at all, and the
- *                   difference decides whether the operator should re-pair or
- *                   pair with more scope. `detail` carries the server's own
- *                   `resource`/`requiredLevel`/`tokenLevel` so a caller can
- *                   state the reason instead of pasting the JSON.
- *   'http_error'    any other non-2xx, including a 401 and any 403 that named
- *                   no capability (an unknown bearer answers that way).
- *   'bad_json'      2xx whose body would not parse.
- *   'unusable_answer'
- *                   2xx that parsed and carries no answer this client can
- *                   read — an empty body, or a body that is not a JSON object
- *                   (`null`/`0`/`false`/`""`, a list, a bare string or number).
- *                   Every route here answers with an object and every caller
- *                   reads named fields off it, so the rest is the wrong SHAPE.
- *                   The exchange FAILED: nothing was learned from it, so no
- *                   panel may render a positive state off the back of it. Same
- *                   kind, and the same stance, as web_run_watch/js/run-watch.js.
- */
-class SkotiqApiError extends Error {
-  constructor(kind, message, detail) {
-    super(message);
-    this.name = 'SkotiqApiError';
-    this.kind = kind;
-    this.detail = detail || {};
-    if (this.detail.retryAfterSecs != null) {
-      this.retryAfterSecs = this.detail.retryAfterSecs;
-    }
-    if (this.detail.status != null) this.status = this.detail.status;
-  }
-}
-
-class SkotiqApi {
+class SkotiqApi extends SkotiqClient {
   constructor() {
-    this._baseUrl = '';
-    this._authToken = '';
-    this._deviceId = '';
-    // The release of the host that served this page (js/release.js). The
-    // host refuses a request from another release (426 version_mismatch),
-    // which is what a tab left open across a host update sends.
-    this._release = SKOTIQ_RELEASE;
-    this._requestCounter = 0;
+    super({
+      // The release of the host that served this page (js/release.js). The
+      // host refuses a request from another release (426 version_mismatch),
+      // which is what a tab left open across a host update sends.
+      release: SKOTIQ_RELEASE,
+      requestIdPrefix: 'dash',
+      // Cookies ride every request: the "remember" path is an HttpOnly
+      // cookie, and cross-origin use is still gated by the host's
+      // Access-Control-Allow-Credentials.
+      credentials: 'include',
+      timeoutMs: 8000,
+      jsonContentType: 'always',
+      emptyWriteBody: true,
+      rateLimitSubject: 'session',
+    });
     this._ws = null;
     this._wsReconnectTimer = null;
     this._wsReconnectDelay = 1000;
@@ -67,103 +29,10 @@ class SkotiqApi {
     this._wsHeartbeatTimer = null;
     this._lastWsMessageAt = 0;
     this._wsHeartbeatTimeoutMs = 90000;
-    this._requestTimeoutMs = 8000;
     this._connectionTimeoutMs = 4000;
     this._eventListeners = new Map();
     this._connected = false;
     this._wsConnected = false;
-    // CSRF token bound to the HttpOnly session cookie.
-    // In-memory only — never persisted to storage. The cookie itself is
-    // HttpOnly so JS can't read it; the CSRF token is what proves a
-    // request originated from the SPA rather than from an attacker who
-    // tricked the browser into sending the cookie ambient-style.
-    this._csrfToken = '';
-    // When true, fetches include the session cookie via
-    // `credentials: 'include'` AND echo `X-Skotiq-CSRF` on writes.
-    // Toggled on after a successful POST /api/auth/cookie OR when the
-    // server confirms a pre-existing session via GET /api/auth/csrf.
-    this._useSessionCookie = false;
-    // Rate-limit gate. The server budgets 60 reads/s and 20 writes/s per token
-    // (`defaultTokenBucketConfigs`); `fetchAllStatus` alone fires a dozen
-    // requests in one tick, so a burst can meet the ceiling. Requests are held
-    // until the server's own retry window elapses rather than hammering the
-    // limiter and printing its refusal body on screen.
-    this._rateLimitedUntil = 0;
-    // Epoch ms of the last completed exchange with the server, whatever the
-    // status code. A response — even a 500 — proves it is there.
-    this._lastContactAt = 0;
-  }
-
-  /** Epoch ms of the last completed HTTP exchange, or 0 if there has been none. */
-  get lastContactAt() { return this._lastContactAt; }
-
-  /** Whole seconds left on the server's rate-limit window; 0 when clear. */
-  get rateLimitRemainingSecs() {
-    const ms = this._rateLimitedUntil - Date.now();
-    return ms > 0 ? Math.ceil(ms / 1000) : 0;
-  }
-
-  /**
-   * Read the retry window off a 429 response: the JSON body's
-   * `retryAfterSecs` first, then the `retry-after` header, then one second.
-   * Clamped so a hostile or buggy value cannot park the dashboard for hours.
-   */
-  /**
-   * The capability a 403 refused on, or null when the answer named none.
-   *
-   * 401 and 403 are two different events. 401 says the credential was not
-   * accepted; 403 says it WAS accepted and is not permitted here. The status
-   * alone does not separate them on this API, because the middleware also
-   * answers an unknown bearer with 403 ("Invalid authentication token"), so
-   * what is keyed on is the body NAMING the requirement it refused on —
-   * `requiredResource` + `requiredLevel`, which only the scope refusal sends.
-   * Every other 4xx stays a plain `http_error`, so a genuinely bad credential
-   * is still treated as one.
-   */
-  static _scopeRefusalFrom(status, text) {
-    if (status !== 403 || !text) return null;
-    let body;
-    try { body = JSON.parse(text); } catch (_) { return null; }
-    if (!body || typeof body !== 'object') return null;
-    const resource = body.requiredResource;
-    const requiredLevel = body.requiredLevel;
-    if (typeof resource !== 'string' || !resource) return null;
-    if (typeof requiredLevel !== 'string' || !requiredLevel) return null;
-    return {
-      resource,
-      requiredLevel,
-      tokenLevel: typeof body.tokenLevel === 'string' ? body.tokenLevel : null,
-    };
-  }
-
-  /// The host's refusal of a page from another Skotiq release, or null.
-  static _versionRefusalFrom(status, text, method, path) {
-    if (status !== 426 || !text) return null;
-    let body;
-    try { body = JSON.parse(text); } catch (_) { return null; }
-    if (!body || body.code !== WIRE_ERROR_CODES.versionMismatch) return null;
-    const host = String(body.hostVersion);
-    const page = typeof body.clientVersion === 'string' ? body.clientVersion : '';
-    return new SkotiqApiError(
-      'version_mismatch',
-      'This page is from Skotiq ' + page + ' and the host now runs Skotiq ' +
-        host + '. Reload the page to use the host\u2019s own dashboard.',
-      { status, method, path, hostVersion: host, pageVersion: page },
-    );
-  }
-
-  static _retryAfterSecsFrom(res, text) {
-    let secs = null;
-    try {
-      const body = JSON.parse(text);
-      const raw = body && body.retryAfterSecs;
-      if (typeof raw === 'number' && isFinite(raw) && raw > 0) secs = raw;
-    } catch (_) { /* not the JSON shape we know */ }
-    if (secs == null) {
-      const header = Number(res.headers.get('retry-after'));
-      if (isFinite(header) && header > 0) secs = header;
-    }
-    return secs == null ? 1 : Math.min(Math.ceil(secs), 300);
   }
 
   /**
@@ -177,16 +46,14 @@ class SkotiqApi {
     this._authToken = authToken || '';
     this._deviceId = deviceId || '';
     this._connected = false;
-    // Reconfiguring (e.g. user pasted a new token) invalidates any prior
-    // cookie session — the caller will re-establish it via beginCookieSession.
+    // A new credential ends any cookie session; the caller re-establishes it
+    // through beginCookieSession.
     this._csrfToken = '';
     this._useSessionCookie = false;
   }
 
-  get baseUrl() { return this._baseUrl; }
   get isConnected() { return this._connected; }
   get isWsConnected() { return this._wsConnected; }
-  get hasSessionCookie() { return this._useSessionCookie; }
   get usesHeaderAuth() {
     return !this._useSessionCookie && Boolean(this._authToken);
   }
@@ -195,47 +62,10 @@ class SkotiqApi {
   // HTTP helpers
   // =========================================================================
 
-  _headers(extraHeaders, method) {
-    const h = {
-      'Content-Type': 'application/json',
-      'X-Skotiq-Version': this._release,
-      'X-Request-ID': this._nextRequestId(),
-      ...extraHeaders,
-    };
-    // Cookie path: rely on the HttpOnly session cookie attached by the
-    // browser; do NOT echo the bearer in the Authorization header (the
-    // server's middleware accepts either, and avoiding the duplicate
-    // ensures a single audit trail per session).
-    //
-    // Bearer path: continue to send Authorization as before. Mobile and
-    // legacy clients keep working unchanged.
-    if (!this._useSessionCookie && this._authToken) {
-      h['Authorization'] = 'Bearer ' + this._authToken;
-    }
-    // Echo the CSRF token on every state-changing fetch when we're on the
-    // cookie path. GET/HEAD do not need it (the server skips CSRF for
-    // read-only methods because cross-site GET can't mutate state).
-    if (this._useSessionCookie && this._csrfToken &&
-        method && method !== 'GET' && method !== 'HEAD') {
-      h['X-Skotiq-CSRF'] = this._csrfToken;
-    }
-    if (this._deviceId) {
-      h['X-Skotiq-Device-Id'] = this._deviceId;
-    }
-    return h;
-  }
-
-  _nextRequestId() {
-    this._requestCounter = (this._requestCounter + 1) % 1048575;
-    return 'dash-' + Date.now().toString(36) + '-' + this._requestCounter.toString(36);
-  }
-
-  async _get(path) {
-    return this._request('GET', path);
-  }
-
-  async _post(path, body) {
-    return this._request('POST', path, body);
+  /// Call route [name] ([SkotiqClient.request]): `params`, `query`, `body`,
+  /// `timeoutMs`.
+  async _call(name, opts) {
+    return this.request(name, opts);
   }
 
   /// Follow a job the host queued to its end and return its result.
@@ -254,7 +84,7 @@ class SkotiqApi {
     const pollMs = o.pollMs != null ? o.pollMs : 1000;
     const deadline = Date.now() + timeoutMs;
     for (;;) {
-      const job = await this._get('/api/jobs/' + encodeURIComponent(jobId));
+      const job = await this._call('JobApi.getJob', { params: { jobId } });
       const state = job && job.state;
       if (state === 'succeeded') return job.result || {};
       if (state === 'failed' || state === 'cancelled') {
@@ -278,201 +108,36 @@ class SkotiqApi {
     }
   }
 
-  async _put(path, body) {
-    return this._request('PUT', path, body);
-  }
-
-  async _delete(path) {
-    return this._request('DELETE', path);
-  }
-
-  async _request(method, path, body, timeoutMs) {
-    const waiting = this.rateLimitRemainingSecs;
-    if (waiting > 0) {
-      throw new SkotiqApiError(
-        'rate_limited',
-        'Server is rate-limiting this session',
-        { retryAfterSecs: waiting, method, path },
-      );
-    }
-
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      timeoutMs || this._requestTimeoutMs,
-    );
-
-    let resp;
-    try {
-      resp = await fetch(this._baseUrl + path, {
-        method,
-        headers: this._headers(undefined, method),
-        // Always attach cookies on same-origin requests. Why unconditional:
-        // the "remember" path rides an HttpOnly cookie, and omitting
-        // credentials would stop that cookie round-tripping even when it is
-        // present. Cross-origin allowance is gated by
-        // Access-Control-Allow-Credentials server-side, so this stays
-        // safe on disallowed origins.
-        credentials: 'include',
-        body: body != null
-          ? JSON.stringify(body)
-          : (method === 'POST' || method === 'PUT' ? '{}' : undefined),
-        signal: controller.signal,
-      });
-    } catch (e) {
-      if (e && e.name === 'AbortError') {
-        throw new SkotiqApiError(
-          'timeout',
-          method + ' ' + path + ' timed out',
-          { method, path },
-        );
-      }
-      throw new SkotiqApiError(
-        'unreachable',
-        method + ' ' + path + ' could not reach the server',
-        { method, path, cause: e },
-      );
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    this._lastContactAt = Date.now();
-    const text = await resp.text();
+  /// A file download from route [name]: the blob and its
+  /// content-disposition. Not held by the rate-limit window (a 429 still
+  /// opens it).
+  async _getBlob(name, opts) {
+    const o = opts || {};
+    const route = skotiqRoute(name, o.params, o.query);
+    const resp = await this._fetch('GET', route.path, {
+      timeoutMs: o.timeoutMs,
+      ungated: true,
+    });
     if (resp.status === 429) {
-      const secs = SkotiqApi._retryAfterSecsFrom(resp, text);
-      this._rateLimitedUntil = Date.now() + secs * 1000;
-      // The body is deliberately not carried into the message: a rate-limit
-      // refusal is a cadence problem, and pasting its JSON into the operator's
-      // log panel taught nobody anything.
-      throw new SkotiqApiError(
-        'rate_limited',
-        'Server is rate-limiting this session',
-        { retryAfterSecs: secs, method, path },
-      );
-    }
-    this._rateLimitedUntil = 0;
-    if (!resp.ok) {
-      const refusal = SkotiqApi._versionRefusalFrom(resp.status, text, method, path);
-      if (refusal) throw refusal;
-      const scope = SkotiqApi._scopeRefusalFrom(resp.status, text);
-      if (scope) {
-        throw new SkotiqApiError(
-          'scope_denied',
-          method + ' ' + path + ' is not permitted for this credential',
-          Object.assign({ status: resp.status, method, path }, scope),
-        );
-      }
-      throw new SkotiqApiError(
-        'http_error',
-        method + ' ' + path + ' failed (' + resp.status + '): ' + text,
-        { status: resp.status, method, path, body: text },
-      );
-    }
-    // A 2xx carrying nothing is a FAILED exchange wearing a success code.
-    // Returning `{}` would hand every caller a well-formed empty payload, and
-    // the panels would state "No devices connected" / "No captured images yet."
-    // over a live rig.
-    if (!text) {
-      throw new SkotiqApiError(
-        'unusable_answer',
-        method + ' ' + path + ' answered ' + resp.status +
-          ' with an empty body',
-        { status: resp.status, method, path },
-      );
-    }
-    let payload;
-    try {
-      payload = JSON.parse(text);
-    } catch (_) {
-      throw new SkotiqApiError(
-        'bad_json',
-        method + ' ' + path + ' returned invalid JSON',
-        { method, path },
-      );
-    }
-    // The answer has to be the SHAPE the caller expects. Every route this
-    // client calls answers with a JSON object and every caller reads named
-    // fields off it, so anything else is unusable — not only the four falsy
-    // values `JSON.parse` can produce (`null`, `0`, `false`, `""`), but a list
-    // or a bare string/number/boolean, which has no fields to read at all.
-    // Both end the same way: the caller falls through to its own defaults and
-    // presents them as the server's.
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw new SkotiqApiError(
-        'unusable_answer',
-        method + ' ' + path + ' answered ' + resp.status + ' and ' +
-          SkotiqApi.describeWireValue(payload),
-        { status: resp.status, method, path },
-      );
-    }
-    return payload;
-  }
-
-  /// What a 2xx body that is not a JSON object was, in words, for the refusal
-  /// message. JSON carries no `undefined`, so every value reaching here came
-  /// off the wire. The value itself is never interpolated: a hostile body must
-  /// not reach the operator's log through an error string.
-  static describeWireValue(v) {
-    if (v === null) return 'the body is null';
-    if (Array.isArray(v)) return 'the body is a list';
-    if (v === '') return 'the body is an empty string';
-    if (typeof v === 'string') return 'the body is a string';
-    if (typeof v === 'boolean') return 'the body is the boolean ' + v;
-    if (typeof v === 'number') return 'the body is a number';
-    return 'the body is a ' + typeof v;
-  }
-
-  async _getWithTimeout(path, timeoutMs) {
-    return this._request('GET', path, undefined, timeoutMs);
-  }
-
-  async _getBlob(path, timeoutMs) {
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
-      timeoutMs || this._requestTimeoutMs,
-    );
-    let resp;
-    try {
-      resp = await fetch(this._baseUrl + path, {
-        method: 'GET',
-        headers: this._headers(undefined, 'GET'),
-        credentials: 'include',
-        signal: controller.signal,
-      });
-    } catch (e) {
-      if (e && e.name === 'AbortError') {
-        throw new SkotiqApiError('timeout', 'GET ' + path + ' timed out', {
-          path,
-        });
-      }
-      throw new SkotiqApiError(
-        'unreachable',
-        'GET ' + path + ' could not reach the server',
-        { path, cause: e },
-      );
-    } finally {
-      clearTimeout(timeout);
-    }
-    this._lastContactAt = Date.now();
-    if (resp.status === 429) {
-      const secs = SkotiqApi._retryAfterSecsFrom(resp, await resp.text());
+      const secs = SkotiqClient.retryAfterSecs(
+        SkotiqClient.parseJson(await resp.text()), resp.headers.get('retry-after'));
       this._rateLimitedUntil = Date.now() + secs * 1000;
       throw new SkotiqApiError(
         'rate_limited',
         'Server is rate-limiting this session',
-        { retryAfterSecs: secs, path },
+        { retryAfterSecs: secs, path: route.path },
       );
     }
     this._rateLimitedUntil = 0;
     if (!resp.ok) {
       const text = await resp.text();
-      const refusal = SkotiqApi._versionRefusalFrom(resp.status, text, 'GET', path);
+      const refusal = SkotiqClient.versionRefusal(
+        resp.status, SkotiqClient.parseJson(text), 'GET', route.path);
       if (refusal) throw refusal;
       throw new SkotiqApiError(
         'http_error',
-        'GET ' + path + ' failed (' + resp.status + '): ' + text,
-        { status: resp.status, path, body: text },
+        'GET ' + route.path + ' failed (' + resp.status + '): ' + text,
+        { status: resp.status, path: route.path, body: text },
       );
     }
     return {
@@ -481,12 +146,26 @@ class SkotiqApi {
     };
   }
 
+  /// A binary read from route [name] with the time limit [timeoutMs]: the
+  /// Response, or the refusal thrown. 404 and the statuses in [plainStatuses]
+  /// come back for the caller to read.
+  async _getBinary(name, query, timeoutMs, plainStatuses) {
+    const route = skotiqRoute(name, null, query);
+    const resp = await this._fetch('GET', route.path, { timeoutMs, plain: true });
+    if (resp.ok || plainStatuses.includes(resp.status)) return { resp, path: route.path };
+    const text = await resp.text();
+    const refusal = SkotiqClient.versionRefusal(
+      resp.status, SkotiqClient.parseJson(text), 'GET', route.path);
+    if (refusal) throw refusal;
+    throw new Error('GET ' + route.path + ' failed (' + resp.status + '): ' + text);
+  }
+
   // =========================================================================
   // Core
   // =========================================================================
 
-  async getInfo() { return this._get('/api/info'); }
-  async getStatus() { return this._get('/api/status'); }
+  async getInfo() { return this._call('SystemApi.info'); }
+  async getStatus() { return this._call('SystemApi.status'); }
 
   // =========================================================================
   // Devices
@@ -494,15 +173,15 @@ class SkotiqApi {
 
   /** The devices the host knows about, with their state and the last scan. */
   async getDevices() {
-    return this._get('/api/devices');
+    return this._call('DeviceDiscoveryApi.getDevices');
   }
 
   async connectDevice(deviceId, deviceType) {
-    return this._post('/api/devices/connect', { deviceId, deviceType });
+    return this._call('DeviceApi.connectDevice', { body: { deviceId, deviceType } });
   }
 
   async disconnectDevice(deviceId, deviceType) {
-    return this._post('/api/devices/disconnect', { deviceId, deviceType });
+    return this._call('DeviceApi.disconnectDevice', { body: { deviceId, deviceType } });
   }
 
   // =========================================================================
@@ -510,7 +189,7 @@ class SkotiqApi {
   // =========================================================================
 
   async cameraExpose(deviceId, exposureTime, opts) {
-    return this._post('/api/camera/expose', {
+    return this._call('DeviceApi.cameraExpose', { body: {
       deviceId,
       exposureTime,
       frameType: (opts && opts.frameType) || 'light',
@@ -525,15 +204,15 @@ class SkotiqApi {
       y: opts && opts.y,
       width: opts && opts.width,
       height: opts && opts.height,
-    });
+    } });
   }
 
   async cameraAbort(deviceId) {
-    return this._post('/api/camera/abort', { deviceId });
+    return this._call('DeviceApi.cameraAbort', { body: { deviceId } });
   }
 
   async cameraGetLastImage(deviceId) {
-    return this._get('/api/camera/last-image?deviceId=' + encodeURIComponent(deviceId));
+    return this._call('DeviceApi.cameraGetLastImage', { query: { deviceId: String(deviceId) } });
   }
 
   /**
@@ -542,31 +221,14 @@ class SkotiqApi {
    */
   async cameraGetLastImageJpeg(deviceId, opts) {
     const o = opts || {};
-    const q = ['deviceId=' + encodeURIComponent(deviceId || '')];
-    if (o.maxWidth != null) q.push('maxWidth=' + encodeURIComponent(o.maxWidth));
-    if (o.quality != null) q.push('quality=' + encodeURIComponent(o.quality));
-    const path = '/api/camera/last-image/jpeg?' + q.join('&');
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this._requestTimeoutMs);
-    let resp;
-    try {
-      resp = await fetch(this._baseUrl + path, {
-        method: 'GET',
-        headers: this._headers(undefined, 'GET'),
-        credentials: 'include',
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
+    const { resp } = await this._getBinary(
+      'DeviceApi.cameraGetLastImageJpeg',
+      { deviceId: deviceId || '', maxWidth: o.maxWidth, quality: o.quality },
+      this._requestTimeoutMs,
+      [404],
+    );
     if (resp.status === 404) {
       return { image: null, blob: null, meta: null };
-    }
-    if (!resp.ok) {
-      const text = await resp.text();
-      const refusal = SkotiqApi._versionRefusalFrom(resp.status, text, 'GET', path);
-      if (refusal) throw refusal;
-      throw new Error('GET ' + path + ' failed (' + resp.status + '): ' + text);
     }
     const metaHeader = resp.headers.get('x-image-meta');
     let meta = null;
@@ -586,34 +248,16 @@ class SkotiqApi {
    * Host-authoritative 16-bit raw pixels for the last capture (little-endian u16).
    */
   async getLastRawImageData(deviceId) {
-    const path =
-      '/api/imaging/raw-data?deviceId=' + encodeURIComponent(deviceId || '');
-    const controller = new AbortController();
-    const timeout = setTimeout(
-      () => controller.abort(),
+    const { resp, path } = await this._getBinary(
+      'ImagingApi.getLastRawImageData',
+      { deviceId: deviceId || '' },
       Math.max(this._requestTimeoutMs, 60000),
+      [404, 503],
     );
-    let resp;
-    try {
-      resp = await fetch(this._baseUrl + path, {
-        method: 'GET',
-        headers: this._headers(undefined, 'GET'),
-        credentials: 'include',
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
     if (resp.status === 404 || resp.status === 503) {
       const err = new Error('GET ' + path + ' failed (' + resp.status + ')');
       err.status = resp.status;
       throw err;
-    }
-    if (!resp.ok) {
-      const text = await resp.text();
-      const refusal = SkotiqApi._versionRefusalFrom(resp.status, text, 'GET', path);
-      if (refusal) throw refusal;
-      throw new Error('GET ' + path + ' failed (' + resp.status + '): ' + text);
     }
     const buffer = await resp.arrayBuffer();
     if (buffer.byteLength % 2 !== 0) {
@@ -633,76 +277,53 @@ class SkotiqApi {
   }
 
   async cameraSetCooling(deviceId, enabled, targetTemp) {
-    return this._post('/api/camera/cooling', { deviceId, enabled, targetTemp });
+    return this._call('DeviceApi.cameraSetCooling', { body: { deviceId, enabled, targetTemp } });
   }
 
   // What the camera's sensitivity control takes: `isoSpeeds` lists a DSLR
   // or mirrorless body's ISO speeds (the gain it takes is the ISO number);
   // empty for a gain camera.
   async cameraGetCapabilities(deviceId) {
-    return this._get(
-      '/api/equipment/camera/capabilities?deviceId=' + encodeURIComponent(deviceId || ''),
-    );
+    return this._call('EquipmentApi.cameraCapabilities', { query: { deviceId: deviceId || '' } });
   }
 
   async cameraSetGain(deviceId, gain) {
-    return this._post('/api/camera/gain', { deviceId, gain });
+    return this._call('DeviceApi.cameraSetGain', { body: { deviceId, gain } });
   }
 
   async cameraSetOffset(deviceId, offset) {
-    return this._post('/api/camera/offset', { deviceId, offset });
+    return this._call('DeviceApi.cameraSetOffset', { body: { deviceId, offset } });
   }
 
   // Dedicated cooling-state endpoint. Source of truth is the camera status
   // model; this endpoint just projects the four cooling fields so the cooling
   // panel can poll at its own cadence without pulling the full status blob.
   async cameraGetCooling(deviceId) {
-    return this._get(
-      '/api/camera/cooling?deviceId=' + encodeURIComponent(deviceId || ''),
-    );
+    return this._call('DeviceApi.cameraGetCooling', { query: { deviceId: deviceId || '' } });
   }
-
-  // Binning and subframe are committed by cameraExpose's binX/binY/x/y/
-  // width/height body fields. Why no separate /api/camera/binning or
-  // /api/camera/subframe endpoint: ASCOM cameras only commit these at
-  // StartExposure time, so a standalone setter would either no-op or
-  // fight the next expose body. The dashboard sends them per-expose.
-  // These no-op shims keep the endpoint names alive in the
-  // client surface so future code can call them uniformly.
-  async cameraSetBinning(_deviceId, _binX, _binY) {
-    return { status: 'queued', message: 'Binning applies on next Expose' };
-  }
-
-  async cameraSetSubframe(_deviceId, _x, _y, _width, _height) {
-    return { status: 'queued', message: 'Subframe applies on next Expose' };
-  }
-
-  // Reset any pending subframe state — currently a no-op (subframe lives in
-  // the input fields), kept so callers can express intent uniformly.
-  clearPendingSubframe() { /* nothing to clear today */ }
 
   // =========================================================================
   // Equipment Status
   // =========================================================================
 
   async getCameraStatus(deviceId) {
-    return this._get('/api/equipment/camera/status?deviceId=' + encodeURIComponent(deviceId || ''));
+    return this._call('EquipmentApi.cameraStatus', { query: { deviceId: deviceId || '' } });
   }
 
   async getMountStatus(deviceId) {
-    return this._get('/api/equipment/mount/status?deviceId=' + encodeURIComponent(deviceId || ''));
+    return this._call('EquipmentApi.mountStatus', { query: { deviceId: deviceId || '' } });
   }
 
   async getFocuserStatus(deviceId) {
-    return this._get('/api/equipment/focuser/status?deviceId=' + encodeURIComponent(deviceId || ''));
+    return this._call('EquipmentApi.focuserStatus', { query: { deviceId: deviceId || '' } });
   }
 
   async getFilterWheelStatus(deviceId) {
-    return this._get('/api/equipment/filter-wheel/status?deviceId=' + encodeURIComponent(deviceId || ''));
+    return this._call('EquipmentApi.filterWheelStatus', { query: { deviceId: deviceId || '' } });
   }
 
   async getRotatorStatus(deviceId) {
-    return this._get('/api/equipment/rotator/status?deviceId=' + encodeURIComponent(deviceId || ''));
+    return this._call('EquipmentApi.rotatorStatus', { query: { deviceId: deviceId || '' } });
   }
 
   // =========================================================================
@@ -716,12 +337,12 @@ class SkotiqApi {
   /// the operator once through `confirmSilentGuider` and, on a yes, is sent
   /// again with the guider's silence accepted; on a no it throws
   /// `guider_not_answering`.
-  async _mountMove(path, body) {
+  async _mountMove(name, body) {
     // The host waits up to 10 s for the guider before it answers a move.
     const moveTimeoutMs = 20000;
     let result;
     try {
-      result = await this._request('POST', path, body, moveTimeoutMs);
+      result = await this._call(name, { body, timeoutMs: moveTimeoutMs });
     } catch (e) {
       if (!SkotiqApi._isGuiderNotAnswering(e)) throw e;
       const ask = this.confirmSilentGuider || ((question) => window.confirm(question));
@@ -737,9 +358,10 @@ class SkotiqApi {
           e.detail,
         );
       }
-      result = await this._request(
-        'POST', path, Object.assign({}, body, { guiderSilentOk: true }), moveTimeoutMs,
-      );
+      result = await this._call(name, {
+        body: Object.assign({}, body, { guiderSilentOk: true }),
+        timeoutMs: moveTimeoutMs,
+      });
     }
     if (result && result.notice && this.onMoveNotice) this.onMoveNotice(result.notice);
     return result;
@@ -756,35 +378,35 @@ class SkotiqApi {
   }
 
   async mountSlew(deviceId, ra, dec) {
-    return this._mountMove('/api/mount/slew', { deviceId, ra, dec });
+    return this._mountMove('DeviceApi.mountSlew', { deviceId, ra, dec });
   }
 
   async mountSync(deviceId, ra, dec) {
-    return this._post('/api/mount/sync', { deviceId, ra, dec });
+    return this._call('DeviceApi.mountSync', { body: { deviceId, ra, dec } });
   }
 
   async mountPark(deviceId) {
-    return this._mountMove('/api/mount/park', { deviceId });
+    return this._mountMove('DeviceApi.mountPark', { deviceId });
   }
 
   async mountUnpark(deviceId) {
-    return this._post('/api/mount/unpark', { deviceId });
+    return this._call('DeviceApi.mountUnpark', { body: { deviceId } });
   }
 
   async mountSetTracking(deviceId, enabled) {
-    return this._post('/api/mount/tracking', { deviceId, enabled });
+    return this._call('DeviceApi.mountSetTracking', { body: { deviceId, enabled } });
   }
 
   async mountAbort(deviceId) {
-    return this._post('/api/mount/abort', { deviceId });
+    return this._call('DeviceApi.mountAbort', { body: { deviceId } });
   }
 
   async mountGetStatus(deviceId) {
-    return this._get('/api/mount/status?deviceId=' + encodeURIComponent(deviceId || ''));
+    return this._call('DeviceApi.mountGetStatus', { query: { deviceId: deviceId || '' } });
   }
 
   async mountMoveAxis(deviceId, axis, rate) {
-    return this._post('/api/mount/move-axis', { deviceId, axis, rate });
+    return this._call('DeviceApi.mountMoveAxis', { body: { deviceId, axis, rate } });
   }
 
   // =========================================================================
@@ -792,15 +414,15 @@ class SkotiqApi {
   // =========================================================================
 
   async focuserMoveTo(deviceId, position) {
-    return this._post('/api/focuser/move-to', { deviceId, position });
+    return this._call('DeviceApi.focuserMoveTo', { body: { deviceId, position } });
   }
 
   async focuserMoveRelative(deviceId, delta) {
-    return this._post('/api/focuser/move-relative', { deviceId, delta });
+    return this._call('DeviceApi.focuserMoveRelative', { body: { deviceId, delta } });
   }
 
   async focuserHalt(deviceId) {
-    return this._post('/api/focuser/halt', { deviceId });
+    return this._call('DeviceApi.focuserHalt', { body: { deviceId } });
   }
 
   // Returns FocuserStatus (position, moving, temperature). Why a wrapper:
@@ -808,9 +430,7 @@ class SkotiqApi {
   // position/temp from the same payload — keeping the call here matches the
   // mountGetStatus/cameraGetStatus pattern.
   async focuserGetStatus(deviceId) {
-    return this._get(
-      '/api/equipment/focuser/status?deviceId=' + encodeURIComponent(deviceId || ''),
-    );
+    return this._call('EquipmentApi.focuserStatus', { query: { deviceId: deviceId || '' } });
   }
 
   // Autofocus requires a camera + exposure parameters; the dashboard sends
@@ -818,7 +438,7 @@ class SkotiqApi {
   // Step sizes mirror the desktop AutofocusDialog defaults. Answers as soon
   // as the sweep is queued; `followJob` gives its result.
   async autofocusStart(deviceId, cameraId, opts) {
-    return this._post('/api/focuser/autofocus/start', {
+    return this._call('DeviceApi.autofocusStart', { body: {
       deviceId,
       cameraId,
       exposureTime: (opts && opts.exposureTime) || 3.0,
@@ -826,11 +446,11 @@ class SkotiqApi {
       stepsOut: (opts && opts.stepsOut) || 5,
       method: (opts && opts.method) || 'VCurve',
       binning: (opts && opts.binning) || 2,
-    });
+    } });
   }
 
   async autofocusCancel(deviceId) {
-    return this._post('/api/focuser/autofocus/cancel', { deviceId });
+    return this._call('DeviceApi.autofocusCancel', { body: { deviceId } });
   }
 
   // =========================================================================
@@ -838,18 +458,18 @@ class SkotiqApi {
   // =========================================================================
 
   async filterWheelSetPosition(deviceId, position) {
-    return this._post('/api/filter-wheel/position', { deviceId, position });
+    return this._call('DeviceApi.filterWheelSetPosition', { body: { deviceId, position } });
   }
 
   async filterWheelGetNames(deviceId) {
-    return this._get('/api/filter-wheel/names?deviceId=' + encodeURIComponent(deviceId || ''));
+    return this._call('DeviceApi.filterWheelGetNames', { query: { deviceId: deviceId || '' } });
   }
 
   async filterWheelSetByName(deviceId, filterName) {
     // The backend payload key is `name` (see handleFilterWheelSetByName).
     // Sending `filterName` instead trips the validator with
     // "field 'name' required".
-    return this._post('/api/filter-wheel/set-by-name', { deviceId, name: filterName });
+    return this._call('DeviceApi.filterWheelSetByName', { body: { deviceId, name: filterName } });
   }
 
   // Combined "list of positions with names + offsets" for the click-to-rotate
@@ -860,12 +480,11 @@ class SkotiqApi {
   async filterWheelGetPositions(deviceId) {
     const [namesResp, status, offsetsResp] = await Promise.all([
       this.filterWheelGetNames(deviceId),
-      this._get('/api/equipment/filter-wheel/status?deviceId=' +
-        encodeURIComponent(deviceId || '')),
+      this._call('EquipmentApi.filterWheelStatus', { query: { deviceId: deviceId || '' } }),
       // Why catch: the focus model offsets endpoint requires an active
       // profile; on a fresh install it can 404. Treat that as "no offsets"
       // rather than failing the whole panel render.
-      this._get('/api/focus-model/filter-offsets').catch(() => ({})),
+      this._call('FocusModelApi.getFilterOffsets').catch(() => ({})),
     ]);
     const names = (namesResp && namesResp.names) || [];
     const offsets = (offsetsResp && (offsetsResp.offsets || offsetsResp)) || {};
@@ -887,27 +506,23 @@ class SkotiqApi {
   // =========================================================================
 
   async rotatorMoveTo(deviceId, angle) {
-    return this._post('/api/rotator/move-to', { deviceId, angle });
+    return this._call('DeviceApi.rotatorMoveTo', { body: { deviceId, angle } });
   }
 
   async rotatorMoveRelative(deviceId, delta) {
-    return this._post('/api/rotator/move-relative', { deviceId, delta });
+    return this._call('DeviceApi.rotatorMoveRelative', { body: { deviceId, delta } });
   }
 
   async rotatorHalt(deviceId) {
-    return this._post('/api/rotator/halt', { deviceId });
+    return this._call('DeviceApi.rotatorHalt', { body: { deviceId } });
   }
 
   async rotatorGetAngle(deviceId) {
-    return this._get(
-      '/api/rotator/status?deviceId=' + encodeURIComponent(deviceId || ''),
-    );
+    return this._call('DeviceApi.rotatorGetStatus', { query: { deviceId: deviceId || '' } });
   }
 
   async rotatorGetStatus(deviceId) {
-    return this._get(
-      '/api/equipment/rotator/status?deviceId=' + encodeURIComponent(deviceId || ''),
-    );
+    return this._call('EquipmentApi.rotatorStatus', { query: { deviceId: deviceId || '' } });
   }
 
   // POST /api/rotator/sync — Sync rotator's reported sky angle to the
@@ -915,7 +530,7 @@ class SkotiqApi {
   // `positionAngle` (matches plate-solve terminology); the handler also
   // accepts `angle` as an alias for older clients.
   async rotatorSync(deviceId, positionAngle) {
-    return this._post('/api/rotator/sync', { deviceId, positionAngle });
+    return this._call('DeviceApi.rotatorSync', { body: { deviceId, positionAngle } });
   }
 
   // =========================================================================
@@ -923,14 +538,13 @@ class SkotiqApi {
   // =========================================================================
 
   async targetsSearch(query) {
-    const encoded = encodeURIComponent(query || '');
     // Search both user-saved targets and the installed star/DSO catalogs.
     // The dashboard labels this surface "Target Catalog" and the framing
     // wizard promises catalog IDs; querying only /api/targets/search made M31
     // return no matches on a host with a fully installed catalog.
     const [savedResult, catalogResult] = await Promise.allSettled([
-      this._get('/api/targets/search?query=' + encoded),
-      this._get('/api/planetarium/catalog/search?query=' + encoded),
+      this._call('TargetApi.searchTargets', { query: { query: query || '' } }),
+      this._call('PlanetariumApi.catalogSearch', { query: { query: query || '' } }),
     ]);
     if (savedResult.status === 'rejected'
         && catalogResult.status === 'rejected') {
@@ -987,35 +601,35 @@ class SkotiqApi {
   // =========================================================================
 
   async phd2Connect(host, port) {
-    return this._post('/api/phd2/connect', { host: host || 'localhost', port: port || 4400 });
+    return this._call('GuidingApi.phd2Connect', { body: { host: host || 'localhost', port: port || 4400 } });
   }
 
   async phd2Disconnect() {
-    return this._post('/api/phd2/disconnect', {});
+    return this._call('GuidingApi.phd2Disconnect', { body: {} });
   }
 
   async guiderStartGuiding(settlePixels, settleTime, settleTimeout) {
-    return this._post('/api/guider/start-guiding', {
+    return this._call('GuidingApi.guiderStartGuiding', { body: {
       settlePixels: settlePixels || 1.0,
       settleTime: settleTime || 10.0,
       settleTimeout: settleTimeout || 60.0,
-    });
+    } });
   }
 
   async guiderStopGuiding() {
-    return this._post('/api/guider/stop-guiding', {});
+    return this._call('GuidingApi.guiderStopGuiding', { body: {} });
   }
 
   async guiderGetStatus() {
-    return this._get('/api/guider/status');
+    return this._call('GuidingApi.guiderGetStatus');
   }
 
   async guiderDither(amount) {
-    return this._post('/api/guider/dither', { amount: amount || 5.0 });
+    return this._call('GuidingApi.guiderDither', { body: { amount: amount || 5.0 } });
   }
 
   async guiderSetPaused(paused) {
-    return this._post('/api/guider/pause', { paused });
+    return this._call('GuidingApi.guiderSetPaused', { body: { paused } });
   }
 
   // =========================================================================
@@ -1023,59 +637,59 @@ class SkotiqApi {
   // =========================================================================
 
   async sequencerGetStatus() {
-    return this._get('/api/sequencer/status');
+    return this._call('SequencerApi.status');
   }
 
   async sequencerStart() {
-    return this._post('/api/sequencer/start', {});
+    return this._call('SequencerApi.start', { body: {} });
   }
 
   async sequencerStop() {
-    return this._post('/api/sequencer/stop', {});
+    return this._call('SequencerApi.stop', { body: {} });
   }
 
   async sequencerPause() {
-    return this._post('/api/sequencer/pause', {});
+    return this._call('SequencerApi.pause', { body: {} });
   }
 
   async sequencerResume() {
-    return this._post('/api/sequencer/resume', {});
+    return this._call('SequencerApi.resume', { body: {} });
   }
 
   async sequencerSkip() {
-    return this._post('/api/sequencer/skip', {});
+    return this._call('SequencerApi.skip', { body: {} });
   }
 
   async sequencerReset() {
-    return this._post('/api/sequencer/reset', {});
+    return this._call('SequencerApi.reset', { body: {} });
   }
 
   async sequencerLoad(sequenceData) {
-    return this._post('/api/sequencer/load', sequenceData);
+    return this._call('SequencerApi.load', { body: sequenceData });
   }
 
   // =========================================================================
   // Profiles
   // =========================================================================
 
-  async getProfiles() { return this._get('/api/profiles'); }
-  async getActiveProfile() { return this._get('/api/profiles/active'); }
+  async getProfiles() { return this._call('ProfileApi.getProfiles'); }
+  async getActiveProfile() { return this._call('ProfileApi.getActiveProfile'); }
 
   // =========================================================================
   // Settings
   // =========================================================================
 
-  async getSettings() { return this._get('/api/settings'); }
-  async getLocation() { return this._get('/api/settings/location'); }
+  async getSettings() { return this._call('ProfileApi.getSettings'); }
+  async getLocation() { return this._call('ProfileApi.getLocation'); }
 
   // =========================================================================
   // Weather
   // =========================================================================
 
-  async getWeatherSafeImaging() { return this._get('/api/weather/safe-imaging'); }
+  async getWeatherSafeImaging() { return this._call('WeatherApi.checkSafeImaging'); }
 
   async weatherGetCurrent() {
-    return this._get('/api/weather/current');
+    return this._call('WeatherApi.getCurrent');
   }
 
   // =========================================================================
@@ -1085,7 +699,7 @@ class SkotiqApi {
   // Aggregate safety status across all connected safety monitors.
   // Returns { isSafe, monitorsConnected, monitors[], failModeWarning, ... }
   async safetyGetStatus() {
-    return this._get('/api/safety/status');
+    return this._call('SafetyMonitorApi.safetyStatus');
   }
 
   // =========================================================================
@@ -1096,7 +710,7 @@ class SkotiqApi {
   // separate endpoint). Each entry: { id, name, description, rootNodeId,
   // isTemplate, createdAt, updatedAt }.
   async sequencerList() {
-    return this._get('/api/sequence-management/list');
+    return this._call('SequenceManagementApi.getAllSequences');
   }
 
   // Load and start atomically on the host. The host owns both the persisted
@@ -1107,9 +721,9 @@ class SkotiqApi {
     if (!Number.isInteger(parsedId) || parsedId < 1) {
       throw new Error('Invalid sequence id: ' + sequenceId);
     }
-    return this._post('/api/sequencer/load-and-start', {
+    return this._call('SequencerApi.loadAndStart', { body: {
       sequenceId: parsedId,
-    });
+    } });
   }
 
   // Abort = stop. The dashboard UI labels this control "Abort"; the server
@@ -1122,30 +736,16 @@ class SkotiqApi {
   // Checkpoint resume — ops panels
   // =========================================================================
 
-  // TODO: the sequencer supports a single active checkpoint, not a list.
-  // /api/sequencer/checkpoint/has + /api/sequencer/checkpoint/info return
-  // that single entry. The UI renders a picker, so normalise the response to
-  // an array of length 0 or 1; multi-checkpoint support would change the wire
-  // format here and nothing in the UI, which already iterates over an array.
-  async sequencerListCheckpoints() {
-    const hasResp = await this._get('/api/sequencer/checkpoint/has');
-    if (!hasResp || !hasResp.hasCheckpoint) {
-      return { checkpoints: [] };
-    }
-    const infoResp = await this._get('/api/sequencer/checkpoint/info');
-    const info = infoResp && infoResp.info;
-    if (!info) {
-      return { checkpoints: [] };
-    }
-    return { checkpoints: [info] };
+  async sequencerGetCheckpointInfo() {
+    return this._call('SequencerApi.getCheckpointInfo');
   }
 
   async sequencerResumeCheckpoint() {
-    return this._post('/api/sequencer/checkpoint/resume', {});
+    return this._call('SequencerApi.resumeFromCheckpoint', { body: {} });
   }
 
   async sequencerDiscardCheckpoint() {
-    return this._post('/api/sequencer/checkpoint/discard', {});
+    return this._call('SequencerApi.discardCheckpoint', { body: {} });
   }
 
   // =========================================================================
@@ -1153,32 +753,30 @@ class SkotiqApi {
   // =========================================================================
 
   async domeOpen(deviceId) {
-    return this._post('/api/dome/open', { deviceId });
+    return this._call('DomeApi.open', { body: { deviceId } });
   }
 
   async domeClose(deviceId) {
-    return this._post('/api/dome/close', { deviceId });
+    return this._call('DomeApi.close', { body: { deviceId } });
   }
 
   async domeSlew(deviceId, azimuth) {
-    return this._post('/api/dome/slew', { deviceId, azimuth });
+    return this._call('DomeApi.slew', { body: { deviceId, azimuth } });
   }
 
   async domePark(deviceId) {
-    return this._post('/api/dome/park', { deviceId });
+    return this._call('DomeApi.park', { body: { deviceId } });
   }
 
   async domeGetStatus(deviceId) {
-    return this._get(
-      '/api/dome/status?deviceId=' + encodeURIComponent(deviceId || ''),
-    );
+    return this._call('DomeApi.status', { query: { deviceId: deviceId || '' } });
   }
 
   // The host payload key is `enable` (matching NetworkBackend and
   // DomeHandlers). Sending `enabled` made the server apply its default `true`,
   // so turning this toggle off silently re-enabled dome slaving.
   async domeSyncToMount(deviceId, enabled) {
-    return this._post('/api/dome/sync', { deviceId, enable: enabled });
+    return this._call('DomeApi.domeSync', { body: { deviceId, enable: enabled } });
   }
 
   // =========================================================================
@@ -1186,66 +784,29 @@ class SkotiqApi {
   // =========================================================================
 
   async profilesGetList() {
-    return this._get('/api/profiles');
+    return this._call('ProfileApi.getProfiles');
   }
 
   async profilesGetActive() {
-    return this._get('/api/profiles/active');
+    return this._call('ProfileApi.getActiveProfile');
   }
 
   async profilesActivate(profileId) {
-    return this._post(
-      '/api/profiles/' + encodeURIComponent(profileId) + '/load',
-      {},
-    );
-  }
-
-  // TODO: no /api/profiles/reload endpoint exists. The desktop UI re-reads
-  // the active profile to pick up out-of-band edits; re-activating the active
-  // profile id has equivalent effect here, forcing device caches + filter
-  // offsets to repopulate from disk.
-  async profilesReload() {
-    const active = await this.profilesGetActive();
-    const profile = active && active.profile;
-    if (!profile || !profile.id) {
-      throw new Error('No active profile to reload');
-    }
-    return this.profilesActivate(profile.id);
+    return this._call('ProfileApi.loadProfile', { params: { profileId }, body: {} });
   }
 
   // =========================================================================
-  // Analytics — session summary (ops panels)
+  // Analytics — ops panels
   // =========================================================================
 
-  // TODO: there is no /api/analytics/session-summary endpoint. The closest
-  // are /api/sessions/active (the row with totalExposures /
-  // totalIntegrationSecs / avgHfr) and the science bundle (the transparency
-  // sample series behind the sparkline). Compose them so the dashboard panel
-  // has both the headline stats and the transparency trend without a new
-  // server route.
-  async analyticsGetSessionSummary() {
-    const active = await this._get('/api/sessions/active');
-    const session = active && active.session;
-    if (!session) {
-      return {
-        session: null,
-        transparency: [],
-      };
-    }
-    let transparency = [];
-    try {
-      const bundle = await this._get(
-        '/api/science/session/' + encodeURIComponent(session.id) + '/bundle',
-      );
-      transparency = (bundle && bundle.transparency) || [];
-    } catch (e) {
-      // Why swallow: science telemetry is optional — many sessions are
-      // imaging-only and have no transparency samples recorded. A 404 or
-      // empty bundle is not an error condition for the analytics panel.
-      transparency = [];
-    }
-    return { session, transparency };
+  async analyticsGetActiveSession() {
+    return this._call('AnalyticsApi.getActiveSession');
   }
+
+  async scienceGetSessionBundle(sessionId) {
+    return this._call('ScienceApi.getSessionBundle', { params: { sessionId } });
+  }
+
   // =========================================================================
   // Plate Solve
   // =========================================================================
@@ -1255,19 +816,19 @@ class SkotiqApi {
   // captured image (the desktop's AutoSaveService writes it to disk before
   // the row lands in the images table) and feeds the resulting filePath in.
   async plateSolve(imagePath, hint) {
-    const started = await this._post('/api/plate-solve', {
+    const started = await this._call('ImagingApi.plateSolve', { body: {
       imagePath,
       ra: hint && hint.ra,
       dec: hint && hint.dec,
       fov: hint && hint.fov,
-    });
+    } });
     return this.followJob(started, { timeoutMs: 330000 });
   }
 
   // Most-recent captured image — used so the plate-solve panel can solve
   // "the current frame" without the operator typing a filesystem path.
   async imagesGetRecent(limit) {
-    return this._get('/api/images/recent?limit=' + encodeURIComponent(limit || 1));
+    return this._call('SessionApi.getRecentImages', { query: { limit: limit || 1 } });
   }
 
   // =========================================================================
@@ -1287,17 +848,14 @@ class SkotiqApi {
   /// fill a typical 6-wide gallery on a laptop without paginating.
   async imagesGetAll(opts) {
     const o = opts || {};
-    const q = [];
-    q.push('limit=' + encodeURIComponent(o.limit != null ? o.limit : 24));
-    if (o.offset != null) q.push('offset=' + encodeURIComponent(o.offset));
-    if (o.sessionId != null) {
-      q.push('sessionId=' + encodeURIComponent(o.sessionId));
-    }
-    if (o.targetId != null) {
-      q.push('targetId=' + encodeURIComponent(o.targetId));
-    }
-    const path = '/api/images' + (q.length ? '?' + q.join('&') : '');
-    return this._get(path);
+    return this._call('SessionApi.getAllImages', {
+      query: {
+        limit: o.limit != null ? o.limit : 24,
+        offset: o.offset,
+        sessionId: o.sessionId,
+        targetId: o.targetId,
+      },
+    });
   }
 
   /// Build the URL for the per-image thumbnail. We do NOT fetch the
@@ -1305,19 +863,22 @@ class SkotiqApi {
   /// renders, which is much friendlier on slow LAN links than blob
   /// URL juggling.
   imageThumbnailUrl(imageId, opts) {
+    return this._baseUrl + this._thumbnailRoute(imageId, opts).path;
+  }
+
+  _thumbnailRoute(imageId, opts) {
     const o = opts || {};
-    const q = [];
-    if (o.maxWidth != null) q.push('maxWidth=' + encodeURIComponent(o.maxWidth));
-    if (o.quality != null) q.push('quality=' + encodeURIComponent(o.quality));
-    const qs = q.length ? '?' + q.join('&') : '';
-    return this._baseUrl + '/api/images/' + encodeURIComponent(imageId) +
-        '/thumbnail' + qs;
+    return skotiqRoute('SessionApi.getImageThumbnail', { imageId },
+      { maxWidth: o.maxWidth, quality: o.quality });
   }
 
   async imageThumbnailBlob(imageId, opts) {
-    const url = this.imageThumbnailUrl(imageId, opts);
-    const path = url.slice(this._baseUrl.length);
-    return this._getBlob(path, 60000);
+    const o = opts || {};
+    return this._getBlob('SessionApi.getImageThumbnail', {
+      params: { imageId },
+      query: { maxWidth: o.maxWidth, quality: o.quality },
+      timeoutMs: 60000,
+    });
   }
 
   /// Build the download URL for cookie/no-auth sessions. Bearer-only browser
@@ -1325,13 +886,15 @@ class SkotiqApi {
   /// an Authorization header and the server intentionally rejects bearer
   /// tokens in general query strings.
   imageDownloadUrl(imageId) {
-    return this._baseUrl + '/api/images/' + encodeURIComponent(imageId) +
-        '/download';
+    return this._baseUrl +
+      skotiqRoute('SessionApi.downloadImage', { imageId }).path;
   }
 
   async imageDownloadBlob(imageId) {
-    const path = '/api/images/' + encodeURIComponent(imageId) + '/download';
-    return this._getBlob(path, 120000);
+    return this._getBlob('SessionApi.downloadImage', {
+      params: { imageId },
+      timeoutMs: 120000,
+    });
   }
 
   /// Subscribe to /api/logs/tail (SSE). Returns the [EventSource] so
@@ -1358,16 +921,10 @@ class SkotiqApi {
   /// query parameter for this endpoint specifically (same convention
   /// as run-watch SSE).
   subscribeLogTail(minSeverity, onEntry, onError, onReplayDone) {
-    const q = [];
     const severities = SkotiqApi.logSeveritiesAtOrAbove(minSeverity);
-    if (severities.length) {
-      q.push('severity=' + encodeURIComponent(severities.join(',')));
-    }
-    if (this._authToken) {
-      q.push('access_token=' + encodeURIComponent(this._authToken));
-    }
-    const path = '/api/logs/tail' + (q.length ? '?' + q.join('&') : '');
-    const source = new EventSource(this._baseUrl + path);
+    const source = new EventSource(this.eventStreamUrl('LogApi.tail', {
+      severity: severities.length ? severities.join(',') : null,
+    }));
     source.addEventListener('log', (msg) => {
       if (!msg || !msg.data) return;
       try {
@@ -1411,11 +968,11 @@ class SkotiqApi {
   // desktop's auto-save fallback; the web client reuses it for "plate-solve
   // current frame" when no DB-tracked image exists yet.
   async imagingSaveFitsFromCapture(deviceId, filePath, headerData) {
-    return this._post('/api/imaging/save-fits-from-capture', {
+    return this._call('ImagingApi.saveFitsFromLastCapture', { body: {
       deviceId,
       filePath,
       headerData: headerData || {},
-    });
+    } });
   }
 
   // =========================================================================
@@ -1428,7 +985,7 @@ class SkotiqApi {
   // rejects unknown fields.
   async polarAlignmentStart(opts) {
     const o = opts || {};
-    return this._post('/api/polar-alignment/start', {
+    return this._call('SessionApi.startPolarAlignment', { body: {
       exposure_time: o.exposureTime != null ? o.exposureTime : 3.0,
       step_size: o.stepSize != null ? o.stepSize : 5.0,
       binning: o.binning != null ? o.binning : 2,
@@ -1439,16 +996,16 @@ class SkotiqApi {
       offset: o.offset,
       solve_timeout: o.solveTimeout,
       start_from_current: o.startFromCurrent,
-    });
+    } });
   }
 
   async polarAlignmentStop() {
-    return this._post('/api/polar-alignment/stop', {});
+    return this._call('SessionApi.stopPolarAlignment', { body: {} });
   }
 
   async polarAlignmentStartAllSky(opts) {
     const o = opts || {};
-    return this._post('/api/polar-alignment/all-sky/start', {
+    return this._call('SessionApi.startAllSkyPolarAlignment', { body: {
       exposure_time: o.exposureTime != null ? o.exposureTime : 3.0,
       solve_timeout: o.solveTimeout != null ? o.solveTimeout : 60.0,
       binning: o.binning != null ? o.binning : 2,
@@ -1459,7 +1016,7 @@ class SkotiqApi {
         ? o.iterationCadenceSecs : 30.0,
       gain: o.gain,
       offset: o.offset,
-    });
+    } });
   }
 
   // =========================================================================
@@ -1473,7 +1030,7 @@ class SkotiqApi {
   // shared event bus).
   async flatWizardCalibrateMulti(deviceId, filters, opts) {
     const o = opts || {};
-    return this._request('POST', '/api/flat-wizard/calibrate-multi', {
+    return this._call('FlatWizardApi.calibrateMultipleFilters', { body: {
       deviceId,
       filters,
       targetAdu: o.targetAdu != null ? o.targetAdu : 30000,
@@ -1485,27 +1042,27 @@ class SkotiqApi {
       binY: o.binY != null ? o.binY : 1,
     // ADU calibration can run many iterations per filter; the default 8s
     // _requestTimeoutMs would abort before any real wheel can settle.
-    }, /* timeoutMs */ 300000);
+    }, timeoutMs: 300000 });
   }
 
   // Quick single-filter calibration — useful as the simplest panel-flat path.
   async flatWizardQuickCalibrate(deviceId, filter, opts) {
     const o = opts || {};
-    return this._request('POST', '/api/flat-wizard/quick-calibrate', {
+    return this._call('FlatWizardApi.quickCalibrate', { body: {
       deviceId,
       filter,
       targetAdu: o.targetAdu != null ? o.targetAdu : 30000,
       tolerancePercent: o.tolerancePercent != null ? o.tolerancePercent : 10.0,
       binX: o.binX != null ? o.binX : 1,
       binY: o.binY != null ? o.binY : 1,
-    }, 120000);
+    }, timeoutMs: 120000 });
   }
 
   // Turn a set of calibrations into a full flat-frame sequence the operator
   // can hand to the sequencer.
   async flatWizardGenerateSequence(calibrations, opts) {
     const o = opts || {};
-    return this._post('/api/flat-wizard/generate-sequence', {
+    return this._call('FlatWizardApi.generateSequence', { body: {
       calibrations,
       framesPerFilter: o.framesPerFilter != null ? o.framesPerFilter : 20,
       sequenceName: o.sequenceName || 'Flat Frame Sequence',
@@ -1515,7 +1072,7 @@ class SkotiqApi {
       gain: o.gain,
       offset: o.offset,
       onlySuccessful: o.onlySuccessful != null ? o.onlySuccessful : true,
-    });
+    } });
   }
 
   // =========================================================================
@@ -1525,7 +1082,7 @@ class SkotiqApi {
   // Compute the panel centers for a mosaic — useful for the preview step
   // before committing to a sequence.
   async mosaicGeneratePanels(config) {
-    return this._post('/api/mosaic/generate-panels', { config });
+    return this._call('MosaicApi.generatePanels', { body: { config } });
   }
 
   // Time estimate for the mosaic. Surfaced in the wizard preview step so
@@ -1535,15 +1092,15 @@ class SkotiqApi {
     if (overheadPerPanelSecs != null) {
       body.overheadPerPanelSecs = overheadPerPanelSecs;
     }
-    return this._post('/api/mosaic/estimate-time', body);
+    return this._call('MosaicApi.estimateTime', { body: body });
   }
 
   async mosaicRecommendedExposure() {
-    return this._get('/api/mosaic/recommended-exposure');
+    return this._call('MosaicApi.recommendExposure');
   }
 
   async mosaicValidate(config) {
-    return this._post('/api/mosaic/validate', { config });
+    return this._call('MosaicApi.validateMosaic', { body: { config } });
   }
 
   // Generate the full mosaic sequence (panel slews + per-panel exposures).
@@ -1551,12 +1108,12 @@ class SkotiqApi {
   // endpoint so the operator can press Start immediately.
   async mosaicGenerateSequence(opts) {
     const o = opts || {};
-    return this._post('/api/mosaic/generate-sequence', {
+    return this._call('MosaicApi.generateSequence', { body: {
       mosaicName: o.mosaicName || 'Mosaic',
       config: o.config,
       exposure: o.exposure,
       options: o.options || {},
-    });
+    } });
   }
 
   // =========================================================================
@@ -1565,14 +1122,14 @@ class SkotiqApi {
 
   // Slew without solve-and-correct — the cheap "go close to" path.
   async framingSlewToTarget(ra, dec) {
-    return this._mountMove('/api/framing/slew-to-target', { ra, dec });
+    return this._mountMove('FramingApi.slewToTarget', { ra, dec });
   }
 
   // Iterative plate-solve-and-correct centering. The server uses the
   // configured plate-solver settings to drive the mount onto the target.
   async framingCenterOnTarget(ra, dec, opts) {
     const o = opts || {};
-    const started = await this._request('POST', '/api/framing/center-on-target', {
+    const started = await this._call('FramingApi.centerOnTarget', { body: {
       ra,
       dec,
       maxIterations: o.maxIterations != null ? o.maxIterations : 5,
@@ -1583,7 +1140,7 @@ class SkotiqApi {
       syncMount: o.syncMount != null ? o.syncMount : false,
       // This page does not mirror the run to the host, so the host shows it.
       publish: true,
-    });
+    } });
     // Centering can iterate up to maxIterations plate-solves; allow a long
     // window so a 5-iteration run with 3s exposures + a slow solver completes.
     return this.followJob(started, { timeoutMs: 600000, onProgress: o.onProgress });
@@ -1592,25 +1149,25 @@ class SkotiqApi {
   // Rotate to a chosen sky PA — used by the framing wizard's rotation step
   // when a rotator is connected.
   async framingRotateTo(angle) {
-    return this._post('/api/framing/rotate-to', { angle });
+    return this._call('FramingApi.rotateTo', { body: { angle } });
   }
 
   // Mount sync to the framing-chosen coordinates (i.e. "the scope is HERE
   // now"). Optional — the wizard offers it as a sanity step after centering.
   async framingSyncMount(ra, dec) {
-    return this._post('/api/framing/sync', { ra, dec });
+    return this._call('FramingApi.syncMount', { body: { ra, dec } });
   }
 
   async framingSave(payload) {
-    return this._post('/api/framing/save', payload);
+    return this._call('FramingApi.saveFraming', { body: payload });
   }
 
   async planetariumSlewTo(ra, dec) {
-    return this._mountMove('/api/planetarium/slew-to', { ra, dec });
+    return this._mountMove('PlanetariumApi.slewTo', { ra, dec });
   }
 
   async planetariumGetMountPosition() {
-    return this._get('/api/planetarium/mount-position');
+    return this._call('PlanetariumApi.getMountPosition');
   }
 
   // =========================================================================
@@ -1621,7 +1178,7 @@ class SkotiqApi {
   // profile + camera. The framing wizard renders the FOV box on a sky chart
   // and the mosaic wizard auto-fills panelWidth/panelHeight from this.
   async getFovConfig() {
-    return this._get('/api/planetarium/fov-config');
+    return this._call('PlanetariumApi.getFovConfig');
   }
 
   // =========================================================================
@@ -1631,14 +1188,14 @@ class SkotiqApi {
   // Update an existing target (the framing wizard PUTs ra/dec/positionAngle
   // onto a previously-saved target row).
   async targetsUpdate(targetId, payload) {
-    return this._put('/api/targets/' + encodeURIComponent(targetId), payload);
+    return this._call('TargetApi.updateTarget', { params: { id: targetId }, body: payload });
   }
 
   // Create a new target row. Used as the fallback path when the framing
   // wizard saves an ad-hoc framing for coordinates the operator typed in
   // without first selecting a target from the catalog.
   async targetsCreate(payload) {
-    return this._post('/api/targets', payload);
+    return this._call('TargetApi.createTarget', { body: payload });
   }
 
 
@@ -1648,7 +1205,7 @@ class SkotiqApi {
    * @returns {Promise<{expiresAt:string, expiresInSeconds:number}>}
    */
   async pairingStart() {
-    return this._post('/api/pairing/start', {});
+    return this._call('PairingApi.start', { body: {} });
   }
 
   /**
@@ -1660,11 +1217,8 @@ class SkotiqApi {
    * @param {string} deviceId Stable identifier for this browser profile
    */
   async pairWithCode(code, deviceName, deviceId) {
-    return this._post('/api/pairing/verify', {
-      code,
-      deviceName,
-      deviceId,
-      deviceType: 'browser',
+    return this._call('PairingApi.verify', {
+      body: SkotiqClient.pairingVerifyBody(code, deviceName, deviceId),
     });
   }
 
@@ -1676,83 +1230,7 @@ class SkotiqApi {
    * @returns {Promise<{ticket:string, expiresInSeconds:number}>}
    */
   async issueWebSocketTicket() {
-    return this._post('/api/ws/ticket', {});
-  }
-
-  /**
-   * Exchange the current bearer token for an HttpOnly session cookie + CSRF
-   * token. The server sets `Set-Cookie` with HttpOnly,
-   * Secure, SameSite=Strict; the cookie value never enters JS. The returned
-   * CSRF token is stashed in memory and echoed via `X-Skotiq-CSRF` on
-   * every subsequent write.
-   *
-   * After this call the API client switches to the cookie path: the bearer
-   * is no longer sent in the Authorization header, and the in-memory bearer
-   * is cleared so a stray console.log cannot exfiltrate it.
-   */
-  async beginCookieSession() {
-    if (!this._authToken) {
-      throw new Error('No bearer token to upgrade — pair first.');
-    }
-    // Why we still send Authorization on THIS call: the server requires the
-    // raw bearer to mint a cookie (no cookie-to-cookie escalation). After
-    // it returns we flip _useSessionCookie on so future requests omit it.
-    const result = await this._request('POST', '/api/auth/cookie', {});
-    const csrf = result && result.csrfToken ? String(result.csrfToken) : '';
-    if (!csrf) {
-      throw new Error('Server did not return a CSRF token.');
-    }
-    this._csrfToken = csrf;
-    this._useSessionCookie = true;
-    // Drop the in-memory bearer so an XSS leak cannot scrape window.api
-    // for the raw token. The HttpOnly cookie still carries it server-
-    // side; we never need it back in JS.
-    this._authToken = '';
-    return { csrfToken: csrf, expiresInSeconds: result.expiresInSeconds };
-  }
-
-  /**
-   * Fetch the CSRF token for an existing session cookie. Called on page
-   * load when the dashboard suspects a cookie is present (since cookies are
-   * HttpOnly the only way to know is to ask the server). Returns null when
-   * the server reports no active session (e.g. cookie expired).
-   */
-  async tryResumeCookieSession() {
-    try {
-      const result = await this._request('GET', '/api/auth/csrf');
-      const csrf = result && result.csrfToken ? String(result.csrfToken) : '';
-      if (!csrf) {
-        return null;
-      }
-      this._csrfToken = csrf;
-      this._useSessionCookie = true;
-      this._authToken = '';
-      return { csrfToken: csrf, expiresInSeconds: result.expiresInSeconds };
-    } catch (e) {
-      // 401 from /api/auth/csrf simply means "no active session" — return
-      // null so the caller falls back to the bearer/pairing path instead
-      // of treating it as a hard error.
-      return null;
-    }
-  }
-
-  /**
-   * Revoke the HttpOnly session cookie (logout). The browser clears the
-   * cookie via the response Set-Cookie; the server drops the bound bearer
-   * token so a copied cookie value cannot be reused.
-   */
-  async endCookieSession() {
-    if (!this._useSessionCookie) {
-      return;
-    }
-    try {
-      await this._request('POST', '/api/auth/logout', {});
-    } catch (_) {
-      // Best-effort: even if the network round-trip fails we still want to
-      // forget the CSRF token client-side so the SPA stops sending it.
-    }
-    this._csrfToken = '';
-    this._useSessionCookie = false;
+    return this._call('AuthApi.wsTicketIssue', { body: {} });
   }
 
   // =========================================================================
@@ -1783,18 +1261,12 @@ class SkotiqApi {
       }
     }
 
-    let wsUrl = this._baseUrl.replace(/^http/, 'ws') + '/events';
-    const query = [];
-    if (ticket) {
-      query.push('ticket=' + encodeURIComponent(ticket));
-    }
-    if (this._deviceId) {
-      query.push('deviceId=' + encodeURIComponent(this._deviceId));
-    }
-    query.push('version=' + encodeURIComponent(this._release));
-    if (query.length > 0) {
-      wsUrl += (wsUrl.includes('?') ? '&' : '?') + query.join('&');
-    }
+    const wsUrl = this._baseUrl.replace(/^http/, 'ws') +
+      skotiqRoute('WebSocketApi.events', null, {
+        ticket: ticket || null,
+        deviceId: this._deviceId || null,
+        version: this._policy.release,
+      }).path;
     this._ws = new WebSocket(wsUrl);
 
     this._ws.onopen = () => {
@@ -1958,7 +1430,7 @@ class SkotiqApi {
    * Returns the info response or throws on failure.
    */
   async testConnection() {
-    const info = await this._getWithTimeout('/api/info', this._connectionTimeoutMs);
+    const info = await this._call('SystemApi.info', { timeoutMs: this._connectionTimeoutMs });
     return info;
   }
 

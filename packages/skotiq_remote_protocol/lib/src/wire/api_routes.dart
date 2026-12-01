@@ -1,6 +1,8 @@
 /// Every route of the remote API, in the order the host matches them.
 library;
 
+import 'dart:convert';
+
 import 'api_route.dart';
 import 'api_route_index.dart';
 import 'routes/analytics_api.dart';
@@ -61,69 +63,75 @@ import 'routes/weather_api.dart';
 import 'routes/web_rtc_live_view_api.dart';
 import 'routes/web_socket_api.dart';
 
-/// The API areas in match order. A request goes to the first route, in this
-/// order and then in each area's declaration order, whose method and path
-/// match, so a literal path must come before a parameter that would also
-/// accept it.
-const List<List<ApiEndpoint>> apiRouteGroups = [
-  SystemApi.values,
-  PairingApi.values,
-  PushApi.values,
-  AuthApi.values,
-  CollaborationApi.values,
-  DeviceDiscoveryApi.values,
-  DeviceApi.values,
-  GuidingApi.values,
-  ImagingApi.values,
-  SequencerApi.values,
-  ReplayDebugApi.values,
-  EquipmentApi.values,
-  ProfileApi.values,
-  SessionApi.values,
-  TargetApi.values,
-  SequenceManagementApi.values,
-  FlatWizardApi.values,
-  MosaicApi.values,
-  CoImagingApi.values,
-  AnalyticsApi.values,
-  WeatherApi.values,
-  FileSystemApi.values,
-  ScienceApi.values,
-  SuggestionApi.values,
-  TransientApi.values,
-  FirstLightApi.values,
-  AtlasApi.values,
-  BackupApi.values,
-  SyncApi.values,
-  RuntimeStateApi.values,
-  FramingApi.values,
-  PlanetariumApi.values,
-  DomeApi.values,
-  NarratorApi.values,
-  SafetyMonitorApi.values,
-  AuxiliaryApi.values,
-  SchedulerApi.values,
-  PlanningDataApi.values,
-  FocusModelApi.values,
-  StackingApi.values,
-  PostSessionApi.values,
-  DarkroomDeliveryApi.values,
-  DepthLockApi.values,
-  JobApi.values,
-  SessionOwnershipApi.values,
-  UpdateApi.values,
-  RunWatchApi.values,
-  BroadcastApi.values,
-  LogApi.values,
-  CalibrationApi.values,
-  CalibrationLibraryApi.values,
-  CatalogApi.values,
-  DbReadApi.values,
-  PluginApi.values,
-  WebRtcLiveViewApi.values,
-  StaticFileApi.values,
-  WebSocketApi.values,
+/// The API areas in match order, each with the name the browser pages use
+/// for it (`js/routes.js`, [apiRoutesJavaScript]). A request goes to the first
+/// route, in this order and then in each area's declaration order, whose
+/// method and path match, so a literal path must come before a parameter that
+/// would also accept it.
+const List<(String, List<ApiEndpoint>)> apiRouteAreas = [
+  ('SystemApi', SystemApi.values),
+  ('PairingApi', PairingApi.values),
+  ('PushApi', PushApi.values),
+  ('AuthApi', AuthApi.values),
+  ('CollaborationApi', CollaborationApi.values),
+  ('DeviceDiscoveryApi', DeviceDiscoveryApi.values),
+  ('DeviceApi', DeviceApi.values),
+  ('GuidingApi', GuidingApi.values),
+  ('ImagingApi', ImagingApi.values),
+  ('SequencerApi', SequencerApi.values),
+  ('ReplayDebugApi', ReplayDebugApi.values),
+  ('EquipmentApi', EquipmentApi.values),
+  ('ProfileApi', ProfileApi.values),
+  ('SessionApi', SessionApi.values),
+  ('TargetApi', TargetApi.values),
+  ('SequenceManagementApi', SequenceManagementApi.values),
+  ('FlatWizardApi', FlatWizardApi.values),
+  ('MosaicApi', MosaicApi.values),
+  ('CoImagingApi', CoImagingApi.values),
+  ('AnalyticsApi', AnalyticsApi.values),
+  ('WeatherApi', WeatherApi.values),
+  ('FileSystemApi', FileSystemApi.values),
+  ('ScienceApi', ScienceApi.values),
+  ('SuggestionApi', SuggestionApi.values),
+  ('TransientApi', TransientApi.values),
+  ('FirstLightApi', FirstLightApi.values),
+  ('AtlasApi', AtlasApi.values),
+  ('BackupApi', BackupApi.values),
+  ('SyncApi', SyncApi.values),
+  ('RuntimeStateApi', RuntimeStateApi.values),
+  ('FramingApi', FramingApi.values),
+  ('PlanetariumApi', PlanetariumApi.values),
+  ('DomeApi', DomeApi.values),
+  ('NarratorApi', NarratorApi.values),
+  ('SafetyMonitorApi', SafetyMonitorApi.values),
+  ('AuxiliaryApi', AuxiliaryApi.values),
+  ('SchedulerApi', SchedulerApi.values),
+  ('PlanningDataApi', PlanningDataApi.values),
+  ('FocusModelApi', FocusModelApi.values),
+  ('StackingApi', StackingApi.values),
+  ('PostSessionApi', PostSessionApi.values),
+  ('DarkroomDeliveryApi', DarkroomDeliveryApi.values),
+  ('DepthLockApi', DepthLockApi.values),
+  ('JobApi', JobApi.values),
+  ('SessionOwnershipApi', SessionOwnershipApi.values),
+  ('UpdateApi', UpdateApi.values),
+  ('RunWatchApi', RunWatchApi.values),
+  ('BroadcastApi', BroadcastApi.values),
+  ('LogApi', LogApi.values),
+  ('CalibrationApi', CalibrationApi.values),
+  ('CalibrationLibraryApi', CalibrationLibraryApi.values),
+  ('CatalogApi', CatalogApi.values),
+  ('DbReadApi', DbReadApi.values),
+  ('PluginApi', PluginApi.values),
+  ('WebRtcLiveViewApi', WebRtcLiveViewApi.values),
+  ('StaticFileApi', StaticFileApi.values),
+  ('WebSocketApi', WebSocketApi.values),
 ];
+
+/// [apiRouteAreas] without their names.
+final List<List<ApiEndpoint>> apiRouteGroups = List.unmodifiable([
+  for (final (_, group) in apiRouteAreas) group,
+]);
 
 final List<ApiEndpoint> apiEndpoints = List.unmodifiable([
   for (final group in apiRouteGroups) ...group,
@@ -175,3 +183,21 @@ final List<String> publicApiPaths = () {
       ..sort(),
   );
 }();
+
+/// Every route as a browser script: `SKOTIQ_ROUTES['<Area>.<name>']` is
+/// `[method, path]`, the path template with `<name>` parameters. The host
+/// serves it as `js/routes.js`; the pages name routes by key and never write
+/// a path.
+String apiRoutesJavaScript() {
+  final entries = [
+    for (final (area, group) in apiRouteAreas)
+      for (final endpoint in group)
+        '  ${jsonEncode('$area.${(endpoint as Enum).name}')}: '
+            '[${jsonEncode(endpoint.route.method.wireName)}, '
+            '${jsonEncode(endpoint.route.path)}],',
+  ].join('\n');
+  return "'use strict';\n\n"
+      '// The routes of the remote API, served by the host from apiRouteAreas\n'
+      '// (skotiq_remote_protocol). Do not copy them.\n'
+      'const SKOTIQ_ROUTES = Object.freeze({\n$entries\n});\n';
+}

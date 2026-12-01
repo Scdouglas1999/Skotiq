@@ -57,7 +57,15 @@ void main() {
       final html = await response.readAsString();
 
       expect(response.statusCode, HttpStatus.ok);
-      expect(html, contains("fetch('/api/auth/cookie'"));
+      // The page's requests go through the host's shared browser client
+      // (web_dashboard/test/pair_page_test.js drives them).
+      expect(html, contains('<script src="/dashboard/js/routes.js"></script>'));
+      expect(html, contains('<script src="/dashboard/js/client.js"></script>'));
+      expect(
+        response.headers['content-security-policy'],
+        contains("script-src 'self' 'unsafe-inline'"),
+      );
+      expect(html, contains("exchange('AuthApi.cookieIssue', {}, token)"));
       expect(html, contains("res.body.error === 'not_local_network'"));
       expect(html, contains('Open dashboard'));
       expect(html, contains('placeholder="STAR-LYRA-1234"'));

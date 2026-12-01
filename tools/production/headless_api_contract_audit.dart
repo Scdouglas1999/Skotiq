@@ -1,10 +1,10 @@
-// Checks the browser clients of the remote API against its declared route
-// table (packages/skotiq_remote_protocol/lib/wire.dart).
+// Checks the browser pages against the declared route table
+// (packages/skotiq_remote_protocol/lib/routes.dart).
 //
-// The host serves, advertises and documents exactly the declared routes, and
-// NetworkBackend names each route by its declaration, so those cannot drift.
-// The two browser clients still write their paths as text: each path they
-// name must be a declared route.
+// The pages name routes ('SequencerApi.status') and take method and path from
+// the js/routes.js the host builds from that table, so a path cannot drift.
+// What can still go wrong is a name the table does not declare, which fails
+// only when the page calls it, or a path written by hand past the table.
 //
 //   dart run tools/production/headless_api_contract_audit.dart [--no-fail-on-drift]
 import 'dart:convert';
@@ -13,9 +13,12 @@ import 'dart:io';
 // ignore: avoid_relative_lib_imports
 import '../../packages/skotiq_remote_protocol/lib/routes.dart';
 
-const _browserClientPaths = [
+/// The browser code: the shared client, both pages and the inline /pair page.
+const _browserSources = [
+  'apps/desktop/web_common',
   'apps/desktop/web_dashboard/js',
   'apps/desktop/web_run_watch/js',
+  'apps/desktop/lib/headless_api/handlers/system_pair_page_handler.dart',
 ];
 const _jsonOutputPath =
     'docs/production-readiness/headless-api-contract-audit.json';
@@ -24,29 +27,28 @@ const _markdownOutputPath =
 
 void main(List<String> args) {
   final failOnDrift = !args.contains('--no-fail-on-drift');
-  final browserPaths = _browserClientApiPaths();
-  final browserMissingOnServer = [
-    for (final path in browserPaths)
-      if (!_isDeclaredPath(path)) path,
+  final declared = {
+    for (final (area, group) in apiRouteAreas)
+      for (final endpoint in group) '$area.${(endpoint as Enum).name}',
+  };
+  final scan = _scanBrowserSources();
+  final undeclared = [
+    for (final name in scan.routeNames)
+      if (!declared.contains(name)) name,
   ]..sort();
-
-  final httpRoutes = [
-    for (final endpoint in apiEndpoints)
-      if (endpoint.route.method != ApiMethod.ws) endpoint.route,
-  ];
-  final passed = browserPaths.isNotEmpty && browserMissingOnServer.isEmpty;
+  final passed =
+      scan.routeNames.isNotEmpty &&
+      undeclared.isEmpty &&
+      scan.handWrittenPaths.isEmpty;
 
   final report = {
     'generatedAt': DateTime.now().toUtc().toIso8601String(),
     'passed': passed,
     'registeredRouteCount': apiEndpoints.length,
     'advertisedRouteCount': advertisedApiEndpoints.length,
-    'openApiOperationCount': httpRoutes
-        .where((route) => route.path.startsWith('/api/'))
-        .length,
-    'browserClientPathCount': browserPaths.length,
-    'browserClientMissingOnServerCount': browserMissingOnServer.length,
-    'browserClientMissingOnServer': browserMissingOnServer,
+    'browserRouteNameCount': scan.routeNames.length,
+    'browserUndeclaredRouteNames': undeclared,
+    'browserHandWrittenPaths': scan.handWrittenPaths,
   };
   File(_jsonOutputPath).parent.createSync(recursive: true);
   File(
@@ -60,11 +62,16 @@ void main(List<String> args) {
       '',
       '- Declared routes: ${apiEndpoints.length} '
           '(${advertisedApiEndpoints.length} advertised by `/api/info`)',
-      '- Browser client paths: ${browserPaths.length}, '
-          '${browserMissingOnServer.length} not declared',
+      '- Route names the browser code uses: ${scan.routeNames.length}, '
+          '${undeclared.length} not declared',
+      '- Paths written by hand in browser code: '
+          '${scan.handWrittenPaths.length}',
       '',
-      for (final path in browserMissingOnServer)
-        '- A browser client names `$path`, which the host does not serve.',
+      for (final name in undeclared)
+        '- The browser code names `$name`, which the route table does not '
+            'declare.',
+      for (final site in scan.handWrittenPaths)
+        '- `$site` writes an API path; name the route instead.',
       '',
     ].join('\n'),
   );
@@ -72,51 +79,54 @@ void main(List<String> args) {
   stdout.writeln('Headless API contract audit complete.');
   stdout.writeln('Passed: $passed');
   stdout.writeln('Declared routes: ${apiEndpoints.length}');
-  stdout.writeln('Browser client paths: ${browserPaths.length}');
+  stdout.writeln('Browser route names: ${scan.routeNames.length}');
+  stdout.writeln('Browser route names not declared: ${undeclared.length}');
+  for (final name in undeclared) {
+    stdout.writeln('  Undeclared: $name');
+  }
   stdout.writeln(
-    'Browser client missing on server: ${browserMissingOnServer.length}',
+    'Browser paths written by hand: ${scan.handWrittenPaths.length}',
   );
-  for (final path in browserMissingOnServer) {
-    stdout.writeln('  Browser client: $path');
+  for (final site in scan.handWrittenPaths) {
+    stdout.writeln('  Hand-written: $site');
   }
   if (failOnDrift && !passed) exit(1);
 }
 
-/// A value no real path segment has, standing for an interpolated one.
-const _placeholder = '~param~';
+/// A quoted route name: `'SequencerApi.status'`.
+final _routeName = RegExp(
+  r'''['"]([A-Z][A-Za-z]*Api\.[a-z][A-Za-z0-9]*)['"]''',
+);
 
-bool _isDeclared(String method, String path) =>
-    apiRouteIndex.resolve(method, path) is ApiRouteMatched;
+/// A quoted string or template that starts with an API path.
+final _apiPath = RegExp(r'''['"`]/api/''');
 
-/// A path ending in `/` is a prefix the caller appends to, so it only has to
-/// begin some declared route.
-bool _isDeclaredPath(String path) {
-  if (path.endsWith('/')) {
-    return apiEndpoints.any((endpoint) => endpoint.route.path.startsWith(path));
-  }
-  return const [
-    'GET',
-    'POST',
-    'PUT',
-    'DELETE',
-  ].any((method) => _isDeclared(method, path));
-}
+/// A comment line, or the comment that ends a line of code.
+final _commentLine = RegExp(r'^\s*(//|/\*|\*)');
+final _trailingComment = RegExp(r'\s//\s.*$');
 
-/// Every `/api/...` path the browser clients write as a string or template
-/// literal, with `${...}` pieces standing for one segment.
-Set<String> _browserClientApiPaths() {
-  final paths = <String>{};
-  final literal = RegExp(r'''['"`](/api/[^'"`\s?]*)''');
-  for (final directory in _browserClientPaths.map(Directory.new)) {
-    if (!directory.existsSync()) continue;
-    for (final file in directory.listSync(recursive: true).whereType<File>()) {
-      if (!file.path.endsWith('.js')) continue;
-      for (final match in literal.allMatches(file.readAsStringSync())) {
-        paths.add(
-          match.group(1)!.replaceAll(RegExp(r'\$\{[^}]*\}'), _placeholder),
-        );
+({Set<String> routeNames, List<String> handWrittenPaths})
+_scanBrowserSources() {
+  final routeNames = <String>{};
+  final handWritten = <String>[];
+  for (final source in _browserSources) {
+    final files = FileSystemEntity.isDirectorySync(source)
+        ? Directory(source)
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((file) => file.path.endsWith('.js'))
+        : [File(source)];
+    for (final file in files) {
+      final lines = file.readAsLinesSync();
+      for (var i = 0; i < lines.length; i++) {
+        if (_commentLine.hasMatch(lines[i])) continue;
+        final code = lines[i].replaceFirst(_trailingComment, '');
+        for (final match in _routeName.allMatches(code)) {
+          routeNames.add(match.group(1)!);
+        }
+        if (_apiPath.hasMatch(code)) handWritten.add('${file.path}:${i + 1}');
       }
     }
   }
-  return paths;
+  return (routeNames: routeNames, handWrittenPaths: handWritten);
 }

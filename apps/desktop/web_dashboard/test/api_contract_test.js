@@ -3,10 +3,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
+const { ROUTES_SOURCE } = require('./load_routes');
 
 function createClient(overrides) {
-  const apiPath = path.join(__dirname, '..', 'js', 'api.js');
-  const source = fs.readFileSync(apiPath, 'utf8');
+  // The page loads the route table and the shared client before api.js.
+  const source = ROUTES_SOURCE +
+    fs.readFileSync(path.join(__dirname, '..', '..', 'web_common', 'client.js'), 'utf8') +
+    fs.readFileSync(path.join(__dirname, '..', 'js', 'api.js'), 'utf8');
   const sandbox = {
     AbortController,
     Map,
@@ -25,47 +28,56 @@ function createClient(overrides) {
   return new sandbox.TestApi();
 }
 
-test('dome sync sends the host enable key for both toggle states', async () => {
-  const client = createClient();
+/// A client whose host is [answer]: every request is recorded as
+/// `{method, path, body}` and answered 200 with the JSON [answer] returns.
+function recordingClient(answer, overrides) {
   const requests = [];
-  client._post = async (requestPath, body) => {
-    requests.push({ requestPath, body });
-    return {};
-  };
+  const client = createClient(Object.assign({
+    fetch: async (url, options) => {
+      const path = url.replace(/^https?:\/\/[^/]*/, '');
+      const body = options.body != null ? JSON.parse(options.body) : undefined;
+      requests.push({ method: options.method, path, body });
+      const value = await answer(options.method, path, body);
+      return {
+        ok: true,
+        status: 200,
+        headers: { get: () => null },
+        text: async () => JSON.stringify(value),
+      };
+    },
+  }, overrides || {}));
+  return { client, requests };
+}
+
+test('dome sync sends the host enable key for both toggle states', async () => {
+  const { client, requests } = recordingClient(() => ({}));
 
   await client.domeSyncToMount('dome-1', true);
   await client.domeSyncToMount('dome-1', false);
 
-  // Bodies originate in the VM context, so normalize away cross-realm object
-  // prototypes before structural comparison.
-  assert.deepEqual(JSON.parse(JSON.stringify(requests)), [
+  assert.deepEqual(requests, [
     {
-      requestPath: '/api/dome/sync',
+      method: 'POST',
+      path: '/api/dome/sync',
       body: { deviceId: 'dome-1', enable: true },
     },
     {
-      requestPath: '/api/dome/sync',
+      method: 'POST',
+      path: '/api/dome/sync',
       body: { deviceId: 'dome-1', enable: false },
     },
   ]);
 });
 
 test('saved sequence load-and-start stays server-side and uses a numeric id', async () => {
-  const client = createClient();
-  const requests = [];
-  client._get = async () => {
-    throw new Error('load-and-start must not synthesize native JSON in JS');
-  };
-  client._post = async (requestPath, body) => {
-    requests.push({ requestPath, body });
-    return { status: 'started' };
-  };
+  const { client, requests } = recordingClient(() => ({ status: 'started' }));
 
   await client.sequencerLoadAndStart('42');
 
-  assert.deepEqual(JSON.parse(JSON.stringify(requests)), [
+  assert.deepEqual(requests, [
     {
-      requestPath: '/api/sequencer/load-and-start',
+      method: 'POST',
+      path: '/api/sequencer/load-and-start',
       body: { sequenceId: 42 },
     },
   ]);
@@ -186,8 +198,7 @@ test('raw image data decodes the little-endian u16 wire contract', async () => {
 });
 
 test('target search merges saved targets with installed catalog objects', async () => {
-  const client = createClient();
-  client._get = async (requestPath) => {
+  const { client } = recordingClient((method, requestPath) => {
     if (requestPath.startsWith('/api/targets/search')) {
       return {
         targets: [{
@@ -212,7 +223,7 @@ test('target search merges saved targets with installed catalog objects', async 
       };
     }
     throw new Error('Unexpected request: ' + requestPath);
-  };
+  });
 
   const result = await client.targetsSearch('M31');
 
@@ -377,17 +388,14 @@ test('a refusal message never interpolates a truthy non-object body',
   });
 
 test('every wrapper method routes through the same shape guard', async () => {
-  // The guard lives in `_request`, so `_get`/`_post`/`_put`/`_delete` and
-  // `_getWithTimeout` all inherit it — one method per wrapper proves the
-  // whole surface, and `connect()` covers the timeout path that reads
-  // /api/info during the handshake.
+  // One call per method, and the connection test's own time limit.
   const client = answeringClient('[1,2,3]');
   const calls = [
-    ['_get',    () => client.getStatus()],
-    ['_post',   () => client.sequencerStart()],
-    ['_put',    () => client.targetsUpdate('t1', { name: 'M31' })],
-    ['_delete', () => client._delete('/api/targets/t1')],
-    ['_getWithTimeout', () => client._getWithTimeout('/api/info', 1000)],
+    ['GET',    () => client.getStatus()],
+    ['POST',   () => client.sequencerStart()],
+    ['PUT',    () => client.targetsUpdate('t1', { name: 'M31' })],
+    ['DELETE', () => client._call('TargetApi.deleteTarget', { params: { id: 't1' } })],
+    ['connection test', () => client.testConnection()],
   ];
   for (const [wrapper, call] of calls) {
     await assert.rejects(
@@ -413,26 +421,26 @@ test('an object body is still delivered untouched', async () => {
 // Center always said "Centering failed: unknown failure" and a plate solve
 // "Plate solve failed" while the job was still running.
 function jobClient(snapshots) {
-  const client = createClient({
-    // No real waiting between polls.
-    setTimeout: (fn) => {
-      fn();
-      return 0;
+  const { client, requests } = recordingClient(
+    (method) => (method === 'POST'
+      ? { jobId: 'job-7', status: 'queued' }
+      : snapshots.shift()),
+    {
+      // No real waiting between polls.
+      setTimeout: (fn) => {
+        fn();
+        return 0;
+      },
     },
-  });
-  const requests = [];
-  client._request = async (method, requestPath) => {
-    requests.push(method + ' ' + requestPath);
-    if (method === 'POST') return { jobId: 'job-7', status: 'queued' };
-    return snapshots.shift();
+  );
+  return {
+    client,
+    get requests() { return requests.map((r) => r.method + ' ' + r.path); },
   };
-  client._post = (requestPath, body) => client._request('POST', requestPath, body);
-  client._get = (requestPath) => client._request('GET', requestPath);
-  return { client, requests };
 }
 
 test('center on target follows its job and returns the job result', async () => {
-  const { client, requests } = jobClient([
+  const jobs = jobClient([
     { jobId: 'job-7', state: 'running', progressMessage: 'Centering' },
     {
       jobId: 'job-7',
@@ -442,7 +450,7 @@ test('center on target follows its job and returns the job result', async () => 
   ]);
   const progress = [];
 
-  const result = await client.framingCenterOnTarget(5.5, -5.4, {
+  const result = await jobs.client.framingCenterOnTarget(5.5, -5.4, {
     onProgress: (job) => progress.push(job.progressMessage),
   });
 
@@ -451,7 +459,7 @@ test('center on target follows its job and returns the job result', async () => 
     iterations: 2,
     finalOffsetArcsec: 4.5,
   });
-  assert.deepEqual(requests, [
+  assert.deepEqual(jobs.requests, [
     'POST /api/framing/center-on-target',
     'GET /api/jobs/job-7',
     'GET /api/jobs/job-7',
@@ -497,27 +505,29 @@ test('a cancelled job is an error that says so', async () => {
 });
 
 test('an answer that is already the result is returned as it is', async () => {
-  const client = createClient();
-  client._get = async () => {
+  const { client, requests } = recordingClient(() => {
     throw new Error('nothing to follow');
-  };
+  });
 
   const result = await client.followJob({ success: true, ra: 83.8 });
+  assert.deepEqual(requests, []);
 
   assert.deepEqual(JSON.parse(JSON.stringify(result)), { success: true, ra: 83.8 });
 });
 
 test('a job that outlasts the wait is reported as still running', async () => {
   let now = 0;
-  const client = createClient({
-    setTimeout: (fn) => {
-      now += 1000;
-      fn();
-      return 0;
+  const { client } = recordingClient(
+    () => ({ jobId: 'job-7', state: 'running' }),
+    {
+      setTimeout: (fn) => {
+        now += 1000;
+        fn();
+        return 0;
+      },
+      Date: { now: () => now },
     },
-    Date: { now: () => now },
-  });
-  client._get = async () => ({ jobId: 'job-7', state: 'running' });
+  );
 
   await assert.rejects(
     () => client.followJob({ jobId: 'job-7' }, { timeoutMs: 3000 }),

@@ -201,55 +201,16 @@ function saveOpts(opts) {
 //    recorded on every call rather than at each call site.
 // ---------------------------------------------------------------------------
 
-/// Epoch ms before which no request may be sent, set from the server's own
-/// `retryAfterSecs`. Zero means the budget is not exhausted.
-let rateLimitedUntil = 0;
-
-/// Typed refusals raised by [apiFetch] and by the snapshot render. Callers
-/// switch on `error.kind` rather than on message text.
-///
-/// The kinds, and what each one says about the link:
-///   'auth_required'   — the desktop no longer accepts this pairing.
-///   'scope_denied'    — the desktop DOES accept this pairing and will not let
-///                       it do this. A different event from 'auth_required',
-///                       and the credential survives it.
-///   'unreachable'     — no answer arrived; the server may be gone.
-///   'rate_limited'    — the server answered, asking us to slow down. Healthy.
-///   'http_error'      — the server answered with a status it named. Healthy.
-///   'unusable_answer' — the server answered and the answer is not a snapshot
-///                       this page can render. The exchange FAILED: nothing
-///                       was learned from it, so it may not reset the
-///                       staleness clock.
-class ApiError extends Error {
-  constructor(kind, message, detail) {
-    super(message);
-    this.kind = kind;
-    this.detail = detail || {};
-  }
-}
-
-function rateLimitRemainingSecs() {
-  const ms = rateLimitedUntil - Date.now();
-  return ms > 0 ? Math.ceil(ms / 1000) : 0;
-}
-
-/// Read the server's retry window off a 429. Prefers the JSON body's
-/// `retryAfterSecs` (every 429 the host sends carries it), falls back to
-/// the `retry-after` header, and finally to one second — the smallest window
-/// the server ever asks for.
-async function retryAfterSecsFrom(res) {
-  let secs = null;
-  try {
-    const body = await res.clone().json();
-    const raw = body && body.retryAfterSecs;
-    if (typeof raw === 'number' && isFinite(raw) && raw > 0) secs = raw;
-  } catch { /* body is not the JSON shape we know — fall through */ }
-  if (secs == null) {
-    const header = Number(res.headers.get('retry-after'));
-    if (isFinite(header) && header > 0) secs = header;
-  }
-  return secs == null ? 1 : Math.min(Math.ceil(secs), 300);
-}
+/// The shared browser client (js/client.js) with this page's policy: the
+/// browser's same-origin cookie rule, a Content-Type only on a request that
+/// carries a body, no release header (the host accepts this page by its
+/// Origin) and no time limit. The credential is this page's own.
+const client = new SkotiqClient({
+  credentials: 'same-origin',
+  jsonContentType: 'withBody',
+  rateLimitSubject: 'device',
+  credential: () => ({ bearer: effectiveToken(), csrf: sessionCsrfToken }),
+});
 
 /// Why this device is back at the pairing wall, in the operator's own terms.
 ///
@@ -303,16 +264,9 @@ function credentialRefusalText(source, token, wasAccepted) {
 ///
 /// Returns the parsed refusal detail for a scope refusal, or null.
 async function scopeRefusalDetail(res) {
-  if (res.status !== 403) return null;
-  let body;
-  try { body = await res.clone().json(); } catch { return null; }
-  if (!body || typeof body !== 'object') return null;
-  const resource = body.requiredResource;
-  const requiredLevel = body.requiredLevel;
-  if (typeof resource !== 'string' || !resource) return null;
-  if (typeof requiredLevel !== 'string' || !requiredLevel) return null;
-  const tokenLevel = typeof body.tokenLevel === 'string' ? body.tokenLevel : null;
-  return { resource, requiredLevel, tokenLevel, status: res.status };
+  const refusal = SkotiqClient.scopeRefusal(
+    res.status, await SkotiqClient.readJsonCopy(res));
+  return refusal ? Object.assign(refusal, { status: res.status }) : null;
 }
 
 /// The rig's own account of a scope refusal, in the operator's terms.
@@ -337,46 +291,27 @@ function scopeRefusalText(label, detail) {
     + ' to use it. The pairing you have still works for watching.';
 }
 
-async function apiFetch(path, opts) {
-  opts = opts || {};
-  const waiting = rateLimitRemainingSecs();
-  if (waiting > 0) {
-    throw new ApiError(
-      'rate_limited',
-      'Server is rate-limiting this device',
-      { retryAfterSecs: waiting },
-    );
-  }
-  const headers = new Headers(opts.headers || {});
+/// Call route [name] through [client] ([SkotiqClient.send]: `params`,
+/// `query`, `body`) and answer the Response. Besides the client's own kinds
+/// it throws `auth_required`: the desktop no longer accepts this credential,
+/// and the page is back at the pairing wall.
+async function apiFetch(name, opts) {
   const token = effectiveToken();
-  const method = String(opts.method || 'GET').toUpperCase();
-  if (token) {
-    headers.set('Authorization', 'Bearer ' + token);
-  } else if (sessionCsrfToken && method !== 'GET' && method !== 'HEAD') {
-    // Cookie path: the browser attaches the HttpOnly session cookie to these
-    // same-origin requests itself. A write must additionally echo the CSRF
-    // token the server bound to that cookie — that echo is what tells the
-    // server the request came from this page rather than from a site that
-    // tricked the browser into sending the cookie ambient-style.
-    headers.set('X-Skotiq-CSRF', sessionCsrfToken);
-  }
-  if (opts.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
+  const gated = client.rateLimitRemainingSecs > 0;
   let res;
   try {
-    res = await fetch(path, Object.assign(
-      // Same-origin credentials are stated rather than left to the default so
-      // the cookie path does not depend on which default a browser ships.
-      { credentials: 'same-origin' }, opts, { headers }));
+    res = await client.send(name, opts);
   } catch (e) {
     // A transport failure is the signal that the server is gone. It is the
     // only evidence this page ever gets that a run it is painting as
     // "running" may have stopped minutes ago.
-    noteLinkFailure('unreachable', e && e.message ? e.message : String(e));
-    throw new ApiError('unreachable', 'Cannot reach the server', {
-      cause: e,
-    });
+    if (e.kind === 'unreachable') {
+      const cause = e.detail.cause;
+      noteLinkFailure('unreachable', cause && cause.message ? cause.message : String(cause));
+    } else if (e.kind === 'rate_limited' && !gated) {
+      noteLinkFailure('rate_limited', 'retry in ' + e.detail.retryAfterSecs + 's');
+    }
+    throw e;
   }
   if (res.status === 401 || res.status === 403) {
     // A scope refusal is NOT a revoked pairing — see [scopeRefusalDetail].
@@ -387,8 +322,7 @@ async function apiFetch(path, opts) {
       // The rig honoured this credential enough to tell us what it is short
       // of, which is the same proof of acceptance a 2xx is.
       if (token && credentialSource === 'paired') noteTokenAccepted();
-      rateLimitedUntil = 0;
-      throw new ApiError(
+      throw new SkotiqApiError(
         'scope_denied',
         'This device is not permitted to do that',
         scope,
@@ -408,20 +342,8 @@ async function apiFetch(path, opts) {
       authRefusalStated = true;
       showPairScreen(reason);
     }
-    throw new ApiError('auth_required', 'Pairing is no longer accepted');
+    throw new SkotiqApiError('auth_required', 'Pairing is no longer accepted');
   }
-  if (res.status === 429) {
-    const secs = await retryAfterSecsFrom(res);
-    rateLimitedUntil = Date.now() + secs * 1000;
-    noteLinkFailure('rate_limited', 'retry in ' + secs + 's');
-    throw new ApiError(
-      'rate_limited',
-      'Server is rate-limiting this device',
-      { retryAfterSecs: secs },
-    );
-  }
-  // Any answer at all — including a 4xx/5xx — proves the server is there.
-  rateLimitedUntil = 0;
   // A 2xx carrying this credential is the rig honouring it. That is the one
   // moment a typed token stops being unproven, and it is what lets a later
   // refusal be described as a revocation rather than as a typo.
@@ -435,12 +357,13 @@ async function apiFetch(path, opts) {
   return res;
 }
 
-async function apiJson(path, opts) {
-  const res = await apiFetch(path, opts);
+async function apiJson(name, opts) {
+  const res = await apiFetch(name, opts);
+  const path = skotiqRoute(name, opts && opts.params, opts && opts.query).path;
   if (!res.ok) {
     let body;
     try { body = await res.json(); } catch { body = await res.text(); }
-    throw new ApiError('http_error', typeof body === 'string'
+    throw new SkotiqApiError('http_error', typeof body === 'string'
       ? `${path} ${res.status}: ${body}`
       : `${path} ${res.status}: ${body.error || JSON.stringify(body)}`,
       { status: res.status });
@@ -451,7 +374,7 @@ async function apiJson(path, opts) {
   try {
     return await res.json();
   } catch (e) {
-    throw new ApiError(
+    throw new SkotiqApiError(
       'unusable_answer',
       `${path} answered ${res.status} with a body that is not JSON`,
       { status: res.status, cause: e },
@@ -582,7 +505,7 @@ function renderLinkState() {
   const banner = $('link-banner');
   const badge = $('state-badge');
   const stale = isLinkStale();
-  const waiting = rateLimitRemainingSecs();
+  const waiting = client.rateLimitRemainingSecs;
 
   if (!stale) {
     if (banner) {
@@ -712,7 +635,7 @@ async function resolveCredentialAndShow() {
 /// a credential this device never had.
 async function adoptSessionCookie() {
   try {
-    const res = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+    const res = await client.send('AuthApi.csrfFetch', { plain: true, anonymous: true });
     if (!res.ok) return false;
     const body = await res.json();
     const csrf = body && typeof body.csrfToken === 'string' ? body.csrfToken : '';
@@ -732,7 +655,7 @@ async function adoptSessionCookie() {
 /// has to say out loud that the dashboard goes with it.
 async function endSessionCookie() {
   try {
-    await apiFetch('/api/auth/logout', { method: 'POST', body: '{}' });
+    await apiFetch('AuthApi.logout', { body: {} });
   } catch {
     // Best-effort: the credential is dropped client-side either way below.
   }
@@ -803,12 +726,7 @@ async function requestPairingCode() {
   statusEl.textContent = 'Asking the rig for a code…';
   if (btn) btn.disabled = true;
   try {
-    const res = await fetch('/api/pairing/start', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      credentials: 'same-origin',
-      body: '{}',
-    });
+    const res = await client.send('PairingApi.start', { plain: true, anonymous: true, body: {} });
     let data = null;
     try { data = await res.json(); } catch { /* refusal without a JSON body */ }
     if (!res.ok) {
@@ -849,16 +767,11 @@ async function startPairing(code) {
   statusEl.textContent = 'Pairing…';
 
   try {
-    const body = JSON.stringify({
-      code: trimmed,
-      deviceId: getOrCreateDeviceId(),
-      deviceName: deviceLabel(),
-      deviceType: 'browser',
-    });
-    const res = await fetch('/api/pairing/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body,
+    const res = await client.send('PairingApi.verify', {
+      plain: true,
+      anonymous: true,
+      body: SkotiqClient.pairingVerifyBody(
+        trimmed, deviceLabel(), getOrCreateDeviceId()),
     });
     const data = await res.json();
     // The field is `token` — that is what `handlePairingVerify` answers with
@@ -964,7 +877,7 @@ function stopPolling() {
 /// body is `null` must not reset the staleness clock.
 async function fetchSnapshot() {
   try {
-    const data = await apiJson('/api/run-watch/snapshot');
+    const data = await apiJson('RunWatchApi.snapshot');
     applySnapshot(data);
     noteLinkOk();
     setConnectionState('connected');
@@ -1117,21 +1030,21 @@ const refusedControls = new Map();
 
 /// Which control drives which endpoint, so a refusal lands on the button that
 /// caused it.
-const CONTROL_BUTTON_FOR_PATH = {
-  '/api/sequencer/pause': 'btn-pause',
-  '/api/sequencer/resume': 'btn-resume',
-  '/api/sequencer/skip': 'btn-skip',
-  '/api/sequencer/stop': 'btn-stop',
-  '/api/sequencer/reset': 'btn-reset',
-  '/api/sequencer/checkpoint/resume': 'btn-checkpoint-resume',
-  '/api/sequencer/checkpoint/discard': 'btn-checkpoint-discard',
-  '/api/guider/dither': 'btn-guide-dither',
+const CONTROL_BUTTON_FOR_ROUTE = {
+  'SequencerApi.pause': 'btn-pause',
+  'SequencerApi.resume': 'btn-resume',
+  'SequencerApi.skip': 'btn-skip',
+  'SequencerApi.stop': 'btn-stop',
+  'SequencerApi.reset': 'btn-reset',
+  'SequencerApi.resumeFromCheckpoint': 'btn-checkpoint-resume',
+  'SequencerApi.discardCheckpoint': 'btn-checkpoint-discard',
+  'GuidingApi.guiderDither': 'btn-guide-dither',
 };
 
-/// Record that the rig refused [path] for this credential and put the reason
-/// on the control that posts to it.
-function noteControlRefused(path, sentence) {
-  const id = CONTROL_BUTTON_FOR_PATH[path];
+/// Record that the rig refused route [name] for this credential and put the
+/// reason on the control that posts to it.
+function noteControlRefused(name, sentence) {
+  const id = CONTROL_BUTTON_FOR_ROUTE[name];
   if (!id) return;
   refusedControls.set(id, sentence);
   const el = $(id);
@@ -1238,7 +1151,7 @@ function renderSequencerMessages(sequencer, progress, headline) {
 ///    ones below never took.
 function applySnapshot(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new ApiError(
+    throw new SkotiqApiError(
       'unusable_answer',
       'The snapshot answer is not a snapshot: ' + describeWireValue(data),
       { received: data },
@@ -1247,8 +1160,8 @@ function applySnapshot(data) {
   try {
     renderSnapshot(data);
   } catch (e) {
-    if (e instanceof ApiError) throw e;
-    throw new ApiError(
+    if (e instanceof SkotiqApiError) throw e;
+    throw new SkotiqApiError(
       'unusable_answer',
       'The snapshot could not be rendered: ' + (e && e.message ? e.message : String(e)),
       { cause: e },
@@ -1403,9 +1316,10 @@ function renderSnapshot(data) {
   $('guide-state').textContent = guideConnected
     ? (guiding.state || 'connected')
     : 'disconnected';
-  $('guide-ra').textContent = guideConnected ? formatRms(guiding.rmsRa) : '--';
-  $('guide-dec').textContent = guideConnected ? formatRms(guiding.rmsDec) : '--';
-  $('guide-total').textContent = guideConnected ? formatRms(guiding.rmsTotal) : '--';
+  const guideRms = (raw) => formatGuideDistance(raw, guiding.pixelScale);
+  $('guide-ra').textContent = guideConnected ? guideRms(guiding.rmsRa) : '--';
+  $('guide-dec').textContent = guideConnected ? guideRms(guiding.rmsDec) : '--';
+  $('guide-total').textContent = guideConnected ? guideRms(guiding.rmsTotal) : '--';
   const snr = wireNumber(guiding.snr);
   $('guide-snr').textContent = guideConnected && snr != null
     ? snr.toFixed(1)
@@ -1636,10 +1550,11 @@ function formatDeg(rawDeg) {
   return deg.toFixed(1) + '°';
 }
 
-function formatRms(rawV) {
-  const v = wireNumber(rawV);
-  if (v == null) return '--';
-  return v.toFixed(2) + '″';
+/// A guide distance in guide-camera pixels ([skotiqGuideDistanceText]).
+function formatGuideDistance(rawPx, arcsecPerPixel) {
+  const px = wireNumber(rawPx);
+  if (px == null) return '--';
+  return skotiqGuideDistanceText(px, arcsecPerPixel);
 }
 
 function formatDuration(rawSecs) {
@@ -1725,15 +1640,8 @@ function openSSE() {
   // accepts on this GET-only endpoint alone. A cookie session needs no carrier:
   // the browser attaches the HttpOnly cookie to this same-origin subscription
   // itself.
-  const token = effectiveToken();
-  let url;
-  if (token) {
-    url = '/api/run-watch/events?access_token=' + encodeURIComponent(token);
-  } else if (sessionCsrfToken) {
-    url = '/api/run-watch/events';
-  } else {
-    return;
-  }
+  if (!effectiveToken() && !sessionCsrfToken) return;
+  const url = client.eventStreamUrl('RunWatchApi.eventStream');
   try {
     sse = new EventSource(url, { withCredentials: false });
   } catch (e) {
@@ -2013,7 +1921,9 @@ async function refreshFrame() {
   frameBusy = true;
   setFrameLoading(true);
   try {
-    const res = await apiFetch('/api/run-watch/frame-thumbnail?maxWidth=1024&quality=75');
+    const res = await apiFetch('RunWatchApi.frameThumbnail', {
+      query: { maxWidth: 1024, quality: 75 },
+    });
     if (!res.ok) {
       sayNoFrame(await frameRefusalText(res));
       $('frame-meta').textContent = '--';
@@ -2097,14 +2007,9 @@ async function refreshFrame() {
 /// already ended. So the verdict is read before the status code is judged —
 /// "nothing to pause" is a fact about the rig, not a fault, and it earns the
 /// same warning toast Stop's no-op does rather than a red failure.
-async function sequencerAction(path, label, body) {
+async function sequencerAction(name, label, body) {
   try {
-    const opts = { method: 'POST' };
-    if (body != null) {
-      opts.headers = { 'Content-Type': 'application/json' };
-      opts.body = JSON.stringify(body);
-    }
-    const res = await apiFetch(path, opts);
+    const res = await apiFetch(name, { body });
     const payload = await apiJsonOrNull(res);
     const refused = payload != null &&
       (payload.wasRunning === false || payload.accepted === false);
@@ -2132,7 +2037,7 @@ async function sequencerAction(path, label, body) {
       // and in a toast, and leave the control disabled with its reason so the
       // next press cannot be a silent no-op either.
       const sentence = scopeRefusalText(label, e.detail);
-      noteControlRefused(path, sentence);
+      noteControlRefused(name, sentence);
       toast(sentence, 'warning');
       return;
     }
@@ -2336,39 +2241,39 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // Playback wiring
   $('btn-pause').addEventListener('click', () =>
-    sequencerAction('/api/sequencer/pause', 'Pause'));
+    sequencerAction('SequencerApi.pause', 'Pause'));
   $('btn-resume').addEventListener('click', () =>
-    sequencerAction('/api/sequencer/resume', 'Resume'));
+    sequencerAction('SequencerApi.resume', 'Resume'));
   $('btn-skip').addEventListener('click', () =>
-    sequencerAction('/api/sequencer/skip', 'Skip'));
+    sequencerAction('SequencerApi.skip', 'Skip'));
   $('btn-stop').addEventListener('click', () => {
     if (confirm('Stop the running sequence?')) {
-      sequencerAction('/api/sequencer/stop', 'Stop');
+      sequencerAction('SequencerApi.stop', 'Stop');
     }
   });
   const btnReset = $('btn-reset');
   if (btnReset) {
     btnReset.addEventListener('click', () => {
       if (confirm('Reset the sequencer state?')) {
-        sequencerAction('/api/sequencer/reset', 'Reset');
+        sequencerAction('SequencerApi.reset', 'Reset');
       }
     });
   }
   const btnDither = $('btn-guide-dither');
   if (btnDither) {
     btnDither.addEventListener('click', () =>
-      sequencerAction('/api/guider/dither', 'Dither', { amount: 5.0 }));
+      sequencerAction('GuidingApi.guiderDither', 'Dither', { amount: 5.0 }));
   }
   const btnCpResume = $('btn-checkpoint-resume');
   if (btnCpResume) {
     btnCpResume.addEventListener('click', () =>
-      sequencerAction('/api/sequencer/checkpoint/resume', 'Restore checkpoint'));
+      sequencerAction('SequencerApi.resumeFromCheckpoint', 'Restore checkpoint'));
   }
   const btnCpDiscard = $('btn-checkpoint-discard');
   if (btnCpDiscard) {
     btnCpDiscard.addEventListener('click', () => {
       if (confirm('Discard the saved checkpoint?')) {
-        sequencerAction('/api/sequencer/checkpoint/discard', 'Discard checkpoint');
+        sequencerAction('SequencerApi.discardCheckpoint', 'Discard checkpoint');
       }
     });
   }

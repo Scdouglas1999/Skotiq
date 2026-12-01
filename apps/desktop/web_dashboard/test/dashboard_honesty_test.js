@@ -11,13 +11,17 @@ const path = require('node:path');
 const test = require('node:test');
 require('./load_wire_errors');
 require('./load_run_state');
+const { ROUTES_SOURCE } = require('./load_routes');
 const vm = require('node:vm');
 
 const { makeDocument } = require('./dom_shim');
 
 const ROOT = path.join(__dirname, '..');
 const APP = fs.readFileSync(path.join(ROOT, 'js', 'app.js'), 'utf8');
-const API = fs.readFileSync(path.join(ROOT, 'js', 'api.js'), 'utf8');
+// The page loads the route table and the shared client before api.js.
+const CLIENT = fs.readFileSync(path.join(ROOT, '..', 'web_common', 'client.js'), 'utf8');
+const API = ROUTES_SOURCE + CLIENT +
+  fs.readFileSync(path.join(ROOT, 'js', 'api.js'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 /** Lift `function <name>(...) { … }` out of the IIFE by its 2-space indent. */
@@ -97,7 +101,8 @@ function guidingPanel(guidingStatus) {
   ]);
   const badges = [];
   const render = build(
-    ['document', 'state', 'renderBadge', 'updateGuidingButtons'],
+    ['document', 'state', 'renderBadge', 'updateGuidingButtons',
+      'skotiqGuideDistanceText'],
     [fn('renderGuidingPanel')],
     'renderGuidingPanel',
   )(
@@ -105,6 +110,8 @@ function guidingPanel(guidingStatus) {
     { guidingStatus },
     (el, label, cls) => { badges.push({ label, cls }); el.textContent = label; },
     () => {},
+    // eslint-disable-next-line no-new-func
+    new Function(CLIENT + ';return skotiqGuideDistanceText;')(),
   );
   render();
   return { doc, badges };
@@ -124,14 +131,73 @@ test('a disconnected guider shows no RMS in any row', () => {
   assert.equal(doc.getElementById('guide-total-rms').textContent, '--');
 });
 
+// Both guiders report the RMS in guide-camera pixels. It is arcseconds only
+// through the guider's pixel scale, which the status carries when the guider
+// has one.
 test('a connected guider shows all three RMS rows from the real keys', () => {
   const { doc } = guidingPanel({
     state: 'Guiding', connected: true,
-    rmsRa: 0.41, rmsDec: 0.38, rmsTotal: 0.56, snr: 22.5,
+    rmsRa: 0.41, rmsDec: 0.38, rmsTotal: 0.56, snr: 22.5, pixelScale: null,
   });
-  assert.equal(doc.getElementById('guide-ra-rms').textContent, '0.41"');
-  assert.equal(doc.getElementById('guide-dec-rms').textContent, '0.38"');
-  assert.equal(doc.getElementById('guide-total-rms').textContent, '0.56"');
+  assert.equal(doc.getElementById('guide-ra-rms').textContent, '0.41 px');
+  assert.equal(doc.getElementById('guide-dec-rms').textContent, '0.38 px');
+  assert.equal(doc.getElementById('guide-total-rms').textContent, '0.56 px');
+});
+
+test('a guider with a pixel scale shows its RMS in arcseconds', () => {
+  const { doc } = guidingPanel({
+    state: 'Guiding', connected: true,
+    rmsRa: 0.4, rmsDec: 0.2, rmsTotal: 0.5, snr: 22.5, pixelScale: 1.5,
+  });
+  assert.equal(doc.getElementById('guide-ra-rms').textContent, '0.60″');
+  assert.equal(doc.getElementById('guide-dec-rms').textContent, '0.30″');
+  assert.equal(doc.getElementById('guide-total-rms').textContent, '0.75″');
+});
+
+test('a pixel scale that is not a positive number leaves the RMS in pixels', () => {
+  for (const pixelScale of [0, -1.2, 'x', undefined]) {
+    const { doc } = guidingPanel({
+      state: 'Guiding', connected: true,
+      rmsRa: 0.4, rmsDec: 0.2, rmsTotal: 0.5, snr: 22.5, pixelScale,
+    });
+    assert.equal(doc.getElementById('guide-total-rms').textContent, '0.50 px',
+      String(pixelScale));
+  }
+});
+
+// The guide graph plots the guide steps' raPx/decPx. Its scale label is in
+// the same unit as the RMS rows beside it.
+function guideGraphLabels(guidingStatus) {
+  const texts = [];
+  const ctx = {
+    fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    fillText(text) { texts.push(text); },
+  };
+  const canvas = { width: 200, height: 100, getContext: () => ctx };
+  build(
+    ['document', 'state', 'themeColor', 'skotiqGuideDistanceText'],
+    [fn('drawGuideGraph')],
+    'drawGuideGraph',
+  )(
+    { getElementById: () => canvas },
+    {
+      guidingStatus,
+      guideHistory: { ra: [0.5, -1.0, 2.5], dec: [0.2, 0.1, -0.4] },
+      maxGuidePoints: 3,
+    },
+    () => '#000',
+    // eslint-disable-next-line no-new-func
+    new Function(CLIENT + ';return skotiqGuideDistanceText;')(),
+  )();
+  return texts;
+}
+
+test('the guide graph scale is labeled in the unit of its data', () => {
+  assert.deepEqual(guideGraphLabels({ connected: true, pixelScale: null }),
+    ['+3.00 px', '-3.00 px']);
+  assert.deepEqual(guideGraphLabels({ connected: true, pixelScale: 2 }),
+    ['+6.00″', '-6.00″']);
+  assert.deepEqual(guideGraphLabels(null), ['+3.00 px', '-3.00 px']);
 });
 
 test('the RA row reads the key the server sends', () => {
@@ -1962,7 +2028,7 @@ function refreshScheduler() {
     fakeSetTimeout,
     fakeClearTimeout,
     () => { refreshes.push(now); gets.push('GET /api/sequencer/status'); },
-    () => gets.push('GET /api/sequencer/checkpoint/has'),
+    () => gets.push('GET /api/sequencer/checkpoint/info'),
     () => gets.push('GET /api/analytics/session-summary'),
   );
 
@@ -1993,7 +2059,7 @@ test('an event burst collapses into one refresh', () => {
     'twenty events in one tick are one thing happening, not twenty');
   assert.deepEqual(h.gets, [
     'GET /api/sequencer/status',
-    'GET /api/sequencer/checkpoint/has',
+    'GET /api/sequencer/checkpoint/info',
     'GET /api/analytics/session-summary',
   ], 'the trio still goes out — coalesced, not dropped');
 });
@@ -2040,6 +2106,63 @@ test('a scheduled refresh is dropped when polling stops', () => {
   h.scheduler.cancel();
   h.advance(5000);
   assert.deepEqual(h.refreshes, [], 'a torn-down page asks for nothing');
+});
+
+// The sequencer keeps one checkpoint. `checkpoint/has` is that checkpoint
+// read and found resumable, except that it answers false for a checkpoint
+// file the host cannot read; `checkpoint/info` answers an error for one.
+async function checkpointPicker({ has, info }) {
+  const state = { ops: { checkpoints: ['stale'] } };
+  const failures = [];
+  const calls = [];
+  const fetchOpsCheckpoints = build(
+    ['api', 'state', 'renderOpsCheckpointPanel', 'reportRefreshFailure'],
+    [fn('fetchOpsCheckpoints')],
+    'fetchOpsCheckpoints',
+  )(
+    {
+      sequencerHasCheckpoint: async () => { calls.push('has'); return has; },
+      sequencerGetCheckpointInfo: async () => {
+        calls.push('info');
+        if (info instanceof Error) throw info;
+        return info;
+      },
+    },
+    state,
+    () => {},
+    (panel, e, what) => failures.push(what + ': ' + e.message),
+  );
+  await fetchOpsCheckpoints();
+  return { checkpoints: state.ops.checkpoints, failures, calls };
+}
+
+test('the checkpoint picker lists the checkpoint while it can be resumed', async () => {
+  const resumable = { sequenceName: 'M31', canResume: true };
+  const listed = await checkpointPicker(
+    { has: { hasCheckpoint: true }, info: { info: resumable } });
+  assert.deepEqual(listed.checkpoints, [resumable]);
+
+  const spent = await checkpointPicker({
+    has: { hasCheckpoint: false },
+    info: { info: { sequenceName: 'M31', canResume: false } },
+  });
+  assert.deepEqual(spent.checkpoints, []);
+
+  const none = await checkpointPicker(
+    { has: { hasCheckpoint: false }, info: { info: null } });
+  assert.deepEqual(none.checkpoints, []);
+  assert.deepEqual(none.failures, []);
+});
+
+test('a checkpoint the host cannot read is reported, not listed as none', async () => {
+  const unreadable = await checkpointPicker({
+    has: { hasCheckpoint: false },
+    info: new Error('checkpoint file is not valid JSON'),
+  });
+  assert.deepEqual(unreadable.failures,
+    ['Checkpoint fetch: checkpoint file is not valid JSON']);
+  assert.deepEqual(unreadable.checkpoints, ['stale'],
+    'the picker keeps what it last read; the refresh failure marks it');
 });
 
 test('a sequencer event schedules the refresh, never a per-event fan-out', () => {
@@ -2869,7 +2992,8 @@ test('a park that went ahead with the guider silent shows the host\u2019s notice
 test('the client tells a scope refusal from a credential the rig will not take', () => {
   const context = vm.createContext({
     WIRE_ERROR_CODES: globalThis.WIRE_ERROR_CODES, JSON: globalThis.JSON, SKOTIQ_RELEASE: '8.2.1', console });
-  vm.runInContext(API + '\n;globalThis.__cls = SkotiqApi._scopeRefusalFrom;', context);
+  vm.runInContext(API + '\n;globalThis.__cls = (status, text) =>'
+    + ' SkotiqClient.scopeRefusal(status, SkotiqClient.parseJson(text));', context);
   const classify = context.__cls;
 
   // Field by field: the classifier's object comes out of the vm realm, so a

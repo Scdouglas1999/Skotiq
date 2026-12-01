@@ -143,3 +143,5 @@ flutter:
     - web_run_watch/css/
     - web_run_watch/js/
     - web_run_watch/icons/
+    # The browser client both pages and /pair load (served as js/client.js).
+    - web_common/

@@ -156,4 +156,33 @@ void main() {
       );
     });
   });
+
+  group('the browser route script', () {
+    test('each area is named after its declaration', () {
+      for (final (area, group) in apiRouteAreas) {
+        expect(group, isNotEmpty, reason: area);
+        expect('${group.first.runtimeType}', area);
+      }
+    });
+
+    test('names every route once with its method and path', () {
+      final script = apiRoutesJavaScript();
+      expect(
+        script,
+        contains('  "SequencerApi.status": ["GET", "/api/sequencer/status"],'),
+      );
+      expect(
+        script,
+        contains(
+          '  "ProfileApi.loadProfile": ["POST", "/api/profiles/<profileId>/load"],',
+        ),
+      );
+      final keys = RegExp(
+        r'^  "([^"]+)": ',
+        multiLine: true,
+      ).allMatches(script).map((m) => m.group(1)).toList();
+      expect(keys, hasLength(apiEndpoints.length));
+      expect(keys.toSet(), hasLength(keys.length));
+    });
+  });
 }

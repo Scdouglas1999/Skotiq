@@ -5,7 +5,8 @@ import 'package:skotiq_desktop/headless_api/handlers/static_file_handlers.dart';
 import 'package:skotiq_desktop/headless_api/route_table.dart';
 import 'package:skotiq_desktop/headless_api/run_state_script.dart';
 import 'package:shelf/shelf.dart';
-import 'package:skotiq_remote_protocol/wire.dart' show ApiErrorCodes;
+import 'package:skotiq_remote_protocol/wire.dart'
+    show ApiErrorCodes, apiRoutesJavaScript;
 import 'package:skotiq_core/utils.dart';
 
 /// The run-watch SPA must have exactly one address.
@@ -88,6 +89,37 @@ void main() {
       );
       expect(await response.readAsString(), RunStateScript.javaScript());
     }
+  });
+
+  test('both pages read the routes from the host\'s table', () async {
+    for (final page in ['dashboard', 'run-watch']) {
+      final response = await router(
+        Request('GET', Uri.parse('http://localhost/$page/js/routes.js')),
+      );
+      expect(response.statusCode, HttpStatus.ok, reason: page);
+      expect(
+        response.headers['content-type'],
+        startsWith('application/javascript'),
+      );
+      expect(await response.readAsString(), apiRoutesJavaScript());
+    }
+  });
+
+  test('both pages load the shared browser client from web_common', () async {
+    final onDisk = File('web_common/client.js').readAsStringSync();
+    for (final page in ['dashboard', 'run-watch']) {
+      final response = await router(
+        Request('GET', Uri.parse('http://localhost/$page/js/client.js')),
+      );
+      expect(response.statusCode, HttpStatus.ok, reason: page);
+      expect(
+        response.headers['content-type'],
+        startsWith('application/javascript'),
+      );
+      expect(await response.readAsString(), onDisk);
+    }
+    final pubspec = File('pubspec.yaml').readAsLinesSync().map((l) => l.trim());
+    expect(pubspec, contains('- web_common/'));
   });
 
   // The pages also have kinds of their own ('version_mismatch' for a refusal

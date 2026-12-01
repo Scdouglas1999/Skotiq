@@ -2874,9 +2874,8 @@
   function handleCameraBinningChange() {
     if (!state.cameraDeviceId) return;
     const v = parseInt(document.getElementById('camera-binning').value, 10) || 1;
-    // Queue the binning for the next expose; ASCOM commits binning at
-    // StartExposure time so applying it standalone wouldn't survive.
-    api.cameraSetBinning(state.cameraDeviceId, v, v);
+    // The next expose sends the binning (cameraExpose reads this field);
+    // cameras commit it at the start of an exposure.
     addLogEntry('camera', 'Binning queued: ' + v + 'x' + v);
   }
 
@@ -2896,8 +2895,6 @@
         document.getElementById(id).value = '';
       }
     }
-    // Drop any queued subframe so cameraExpose ships full-frame defaults.
-    api.clearPendingSubframe();
     addLogEntry('camera', 'Subframe reset to full sensor');
   }
 
@@ -4191,17 +4188,13 @@
     }
     updateGuidingButtons(g.state || g.appState || 'unknown');
 
-    // RMS values. Two corrections live here:
-    //
-    //  * The key is `rmsRa`, not `rmsRA` (GET /api/guider/status). The capitalised
-    //    spelling matched nothing, so the RA row never left "--" even while
-    //    guiding.
-    //  * A disconnected guider reports 0.0 for all three. Rendering that gave a
-    //    dead guider a flawless 0.00" RMS — the most reassuring possible
-    //    reading of no data at all. Only a connected guider's numbers show.
+    // The key is `rmsRa`, not `rmsRA` (GET /api/guider/status). A
+    // disconnected guider reports 0.0 for all three, which is no reading at
+    // all, so only a connected guider's numbers show. They are guide-camera
+    // pixels, arcseconds through the guider's own pixel scale.
     const connected = g.connected === true;
     const rms = (v) => (connected && typeof v === 'number' && isFinite(v))
-      ? v.toFixed(2) + '"'
+      ? skotiqGuideDistanceText(v, g.pixelScale)
       : '--';
     if (raRmsEl) raRmsEl.textContent = rms(g.rmsRa);
     if (decRmsEl) decRmsEl.textContent = rms(g.rmsDec);
@@ -4294,7 +4287,8 @@
     const decData = state.guideHistory.dec;
     if (raData.length < 2) return;
 
-    let maxVal = 2; // minimum scale of 2 arcsec
+    // The steps are guide-camera pixels; the scale is at least 2 px.
+    let maxVal = 2;
     for (let i = 0; i < raData.length; i++) {
       maxVal = Math.max(maxVal, Math.abs(raData[i]), Math.abs(decData[i]));
     }
@@ -4326,8 +4320,10 @@
 
     ctx.fillStyle = themeColor('--color-text-muted');
     ctx.font = '10px sans-serif';
-    ctx.fillText('+' + maxVal.toFixed(1) + '"', 4, 12);
-    ctx.fillText('-' + maxVal.toFixed(1) + '"', 4, h - 4);
+    const g = state.guidingStatus;
+    const scale = skotiqGuideDistanceText(maxVal, g && g.pixelScale);
+    ctx.fillText('+' + scale, 4, 12);
+    ctx.fillText('-' + scale, 4, h - 4);
   }
 
   // =========================================================================
@@ -5367,9 +5363,11 @@
 
   async function fetchOpsCheckpoints() {
     try {
-      const result = await api.sequencerListCheckpoints();
-      state.ops.checkpoints = requireWireList(
-        result, 'checkpoints', 'Checkpoint list');
+      // The sequencer keeps one checkpoint; the picker lists it while it
+      // can be resumed. A checkpoint the host cannot read is an error here.
+      const answer = await api.sequencerGetCheckpointInfo();
+      const info = answer && answer.info;
+      state.ops.checkpoints = info && info.canResume === true ? [info] : [];
       renderOpsCheckpointPanel();
     } catch (e) {
       reportRefreshFailure(null, e, 'Checkpoint fetch');
@@ -5539,7 +5537,14 @@
 
   async function handleOpsProfileReload() {
     try {
-      await api.profilesReload();
+      // Applying the active profile again re-reads its devices, filter
+      // offsets and settings from the stored profile.
+      const active = await api.profilesGetActive();
+      const profile = active && active.profile;
+      if (!profile || !profile.id) {
+        throw new Error('No active profile to reload');
+      }
+      await api.profilesActivate(profile.id);
       addLogEntry('profile', 'Reloaded active profile');
       showToast('Profile reloaded');
       fetchOpsProfiles();
@@ -5555,14 +5560,30 @@
 
   async function fetchOpsAnalyticsSummary() {
     try {
-      const summary = await api.analyticsGetSessionSummary();
-      state.ops.sessionSummary = summary;
+      state.ops.sessionSummary = await readOpsSessionSummary();
       markPanelFresh('analytics');
       renderOpsAnalyticsPanel();
       renderOpsSequencerLoadPanel();
     } catch (e) {
       reportRefreshFailure('analytics', e, 'Analytics fetch');
     }
+  }
+
+  // The active session's row and, when the science pipeline recorded any,
+  // its transparency samples. Many sessions have none, so a missing bundle is
+  // an empty trend, not a failure.
+  async function readOpsSessionSummary() {
+    const active = await api.analyticsGetActiveSession();
+    const session = active && active.session;
+    if (!session) return { session: null, transparency: [] };
+    let transparency = [];
+    try {
+      const bundle = await api.scienceGetSessionBundle(session.id);
+      transparency = (bundle && bundle.transparency) || [];
+    } catch (e) {
+      transparency = [];
+    }
+    return { session, transparency };
   }
 
   function renderOpsAnalyticsPanel() {
