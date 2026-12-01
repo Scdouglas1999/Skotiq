@@ -281,6 +281,15 @@ class ImagesDao extends DatabaseAccessor<SkotiqDatabase> with _$ImagesDaoMixin {
     )..where((i) => i.filePath.equals(filePath))).getSingleOrNull();
   }
 
+  /// The most recently captured light frame, or null when none is stored.
+  Future<DbCapturedImage?> getNewestLightFrame() {
+    return (select(capturedImages)
+          ..where((t) => t.frameTypeIs(FrameType.light))
+          ..orderBy([(t) => OrderingTerm.desc(t.capturedAt)])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
   /// Stamp [id] as folded into the personal sky atlas (Pillar A).
   ///
   /// The solved-frame fold hook calls this after a successful fold; it then

@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show OrderingTerm;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
@@ -7,7 +6,6 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'calibration_panel.dart';
-import 'package:skotiq_core/database.dart';
 
 /// Matching-preview pane: enter a light-frame context, see the auto-pick per
 /// type with scores, reasons, and warnings.
@@ -187,12 +185,7 @@ class _CalibrationMatchPanelState extends ConsumerState<CalibrationMatchPanel> {
   /// the check answers "what would my last night get" without typing.
   Future<void> _prefillFromLatestLight() async {
     try {
-      final db = ref.read(databaseProvider);
-      final latest = await (db.select(db.capturedImages)
-            ..where((t) => t.frameTypeIs(FrameType.light))
-            ..orderBy([(t) => OrderingTerm.desc(t.capturedAt)])
-            ..limit(1))
-          .getSingleOrNull();
+      final latest = await ref.read(imagesDaoProvider).getNewestLightFrame();
       if (latest == null || !mounted) return;
       String num(double v) =>
           v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
