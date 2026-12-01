@@ -556,7 +556,8 @@ class CalibrationBacklogService {
   }
 
   /// Whether a library master already stands for [group]: a master created
-  /// after the group's last frame that [covers] it, darks within 0.01 s of
+  /// after the group's last frame that [covers] it (of the camera its frames
+  /// name, when both name one), darks within 0.01 s of
   /// its exposure, darks and bias at the group's set-point when both state
   /// one, otherwise within [toleranceC] of the group's temperature (the
   /// tolerance the matcher picks masters by), flats of the same filter label.
@@ -573,6 +574,7 @@ class CalibrationBacklogService {
       binX: group.binX,
       binY: group.binY,
       readMode: group.readMode,
+      camera: group.camera,
       setPointC: group.setPointC,
       temperatureC: group.temperature,
     );
