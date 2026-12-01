@@ -1922,9 +1922,7 @@ packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_recor
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	(json['goalIntegrationSecs'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	(json['totalIntegrationSecs'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	capturedSubs: json['capturedSubs'] as int? ?? 0,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	dec: (json['dec'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	isFavorite: json['isFavorite'] as bool? ?? false,
-packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	ra: (json['ra'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_host_records.dart	_targetFromJson	literal_null_coalesce	1	V0018	totalPlannedSubs: json['totalPlannedSubs'] as int? ?? 0,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_imaging_records.dart	_companionToCreateJson	literal_null_coalesce	1	V0457	'isPlateSolved': read(companion.isPlateSolved) ?? false,
 packages/skotiq_core/lib/src/backend/network_backend/host_data/remote_imaging_records.dart	_producingThumbnailFromApiJson	literal_null_coalesce	1	V0469	producingNodeId: json['producingNodeId'] as String? ?? '',
@@ -3258,11 +3256,6 @@ packages/skotiq_core/lib/src/services/sync/sync_service.dart	loadConfig	literal_
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	loadConfig	literal_null_coalesce	1	V0121	await settingsDao.getSetting(SyncSettingsKeys.serverUrl) ?? '';
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	loadConfig	literal_null_coalesce	1	V0121	await settingsDao.getSetting(SyncSettingsKeys.username) ?? '';
 packages/skotiq_core/lib/src/services/sync/webdav_sync_target.dart	_parseMultistatus	empty_catch	1	V0121	} catch (_) {
-packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRemoteJson	literal_null_coalesce	1	V0253	(json['goalIntegrationSecs'] as num?)?.toDouble() ?? 0,
-packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRemoteJson	literal_null_coalesce	1	V0253	(json['totalIntegrationSecs'] as num?)?.toDouble() ?? 0,
-packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRemoteJson	literal_null_coalesce	1	V0253	capturedSubs: (json['capturedSubs'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRemoteJson	literal_null_coalesce	1	V0253	isFavorite: json['isFavorite'] as bool? ?? false,
-packages/skotiq_core/lib/src/services/target_library_service.dart	_targetFromRemoteJson	literal_null_coalesce	1	V0253	totalPlannedSubs: (json['totalPlannedSubs'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/services/target_suggestion_service.dart	getSuggestionsForTonight	guessed_now_timestamp	1	V0033	observationTime: observationTime ?? DateTime.now(),
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	'${settings.tnsApiKey?.trim() ?? ''}';
 packages/skotiq_core/lib/src/services/transient_alert_service.dart	_fetchSignature	literal_null_coalesce	1	V0034	'${tnsBotName?.trim() ?? ''}|$tnsUseSandbox|'
