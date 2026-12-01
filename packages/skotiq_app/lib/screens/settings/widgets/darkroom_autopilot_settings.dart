@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:skotiq_core/models.dart' show darkroomActivityRoute;
 import 'package:skotiq_ui/skotiq_ui.dart';
+
+import '../../../utils/darkroom_navigation.dart'
+    show DarkroomTab, darkroomTabLocation;
 
 /// The Settings entry for what happens at the end of a night. The switches
 /// live in the Darkroom's Activity tab, beside the history they produce;
@@ -21,7 +23,7 @@ class _DarkroomAutopilotSettingsState extends State<DarkroomAutopilotSettings> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      GoRouter.maybeOf(context)?.go(darkroomActivityRoute);
+      GoRouter.maybeOf(context)?.go(darkroomTabLocation(DarkroomTab.activity));
     });
   }
 
@@ -57,7 +59,8 @@ class _DarkroomAutopilotSettingsState extends State<DarkroomAutopilotSettings> {
               key: const ValueKey('darkroom-automation-open'),
               label: 'Open Activity',
               icon: SkotiqIcons.arrowRight,
-              onPressed: () => context.go(darkroomActivityRoute),
+              onPressed: () =>
+                  context.go(darkroomTabLocation(DarkroomTab.activity)),
             ),
           ],
         ),

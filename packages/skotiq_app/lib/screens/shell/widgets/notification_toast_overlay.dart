@@ -8,6 +8,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
+import '../../../router/app_routes.dart';
 import '../../../utils/transient_bottom_inset.dart';
 
 /// One rendered toast: the newest notification of its kind, plus every id
@@ -157,11 +158,12 @@ class _NotificationToastOverlayState
   /// notification leads nowhere this window can open.
   VoidCallback? _opener(BuildContext context, _ToastGroup group) {
     final link = group.latest.deepLink;
-    final route = link == null ? null : darkroomRouteForPayload(link);
+    final destination =
+        link == null ? null : darkroomDestinationForPayload(link);
     final router = GoRouter.maybeOf(context);
-    if (route == null || router == null) return null;
+    if (destination == null || router == null) return null;
     return () {
-      router.go(route);
+      router.go(AppRoutes.locationOf(destination));
       _dismiss(group);
     };
   }

@@ -6,7 +6,7 @@ import 'package:skotiq_app/router/app_routes.dart';
 import 'package:skotiq_app/utils/darkroom_navigation.dart'
     show darkroomEditLocation;
 import 'package:skotiq_core/models.dart'
-    show NotificationCategory, darkroomRouteForPayload;
+    show NotificationCategory, darkroomDestinationForPayload;
 import 'package:skotiq_core/services.dart'
     show NotificationPresentation, PhoneAlertSlot, PhoneAlertTier;
 import 'package:skotiq_remote_protocol/wire.dart' show NotificationPayloadType;
@@ -150,8 +150,8 @@ const _infoPassiveDetails = NotificationDetails(
 String? routeForNotificationPayload(String payload) {
   // The Darkroom's own payloads (a target, its framing check, the Activity
   // tab) share one table with the desktop banners.
-  final darkroom = darkroomRouteForPayload(payload);
-  if (darkroom != null) return darkroom;
+  final darkroom = darkroomDestinationForPayload(payload);
+  if (darkroom != null) return AppRoutes.locationOf(darkroom);
   final (:type, argument: arg) = NotificationPayloadType.parse(payload);
   switch (type) {
     case NotificationPayloadType.imageReady:

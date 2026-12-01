@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../utils/darkroom_navigation.dart'
-    show DarkroomTab, darkroomPassLocation, darkroomTabLocation;
+    show
+        DarkroomTab,
+        darkroomFramingLocation,
+        darkroomPassLocation,
+        darkroomTabLocation,
+        darkroomTargetLocation;
 import 'activity_panel.dart';
 import 'package:skotiq_core/providers.dart';
 
@@ -254,8 +258,8 @@ class _TargetLine extends StatelessWidget {
         target.waitingForCalibration
             ? darkroomTabLocation(DarkroomTab.calibration)
             : waiting
-                ? darkroomFramingRoute(target.target)
-                : darkroomTargetRoute(target.target),
+                ? darkroomFramingLocation(target.target)
+                : darkroomTargetLocation(target.target),
       ),
       openLabel: target.waitingForCalibration
           ? 'Open Calibration'
@@ -371,7 +375,7 @@ class RecentBuildsPanel extends ConsumerWidget {
                   const SizedBox(width: SkotiqTokens.spaceSm),
                   Expanded(
                     child: InkWell(
-                      onTap: () => context.go(darkroomTargetRoute(b.target)),
+                      onTap: () => context.go(darkroomTargetLocation(b.target)),
                       child: Text(
                         '${b.target}: ${b.stage == DarkroomJobStage.failed ? (b.error ?? b.message) : b.message}',
                         maxLines: 1,

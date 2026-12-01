@@ -1,6 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart'
-    show NextUseActionId, NextUseStep, kNextUseSteps, stepFor;
+    show
+        AppScreen,
+        FirstLightDestination,
+        NextUseActionId,
+        NextUseStep,
+        ScreenDestination,
+        SettingsDestination,
+        SettingsTopic,
+        kNextUseSteps,
+        stepFor;
 
 void main() {
   group('kNextUseSteps', () {
@@ -30,20 +39,26 @@ void main() {
       ]);
     });
 
-    test('maps each id to the exact deep-link route', () {
+    test('maps each id to the place it opens', () {
       expect(
-        stepFor(NextUseActionId.buildSmartNight).deepLinkRoute,
-        '/planner?tab=scheduler',
+        stepFor(NextUseActionId.buildSmartNight).destination,
+        const ScreenDestination(AppScreen.planTargets),
       );
-      expect(stepFor(NextUseActionId.frameTarget).deepLinkRoute, '/framing');
       expect(
-        stepFor(NextUseActionId.configurePlateSolver).deepLinkRoute,
-        '/settings?section=plate-solving',
+        stepFor(NextUseActionId.frameTarget).destination,
+        const ScreenDestination(AppScreen.framing),
       );
-      expect(stepFor(NextUseActionId.runAutofocus).deepLinkRoute, '/equipment');
       expect(
-        stepFor(NextUseActionId.captureFirstLight).deepLinkRoute,
-        '/imaging?firstLight=1',
+        stepFor(NextUseActionId.configurePlateSolver).destination,
+        const SettingsDestination(SettingsTopic.plateSolving),
+      );
+      expect(
+        stepFor(NextUseActionId.runAutofocus).destination,
+        const ScreenDestination(AppScreen.equipment),
+      );
+      expect(
+        stepFor(NextUseActionId.captureFirstLight).destination,
+        const FirstLightDestination(),
       );
     });
 
@@ -60,55 +75,6 @@ void main() {
           );
           expect(step.iconKey.trim(), isNotEmpty, reason: '${step.id} iconKey');
         }
-      },
-    );
-
-    test('every deep-link route is a parseable, rooted path', () {
-      for (final step in kNextUseSteps) {
-        expect(
-          step.deepLinkRoute.startsWith('/'),
-          isTrue,
-          reason: '${step.id} route must be app-rooted',
-        );
-        // Must not throw — a malformed deep link should fail loudly here.
-        expect(
-          () => Uri.parse(step.deepLinkRoute),
-          returnsNormally,
-          reason: '${step.id} route',
-        );
-      }
-    });
-
-    test('every query parameter value is a non-empty string', () {
-      // Guards against deep links like "?section=" or "?firstLight=" that would
-      // route to the wrong place or be silently ignored at runtime.
-      for (final step in kNextUseSteps) {
-        final uri = Uri.parse(step.deepLinkRoute);
-        uri.queryParameters.forEach((key, value) {
-          expect(
-            key.trim(),
-            isNotEmpty,
-            reason: '${step.id} has an empty query key',
-          );
-          expect(
-            value.trim(),
-            isNotEmpty,
-            reason: '${step.id} query "$key" has an empty value',
-          );
-        });
-      }
-    });
-
-    test(
-      'the configure-plate-solver step carries a non-empty section= value',
-      () {
-        final uri = Uri.parse(
-          stepFor(NextUseActionId.configurePlateSolver).deepLinkRoute,
-        );
-        final section = uri.queryParameters['section'];
-        expect(section, isNotNull);
-        expect(section!.trim(), isNotEmpty);
-        expect(section, 'plate-solving');
       },
     );
   });

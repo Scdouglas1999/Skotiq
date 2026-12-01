@@ -6,13 +6,12 @@
 /// toward their first *productive* actions once readiness is satisfied: plan a
 /// night, frame a target, capture first light, and so on.
 ///
-/// This model is intentionally pure Dart — no Flutter, no Riverpod, no
-/// go_router types — so it can be unit-tested in isolation and reused by any
-/// presentation layer. To stay Flutter-free it stores a stable [iconKey]
-/// string rather than an `IconData`; the presentation layer maps that key to a
-/// concrete `lucide_icons` glyph. This mirrors the pure stance of the readiness
-/// model in `skotiq_core`.
+/// Pure Dart: a step names its icon by [NextUseStep.iconKey] and its place by
+/// a [Destination]; the app maps both.
 library;
+
+import '../destination.dart';
+import '../app_screen.dart';
 
 /// Identifies a single first-real-use action the app suggests after onboarding.
 ///
@@ -39,7 +38,7 @@ enum NextUseActionId {
 /// Rich, presentation-layer content for one first-real-use action step.
 ///
 /// Maps a single [NextUseActionId] to the human-facing copy, a stable icon key,
-/// and the deep-link target the presentation layer navigates to.
+/// and the place the action opens.
 class NextUseStep {
   final NextUseActionId id;
 
@@ -59,12 +58,8 @@ class NextUseStep {
   /// live in `skotiq_core` without importing Flutter.
   final String iconKey;
 
-  /// go_router location to navigate to when the user takes the action.
-  ///
-  /// Any `?section=` query value here is verified by tests to be a non-empty
-  /// string, so a malformed deep link fails the build rather than silently
-  /// routing nowhere.
-  final String deepLinkRoute;
+  /// Where the action takes the user.
+  final Destination destination;
 
   const NextUseStep({
     required this.id,
@@ -72,7 +67,7 @@ class NextUseStep {
     required this.body,
     required this.actionLabel,
     required this.iconKey,
-    required this.deepLinkRoute,
+    required this.destination,
   });
 }
 
@@ -91,7 +86,7 @@ const List<NextUseStep> kNextUseSteps = <NextUseStep>[
         'Smart Night fills the dark hours with several well-placed targets and shows you the plan before anything moves. For one target right now, use Image tonight\'s best target.',
     actionLabel: 'Build Smart Night',
     iconKey: 'sparkles',
-    deepLinkRoute: '/planner?tab=scheduler',
+    destination: ScreenDestination(AppScreen.planTargets),
   ),
   NextUseStep(
     id: NextUseActionId.frameTarget,
@@ -100,7 +95,7 @@ const List<NextUseStep> kNextUseSteps = <NextUseStep>[
         'Compose your shot against a real sky survey so you know exactly what the sensor will capture.',
     actionLabel: 'Open framing',
     iconKey: 'crop',
-    deepLinkRoute: '/framing',
+    destination: ScreenDestination(AppScreen.framing),
   ),
   NextUseStep(
     id: NextUseActionId.configurePlateSolver,
@@ -109,7 +104,7 @@ const List<NextUseStep> kNextUseSteps = <NextUseStep>[
         'Check that your solver is detected so the app can center every target precisely.',
     actionLabel: 'Review solving',
     iconKey: 'crosshair',
-    deepLinkRoute: '/settings?section=plate-solving',
+    destination: SettingsDestination(SettingsTopic.plateSolving),
   ),
   NextUseStep(
     id: NextUseActionId.runAutofocus,
@@ -118,7 +113,7 @@ const List<NextUseStep> kNextUseSteps = <NextUseStep>[
         'Sharpen the optics with a focus run so the app has a known star size to monitor all night.',
     actionLabel: 'Open equipment',
     iconKey: 'focus',
-    deepLinkRoute: '/equipment',
+    destination: ScreenDestination(AppScreen.equipment),
   ),
   NextUseStep(
     id: NextUseActionId.captureFirstLight,
@@ -126,7 +121,7 @@ const List<NextUseStep> kNextUseSteps = <NextUseStep>[
     body: 'Take your first frame and watch it land in the live capture view.',
     actionLabel: 'Capture first light',
     iconKey: 'camera',
-    deepLinkRoute: '/imaging?firstLight=1',
+    destination: FirstLightDestination(),
   ),
 ];
 

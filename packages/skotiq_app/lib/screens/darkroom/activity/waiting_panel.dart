@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_astro/format.dart';
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
+import '../../../utils/darkroom_navigation.dart' show darkroomFramingLocation;
 import 'activity_panel.dart';
 import 'package:skotiq_core/providers.dart';
 
@@ -77,7 +77,7 @@ class _WaitingRow extends ConsumerWidget {
     void open() {
       final jobs = ref.read(darkroomBuildJobsProvider.notifier);
       if (!jobs.busy) jobs.reviewHeld(job.target);
-      context.go(darkroomFramingRoute(job.target));
+      context.go(darkroomFramingLocation(job.target));
     }
 
     return Container(

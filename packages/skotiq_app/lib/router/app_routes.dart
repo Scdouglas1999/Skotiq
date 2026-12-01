@@ -9,7 +9,15 @@ library;
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
-import 'package:skotiq_core/models.dart' show AppScreen;
+import 'package:skotiq_core/models.dart'
+    show
+        AppScreen,
+        DarkroomDestination,
+        Destination,
+        FirstLightDestination,
+        ScreenDestination,
+        SettingsDestination,
+        SettingsTopic;
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
 
 import '../localization/skotiq_localizations.dart';
@@ -155,7 +163,8 @@ enum AppRoute {
     palette: true,
     screen: AppScreen.settings,
   ),
-  plateSolvingSettings('/settings/plate-solving', screen: AppScreen.settings),
+  plateSolvingSettings('/settings/plate-solving',
+      screen: AppScreen.plateSolving),
   polarAlignment(
     '/polar-alignment',
     label: EnglishLabel('Polar alignment'),
@@ -616,6 +625,50 @@ class SkyTarget {
 /// Locations for routes that take parameters. A route without any is
 /// [AppRoute.path].
 abstract final class AppRoutes {
+  /// The location of a place a core model names.
+  static String locationOf(Destination destination) => switch (destination) {
+        ScreenDestination(:final screen) => _screenLocation(screen),
+        SettingsDestination(:final topic) => settings(switch (topic) {
+            SettingsTopic.location => SettingsSectionId.location,
+            SettingsTopic.filesStorage => SettingsSectionId.filesStorage,
+            SettingsTopic.plateSolving => SettingsSectionId.plateSolving,
+            SettingsTopic.endOfNightCalibration =>
+              SettingsSectionId.endOfNightCalibration,
+          }),
+        FirstLightDestination() => imaging(firstLight: true),
+        DarkroomDestination(:final target?, :final framingCheck) =>
+          darkroom(DarkroomRoute(
+            target: target,
+            view: framingCheck
+                ? DarkroomTargetView.framing
+                : DarkroomTargetView.detail,
+          )),
+        DarkroomDestination() =>
+          darkroom(const DarkroomRoute(tab: DarkroomTab.activity)),
+      };
+
+  static String _screenLocation(AppScreen screen) => switch (screen) {
+        AppScreen.dashboard => AppRoute.tonight.path,
+        AppScreen.equipment => AppRoute.equipment.path,
+        AppScreen.imaging => AppRoute.imaging.path,
+        AppScreen.guiding => AppRoute.guiding.path,
+        AppScreen.sequencer => AppRoute.sequencer.path,
+        AppScreen.planner => AppRoute.planner.path,
+        AppScreen.planTargets => planner(tab: PlannerTab.targets),
+        AppScreen.planetarium => planner(tab: PlannerTab.planetarium),
+        AppScreen.framing => planner(tab: PlannerTab.framing),
+        AppScreen.analytics => AppRoute.analytics.path,
+        AppScreen.darkroom => AppRoute.darkroom.path,
+        AppScreen.science => analytics(tab: AnalyticsTab.science),
+        AppScreen.flatWizard => AppRoute.flatWizard.path,
+        AppScreen.weather => AppRoute.weather.path,
+        AppScreen.transients => observingAlerts(),
+        AppScreen.diagnostics => AppRoute.diagnosticsDump.path,
+        AppScreen.settings => AppRoute.settings.path,
+        AppScreen.plateSolving => AppRoute.plateSolvingSettings.path,
+        AppScreen.unknown => AppRoute.tonight.path,
+      };
+
   static String planner({
     PlannerTab? tab,
     DiscoverView? view,

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,10 +13,13 @@ import 'package:skotiq_app/router/settings_sections.dart';
 import 'package:skotiq_core/models.dart'
     show
         AppScreen,
+        DarkroomDestination,
+        Destination,
+        FirstLightDestination,
+        ScreenDestination,
+        SettingsDestination,
+        SettingsTopic,
         buildReadinessReport,
-        darkroomActivityRoute,
-        darkroomFramingRoute,
-        darkroomTargetRoute,
         kNextUseSteps;
 
 import '../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -402,7 +403,7 @@ void main() {
         ('/dashboard', AppScreen.dashboard),
         ('/imaging/preview/4', AppScreen.imaging),
         ('/darkroom?master=3', AppScreen.darkroom),
-        ('/settings/plate-solving', AppScreen.settings),
+        ('/settings/plate-solving', AppScreen.plateSolving),
         ('/diagnostics/dump', AppScreen.diagnostics),
         ('/session-review?session=1', AppScreen.unknown),
       ]) {
@@ -410,9 +411,7 @@ void main() {
       }
     });
 
-    // Core models carry routes as strings (some cross the wire), so they cannot
-    // name the table; this keeps them pointing at it.
-    test('links written by core land on a route', () {
+    test('every place a core model names lands on a route', () {
       final allFailing = buildReadinessReport(
         cameraConnected: false,
         mountConnected: false,
@@ -427,18 +426,58 @@ void main() {
         otherAssignedProfileDeviceCount: 1,
         offlineProfileDevices: const ['Focuser'],
       );
-      final locations = [
-        darkroomTargetRoute('NGC 891'),
-        darkroomFramingRoute('NGC 891'),
-        darkroomActivityRoute,
-        for (final step in kNextUseSteps) step.deepLinkRoute,
+      final destinations = <Destination>[
+        for (final screen in AppScreen.values)
+          if (screen != AppScreen.unknown) ScreenDestination(screen),
+        for (final topic in SettingsTopic.values) SettingsDestination(topic),
+        const FirstLightDestination(),
+        const DarkroomDestination.target('NGC 891'),
+        const DarkroomDestination.framingCheck('NGC 891'),
+        const DarkroomDestination.activity(),
+        for (final step in kNextUseSteps) step.destination,
         for (final item in allFailing.items)
-          if (item.fixRoute case final route?) route,
+          if (item.fix case final fix?) fix,
       ];
-      expect(locations, hasLength(greaterThan(12)));
-      for (final location in locations) {
-        expect(_unresolved(location), isNull, reason: location);
+      for (final destination in destinations) {
+        final location = AppRoutes.locationOf(destination);
+        expect(_unresolved(location), isNull, reason: '$destination');
       }
+    });
+
+    test('a core place opens what it names', () {
+      DarkroomRoute darkroomAt(Destination destination) =>
+          DarkroomRoute.fromUri(Uri.parse(AppRoutes.locationOf(destination)));
+      expect(
+        darkroomAt(const DarkroomDestination.target('NGC 891')),
+        const DarkroomRoute(target: 'NGC 891'),
+      );
+      expect(
+        darkroomAt(const DarkroomDestination.framingCheck('NGC 891')),
+        const DarkroomRoute(
+          target: 'NGC 891',
+          view: DarkroomTargetView.framing,
+        ),
+      );
+      expect(
+        darkroomAt(const DarkroomDestination.activity()),
+        const DarkroomRoute(tab: DarkroomTab.activity),
+      );
+      expect(
+        AppRoutes.asksForFirstLight(
+          Uri.parse(AppRoutes.locationOf(const FirstLightDestination())),
+        ),
+        isTrue,
+      );
+      expect(
+        AppRoutes.locationOf(
+          const SettingsDestination(SettingsTopic.plateSolving),
+        ),
+        AppRoutes.settings(SettingsSectionId.plateSolving),
+      );
+      expect(
+        AppRoutes.locationOf(const ScreenDestination(AppScreen.plateSolving)),
+        AppRoute.plateSolvingSettings.path,
+      );
     });
 
     test('a link to no route, or with a word no tab answers to, is caught', () {
@@ -450,41 +489,6 @@ void main() {
       expect(_unresolved('/settings?section=nope'), contains('section=nope'));
       expect(_unresolved('/equipment?tab=cameras'), contains('tab=cameras'));
       expect(_unresolved('/darkroom?tab=library'), contains('tab=library'));
-    });
-
-    // The lists above name the models known to carry a route. This reads the
-    // source so a route string added to core later is checked without anyone
-    // remembering to add it here.
-    test('every route string in core lands on a route', () {
-      final firstSegments = {
-        for (final route in AppRoute.values) route.path.split('/')[1],
-      };
-      final literal = RegExp(
-        "['\"](/(?:${firstSegments.map(RegExp.escape).join('|')})"
-        "(?:[/?][^'\"\\s]*)?)['\"]",
-      );
-      final coreLib = Directory('../skotiq_core/lib');
-      expect(coreLib.existsSync(), isTrue, reason: 'run from skotiq_app');
-      final found = <String>{};
-      for (final file in coreLib.listSync(recursive: true).whereType<File>()) {
-        if (!file.path.endsWith('.dart') || file.path.endsWith('.g.dart')) {
-          continue;
-        }
-        final source = file.readAsStringSync();
-        for (final match in literal.allMatches(source)) {
-          final location = match.group(1)!;
-          // An interpolated value stands for any id or name.
-          final sample = location.replaceAll(RegExp(r'\$\{[^}]*\}'), 'x');
-          found.add(sample);
-          expect(
-            _unresolved(sample),
-            isNull,
-            reason: '${file.path}: $location',
-          );
-        }
-      }
-      expect(found, hasLength(greaterThan(8)));
-      expect(found, contains('/settings?section=plate-solving'));
     });
   });
 }
