@@ -87,6 +87,7 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
     // timer that reschedules only after the request settles: Timer.periodic
     // would overlap slow host requests and amplify a degraded connection.
     late final Future<void> Function() poll;
+    Object? lastPollError;
     void schedulePoll() {
       if (completer.isCompleted) return;
       pollTimer = Timer(pollInterval, () => unawaited(poll()));
@@ -96,9 +97,9 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
       if (completer.isCompleted) return;
       try {
         observe(await getJob(jobId));
-      } catch (_) {
-        // Silent retry — the next poll tick will try again. The timeout
-        // protects against indefinite hangs.
+      } catch (error) {
+        // The next tick retries; a timeout names the last failure.
+        lastPollError = error;
       } finally {
         schedulePoll();
       }
@@ -111,7 +112,8 @@ mixin _NetworkBackendRemoteOperations on NetworkBackendTransport {
       pollTimer?.cancel();
       completer.completeError(
         TimeoutException(
-          'Job $jobId did not reach a terminal state within $timeout',
+          'Job $jobId did not reach a terminal state within $timeout'
+          '${lastPollError == null ? '' : '; the last poll failed: $lastPollError'}',
         ),
       );
     });
