@@ -125,7 +125,7 @@ apps/desktop/lib/headless_api/handlers/weather_handlers.dart	handleGetRadarData	
 apps/desktop/lib/headless_api/handlers/weather_handlers.dart	handleGetRadarData	literal_null_coalesce	1	V0036	if ((query['lat'] ?? '').isEmpty || (query['lon'] ?? '').isEmpty) {
 apps/desktop/lib/headless_api/job_manager.dart	Job	comment_best_effort	1	V0121	/// best-effort correlation between a job and the underlying driver's
 apps/desktop/lib/headless_api/mount_move.dart	guiderSilentOk	literal_null_coalesce	1	V0036	optionalBool(payload, GuiderForMove.silentOkKey) ?? false;
-apps/desktop/lib/headless_api/validation.dart	errorTranslationMiddleware	literal_null_coalesce	1	V0068	if (shouldBypass?.call(request) ?? false) {
+apps/desktop/lib/headless_api_server/http_middleware.dart	errorTranslationMiddleware	literal_null_coalesce	1	V0068	if (shouldBypass?.call(request) ?? false) {
 apps/desktop/lib/headless_api_server/server_lifecycle.dart	_startServer	comment_best_effort	1	V0121	// Best-effort: learn our own tailnet address so /api/info can hand it to a
 apps/desktop/lib/headless_api_server/server_lifecycle.dart	_stopServer	comment_best_effort	1	V0121	// Best-effort: if the underlying LazyDatabase never opened (e.g. startup
 apps/desktop/lib/host/host_checkpoint_directory.dart	configured	literal_null_coalesce	1	R9-003	bool configured(String name) => (environment[name]?.trim() ?? '').isNotEmpty;
