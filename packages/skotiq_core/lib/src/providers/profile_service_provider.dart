@@ -3,22 +3,19 @@ import '../services/profile_service.dart';
 import 'async_scope.dart';
 import 'database_provider.dart';
 import 'device_service_providers.dart';
-import 'linked_host.dart';
+import 'host_role.dart';
 import 'profiles_provider.dart';
 import 'settings_provider.dart';
 
-/// The profiles the profile operations read: the linked host's, else this
-/// process's database.
-final profileStoreProvider = Provider<ProfileStore>((ref) {
-  final host = ref.watch(linkedHostProfilesProvider);
-  if (host == null) {
-    return LocalProfileStore(ref.watch(equipmentProfilesDaoProvider));
-  }
-  return HostProfileStore(
-    host,
+/// The equipment profiles of whichever machine is the imaging host, as the
+/// profile operations read them.
+final profileStoreProvider = hostRoleProvider<ProfileStore>(
+  here: (ref) => LocalProfileStore(ref.watch(equipmentProfilesDaoProvider)),
+  linked: (ref, host) => HostProfileStore(
+    host.profiles,
     onProfilesAdded: () => ref.invalidate(equipmentProfilesProvider),
-  );
-});
+  ),
+);
 
 final profileServiceProvider = Provider<ProfileService>(
   (ref) => profileServiceFor(ref, ref.watch(profileStoreProvider)),

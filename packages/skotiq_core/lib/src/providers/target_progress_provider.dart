@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/scheduler/target_progress.dart';
 import '../services/scheduler/target_progress_service.dart';
-import 'backend_provider.dart';
+import 'host_role.dart';
 import 'database_provider.dart';
 import 'scheduler/integration_goal_service_provider.dart';
 
@@ -13,6 +13,14 @@ final targetProgressServiceProvider = Provider<TargetProgressService>((ref) {
     goalService: ref.watch(integrationGoalServiceProvider),
   );
 });
+
+/// Whether target progress counts the imaging host's frames as this client
+/// reads them (true), or the service reads them from this process's
+/// database (false).
+final _progressCountsHostFramesProvider = hostRoleProvider<bool>(
+  here: (_) => false,
+  linked: (_, _) => true,
+);
 
 /// Per-target progress, keyed by target id.
 ///
@@ -29,7 +37,7 @@ final targetProgressProvider = FutureProvider.autoDispose
       // changes; the heavy aggregation work happens in the service.
       final images = await ref.watch(allDbImagesProvider.future);
       final targets = await ref.watch(allDbTargetsProvider.future);
-      final useHostImages = ref.watch(isRemoteModeProvider);
+      final useHostImages = ref.watch(_progressCountsHostFramesProvider);
 
       for (final target in targets) {
         if (target.id == targetId) {
