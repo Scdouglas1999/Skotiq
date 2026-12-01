@@ -40,6 +40,7 @@ class NightMountFacts {
     required this.capabilitiesLoading,
     this.guardBlockReason,
     this.flipInProgress = false,
+    this.slewRefusal,
   });
 
   final MountState mount;
@@ -55,6 +56,9 @@ class NightMountFacts {
 
   final bool flipInProgress;
 
+  /// Why the run refuses a hand slew now (a GoTo, a jog), or null.
+  final String? slewRefusal;
+
   bool get connected =>
       mount.connectionState == DeviceConnectionState.connected &&
       mount.deviceId != null;
@@ -66,12 +70,14 @@ class NightMountFacts {
   /// [allowParked] for Unpark and the commands that work on a parked mount;
   /// [allowDuringRun] for the ones a loaded run does not own;
   /// [allowWhileGuarded] for jogging, which stays open while the mount guard
-  /// refuses automatic moves.
+  /// refuses automatic moves; [handSlew] for a GoTo or a jog, which the run
+  /// admits while it is paused.
   String? baseReason(
     SkotiqLocalizations l10n, {
     bool allowParked = false,
     bool allowDuringRun = false,
     bool allowWhileGuarded = false,
+    bool handSlew = false,
   }) {
     if (!inputs.canCommand) return l10n.text('nightActWhyNoHost');
     if (!connected) return l10n.text('nightActWhyNoMount');
@@ -79,7 +85,12 @@ class NightMountFacts {
     if (!allowWhileGuarded && guardBlockReason != null) {
       return guardBlockReason;
     }
-    if (!allowDuringRun && runActive) return l10n.text('nightActWhyRunOwns');
+    if (handSlew) {
+      final refused = slewRefusal;
+      if (refused != null) return refused;
+    } else if (!allowDuringRun && runActive) {
+      return l10n.text('nightActWhyRunOwns');
+    }
     final action = inputs.action;
     if (action.isBusy) {
       final active = action.active;
@@ -116,6 +127,8 @@ NightMountFacts watchNightMountFacts(WidgetRef ref, BuildContext context) {
     capabilitiesLoading: caps?.isLoading == true,
     guardBlockReason: ref.watch(mountGuardEntryProvider(deviceId))?.blockReason,
     flipInProgress: ref.watch(isFlipInProgressProvider),
+    slewRefusal:
+        ref.watch(manualCommandRefusalProvider(RigActivity.slew))?.message,
   );
 }
 
@@ -161,7 +174,8 @@ class _NightMountTabState extends ConsumerState<NightMountTab> {
 
     // Jogging stays open while the guard refuses automatic moves: moving the
     // mount home by hand is one way to recover it.
-    final padReason = facts.baseReason(l10n, allowWhileGuarded: true);
+    final padReason =
+        facts.baseReason(l10n, allowWhileGuarded: true, handSlew: true);
     return NightPanelBody(
       children: [
         const _FlipProgressSection(),

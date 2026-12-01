@@ -3,6 +3,7 @@
 // and Dec typed by hand are used as typed.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/settings.dart';
@@ -67,13 +68,16 @@ class _CenterRecorder extends CenteringRun {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<(HarnessHandle, List<String>)> pump(WidgetTester tester) async {
+  Future<(HarnessHandle, List<String>)> pump(
+    WidgetTester tester, {
+    SequenceExecutionState run = SequenceExecutionState.idle,
+  }) async {
     final lookups = <String>[];
     final handle = await pumpPanelTab(
       tester,
       const NightMountTab(),
       overrides: [
-        ...panelOverrides(),
+        ...panelOverrides(inputs: panelInputs(runState: run)),
         mountCommandServiceProvider.overrideWith(_SlewRecorder.new),
         nightGoToResolverProvider.overrideWithValue((query) async {
           lookups.add(query);
@@ -91,6 +95,24 @@ void main() {
 
   _SlewRecorder commands(HarnessHandle handle) =>
       handle.container.read(mountCommandServiceProvider) as _SlewRecorder;
+
+  testWidgets('a paused run admits a GoTo', (tester) async {
+    await pump(tester, run: SequenceExecutionState.paused);
+    await tester.enterText(find.byKey(_name), 'NGC 7331');
+    await tester.pump();
+    expect(isEnabled(tester, _slew), isTrue);
+  });
+
+  testWidgets('a running run refuses a GoTo with its reason', (tester) async {
+    await pump(tester, run: SequenceExecutionState.running);
+    await tester.enterText(find.byKey(_name), 'NGC 7331');
+    await tester.pump();
+    expect(isEnabled(tester, _slew), isFalse);
+    expect(
+      tooltipOf(tester, _slew),
+      'A sequence is running. Pause it to slew the mount by hand.',
+    );
+  });
 
   testWidgets('a typed name is looked up when Slew is pressed', (tester) async {
     final (handle, lookups) = await pump(tester);

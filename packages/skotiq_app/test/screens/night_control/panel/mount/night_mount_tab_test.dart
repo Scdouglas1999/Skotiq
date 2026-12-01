@@ -3,6 +3,7 @@
 // caution, and the 300 px layout.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_app/widgets/mount/mount_jog.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_app/screens/night_control/panel/mount/night_mount_tab.dart';
 import 'package:skotiq_app/screens/night_control/panel/panel_widgets.dart';
@@ -464,9 +465,27 @@ void main() {
       'The run controls this while it is loaded',
     );
     expect(
-      find.text('The run controls this while it is loaded'),
+      find.text('A sequence is running. Pause it to slew the mount by hand.'),
       findsWidgets,
-      reason: 'the move pad states why it is inert',
+      reason: 'the move pad states the run\'s reason',
+    );
+  });
+
+  testWidgets('a paused run admits the move pad and a GoTo, not tracking',
+      (tester) async {
+    await pumpPanelTab(
+      tester,
+      const NightMountTab(),
+      overrides: panelOverrides(
+        inputs: panelInputs(runState: SequenceExecutionState.paused),
+      ),
+    );
+    const sidereal = ValueKey<String>('nightMount.rate.sidereal');
+    expect(isEnabled(tester, sidereal), isFalse);
+    expect(find.byKey(mountJogDisabledVeilKey), findsNothing);
+    expect(
+      find.text('A sequence is running. Pause it to slew the mount by hand.'),
+      findsNothing,
     );
   });
 }

@@ -211,9 +211,13 @@ class _NightMountGoToSectionState extends ConsumerState<NightMountGoToSection> {
       _ => l10n.text('nightScopeWhyCommandRunning'),
     };
 
-    // Slew and Sync: nothing in flight, a run not loaded, an unparked mount.
-    String? plainReason(bool Function(MountCapabilities) can) {
-      final reason = facts.baseReason(l10n);
+    // Slew and Sync: nothing in flight, an unparked mount, and a run that
+    // admits the command (a paused run admits a GoTo; Sync waits for no run).
+    String? plainReason(
+      bool Function(MountCapabilities) can, {
+      bool handSlew = false,
+    }) {
+      final reason = facts.baseReason(l10n, handSlew: handSlew);
       if (reason != null) return reason;
       if (noCoordinates != null) return noCoordinates;
       if (busy != null) return busy;
@@ -224,7 +228,10 @@ class _NightMountGoToSectionState extends ConsumerState<NightMountGoToSection> {
       return null;
     }
 
-    final slewReason = plainReason((c) => c.canSlew || c.canSlewAsync);
+    final slewReason = plainReason(
+      (c) => c.canSlew || c.canSlewAsync,
+      handSlew: true,
+    );
     final syncReason = plainReason((c) => c.canSync);
 
     // Slew & center on the run's target goes through the action controller,

@@ -211,6 +211,13 @@ List<Override> panelOverrides({
       mountCapabilitiesProvider(kMountId)
           .overrideWith((_) async => capabilities),
       nightActionInputsProvider.overrideWithValue(inputs ?? panelInputs()),
+      // The run the inputs describe, for the rules read from the run itself.
+      runRecordProvider.overrideWith(
+        (ref) => RunRecordNotifier(
+          ref,
+          RunRecord(lifecycle: (inputs ?? panelInputs()).runState),
+        ),
+      ),
       nightActionApiProvider.overrideWithValue(api ?? RecordingActionApi()),
       nightActionStateProvider.overrideWithValue(action),
       nightCenterTargetProvider.overrideWithValue(null),
