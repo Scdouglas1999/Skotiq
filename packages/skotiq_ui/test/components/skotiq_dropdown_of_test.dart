@@ -63,4 +63,31 @@ void main() {
     );
     expect(find.text('Pick one'), findsOneWidget);
   });
+
+  testWidgets('a label sits above the control and names it; a helper sits '
+      'below', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      host(
+        SkotiqDropdown.of<int>(
+          value: 1,
+          options: const [0, 1],
+          labelOf: (q) => 'QoS $q',
+          onChanged: (_) {},
+          label: 'Quality of service',
+          helperText: 'Level 1 resends until the broker answers.',
+        ),
+      ),
+    );
+
+    final caption = tester.getRect(find.text('Quality of service'));
+    final control = tester.getRect(find.text('QoS 1'));
+    final helper = tester.getRect(
+      find.text('Level 1 resends until the broker answers.'),
+    );
+    expect(caption.bottom, lessThanOrEqualTo(control.top));
+    expect(helper.top, greaterThanOrEqualTo(control.bottom));
+    expect(find.bySemanticsLabel(RegExp('Quality of service')), findsWidgets);
+    semantics.dispose();
+  });
 }
