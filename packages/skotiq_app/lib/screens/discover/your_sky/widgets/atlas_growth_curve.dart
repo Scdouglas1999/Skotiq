@@ -23,7 +23,6 @@ class AtlasGrowthCurvePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = SkotiqColors.of(context);
     final points = curve.points;
 
     if (points.length < 2) {
