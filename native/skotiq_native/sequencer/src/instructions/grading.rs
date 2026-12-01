@@ -322,9 +322,11 @@ pub fn resolve_reject_dir(base: &std::path::Path, override_path: Option<&str>) -
 /// forensics — snapshot the live environmental telemetry into a
 /// single `EnvironmentSnapshot`. Each field is read independently with
 /// `try_read()` semantics emulated by an `await`; the analyzer treats
-/// `None` honestly (no fabrication of stand-ins).
+/// `None` honestly (no fabrication of stand-ins). The guide RMS is the
+/// frame's own, the one its `GUIDERMS` card carries.
 pub(crate) async fn build_environment_snapshot(
     ctx: &InstructionContext,
+    guide_rms_arcsec: Option<f64>,
 ) -> crate::quality::EnvironmentSnapshot {
     let sky_brightness_mag = *ctx.run.conditions.sky_brightness_mag.read().await;
     let cloud_cover_percent = ctx
@@ -335,20 +337,6 @@ pub(crate) async fn build_environment_snapshot(
         .await
         .current_cover_percent;
     let wind_kph = *ctx.run.conditions.wind_kph.read().await;
-    // Guide RMS — pull the most recent sample from the trigger state's
-    // rolling guide-RMS history. The history is a `Vec<(Instant, f64)>`
-    // already maintained for the GuidingFailed trigger evaluator.
-    let guide_rms_arcsec = if let Some(trigger_state_lock) = &ctx.run.trigger_state {
-        let state = trigger_state_lock.read().await;
-        state
-            .latches
-            .guiding_rms_history
-            .as_ref()
-            .and_then(|h| h.last())
-            .map(|(_, rms)| *rms)
-    } else {
-        None
-    };
     let sensor_temp_c = *ctx.run.conditions.sensor_temp_c.read().await;
     crate::quality::EnvironmentSnapshot {
         sky_brightness_mag,
@@ -425,7 +413,7 @@ pub(crate) async fn emit_grade_progress(
     // values reported in the event match the values fed to the
     // classifier. (Two separate reads could race against the
     // `SequenceExecutor::update_cloud_motion` / `update_sky_brightness` feed.)
-    let env_snapshot = build_environment_snapshot(ctx).await;
+    let env_snapshot = build_environment_snapshot(ctx, frame_ctx.guide_rms_arcsec).await;
     match &grade {
         crate::quality::FrameGrade::Pass => {
             let accepted = frames_accepted.fetch_add(1, Ordering::Relaxed) + 1;

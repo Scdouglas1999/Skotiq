@@ -915,6 +915,16 @@ pub(crate) async fn status() -> Result<GuiderStatus, SkotiqError> {
     })
 }
 
+/// The guide RMS PHD2 shows under its graph, in pixels; `None` without a
+/// PHD2 link.
+pub(crate) async fn graph_rms() -> Option<skotiq_phd2::GraphRms> {
+    client_slot()
+        .read()
+        .await
+        .as_ref()
+        .map(skotiq_phd2::Phd2Client::graph_rms)
+}
+
 pub(crate) async fn star_image(size: u32) -> Result<GuideStarImage, SkotiqError> {
     let mut client = phd2_client().await?;
 

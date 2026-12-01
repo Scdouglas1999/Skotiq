@@ -23,7 +23,10 @@ pub struct GuiderStatus {
     /// What the guider is doing. The app spells it as a word for the
     /// headless API: `test_fixtures/guider_state/words.json`.
     pub state: GuiderActivity,
-    /// Guide error RMS in arcseconds.
+    /// Root mean square distance of the guide star from its lock position.
+    /// PHD2 reports pixels over the guiding session's last 100 steps; the
+    /// built-in guider reports arcseconds. The RMS PHD2 itself shows is
+    /// [`Guider::shown_rms_arcsec`].
     pub rms_ra: f64,
     pub rms_dec: f64,
     pub rms_total: f64,
@@ -396,6 +399,18 @@ impl Guider {
         };
         status.stop_reason = stop_reason::reported(&status.state);
         Ok(status)
+    }
+
+    /// Total guide RMS in arcseconds as the guider shows it, for frame
+    /// records: PHD2's graph RMS times its pixel scale, or the built-in
+    /// guider's own RMS, which it keeps in arcseconds. `None` without a pixel
+    /// scale or before the first counted step.
+    pub(crate) async fn shown_rms_arcsec(self, status: &GuiderStatus) -> Option<f64> {
+        let arcsec = match self {
+            Self::Phd2 => phd2::graph_rms().await?.total_px * status.pixel_scale?,
+            Self::Builtin => status.rms_total,
+        };
+        (arcsec.is_finite() && arcsec > 0.0).then_some(arcsec)
     }
 
     pub(crate) async fn calibration(self) -> Result<GuiderCalibration, SkotiqError> {
