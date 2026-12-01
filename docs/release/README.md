@@ -4,7 +4,7 @@
 
 The [latest public release on GitHub](https://github.com/Scdouglas1999/Skotiq/releases/latest) includes downloads for Windows, Linux and Android.
 
-This source tree is **Skotiq 9.5.0**. Its release notes cover the phone reaching every host setting, DepthLock on the host, real trigger pauses, and helper programs on Linux. [9.5.0 release notes](v9.5.0.md)
+This source tree is **Skotiq 9.6.0**. Its release notes cover the start-of-night setup strip, live polar alignment activity, the mount's real move rates, one button size per role, PHD2-matched guiding RMS, and Gemini devices with panel flats. [9.6.0 release notes](v9.6.0.md)
 
 [Changelog](../CHANGELOG.md) · [Compatibility](../known-limitations.md)
 

@@ -9,6 +9,10 @@ Engineering cross-references in the form `(§N.M)` point at the
 `docs/plans/2026-05-09-v250-audit-fixes.md` v2.5.0 pre-release audit and are
 intended for code reviewers rather than end users.
 
+## [9.6.0] — 2026-12-01
+
+A setup strip on Tonight opens each start-of-night tool, polar alignment shows what the rig is doing while it runs, the Move rate list reads the mount's real rates and native mounts move by hand, every button role has one size and shape, guiding RMS matches PHD2, and Gemini devices and flat panels in the Flat Wizard are supported; much of the code behind them was reorganized so each rule lives in one place. Upgrade the host and linked clients together. See the [release notes](release/v9.6.0.md).
+
 ## [9.5.0] — 2026-11-28
 
 The phone as a remote control reaches every host setting (alerts, plugins, backup schedule, Report tab), DepthLock is anchored on the imaging host, trigger pauses are real pauses, and a Linux host reads each helper program's own exit code. Upgrade the host and linked clients together. See the [release notes](release/v9.5.0.md).
