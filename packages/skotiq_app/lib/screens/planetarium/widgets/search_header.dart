@@ -25,11 +25,9 @@ class SearchHeader extends ConsumerStatefulWidget {
 
   /// Whether the floating result list belongs to this header.
   ///
-  /// False when the host already renders the same results underneath it — the
-  /// plan panel's Search tab does. Both drew at once: a narrow overlay painted
-  /// over a wider list, the front one clipped mid-row and the back one's rows
-  /// showing through the edges, with both reported to accessibility. The
-  /// coordinate branch has no equivalent below and still opens.
+  /// False when the host already renders the same results underneath it, as
+  /// the plan panel's Search tab does. The coordinate result has no equivalent
+  /// below and still opens.
   final bool showResultSuggestions;
 
   const SearchHeader({

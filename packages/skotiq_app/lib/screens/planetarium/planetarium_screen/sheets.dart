@@ -1,19 +1,14 @@
 // ignore_for_file: invalid_use_of_protected_member
-// Filter, context-menu, object-info, sidebar and mobile-search sheet presenters.
+// Context-menu, plan-panel and phone search sheet presenters.
 part of '../planetarium_screen.dart';
 
 extension _PlanetariumScreenSheets on _PlanetariumScreenState {
   void _showContextMenu(BuildContext context, Offset position) {
     showMenu<String>(
       context: context,
-      // [position] is the GLOBAL pointer position; `showMenu` measures its
+      // [position] is the global pointer position; `showMenu` measures its
       // insets against the nested Navigator's overlay, which under `AppShell`
-      // starts below the title bar and right of the nav rail. Measured live,
-      // the unconverted version put this menu a title-bar height below the
-      // cursor and — because deriving the right inset from the overlay's own
-      // width made `left > right` — flipped it to right-alignment, so it
-      // landed LEFT of the cursor and moved 104 px sideways when the nav rail
-      // was expanded without the cursor moving at all.
+      // starts below the title bar and right of the nav rail.
       position: menuPositionFromPoint(context, position),
       items: [
         const PopupMenuItem<String>(

@@ -32,11 +32,8 @@ extension _PlanetariumShell on _PlanetariumScreenState {
 
         // Canvas width the right-docked panel takes away, 0 when none is open.
         //
-        // Insetting the overlays by the drawer's width is what makes "docked"
-        // true — the panel takes space rather than covering controls. Laid out
-        // across the FULL stack the bottom chrome runs under the drawer, which
-        // at 900 px puts it over the time transport: seconds hidden behind the
-        // panel, fast-forward unclickable.
+        // The overlays are inset by it, so a docked panel takes space rather
+        // than covering controls.
         final dockedWidth = !isPhone && (_layersPanelOpen || _planPanelOpen)
             ? _shellPanelWidth(constraints.maxWidth)
             : 0.0;
@@ -85,7 +82,7 @@ extension _PlanetariumShell on _PlanetariumScreenState {
                           final horizonProfile =
                               ref.watch(horizonProfileProvider);
                           // Sky-survey imagery behind the chart, for the narrow
-                          // fields where the star catalogue runs out (~3 stars
+                          // fields where the star catalog runs out (~3 stars
                           // per square degree). Off unless the user turns it on
                           // AND the view is zoomed in past the threshold, so
                           // the common case allocates nothing. `occludes` is
@@ -175,9 +172,9 @@ extension _PlanetariumShell on _PlanetariumScreenState {
                   ),
 
                   // Sky-survey imagery credit
-                  // A licence obligation, not chrome: CDS and the survey
+                  // A license obligation, not chrome: CDS and the survey
                   // publishers require the credit whenever their imagery is on
-                  // screen. Top-centre is the one free band (the fallback
+                  // screen. Top-center is the one free band (the fallback
                   // banner is top-left, the perf HUD top-right, and the compass
                   // / minimap / time control / info bar own the bottom edge).
                   // Only the pill itself is hit-testable, so the Align over
@@ -311,9 +308,8 @@ extension _PlanetariumShell on _PlanetariumScreenState {
                           focusNode: _searchFocusNode,
                           leading: Align(
                             alignment: Alignment.centerRight,
-                            child: IconButton(
-                              icon: Icon(SkotiqIcons.close,
-                                  size: 18, color: colors.textSecondary),
+                            child: SkotiqIconButton(
+                              icon: SkotiqIcons.close,
                               tooltip: 'Close',
                               onPressed: () =>
                                   _update(() => _planPanelOpen = false),
@@ -555,17 +551,10 @@ class _SearchCommandTargetState extends State<_SearchCommandTarget> {
 ///
 /// The bottom band holds four things: the compass HUD (left), the horizon
 /// minimap (right, inset by any docked panel), the info bar (full width) and
-/// the transport, centred. Insetting the transport by the docked panel's width
-/// alone — the D-4 fix — moved it INTO the two instruments at 900 px: the
-/// transport spanned x 283–555 across a compass at 240–315 and a minimap at
-/// 500–620, hiding the compass's `S` label, the altitude ticks and the
-/// minimap's `W`. One overlap had simply replaced another.
-///
-/// So the band the transport may centre in excludes whatever instrument is on
-/// screen; and when what remains is too narrow to hold the panel, the transport
-/// moves UP over the sky instead of being squeezed into them. Pure so the two
-/// live geometries (900 px with a drawer, 1600 px with a drawer) are pinned by
-/// arithmetic rather than by a screenshot.
+/// the transport, centered. The band the transport may center in excludes
+/// whatever instrument is on screen and any docked panel; when what remains is
+/// too narrow to hold the transport, it moves up over the sky instead of
+/// overlapping them.
 @visibleForTesting
 ({double left, double right, double bottom}) planetariumTransportBand({
   required double stackWidth,
@@ -596,13 +585,10 @@ class _SearchCommandTargetState extends State<_SearchCommandTarget> {
   );
 }
 
-/// The time transport, centred over the sky the user can actually see.
+/// The time transport, centered over the sky the user can actually see.
 ///
-/// [dockedWidth] is how much of the stack's right edge a docked panel owns. It
-/// is not decoration: laid out across the FULL stack (dockedWidth ignored) the
-/// transport slid under an open Layers drawer at 900 px — the clock rendered as
-/// `18:46:` with the seconds behind the panel, and the fast-forward button was
-/// unreachable because the drawer took the clicks.
+/// [dockedWidth] is how much of the stack's right edge a docked panel owns;
+/// the transport never lays out under it.
 class PlanetariumTransportSlot extends ConsumerWidget {
   const PlanetariumTransportSlot({
     super.key,
@@ -617,7 +603,7 @@ class PlanetariumTransportSlot extends ConsumerWidget {
   final double dockedWidth;
 
   /// Width of the sky stack this transport is positioned in. Null keeps the
-  /// pre-instrument behaviour (centre in everything left of the docked panel),
+  /// pre-instrument behavior (center in everything left of the docked panel),
   /// which is what the standalone widget tests pump.
   final double? stackWidth;
 
