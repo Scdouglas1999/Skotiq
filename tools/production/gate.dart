@@ -207,6 +207,7 @@ final List<Check> checks = [
     'design-tokens',
     _tool('ui_consistency_audit', ['--adoption']),
   ),
+  Check('audits', 'semantics', _tool('semantics_audit')),
   Check('audits', 'ui-consistency', _tool('ui_consistency_audit')),
   Check('audits', 'oversized-files', _tool('oversized_file_audit')),
   Check('audits', 'narrative-comments', _tool('narrative_comment_audit')),
