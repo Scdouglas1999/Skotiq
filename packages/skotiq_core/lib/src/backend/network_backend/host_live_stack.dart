@@ -2,6 +2,13 @@ part of '../network_backend.dart';
 
 /// The live stack a linked imaging host builds from the frames it captures.
 mixin HostLiveStack on NetworkBackendTransport {
+  Future<RemoteJob> followJob(
+    String jobId, {
+    required Duration timeout,
+    required Duration pollInterval,
+    void Function(RemoteJob snapshot)? onUpdate,
+  });
+
   /// Have the host write the stack of [filterKey] (the active slot when
   /// null) as a FITS master in its master library. Returns the host's
   /// `{masterId, fileName, stackedFrameCount, totalIntegrationSecs}`.

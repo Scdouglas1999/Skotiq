@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:skotiq_remote_protocol/wire_models.dart'
+    show JobState, RemoteJob;
 
 import 'async_scope.dart';
 import '../errors/error_text.dart';
@@ -681,11 +683,54 @@ class LiveStackingNotifier extends StateNotifier<LiveStackingState> {
       }
       final service = _sessionService;
       if (service is LinkedLiveStackingService) {
-        await service.addFramesOnHost(framePaths);
+        final jobId = await service.addFramesOnHost(framePaths);
+        unawaited(_reportHostCatchUp(service, jobId));
         return;
       }
       await addFrames(framePaths);
     });
+  }
+
+  /// Follow the host's add-frames job [jobId] and say so on this session
+  /// when it ends without adding the frames.
+  Future<void> _reportHostCatchUp(
+    LinkedLiveStackingService service,
+    String jobId,
+  ) async {
+    final generation = _sessionGeneration;
+    final authority = _sessionAuthority;
+    bool current() =>
+        mounted &&
+        authority != null &&
+        _isCurrentSession(generation, authority);
+    final RemoteJob job;
+    try {
+      job = await service.followAddFrames(jobId);
+    } catch (error) {
+      _logger.warning(
+        'Lost track of the host adding the earlier frames (job $jobId): '
+        '$error',
+        source: 'LiveStackingNotifier',
+      );
+      if (current()) {
+        state = state.copyWith(
+          errorMessage:
+              'Lost track of the host adding the earlier frames: '
+              '${userFacingError(error)}',
+        );
+      }
+      return;
+    }
+    final String? ended = switch (job.knownState) {
+      JobState.succeeded => null,
+      JobState.cancelled => 'The host stopped adding the earlier frames.',
+      _ =>
+        'The host could not add the earlier frames: '
+            '${job.error?['message'] ?? 'its job ended ${job.state}'}',
+    };
+    if (ended == null) return;
+    _logger.warning('$ended (job $jobId)', source: 'LiveStackingNotifier');
+    if (current()) state = state.copyWith(errorMessage: ended);
   }
 
   static bool _notCancelled() => false;
