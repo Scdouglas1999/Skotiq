@@ -164,6 +164,24 @@ void main() {
     expect(find.text('1×1'), findsNothing);
   });
 
+  testWidgets('a camera that cannot bin still shows a saved binning above 1',
+      (tester) async {
+    await pumpPanel(
+      tester,
+      child: const NightCameraTab(),
+      overrides: [
+        ...panelOverrides(board: NightFixtures.ready(), camera: _idleBinned(2)),
+        connectedCameraCapabilitiesProvider
+            .overrideWith((ref, id) => _bins(canBin: false)),
+      ],
+    );
+
+    // The row stays so the saved 2×2 can be seen and set back to 1×1.
+    expect(find.text('1×1'), findsOneWidget);
+    expect(find.text('2×2'), findsOneWidget);
+    expect(find.byTooltip('This camera bins up to 1×1'), findsOneWidget);
+  });
+
   testWidgets('a saved binning the camera does not offer stays, marked',
       (tester) async {
     final ops = FakePanelOps();
