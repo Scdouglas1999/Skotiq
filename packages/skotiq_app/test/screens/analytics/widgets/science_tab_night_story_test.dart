@@ -1,3 +1,4 @@
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
+
+import '../../../harness/provider_teardown.dart';
 
 /// The night's story is not a science product and must not be hidden with them.
 ///
@@ -49,7 +52,12 @@ NarratorEvent _event() => NarratorEvent(
     );
 
 /// Every science product empty; the narrator feed is not.
-List<Override> _overrides({List<NarratorEvent> narratorEvents = const []}) => [
+List<Override> _overrides(
+  SkotiqDatabase database, {
+  List<NarratorEvent> narratorEvents = const [],
+}) =>
+    [
+      databaseProvider.overrideWithValue(database),
       allSessionsProvider.overrideWith(
         (ref) => Stream.value(<ImagingSession>[_session()]),
       ),
@@ -112,9 +120,13 @@ Future<void> _pumpTab(WidgetTester tester, List<Override> overrides) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  late SkotiqDatabase database;
+  setUpAll(() => database = SkotiqDatabase.forTesting(NativeDatabase.memory()));
+  tearDownAll(() => database.close());
+
   testWidgets('a session with no science products still tells its story',
       (tester) async {
-    await _pumpTab(tester, _overrides(narratorEvents: [_event()]));
+    await _pumpTab(tester, _overrides(database, narratorEvents: [_event()]));
 
     expect(
       find.text('NIGHT STORY'),
@@ -126,14 +138,18 @@ void main() {
       find.text('Focus held steady through the meridian flip'),
       findsOneWidget,
     );
+
+    await settleProviderTeardown(tester);
   });
 
   testWidgets('the section is present even with nothing to tell yet',
       (tester) async {
-    await _pumpTab(tester, _overrides());
+    await _pumpTab(tester, _overrides(database));
 
     // The timeline renders its own empty state; the heading must not blink in
     // and out depending on whether a science table happens to have rows.
     expect(find.text('NIGHT STORY'), findsOneWidget);
+
+    await settleProviderTeardown(tester);
   });
 }
