@@ -7,19 +7,10 @@ import 'package:skotiq_core/providers.dart';
 
 import 'watch_complication_service.dart';
 import 'package:skotiq_core/utils.dart';
-import 'run_job_state.dart';
+import 'phone_run_snapshot.dart';
 
-/// bridges Riverpod sequence + weather state to the Apple Watch
-/// complication.
-///
-/// Watches:
-///   * [sequenceProgressProvider]  — frame counter, current filter,
-///     current target, current node name.
-///   * [sequenceExecutionStateProvider] — coarse rig state (`running`,
-///     `paused`, `recovering`, etc.).
-///   * [weatherSafetyProvider] — safe/unsafe + current alert level.
-///   * [currentSequenceProvider]    — fallback target name when the
-///     progress payload has not yet surfaced one.
+/// Bridges the run ([phoneRunSnapshotProvider]) and the weather safety
+/// state to the Apple Watch complication.
 ///
 /// Throttles publishes to at most one per [_minPublishInterval] to keep
 /// WidgetKit's reload-timeline budget well-behaved. Sequence progress
@@ -69,49 +60,26 @@ class WatchComplicationLifecycleController {
       return;
     }
 
-    _ref.listen<SequenceProgress>(sequenceProgressProvider, (previous, next) {
+    _ref.listen<PhoneRunSnapshot>(phoneRunSnapshotProvider, (previous, next) {
       _scheduleFromCurrentState();
     }, fireImmediately: true);
-
-    _ref.listen<SequenceExecutionState>(sequenceExecutionStateProvider, (
-      previous,
-      next,
-    ) {
-      _scheduleFromCurrentState();
-    }, fireImmediately: false);
 
     _ref.listen<WeatherSafetyState>(weatherSafetyProvider, (previous, next) {
       _scheduleFromCurrentState();
     }, fireImmediately: false);
   }
 
-  /// Build a snapshot from the *current* Riverpod state (not the value
-  /// captured at listener time) so a publish always reflects the freshest
-  /// state across all four providers. This matters because three
-  /// listeners can fire in close succession — we want the publish that
-  /// eventually flushes to carry the latest snapshot, not the one from
-  /// the listener that scheduled it.
+  /// The complication's view of the run and the weather as they are now,
+  /// not as they were when the listener that scheduled the publish fired.
   WatchComplicationSnapshot _buildSnapshot() {
-    final progress = _ref.read(sequenceProgressProvider);
-    final exec = _ref.read(sequenceExecutionStateProvider);
+    final run = _ref.read(phoneRunSnapshotProvider);
     final safety = _ref.read(weatherSafetyProvider);
-    final sequence = _ref.read(currentSequenceProvider);
-
-    // Target name — prefer the live progress payload, fall back to the
-    // sequence name so the watch face still says something useful when
-    // the sequence is queued but the first target node has not fired.
-    final target =
-        (progress.currentTarget != null &&
-            progress.currentTarget!.trim().isNotEmpty)
-        ? progress.currentTarget!.trim()
-        : (sequence?.name ?? '');
-
     return WatchComplicationSnapshot(
-      targetName: target,
-      framesCompleted: progress.completedExposures,
-      framesTotal: progress.totalExposures,
-      currentFilter: (progress.currentFilter ?? '').trim(),
-      jobState: runJobState(exec, progress: progress),
+      targetName: run.target,
+      framesCompleted: run.framesCompleted,
+      framesTotal: run.framesTotal,
+      currentFilter: run.filter,
+      jobState: run.jobState,
       weatherSafe: safety.isSafe,
       weatherLabel: _alertLabel(safety.currentAlertLevel),
     );

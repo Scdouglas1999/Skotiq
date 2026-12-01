@@ -6,15 +6,19 @@ import 'package:skotiq_app/services/night_actions/night_action_api.dart'
     show ManualActionId;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
-import 'package:skotiq_mobile/services/foreground_service.dart';
-import 'package:skotiq_mobile/services/mobile_sequence_hooks.dart'
-    show ongoingPausedForProvider;
+import 'package:skotiq_mobile/services/phone_run_snapshot.dart';
 import 'package:skotiq_bridge/events.dart'
     show
         InstructionProgressDetail,
         InstructionProgressDetail_Center,
         InstructionProgressDetail_ExposureAdjusted,
         InstructionProgressDetail_SmartExposure;
+
+String ongoingRunText(
+  SequenceExecutionState exec,
+  SequenceProgress progress, {
+  String? pausedFor,
+}) => PhoneRunSnapshot.of(exec, progress, pausedFor: pausedFor).ongoingText;
 
 void main() {
   SequenceProgress at(

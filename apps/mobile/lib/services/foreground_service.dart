@@ -1,17 +1,10 @@
 import 'dart:async';
 import 'dart:isolate';
-import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
-import 'package:skotiq_app/localization/skotiq_localizations.dart';
-import 'package:skotiq_app/services/night_actions/night_action_api.dart'
-    show ManualActionId;
-import 'package:skotiq_app/services/run_control/run_control.dart'
-    show runHeldForKey;
-import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/utils.dart';
 
 import 'notification_service.dart';
-import 'run_job_state.dart';
+import 'phone_run_snapshot.dart';
 
 class ImagingForegroundService {
   static final ImagingForegroundService _instance =
@@ -138,15 +131,11 @@ class ImagingForegroundService {
   /// Shows the run's current step and frame count on the ongoing
   /// notification. Android takes the service's wake and WiFi locks again on
   /// every update, so an update that would show the same words is not sent.
-  void updateProgress(
-    SequenceExecutionState exec,
-    SequenceProgress progress, {
-    String? pausedFor,
-  }) {
+  void updateProgress(PhoneRunSnapshot run) {
     if (!_isRunning) return;
 
-    _completedExposures = progress.completedExposures;
-    final text = ongoingRunText(exec, progress, pausedFor: pausedFor);
+    _completedExposures = run.framesCompleted;
+    final text = run.ongoingText;
     if (text == _shownText) return;
     _shownText = text;
     FlutterForegroundTask.updateService(
@@ -177,60 +166,6 @@ class ImagingForegroundService {
   void setRunning(bool running) {
     if (running != _isRunning) _shownText = null;
     _isRunning = running;
-  }
-}
-
-/// The ongoing notification's line: what the run is doing now, then its
-/// frame count, out of the plan's total when the plan has one. [pausedFor]
-/// says what a paused run is paused for (`ongoingPausedForProvider`).
-String ongoingRunText(
-  SequenceExecutionState exec,
-  SequenceProgress progress, {
-  String? pausedFor,
-}) {
-  final step = switch (exec) {
-    SequenceExecutionState.running => _runningStepText(progress),
-    SequenceExecutionState.paused => pausedFor ?? 'Paused',
-    SequenceExecutionState.recovering => 'Recovering',
-    SequenceExecutionState.stopping ||
-    SequenceExecutionState.finalizing ||
-    SequenceExecutionState.stopFailed ||
-    SequenceExecutionState.cleanupFailed => 'Stopping',
-    SequenceExecutionState.completed => 'Finished',
-    SequenceExecutionState.failed => 'Failed',
-    SequenceExecutionState.idle => 'Starting',
-  };
-  final total = progress.totalExposures;
-  final done = progress.completedExposures;
-  if (total <= 0) return done > 0 ? '$step · $done exposures' : step;
-  final percent = done > 0 ? ' (${(done / total * 100).round()}%)' : '';
-  return '$step · $done/$total exposures$percent';
-}
-
-/// What holds a run a manual action paused, in the notification's English:
-/// the action this phone runs, else a manual action from another window.
-/// Null when no action holds it.
-String? ongoingHoldText({
-  required bool held,
-  required ManualActionId? action,
-}) => held ? _english.text(runHeldForKey(action)) : null;
-
-final _english = SkotiqLocalizations(const Locale('en'));
-
-String _runningStepText(SequenceProgress progress) {
-  switch (runningStepKind(progress)) {
-    case RunningStepKind.exposing:
-      final filter = progress.currentFilter?.trim();
-      return filter == null || filter.isEmpty ? 'Exposing' : 'Exposing $filter';
-    case RunningStepKind.centering:
-      return 'Centering';
-    case RunningStepKind.focusing:
-      return 'Autofocus';
-    case RunningStepKind.guiding:
-      return 'Guiding';
-    case RunningStepKind.other:
-      final name = progress.currentNodeName?.trim();
-      return name == null || name.isEmpty ? 'Running' : name;
   }
 }
 

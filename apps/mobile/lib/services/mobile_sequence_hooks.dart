@@ -2,8 +2,6 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_app/services/night_actions/night_action_controller.dart'
-    show nightActionStateProvider;
 import 'package:skotiq_app/skotiq_app.dart'
     show
         androidNotificationsAuthorizedProvider,
@@ -21,6 +19,7 @@ import 'foreground_service.dart';
 import 'lan_push_notification_receiver.dart';
 import 'mobile_event_notifier.dart';
 import 'notification_service.dart';
+import 'phone_run_snapshot.dart';
 import 'power_service.dart';
 import 'saved_servers_service.dart';
 import 'package:skotiq_core/utils.dart';
@@ -119,23 +118,13 @@ class MobileSequenceHooks {
     _powerService.onCriticalBattery = _handleCriticalBattery;
     _powerService.onBatteryWarning = _handleBatteryWarning;
 
-    _ref.listen<SequenceExecutionState>(
-      sequenceExecutionStateProvider,
-      (previous, next) => _handleExecutionStateChange(previous, next),
-    );
-
-    _ref.listen<SequenceProgress>(
-      sequenceProgressProvider,
-      (previous, next) => _handleProgressUpdate(previous, next),
-    );
-
-    // A manual action's hold, or the host's pause reason, comes and goes
-    // without a progress change.
-    _ref.listen<String?>(
-      ongoingPausedForProvider,
-      (_, _) =>
-          _handleProgressUpdate(null, _ref.read(sequenceProgressProvider)),
-    );
+    _ref.listen<PhoneRunSnapshot>(phoneRunSnapshotProvider, (previous, next) {
+      if (previous?.exec != next.exec) {
+        _handleExecutionStateChange(previous?.exec, next.exec);
+      } else {
+        _updateOngoingNotification(next);
+      }
+    });
 
     // Build the mobile-direct event notifier and (re)subscribe whenever the
     // backend changes — the FfiBackend stream and the NetworkBackend stream
@@ -358,20 +347,8 @@ class MobileSequenceHooks {
         _sessionHeld) {
       unawaited(_powerService.acquireWakeLock());
     }
-    // The banner stays up while the run executes, holds, recovers or has not
-    // settled its stop.
-    _setIosBackgroundBanner(switch (next) {
-      SequenceExecutionState.running ||
-      SequenceExecutionState.paused ||
-      SequenceExecutionState.stopping ||
-      SequenceExecutionState.finalizing => Platform.isIOS,
-      SequenceExecutionState.recovering ||
-      SequenceExecutionState.stopFailed ||
-      SequenceExecutionState.cleanupFailed => true,
-      SequenceExecutionState.idle ||
-      SequenceExecutionState.completed ||
-      SequenceExecutionState.failed => false,
-    });
+    // The banner stays up until the run settles.
+    _setIosBackgroundBanner(!next.canStart);
     _syncImagingSession();
   }
 
@@ -398,24 +375,22 @@ class MobileSequenceHooks {
   }
 
   Future<void> _applyImagingSession() async {
-    final exec = _ref.read(sequenceExecutionStateProvider);
-    final progress = _ref.read(sequenceProgressProvider);
-    final sequence = _ref.read(currentSequenceProvider);
-    switch (imagingSessionChange(held: _sessionHeld, exec: exec)) {
+    final run = _ref.read(phoneRunSnapshotProvider);
+    switch (imagingSessionChange(held: _sessionHeld, exec: run.exec)) {
       case ImagingSessionChange.start:
         _sessionHeld = true;
         await _startImagingSession(
-          name: sequence?.name ?? progress.currentTarget ?? 'Skotiq run',
-          totalExposures: progress.totalExposures > 0 || sequence == null
-              ? progress.totalExposures
-              : sequence.totalExposures,
+          name: run.planName ?? run.currentTarget ?? 'Skotiq run',
+          totalExposures: run.framesTotal > 0 || run.planId == null
+              ? run.framesTotal
+              : run.planFrames,
         );
       case ImagingSessionChange.finish:
         _sessionHeld = false;
         await _stopImagingSession(
           sequenceCompleted: true,
-          completedExposures: progress.completedExposures,
-          targetName: progress.currentTarget ?? sequence?.name ?? 'Unknown',
+          completedExposures: run.framesCompleted,
+          targetName: run.currentTarget ?? run.planName ?? 'Unknown',
         );
       case ImagingSessionChange.end:
         _sessionHeld = false;
@@ -423,13 +398,7 @@ class MobileSequenceHooks {
       case ImagingSessionChange.keep:
         break;
     }
-    if (_foregroundService.isRunning) {
-      _foregroundService.updateProgress(
-        exec,
-        progress,
-        pausedFor: _ref.read(ongoingPausedForProvider),
-      );
-    }
+    _updateOngoingNotification(run);
   }
 
   /// Toggle the iOS-only "honest banner" advisory. No-op on Android (where
@@ -500,17 +469,8 @@ class MobileSequenceHooks {
     }
   }
 
-  void _handleProgressUpdate(
-    SequenceProgress? previous,
-    SequenceProgress next,
-  ) {
-    if (_foregroundService.isRunning) {
-      _foregroundService.updateProgress(
-        _ref.read(sequenceExecutionStateProvider),
-        next,
-        pausedFor: _ref.read(ongoingPausedForProvider),
-      );
-    }
+  void _updateOngoingNotification(PhoneRunSnapshot run) {
+    if (_foregroundService.isRunning) _foregroundService.updateProgress(run);
   }
 
   Future<void> _startImagingSession({
@@ -710,18 +670,3 @@ ImagingSessionChange imagingSessionChange({
     _ => ImagingSessionChange.keep,
   };
 }
-
-/// What a paused run is paused for, for the ongoing notification: the manual
-/// action that holds it, else why it paused in the host's words, as the run
-/// band shows it. Null while the run is not paused.
-final ongoingPausedForProvider = Provider<String?>((ref) {
-  if (ref.watch(sequenceExecutionStateProvider) !=
-      SequenceExecutionState.paused) {
-    return null;
-  }
-  return ongoingHoldText(
-        held: ref.watch(runHeldByActionProvider),
-        action: ref.watch(nightActionStateProvider.select((s) => s.active)),
-      ) ??
-      ref.watch(runPauseReasonProvider);
-});

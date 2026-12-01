@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_mobile/services/foreground_service.dart';
+import 'package:skotiq_mobile/services/phone_run_snapshot.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -36,12 +37,14 @@ void main() {
       );
 
       for (var second = 0; second < 5; second++) {
-        service.updateProgress(running, tick(second.toDouble()));
+        service.updateProgress(
+          PhoneRunSnapshot.of(running, tick(second.toDouble())),
+        );
         await Future<void>.delayed(Duration.zero);
       }
       expect(updates, hasLength(1));
 
-      service.updateProgress(running, tick(6, done: 4));
+      service.updateProgress(PhoneRunSnapshot.of(running, tick(6, done: 4)));
       await Future<void>.delayed(Duration.zero);
       expect(updates, hasLength(2));
     },

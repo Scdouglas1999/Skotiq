@@ -2,13 +2,18 @@
 // set of words; both Swift targets branch on exactly these.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_mobile/services/run_job_state.dart';
+import 'package:skotiq_mobile/services/phone_run_snapshot.dart';
 import 'package:skotiq_bridge/events.dart'
     show
         InstructionProgressDetail,
         InstructionProgressDetail_Autofocus,
         InstructionProgressDetail_Center,
         InstructionProgressDetail_Exposure;
+
+String runJobState(
+  SequenceExecutionState exec, {
+  required SequenceProgress progress,
+}) => PhoneRunSnapshot.of(exec, progress).jobState;
 
 void main() {
   test('every run state has its word', () {

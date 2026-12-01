@@ -29,6 +29,8 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/services.dart';
 import 'package:skotiq_core/utils.dart';
 
+import 'phone_run_snapshot.dart';
+
 /// Channel name shared with the iOS AppDelegate and Android MainActivity.
 /// Kept here as the single source of truth.
 const String _voiceControlChannelName = 'skotiq/voice_control';
@@ -115,6 +117,24 @@ class SequenceStatusSnapshot {
     required this.currentNodeName,
     required this.updatedAtMillis,
   });
+
+  /// [run] as the assistants read it, captured at [updatedAtMillis].
+  factory SequenceStatusSnapshot.of(
+    PhoneRunSnapshot run, {
+    required int updatedAtMillis,
+  }) => SequenceStatusSnapshot(
+    sequenceId: run.planId ?? '',
+    sequenceName: run.planName ?? '',
+    targetName: run.target,
+    executionState: run.stateWord,
+    framesCompleted: run.framesCompleted,
+    framesTotal: run.framesTotal,
+    elapsedSeconds: run.elapsedSeconds,
+    estimatedRemainingSeconds: run.remainingSeconds,
+    currentFilter: run.filter,
+    currentNodeName: run.nodeName,
+    updatedAtMillis: updatedAtMillis,
+  );
 
   /// Sequence identifier (matches the row id in the desktop database).
   final String sequenceId;

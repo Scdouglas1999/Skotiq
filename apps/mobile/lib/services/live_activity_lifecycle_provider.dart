@@ -3,16 +3,13 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/providers.dart' show loggingServiceProvider;
 
 import 'live_activity_service.dart';
 import 'package:skotiq_core/utils.dart';
-import 'run_job_state.dart';
+import 'phone_run_snapshot.dart';
 
-/// bridges the running sequence state to an iOS Live Activity.
-///
-/// Watches [sequenceExecutionStateProvider] + [sequenceProgressProvider] +
-/// [currentSequenceProvider] and:
+/// Bridges the run ([phoneRunSnapshotProvider]) to an iOS Live Activity:
 ///
 ///   * calls [LiveActivityService.start] when execution enters `running`
 ///     from any non-active state (idle/null/completed/failed)
@@ -38,7 +35,6 @@ class LiveActivityLifecycleController {
   DateTime? _activityStartedAt;
   String? _activeSequenceId;
   Timer? _pendingUpdateTimer;
-  SequenceProgress? _pendingProgress;
   bool _disposed = false;
 
   /// Throttling floor. ActivityKit's frequent-updates budget is shared
@@ -71,15 +67,12 @@ class LiveActivityLifecycleController {
       return;
     }
 
-    _ref.listen<SequenceExecutionState>(sequenceExecutionStateProvider, (
-      previous,
-      next,
-    ) {
-      _handleStateChange(previous, next);
-    }, fireImmediately: false);
-
-    _ref.listen<SequenceProgress>(sequenceProgressProvider, (previous, next) {
-      _handleProgressChange(next);
+    _ref.listen<PhoneRunSnapshot>(phoneRunSnapshotProvider, (previous, next) {
+      if (previous?.exec != next.exec) {
+        _handleStateChange(previous?.exec, next.exec);
+      } else {
+        _handleProgressChange();
+      }
     }, fireImmediately: false);
   }
 
@@ -101,7 +94,7 @@ class LiveActivityLifecycleController {
     if (wasActive && !nowActive) {
       // Leaving the active set — end the activity with a final terminal
       // state so the lock-screen banner shows the outcome.
-      unawaited(_endActivity(next));
+      unawaited(_endActivity());
       return;
     }
 
@@ -112,17 +105,15 @@ class LiveActivityLifecycleController {
     }
   }
 
-  void _handleProgressChange(SequenceProgress next) {
+  void _handleProgressChange() {
     if (_disposed) return;
-    if (_activityId == null) return; // No live activity to update.
-    _pendingProgress = next;
+    if (_activityId == null) return;
     _scheduleUpdate();
   }
 
-  /// Schedule an update, respecting [_minUpdateInterval]. If a previous
-  /// update fired within the window, we defer this one rather than
-  /// dropping it — the *latest* progress always wins because
-  /// `_pendingProgress` is overwritten on every call.
+  /// Schedule an update, respecting [_minUpdateInterval]. An update inside
+  /// the window is deferred, not dropped; the flush sends the run as it is
+  /// then.
   void _scheduleUpdate() {
     if (_disposed) return;
     final now = DateTime.now();
@@ -135,7 +126,6 @@ class LiveActivityLifecycleController {
       return;
     }
     if (_pendingUpdateTimer != null && _pendingUpdateTimer!.isActive) {
-      // Already queued; latest progress was captured above. Don't pile up.
       return;
     }
     final wait = _minUpdateInterval - elapsed;
@@ -148,10 +138,9 @@ class LiveActivityLifecycleController {
 
   Future<void> _startActivity() async {
     if (!Platform.isIOS) return;
-    final sequence = _ref.read(currentSequenceProvider);
-    final progress = _ref.read(sequenceProgressProvider);
-    final execState = _ref.read(sequenceExecutionStateProvider);
-    if (sequence == null) {
+    final run = _ref.read(phoneRunSnapshotProvider);
+    final sequenceId = run.planId;
+    if (sequenceId == null) {
       _logger.warning(
         'LiveActivity: sequence transitioned to running but currentSequenceProvider is null; deferring activity start.',
         source: 'LiveActivityLifecycle',
@@ -159,32 +148,25 @@ class LiveActivityLifecycleController {
       return;
     }
 
-    final jobState = runJobState(execState, progress: progress);
-    final elapsed = progress.elapsedSecs.round();
-    final remaining = progress.estimatedRemainingSecs?.round();
-    final targetName = progress.currentTarget?.trim().isNotEmpty == true
-        ? progress.currentTarget!
-        : sequence.name;
-
     try {
       final id = await _service.start(
-        sequenceId: sequence.id,
-        targetName: targetName,
-        framesCompleted: progress.completedExposures,
-        framesTotal: progress.totalExposures,
-        elapsedSeconds: elapsed,
-        estimatedRemainingSeconds: remaining,
-        currentFilter: progress.currentFilter ?? '',
+        sequenceId: sequenceId,
+        targetName: run.target,
+        framesCompleted: run.framesCompleted,
+        framesTotal: run.framesTotal,
+        elapsedSeconds: run.elapsedSeconds,
+        estimatedRemainingSeconds: run.remainingSeconds,
+        currentFilter: run.filter,
         currentHfr: null,
-        currentNodeName: progress.currentNodeName ?? '',
-        jobState: jobState,
+        currentNodeName: run.nodeName,
+        jobState: run.jobState,
       );
       _activityId = id;
-      _activeSequenceId = sequence.id;
+      _activeSequenceId = sequenceId;
       _activityStartedAt = DateTime.now();
       _lastUpdateAt = _activityStartedAt;
       _logger.info(
-        'LiveActivity started (id=$id, sequence=${sequence.id}, target=$targetName)',
+        'LiveActivity started (id=$id, sequence=$sequenceId, target=${run.target})',
         source: 'LiveActivityLifecycle',
       );
     } catch (e) {
@@ -192,12 +174,10 @@ class LiveActivityLifecycleController {
         'LiveActivity start failed: $e',
         source: 'LiveActivityLifecycle',
         fields: <String, Object?>{
-          'sequenceId': sequence.id,
+          'sequenceId': sequenceId,
           'error': e.toString(),
         },
       );
-      // Deliberate: do not throw out of a Riverpod listen callback. We've
-      // already surfaced via developer.log + LoggingService.
     }
   }
 
@@ -205,31 +185,21 @@ class LiveActivityLifecycleController {
     if (!Platform.isIOS) return;
     final id = _activityId;
     if (id == null) return;
-    // _pendingProgress may be null between flushes; fall back to a fresh
-    // read (which is non-nullable) so we always push a complete snapshot.
-    final SequenceProgress? pending = _pendingProgress;
-    final SequenceProgress progress =
-        pending ?? _ref.read(sequenceProgressProvider);
-    final execState = _ref.read(sequenceExecutionStateProvider);
-
-    final elapsed = progress.elapsedSecs.round();
-    final remaining = progress.estimatedRemainingSecs?.round();
-    final jobState = runJobState(execState, progress: progress);
+    final run = _ref.read(phoneRunSnapshotProvider);
 
     try {
       await _service.update(
         id,
-        framesCompleted: progress.completedExposures,
-        framesTotal: progress.totalExposures,
-        elapsedSeconds: elapsed,
-        estimatedRemainingSeconds: remaining,
-        currentFilter: progress.currentFilter ?? '',
+        framesCompleted: run.framesCompleted,
+        framesTotal: run.framesTotal,
+        elapsedSeconds: run.elapsedSeconds,
+        estimatedRemainingSeconds: run.remainingSeconds,
+        currentFilter: run.filter,
         currentHfr: null,
-        currentNodeName: progress.currentNodeName ?? '',
-        jobState: jobState,
+        currentNodeName: run.nodeName,
+        jobState: run.jobState,
       );
       _lastUpdateAt = DateTime.now();
-      _pendingProgress = null;
     } catch (e) {
       _logger.warning(
         'LiveActivity update failed: $e',
@@ -238,7 +208,7 @@ class LiveActivityLifecycleController {
     }
   }
 
-  Future<void> _endActivity(SequenceExecutionState terminalState) async {
+  Future<void> _endActivity() async {
     if (!Platform.isIOS) return;
     _pendingUpdateTimer?.cancel();
     _pendingUpdateTimer = null;
@@ -246,29 +216,23 @@ class LiveActivityLifecycleController {
     if (id == null) return;
     _activityId = null;
 
-    final progress = _ref.read(sequenceProgressProvider);
-    final jobState = runJobState(terminalState, progress: progress);
-    final elapsed = progress.elapsedSecs.round();
-    final remaining = progress.estimatedRemainingSecs?.round();
+    final run = _ref.read(phoneRunSnapshotProvider);
 
     try {
       await _service.end(
         id,
-        // Immediate dismissal (DateTime.now()) — the host treats a missing
-        // dismissDate as "now" too, but we set it explicitly so the
-        // contract is obvious.
         dismissDate: DateTime.now(),
-        framesCompleted: progress.completedExposures,
-        framesTotal: progress.totalExposures,
-        elapsedSeconds: elapsed,
-        estimatedRemainingSeconds: remaining,
-        currentFilter: progress.currentFilter ?? '',
+        framesCompleted: run.framesCompleted,
+        framesTotal: run.framesTotal,
+        elapsedSeconds: run.elapsedSeconds,
+        estimatedRemainingSeconds: run.remainingSeconds,
+        currentFilter: run.filter,
         currentHfr: null,
-        currentNodeName: progress.currentNodeName ?? '',
-        jobState: jobState,
+        currentNodeName: run.nodeName,
+        jobState: run.jobState,
       );
       _logger.info(
-        'LiveActivity ended (id=$id, terminalState=$terminalState)',
+        'LiveActivity ended (id=$id, terminalState=${run.exec})',
         source: 'LiveActivityLifecycle',
       );
     } catch (e) {
@@ -281,7 +245,6 @@ class LiveActivityLifecycleController {
       _activeSequenceId = null;
       _activityStartedAt = null;
       _lastUpdateAt = null;
-      _pendingProgress = null;
     }
   }
 

@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
+import 'phone_run_snapshot.dart';
 import 'voice_control_service.dart';
 import 'package:skotiq_core/utils.dart';
 
@@ -67,20 +68,9 @@ class VoiceControlLifecycleController {
       return;
     }
 
-    // Outbound: react to progress / execution-state changes.
-    _ref.listen<SequenceProgress>(
-      sequenceProgressProvider,
-      (_, __) => _scheduleSync(),
-      fireImmediately: false,
-    );
-    _ref.listen<SequenceExecutionState>(
-      sequenceExecutionStateProvider,
-      (_, __) => _scheduleSync(),
-      fireImmediately: false,
-    );
-    _ref.listen<Sequence?>(
-      currentSequenceProvider,
-      (_, __) => _scheduleSync(),
+    _ref.listen<PhoneRunSnapshot>(
+      phoneRunSnapshotProvider,
+      (_, _) => _scheduleSync(),
       fireImmediately: false,
     );
 
@@ -127,32 +117,18 @@ class VoiceControlLifecycleController {
 
   Future<void> _publishNow() async {
     if (_disposed) return;
-    final progress = _ref.read(sequenceProgressProvider);
-    final execState = _ref.read(sequenceExecutionStateProvider);
-    final sequence = _ref.read(currentSequenceProvider);
+    final run = _ref.read(phoneRunSnapshotProvider);
 
-    // If there's no sequence loaded AND we're idle, clear the cache so
-    // Siri / Assistant give the canonical "no sequence" answer instead
-    // of stale state from yesterday's run.
-    if (sequence == null && execState == SequenceExecutionState.idle) {
+    // With no plan and no run the assistant gives its "no sequence" answer,
+    // not yesterday's run.
+    if (run.planId == null && run.exec == SequenceExecutionState.idle) {
       await _publish(null);
       return;
     }
 
     await _publish(
-      SequenceStatusSnapshot(
-        sequenceId: sequence?.id ?? '',
-        sequenceName: sequence?.name ?? '',
-        targetName: progress.currentTarget?.trim().isNotEmpty == true
-            ? progress.currentTarget!
-            : (sequence?.name ?? ''),
-        executionState: _executionStateWireValue(execState),
-        framesCompleted: progress.completedExposures,
-        framesTotal: progress.totalExposures,
-        elapsedSeconds: progress.elapsedSecs.round(),
-        estimatedRemainingSeconds: progress.estimatedRemainingSecs?.round(),
-        currentFilter: progress.currentFilter ?? '',
-        currentNodeName: progress.currentNodeName ?? '',
+      SequenceStatusSnapshot.of(
+        run,
         updatedAtMillis: DateTime.now().millisecondsSinceEpoch,
       ),
     );
@@ -268,34 +244,6 @@ class VoiceControlLifecycleController {
           'handle navigation via voiceControlServiceProvider.',
         );
         break;
-    }
-  }
-
-  /// Map [SequenceExecutionState] onto the wire string the native side
-  /// reads. We keep this in lockstep with `SequenceStatusSnapshot.toSpokenSummary`.
-  static String _executionStateWireValue(SequenceExecutionState s) {
-    switch (s) {
-      case SequenceExecutionState.idle:
-        return 'idle';
-      case SequenceExecutionState.running:
-        return 'running';
-      case SequenceExecutionState.paused:
-        return 'paused';
-      case SequenceExecutionState.stopping:
-        return 'stopping';
-      case SequenceExecutionState.completed:
-        return 'completed';
-      case SequenceExecutionState.failed:
-        return 'failed';
-      case SequenceExecutionState.recovering:
-        return 'recovering';
-      case SequenceExecutionState.stopFailed:
-      case SequenceExecutionState.cleanupFailed:
-      case SequenceExecutionState.finalizing:
-        // The run has not settled (the stop / finalization / its cleanup is
-        // still pending); report it on the wire as the transient 'stopping'
-        // vocabulary the native side already understands.
-        return 'stopping';
     }
   }
 
