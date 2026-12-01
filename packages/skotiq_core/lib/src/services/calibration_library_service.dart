@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_astro/format.dart';
 
 import '../backend/roles/host_data/calibration_library.dart';
@@ -14,7 +13,6 @@ import '../models/calibration/calibration_library_models.dart';
 import '../models/calibration/dark_library_match_tolerances.dart';
 import '../models/calibration/shared_calibration_models.dart';
 import '../models/collaboration/collaboration_models.dart';
-import '../providers/async_scope.dart';
 import 'calibration/calibration_frame_groups.dart';
 import 'calibration/calibration_selection.dart';
 import 'frame_header.dart';
@@ -49,7 +47,7 @@ class CalibrationLibraryService implements CalibrationLibrary {
     required SkotiqDatabase db,
     required FlatLibraryDao flatLibraryDao,
     required CalibrationTagsDao tagsDao,
-    Ref? ref,
+    AsyncScope<SkotiqBackend>? host,
     this.readHeader = readFrameHeader,
     this.thresholds = CalibrationStalenessThresholds.defaults,
     RemoteCalibrationLibrary? remoteLibrary,
@@ -59,7 +57,7 @@ class CalibrationLibraryService implements CalibrationLibrary {
   }) : _db = db,
        _flatDao = flatLibraryDao,
        _tagsDao = tagsDao,
-       _host = ref?.providerBackendScope(),
+       _host = host,
        _remoteLibrary = remoteLibrary,
        _sharedMasterDirResolver = sharedMasterDirResolver,
        _darkTolerances = darkTolerances,
