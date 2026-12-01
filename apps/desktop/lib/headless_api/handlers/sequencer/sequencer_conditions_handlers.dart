@@ -84,12 +84,10 @@ extension _SequencerConditions on SequencerHandlers {
 
   /// GET /api/sequencer/cloud-motion.
   ///
-  /// Returns `{"cloud_motion": "<json>"}` (or `null`) so the remote run
-  /// dashboard can render the same panel as the local one.
   Future<Response> _handleSequencerGetCloudMotion(Request request) async {
     final backend = container.read(sequencerBackendProvider);
     final json = await backend.sequencerGetCloudMotionJson();
-    return jsonOk({'cloud_motion': json});
+    return jsonOk(CloudMotionAnswer(cloudMotion: json).toJson());
   }
 
   /// POST /api/sequencer/update-conditions-score.
@@ -142,6 +140,6 @@ extension _SequencerConditions on SequencerHandlers {
   Future<Response> _handleSequencerGetAdaptiveSwap(Request request) async {
     final backend = container.read(sequencerBackendProvider);
     final snapshot = await backend.sequencerGetAdaptiveSwapSnapshot();
-    return jsonOk({'adaptive_swap': snapshot?.toJson()});
+    return jsonOk({'adaptiveSwap': snapshot?.toJson()});
   }
 }

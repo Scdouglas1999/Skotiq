@@ -32,6 +32,7 @@ import '../validation.dart';
 // so token storage and device pairing share one lazily-constructed
 // [PairingService] (and one Drift DB) — re-declaring it here would collide on
 // the `handlers.dart` barrel re-export.
+import '../push/database_push_token_store.dart';
 import 'pairing_handlers.dart' show EnsurePairingService;
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
@@ -300,20 +301,14 @@ class PushHandlers implements RouteSource {
     final ownership = await _requireOwnDevice(request, deviceId, requestId);
     if (ownership != null) return ownership;
 
-    final db = ensurePairingService().database;
-    final prefs = await db.getPushPrefs(deviceId);
+    final preferences = await DatabasePushTokenStore(
+      ensurePairingService().database,
+    ).preferencesFor(deviceId);
     return jsonOk(
-      {
-        'deviceId': deviceId,
-        // Default to all-enabled when no row exists — matches the delivery's
-        // fail-open default so the rendered toggles and the actual gate agree.
-        'enabled': prefs?.enabled ?? true,
-        'muteSequenceFailed': prefs?.muteSequenceFailed ?? false,
-        'muteWeatherUnsafe': prefs?.muteWeatherUnsafe ?? false,
-        'muteGuidingLost': prefs?.muteGuidingLost ?? false,
-        'muteAutofocusFailed': prefs?.muteAutofocusFailed ?? false,
-        'muteEquipmentDisconnected': prefs?.muteEquipmentDisconnected ?? false,
-      },
+      DevicePushPreferencesBody(
+        deviceId: deviceId,
+        preferences: preferences,
+      ).toJson(),
       headers: {requestIdHeader: requestId},
     );
   }
@@ -375,40 +370,43 @@ class PushHandlers implements RouteSource {
       );
     }
 
-    final enabled = optionalBool(payload, 'enabled') ?? true;
-    final muteSequenceFailed =
-        optionalBool(payload, 'muteSequenceFailed') ?? false;
-    final muteWeatherUnsafe =
-        optionalBool(payload, 'muteWeatherUnsafe') ?? false;
-    final muteGuidingLost = optionalBool(payload, 'muteGuidingLost') ?? false;
-    final muteAutofocusFailed =
-        optionalBool(payload, 'muteAutofocusFailed') ?? false;
-    final muteEquipmentDisconnected =
-        optionalBool(payload, 'muteEquipmentDisconnected') ?? false;
+    const defaults = DevicePushPreferences.allEnabled;
+    final preferences = DevicePushPreferences(
+      enabled: optionalBool(payload, 'enabled') ?? defaults.enabled,
+      muteSequenceFailed:
+          optionalBool(payload, 'muteSequenceFailed') ??
+          defaults.muteSequenceFailed,
+      muteWeatherUnsafe:
+          optionalBool(payload, 'muteWeatherUnsafe') ??
+          defaults.muteWeatherUnsafe,
+      muteGuidingLost:
+          optionalBool(payload, 'muteGuidingLost') ?? defaults.muteGuidingLost,
+      muteAutofocusFailed:
+          optionalBool(payload, 'muteAutofocusFailed') ??
+          defaults.muteAutofocusFailed,
+      muteEquipmentDisconnected:
+          optionalBool(payload, 'muteEquipmentDisconnected') ??
+          defaults.muteEquipmentDisconnected,
+    );
 
     await db.upsertPushPrefs(
       deviceId: deviceId,
-      enabled: enabled,
-      muteSequenceFailed: muteSequenceFailed,
-      muteWeatherUnsafe: muteWeatherUnsafe,
-      muteGuidingLost: muteGuidingLost,
-      muteAutofocusFailed: muteAutofocusFailed,
-      muteEquipmentDisconnected: muteEquipmentDisconnected,
+      enabled: preferences.enabled,
+      muteSequenceFailed: preferences.muteSequenceFailed,
+      muteWeatherUnsafe: preferences.muteWeatherUnsafe,
+      muteGuidingLost: preferences.muteGuidingLost,
+      muteAutofocusFailed: preferences.muteAutofocusFailed,
+      muteEquipmentDisconnected: preferences.muteEquipmentDisconnected,
     );
     _logInfo(
       '[push][$requestId] updated preferences for device=$deviceId '
-      '(enabled=$enabled)',
+      '(enabled=${preferences.enabled})',
     );
     return jsonOk(
-      {
-        'deviceId': deviceId,
-        'enabled': enabled,
-        'muteSequenceFailed': muteSequenceFailed,
-        'muteWeatherUnsafe': muteWeatherUnsafe,
-        'muteGuidingLost': muteGuidingLost,
-        'muteAutofocusFailed': muteAutofocusFailed,
-        'muteEquipmentDisconnected': muteEquipmentDisconnected,
-      },
+      DevicePushPreferencesBody(
+        deviceId: deviceId,
+        preferences: preferences,
+      ).toJson(),
       headers: {requestIdHeader: requestId},
     );
   }

@@ -62,7 +62,6 @@ sealed class Setting<T> {
     this.key,
     this.fallback, {
     this.sync = SettingSync.host,
-    this.wireKey,
     this.clientKeepsOwn = false,
     this.runConfig,
     this.seed,
@@ -81,9 +80,6 @@ sealed class Setting<T> {
   final T fallback;
 
   final SettingSync sync;
-
-  /// Name in the host/client wire JSON when it differs from [field].
-  final String? wireKey;
 
   /// A display preference: a linked client stores its own value in its own
   /// database instead of writing the host's.
@@ -115,7 +111,7 @@ sealed class Setting<T> {
 
   bool get hasInstallRow => seeded || seed != null;
 
-  String get wire => wireKey ?? field;
+  String get wire => field;
 
   /// Rows this setting is stored under, primary first.
   List<String> get keys => [key];
@@ -178,7 +174,6 @@ final class BoolSetting extends Setting<bool> {
     super.fallback, {
     this.unreadableIsFallback = false,
     super.sync,
-    super.wireKey,
     super.clientKeepsOwn,
     super.runConfig,
     super.seed,
@@ -231,7 +226,6 @@ final class OptionalBoolSetting extends Setting<bool?> {
     String key, {
     super.sync,
     super.clientKeepsOwn,
-    super.wireKey,
     super.runConfig,
     super.seeded,
   }) : super(field, key, null);
@@ -266,7 +260,6 @@ final class IntSetting extends Setting<int> {
     this.inputMin,
     this.inputMax,
     super.sync,
-    super.wireKey,
     super.runConfig,
     super.seed,
     super.seeded,
@@ -334,7 +327,6 @@ final class DoubleSetting extends Setting<double> {
     this.inputMin,
     this.inputMax,
     super.sync,
-    super.wireKey,
     super.runConfig,
     super.seed,
     super.seeded,
@@ -405,7 +397,6 @@ final class OptionalIntSetting extends Setting<int?> {
     super.fallback, {
     super.sync,
     super.clientKeepsOwn,
-    super.wireKey,
     super.runConfig,
     super.seeded,
   });
@@ -441,7 +432,6 @@ final class OptionalDoubleSetting extends Setting<double?> {
     super.fallback, {
     super.sync,
     super.clientKeepsOwn,
-    super.wireKey,
     super.runConfig,
     super.seeded,
   });
@@ -479,7 +469,6 @@ final class TextSetting extends Setting<String> {
     this.emptyWireIsFallback = false,
     this.mirrorKey,
     super.sync,
-    super.wireKey,
     super.clientKeepsOwn,
     super.runConfig,
     super.seed,
@@ -560,7 +549,6 @@ final class OptionalTextSetting extends Setting<String?> {
     this.unsetText = 'null',
     super.sync,
     super.clientKeepsOwn,
-    super.wireKey,
     super.runConfig,
     super.seeded,
     super.adminOnly,
@@ -598,7 +586,6 @@ final class EnumSetting<E extends Enum> extends Setting<E> {
     super.fallback,
     this.values, {
     super.sync,
-    super.wireKey,
     super.runConfig,
     super.seeded,
   });
@@ -639,7 +626,6 @@ final class BoolMapSetting extends Setting<Map<String, bool>> {
     String field,
     String key, {
     super.sync,
-    super.wireKey,
     super.runConfig,
     super.seeded,
   }) : super(field, key, const {});
@@ -694,7 +680,6 @@ final class DoubleMapSetting extends Setting<Map<String, double>> {
     Map<String, double> entries = const {},
     this.fixedKeys = false,
     super.sync,
-    super.wireKey,
     super.runConfig,
     super.seeded,
   }) : super(field, key, entries);

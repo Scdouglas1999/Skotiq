@@ -3,7 +3,11 @@
 /// Dart. Also exported by `wire.dart`.
 library;
 
+export 'src/rest/devices.dart';
+export 'src/rest/guiding.dart';
+export 'src/push/push_token_store.dart' show DevicePushPreferences;
 export 'src/rest/push.dart';
+export 'src/rest/sequencer.dart';
 export 'src/wire/models/calibration.dart';
 export 'src/wire/models/host_files.dart';
 export 'src/wire/models/jobs.dart';

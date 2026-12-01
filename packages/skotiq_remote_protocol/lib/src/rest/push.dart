@@ -1,6 +1,8 @@
 /// Bodies of the `/api/push/*` routes (`PushApi`).
 library;
 
+import '../push/push_token_store.dart';
+import '../wire/json_fields.dart';
 import '../wire/wire_enum.dart';
 
 /// The cloud service a phone's push token belongs to. The words are also the
@@ -38,4 +40,47 @@ class PushTokenRegistration {
     'platform': platform.wire,
     'token': token,
   };
+}
+
+/// One device's cellular push preferences: the `GET /api/push/preferences`
+/// answer, the `PUT /api/push/preferences` body and its answer. The host
+/// reads the PUT body with its request validation; an omitted switch is its
+/// [DevicePushPreferences] default.
+class DevicePushPreferencesBody {
+  const DevicePushPreferencesBody({
+    required this.deviceId,
+    required this.preferences,
+  });
+
+  final String deviceId;
+  final DevicePushPreferences preferences;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'enabled': preferences.enabled,
+    'muteSequenceFailed': preferences.muteSequenceFailed,
+    'muteWeatherUnsafe': preferences.muteWeatherUnsafe,
+    'muteGuidingLost': preferences.muteGuidingLost,
+    'muteAutofocusFailed': preferences.muteAutofocusFailed,
+    'muteEquipmentDisconnected': preferences.muteEquipmentDisconnected,
+  };
+
+  factory DevicePushPreferencesBody.fromJson(Map<String, dynamic> json) {
+    const row = 'push preferences';
+    return DevicePushPreferencesBody(
+      deviceId: requiredString(json, 'deviceId', row),
+      preferences: DevicePushPreferences(
+        enabled: requiredBool(json, 'enabled', row),
+        muteSequenceFailed: requiredBool(json, 'muteSequenceFailed', row),
+        muteWeatherUnsafe: requiredBool(json, 'muteWeatherUnsafe', row),
+        muteGuidingLost: requiredBool(json, 'muteGuidingLost', row),
+        muteAutofocusFailed: requiredBool(json, 'muteAutofocusFailed', row),
+        muteEquipmentDisconnected: requiredBool(
+          json,
+          'muteEquipmentDisconnected',
+          row,
+        ),
+      ),
+    );
+  }
 }

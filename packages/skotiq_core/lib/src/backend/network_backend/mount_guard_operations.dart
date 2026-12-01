@@ -18,12 +18,18 @@ mixin _NetworkBackendMountGuardOperations on NetworkBackendTransport
 
   @override
   Future<void> mountGuardAcknowledgeFault(String deviceId) async {
-    await _post(DeviceApi.mountGuardAcknowledge, body: {'deviceId': deviceId});
+    await _post(
+      DeviceApi.mountGuardAcknowledge,
+      body: DeviceCommand(deviceId).toJson(),
+    );
   }
 
   @override
   Future<void> mountGuardConfirmRehomed(String deviceId) async {
-    await _post(DeviceApi.mountGuardConfirmHome, body: {'deviceId': deviceId});
+    await _post(
+      DeviceApi.mountGuardConfirmHome,
+      body: DeviceCommand(deviceId).toJson(),
+    );
   }
 
   @override
@@ -34,11 +40,11 @@ mixin _NetworkBackendMountGuardOperations on NetworkBackendTransport
   }) async {
     final json = await _post(
       DeviceApi.mountGuardSolve,
-      body: {
-        'deviceId': deviceId,
-        'cameraId': ?cameraId,
-        'exposureSecs': exposureSecs,
-      },
+      body: MountGuardSolveRequest(
+        deviceId: deviceId,
+        cameraId: cameraId,
+        exposureSecs: exposureSecs,
+      ).toJson(),
     );
     return MountGuardSolveResult.fromJson(json);
   }
@@ -51,11 +57,11 @@ mixin _NetworkBackendMountGuardOperations on NetworkBackendTransport
   ) async {
     await _post(
       DeviceApi.mountGuardRecoverySync,
-      body: {
-        'deviceId': deviceId,
-        'raHours': raHours,
-        'decDegrees': decDegrees,
-      },
+      body: MountGuardRecoverySyncRequest(
+        deviceId: deviceId,
+        raHours: raHours,
+        decDegrees: decDegrees,
+      ).toJson(),
     );
   }
 

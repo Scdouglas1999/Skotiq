@@ -58,7 +58,7 @@ extension FilterWheelDeviceHandlers on DeviceHandlers {
     // which makes an unrelated ASCOM Position failure discard valid Names.
     final names = await bridge_error.apiFilterwheelGetNames(deviceId: deviceId);
 
-    return jsonOk({'names': names});
+    return jsonOk(FilterWheelNames(names: names).toJson());
   }
 
   Future<Response> handleFilterWheelSetNames(Request request) async {

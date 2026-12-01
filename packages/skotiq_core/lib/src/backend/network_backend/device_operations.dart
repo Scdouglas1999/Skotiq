@@ -161,7 +161,10 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     final future = () async {
       await _post(
         endpoint,
-        body: {'deviceType': deviceType.name, 'deviceId': deviceId},
+        body: DeviceConnectRequest(
+          deviceType: deviceType.name,
+          deviceId: deviceId,
+        ).toJson(),
         maxAttempts: 1,
       );
     }();
@@ -208,19 +211,19 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     // (or sequencer) re-issues if it genuinely failed.
     await _post(
       DeviceApi.cameraExpose,
-      body: {
-        'deviceId': deviceId,
-        'exposureTime': exposureTime,
-        'frameType': frameType.record,
-        if (gain != null) 'gain': gain,
-        if (offset != null) 'offset': offset,
-        'binX': binX,
-        'binY': binY,
-        if (x != null) 'x': x,
-        if (y != null) 'y': y,
-        if (width != null) 'width': width,
-        if (height != null) 'height': height,
-      },
+      body: CameraExposeRequest(
+        deviceId: deviceId,
+        exposureTime: exposureTime,
+        frameType: frameType.record,
+        gain: gain,
+        offset: offset,
+        binX: binX,
+        binY: binY,
+        x: x,
+        y: y,
+        width: width,
+        height: height,
+      ).toJson(),
       maxAttempts: 1,
       // The host answers only after the whole exposure, download and
       // processing, so the exposure time is added to the usual allowance.
@@ -233,7 +236,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
 
   @override
   Future<void> cameraAbortExposure(String deviceId) async {
-    await _post(DeviceApi.cameraAbort, body: {'deviceId': deviceId});
+    await _post(DeviceApi.cameraAbort, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
@@ -264,11 +267,11 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   }) async {
     await _post(
       DeviceApi.cameraSetCooling,
-      body: {
-        'deviceId': deviceId,
-        'enabled': enabled,
-        if (targetTemp != null) 'targetTemp': targetTemp,
-      },
+      body: CameraCoolingRequest(
+        deviceId: deviceId,
+        enabled: enabled,
+        targetTemp: targetTemp,
+      ).toJson(),
     );
   }
 
@@ -288,16 +291,19 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   ) async {
     final response = await _post(
       DeviceApi.cameraRetrieveRetainedCapture,
-      body: {'deviceId': deviceId, 'location': location},
+      body: RetainedCaptureRequest(
+        deviceId: deviceId,
+        location: location,
+      ).toJson(),
     );
-    return response['savedTo'] as String;
+    return RetainedCaptureSaved.fromJson(response).savedTo;
   }
 
   @override
   Future<void> cameraSetGain(String deviceId, int gain) async {
     await _post(
       DeviceApi.cameraSetGain,
-      body: {'deviceId': deviceId, 'gain': gain},
+      body: CameraGainRequest(deviceId: deviceId, gain: gain).toJson(),
     );
   }
 
@@ -305,7 +311,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> cameraSetOffset(String deviceId, int offset) async {
     await _post(
       DeviceApi.cameraSetOffset,
-      body: {'deviceId': deviceId, 'offset': offset},
+      body: CameraOffsetRequest(deviceId: deviceId, offset: offset).toJson(),
     );
   }
 
@@ -328,12 +334,15 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     double dec, {
     bool guiderSilentOk = false,
   }) {
-    return _mountMove(DeviceApi.mountSlew, {
-      'deviceId': deviceId,
-      'ra': ra,
-      'dec': dec,
-      GuiderForMove.silentOkKey: guiderSilentOk,
-    });
+    return _mountMove(
+      DeviceApi.mountSlew,
+      MountSlewRequest(
+        deviceId: deviceId,
+        ra: ra,
+        dec: dec,
+        guiderSilentOk: guiderSilentOk,
+      ).toJson(),
+    );
   }
 
   /// Sends a mount move to the host, which owns the guider rule
@@ -356,28 +365,28 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> mountSync(String deviceId, double ra, double dec) async {
     await _post(
       DeviceApi.mountSync,
-      body: {'deviceId': deviceId, 'ra': ra, 'dec': dec},
+      body: MountSyncRequest(deviceId: deviceId, ra: ra, dec: dec).toJson(),
     );
   }
 
   @override
   Future<GuiderForMove> mountPark(String deviceId, {bool forSafety = false}) {
-    return _mountMove(DeviceApi.mountPark, {
-      'deviceId': deviceId,
-      'forSafety': forSafety,
-    });
+    return _mountMove(
+      DeviceApi.mountPark,
+      MountParkRequest(deviceId: deviceId, forSafety: forSafety).toJson(),
+    );
   }
 
   @override
   Future<void> mountUnpark(String deviceId) async {
-    await _post(DeviceApi.mountUnpark, body: {'deviceId': deviceId});
+    await _post(DeviceApi.mountUnpark, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
   Future<void> mountSetTracking(String deviceId, bool enabled) async {
     await _post(
       DeviceApi.mountSetTracking,
-      body: {'deviceId': deviceId, 'enabled': enabled},
+      body: MountTrackingRequest(deviceId: deviceId, enabled: enabled).toJson(),
     );
   }
 
@@ -393,18 +402,18 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     // matching move-axis and other non-idempotent hardware commands.
     await _post(
       DeviceApi.mountPulseGuide,
-      body: {
-        'deviceId': deviceId,
-        'direction': direction,
-        'durationMs': durationMs,
-      },
+      body: MountPulseGuideRequest(
+        deviceId: deviceId,
+        direction: direction,
+        durationMs: durationMs,
+      ).toJson(),
       maxAttempts: 1,
     );
   }
 
   @override
   Future<void> mountAbort(String deviceId) async {
-    await _post(DeviceApi.mountAbort, body: {'deviceId': deviceId});
+    await _post(DeviceApi.mountAbort, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
@@ -416,7 +425,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> mountSetTrackingRate(String deviceId, int rate) async {
     await _post(
       DeviceApi.mountSetTrackingRate,
-      body: {'deviceId': deviceId, 'rate': rate},
+      body: MountTrackingRateRequest(deviceId: deviceId, rate: rate).toJson(),
     );
   }
 
@@ -433,12 +442,12 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     // attempt with no auto-retry, mirroring connect/disconnect.
     await _post(
       DeviceApi.mountMoveAxis,
-      body: {
-        'deviceId': deviceId,
-        'axis': axis,
-        'rate': rate,
-        'rateIndex': ?rateIndex,
-      },
+      body: MountMoveAxisRequest(
+        deviceId: deviceId,
+        axis: axis,
+        rate: rate,
+        rateIndex: rateIndex,
+      ).toJson(),
       maxAttempts: 1,
     );
   }
@@ -450,22 +459,28 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     double azimuth, {
     bool guiderSilentOk = false,
   }) {
-    return _mountMove(DeviceApi.mountSlewAltAz, {
-      'deviceId': deviceId,
-      'altitude': altitude,
-      'azimuth': azimuth,
-      GuiderForMove.silentOkKey: guiderSilentOk,
-    });
+    return _mountMove(
+      DeviceApi.mountSlewAltAz,
+      MountSlewAltAzRequest(
+        deviceId: deviceId,
+        altitude: altitude,
+        azimuth: azimuth,
+        guiderSilentOk: guiderSilentOk,
+      ).toJson(),
+    );
   }
 
   @override
   Future<GuiderForMove> mountFindHome(String deviceId) {
-    return _mountMove(DeviceApi.mountHomeFindHome, {'deviceId': deviceId});
+    return _mountMove(
+      DeviceApi.mountHomeFindHome,
+      DeviceCommand(deviceId).toJson(),
+    );
   }
 
   @override
   Future<void> mountSetPark(String deviceId) async {
-    await _post(DeviceApi.mountSetPark, body: {'deviceId': deviceId});
+    await _post(DeviceApi.mountSetPark, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
@@ -494,12 +509,12 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   ) async {
     await _post(
       DeviceApi.mountSetSite,
-      body: {
-        'deviceId': deviceId,
-        'latitudeDeg': latitudeDeg,
-        'longitudeDeg': longitudeDeg,
-        if (elevationM != null) 'elevationM': elevationM,
-      },
+      body: MountSetSiteRequest(
+        deviceId: deviceId,
+        latitudeDeg: latitudeDeg,
+        longitudeDeg: longitudeDeg,
+        elevationM: elevationM,
+      ).toJson(),
     );
   }
 
@@ -518,11 +533,11 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   ) async {
     await _post(
       DeviceApi.mountSetTime,
-      body: {
-        'deviceId': deviceId,
-        'utcUnixSeconds': utcUnixSeconds,
-        'utcOffsetHours': utcOffsetHours,
-      },
+      body: MountSetTimeRequest(
+        deviceId: deviceId,
+        utcUnixSeconds: utcUnixSeconds,
+        utcOffsetHours: utcOffsetHours,
+      ).toJson(),
     );
   }
 
@@ -530,7 +545,10 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> focuserMoveTo(String deviceId, int position) async {
     await _post(
       DeviceApi.focuserMoveTo,
-      body: {'deviceId': deviceId, 'position': position},
+      body: DevicePositionRequest(
+        deviceId: deviceId,
+        position: position,
+      ).toJson(),
     );
   }
 
@@ -542,14 +560,17 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     // The absolute `focuser/move-to` above is idempotent and keeps retries.
     await _post(
       DeviceApi.focuserMoveRelative,
-      body: {'deviceId': deviceId, 'delta': delta},
+      body: FocuserMoveRelativeRequest(
+        deviceId: deviceId,
+        delta: delta,
+      ).toJson(),
       maxAttempts: 1,
     );
   }
 
   @override
   Future<void> focuserHalt(String deviceId) async {
-    await _post(DeviceApi.focuserHalt, body: {'deviceId': deviceId});
+    await _post(DeviceApi.focuserHalt, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
@@ -575,7 +596,11 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   }) async {
     final start = await _post(
       DeviceApi.focuserBacklashCalibrationStart,
-      body: {'deviceId': deviceId, 'cameraId': cameraId, 'config': configJson},
+      body: BacklashCalibrationStartRequest(
+        deviceId: deviceId,
+        cameraId: cameraId,
+        config: configJson,
+      ).toJson(),
     );
     final response = await awaitOperationResult(
       start,
@@ -603,7 +628,10 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   }) async {
     final response = await _post(
       DeviceApi.focuserBacklashCalibrationPlan,
-      body: {'config': configJson, 'centerPosition': centerPosition},
+      body: BacklashCalibrationPlanRequest(
+        config: configJson,
+        centerPosition: centerPosition,
+      ).toJson(),
     );
     final plan = response['plan'];
     if (plan is! Map) {
@@ -626,7 +654,10 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> filterWheelSetPosition(String deviceId, int position) async {
     await _post(
       DeviceApi.filterWheelSetPosition,
-      body: {'deviceId': deviceId, 'position': position},
+      body: DevicePositionRequest(
+        deviceId: deviceId,
+        position: position,
+      ).toJson(),
     );
   }
 
@@ -636,14 +667,14 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
       DeviceApi.filterWheelGetNames,
       query: {'deviceId': deviceId},
     );
-    return (response['names'] as List).cast<String>();
+    return FilterWheelNames.fromJson(response).names;
   }
 
   @override
   Future<void> filterWheelSetNames(String deviceId, List<String> names) async {
     await _post(
       DeviceApi.filterWheelSetNames,
-      body: {'deviceId': deviceId, 'names': names},
+      body: FilterWheelNames(deviceId: deviceId, names: names).toJson(),
     );
   }
 
@@ -651,7 +682,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> filterWheelSetByName(String deviceId, String name) async {
     await _post(
       DeviceApi.filterWheelSetByName,
-      body: {'deviceId': deviceId, 'name': name},
+      body: FilterWheelByNameRequest(deviceId: deviceId, name: name).toJson(),
     );
   }
 
@@ -659,7 +690,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> rotatorMoveTo(String deviceId, double angle) async {
     await _post(
       DeviceApi.rotatorMoveTo,
-      body: {'deviceId': deviceId, 'angle': angle},
+      body: RotatorMoveToRequest(deviceId: deviceId, angle: angle).toJson(),
     );
   }
 
@@ -671,7 +702,10 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
     // absolute `rotator/move-to` above is idempotent and keeps retries.
     await _post(
       DeviceApi.rotatorMoveRelative,
-      body: {'deviceId': deviceId, 'delta': delta},
+      body: RotatorMoveRelativeRequest(
+        deviceId: deviceId,
+        delta: delta,
+      ).toJson(),
       maxAttempts: 1,
     );
   }
@@ -682,19 +716,22 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
       DeviceApi.rotatorGetStatus,
       query: {'deviceId': deviceId},
     );
-    return (response['position'] as num).toDouble();
+    return RotatorStatus.fromJson(response).position;
   }
 
   @override
   Future<void> rotatorHalt(String deviceId) async {
-    await _post(DeviceApi.rotatorHalt, body: {'deviceId': deviceId});
+    await _post(DeviceApi.rotatorHalt, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
   Future<void> rotatorSetReverse(String deviceId, bool reverse) async {
     await _post(
       DeviceApi.rotatorSetReverse,
-      body: {'deviceId': deviceId, 'reverse': reverse},
+      body: RotatorReverseRequest(
+        deviceId: deviceId,
+        reverse: reverse,
+      ).toJson(),
     );
   }
 
@@ -702,7 +739,7 @@ mixin _NetworkBackendDeviceOperations on NetworkBackendTransport {
   Future<void> rotatorSyncToPa(String deviceId, double pa) async {
     await _post(
       DeviceApi.rotatorSync,
-      body: {'deviceId': deviceId, 'positionAngle': pa},
+      body: RotatorSyncRequest(deviceId: deviceId, positionAngle: pa).toJson(),
     );
   }
 

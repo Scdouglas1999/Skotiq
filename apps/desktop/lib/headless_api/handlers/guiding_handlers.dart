@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -106,7 +104,7 @@ class GuidingHandlers implements RouteSource {
       port: endpoint.port,
     );
 
-    return jsonOk({"running": running});
+    return jsonOk(Phd2Running(running: running).toJson());
   }
 
   Future<Response> handlePhd2Probe(Request request) async {
@@ -203,13 +201,6 @@ class GuidingHandlers implements RouteSource {
     return jsonOk({"status": "ok"});
   }
 
-  Map<String, Object?> _calibrationJson(Phd2CalibrationData data) => {
-    "isCalibrated": data.isCalibrated,
-    "raAngle": data.rotationAngle,
-    "raRate": data.raRate,
-    "decRate": data.decRate,
-  };
-
   Future<Response> handlePhd2GetAlgoParamNames(Request request) async {
     final axis = request.url.queryParameters['axis'];
     if (axis == null || (axis != 'ra' && axis != 'dec')) {
@@ -223,7 +214,7 @@ class GuidingHandlers implements RouteSource {
     final backend = container.read(guidingBackendProvider);
     final names = await backend.phd2GetAlgoParamNames(axis: axis);
 
-    return jsonOk({"axis": axis, "names": names});
+    return jsonOk(Phd2AlgoParamNames(axis: axis, names: names).toJson());
   }
 
   Future<Response> handlePhd2GetAlgoParam(Request request) async {
@@ -249,7 +240,9 @@ class GuidingHandlers implements RouteSource {
     final backend = container.read(guidingBackendProvider);
     final value = await backend.phd2GetAlgoParam(axis: axis, name: name);
 
-    return jsonOk({"axis": axis, "name": name, "value": value});
+    return jsonOk(
+      Phd2AlgoParamValue(axis: axis, name: name, value: value).toJson(),
+    );
   }
 
   Future<Response> handlePhd2SetAlgoParam(Request request) async {
@@ -358,7 +351,7 @@ class GuidingHandlers implements RouteSource {
     _logInfo('[API] POST /api/guider/find-star');
     final backend = container.read(guidingBackendProvider);
     final (x, y) = await backend.guiderFindStar();
-    return jsonOk({"x": x, "y": y});
+    return jsonOk(GuidePixel(x, y).toJson());
   }
 
   Future<Response> handleGuiderSetLockPosition(Request request) async {
@@ -392,13 +385,13 @@ class GuidingHandlers implements RouteSource {
   Future<Response> handleGuiderGetCalibration(Request request) async {
     final backend = container.read(guidingBackendProvider);
     final data = await backend.guiderGetCalibration();
-    return jsonOk(_calibrationJson(data));
+    return jsonOk(data.toWireJson());
   }
 
   Future<Response> handleGuiderGetLockPosition(Request request) async {
     final backend = container.read(guidingBackendProvider);
     final (x, y) = await backend.guiderGetLockPosition();
-    return jsonOk({"x": x, "y": y});
+    return jsonOk(GuidePixel(x, y).toJson());
   }
 
   Future<Response> handleGuiderDeselectStar(Request request) async {
@@ -424,14 +417,7 @@ class GuidingHandlers implements RouteSource {
     final backend = container.read(guidingBackendProvider);
     final image = await backend.guiderGetStarImage(size: size);
 
-    return jsonOk({
-      "frame": image.frame,
-      "width": image.width,
-      "height": image.height,
-      "starX": image.starX,
-      "starY": image.starY,
-      "pixels": base64Encode(image.pixels),
-    });
+    return jsonOk(image.toWireJson());
   }
 
   Future<Response> handleBuiltinGuiderGetConfig(Request request) async {

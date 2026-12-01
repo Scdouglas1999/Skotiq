@@ -48,7 +48,7 @@ extension _SequencerCheckpoints on SequencerHandlers {
   Future<Response> _handleSequencerHasCheckpoint(Request request) async {
     final backend = container.read(sequencerBackendProvider);
     final hasCheckpoint = await backend.hasCheckpoint();
-    return jsonOk({'hasCheckpoint': hasCheckpoint});
+    return jsonOk(HasCheckpointAnswer(hasCheckpoint: hasCheckpoint).toJson());
   }
 
   Future<Response> _handleSequencerGetCheckpointInfo(Request request) async {

@@ -351,7 +351,7 @@ void main() {
       'settings without a re-fetch', () async {
     await connect(
       _Host(
-        settings: const models.AppSettings(autoConnect: true),
+        settings: const models.AppSettings(autoConnectEquipment: true),
         store: {'auto_connect_equipment': 'true'},
       ),
     );
@@ -373,16 +373,18 @@ void main() {
   });
 
   test('a save sends only the field it changed', () async {
-    await connect(_Host(settings: const models.AppSettings(autoConnect: true)));
+    await connect(
+      _Host(settings: const models.AppSettings(autoConnectEquipment: true)),
+    );
     // The host's screen turned auto-connect off; this client has not heard.
-    host.settings = host.settings.copyWith(autoConnect: false);
+    host.settings = host.settings.copyWith(autoConnectEquipment: false);
 
     await container
         .read(appSettingsProvider.notifier)
         .setFileNamingPattern(r'$TARGET_X');
 
     expect(host.typedPatches.single.keys, ['fileNamingPattern']);
-    expect(host.settings.autoConnect, isFalse);
+    expect(host.settings.autoConnectEquipment, isFalse);
     expect(host.settings.fileNamingPattern, r'$TARGET_X');
   });
 

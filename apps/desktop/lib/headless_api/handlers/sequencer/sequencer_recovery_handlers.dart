@@ -35,7 +35,7 @@ extension _SequencerRecovery on SequencerHandlers {
   Future<Response> _handleSequencerGetCurrentRecovery(Request request) async {
     final backend = container.read(sequencerBackendProvider);
     final ctx = await backend.getCurrentRecoveryJson();
-    return jsonOk({'context': ctx});
+    return jsonOk(RecoveryContextAnswer(context: ctx).toJson());
   }
 
   /// GET — dump every completed recovery loop in the current run. Returns
@@ -44,6 +44,6 @@ extension _SequencerRecovery on SequencerHandlers {
   Future<Response> _handleSequencerGetRecoveryHistory(Request request) async {
     final backend = container.read(sequencerBackendProvider);
     final history = await backend.getRecoveryHistoryJson();
-    return jsonOk({'history': history});
+    return jsonOk(RecoveryHistoryAnswer(history: history).toJson());
   }
 }

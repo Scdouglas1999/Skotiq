@@ -1,0 +1,561 @@
+/// Request bodies of the device command routes (`DeviceApi`, `DomeApi`) and
+/// the plain answers a client reads from them. Every command names the
+/// device it drives by [DeviceCommand.deviceId]. The host reads the bodies
+/// with its own request validation (a 400 per field); clients encode them
+/// here.
+library;
+
+import '../wire/json_fields.dart';
+
+/// A command whose body is only the device it drives: park, unpark, abort,
+/// halt, set-park, find-home, the dome shutter and the mount guard's
+/// acknowledge and confirm-home.
+class DeviceCommand {
+  const DeviceCommand(this.deviceId);
+
+  final String deviceId;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId};
+}
+
+/// `POST /api/devices/connect` and `/api/devices/disconnect`. [deviceType]
+/// is the core `DeviceType` name.
+class DeviceConnectRequest {
+  const DeviceConnectRequest({
+    required this.deviceType,
+    required this.deviceId,
+  });
+
+  final String deviceType;
+  final String deviceId;
+
+  Map<String, Object?> toJson() => {
+    'deviceType': deviceType,
+    'deviceId': deviceId,
+  };
+}
+
+/// `POST /api/camera/expose`. [frameType] is the frame type's record word;
+/// a null gain, offset or subframe edge leaves the camera's own value.
+class CameraExposeRequest {
+  const CameraExposeRequest({
+    required this.deviceId,
+    required this.exposureTime,
+    required this.frameType,
+    this.gain,
+    this.offset,
+    this.binX = 1,
+    this.binY = 1,
+    this.x,
+    this.y,
+    this.width,
+    this.height,
+  });
+
+  final String deviceId;
+  final double exposureTime;
+  final String frameType;
+  final int? gain;
+  final int? offset;
+  final int binX;
+  final int binY;
+  final int? x;
+  final int? y;
+  final int? width;
+  final int? height;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'exposureTime': exposureTime,
+    'frameType': frameType,
+    'gain': ?gain,
+    'offset': ?offset,
+    'binX': binX,
+    'binY': binY,
+    'x': ?x,
+    'y': ?y,
+    'width': ?width,
+    'height': ?height,
+  };
+}
+
+/// `POST /api/camera/cooling`. A null [targetTemp] keeps the set-point.
+class CameraCoolingRequest {
+  const CameraCoolingRequest({
+    required this.deviceId,
+    required this.enabled,
+    this.targetTemp,
+  });
+
+  final String deviceId;
+  final bool enabled;
+  final double? targetTemp;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'enabled': enabled,
+    'targetTemp': ?targetTemp,
+  };
+}
+
+/// `POST /api/camera/gain`.
+class CameraGainRequest {
+  const CameraGainRequest({required this.deviceId, required this.gain});
+
+  final String deviceId;
+  final int gain;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'gain': gain};
+}
+
+/// `POST /api/camera/offset`.
+class CameraOffsetRequest {
+  const CameraOffsetRequest({required this.deviceId, required this.offset});
+
+  final String deviceId;
+  final int offset;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'offset': offset};
+}
+
+/// `POST /api/camera/retained-captures/retrieve`: [location] names the
+/// capture the camera kept.
+class RetainedCaptureRequest {
+  const RetainedCaptureRequest({
+    required this.deviceId,
+    required this.location,
+  });
+
+  final String deviceId;
+  final String location;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'location': location};
+}
+
+/// The answer to [RetainedCaptureRequest]: where the host saved the file.
+class RetainedCaptureSaved {
+  const RetainedCaptureSaved({required this.savedTo});
+
+  final String savedTo;
+
+  Map<String, Object?> toJson() => {'status': 'ok', 'savedTo': savedTo};
+
+  factory RetainedCaptureSaved.fromJson(Map<String, dynamic> json) =>
+      RetainedCaptureSaved(
+        savedTo: requiredString(json, 'savedTo', 'retained capture saved'),
+      );
+}
+
+/// `POST /api/camera/warm-up`.
+class CameraWarmUpRequest {
+  const CameraWarmUpRequest({required this.ratePerMin});
+
+  final double ratePerMin;
+
+  Map<String, Object?> toJson() => {'ratePerMin': ratePerMin};
+}
+
+/// `POST /api/camera/warm-up/cancel`. [restorePriorSetting] puts the cooler
+/// back to the set-point it held before the warm-up.
+class CameraWarmUpCancelRequest {
+  const CameraWarmUpCancelRequest({required this.restorePriorSetting});
+
+  final bool restorePriorSetting;
+
+  Map<String, Object?> toJson() => {'restorePriorSetting': restorePriorSetting};
+}
+
+/// Whether the host is warming the camera: the `GET /api/camera/warm-up`
+/// answer, and with the [outcome] word of the start the
+/// `POST /api/camera/warm-up` answer.
+class CameraWarmUpState {
+  const CameraWarmUpState({required this.warming, this.outcome});
+
+  final bool warming;
+  final String? outcome;
+
+  Map<String, Object?> toJson() => {'outcome': ?outcome, 'warming': warming};
+
+  factory CameraWarmUpState.fromJson(Map<String, dynamic> json) {
+    const row = 'camera warm-up';
+    return CameraWarmUpState(
+      warming: requiredBool(json, 'warming', row),
+      outcome: optionalString(json, 'outcome', row),
+    );
+  }
+}
+
+/// `POST /api/mount/slew`: J2000 [ra] hours and [dec] degrees.
+/// [guiderSilentOk] lets the move go ahead when the guider does not answer.
+class MountSlewRequest {
+  const MountSlewRequest({
+    required this.deviceId,
+    required this.ra,
+    required this.dec,
+    required this.guiderSilentOk,
+  });
+
+  final String deviceId;
+  final double ra;
+  final double dec;
+  final bool guiderSilentOk;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'ra': ra,
+    'dec': dec,
+    guiderSilentOkKey: guiderSilentOk,
+  };
+
+  /// The body key a mount move carries its guider choice under.
+  static const guiderSilentOkKey = 'guiderSilentOk';
+}
+
+/// `POST /api/mount/slew-alt-az`.
+class MountSlewAltAzRequest {
+  const MountSlewAltAzRequest({
+    required this.deviceId,
+    required this.altitude,
+    required this.azimuth,
+    required this.guiderSilentOk,
+  });
+
+  final String deviceId;
+  final double altitude;
+  final double azimuth;
+  final bool guiderSilentOk;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'altitude': altitude,
+    'azimuth': azimuth,
+    MountSlewRequest.guiderSilentOkKey: guiderSilentOk,
+  };
+}
+
+/// `POST /api/mount/sync`.
+class MountSyncRequest {
+  const MountSyncRequest({
+    required this.deviceId,
+    required this.ra,
+    required this.dec,
+  });
+
+  final String deviceId;
+  final double ra;
+  final double dec;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'ra': ra, 'dec': dec};
+}
+
+/// `POST /api/mount/park`. [forSafety] marks a park a safety rule asked for.
+class MountParkRequest {
+  const MountParkRequest({required this.deviceId, required this.forSafety});
+
+  final String deviceId;
+  final bool forSafety;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'forSafety': forSafety,
+  };
+}
+
+/// `POST /api/mount/tracking`.
+class MountTrackingRequest {
+  const MountTrackingRequest({required this.deviceId, required this.enabled});
+
+  final String deviceId;
+  final bool enabled;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'enabled': enabled};
+}
+
+/// `POST /api/mount/set-tracking-rate`: the driver's rate index.
+class MountTrackingRateRequest {
+  const MountTrackingRateRequest({required this.deviceId, required this.rate});
+
+  final String deviceId;
+  final int rate;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'rate': rate};
+}
+
+/// `POST /api/mount/pulse-guide`.
+class MountPulseGuideRequest {
+  const MountPulseGuideRequest({
+    required this.deviceId,
+    required this.direction,
+    required this.durationMs,
+  });
+
+  final String deviceId;
+  final String direction;
+  final int durationMs;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'direction': direction,
+    'durationMs': durationMs,
+  };
+}
+
+/// `POST /api/mount/move-axis`. [rateIndex] names the hand-pad rate the
+/// [rate] came from, when there is one.
+class MountMoveAxisRequest {
+  const MountMoveAxisRequest({
+    required this.deviceId,
+    required this.axis,
+    required this.rate,
+    this.rateIndex,
+  });
+
+  final String deviceId;
+  final int axis;
+  final double rate;
+  final int? rateIndex;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'axis': axis,
+    'rate': rate,
+    'rateIndex': ?rateIndex,
+  };
+}
+
+/// `POST /api/mount/site`. Longitude is east-positive.
+class MountSetSiteRequest {
+  const MountSetSiteRequest({
+    required this.deviceId,
+    required this.latitudeDeg,
+    required this.longitudeDeg,
+    this.elevationM,
+  });
+
+  final String deviceId;
+  final double latitudeDeg;
+  final double longitudeDeg;
+  final double? elevationM;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'latitudeDeg': latitudeDeg,
+    'longitudeDeg': longitudeDeg,
+    'elevationM': ?elevationM,
+  };
+}
+
+/// `POST /api/mount/time`.
+class MountSetTimeRequest {
+  const MountSetTimeRequest({
+    required this.deviceId,
+    required this.utcUnixSeconds,
+    required this.utcOffsetHours,
+  });
+
+  final String deviceId;
+  final int utcUnixSeconds;
+  final double utcOffsetHours;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'utcUnixSeconds': utcUnixSeconds,
+    'utcOffsetHours': utcOffsetHours,
+  };
+}
+
+/// `POST /api/mount/guard/solve`: plate-solve where the mount points.
+class MountGuardSolveRequest {
+  const MountGuardSolveRequest({
+    required this.deviceId,
+    this.cameraId,
+    required this.exposureSecs,
+  });
+
+  final String deviceId;
+  final String? cameraId;
+  final double exposureSecs;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'cameraId': ?cameraId,
+    'exposureSecs': exposureSecs,
+  };
+}
+
+/// `POST /api/mount/guard/recovery-sync`: J2000 coordinates.
+class MountGuardRecoverySyncRequest {
+  const MountGuardRecoverySyncRequest({
+    required this.deviceId,
+    required this.raHours,
+    required this.decDegrees,
+  });
+
+  final String deviceId;
+  final double raHours;
+  final double decDegrees;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'raHours': raHours,
+    'decDegrees': decDegrees,
+  };
+}
+
+/// An absolute position: `POST /api/focuser/move-to` (steps) and
+/// `POST /api/filter-wheel/position` (slot).
+class DevicePositionRequest {
+  const DevicePositionRequest({required this.deviceId, required this.position});
+
+  final String deviceId;
+  final int position;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'position': position};
+}
+
+/// `POST /api/focuser/move-relative`: steps from where the focuser is.
+class FocuserMoveRelativeRequest {
+  const FocuserMoveRelativeRequest({
+    required this.deviceId,
+    required this.delta,
+  });
+
+  final String deviceId;
+  final int delta;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'delta': delta};
+}
+
+/// `POST /api/focuser/backlash-calibration/start`. [config] is the
+/// calibration config JSON the native side reads.
+class BacklashCalibrationStartRequest {
+  const BacklashCalibrationStartRequest({
+    required this.deviceId,
+    required this.cameraId,
+    required this.config,
+  });
+
+  final String deviceId;
+  final String cameraId;
+  final String config;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'cameraId': cameraId,
+    'config': config,
+  };
+}
+
+/// `POST /api/focuser/backlash-calibration/plan`.
+class BacklashCalibrationPlanRequest {
+  const BacklashCalibrationPlanRequest({
+    required this.config,
+    required this.centerPosition,
+  });
+
+  final String config;
+  final int centerPosition;
+
+  Map<String, Object?> toJson() => {
+    'config': config,
+    'centerPosition': centerPosition,
+  };
+}
+
+/// The filter names of a wheel: the `GET /api/filter-wheel/names` answer
+/// (with no device) and the `POST /api/filter-wheel/names` body.
+class FilterWheelNames {
+  const FilterWheelNames({this.deviceId, required this.names});
+
+  final String? deviceId;
+  final List<String> names;
+
+  Map<String, Object?> toJson() => {'deviceId': ?deviceId, 'names': names};
+
+  factory FilterWheelNames.fromJson(Map<String, dynamic> json) {
+    const row = 'filter wheel names';
+    return FilterWheelNames(
+      deviceId: optionalString(json, 'deviceId', row),
+      names: [...requiredStringList(json, 'names', row, allowEmpty: true)],
+    );
+  }
+}
+
+/// `POST /api/filter-wheel/set-by-name`.
+class FilterWheelByNameRequest {
+  const FilterWheelByNameRequest({required this.deviceId, required this.name});
+
+  final String deviceId;
+  final String name;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'name': name};
+}
+
+/// `POST /api/rotator/move-to`: sky position angle in degrees.
+class RotatorMoveToRequest {
+  const RotatorMoveToRequest({required this.deviceId, required this.angle});
+
+  final String deviceId;
+  final double angle;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'angle': angle};
+}
+
+/// `POST /api/rotator/move-relative`: degrees from where the rotator is.
+class RotatorMoveRelativeRequest {
+  const RotatorMoveRelativeRequest({
+    required this.deviceId,
+    required this.delta,
+  });
+
+  final String deviceId;
+  final double delta;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'delta': delta};
+}
+
+/// `POST /api/rotator/set-reverse`.
+class RotatorReverseRequest {
+  const RotatorReverseRequest({required this.deviceId, required this.reverse});
+
+  final String deviceId;
+  final bool reverse;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'reverse': reverse};
+}
+
+/// `POST /api/rotator/sync`: the sky position angle the rotator is at now.
+class RotatorSyncRequest {
+  const RotatorSyncRequest({
+    required this.deviceId,
+    required this.positionAngle,
+  });
+
+  final String deviceId;
+  final double positionAngle;
+
+  Map<String, Object?> toJson() => {
+    'deviceId': deviceId,
+    'positionAngle': positionAngle,
+  };
+}
+
+/// `POST /api/dome/slew`: azimuth in degrees, 0 to under 360.
+class DomeSlewRequest {
+  const DomeSlewRequest({required this.deviceId, required this.azimuth});
+
+  final String deviceId;
+  final double azimuth;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'azimuth': azimuth};
+}
+
+/// `POST /api/dome/sync`: slave the dome to the mount, or stop.
+class DomeSyncRequest {
+  const DomeSyncRequest({required this.deviceId, required this.enable});
+
+  final String deviceId;
+  final bool enable;
+
+  Map<String, Object?> toJson() => {'deviceId': deviceId, 'enable': enable};
+}

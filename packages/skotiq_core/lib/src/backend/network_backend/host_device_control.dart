@@ -11,9 +11,9 @@ mixin HostDeviceControl on NetworkBackendTransport {
   Future<String> cameraStartHostWarmUp({double ratePerMin = 2.0}) async {
     final response = await _post(
       DeviceApi.cameraStartWarmUp,
-      body: {'ratePerMin': ratePerMin},
+      body: CameraWarmUpRequest(ratePerMin: ratePerMin).toJson(),
     );
-    return response['outcome'] as String? ?? 'started';
+    return CameraWarmUpState.fromJson(response).outcome ?? 'started';
   }
 
   /// Remote-only: stop the host's warm-up. With [restorePriorSetting] the
@@ -21,14 +21,16 @@ mixin HostDeviceControl on NetworkBackendTransport {
   Future<void> cameraCancelHostWarmUp({bool restorePriorSetting = true}) async {
     await _post(
       DeviceApi.cameraCancelWarmUp,
-      body: {'restorePriorSetting': restorePriorSetting},
+      body: CameraWarmUpCancelRequest(
+        restorePriorSetting: restorePriorSetting,
+      ).toJson(),
     );
   }
 
   /// Remote-only: whether the host is warming the camera.
   Future<bool> cameraHostIsWarming() async {
     final response = await _get(DeviceApi.cameraGetWarmUp);
-    return response['warming'] == true;
+    return CameraWarmUpState.fromJson(response).warming;
   }
 
   /// Set a switch value. [deviceId] is required by the server
