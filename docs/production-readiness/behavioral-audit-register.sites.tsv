@@ -2645,7 +2645,6 @@ packages/skotiq_core/lib/src/providers/sequence/plan_timer_provider.dart	-	liter
 packages/skotiq_core/lib/src/providers/sequence/remote_sequence_editor_sync.dart	-	comment_best_effort	1	V0271	// best-effort final save on dispose — by the time the microtask runs the
 packages/skotiq_core/lib/src/providers/sequence/remote_sequence_editor_sync.dart	sequenceFingerprint	empty_catch	1	V0272	} catch (_) {
 packages/skotiq_core/lib/src/providers/sequence/rules/equipment_rules.dart	validate	literal_null_coalesce	1	O7-07	.map((plan) => plan.ditherEvery ?? 0)
-packages/skotiq_core/lib/src/providers/sequence/rules/equipment_rules.dart	validate	literal_null_coalesce	1	O7-07	final every = exposureDitherEvery(node, settings) ?? 0;
 packages/skotiq_core/lib/src/providers/sequence/rules/settings_rules.dart	validate	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/providers/sequence/run_config_sync.dart	_enqueue	empty_catch	1	R9-109	} catch (_) {
 packages/skotiq_core/lib/src/providers/sequence/run_config_sync.dart	beginRun	empty_catch	1	R9-109	} catch (_) {
