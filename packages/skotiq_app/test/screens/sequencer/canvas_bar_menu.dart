@@ -29,16 +29,16 @@ Future<void> openCanvasBarMenu(WidgetTester tester) async {
 /// A menu entry by its label. Works whether the menu is open or not — an empty
 /// result from a closed menu is the caller forgetting [openCanvasBarMenu].
 Finder canvasBarAction(String label) => find.descendant(
-      of: find.byType(PopupMenuItem<int>),
+      of: find.byType(PopupMenuItem<(int,)>),
       matching: find.text(label),
     );
 
 /// Whether the entry labelled [label] is enabled.
 bool canvasBarActionEnabled(WidgetTester tester, String label) {
-  final item = tester.widget<PopupMenuItem<int>>(
+  final item = tester.widget<PopupMenuItem<(int,)>>(
     find.ancestor(
       of: find.text(label),
-      matching: find.byType(PopupMenuItem<int>),
+      matching: find.byType(PopupMenuItem<(int,)>),
     ),
   );
   return item.enabled;

@@ -305,137 +305,80 @@ class _NodeOverflowMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canEdit = ref.watch(canEditSequenceProvider);
-    return _treeMenuSurface(
-      context,
-      colors,
-      child: PopupMenuButton<String>(
-        icon: Icon(LucideIcons.moreVertical, size: 14, color: colors.textMuted),
-        tooltip: 'More actions',
-        padding: EdgeInsets.zero,
-        itemBuilder: (context) => [
-          // The inline eye / duplicate / delete chips are not rendered on
-          // touch (three 24dp chips are not legal Android tap targets) — they
-          // live here so the actions stay reachable through one compliant
-          // target instead of three illegal ones.
-          if (SkotiqTouchTarget.isTouch(context)) ...[
-            PopupMenuItem<String>(
-              value: 'toggle_enabled',
-              height: 40,
-              enabled: canEdit,
-              child: Text(
-                node.isEnabled ? 'Disable' : 'Enable',
-                style: SkotiqTypography.bodySm.copyWith(
-                  color: canEdit ? colors.textPrimary : colors.textMuted,
-                ),
-              ),
-            ),
-            PopupMenuItem<String>(
-              value: 'duplicate',
-              height: 40,
-              enabled: canEdit,
-              child: Text(
-                'Duplicate',
-                style: SkotiqTypography.bodySm.copyWith(
-                  color: canEdit ? colors.textPrimary : colors.textMuted,
-                ),
-              ),
-            ),
-            PopupMenuItem<String>(
-              value: 'delete',
-              height: 40,
-              enabled: canEdit,
-              child: Text(
-                'Delete',
-                style: SkotiqTypography.bodySm.copyWith(
-                  color: canEdit ? colors.error : colors.textMuted,
-                ),
-              ),
-            ),
-            const PopupMenuDivider(height: 8),
-          ],
-          if (onMoveUp != null)
-            PopupMenuItem<String>(
-              value: 'move_up',
-              height: 32,
-              enabled: canEdit,
-              child: Text('Move up',
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: canEdit ? colors.textPrimary : colors.textMuted,
-                  )),
-            ),
-          if (onMoveDown != null)
-            PopupMenuItem<String>(
-              value: 'move_down',
-              height: 32,
-              enabled: canEdit,
-              child: Text('Move down',
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: canEdit ? colors.textPrimary : colors.textMuted,
-                  )),
-            ),
-          if (onMoveUp != null || onMoveDown != null)
-            const PopupMenuDivider(height: 8),
-          // Save as Template is read-only (it copies the subtree to the
-          // snippet library; it does not mutate the current sequence), so it
-          // stays enabled even while the sequence is running.
-          PopupMenuItem<String>(
-            value: 'save_snippet',
-            height: 32,
-            child: Text('Save as Template',
-                style: SkotiqTypography.bodySm
-                    .copyWith(color: colors.textPrimary)),
+    return SkotiqMenuButton<_NodeMenuAction>(
+      icon: LucideIcons.moreVertical,
+      tooltip: 'More actions for ${node.name}',
+      size: IconButtonSize.sm,
+      color: colors.textMuted,
+      entries: [
+        // The inline eye / duplicate / delete chips are not rendered on
+        // touch (three 24dp chips are not legal Android tap targets) — they
+        // live here so the actions stay reachable through one compliant
+        // target instead of three illegal ones.
+        if (SkotiqTouchTarget.isTouch(context)) ...[
+          SkotiqMenuChoice(
+            _NodeMenuAction.toggleEnabled,
+            node.isEnabled ? 'Disable' : 'Enable',
+            enabled: canEdit,
           ),
+          SkotiqMenuChoice(
+            _NodeMenuAction.duplicate,
+            'Duplicate',
+            enabled: canEdit,
+          ),
+          SkotiqMenuChoice(
+            _NodeMenuAction.delete,
+            'Delete',
+            enabled: canEdit,
+            destructive: true,
+          ),
+          const SkotiqMenuDivider(),
         ],
-        onSelected: (value) {
-          switch (value) {
-            case 'toggle_enabled':
-              onToggleEnabled?.call();
-              break;
-            case 'duplicate':
-              onDuplicate?.call();
-              break;
-            case 'delete':
-              onDelete?.call();
-              break;
-            case 'move_up':
-              onMoveUp?.call();
-              break;
-            case 'move_down':
-              onMoveDown?.call();
-              break;
-            case 'save_snippet':
-              showSaveAsSnippetDialog(context, ref, node, colors);
-              break;
-          }
-        },
-      ),
+        if (onMoveUp != null)
+          SkotiqMenuChoice(
+            _NodeMenuAction.moveUp,
+            'Move up',
+            enabled: canEdit,
+          ),
+        if (onMoveDown != null)
+          SkotiqMenuChoice(
+            _NodeMenuAction.moveDown,
+            'Move down',
+            enabled: canEdit,
+          ),
+        if (onMoveUp != null || onMoveDown != null) const SkotiqMenuDivider(),
+        // Save as Template is read-only (it copies the subtree to the
+        // snippet library; it does not mutate the current sequence), so it
+        // stays enabled even while the sequence is running.
+        const SkotiqMenuChoice(_NodeMenuAction.saveSnippet, 'Save as Template'),
+      ],
+      onSelected: (action) {
+        switch (action) {
+          case _NodeMenuAction.toggleEnabled:
+            onToggleEnabled?.call();
+          case _NodeMenuAction.duplicate:
+            onDuplicate?.call();
+          case _NodeMenuAction.delete:
+            onDelete?.call();
+          case _NodeMenuAction.moveUp:
+            onMoveUp?.call();
+          case _NodeMenuAction.moveDown:
+            onMoveDown?.call();
+          case _NodeMenuAction.saveSnippet:
+            showSaveAsSnippetDialog(context, ref, node, colors);
+        }
+      },
     );
   }
 }
 
-/// The popup-menu surface every tree kebab opens on.
-///
-/// One helper rather than a copy per menu: the node row's kebab and the folded
-/// row's sit a few pixels apart on the same line, so a menu that differed in
-/// fill or border would read as two different controls.
-Widget _treeMenuSurface(
-  BuildContext context,
-  SkotiqColors colors, {
-  required Widget child,
-}) {
-  return Theme(
-    data: Theme.of(context).copyWith(
-      popupMenuTheme: PopupMenuThemeData(
-        // ignore: deprecated_member_use
-        color: colors.surfaceAlt,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-          side: BorderSide(color: colors.border),
-        ),
-      ),
-    ),
-    child: child,
-  );
+enum _NodeMenuAction {
+  toggleEnabled,
+  duplicate,
+  delete,
+  moveUp,
+  moveDown,
+  saveSnippet,
 }
 
 /// Cross-fade between what one density draws and what the next one draws

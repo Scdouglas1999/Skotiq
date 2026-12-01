@@ -20,11 +20,9 @@ import '../../../utils/snackbar_helper.dart';
 
 /// Right-click / long-press context menu for nodes in the sequencer tree.
 ///
-/// This widget never *renders* the menu — it only wraps its [child] with a
-/// gesture detector that opens a [showMenu] popup at the pointer position
-/// when the user secondary-taps (desktop) or long-presses (mobile). The
-/// menu visual style mirrors the existing inline `PopupMenuButton` usage
-/// in `_NodeItem` so the two surfaces feel like the same control.
+/// Wraps [child] with a gesture detector that opens the shared Skotiq menu
+/// ([showSkotiqMenuAt]) at the pointer when the user secondary-taps (desktop)
+/// or long-presses (mobile).
 class SequenceTreeContextMenu extends ConsumerWidget {
   const SequenceTreeContextMenu({
     super.key,
@@ -101,23 +99,10 @@ class SequenceTreeContextMenu extends ConsumerWidget {
       return;
     }
 
-    final selected = await showMenu<_TreeMenuAction>(
-      context: context,
-      // [position] is the GLOBAL pointer position and `showMenu` measures its
-      // insets against the nested Navigator's overlay, which starts at the
-      // shell's content edge. It has to be converted, or the overlay's origin
-      // is counted twice.
-      position: menuPositionFromPoint(context, position),
-      color: colors.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-        side: BorderSide(color: colors.border),
-      ),
-      // Wider min-width: the default 112px clips "Group into Sequential
-      // Container" and triggers Flex overflow warnings in tests on
-      // narrow surfaces.
-      constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
-      items: _buildMenuItems(
+    final picked = await showSkotiqMenuAt<_TreeMenuAction>(
+      context,
+      position,
+      _buildMenuItems(
         node,
         sequence: sequence,
         selectedIds: ref.read(multiSelectedNodeIdsProvider),
@@ -126,19 +111,19 @@ class SequenceTreeContextMenu extends ConsumerWidget {
       ),
     );
 
-    if (selected == null) return;
+    if (picked == null) return;
+    final selected = picked.$1;
     if (!context.mounted) return;
     await _handleSelection(context, ref, sequence, node, selected);
   }
 
-  List<PopupMenuEntry<_TreeMenuAction>> _buildMenuItems(
+  List<SkotiqMenuEntry<_TreeMenuAction>> _buildMenuItems(
     SequenceNode node, {
     required Sequence sequence,
     required Set<String> selectedIds,
     required bool canEdit,
     required String? skipBlocked,
   }) {
-    // Same compact style as the existing more-actions menu in _NodeItem.
     // When `canEdit` is false (sequence is running/paused/stopping) we
     // gray out every mutating entry so the user sees them but can't fire
     // them — matches `canEditSequenceProvider` semantics. The notifier
@@ -204,7 +189,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
             (isRoot ? 'Cannot skip to the root sequence node.' : null),
         canEdit: canEdit,
       ),
-      const PopupMenuDivider(height: 8),
+      const SkotiqMenuDivider(),
       _entry(
         _TreeMenuAction.insertAbove,
         LucideIcons.arrowUpToLine,
@@ -219,7 +204,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         disabledReason: isRoot ? rootDisabledReason : null,
         canEdit: canEdit,
       ),
-      const PopupMenuDivider(height: 8),
+      const SkotiqMenuDivider(),
       _entry(
         _TreeMenuAction.moveUp,
         LucideIcons.arrowUp,
@@ -234,7 +219,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         disabledReason: moveDownDisabledReason,
         canEdit: canEdit,
       ),
-      const PopupMenuDivider(height: 8),
+      const SkotiqMenuDivider(),
       _entry(
         _TreeMenuAction.duplicate,
         LucideIcons.copy,
@@ -256,19 +241,19 @@ class SequenceTreeContextMenu extends ConsumerWidget {
         disabledReason: parallelGroupDisabledReason,
         canEdit: canEdit,
       ),
-      const PopupMenuDivider(height: 8),
+      const SkotiqMenuDivider(),
       _entry(
         node.isEnabled ? _TreeMenuAction.disable : _TreeMenuAction.enable,
         node.isEnabled ? LucideIcons.eyeOff : LucideIcons.eye,
         node.isEnabled ? 'Disable' : 'Enable',
         canEdit: canEdit,
       ),
-      const PopupMenuDivider(height: 8),
+      const SkotiqMenuDivider(),
       _entry(
         _TreeMenuAction.delete,
         LucideIcons.trash2,
         'Delete',
-        labelColor: colors.error,
+        destructive: true,
         disabledReason: rootOnlyDisabledReason,
         canEdit: canEdit,
       ),
@@ -276,65 +261,30 @@ class SequenceTreeContextMenu extends ConsumerWidget {
   }
 
   /// One menu row, shared by the node menu and the folded-run menu so the two
-  /// can never disagree about how a disabled entry looks or why.
+  /// can never disagree about when an entry is disabled or why.
   ///
   /// [disabledReason] overrides [canEdit]: it carries the cases that are
   /// permanent for the target (a root node has no sibling slot, a block is
   /// already at the end of its container) rather than gated by execution
-  /// state.
-  PopupMenuItem<T> _entry<T>(
+  /// state. The reason is the row's hover tooltip.
+  SkotiqMenuChoice<T> _entry<T>(
     T action,
     IconData icon,
     String label, {
     required bool canEdit,
-    Color? labelColor,
+    bool destructive = false,
     bool mutating = true,
     String? disabledReason,
   }) {
-    final structurallyDisabled = disabledReason != null;
     final lockedByExecution = mutating && !canEdit;
-    final disabled = structurallyDisabled || lockedByExecution;
-
-    final effectiveColor =
-        disabled ? colors.textMuted : (labelColor ?? colors.textSecondary);
-    final effectiveLabel =
-        disabled ? colors.textMuted : (labelColor ?? colors.textPrimary);
-
-    // Tooltip wins for the structural case (more informative than
-    // "sequence is running"); falls back to the execution-state hint
-    // otherwise.
-    final tooltip = structurallyDisabled
-        ? disabledReason
-        : (lockedByExecution ? 'Sequence is running: stop it first.' : null);
-
-    final row = Row(
-      children: [
-        Icon(icon, size: 14, color: effectiveColor),
-        const SizedBox(width: 10),
-        // Flexible+ellipsis so the wider entries ("Group into Sequential
-        // Container") do not overflow the menu's default 256px width on
-        // narrow surfaces.
-        Flexible(
-          child: Text(
-            label,
-            style: TextStyle(
-                fontSize: SkotiqTypography.fontSize13, color: effectiveLabel),
-            overflow: TextOverflow.ellipsis,
-            softWrap: false,
-          ),
-        ),
-      ],
-    );
-
-    return PopupMenuItem<T>(
-      value: action,
-      height: 36,
-      enabled: !disabled,
-      child: tooltip == null
-          ? row
-          // Wrap with a Tooltip so the user discovers *why* the entry is
-          // grayed out instead of silently no-op-ing on click.
-          : Tooltip(message: tooltip, child: row),
+    return SkotiqMenuChoice<T>(
+      action,
+      label,
+      icon: icon,
+      destructive: destructive,
+      enabled: disabledReason == null && !lockedByExecution,
+      tooltip: disabledReason ??
+          (lockedByExecution ? 'Sequence is running: stop it first.' : null),
     );
   }
 
@@ -361,17 +311,10 @@ class SequenceTreeContextMenu extends ConsumerWidget {
     final atTop = group.firstIndex <= 0;
     final atBottom = group.firstIndex + group.memberCount >= siblingCount;
 
-    final selected = await showMenu<_FoldMenuAction>(
-      context: context,
-      // Global pointer position, converted — see the node menu above.
-      position: menuPositionFromPoint(context, position),
-      color: colors.surfaceElevated,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-        side: BorderSide(color: colors.border),
-      ),
-      constraints: const BoxConstraints(minWidth: 260, maxWidth: 320),
-      items: [
+    final picked = await showSkotiqMenuAt<_FoldMenuAction>(
+      context,
+      position,
+      [
         _entry(
           _FoldMenuAction.skipToHere,
           LucideIcons.skipForward,
@@ -380,7 +323,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
           canEdit: canEdit,
           disabledReason: skipBlocked,
         ),
-        const PopupMenuDivider(height: 8),
+        const SkotiqMenuDivider(),
         _entry(
           _FoldMenuAction.insertAbove,
           LucideIcons.arrowUpToLine,
@@ -393,7 +336,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
           'Insert Below',
           canEdit: canEdit,
         ),
-        const PopupMenuDivider(height: 8),
+        const SkotiqMenuDivider(),
         _entry(
           _FoldMenuAction.moveUp,
           LucideIcons.arrowUp,
@@ -410,7 +353,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
           disabledReason:
               atBottom ? 'Already the last steps in their container.' : null,
         ),
-        const PopupMenuDivider(height: 8),
+        const SkotiqMenuDivider(),
         _entry(
           _FoldMenuAction.duplicate,
           LucideIcons.copy,
@@ -429,7 +372,7 @@ class SequenceTreeContextMenu extends ConsumerWidget {
           'Group into Parallel Container',
           canEdit: canEdit,
         ),
-        const PopupMenuDivider(height: 8),
+        const SkotiqMenuDivider(),
         // A run is enabled by construction — a disabled step is not part of
         // one — so this is the only direction the entry ever offers.
         _entry(
@@ -438,18 +381,19 @@ class SequenceTreeContextMenu extends ConsumerWidget {
           'Disable all',
           canEdit: canEdit,
         ),
-        const PopupMenuDivider(height: 8),
+        const SkotiqMenuDivider(),
         _entry(
           _FoldMenuAction.delete,
           LucideIcons.trash2,
           'Delete ${group.memberCount} steps',
-          labelColor: colors.error,
+          destructive: true,
           canEdit: canEdit,
         ),
       ],
     );
 
-    if (selected == null) return;
+    if (picked == null) return;
+    final selected = picked.$1;
     if (!context.mounted) return;
 
     final first = sequence.nodes[group.memberIds.first];

@@ -426,10 +426,10 @@ class _LedgerActionsSlot extends StatelessWidget {
     // and a `canEditSequence` watcher, on every row, held all night for
     // controls that are on screen for a moment — so it is built only while the
     // pointer is in the row. The kebab is ONE widget and it cannot be treated
-    // the same way: `PopupMenuButton` drops the selection if its button has
-    // been unmounted by the time the menu closes, and the menu's own modal
-    // barrier takes the pointer off the row the instant it opens. Unmounting
-    // it on hover-out therefore makes every entry in it a no-op.
+    // the same way: the menu reports its pick through the button's own
+    // callback, which needs the button still mounted when the menu closes, and
+    // the menu's own modal barrier takes the pointer off the row the instant
+    // it opens. Unmounting it on hover-out would make every entry a no-op.
     final Widget kebab = isTouch
         // Wide, NOT tall. The kebab's interactive minimum is 48 px in both
         // axes, and letting it spill vertically out of a 28 px row made
@@ -438,9 +438,7 @@ class _LedgerActionsSlot extends StatelessWidget {
         // WIDE, so the hit area reaches the platform floor across the row
         // instead of through it.
         ? SizedBox(width: slotWidth, height: _ledgerRowHeight, child: menu)
-        // PopupMenuButton's IconButton enforces a 48 px interactive minimum of
-        // its own; the tight slot clamps it back to the dense footprint the
-        // reservation was sized for.
+        // The slot is the dense footprint the reservation was sized for.
         : SizedBox(
             width: _ledgerKebabWidth,
             height: _ledgerRowHeight,

@@ -14,7 +14,7 @@ import 'canvas_bar_menu.dart';
 IconData? _iconOf(WidgetTester tester, String label) {
   final item = find.ancestor(
     of: canvasBarAction(label),
-    matching: find.byType(PopupMenuItem<int>),
+    matching: find.byType(PopupMenuItem<(int,)>),
   );
   final icons = find.descendant(of: item, matching: find.byType(Icon));
   return tester.widget<Icon>(icons.first).icon;

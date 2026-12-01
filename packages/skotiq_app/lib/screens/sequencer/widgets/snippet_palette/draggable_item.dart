@@ -123,7 +123,7 @@ class _DraggableSnippetItemState extends State<_DraggableSnippetItem> {
                   ],
                 ),
               ),
-              _buildOverflowMenu(iconSize: 18),
+              _buildOverflowMenu(size: IconButtonSize.md),
               if (widget.snippet.isBuiltIn)
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
@@ -278,7 +278,7 @@ class _DraggableSnippetItemState extends State<_DraggableSnippetItem> {
                 ),
               ),
               if (_isHovered) ...[
-                _buildOverflowMenu(iconSize: 14),
+                _buildOverflowMenu(size: IconButtonSize.sm),
                 const SizedBox(width: 4),
               ],
               // The '+' is a real, always-visible button, so the panel's own
@@ -323,81 +323,43 @@ class _DraggableSnippetItemState extends State<_DraggableSnippetItem> {
   /// running platform has no system share sheet, the Share entry is
   /// hidden — desktop users get Export which produces the same file
   /// they can attach to anything manually.
-  Widget _buildOverflowMenu({required double iconSize}) {
-    return PopupMenuButton<_SnippetAction>(
+  Widget _buildOverflowMenu({required IconButtonSize size}) {
+    return SkotiqMenuButton<_SnippetAction>(
       tooltip: 'Snippet actions',
-      icon: Icon(
-        LucideIcons.moreVertical,
-        size: iconSize,
-        color: widget.colors.textMuted,
-      ),
-      padding: EdgeInsets.zero,
-      iconSize: iconSize,
-      splashRadius: iconSize + 4,
-      color: widget.colors.surfaceOverlay,
+      icon: LucideIcons.moreVertical,
+      size: size,
+      color: widget.colors.textMuted,
       onSelected: (action) {
         switch (action) {
           case _SnippetAction.export:
             widget.onExport?.call(widget.snippet);
-            break;
           case _SnippetAction.share:
             widget.onShare?.call(widget.snippet);
-            break;
           case _SnippetAction.delete:
             widget.onDelete?.call(widget.snippet);
-            break;
         }
       },
-      itemBuilder: (ctx) {
-        final items = <PopupMenuEntry<_SnippetAction>>[
-          PopupMenuItem(
-            value: _SnippetAction.export,
-            child: _menuRow(
-              LucideIcons.download,
-              'Export…',
-              widget.colors.textPrimary,
-            ),
+      entries: [
+        const SkotiqMenuChoice(
+          _SnippetAction.export,
+          'Export…',
+          icon: LucideIcons.download,
+        ),
+        if (widget.platformHasShareSheet)
+          const SkotiqMenuChoice(
+            _SnippetAction.share,
+            'Share…',
+            icon: LucideIcons.share2,
           ),
-        ];
-        if (widget.platformHasShareSheet) {
-          items.add(
-            PopupMenuItem(
-              value: _SnippetAction.share,
-              child: _menuRow(
-                LucideIcons.share2,
-                'Share…',
-                widget.colors.textPrimary,
-              ),
-            ),
-          );
-        }
-        if (!widget.snippet.isBuiltIn) {
-          items.add(const PopupMenuDivider());
-          items.add(
-            PopupMenuItem(
-              value: _SnippetAction.delete,
-              child: _menuRow(
-                LucideIcons.trash2,
-                'Delete',
-                widget.colors.error,
-              ),
-            ),
-          );
-        }
-        return items;
-      },
-    );
-  }
-
-  Widget _menuRow(IconData icon, String label, Color color) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 10),
-        Text(label,
-            style:
-                TextStyle(color: color, fontSize: SkotiqTypography.fontSize13)),
+        if (!widget.snippet.isBuiltIn) ...[
+          const SkotiqMenuDivider(),
+          const SkotiqMenuChoice(
+            _SnippetAction.delete,
+            'Delete',
+            icon: LucideIcons.trash2,
+            destructive: true,
+          ),
+        ],
       ],
     );
   }

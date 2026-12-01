@@ -503,90 +503,64 @@ class _FoldOverflowMenu extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canEdit = ref.watch(canEditSequenceProvider);
-    return _treeMenuSurface(
-      context,
-      colors,
-      child: PopupMenuButton<String>(
-        icon: Icon(LucideIcons.moreVertical, size: 14, color: colors.textMuted),
-        tooltip: 'More actions',
-        padding: EdgeInsets.zero,
-        itemBuilder: (context) => [
-          if (SkotiqTouchTarget.isTouch(context)) ...[
-            _entry(
-              value: 'disable_all',
-              label: 'Disable all',
-              enabled: canEdit,
-              height: 40,
-            ),
-            _entry(
-              value: 'duplicate',
-              label: 'Duplicate all',
-              enabled: canEdit,
-              height: 40,
-            ),
-            _entry(
-              value: 'delete',
-              label: 'Delete all',
-              enabled: canEdit,
-              height: 40,
-              labelColor: colors.error,
-            ),
-            const PopupMenuDivider(height: 8),
-          ],
-          _entry(
-            value: 'move_up',
-            label: 'Move up',
-            enabled: canEdit && onMoveUp != null,
-            tooltip: onMoveUp == null
-                ? 'Already the first steps in their container.'
-                : null,
+    return SkotiqMenuButton<_FoldRowAction>(
+      icon: LucideIcons.moreVertical,
+      tooltip: 'More actions for these ${group.memberCount} steps',
+      size: IconButtonSize.sm,
+      color: colors.textMuted,
+      entries: [
+        if (SkotiqTouchTarget.isTouch(context)) ...[
+          SkotiqMenuChoice(
+            _FoldRowAction.disableAll,
+            'Disable all',
+            enabled: canEdit,
           ),
-          _entry(
-            value: 'move_down',
-            label: 'Move down',
-            enabled: canEdit && onMoveDown != null,
-            tooltip: onMoveDown == null
-                ? 'Already the last steps in their container.'
-                : null,
+          SkotiqMenuChoice(
+            _FoldRowAction.duplicate,
+            'Duplicate all',
+            enabled: canEdit,
           ),
+          SkotiqMenuChoice(
+            _FoldRowAction.delete,
+            'Delete all',
+            enabled: canEdit,
+            destructive: true,
+          ),
+          const SkotiqMenuDivider(),
         ],
-        onSelected: (value) {
-          switch (value) {
-            case 'disable_all':
-              onDisableAll?.call();
-            case 'duplicate':
-              onDuplicate?.call();
-            case 'delete':
-              onDelete?.call();
-            case 'move_up':
-              onMoveUp?.call();
-            case 'move_down':
-              onMoveDown?.call();
-          }
-        },
-      ),
-    );
-  }
-
-  PopupMenuItem<String> _entry({
-    required String value,
-    required String label,
-    required bool enabled,
-    double height = 32,
-    Color? labelColor,
-    String? tooltip,
-  }) {
-    final text = Text(
-      label,
-      style: SkotiqTypography.bodySm.copyWith(
-        color: enabled ? (labelColor ?? colors.textPrimary) : colors.textMuted,
-      ),
-    );
-    return PopupMenuItem<String>(
-      value: value,
-      height: height,
-      enabled: enabled,
-      child: tooltip == null ? text : Tooltip(message: tooltip, child: text),
+        SkotiqMenuChoice(
+          _FoldRowAction.moveUp,
+          'Move up',
+          enabled: canEdit && onMoveUp != null,
+          tooltip: onMoveUp == null
+              ? 'Already the first steps in their container.'
+              : null,
+        ),
+        SkotiqMenuChoice(
+          _FoldRowAction.moveDown,
+          'Move down',
+          enabled: canEdit && onMoveDown != null,
+          tooltip: onMoveDown == null
+              ? 'Already the last steps in their container.'
+              : null,
+        ),
+      ],
+      onSelected: (action) {
+        switch (action) {
+          case _FoldRowAction.disableAll:
+            onDisableAll?.call();
+          case _FoldRowAction.duplicate:
+            onDuplicate?.call();
+          case _FoldRowAction.delete:
+            onDelete?.call();
+          case _FoldRowAction.moveUp:
+            onMoveUp?.call();
+          case _FoldRowAction.moveDown:
+            onMoveDown?.call();
+        }
+      },
     );
   }
 }
+
+enum _FoldRowAction { disableAll, duplicate, delete, moveUp, moveDown }

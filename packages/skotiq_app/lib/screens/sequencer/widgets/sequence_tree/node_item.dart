@@ -1,23 +1,23 @@
 part of '../sequence_tree.dart';
 
-/// The kebab's own footprint on a card row.
-///
-/// `PopupMenuButton` renders an [IconButton], which enforces Material's
-/// interactive minimum on itself whatever padding it is given — so this is the
-/// width the menu takes, not a width chosen for it.
-const double _cardKebabWidth = kMinInteractiveDimension;
+/// The kebab's own footprint on a card row: the small icon button, or the
+/// touch minimum on a touch platform.
+double _cardKebabWidth(BuildContext context) => SkotiqTouchTarget.minExtent(
+      context,
+      desktopExtent: SkotiqTokens.iconButtonSizeSm,
+    );
 
 /// Width a card row keeps for its hover-revealed actions on a pointer
 /// platform: the eye / duplicate / delete trio (the same 28 px chip the ledger
 /// row reserves) plus the kebab.
 ///
-/// A MINIMUM, not a fixed width. `_cardKebabWidth` is the kebab's floor, not a
-/// promise: a theme with denser or looser visual density, or a large text
-/// scale, can make the real `IconButton` wider, and a tight box around it would
-/// then overflow every comfortable row in the tree at once. The cluster is the
-/// same widget hovered or not — only the chips swap for a spacer of their exact
-/// width — so letting the slot size itself cannot introduce a hover shift.
-const double _cardActionsWidth = 3 * _ledgerActionChipWidth + _cardKebabWidth;
+/// A MINIMUM, not a fixed width: a large text scale can make the real controls
+/// wider, and a tight box around them would then overflow every comfortable
+/// row in the tree at once. The cluster is the same widget hovered or not —
+/// only the chips swap for a spacer of their exact width — so letting the slot
+/// size itself cannot introduce a hover shift.
+const double _cardActionsWidth =
+    3 * _ledgerActionChipWidth + SkotiqTokens.iconButtonSizeSm;
 
 class _NodeItem extends ConsumerStatefulWidget {
   final SkotiqColors colors;
@@ -632,7 +632,7 @@ class _NodeItemState extends ConsumerState<_NodeItem> {
               if (isMobile) return _buildActionCluster(context, chips: true);
               final visible = hovered;
               final slotWidth = SkotiqTouchTarget.isTouch(context)
-                  ? _cardKebabWidth
+                  ? _cardKebabWidth(context)
                   : _cardActionsWidth;
               return ConstrainedBox(
                 constraints: BoxConstraints(minWidth: slotWidth),
