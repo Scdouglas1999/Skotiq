@@ -254,9 +254,9 @@ $env:SKOTIQ_UPDATE_PUBLIC_KEY = "<base64 vendor public key>"
 .\scripts\package_windows.ps1
 ```
 
-`package_windows.ps1` passes
+`package_windows.ps1` (the local Windows installer build) passes
 `--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=$env:SKOTIQ_UPDATE_PUBLIC_KEY`
-to `flutter build windows --release` only when the variable is nonempty.
+to `dart scripts/build.dart release windows` only when the variable is nonempty.
 Without it, the app uses its built-in production key. An explicitly empty
 `--dart-define=SKOTIQ_UPDATE_PUBLIC_KEY=` disables trust for testing.
 CI passes its public-key secret explicitly; keep it paired with the signing seed.

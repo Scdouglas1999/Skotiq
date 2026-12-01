@@ -3,7 +3,7 @@
 // Writes a base64 public key and a base64 32-byte private seed into
 // test/fixtures/dev_keys/. These keys are NEVER baked into a release build —
 // production sources SKOTIQ_UPDATE_PUBLIC_KEY from the owner GitHub
-// Secret only (see scripts/package_windows.ps1). Run from the package root:
+// Secret only (see .github/workflows/release.yml). Run from the package root:
 //
 //   dart run tool/generate_dev_keypair.dart
 //

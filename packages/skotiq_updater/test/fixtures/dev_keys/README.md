@@ -13,7 +13,7 @@ machine. **Do not use them to sign anything a real user could install.**
 
 The dev public key is **never baked into a release build**. Release builds
 source `SKOTIQ_UPDATE_PUBLIC_KEY` exclusively from the owner's GitHub
-Secret at build time (`scripts/package_windows.ps1`), and a build with no key
+Secret at build time (`.github/workflows/release.yml`), and a build with no key
 **fails closed** — it refuses every OTA download and apply. So even though
 this private seed is public, no shipped Skotiq trusts it: it cannot sign
 an update that a real installation would accept.
