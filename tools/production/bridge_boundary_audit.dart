@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
+
 /// Bridge-boundary audit.
 ///
 /// Architecture rule (docs/architecture.md §1): `skotiq_core` is the only
@@ -46,8 +48,8 @@ final _markerPattern = RegExp(r'^\s*//\s*bridge-boundary:\s*([\w.-]+)\s*$');
 
 void main(List<String> args) {
   final failOnViolation = !args.contains('--no-fail-on-violation');
-  final root = _argValue(args, '--root') ?? Directory.current.path;
-  final whitelistArg = _argValue(args, '--whitelist');
+  final root = argValue(args, '--root') ?? Directory.current.path;
+  final whitelistArg = argValue(args, '--whitelist');
 
   final rootDir = Directory(root);
   if (!rootDir.existsSync()) {
@@ -114,13 +116,9 @@ void main(List<String> args) {
     'whitelisted': whitelisted.map((v) => v.toJson()).toList(),
   };
 
-  final jsonOut = File(_resolve(root, _jsonOutputPath));
-  jsonOut.parent.createSync(recursive: true);
-  jsonOut.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-
-  final mdOut = File(_resolve(root, _markdownOutputPath));
-  mdOut.parent.createSync(recursive: true);
-  mdOut.writeAsStringSync(
+  writeJsonReport(_resolve(root, _jsonOutputPath), report);
+  writeTextReport(
+    _resolve(root, _markdownOutputPath),
     _renderMarkdown(
       importerCount: importers.length,
       violations: violations,
@@ -343,14 +341,6 @@ String _renderMarkdown({
   }
 
   return buffer.toString();
-}
-
-String? _argValue(List<String> args, String flag) {
-  final index = args.indexOf(flag);
-  if (index >= 0 && index + 1 < args.length) {
-    return args[index + 1];
-  }
-  return null;
 }
 
 String _resolve(String root, String relative) {

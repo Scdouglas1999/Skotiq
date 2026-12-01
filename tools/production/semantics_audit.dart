@@ -23,6 +23,8 @@
 //   dart run tools/production/semantics_audit.dart --check   # exit 1 on violation
 import 'dart:io';
 
+import 'src/cli.dart';
+
 const _componentsDir = 'packages/skotiq_ui/lib/src/components';
 
 /// Widgets that carry their own accessibility semantics, so a component that
@@ -56,7 +58,7 @@ const _allowed = <String, String>{
 final _interactive = RegExp(r'GestureDetector|InkWell|onTap:|onPressed:');
 
 void main(List<String> args) {
-  final root = _findRepoRoot();
+  final root = findRepoRoot();
   if (root == null) {
     stderr.writeln('error: could not locate repo root (no melos.yaml found)');
     exit(2);
@@ -106,14 +108,4 @@ void main(List<String> args) {
     'or nav_item for the established pattern.',
   );
   exit(args.contains('--check') ? 1 : 0);
-}
-
-String? _findRepoRoot() {
-  var dir = Directory.current;
-  while (true) {
-    if (File('${dir.path}/melos.yaml').existsSync()) return dir.path;
-    final parent = dir.parent;
-    if (parent.path == dir.path) return null;
-    dir = parent;
-  }
 }

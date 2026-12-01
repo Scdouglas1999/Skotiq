@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/cli.dart';
 
 const _jsonOutputPath = 'docs/production-readiness/dependency-hygiene.json';
 const _markdownOutputPath = 'docs/production-readiness/dependency-hygiene.md';
@@ -117,12 +118,9 @@ void main(List<String> args) {
     'violations': violations.map((violation) => violation.toJson()).toList(),
     'packages': packageReports.map((report) => report.toJson()).toList(),
   };
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).parent.createSync(recursive: true);
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     _renderMarkdown(packageReports: packageReports, violations: violations),
   );
 

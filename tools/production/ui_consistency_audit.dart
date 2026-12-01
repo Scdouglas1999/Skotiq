@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
+
 const _defaultReportPath = '.ui_consistency_audit.txt';
 const _jsonOutputPath = 'docs/production-readiness/ui-consistency-audit.json';
 
@@ -99,9 +101,9 @@ final _rules = <_Rule>[
 ];
 
 void main(List<String> args) {
-  final reportPath = _argValue(args, '--out') ?? _defaultReportPath;
+  final reportPath = argValue(args, '--out') ?? _defaultReportPath;
   final failOnAny = args.contains('--fail-on-any');
-  final maxFindings = int.tryParse(_argValue(args, '--max-findings') ?? '');
+  final maxFindings = int.tryParse(argValue(args, '--max-findings') ?? '');
 
   final findings = <String>[];
   final countsByRule = <String, int>{};
@@ -189,18 +191,15 @@ void main(List<String> args) {
     rawColorClassifications: rawColorClassifications,
     galleryEvidence: galleryEvidence,
   );
-  File(reportPath).parent.createSync(recursive: true);
-  Directory('docs/production-readiness').createSync(recursive: true);
-  File(reportPath).writeAsStringSync(report);
-  File(_jsonOutputPath).writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert(
-      _buildJsonReport(
-        reportPath: reportPath,
-        findings: findings,
-        countsByRule: countsByRule,
-        rawColorClassifications: rawColorClassifications,
-        galleryEvidence: galleryEvidence,
-      ),
+  writeTextReport(reportPath, report);
+  writeJsonReport(
+    _jsonOutputPath,
+    _buildJsonReport(
+      reportPath: reportPath,
+      findings: findings,
+      countsByRule: countsByRule,
+      rawColorClassifications: rawColorClassifications,
+      galleryEvidence: galleryEvidence,
     ),
   );
 
@@ -598,19 +597,6 @@ Map<String, Object?> _designSystemGalleryEvidence() {
     'testEvidence': testEvidence,
     'missing': missing,
   };
-}
-
-String? _argValue(List<String> args, String key) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == key && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$key=')) {
-      return arg.substring(key.length + 1);
-    }
-  }
-  return null;
 }
 
 bool _shouldSkip(String normalizedPath) {

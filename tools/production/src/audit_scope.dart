@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'cli.dart';
+
 const defaultScopePath = 'docs/production-readiness/audit-scope.yaml';
 
 /// The scan scope shared by the production audit gates, loaded from
@@ -297,17 +299,4 @@ RegExp globToRegExp(String glob) {
 String extensionOf(String path) {
   final dot = path.lastIndexOf('.');
   return dot < 0 ? '' : path.substring(dot).toLowerCase();
-}
-
-String? argValue(List<String> args, String key) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == key && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$key=')) {
-      return arg.substring(key.length + 1);
-    }
-  }
-  return null;
 }

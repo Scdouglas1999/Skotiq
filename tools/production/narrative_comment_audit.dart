@@ -30,6 +30,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
+
 const _scanRoots = <String>['apps', 'packages'];
 const _rustRoot = 'native/skotiq_native';
 const _defaultHitsPath = '.narrative_hits.txt';
@@ -133,7 +135,7 @@ class _Finding {
 
 void main(List<String> args) {
   if (args.contains('--self-test')) {
-    final dir = _argValue(args, '--self-test');
+    final dir = argValue(args, '--self-test');
     if (dir == null) {
       stderr.writeln('--self-test requires a directory argument');
       exit(2);
@@ -142,11 +144,11 @@ void main(List<String> args) {
     return;
   }
 
-  final hitsPath = _argValue(args, '--out-hits') ?? _defaultHitsPath;
-  final allowlistPath = _argValue(args, '--allowlist');
+  final hitsPath = argValue(args, '--out-hits') ?? _defaultHitsPath;
+  final allowlistPath = argValue(args, '--allowlist');
   final baseline = _readBaseline();
-  final maxArg = _argValue(args, '--max') ?? baseline?.dart;
-  final maxRustArg = _argValue(args, '--max-rust') ?? baseline?.rust;
+  final maxArg = argValue(args, '--max') ?? baseline?.dart;
+  final maxRustArg = argValue(args, '--max-rust') ?? baseline?.rust;
 
   final allowlist = allowlistPath == null
       ? const <_AllowlistEntry>[]
@@ -632,17 +634,6 @@ bool _isAllowlisted(String entry, List<_AllowlistEntry> allowlist) {
 // --------------------------------------------------------------------------
 // Path / IO helpers (mirrors placeholder_audit.dart conventions).
 // --------------------------------------------------------------------------
-String? _argValue(List<String> args, String key) {
-  for (var i = 0; i < args.length; i++) {
-    if (args[i] == key && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (args[i].startsWith('$key=')) {
-      return args[i].substring(key.length + 1);
-    }
-  }
-  return null;
-}
 
 bool _isLibPath(String path) => _libPathPatterns.any((p) => p.hasMatch(path));
 

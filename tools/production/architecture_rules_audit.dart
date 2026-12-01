@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'src/audit_scope.dart';
+import 'src/cli.dart';
 
 /// Architecture rules audit: the structural rules of the codebase that a
 /// machine can check, each failure naming where the change belongs instead.
@@ -2196,8 +2197,6 @@ class _Baseline {
   }
 
   void save(String path) {
-    File(path).writeAsStringSync(
-      '${const JsonEncoder.withIndent('  ').convert(_doc)}\n',
-    );
+    writeJsonReport(path, _doc, trailingNewline: true);
   }
 }

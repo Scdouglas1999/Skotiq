@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
 import 'src/version_file.dart';
 
 /// Version-consistency gate.
@@ -33,8 +34,8 @@ const _linkReleasePath =
     'packages/skotiq_remote_protocol/lib/src/link_version.dart';
 
 Future<void> main(List<String> args) async {
-  final root = Directory(_argValue(args, '--root') ?? Directory.current.path);
-  final jsonOut = _argValue(args, '--json-out');
+  final root = Directory(argValue(args, '--root') ?? Directory.current.path);
+  final jsonOut = argValue(args, '--json-out');
   final failOnIssue = !args.contains('--no-fail-on-issue');
 
   final issues = <String>[];
@@ -370,17 +371,4 @@ String? _firstGroup(RegExp re, String text) {
     return null;
   }
   return match.group(1);
-}
-
-String? _argValue(List<String> args, String name) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == name && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$name=')) {
-      return arg.substring(name.length + 1);
-    }
-  }
-  return null;
 }

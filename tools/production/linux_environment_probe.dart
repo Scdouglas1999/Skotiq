@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/cli.dart';
 
 const _jsonOutputPath =
     'docs/production-readiness/linux-environment-probe.json';
@@ -61,10 +62,9 @@ void main(List<String> args) async {
     'checks': checks.map((check) => check.toJson()).toList(),
   };
 
-  await File(
-    _jsonOutputPath,
-  ).writeAsString(const JsonEncoder.withIndent('  ').convert(report));
-  await File(_markdownOutputPath).writeAsString(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     _renderMarkdown(
       linuxBuildEnvironmentAvailable: linuxBuildEnvironmentAvailable,
       wslUsable: wslUsable,

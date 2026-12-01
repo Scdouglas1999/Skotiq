@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'src/cli.dart';
+
 const _defaultJsonOutputPath =
     'docs/production-readiness/oversized-file-audit.json';
 const _defaultMarkdownOutputPath =
@@ -55,17 +57,16 @@ const _modularizedSourceFamilyReasons = {
 };
 
 Future<void> main(List<String> args) async {
-  final root = Directory(_argValue(args, '--root') ?? Directory.current.path);
+  final root = Directory(argValue(args, '--root') ?? Directory.current.path);
   final warningLineLimit =
-      int.tryParse(_argValue(args, '--warning-lines') ?? '') ??
+      int.tryParse(argValue(args, '--warning-lines') ?? '') ??
       _defaultWarningLineLimit;
   final criticalLineLimit =
-      int.tryParse(_argValue(args, '--critical-lines') ?? '') ??
+      int.tryParse(argValue(args, '--critical-lines') ?? '') ??
       _defaultCriticalLineLimit;
-  final jsonOutputPath =
-      _argValue(args, '--json-out') ?? _defaultJsonOutputPath;
+  final jsonOutputPath = argValue(args, '--json-out') ?? _defaultJsonOutputPath;
   final markdownOutputPath =
-      _argValue(args, '--md-out') ?? _defaultMarkdownOutputPath;
+      argValue(args, '--md-out') ?? _defaultMarkdownOutputPath;
   final failOnCritical = args.contains('--fail-on-critical');
 
   if (!root.existsSync()) {
@@ -145,12 +146,9 @@ Future<void> main(List<String> args) async {
         'Warning files are at or above warningLineLimit. Critical files are at or above criticalLineLimit and should be split when work naturally touches the file or when ownership risk is high.',
   };
 
-  await File(jsonOutputPath).parent.create(recursive: true);
-  await File(
-    jsonOutputPath,
-  ).writeAsString(const JsonEncoder.withIndent('  ').convert(report));
-  await File(markdownOutputPath).parent.create(recursive: true);
-  await File(markdownOutputPath).writeAsString(
+  writeJsonReport(jsonOutputPath, report);
+  writeTextReport(
+    markdownOutputPath,
     _renderMarkdown(
       warningLineLimit: warningLineLimit,
       criticalLineLimit: criticalLineLimit,
@@ -280,8 +278,8 @@ String _renderMarkdown({
     ..writeln('# Oversized File Audit')
     ..writeln()
     ..writeln('- Scanned files: `${entries.length}`')
-    ..writeln('- Warning threshold: `${warningLineLimit}` lines')
-    ..writeln('- Critical threshold: `${criticalLineLimit}` lines')
+    ..writeln('- Warning threshold: `$warningLineLimit` lines')
+    ..writeln('- Critical threshold: `$criticalLineLimit` lines')
     ..writeln('- Warning files: `${warnings.length}`')
     ..writeln('- Critical files: `${critical.length}`')
     ..writeln(
@@ -360,19 +358,6 @@ String _relativePath(Directory root, File file) {
 }
 
 String _normalizePath(String path) => path.replaceAll('\\', '/');
-
-String? _argValue(List<String> args, String name) {
-  for (var i = 0; i < args.length; i++) {
-    final arg = args[i];
-    if (arg == name && i + 1 < args.length) {
-      return args[i + 1];
-    }
-    if (arg.startsWith('$name=')) {
-      return arg.substring(name.length + 1);
-    }
-  }
-  return null;
-}
 
 class _FileSizeEntry {
   final String path;

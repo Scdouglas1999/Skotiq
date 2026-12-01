@@ -1,5 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/cli.dart';
 
 const _docsRoot = 'docs';
 const _jsonOutputPath = 'docs/production-readiness/docs-link-audit.json';
@@ -44,12 +45,9 @@ void main(List<String> args) {
     'brokenLocalLinks': brokenLocalLinks.map((link) => link.toJson()).toList(),
   };
 
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).parent.createSync(recursive: true);
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     _renderMarkdown(
       markdownFileCount: markdownFiles.length,
       localLinks: localLinks,

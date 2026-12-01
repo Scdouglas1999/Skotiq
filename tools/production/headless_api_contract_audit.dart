@@ -7,8 +7,9 @@
 // only when the page calls it, or a path written by hand past the table.
 //
 //   dart run tools/production/headless_api_contract_audit.dart [--no-fail-on-drift]
-import 'dart:convert';
 import 'dart:io';
+
+import 'src/cli.dart';
 
 // ignore: avoid_relative_lib_imports
 import '../../packages/skotiq_remote_protocol/lib/routes.dart';
@@ -50,11 +51,9 @@ void main(List<String> args) {
     'browserUndeclaredRouteNames': undeclared,
     'browserHandWrittenPaths': scan.handWrittenPaths,
   };
-  File(_jsonOutputPath).parent.createSync(recursive: true);
-  File(
-    _jsonOutputPath,
-  ).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
-  File(_markdownOutputPath).writeAsStringSync(
+  writeJsonReport(_jsonOutputPath, report);
+  writeTextReport(
+    _markdownOutputPath,
     [
       '# Headless API contract audit',
       '',
