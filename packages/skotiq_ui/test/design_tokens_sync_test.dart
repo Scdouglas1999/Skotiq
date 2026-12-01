@@ -402,6 +402,10 @@ void main() {
         SkotiqTokens.padButtonSize,
         (shell['padButtonSize'] as num).toDouble(),
       );
+      expect(
+        SkotiqTokens.menuRowHeight,
+        (shell['menuRowHeight'] as num).toDouble(),
+      );
     });
 
     test('the width breakpoints match the JSON', () {

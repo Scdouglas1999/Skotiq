@@ -361,11 +361,12 @@ class _RemoteDirectoryPickerDialogState
                       ),
                     ),
                     if (_listing?.currentPath != null && !widget.pickFrameFile)
-                      TextButton.icon(
+                      SkotiqButton(
+                        label: 'New folder',
+                        icon: LucideIcons.folderPlus,
+                        variant: ButtonVariant.ghost,
                         onPressed:
                             _loading || _validating ? null : _createFolder,
-                        icon: const Icon(LucideIcons.folderPlus, size: 16),
-                        label: const Text('New folder'),
                       ),
                   ],
                 ),
@@ -380,35 +381,31 @@ class _RemoteDirectoryPickerDialogState
         ),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: _validating ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
         ),
         if (widget.multipleFiles)
-          FilledButton(
+          SkotiqButton(
+            label: _chosenFiles.length == 1
+                ? 'Use 1 frame'
+                : 'Use ${_chosenFiles.length} frames',
+            variant: ButtonVariant.primary,
             onPressed: _chosenFiles.isEmpty
                 ? null
                 : () => Navigator.of(
                       context,
                     ).pop(List<String>.of(_chosenFiles)),
-            child: Text(
-              _chosenFiles.length == 1
-                  ? 'Use 1 frame'
-                  : 'Use ${_chosenFiles.length} frames',
-            ),
           ),
         if (!widget.pickFrameFile)
-          FilledButton(
+          SkotiqButton(
+            label: 'Use this folder',
+            variant: ButtonVariant.primary,
+            isLoading: _validating,
             onPressed: _loading || _validating || _selectedPath == null
                 ? null
                 : _selectCurrentDirectory,
-            child: _validating
-                ? SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: SkotiqSpinner(size: 18, color: colors.primary),
-                  )
-                : const Text('Use this folder'),
           ),
       ],
     );
@@ -432,19 +429,21 @@ class _RemoteDirectoryPickerDialogState
             ),
             if (_loadError == _needsAdminAccess && widget.pickFrameFile) ...[
               const SizedBox(height: 16),
-              OutlinedButton.icon(
+              SkotiqButton(
+                label: 'Type the host path',
+                icon: LucideIcons.keyboard,
+                variant: ButtonVariant.secondary,
                 onPressed: _typeHostPath,
-                icon: const Icon(LucideIcons.keyboard, size: 16),
-                label: const Text('Type the host path'),
               ),
             ],
             // Trying again cannot change the link's access.
             if (_loadError != _needsAdminAccess) ...[
               const SizedBox(height: 16),
-              OutlinedButton.icon(
+              SkotiqButton(
+                label: 'Retry',
+                icon: LucideIcons.refreshCw,
+                variant: ButtonVariant.secondary,
                 onPressed: () => _load(_lastRequestedPath),
-                icon: const Icon(LucideIcons.refreshCw, size: 16),
-                label: const Text('Retry'),
               ),
             ],
           ],
@@ -624,11 +623,16 @@ class _NewFolderNameDialogState extends State<_NewFolderNameDialog> {
         onSubmitted: (_) => _submit(),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Create')),
+        SkotiqButton(
+          label: 'Create',
+          variant: ButtonVariant.primary,
+          onPressed: _submit,
+        ),
       ],
     );
   }

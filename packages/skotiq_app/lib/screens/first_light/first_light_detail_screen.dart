@@ -50,9 +50,8 @@ class FirstLightDetailScreen extends ConsumerWidget {
       appBar: AppBar(
         backgroundColor: colors.surface,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(LucideIcons.arrowLeft, size: SkotiqTokens.iconMd),
-          color: colors.textPrimary,
+        leading: SkotiqIconButton(
+          icon: LucideIcons.arrowLeft,
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).maybePop(),
         ),

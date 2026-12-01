@@ -68,9 +68,8 @@ class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
               prefixIcon: Icon(SkotiqIcons.search,
                   size: 18, color: widget.colors.textMuted),
               suffixIcon: _searchController.text.isNotEmpty
-                  ? IconButton(
-                      icon: Icon(SkotiqIcons.close,
-                          size: 18, color: widget.colors.textMuted),
+                  ? SkotiqIconButton(
+                      icon: SkotiqIcons.close,
                       tooltip: 'Clear search',
                       onPressed: _clearSearch,
                     )

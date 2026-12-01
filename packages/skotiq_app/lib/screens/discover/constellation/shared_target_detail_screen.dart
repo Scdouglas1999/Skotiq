@@ -295,13 +295,15 @@ class _SharedTargetDetailScreenState
           'off the swarm.',
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
           ),
-          TextButton(
+          SkotiqButton(
+            label: 'Retract',
+            variant: ButtonVariant.destructive,
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Retract'),
           ),
         ],
       ),

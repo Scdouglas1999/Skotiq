@@ -35,6 +35,7 @@ export 'src/components/session_picker.dart';
 export 'src/components/skotiq_text_field.dart';
 export 'src/components/skotiq_checkbox.dart';
 export 'src/components/skotiq_chip.dart';
+export 'src/components/skotiq_menu.dart';
 export 'src/components/skotiq_menu_chip.dart';
 export 'src/components/skotiq_slider.dart';
 export 'src/components/skotiq_switch.dart';

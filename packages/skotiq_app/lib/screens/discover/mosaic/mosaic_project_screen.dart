@@ -65,13 +65,15 @@ Future<void> _confirmForceRelease(
         'dropping its current claim or uploaded master. This cannot be undone.',
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel'),
         ),
-        FilledButton(
+        SkotiqButton(
+          label: 'Force release',
+          variant: ButtonVariant.primary,
           onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Force release'),
         ),
       ],
     ),
@@ -917,9 +919,8 @@ class _ErrorBanner extends StatelessWidget {
               style: SkotiqTypography.bodySm.copyWith(color: colors.error),
             ),
           ),
-          IconButton(
-            icon: Icon(SkotiqIcons.close,
-                size: SkotiqTokens.iconSm, color: colors.textSecondary),
+          SkotiqIconButton(
+            icon: SkotiqIcons.close,
             tooltip: 'Dismiss',
             onPressed: onDismiss,
           ),

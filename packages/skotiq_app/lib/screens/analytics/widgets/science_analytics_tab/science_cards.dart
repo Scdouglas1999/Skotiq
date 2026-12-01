@@ -94,13 +94,15 @@ class _AavsoExportButtonState extends ConsumerState<_AavsoExportButton> {
             ),
           ),
           actions: [
-            TextButton(
+            SkotiqButton(
+              label: 'Cancel',
+              variant: ButtonVariant.ghost,
               onPressed: () => Navigator.of(ctx).pop(null),
-              child: const Text('Cancel'),
             ),
-            TextButton(
+            SkotiqButton(
+              label: 'Export',
+              variant: ButtonVariant.primary,
               onPressed: () => Navigator.of(ctx).pop(targetName),
-              child: const Text('Export'),
             ),
           ],
         );

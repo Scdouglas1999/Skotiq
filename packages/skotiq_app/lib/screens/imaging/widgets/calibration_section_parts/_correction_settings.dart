@@ -88,9 +88,10 @@ class _CorrectionSettings extends ConsumerWidget {
               style: SkotiqTypography.caption.copyWith(color: colors.error),
             ),
           ),
-          TextButton(
+          SkotiqButton(
+            label: 'Retry',
+            variant: ButtonVariant.secondary,
             onPressed: () => ref.invalidate(defectMapSettingsProvider),
-            child: const Text('Retry'),
           ),
         ],
       );

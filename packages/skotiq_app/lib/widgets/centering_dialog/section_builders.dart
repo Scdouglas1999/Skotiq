@@ -34,9 +34,9 @@ extension _CenteringDialogSectionBuilders on _CenteringDialogState {
           ),
         ),
         if (widget.onClose != null)
-          IconButton(
+          SkotiqIconButton(
+            icon: LucideIcons.minus,
             tooltip: 'Minimize centering',
-            icon: const Icon(LucideIcons.minus),
             onPressed: _minimize,
           ),
       ],

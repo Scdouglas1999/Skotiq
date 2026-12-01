@@ -1054,7 +1054,7 @@ Future<void> _openFoldKebab(WidgetTester tester) async {
   await _hoverFoldRow(tester);
   await tester.tap(find.descendant(
     of: _rowShellOf(find.text('Ha · OIII · SII')).first,
-    matching: find.byTooltip('More actions'),
+    matching: find.byTooltip('More actions for these 3 steps'),
   ));
   await tester.pumpAndSettle();
 }

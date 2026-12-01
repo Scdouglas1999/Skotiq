@@ -184,9 +184,10 @@ class _PredictiveAfSettingsPageState
                 child: Column(
                   children: [
                     Text('Could not load focus models: ${snapshot.error}'),
-                    TextButton(
+                    SkotiqButton(
+                      label: 'Retry',
+                      variant: ButtonVariant.secondary,
                       onPressed: _reload,
-                      child: const Text('Retry'),
                     ),
                   ],
                 ),
@@ -540,13 +541,15 @@ class _ModelRowState extends State<_ModelRow> {
           'start a fresh regression window.',
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
           ),
-          TextButton(
+          SkotiqButton(
+            label: 'Re-train',
+            variant: ButtonVariant.primary,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Re-train'),
           ),
         ],
       ),
@@ -638,15 +641,12 @@ class _ModelRowState extends State<_ModelRow> {
                     size: IconButtonSize.sm,
                     color: c.textMuted,
                   ),
-                TextButton.icon(
+                SkotiqButton(
+                  label: 'Re-train',
+                  icon: LucideIcons.refreshCw,
+                  variant: ButtonVariant.ghost,
+                  size: ButtonSize.small,
                   onPressed: _busy ? null : _confirmClear,
-                  icon: Icon(LucideIcons.refreshCw, size: 13, color: c.warning),
-                  label: Text(
-                    'Re-train',
-                    style: SkotiqTypography.captionSm.copyWith(
-                      color: c.warning,
-                    ),
-                  ),
                 ),
               ],
             ),

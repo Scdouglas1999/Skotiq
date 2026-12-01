@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../utils/startup_surface_queue.dart';
 import 'app_ui_context.dart';
@@ -115,9 +116,10 @@ class _DatabaseRecoveryLauncherState
             child: SelectableText(notice.message),
           ),
           actions: [
-            FilledButton(
+            SkotiqButton(
+              label: 'OK',
+              variant: ButtonVariant.primary,
               onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('OK'),
             ),
           ],
         ),
@@ -274,19 +276,21 @@ class _DatabaseRecoveryLauncherState
                   ),
                 ),
                 actions: [
-                  TextButton(
+                  SkotiqButton(
+                    label: canRestore ? 'Keep the new database' : 'OK',
+                    variant: ButtonVariant.ghost,
                     onPressed: () => Navigator.of(ctx).pop(),
-                    child: Text(canRestore ? 'Keep the new database' : 'OK'),
                   ),
                   if (canRestore)
-                    FilledButton(
+                    SkotiqButton(
+                      label: 'Restore my database',
+                      variant: ButtonVariant.primary,
                       onPressed: () async {
                         // Success swaps this dialog for the restart notice;
                         // failure re-renders it with the reason attached.
                         await _stageRestore(marker.backupPath!);
                         setDialogState(() {});
                       },
-                      child: const Text('Restore my database'),
                     ),
                 ],
               );
@@ -321,9 +325,10 @@ class _DatabaseRecoveryLauncherState
         ),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'OK',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('OK'),
         ),
       ],
     );

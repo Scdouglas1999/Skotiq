@@ -102,10 +102,9 @@ class _DiagnosticDumpScreenState extends ConsumerState<DiagnosticDumpScreen> {
         children: [
           Row(
             children: [
-              IconButton(
+              SkotiqIconButton(
+                icon: LucideIcons.arrowLeft,
                 tooltip: 'Back to help',
-                icon: const Icon(LucideIcons.arrowLeft),
-                color: colors.textSecondary,
                 onPressed: () {
                   if (context.canPop()) {
                     context.pop();

@@ -525,23 +525,8 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
       unawaited(widget.onReorder(index, up ? index - 1 : index + 1));
     }
 
-    // The name goes on the ICON, not on a Semantics wrapper around the button.
-    // `IconButton` publishes its own node — role, enabled state, focusability
-    // and the tap — and a wrapper that excludes it publishes a NAMED node that
-    // is not the one the keyboard lands on.
-    // `Icon.semanticLabel` is a child fragment, so it merges INTO the button's
-    // own node and the whole control is one named, focusable, tappable node.
-    // The tooltip stays for the pointer; it reaches assistive tech as the
-    // node's description rather than as its name.
-    return IconButton(
-      icon: Icon(
-        up ? SkotiqIcons.arrowUp : SkotiqIcons.arrowDown,
-        size: SkotiqTokens.iconSm,
-        semanticLabel: label,
-      ),
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-      padding: EdgeInsets.zero,
+    return SkotiqIconButton(
+      icon: up ? SkotiqIcons.arrowUp : SkotiqIcons.arrowDown,
       tooltip: label,
       onPressed: enabled ? move : null,
     );

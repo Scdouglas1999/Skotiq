@@ -158,18 +158,13 @@ class _SettlePresetChips extends StatelessWidget {
               preset: preset,
               pixelScaleArcsecPerPixel: scale,
             );
-            return ActionChip(
+            return SkotiqButton(
               key: ValueKey('settle_preset_${preset.name}'),
-              label: Text(
-                '${preset.label} · ${values.settlePixels.toStringAsFixed(1)}px / '
-                '${values.settleTime.toStringAsFixed(0)}s',
-                style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize12,
-                  color: colors.textPrimary,
-                ),
-              ),
-              backgroundColor: colors.surfaceAlt,
-              side: BorderSide(color: colors.border),
+              label:
+                  '${preset.label} · ${values.settlePixels.toStringAsFixed(1)}px / '
+                  '${values.settleTime.toStringAsFixed(0)}s',
+              variant: ButtonVariant.secondary,
+              size: ButtonSize.small,
               onPressed: () => onApply(values),
             );
           }).toList(),

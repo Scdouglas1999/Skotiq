@@ -129,12 +129,13 @@ class _RunDashboardCriticalBannerState
               ),
               child: Align(
                 alignment: Alignment.centerRight,
-                child: TextButton.icon(
+                child: SkotiqButton(
+                  label: 'Dismiss all',
+                  icon: LucideIcons.checkCheck,
+                  variant: ButtonVariant.ghost,
                   onPressed: () => ref
                       .read(runDashboardCriticalEventsProvider.notifier)
                       .clearAll(),
-                  icon: const Icon(LucideIcons.checkCheck, size: 14),
-                  label: const Text('Dismiss all'),
                 ),
               ),
             ),
@@ -244,14 +245,11 @@ class _BannerRow extends StatelessWidget {
             trailing!,
             const SizedBox(width: SkotiqTokens.spaceSm),
           ],
-          IconButton(
+          SkotiqIconButton(
+            icon: LucideIcons.x,
             tooltip: 'Dismiss',
+            size: IconButtonSize.sm,
             onPressed: onDismiss,
-            icon: const Icon(LucideIcons.x, size: 16),
-            color: colors.textSecondary,
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
           ),
         ],
       ),

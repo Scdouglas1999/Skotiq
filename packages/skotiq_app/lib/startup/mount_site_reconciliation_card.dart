@@ -320,9 +320,10 @@ class _MountSiteReconciliationCardState
                   style: theme.textTheme.bodySmall,
                 ),
               ),
-              TextButton(
+              SkotiqButton(
+                label: 'Never ask again',
+                variant: ButtonVariant.ghost,
                 onPressed: _busy ? null : () => _dismiss(never: true),
-                child: const Text('Never ask again'),
               ),
             ],
           ),

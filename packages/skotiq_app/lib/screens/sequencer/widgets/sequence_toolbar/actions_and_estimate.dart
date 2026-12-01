@@ -25,80 +25,33 @@ class _ToolbarAction {
 
 /// The canvas bar's "more" menu: every secondary action, in one popup.
 ///
-/// The anchor is a [SkotiqIconButton], not `PopupMenuButton`'s own icon.
-/// PopupMenuButton sizes its anchor from `kMinInteractiveDimension` (48) and
-/// this button sits in a 44 px bar between two 28 px buttons — it cannot be
-/// the one control that is twenty pixels taller than its neighbours, and on a
-/// narrow canvas those twenty pixels are what overflowed the row. The menu is
-/// opened with [showMenu] positioned on the button's own rect, so the popup
-/// still hangs off the control the user pressed.
-///
 /// Entries are disabled-but-visible when an action's `onPressed` is null,
-/// matching the inline behaviour.
+/// matching the inline behavior.
 class _ToolbarOverflowMenu extends StatelessWidget {
-  final SkotiqColors colors;
   final List<_ToolbarAction> actions;
 
-  const _ToolbarOverflowMenu({required this.colors, required this.actions});
-
-  Future<void> _open(BuildContext context) async {
-    final position = menuPositionBelowWidget(context);
-
-    final items = <PopupMenuEntry<int>>[];
-    for (var i = 0; i < actions.length; i++) {
-      final a = actions[i];
-      if (a.isDivider) {
-        if (items.isNotEmpty) items.add(const PopupMenuDivider());
-        continue;
-      }
-      items.add(
-        PopupMenuItem<int>(
-          value: i,
-          enabled: a.onPressed != null,
-          child: Row(
-            children: [
-              Icon(
-                a.icon,
-                size: 16,
-                color: a.onPressed == null
-                    ? colors.textMuted
-                    : colors.textSecondary,
-              ),
-              const SizedBox(width: SkotiqTokens.spaceSm + 2),
-              Flexible(
-                child: Text(
-                  a.label!,
-                  overflow: TextOverflow.ellipsis,
-                  style: SkotiqTypography.bodySm.copyWith(
-                    color: a.onPressed == null
-                        ? colors.textMuted
-                        : colors.textPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (items.isEmpty) return;
-
-    final chosen = await showMenu<int>(
-      context: context,
-      position: position,
-      items: items,
-    );
-    if (chosen == null) return;
-    actions[chosen].onPressed?.call();
-  }
+  const _ToolbarOverflowMenu({required this.actions});
 
   @override
   Widget build(BuildContext context) {
-    return SkotiqIconButton(
+    final entries = <SkotiqMenuEntry<int>>[];
+    for (var i = 0; i < actions.length; i++) {
+      final a = actions[i];
+      if (a.isDivider) {
+        if (entries.isNotEmpty) entries.add(const SkotiqMenuDivider());
+        continue;
+      }
+      entries.add(
+        SkotiqMenuChoice(i, a.label!,
+            icon: a.icon, enabled: a.onPressed != null),
+      );
+    }
+    return SkotiqMenuButton<int>(
       icon: LucideIcons.moreHorizontal,
       tooltip: 'More actions',
       size: IconButtonSize.sm,
-      onPressed: () => _open(context),
+      onSelected: entries.isEmpty ? null : (i) => actions[i].onPressed?.call(),
+      entries: entries,
     );
   }
 }

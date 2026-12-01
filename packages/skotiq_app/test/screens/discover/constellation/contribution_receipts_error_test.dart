@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_app/screens/discover/constellation/constellation_ui_providers.dart';
 import 'package:skotiq_app/screens/discover/constellation/shared_target_detail_screen.dart';
@@ -88,7 +89,10 @@ void main() {
     await tester.tap(find.text('Retract').first);
     await tester.pumpAndSettle();
     expect(find.text('Retract this contribution?'), findsOneWidget);
-    await tester.tap(find.widgetWithText(TextButton, 'Retract'));
+    await tester.tap(find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(SkotiqButton, 'Retract'),
+    ));
     await tester.pumpAndSettle();
 
     verify(() => service.retractTile(17)).called(1);

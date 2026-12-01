@@ -47,9 +47,10 @@ extension _PhotometricWizardFrameSelection
                         SkotiqTypography.caption.copyWith(color: colors.error),
                   ),
                 ),
-                TextButton(
+                SkotiqButton(
+                  label: 'Retry',
+                  variant: ButtonVariant.secondary,
                   onPressed: () => ref.invalidate(allSessionsProvider),
-                  child: const Text('Retry'),
                 ),
               ],
             ),
@@ -200,10 +201,11 @@ extension _PhotometricWizardFrameSelection
               style: SkotiqTypography.body.copyWith(color: colors.error),
             ),
           ),
-          TextButton(
+          SkotiqButton(
+            label: 'Retry',
+            variant: ButtonVariant.secondary,
             onPressed: () =>
                 ref.invalidate(calibrationSessionImagesProvider(sessionId)),
-            child: const Text('Retry'),
           ),
         ],
       ),
@@ -247,7 +249,9 @@ extension _PhotometricWizardFrameSelection
                         .copyWith(color: colors.textSecondary),
                   ),
                 ),
-                TextButton(
+                SkotiqButton(
+                  label: 'Select all usable',
+                  variant: ButtonVariant.ghost,
                   onPressed: usable.isEmpty
                       ? null
                       : () => _update(() {
@@ -282,9 +286,10 @@ extension _PhotometricWizardFrameSelection
                             _computedCoefficients = null;
                             _fitAttempted = false;
                           }),
-                  child: const Text('Select all usable'),
                 ),
-                TextButton(
+                SkotiqButton(
+                  label: 'Clear',
+                  variant: ButtonVariant.ghost,
                   onPressed: _selectedImageIds.isEmpty
                       ? null
                       : () => _update(() {
@@ -294,7 +299,6 @@ extension _PhotometricWizardFrameSelection
                             _computedCoefficients = null;
                             _fitAttempted = false;
                           }),
-                  child: const Text('Clear'),
                 ),
               ],
             ),

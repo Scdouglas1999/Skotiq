@@ -111,18 +111,17 @@ class _RetainedCapturesSectionState
                     message: exposing
                         ? 'The camera is exposing; retrieve when it is idle'
                         : capture.reason,
-                    child: OutlinedButton(
+                    child: SkotiqButton(
                       key: ValueKey<String>(
                         'retainedCapture.retrieve.${capture.location}',
                       ),
+                      label: _retrieving == capture.location
+                          ? 'Retrieving…'
+                          : 'Retrieve',
+                      variant: ButtonVariant.secondary,
                       onPressed: exposing || _retrieving != null
                           ? null
                           : () => _retrieve(capture),
-                      child: Text(
-                        _retrieving == capture.location
-                            ? 'Retrieving…'
-                            : 'Retrieve',
-                      ),
                     ),
                   ),
                 ],

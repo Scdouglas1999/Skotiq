@@ -506,13 +506,15 @@ class _CoImagingCardWiredState extends ConsumerState<_CoImagingCardWired> {
           'combined stack; you can rejoin later.',
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
           ),
-          FilledButton(
+          SkotiqButton(
+            label: 'Leave',
+            variant: ButtonVariant.primary,
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Leave'),
           ),
         ],
       ),
@@ -552,9 +554,10 @@ class _CoImagingCardWiredState extends ConsumerState<_CoImagingCardWired> {
           'together stays on the hub. Only the live session ends.',
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
           ),
           SkotiqButton(
             label: 'End session',

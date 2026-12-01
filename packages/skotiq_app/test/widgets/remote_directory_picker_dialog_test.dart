@@ -420,8 +420,8 @@ void main() {
     // The host's top-level folders are places, not a folder to use.
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Use this folder'),
+          .widget<SkotiqButton>(
+            find.widgetWithText(SkotiqButton, 'Use this folder'),
           )
           .onPressed,
       isNull,

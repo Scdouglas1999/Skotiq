@@ -140,6 +140,7 @@
   --shell-segmentHeight: 28px;
   --shell-segmentHeightDense: 18px;
   --shell-padButtonSize: 40px;
+  --shell-menuRowHeight: 36px;
   --breakpoint-phone: 600px;
   --breakpoint-tablet: 768px;
   --breakpoint-desktop: 1024px;

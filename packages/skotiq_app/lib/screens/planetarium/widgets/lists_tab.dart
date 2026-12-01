@@ -136,16 +136,13 @@ class _ListsTabState extends ConsumerState<ListsTab> {
           ),
           child: Row(
             children: [
-              IconButton(
-                icon: Icon(SkotiqIcons.chevronLeft,
-                    size: 18, color: widget.colors.textPrimary),
+              SkotiqIconButton(
+                icon: SkotiqIcons.chevronLeft,
+                tooltip: 'Back to lists',
+                size: IconButtonSize.sm,
                 onPressed: () {
                   ref.read(activeObservingListIdProvider.notifier).state = null;
                 },
-                tooltip: 'Back to lists',
-                visualDensity: VisualDensity.compact,
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
               const SizedBox(width: 4),
               Expanded(
@@ -260,13 +257,12 @@ class _CreateListButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (compact) {
-      return IconButton(
-        icon: Icon(SkotiqIcons.add, size: 16, color: colors.primary),
-        onPressed: () => _showCreateDialog(context),
+      return SkotiqIconButton(
+        icon: SkotiqIcons.add,
         tooltip: 'Create new list',
-        visualDensity: VisualDensity.compact,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+        size: IconButtonSize.sm,
+        color: colors.primary,
+        onPressed: () => _showCreateDialog(context),
       );
     }
 
@@ -411,13 +407,15 @@ class _CreateObservingListDialogState
           ),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
           ),
-          FilledButton(
+          SkotiqButton(
+            label: _saving ? 'Creating…' : 'Create',
+            variant: ButtonVariant.primary,
             onPressed: _saving ? null : _submit,
-            child: Text(_saving ? 'Creating…' : 'Create'),
           ),
         ],
       ),
@@ -597,24 +595,12 @@ class _ObservingListItemCardState extends State<_ObservingListItemCard> {
                 ),
               if (showRemove) ...[
                 const SizedBox(width: 8),
-                Tooltip(
-                  message: 'Remove from list',
-                  child: IconButton(
-                    onPressed: widget.onRemove,
-                    icon: Icon(
-                      SkotiqIcons.close,
-                      size: 14,
-                      color: widget.colors.error,
-                    ),
-                    style: IconButton.styleFrom(
-                      backgroundColor:
-                          widget.colors.error.withValues(alpha: 0.15),
-                    ),
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 28, minHeight: 28),
-                  ),
+                SkotiqIconButton(
+                  icon: SkotiqIcons.close,
+                  tooltip: 'Remove from list',
+                  size: IconButtonSize.sm,
+                  color: widget.colors.error,
+                  onPressed: widget.onRemove,
                 ),
               ],
             ],

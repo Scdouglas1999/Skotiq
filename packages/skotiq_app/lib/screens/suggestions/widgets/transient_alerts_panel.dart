@@ -110,31 +110,26 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
                 // Checking is otherwise on a 15-minute timer with no way to ask
                 // now — and no way to tell "nothing is happening" from "nothing
                 // was asked".
-                IconButton(
+                SkotiqIconButton(
                   key: const ValueKey('transient_check_now'),
-                  icon: Icon(LucideIcons.refreshCw,
-                      size: 16, color: colors.textSecondary),
+                  icon: LucideIcons.refreshCw,
                   tooltip: 'Check for alerts now',
+                  size: IconButtonSize.sm,
                   onPressed: () => refreshTransientAlerts(ref),
-                  visualDensity: VisualDensity.compact,
                 ),
-                IconButton(
-                  icon: Icon(
-                      _expanded
-                          ? LucideIcons.chevronUp
-                          : LucideIcons.chevronDown,
-                      size: 16,
-                      color: colors.textSecondary),
+                SkotiqIconButton(
+                  icon: _expanded
+                      ? LucideIcons.chevronUp
+                      : LucideIcons.chevronDown,
                   tooltip: _expanded ? 'Collapse alerts' : 'Expand alerts',
+                  size: IconButtonSize.sm,
                   onPressed: () => setState(() => _expanded = !_expanded),
-                  visualDensity: VisualDensity.compact,
                 ),
-                IconButton(
-                  icon: Icon(LucideIcons.settings,
-                      size: 16, color: colors.textSecondary),
+                SkotiqIconButton(
+                  icon: LucideIcons.settings,
                   tooltip: 'Alert settings',
+                  size: IconButtonSize.sm,
                   onPressed: () => _showSettingsDialog(context, ref),
-                  visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
@@ -299,12 +294,12 @@ class _TransientAlertsPanelState extends ConsumerState<TransientAlertsPanel> {
                       ),
                     ),
                     if (!tnsNeedsSetup)
-                      IconButton(
-                        icon: Icon(LucideIcons.refreshCw,
-                            size: 14, color: colors.error),
+                      SkotiqIconButton(
+                        icon: LucideIcons.refreshCw,
                         tooltip: 'Retry',
+                        size: IconButtonSize.sm,
+                        color: colors.error,
                         onPressed: () => refreshTransientAlerts(ref),
-                        visualDensity: VisualDensity.compact,
                       ),
                   ],
                 ),

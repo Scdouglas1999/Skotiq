@@ -487,10 +487,11 @@ extension _SmartNightDialogStepViews on _SmartNightDialogState {
               ),
             ],
             const Spacer(),
-            FilterChip(
-              label: const Text('Auto-pick'),
+            SkotiqChip(
+              label: 'Auto-pick',
               selected: _autoSelect,
-              onSelected: (v) {
+              onTap: () {
+                final v = !_autoSelect;
                 _update(() {
                   _autoSelect = v;
                   if (v) _selectedTargetIds.clear();

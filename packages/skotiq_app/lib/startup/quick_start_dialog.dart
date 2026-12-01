@@ -163,13 +163,10 @@ class QuickStartDialog extends ConsumerWidget {
             ],
           ),
         ),
-        IconButton(
-          icon: Icon(LucideIcons.x, color: colors.textMuted, size: 20),
-          onPressed: onSkip,
+        SkotiqIconButton(
+          icon: LucideIcons.x,
           tooltip: 'Skip',
-          style: IconButton.styleFrom(
-            padding: const EdgeInsets.all(8),
-          ),
+          onPressed: onSkip,
         ),
       ],
     );

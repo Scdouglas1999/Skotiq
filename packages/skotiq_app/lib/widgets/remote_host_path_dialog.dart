@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:skotiq_ui/skotiq_ui.dart';
 
 /// Prompt for a filesystem path on the connected imaging host.
 ///
@@ -100,19 +101,22 @@ class _RemoteHostPathDialogState extends State<RemoteHostPathDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
         ),
         if (widget.clearLabel != null)
-          TextButton(
+          SkotiqButton(
+            label: widget.clearLabel!,
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(context).pop(''),
-            child: Text(widget.clearLabel!),
           ),
-        FilledButton(
+        SkotiqButton(
           key: const ValueKey('remote_host_path_submit'),
+          label: widget.submitLabel,
+          variant: ButtonVariant.primary,
           onPressed: _canSubmit ? _submit : null,
-          child: Text(widget.submitLabel),
         ),
       ],
     );

@@ -552,16 +552,13 @@ class _SatellitePassesSectionState
                         color: widget.colors.textMuted),
                   ),
                   const SizedBox(height: 4),
-                  TextButton(
+                  SkotiqButton(
+                    label: 'Compute passes',
+                    variant: ButtonVariant.ghost,
+                    size: ButtonSize.small,
                     onPressed: () {
                       ref.read(passPredictionProvider.notifier).computePasses();
                     },
-                    child: Text(
-                      'Compute passes',
-                      style: TextStyle(
-                          fontSize: SkotiqTypography.fontSize11,
-                          color: widget.colors.accent),
-                    ),
                   ),
                 ],
               ),

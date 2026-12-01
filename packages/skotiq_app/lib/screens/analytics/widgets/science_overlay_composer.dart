@@ -88,18 +88,12 @@ class ScienceOverlayComposer extends ConsumerWidget {
                       .copyWith(color: colors.textMuted),
                 ),
               ),
-              TextButton.icon(
+              SkotiqButton(
+                label: 'Open Imaging',
+                icon: LucideIcons.arrowRight,
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
                 onPressed: () => context.go(AppRoute.imaging.path),
-                icon: Icon(
-                  LucideIcons.arrowRight,
-                  size: 12,
-                  color: colors.primary,
-                ),
-                label: Text(
-                  'Open Imaging',
-                  style: SkotiqTypography.caption.copyWith(
-                      color: colors.primary, fontWeight: FontWeight.w600),
-                ),
               ),
             ],
           ),

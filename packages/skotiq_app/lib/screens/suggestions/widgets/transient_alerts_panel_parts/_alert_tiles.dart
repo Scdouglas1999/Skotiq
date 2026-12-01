@@ -219,40 +219,27 @@ class _TransientAlertTileState extends ConsumerState<_TransientAlertTile> {
                         SizedBox(
                           width: 28,
                           height: 28,
-                          child: IconButton(
-                            icon: _queueing
-                                ? SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: SkotiqMark(
-                                        size: 14, color: colors.success),
-                                  )
-                                : Icon(
-                                    LucideIcons.plus,
-                                    size: 14,
-                                    color: colors.success,
-                                  ),
+                          child: SkotiqIconButton(
+                            icon: LucideIcons.plus,
                             tooltip: 'Queue for tonight',
+                            size: IconButtonSize.sm,
+                            color: colors.success,
                             onPressed: _queueing ? null : _queue,
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
                           ),
                         ),
                         SizedBox(
                           width: 28,
                           height: 28,
-                          child: IconButton(
-                            icon: Icon(LucideIcons.x,
-                                size: 14, color: colors.textMuted),
+                          child: SkotiqIconButton(
+                            icon: LucideIcons.x,
                             tooltip: 'Dismiss',
+                            size: IconButtonSize.sm,
                             onPressed: () => _runAlertStateAction(
                               context,
                               () => ref
                                   .read(transientAlertStatesProvider.notifier)
                                   .dismiss(alert.id),
                             ),
-                            padding: EdgeInsets.zero,
-                            visualDensity: VisualDensity.compact,
                           ),
                         ),
                       ],

@@ -185,10 +185,11 @@ class _AddToListDialogState extends ConsumerState<_AddToListDialog> {
                 if (_creatingNew)
                   _buildNewListField()
                 else
-                  TextButton.icon(
+                  SkotiqButton(
+                    label: 'Create new list',
+                    icon: SkotiqIcons.add,
+                    variant: ButtonVariant.ghost,
                     onPressed: () => setState(() => _creatingNew = true),
-                    icon: const Icon(SkotiqIcons.add, size: 16),
-                    label: const Text('Create new list'),
                   ),
               ],
             );
@@ -202,14 +203,16 @@ class _AddToListDialogState extends ConsumerState<_AddToListDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
         ),
         if (_creatingNew)
-          FilledButton(
+          SkotiqButton(
+            label: 'Create & add',
+            variant: ButtonVariant.primary,
             onPressed: _createAndAdd,
-            child: const Text('Create & add'),
           ),
       ],
     );

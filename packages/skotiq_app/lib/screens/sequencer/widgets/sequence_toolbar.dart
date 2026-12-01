@@ -209,7 +209,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
           final notifier = ref.read(currentSequenceProvider.notifier);
 
           // Build the list of secondary actions once. Each entry knows how
-          // to render itself inline (icon button) or as a PopupMenuItem so
+          // to render itself inline (icon button) or as a menu row so
           // the overflow path can't drift from the inline path.
           void openWizard() => showDialog(
                 context: context,
@@ -950,7 +950,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                   ),
                   transport,
                   const SizedBox(width: SkotiqTokens.spaceXs),
-                  _ToolbarOverflowMenu(colors: colors, actions: actions),
+                  _ToolbarOverflowMenu(actions: actions),
                 ],
               );
             }
@@ -994,7 +994,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                   onPressed:
                       (canEdit && notifier.canRedo) ? notifier.redo : null,
                 ),
-                _ToolbarOverflowMenu(colors: colors, actions: actions),
+                _ToolbarOverflowMenu(actions: actions),
               ],
             );
           }
@@ -1071,7 +1071,7 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                       size: IconButtonSize.sm,
                       onPressed: save,
                     ),
-                    _ToolbarOverflowMenu(colors: colors, actions: actions),
+                    _ToolbarOverflowMenu(actions: actions),
                   ],
                 ],
               ),

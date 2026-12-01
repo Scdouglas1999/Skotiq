@@ -31,10 +31,11 @@ class ObservingListsSettings extends ConsumerWidget {
                   color: colors.textPrimary,
                 ),
               ),
-              FilledButton.icon(
+              SkotiqButton(
+                label: 'New list',
+                icon: LucideIcons.plus,
+                variant: ButtonVariant.primary,
                 onPressed: () => _showCreateDialog(context),
-                icon: const Icon(LucideIcons.plus, size: 16),
-                label: const Text('New list'),
               ),
             ],
           ),
@@ -107,10 +108,11 @@ class ObservingListsSettings extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
+            SkotiqButton(
+              label: 'Create your first list',
+              icon: LucideIcons.plus,
+              variant: ButtonVariant.primary,
               onPressed: () => _showCreateDialog(context),
-              icon: const Icon(LucideIcons.plus, size: 16),
-              label: const Text('Create your first list'),
             ),
           ],
         ),
@@ -367,13 +369,15 @@ class _ObservingListEditorDialogState
           ),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: _saving ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
           ),
-          FilledButton(
+          SkotiqButton(
+            label: _saving ? 'Saving…' : (_isEditing ? 'Save' : 'Create'),
+            variant: ButtonVariant.primary,
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Saving…' : (_isEditing ? 'Save' : 'Create')),
           ),
         ],
       ),
@@ -437,9 +441,10 @@ class _DeleteObservingListDialogState
           ),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: _deleting ? null : () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
           ),
           SkotiqButton(
             onPressed: _deleting ? null : _delete,

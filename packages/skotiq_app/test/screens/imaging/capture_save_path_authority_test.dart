@@ -80,7 +80,7 @@ void main() {
     addTearDown(h.container.dispose);
 
     await tester.pumpWidget(_surface(h.container));
-    final browse = find.byType(IconButton);
+    final browse = find.byType(SkotiqIconButton);
     expect(find.byTooltip('Choose host capture folder'), findsOneWidget);
 
     await tester.tap(browse);
@@ -91,7 +91,7 @@ void main() {
     h.backendNotifier.replaceWith(_MockNetworkBackend());
     await tester.pump();
 
-    expect(tester.widget<IconButton>(browse).onPressed, isNotNull);
+    expect(tester.widget<SkotiqIconButton>(browse).onPressed, isNotNull);
     firstPick.complete('/host-a/late-selection');
     await tester.pump();
     expect(writes, isEmpty);
@@ -121,7 +121,7 @@ void main() {
     addTearDown(h.container.dispose);
 
     await tester.pumpWidget(_surface(h.container));
-    final browse = find.byType(IconButton);
+    final browse = find.byType(SkotiqIconButton);
     expect(find.byTooltip('Choose host capture folder'), findsOneWidget);
 
     await tester.tap(browse);
@@ -131,7 +131,7 @@ void main() {
       find.textContaining('directory service unavailable'),
       findsOneWidget,
     );
-    expect(tester.widget<IconButton>(browse).onPressed, isNotNull);
+    expect(tester.widget<SkotiqIconButton>(browse).onPressed, isNotNull);
 
     await tester.tap(browse);
     await tester.pump();

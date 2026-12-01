@@ -54,9 +54,10 @@ class ScienceStatusBanner extends ConsumerWidget {
         icon: LucideIcons.alertTriangle,
         headline: 'Science status unavailable',
         subtitle: userFacingError(error),
-        trailing: TextButton(
+        trailing: SkotiqButton(
+          label: 'Retry',
+          variant: ButtonVariant.secondary,
           onPressed: () => ref.invalidate(scienceProcessingStatusProvider),
-          child: const Text('Retry'),
         ),
       );
     }

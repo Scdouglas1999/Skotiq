@@ -361,8 +361,11 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
                             ),
                           ),
                         ),
-                        TextButton(
-                            onPressed: _loadRules, child: const Text('Retry')),
+                        SkotiqButton(
+                          label: 'Retry',
+                          variant: ButtonVariant.secondary,
+                          onPressed: _loadRules,
+                        ),
                       ],
                     ),
                   ],
@@ -398,9 +401,10 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
                             ),
                           ),
                         ),
-                        TextButton(
+                        SkotiqButton(
+                          label: 'Retry',
+                          variant: ButtonVariant.secondary,
                           onPressed: _loadPsfMetrics,
-                          child: const Text('Retry'),
                         ),
                       ],
                     ),
@@ -430,9 +434,10 @@ class _ImageGraderDialogState extends ConsumerState<ImageGraderDialog>
                     ),
                   ),
                 ),
-                TextButton(
+                SkotiqButton(
+                  label: 'Retry',
+                  variant: ButtonVariant.secondary,
                   onPressed: () => setState(_review),
-                  child: const Text('Retry'),
                 ),
               ],
             )

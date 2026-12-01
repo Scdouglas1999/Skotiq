@@ -216,14 +216,6 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
 
           const SizedBox(width: SkotiqTokens.spaceSm),
 
-          // Altitude chart toggle
-          // SkotiqIconButton is a fixed 28/32/36 box on every platform: 05 §6
-          // gives it no touch behaviour, so on a phone its tappable rect is 20 dp
-          // under Android's 48 dp rule, so touch platforms keep the skotiq_ui
-          // button
-          // that already implements that padding correctly. Same glyph, same
-          // tooltip,
-          // legal target.
           SkotiqIconButton(
             icon: _showAltitudeChart
                 ? LucideIcons.chevronUp
@@ -236,53 +228,30 @@ class _TargetHeaderCardState extends ConsumerState<TargetHeaderCard> {
                 : 'Show altitude chart',
           ),
 
-          PopupMenuButton<String>(
-            icon: Icon(
-              LucideIcons.moreVertical,
-              size: 16,
-              color: widget.colors.textMuted,
-            ),
-            padding: EdgeInsets.zero,
-            constraints: SkotiqTouchTarget.constraints(
-              context,
-              desktopExtent: 28,
-            ),
-            onSelected: (value) {
-              switch (value) {
-                case 'toggle':
+          SkotiqMenuButton<_TargetHeaderAction>(
+            icon: LucideIcons.moreVertical,
+            tooltip: 'More actions for ${node.targetName}',
+            size: IconButtonSize.sm,
+            color: widget.colors.textMuted,
+            onSelected: (action) {
+              switch (action) {
+                case _TargetHeaderAction.toggle:
                   widget.onToggleEnabled?.call();
-                  break;
-                case 'delete':
+                case _TargetHeaderAction.delete:
                   widget.onDelete?.call();
-                  break;
               }
             },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'toggle',
-                child: Row(
-                  children: [
-                    Icon(
-                      node.isEnabled ? LucideIcons.eyeOff : LucideIcons.eye,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(node.isEnabled ? 'Disable' : 'Enable'),
-                  ],
-                ),
+            entries: [
+              SkotiqMenuChoice(
+                _TargetHeaderAction.toggle,
+                node.isEnabled ? 'Disable' : 'Enable',
+                icon: node.isEnabled ? LucideIcons.eyeOff : LucideIcons.eye,
               ),
-              PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.trash2,
-                        size: 16, color: widget.colors.error),
-                    const SizedBox(width: 8),
-                    Text('Delete',
-                        style: SkotiqTypography.body
-                            .copyWith(color: widget.colors.error)),
-                  ],
-                ),
+              const SkotiqMenuChoice(
+                _TargetHeaderAction.delete,
+                'Delete',
+                icon: LucideIcons.trash2,
+                destructive: true,
               ),
             ],
           ),
@@ -792,3 +761,5 @@ class _SpinningIconState extends State<_SpinningIcon>
     );
   }
 }
+
+enum _TargetHeaderAction { toggle, delete }

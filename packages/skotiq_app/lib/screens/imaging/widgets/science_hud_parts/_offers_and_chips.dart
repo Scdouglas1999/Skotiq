@@ -35,7 +35,11 @@ class _ScienceHudAuthorityNotice extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          TextButton(onPressed: onRetry, child: const Text('Retry')),
+          SkotiqButton(
+            label: 'Retry',
+            variant: ButtonVariant.secondary,
+            onPressed: onRetry,
+          ),
         ],
       ),
     );

@@ -439,33 +439,14 @@ class _TransportMultiSelect extends StatelessWidget {
           children: all.map((kind) {
             final isSelected = selected.contains(kind);
             final configured = isConfigured(kind);
-            return FilterChip(
+            return SkotiqChip(
               key: ValueKey('notif_transport_${kind.storageKey}'),
-              label: Text(
-                configured ? kind.label : '${kind.label} (not configured)',
-                style: TextStyle(
-                  fontSize: SkotiqTypography.fontSize12,
-                  color: configured
-                      ? (isSelected ? colors.background : colors.textPrimary)
-                      : colors.textMuted,
-                ),
-              ),
+              label: configured ? kind.label : '${kind.label} (not configured)',
+              tone: configured ? ChipTone.neutral : ChipTone.warning,
               selected: isSelected,
-              showCheckmark: false,
-              selectedColor: colors.primary,
-              backgroundColor: colors.surfaceAlt,
-              side: BorderSide(
-                color: configured
-                    ? colors.border
-                    : colors.warning.withValues(alpha: 0.6),
-              ),
-              onSelected: (sel) {
+              onTap: () {
                 final next = Set<NotificationTransportKind>.of(selected);
-                if (sel) {
-                  next.add(kind);
-                } else {
-                  next.remove(kind);
-                }
+                if (!next.remove(kind)) next.add(kind);
                 onChanged(next);
               },
             );

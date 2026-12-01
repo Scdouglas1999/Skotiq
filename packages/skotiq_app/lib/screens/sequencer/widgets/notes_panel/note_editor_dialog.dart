@@ -164,8 +164,8 @@ class _NoteEditorDialogState extends ConsumerState<NoteEditorDialog> {
                       runSpacing: 6,
                       children: [
                         for (final tag in _tags)
-                          InputChip(
-                            label: Text('#$tag'),
+                          SkotiqChip(
+                            label: '#$tag',
                             onDeleted: () => setState(() => _tags.remove(tag)),
                           ),
                       ],

@@ -122,19 +122,13 @@ class _GlobalNotesDialogState extends ConsumerState<GlobalNotesDialog> {
                                 runSpacing: 6,
                                 children: [
                                   for (final tag in allTags)
-                                    FilterChip(
-                                      label: Text(tag),
+                                    SkotiqChip(
+                                      label: tag,
                                       selected: _selectedTags.contains(tag),
-                                      visualDensity: VisualDensity.compact,
-                                      onSelected: (selected) {
-                                        setState(() {
-                                          if (selected) {
-                                            _selectedTags.add(tag);
-                                          } else {
-                                            _selectedTags.remove(tag);
-                                          }
-                                        });
-                                      },
+                                      onTap: () => setState(() {
+                                        if (!_selectedTags.remove(tag))
+                                          _selectedTags.add(tag);
+                                      }),
                                     ),
                                 ],
                               ),

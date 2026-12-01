@@ -199,21 +199,17 @@ class _PresetRow extends StatelessWidget {
                 ],
               ),
             ),
-            IconButton(
+            SkotiqIconButton(
+              icon: preset.visible ? SkotiqIcons.visible : SkotiqIcons.hidden,
               tooltip: preset.visible ? 'Hide on sky' : 'Show on sky',
-              visualDensity: VisualDensity.compact,
-              iconSize: 16,
-              icon: Icon(
-                preset.visible ? SkotiqIcons.visible : SkotiqIcons.hidden,
-                color: preset.visible ? colors.accent : colors.textMuted,
-              ),
+              size: IconButtonSize.sm,
+              selected: preset.visible,
               onPressed: onToggleVisible,
             ),
-            IconButton(
+            SkotiqIconButton(
+              icon: SkotiqIcons.delete,
               tooltip: 'Delete preset',
-              visualDensity: VisualDensity.compact,
-              iconSize: 16,
-              icon: Icon(SkotiqIcons.delete, color: colors.textMuted),
+              size: IconButtonSize.sm,
               onPressed: onDelete,
             ),
           ],
@@ -462,9 +458,10 @@ class _AddRigDialogState extends State<_AddRigDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
-          child: Text('Cancel', style: TextStyle(color: colors.textSecondary)),
         ),
         SkotiqButton(
           label: 'Add',

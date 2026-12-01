@@ -279,11 +279,10 @@ class _Header extends StatelessWidget {
             ),
           ),
           if (onClose != null)
-            IconButton(
-              icon: Icon(SkotiqIcons.close,
-                  size: 18, color: colors.textSecondary),
-              onPressed: onClose,
+            SkotiqIconButton(
+              icon: SkotiqIcons.close,
               tooltip: 'Close',
+              onPressed: onClose,
             ),
         ],
       ),

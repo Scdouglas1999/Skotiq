@@ -86,7 +86,7 @@ Future<void> _open(WidgetTester tester, FrameReview review) async {
 
 SkotiqButton _rejectButton(WidgetTester tester) => tester
     .widgetList<SkotiqButton>(find.byType(SkotiqButton))
-    .singleWhere((b) => b.label != 'Cancel');
+    .singleWhere((b) => b.label != 'Cancel' && b.label != 'Retry');
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

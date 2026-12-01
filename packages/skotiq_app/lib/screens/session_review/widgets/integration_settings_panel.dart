@@ -717,10 +717,10 @@ class _StepperRow extends StatelessWidget {
       control: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon:
-                Icon(SkotiqIcons.remove, size: 16, color: colors.textSecondary),
+          SkotiqIconButton(
+            icon: SkotiqIcons.remove,
+            tooltip: 'Decrease $label',
+            size: IconButtonSize.sm,
             onPressed: value > min
                 ? () => onChanged((value - step).clamp(min, max))
                 : null,
@@ -735,9 +735,10 @@ class _StepperRow extends StatelessWidget {
               ),
             ),
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            icon: Icon(SkotiqIcons.add, size: 16, color: colors.textSecondary),
+          SkotiqIconButton(
+            icon: SkotiqIcons.add,
+            tooltip: 'Increase $label',
+            size: IconButtonSize.sm,
             onPressed: value < max
                 ? () => onChanged((value + step).clamp(min, max))
                 : null,

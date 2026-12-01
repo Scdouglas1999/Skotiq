@@ -207,9 +207,10 @@ class _LineRatioCardState extends ConsumerState<_LineRatioCard> {
                           .copyWith(color: widget.colors.error),
                     ),
                   ),
-                  TextButton(
+                  SkotiqButton(
+                    label: 'Retry',
+                    variant: ButtonVariant.secondary,
                     onPressed: () => ref.invalidate(scienceSettingsProvider),
-                    child: const Text('Retry'),
                   ),
                 ],
               ),

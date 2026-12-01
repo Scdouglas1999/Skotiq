@@ -144,9 +144,10 @@ class _ActionRowState extends ConsumerState<_ActionRow> {
         title: const Text('Export focus data'),
         content: SingleChildScrollView(child: SelectableText(exported)),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Close',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Close'),
           ),
         ],
       ),
@@ -181,13 +182,15 @@ class _ActionRowState extends ConsumerState<_ActionRow> {
           'This cannot be undone.',
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
           ),
-          TextButton(
+          SkotiqButton(
+            label: 'Clear',
+            variant: ButtonVariant.ghost,
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Clear'),
           ),
         ],
       ),
@@ -372,11 +375,16 @@ class _AddFocusPointDialogState extends State<_AddFocusPointDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
         ),
-        TextButton(onPressed: _submit, child: const Text('Save')),
+        SkotiqButton(
+          label: 'Save',
+          variant: ButtonVariant.primary,
+          onPressed: _submit,
+        ),
       ],
     );
   }
@@ -428,11 +436,16 @@ class _FocusImportDialogState extends State<_FocusImportDialog> {
         ),
       ),
       actions: [
-        TextButton(
+        SkotiqButton(
+          label: 'Cancel',
+          variant: ButtonVariant.ghost,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
         ),
-        TextButton(onPressed: _submit, child: const Text('Import')),
+        SkotiqButton(
+          label: 'Import',
+          variant: ButtonVariant.primary,
+          onPressed: _submit,
+        ),
       ],
     );
   }

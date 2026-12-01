@@ -428,24 +428,11 @@ class _ActionsRow extends StatelessWidget {
       ],
     );
 
-    final dismissAction = ConstrainedBox(
-      constraints: const BoxConstraints(
-        minWidth: SkotiqTokens.minTouchTarget,
-        minHeight: SkotiqTokens.minTouchTarget,
-      ),
-      child: IconButton(
-        icon: Icon(
-          SkotiqIcons.close,
-          size: SkotiqTokens.iconMd,
-          color: detection.dismissed ? colors.textMuted : colors.textSecondary,
-        ),
-        tooltip: detection.dismissed ? 'Already dismissed' : 'Dismiss artifact',
-        onPressed:
-            detection.dismissed ? null : () => _triage(context, dismiss: true),
-        style: IconButton.styleFrom(
-          backgroundColor: colors.surfaceAlt,
-        ),
-      ),
+    final dismissAction = SkotiqIconButton(
+      icon: SkotiqIcons.close,
+      tooltip: detection.dismissed ? 'Already dismissed' : 'Dismiss artifact',
+      onPressed:
+          detection.dismissed ? null : () => _triage(context, dismiss: true),
     );
 
     final chaseAction = SkotiqButton(

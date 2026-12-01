@@ -155,7 +155,7 @@ void main() {
         reason: 'the UI must not present an absolute 16-bit target as fact',
       );
 
-      await tester.tap(find.widgetWithText(FilterChip, 'R'));
+      await tester.tap(find.widgetWithText(SkotiqChip, 'R'));
       await tester.pump();
       final continueButton =
           find.widgetWithText(SkotiqButton, 'Continue').first;
@@ -207,7 +207,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.widgetWithText(FilterChip, 'L'), findsNothing);
+      expect(find.widgetWithText(SkotiqChip, 'L'), findsNothing);
       final manualFilter = find.widgetWithText(
         TextField,
         'Manual filter name',
@@ -318,14 +318,14 @@ void main() {
     );
     await tester.pump();
 
-    ChoiceChip chip(String label) =>
-        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label));
+    SkotiqChip chip(String label) =>
+        tester.widget<SkotiqChip>(find.widgetWithText(SkotiqChip, label));
     expect(chip('Light already on').selected, isTrue);
     expect(chip('Flat panel').selected, isFalse);
 
-    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Flat panel'));
+    await tester.ensureVisible(find.widgetWithText(SkotiqChip, 'Flat panel'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Flat panel'));
+    await tester.tap(find.widgetWithText(SkotiqChip, 'Flat panel'));
     await tester.pump();
 
     expect(chip('Flat panel').selected, isTrue);

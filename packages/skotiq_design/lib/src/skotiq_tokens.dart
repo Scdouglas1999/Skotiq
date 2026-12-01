@@ -334,6 +334,10 @@ abstract final class SkotiqTokens {
   /// 40px - a square pad button: the mount's jog and pulse pads.
   static const double padButtonSize = 40.0;
 
+  /// 36px - one row of a menu on a pointer platform (touch rows take
+  /// [minTouchTarget]).
+  static const double menuRowHeight = 36.0;
+
   /// Navigation sidebar width (collapsed)
   static const double sidebarCollapsed = 64.0;
 

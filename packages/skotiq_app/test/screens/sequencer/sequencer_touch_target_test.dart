@@ -131,7 +131,7 @@ void main() {
           size: const Size(390, 844), settle: false);
       await tester.pump(const Duration(milliseconds: 100));
 
-      _expectMeetsTouchMinimum('Show menu');
+      _expectMeetsTouchMinimum('More actions for M31');
       handle.dispose();
       // Drain live validation's 500 ms debounce so the binding does not
       // fail the test on a pending timer.

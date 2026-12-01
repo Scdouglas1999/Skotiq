@@ -794,20 +794,15 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
             runSpacing: 8,
             children: [
               for (final filter in availableFilters)
-                FilterChip(
-                  label: Text(filter),
+                SkotiqChip(
+                  label: filter,
                   selected: _selectedFilters.contains(filter),
-                  onSelected: _isCalculating
-                      ? null
-                      : (selected) {
-                          _changeCalibrationInput(() {
-                            if (selected) {
-                              _selectedFilters.add(filter);
-                            } else {
-                              _selectedFilters.remove(filter);
-                            }
-                          });
-                        },
+                  enabled: !_isCalculating,
+                  onTap: () => _changeCalibrationInput(() {
+                    if (!_selectedFilters.remove(filter)) {
+                      _selectedFilters.add(filter);
+                    }
+                  }),
                 ),
             ],
           ),
@@ -859,19 +854,17 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
         Wrap(
           spacing: 8,
           children: [
-            ChoiceChip(
-              label: const Text('Light already on'),
+            SkotiqChip(
+              label: 'Light already on',
               selected: !_usePanel,
-              onSelected: _isCalculating
-                  ? null
-                  : (_) => _changeCalibrationInput(() => _usePanel = false),
+              enabled: !_isCalculating,
+              onTap: () => _changeCalibrationInput(() => _usePanel = false),
             ),
-            ChoiceChip(
-              label: const Text('Flat panel'),
+            SkotiqChip(
+              label: 'Flat panel',
               selected: _usePanel,
-              onSelected: _isCalculating || !panelAvailable
-                  ? null
-                  : (_) => _changeCalibrationInput(() => _usePanel = true),
+              enabled: !_isCalculating && panelAvailable,
+              onTap: () => _changeCalibrationInput(() => _usePanel = true),
             ),
           ],
         ),
