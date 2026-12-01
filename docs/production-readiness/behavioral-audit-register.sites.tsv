@@ -2514,6 +2514,7 @@ packages/skotiq_core/lib/src/providers/backend_provider.dart	useLocalBackend	emp
 packages/skotiq_core/lib/src/providers/camera_presets_provider.dart	_seedFromConnectedCamera	empty_catch	2	V0121	} catch (_) {
 packages/skotiq_core/lib/src/providers/camera_presets_provider.dart	isStillCurrent	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/providers/captured_image_rows.dart	_known	literal_null_coalesce	1	V0018	(_polled?.any((row) => row.id == id) ?? false);
+packages/skotiq_core/lib/src/providers/darkroom_build_jobs_provider.dart	_onStep	literal_null_coalesce	1	V0839	_finishedLights += byFilter[r['filter']]?.length ?? 0;
 packages/skotiq_core/lib/src/providers/device_connection_progress_provider.dart	endSweep	guessed_now_timestamp	1	V0266	state = state.copyWith(isSweeping: false, finishedAt: at ?? DateTime.now());
 packages/skotiq_core/lib/src/providers/device_last_contact_provider.dart	_refresh	empty_catch	1	V0359	} catch (_) {
 packages/skotiq_core/lib/src/providers/device_last_contact_provider.dart	_refresh	empty_catch	1	V0360	} catch (_) {
@@ -2897,7 +2898,6 @@ packages/skotiq_core/lib/src/services/darkroom_autopilot/dawn_autopilot_service.
 packages/skotiq_core/lib/src/services/darkroom_autopilot/dawn_autopilot_service.dart	_drive	literal_null_coalesce	1	V0519	final pending = delivered.report?.stoppedPending ?? 0;
 packages/skotiq_core/lib/src/services/darkroom_build_jobs.dart	DarkroomBuildJob.fromJson	literal_null_coalesce	1	V0840	message: json['message'] as String? ?? '',
 packages/skotiq_core/lib/src/services/darkroom_build_jobs.dart	DarkroomBuildJob.fromJson	literal_null_coalesce	1	V0841	overallTotal: (json['overallTotal'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/services/darkroom_build_jobs.dart	_onStep	literal_null_coalesce	1	V0839	_finishedLights += byFilter[r['filter']]?.length ?? 0;
 packages/skotiq_core/lib/src/services/darkroom_build_service.dart	chooseReference	literal_null_coalesce	1	V0862	final lA = (a.filter ?? '').trim().toLowerCase() == 'l';
 packages/skotiq_core/lib/src/services/darkroom_build_service.dart	chooseReference	literal_null_coalesce	1	V0862	final lB = (b.filter ?? '').trim().toLowerCase() == 'l';
 packages/skotiq_core/lib/src/services/darkroom_build_service.dart	chooseReference	literal_null_coalesce	1	V0863	return (b.qualityScore ?? 0).compareTo(a.qualityScore ?? 0);
