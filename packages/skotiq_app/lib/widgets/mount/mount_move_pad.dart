@@ -26,7 +26,7 @@ const ValueKey<String> mountJogStopKey = ValueKey<String>('mountJog.stop');
 const Duration kMountJogNudge = Duration(milliseconds: 400);
 
 /// Edge of one pad button.
-const double _cell = 40;
+const double _cell = SkotiqPadButton.extent;
 
 /// The Move rate dropdown over the N / E / STOP / W / S pad.
 class MountMovePad extends ConsumerStatefulWidget {
@@ -154,7 +154,7 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               arrow('east', 'E', 'nightScopeEast'),
-              _stopButton(l10n, colors),
+              _stopButton(l10n),
               arrow('west', 'W', 'nightScopeWest'),
             ],
           ),
@@ -245,7 +245,7 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
     );
   }
 
-  Widget _stopButton(SkotiqLocalizations l10n, SkotiqColors colors) {
+  Widget _stopButton(SkotiqLocalizations l10n) {
     final canStop = widget.deviceId != null;
     return Tooltip(
       message: l10n.text('nightScopeStopAll'),
@@ -254,31 +254,12 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
         enabled: canStop,
         label: l10n.text('nightScopeStopAll'),
         excludeSemantics: true,
-        child: SizedBox(
-          width: _cell,
-          height: _cell,
-          child: Material(
-            key: mountJogStopKey,
-            color: Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-              side: BorderSide(color: colors.error.withValues(alpha: 0.6)),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-              onTap: canStop ? () => unawaited(_stopAll()) : null,
-              child: Center(
-                child: Text(
-                  l10n.text('nightScopeStop'),
-                  maxLines: 1,
-                  overflow: TextOverflow.clip,
-                  style: SkotiqTypography.labelStrongSm.copyWith(
-                    color: canStop ? colors.error : colors.textMuted,
-                  ),
-                ),
-              ),
-            ),
-          ),
+        child: SkotiqPadButton(
+          key: mountJogStopKey,
+          label: l10n.text('nightScopeStop'),
+          destructive: true,
+          enabled: canStop,
+          onTap: canStop ? () => unawaited(_stopAll()) : null,
         ),
       ),
     );
@@ -292,7 +273,6 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
     required String? inertReason,
   }) {
     final l10n = context.l10n;
-    final colors = context.skotiqColors;
     final isActive = _held == direction;
     final isFocused = _focused == direction;
     return Tooltip(
@@ -347,25 +327,11 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
                 : (_) => _explainInert(),
             onPointerUp: enabled ? (_) => unawaited(_stopJog()) : null,
             onPointerCancel: enabled ? (_) => unawaited(_stopJog()) : null,
-            child: Container(
-              width: _cell,
-              height: _cell,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isActive
-                    ? colors.primary.withValues(alpha: 0.3)
-                    : colors.surfaceElevated,
-                borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                border: isFocused
-                    ? Border.all(color: colors.primary, width: 2)
-                    : null,
-              ),
-              child: Text(
-                letter,
-                style: SkotiqTypography.labelStrong.copyWith(
-                  color: enabled ? colors.textPrimary : colors.textMuted,
-                ),
-              ),
+            child: SkotiqPadButton(
+              label: letter,
+              enabled: enabled,
+              active: isActive,
+              focused: isFocused,
             ),
           ),
         ),

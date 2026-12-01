@@ -286,6 +286,37 @@ void main() {
     );
     expect(find.textContaining('Nothing is running'), findsNothing);
   });
+  testWidgets(
+      'every bar button, Live stack and Cancel too, is the small button with '
+      'the button radius', (tester) async {
+    await pumpCenter(
+      tester,
+      centerOverrides(NightFixtures.autofocus(), api: FakeNightActionApi()),
+      child:
+          const Align(alignment: Alignment.topLeft, child: ManualActionBar()),
+      size: const Size(1600, ManualActionBar.height),
+      theme: SkotiqTheme.dark.copyWith(platform: TargetPlatform.linux),
+    );
+    for (final label in <String>[
+      'Snapshot',
+      'Autofocus',
+      'Live stack',
+      'Cancel'
+    ]) {
+      final face = find
+          .ancestor(
+            of: find.text(label),
+            matching: find.byType(Material),
+          )
+          .first;
+      expect(tester.getSize(face).height, SkotiqTokens.buttonHeightSm,
+          reason: label);
+      final shape =
+          tester.widget<Material>(face).shape! as RoundedRectangleBorder;
+      expect(shape.borderRadius, SkotiqTokens.borderRadiusButton,
+          reason: label);
+    }
+  });
 }
 
 class _FixedPolar extends PolarAlignmentStateNotifier {

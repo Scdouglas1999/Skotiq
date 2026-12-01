@@ -295,7 +295,7 @@ class NightPanelButton extends StatelessWidget {
                     ? colors.error
                     : colors.textSecondary;
     final base = mono ? SkotiqTypography.monoSm : SkotiqTypography.labelSm;
-    final radius = BorderRadius.circular(SkotiqTokens.radiusLg);
+    final radius = SkotiqTokens.borderRadiusButton;
     final hint = enabled ? tooltip : disabledReason;
 
     // Always the same wrappers, whatever the state: rebuilt under a new
