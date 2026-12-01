@@ -111,6 +111,10 @@ class DeviceService {
   /// not succeed is told here and a lost device by the notification router,
   /// which follows them the same way.
   final ConnectingDevices _connecting = ConnectingDevices();
+
+  /// When each `deviceId::message` failed connect was last told, for
+  /// [_deviceErrorToastWindow]. It belongs to this backend: a swap clears it.
+  final Map<String, DateTime> _recentDeviceErrorToasts = <String, DateTime>{};
   late final DeviceHeartbeatRouter _heartbeat;
   late final SwitchChannelService _switchChannels;
 
@@ -379,6 +383,7 @@ class DeviceService {
     mount.releaseSlewWatch();
     filterWheel.cancelVerify();
     focuser.clearWheelOffsets();
+    _recentDeviceErrorToasts.clear();
     await quiesce();
   }
 

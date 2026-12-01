@@ -4,7 +4,6 @@ part of '../device_service.dart';
 /// once (see [_DeviceServiceEventHandling._handleDeviceError]). It is still
 /// logged and still shown on the equipment card.
 const Duration _deviceErrorToastWindow = Duration(seconds: 60);
-final Map<String, DateTime> _recentDeviceErrorToasts = <String, DateTime>{};
 
 extension _DeviceServiceEventHandling on DeviceService {
   void _markUserInitiatedDisconnect(String deviceId) =>
