@@ -407,10 +407,11 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
         if (!result.isSuccess) {
           if (identical(_jogService, service)) _jogService = null;
           _endHeld(direction);
-          if (mounted) {
+          final reason = result.message;
+          if (mounted && reason != null) {
             context.showErrorSnackBar(
-              context.l10n.text('nightScopeJogFailed',
-                  params: {'error': result.message ?? ''}),
+              context.l10n
+                  .text('nightScopeJogFailed', params: {'error': reason}),
             );
           }
         }
@@ -458,10 +459,10 @@ class _MountMovePadState extends ConsumerState<MountMovePad> {
     _jogService = null;
     if (service == null) return;
     final result = await service.stopJog();
-    if (!result.isSuccess && mounted) {
+    final reason = result.message;
+    if (!result.isSuccess && mounted && reason != null) {
       context.showErrorSnackBar(
-        context.l10n.text('nightScopeJogStopFailed',
-            params: {'error': result.message ?? ''}),
+        context.l10n.text('nightScopeJogStopFailed', params: {'error': reason}),
       );
     }
   }

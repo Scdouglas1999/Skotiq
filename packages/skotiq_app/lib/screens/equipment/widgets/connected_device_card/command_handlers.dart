@@ -67,7 +67,9 @@ extension _ConnectedDeviceCommandHandlers on _ConnectedDeviceCardState {
     var targetText = currentTemp.isFinite ? currentTemp.toStringAsFixed(0) : '';
     final cameraId = ref.read(cameraStateProvider).deviceId;
     final range = coolerSetpointRange(
-      ref.read(equipmentCameraCapabilitiesProvider(cameraId ?? '')).valueOrNull,
+      cameraId == null
+          ? null
+          : ref.read(equipmentCameraCapabilitiesProvider(cameraId)).valueOrNull,
     );
     final pageContext = context;
     bool isSaving = false;

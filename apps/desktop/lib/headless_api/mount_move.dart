@@ -94,7 +94,7 @@ Future<Map<String, Object>> goToFields(
 /// Completes once [deviceId] has stopped moving: `Slewing` read false on
 /// [idleReads] reads in a row, after it read true or after [startGrace] for
 /// a driver slow to raise it. Gives up at [timeout], when the mount says it
-/// is disconnected, or after [maxReadFailures] failed reads in a row.
+/// is disconnected; throws after [maxReadFailures] failed reads in a row.
 Future<void> mountStopped(
   DeviceBackend backend,
   String deviceId, {
@@ -115,8 +115,12 @@ Future<void> mountStopped(
     final MountStatus status;
     try {
       status = await backend.getMountStatus(deviceId);
-    } catch (_) {
-      if (++failures >= maxReadFailures) return;
+    } catch (error) {
+      if (++failures >= maxReadFailures) {
+        throw StateError(
+          'The mount status could not be read $failures times: $error',
+        );
+      }
       continue;
     }
     failures = 0;
@@ -173,20 +177,22 @@ class HostJogHolds {
     final refused = manualCommandRefusal(_read, RigActivity.slew);
     if (refused != null) throw commandRefused(refused);
     final jog = _jogs[deviceId] ?? _start(deviceId);
+    var held = false;
     try {
       await jog.holding;
-    } catch (_) {
-      _end(deviceId, jog);
-      rethrow;
+      held = true;
+    } finally {
+      if (!held) _end(deviceId, jog);
     }
     jog.moving.add(axis);
     jog.bound?.cancel();
     jog.bound = Timer(bound, () => _end(deviceId, jog));
+    var sent = false;
     try {
       await send();
-    } catch (_) {
-      _stopped(deviceId, axis);
-      rethrow;
+      sent = true;
+    } finally {
+      if (!sent) _stopped(deviceId, axis);
     }
   }
 
