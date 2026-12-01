@@ -103,12 +103,14 @@ class _SequencerPageHeader extends ConsumerWidget {
         ] else ...[
           SkotiqButton(
             label: 'Last run',
+            size: PageHeader.actionButtonSize,
             icon: LucideIcons.history,
             variant: ButtonVariant.ghost,
             onPressed: () => openLastRun(context, ref),
           ),
           SkotiqButton(
             label: 'Preflight',
+            size: PageHeader.actionButtonSize,
             icon: LucideIcons.listChecks,
             variant: ButtonVariant.ghost,
             onPressed: openPreflight,
@@ -176,6 +178,7 @@ class _SequencerPageHeader extends ConsumerWidget {
         SkotiqButton(
           key: TourTarget.sequencerTransport.key,
           label: 'Fix ${countLabel(errorCount, 'error')}',
+          size: PageHeader.actionButtonSize,
           icon: LucideIcons.alertCircle,
           variant: ButtonVariant.secondary,
           onPressed: onFix,
@@ -189,6 +192,7 @@ class _SequencerPageHeader extends ConsumerWidget {
           builder: (context) => SkotiqButton(
             key: TourTarget.sequencerTransport.key,
             label: 'Start',
+            size: PageHeader.actionButtonSize,
             icon: LucideIcons.play,
             variant: ButtonVariant.start,
             onPressed: start?.enabled == true ? onStart : null,
@@ -204,6 +208,7 @@ class _SequencerPageHeader extends ConsumerWidget {
         Builder(
           builder: (context) => SkotiqButton(
             label: transport.resumes ? 'Resume' : 'Pause',
+            size: PageHeader.actionButtonSize,
             icon: transport.resumes ? LucideIcons.play : LucideIcons.pause,
             variant: ButtonVariant.secondary,
             onPressed: !pauseResume.enabled
@@ -227,6 +232,7 @@ class _SequencerPageHeader extends ConsumerWidget {
           onConfirmed: onStop,
           face: (onPressed) => SkotiqButton(
             label: 'Stop',
+            size: PageHeader.actionButtonSize,
             icon: LucideIcons.square,
             variant: ButtonVariant.destructive,
             onPressed: onPressed,

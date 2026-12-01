@@ -148,6 +148,7 @@ class SaveAsTemplateButton extends ConsumerWidget {
       label: label,
       icon: LucideIcons.save,
       variant: ButtonVariant.secondary,
+      size: PageHeader.actionButtonSize,
       onPressed: () => _save(context, ref),
     );
   }

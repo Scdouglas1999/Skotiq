@@ -270,6 +270,7 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
                           : 'Camera / cooling',
                       icon: SkotiqIcons.frost,
                       variant: ButtonVariant.secondary,
+                      size: PageHeader.actionButtonSize,
                       onPressed: () => _showCameraPanel(context, colors),
                     ),
                 ],
