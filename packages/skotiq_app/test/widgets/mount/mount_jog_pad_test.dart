@@ -11,15 +11,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_app/services/command_action_result.dart';
-import 'package:skotiq_app/screens/night_control/panel/mount/mount_jog.dart';
-import 'package:skotiq_app/screens/night_control/panel/mount/mount_move_pad.dart';
+import 'package:skotiq_app/widgets/mount/mount_jog.dart';
+import 'package:skotiq_app/widgets/mount/mount_move_pad.dart';
 import 'package:skotiq_app/services/mount_command_service.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
-import '../../../../harness/harness.dart';
+import '../../harness/harness.dart';
 
 const _mountId = 'simulator:mount:0';
 
@@ -132,7 +132,7 @@ class _PadHost extends ConsumerWidget {
       alignment: Alignment.topLeft,
       child: SizedBox(
         width: 276,
-        child: NightMountMovePad(
+        child: MountMovePad(
           isEnabled: !mount.isParked,
           disabledReason: mount.isParked ? _parkedReason : null,
           deviceId: mount.deviceId,

@@ -15,11 +15,11 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
-import '../../../../localization/skotiq_localizations.dart';
-import '../../../../services/mount_command_service.dart';
-import '../../../../utils/snackbar_helper.dart';
+import '../../localization/skotiq_localizations.dart';
+import '../../services/mount_command_service.dart';
+import '../../utils/snackbar_helper.dart';
 import 'mount_jog.dart';
-import '../panel_widgets.dart';
+import '../../screens/night_control/panel/panel_widgets.dart';
 
 /// Identity for the pad's Stop all motion button.
 const ValueKey<String> mountJogStopKey = ValueKey<String>('mountJog.stop');
@@ -31,8 +31,8 @@ const Duration kMountJogNudge = Duration(milliseconds: 400);
 const double _cell = 40;
 
 /// The N / E / STOP / W / S pad and its rate selector.
-class NightMountMovePad extends ConsumerStatefulWidget {
-  const NightMountMovePad({
+class MountMovePad extends ConsumerStatefulWidget {
+  const MountMovePad({
     super.key,
     required this.isEnabled,
     required this.deviceId,
@@ -53,10 +53,10 @@ class NightMountMovePad extends ConsumerStatefulWidget {
   final bool capabilitiesLoading;
 
   @override
-  ConsumerState<NightMountMovePad> createState() => _NightMountMovePadState();
+  ConsumerState<MountMovePad> createState() => _MountMovePadState();
 }
 
-class _NightMountMovePadState extends ConsumerState<NightMountMovePad> {
+class _MountMovePadState extends ConsumerState<MountMovePad> {
   /// The direction currently held down, or null when the pad is at rest.
   String? _held;
 
