@@ -104,7 +104,6 @@ class UpdateAvailableDialog extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Version info
           Container(
             padding: SkotiqTokens.paddingMd,
             decoration: BoxDecoration(
@@ -164,9 +163,7 @@ class UpdateAvailableDialog extends StatelessWidget {
               ],
             ),
           ),
-
           const SizedBox(height: SkotiqTokens.spaceLg),
-
           if (requiresManualUpgrade)
             Container(
               padding: SkotiqTokens.paddingMd,
@@ -200,7 +197,6 @@ class UpdateAvailableDialog extends StatelessWidget {
               ),
             )
           else ...[
-            // Download size
             Row(
               children: [
                 Icon(
@@ -217,8 +213,6 @@ class UpdateAvailableDialog extends StatelessWidget {
                 ),
               ],
             ),
-
-            // Release notes
             if (releaseNotes != null) ...[
               const SizedBox(height: SkotiqTokens.spaceLg),
               Text(
@@ -300,8 +294,6 @@ class UpdateDownloadDialog extends StatelessWidget {
             style: SkotiqTypography.body.copyWith(color: colors.textSecondary),
           ),
           const SizedBox(height: SkotiqTokens.spaceLg),
-
-          // Progress bar
           ClipRRect(
             borderRadius: SkotiqTokens.borderRadiusXs,
             child: LinearProgressIndicator(
@@ -311,10 +303,7 @@ class UpdateDownloadDialog extends StatelessWidget {
               valueColor: AlwaysStoppedAnimation(colors.primary),
             ),
           ),
-
           const SizedBox(height: SkotiqTokens.spaceMd),
-
-          // Progress details
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

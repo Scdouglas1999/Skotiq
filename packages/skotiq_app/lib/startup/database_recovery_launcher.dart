@@ -18,17 +18,16 @@ import 'package:skotiq_core/utils.dart';
 final databaseRepairNoticeProvider =
     StateProvider<DatabaseHealthNotice?>((ref) => null);
 
-/// Surfaces a one-shot dialog telling the user "your database was corrupted
-/// and recovered from backup" on the first launch after the SQLite
-/// integrity-check pre-flight rotated a corrupt `skotiq.db` into a
-/// `skotiq-corrupt-<ts>.db` forensic backup.
+/// Surfaces a one-shot dialog telling the user "your database was corrupted and
+/// recovered from backup" on the first launch after the SQLite integrity-check
+/// pre-flight rotated a corrupt `skotiq.db` into a `skotiq-corrupt-<ts>.db`
+/// forensic backup.
 ///
-/// Why a wrapper widget rather than an inline call in `desktop_app_bootstrap`:
-/// the marker file must be consumed inside the Flutter widget tree because
-/// (a) we need a [BuildContext] to push the dialog and (b) we don't want to
-/// block startup behind an awaited dialog. Mirroring the pattern used by
-/// [FirstNightWizardLauncher] keeps the launcher stack uniform — all
-/// startup-triggered dialogs live in `widgets/*_launcher.dart`.
+/// A wrapper widget rather than an inline call in `desktop_app_bootstrap`: the
+/// marker file must be consumed inside the Flutter widget tree because (a) it
+/// needs a [BuildContext] to push the dialog and (b) startup must not block
+/// behind an awaited dialog. Like every startup-triggered dialog, it lives in
+/// `startup/*_launcher.dart`.
 class DatabaseRecoveryLauncher extends ConsumerStatefulWidget {
   final Widget child;
 
