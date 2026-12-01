@@ -25,7 +25,8 @@ enum InstrumentTone {
   /// Disconnected mid-session, failed, unsafe.
   error;
 
-  Color _color(SkotiqColors colors) => switch (this) {
+  /// The tone's color on [colors].
+  Color color(SkotiqColors colors) => switch (this) {
     InstrumentTone.idle => colors.textMuted,
     InstrumentTone.primary => colors.primary,
     InstrumentTone.success => colors.success,
@@ -225,7 +226,7 @@ class _Dot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tone._color(colors);
+    final color = tone.color(colors);
     return Container(
       width: InstrumentPill.dotSize,
       height: InstrumentPill.dotSize,
