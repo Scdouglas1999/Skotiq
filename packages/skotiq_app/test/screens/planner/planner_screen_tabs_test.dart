@@ -18,6 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:skotiq_app/router/app_routes.dart';
+import 'package:skotiq_app/router/show_in_sky.dart'
+    show plannerShowsSkyProvider;
 
 import 'package:skotiq_app/screens/planner/planner_screen.dart';
 import 'package:skotiq_app/screens/planner/targets/plan_targets_tab.dart';
@@ -318,6 +320,57 @@ void main() {
       router.go(AppRoutes.planner(tab: PlannerTab.targets));
       await tester.pump(const Duration(milliseconds: 200));
       _expectSelected(tester, 'Targets');
+    });
+
+    testWidgets('a link from the sky to Framing switches tabs cleanly',
+        (tester) async {
+      sizeDesktop(tester);
+      final router = GoRouter(
+        initialLocation: AppRoutes.planner(tab: PlannerTab.planetarium),
+        routes: [
+          GoRoute(
+            path: AppRoute.planner.path,
+            builder: (context, state) => Scaffold(
+              body: Column(
+                children: [
+                  // The command palette reads which tab shows the sky.
+                  Consumer(
+                    builder: (context, ref, _) => Text(
+                      'sky ${ref.watch(plannerShowsSkyProvider)}',
+                    ),
+                  ),
+                  Expanded(
+                    child: PlannerScreen(
+                      initialTab: PlannerTab.fromQuery(
+                        state.uri.queryParameters['tab'],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [..._allTabOverrides()],
+          child: MaterialApp.router(
+            theme: SkotiqTheme.dark,
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('sky true'), findsOneWidget);
+
+      router.go(AppRoutes.planner(tab: PlannerTab.framing));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+      _expectSelected(tester, 'Framing');
+      expect(find.text('sky false'), findsOneWidget);
     });
 
     testWidgets('?tab=projects selects the Projects tab on initial render',

@@ -204,7 +204,11 @@ class _PlannerScreenState extends ConsumerState<PlannerScreen> {
     if (widget.initialTab != oldWidget.initialTab) {
       final resolved = widget.initialTab;
       if (resolved != null && resolved.index != _currentSubTab) {
-        _showTab(resolved.index);
+        _currentSubTab = resolved.index;
+        // A rebuild may not write a provider others read while building.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _publishTab();
+        });
       }
     }
   }
