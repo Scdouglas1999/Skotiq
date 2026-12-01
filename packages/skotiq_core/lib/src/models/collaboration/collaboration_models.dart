@@ -211,6 +211,23 @@ enum ContributionLicense {
   /// Whether the artifact may be shared at all.
   bool get isShareable => this != ContributionLicense.private;
 
+  /// The shareable licenses a contribution sheet offers, most used first.
+  /// [private] is never offered: contributing to a shared co-add or mosaic is
+  /// itself a share, so the hub refuses a non-shareable license.
+  static const List<ContributionLicense> offered = [
+    ContributionLicense.ccBy,
+    ContributionLicense.ccBySa,
+    ContributionLicense.ccByNc,
+    ContributionLicense.cc0,
+  ];
+
+  /// [offered], narrowed to the wire names a hub [advertised]. A hub that
+  /// advertises none accepts every shareable license.
+  static List<ContributionLicense> offeredBy(List<String> advertised) => [
+    for (final license in offered)
+      if (advertised.isEmpty || advertised.contains(license.wireName)) license,
+  ];
+
   /// Decode a stored/received wire value. An unknown or null token falls back to
   /// the MOST RESTRICTIVE interpretation ([private], non-shareable) rather than
   /// to an attribution-only license, so a newer client's unrecognized license

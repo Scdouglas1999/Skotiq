@@ -12,6 +12,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../../../widgets/your_sky_opt_in.dart';
 
 import 'constellation_ui_providers.dart';
+import '../contribution_license_label.dart';
 
 /// Open the contribute consent flow for [target]. Resolves the
 /// [ContributionOutcome] once the push completes, or null if the user cancelled.
@@ -102,13 +103,7 @@ class _ConstellationContributeSheetState
     // fallback; capability discovery must finish before sharing is enabled.
     final licenses = hub == null
         ? const <ContributionLicense>[]
-        : _shareableLicenses
-            .where(
-              (license) =>
-                  advertisedLicenses.isEmpty ||
-                  advertisedLicenses.contains(license.wireName),
-            )
-            .toList(growable: false);
+        : ContributionLicense.offeredBy(advertisedLicenses);
     final hasCompatibleLicense = licenses.isNotEmpty;
     final effectiveLicense = licenses.contains(_license)
         ? _license
@@ -227,8 +222,9 @@ class _ConstellationContributeSheetState
                   items: licenses
                       .map((license) => license.wireName)
                       .toList(growable: false),
-                  itemLabels:
-                      licenses.map(_licenseLabel).toList(growable: false),
+                  itemLabels: licenses
+                      .map((license) => license.label)
+                      .toList(growable: false),
                   onChanged: _busy
                       ? null
                       : (wire) => setState(() {
@@ -341,31 +337,6 @@ class _ConstellationContributeSheetState
         _error = userFacingError(error);
       });
     }
-  }
-}
-
-/// The shareable licenses offered in the contribute sheet, in order of
-/// permissiveness. `private` is never offered — a contribution into the shared
-/// co-add is inherently a share, so the hub rejects a non-shareable license.
-const List<ContributionLicense> _shareableLicenses = <ContributionLicense>[
-  ContributionLicense.ccBy,
-  ContributionLicense.ccBySa,
-  ContributionLicense.ccByNc,
-  ContributionLicense.cc0,
-];
-
-String _licenseLabel(ContributionLicense license) {
-  switch (license) {
-    case ContributionLicense.cc0:
-      return 'CC0: public domain (no attribution required)';
-    case ContributionLicense.ccBy:
-      return 'CC BY: credit required, any use';
-    case ContributionLicense.ccBySa:
-      return 'CC BY-SA: credit + share-alike';
-    case ContributionLicense.ccByNc:
-      return 'CC BY-NC: credit, non-commercial only';
-    case ContributionLicense.private:
-      return 'Private: not shared';
   }
 }
 
