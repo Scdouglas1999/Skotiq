@@ -332,19 +332,22 @@ pub fn score_target(
     observer: &ObserverContext,
     weights: &ScoringWeights,
 ) -> TargetScore {
-    // Current position
+    // The target's J2000 place, carried to the date: the sky the site sees
+    // and the Moon's ephemeris are of date.
+    let (ra_hours, dec_deg) =
+        crate::meridian::target_of_date(target.ra_deg / 15.0, target.dec_deg, observer.now);
+    let ra_deg = ra_hours * 15.0;
     let (alt, az) = object_alt_az(
-        target.ra_deg,
-        target.dec_deg,
+        ra_deg,
+        dec_deg,
         &observer.now,
         observer.latitude_deg,
         observer.longitude_deg,
     );
 
-    // Rise / transit / set
     let visibility = calculate_object_visibility(
-        target.ra_deg,
-        target.dec_deg,
+        ra_deg,
+        dec_deg,
         &observer.now,
         observer.latitude_deg,
         observer.longitude_deg,
@@ -354,9 +357,7 @@ pub fn score_target(
     let am = airmass(alt);
 
     let moon_dist = match observer.moon {
-        Some((moon_ra, moon_dec)) => {
-            angular_separation(target.ra_deg, target.dec_deg, moon_ra, moon_dec)
-        }
+        Some((moon_ra, moon_dec)) => angular_separation(ra_deg, dec_deg, moon_ra, moon_dec),
         None => 180.0,
     };
 
@@ -1027,5 +1028,34 @@ mod tests {
         let clear = HorizonProfile::flat((alt - 5.0).max(0.0));
         let open = score_target(&m42, &base(Some(clear)), &weights);
         assert!(open.runnable, "M42 above the horizon must stay runnable");
+    }
+
+    /// Polaris's J2000 place is 26 years from 2026's: at 2026-01-15 09:00
+    /// UTC from 45N 93W, Meeus's rigorous precession (21.2-21.4) and his
+    /// sidereal time (12.4), computed apart from this crate, put it at
+    /// 44.779° altitude. Its J2000 place taken as of date stands at 44.641°.
+    #[test]
+    fn a_target_stands_where_its_place_of_date_puts_it() {
+        let polaris = TargetInput {
+            id: "p".into(),
+            name: "Polaris".into(),
+            ra_deg: 37.9545,
+            dec_deg: 89.2641,
+            min_altitude: None,
+            start_after: None,
+            end_before: None,
+            priority: 0,
+            completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
+        };
+        let now = Utc.with_ymd_and_hms(2026, 1, 15, 9, 0, 0).unwrap();
+        let observer = ObserverContext::at_site(45.0, -93.0, now, None);
+        let score = score_target(&polaris, &observer, &ScoringWeights::default());
+        assert!(
+            (score.current_altitude_deg - 44.779).abs() < 0.02,
+            "altitude {}",
+            score.current_altitude_deg
+        );
     }
 }
