@@ -368,13 +368,13 @@ class DarkroomViewState {
   /// it is the only step whose absence of catalogue stars is worth stating. A
   /// stack without it has nothing the missing catalogue would have changed.
   bool get hasColorCalibrateStep =>
-      steps.any((step) => step.opId == kDarkroomColorCalibrateOpId);
+      steps.any((step) => step.opId == DarkroomOpIds.colorCalibrate);
 
   /// Whether a color step in the stack reads the catalogue: one that neither
   /// carries pinned channel scales nor balances on the field's own stars.
   bool get colorCalibrateReadsCatalog => steps.any(
         (step) =>
-            step.opId == kDarkroomColorCalibrateOpId &&
+            step.opId == DarkroomOpIds.colorCalibrate &&
             !step.params.containsKey('channelScale') &&
             step.params['whiteReference'] != 'averageStar',
       );

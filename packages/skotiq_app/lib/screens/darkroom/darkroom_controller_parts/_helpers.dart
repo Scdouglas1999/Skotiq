@@ -37,41 +37,9 @@ const int kDarkroomPreviewMaxDimension = 1600;
 /// and white points. See [DarkroomParamSpec.isSliderRanged].
 const double kDarkroomSliderMaxSpan = 10000.0;
 
-/// Registry id of the color calibration.
-///
-/// The one operation the editor lends catalogue photometry to, so it is the one
-/// step whose presence decides whether a missing catalogue is worth reporting.
-const String kDarkroomColorCalibrateOpId = 'color_calibrate';
-
 /// The palette of a hand-set channel mix, as the native composite names it;
 /// a combine step's params carry it under `palette`.
 const String kDarkroomCustomPaletteId = 'custom';
-
-/// Decode a stored `recipes.steps_json` payload.
-///
-/// Throws [DarkroomRecipeFormatException] when the payload is not a step array;
-/// the screen surfaces the message rather than opening an editor over a recipe
-/// it could not read.
-List<DarkroomStep> decodeDarkroomSteps(String stepsJson) {
-  final Object? decoded;
-  try {
-    decoded = jsonDecode(stepsJson);
-  } on FormatException catch (error) {
-    throw DarkroomRecipeFormatException(
-      'the stored step list is not JSON: ${error.message}',
-    );
-  }
-  if (decoded is! List) {
-    throw DarkroomRecipeFormatException(
-      'the stored step list is ${darkroomJsonKind(decoded)}, and a recipe '
-      'stores a JSON array of steps',
-    );
-  }
-  return [
-    for (var i = 0; i < decoded.length; i++)
-      DarkroomStep.fromJson(decoded[i], index: i),
-  ];
-}
 
 /// Read a JSON number as a double, or null when the value is not a finite
 /// number. Absence is reported as absence — never as zero.
@@ -236,10 +204,7 @@ List<DarkroomStep> decodeDarkroomDraft(Map<String, dynamic> reply) {
       'the registry draft recipe carries no step list',
     );
   }
-  return [
-    for (var i = 0; i < steps.length; i++)
-      DarkroomStep.fromJson(steps[i], index: i),
-  ];
+  return decodeDarkroomStepList(steps);
 }
 
 /// The notes the registry recorded while composing a draft — the operations it
@@ -393,12 +358,8 @@ class DarkroomImportedRecipe {
   ///
   /// Throws [DarkroomRecipeFormatException] when a step is malformed.
   factory DarkroomImportedRecipe.fromSidecar(DarkroomSidecar sidecar) {
-    final steps = sidecar.steps;
     return DarkroomImportedRecipe(
-      steps: [
-        for (var i = 0; i < steps.length; i++)
-          DarkroomStep.fromJson(steps[i], index: i),
-      ],
+      steps: decodeDarkroomStepList(sidecar.steps),
       masterPath: sidecar.masterPath,
       fingerprint: sidecar.fingerprint,
       schemaVersion: sidecar.schemaVersion,

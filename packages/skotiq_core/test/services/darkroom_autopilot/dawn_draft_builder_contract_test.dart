@@ -4,6 +4,7 @@
 // darkroom_render_preview.json` (a preview's step report, pinned by the
 // processing crate's `darkroom_render_preview_reply_fixture`).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:skotiq_core/src/models/darkroom/recipe_step.dart';
 import 'package:skotiq_core/src/services/darkroom_autopilot/dawn_draft_builder.dart';
 
 import '../../harness/fixture.dart';
@@ -29,7 +30,7 @@ void main() {
     for (final id in [
       ...kDraftStepOrder,
       ...kIdentityAtDefaults,
-      kCompositeOpId,
+      DarkroomOpIds.channelCombine,
     ]) {
       expect(ops.keys, contains(id));
     }

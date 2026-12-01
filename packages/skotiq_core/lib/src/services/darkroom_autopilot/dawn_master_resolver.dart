@@ -16,8 +16,8 @@ library;
 import '../../database/daos/images_dao.dart';
 import '../../database/daos/integrated_masters_dao.dart';
 import '../../database/daos/recipes_dao.dart';
+import '../../models/darkroom/recipe_step.dart' show isCompositeStepsJson;
 import '../../models/imaging/integrated_master.dart';
-import 'dawn_draft_builder.dart' show isCompositeStepsJson;
 
 /// One linear master this job can draft over.
 class DawnMaster {

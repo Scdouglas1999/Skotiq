@@ -115,7 +115,7 @@ class _DarkroomHistoryPanelState extends State<_DarkroomHistoryPanel> {
     if (recipe == null || recipe == _mixOpenedFor || steps.isEmpty) return;
     _mixOpenedFor = recipe;
     for (var i = 0; i < steps.length; i++) {
-      if (steps[i].opId == 'channel_combine' &&
+      if (steps[i].opId == DarkroomOpIds.channelCombine &&
           steps[i].params['palette'] == kDarkroomCustomPaletteId) {
         _expanded.add(i);
         _mixToReveal = steps[i].identity;

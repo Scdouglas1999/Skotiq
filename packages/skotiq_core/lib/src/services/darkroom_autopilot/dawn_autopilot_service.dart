@@ -45,6 +45,7 @@ import '../../database/sqlite_busy.dart';
 import '../../models/darkroom/darkroom_job.dart';
 import '../../models/darkroom/delivery.dart';
 import '../../models/darkroom/recipe.dart';
+import '../../models/darkroom/recipe_step.dart';
 import '../darkroom_delivery/delivery_artifact.dart';
 import '../darkroom_delivery/delivery_failure.dart';
 import '../darkroom_delivery/delivery_service.dart';

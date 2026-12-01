@@ -37,6 +37,7 @@ library;
 import 'dart:convert';
 
 import '../../models/darkroom/recipe.dart';
+import '../../models/darkroom/recipe_step.dart';
 import 'dawn_master_resolver.dart';
 import 'dawn_photometry.dart';
 import 'darkroom_replies.dart';
@@ -64,23 +65,6 @@ const int kDraftMeasureMaxDimension = 1024;
 /// operation's documented 64-pixel default, which quadruples the number of
 /// sample boxes and is the smallest change that can rescue a dense field.
 const double kBackgroundRetrySampleSpacing = 32.0;
-
-/// The operation that combines a target's per-filter masters into color.
-const String kCompositeOpId = 'channel_combine';
-
-/// Whether a stored step list opens with a channel combination, which makes
-/// its recipe a color composite of several masters.
-bool isCompositeStepsJson(String stepsJson) {
-  try {
-    final steps = jsonDecode(stepsJson);
-    return steps is List &&
-        steps.isNotEmpty &&
-        steps.first is Map &&
-        (steps.first as Map)['opId'] == kCompositeOpId;
-  } on FormatException {
-    return false;
-  }
-}
 
 /// The parameters that replay what step [index] of a preview measured, as the
 /// render reported them (`pinnedParams`), or null when it reported none.
@@ -121,7 +105,10 @@ const List<String> kStretchMeasuredParams = [
 /// `crop` is not here because its parameters are MEASURED rather than
 /// defaulted: whether it is the identity depends on the rectangle the registry
 /// returned for this master, which is what [darkroomCropIsIdentity] answers.
-const Set<String> kIdentityAtDefaults = {'saturation', 'curves'};
+const Set<String> kIdentityAtDefaults = {
+  DarkroomOpIds.saturation,
+  DarkroomOpIds.curves,
+};
 
 /// True when [params] is a crop rectangle covering the whole
 /// [width]×[height] master, so the step trims nothing.
@@ -179,17 +166,17 @@ int? _asPixels(Object? value) {
 /// re-inserted by a retry takes its place from this list rather than from
 /// wherever the retry happened to run.
 const List<String> kDraftStepOrder = [
-  'channel_combine',
-  'crop',
-  'background_extract',
-  'color_calibrate',
-  'chroma_denoise',
-  'scnr',
-  'denoise',
-  'star_reduce',
-  'stretch',
-  'saturation',
-  'curves',
+  DarkroomOpIds.channelCombine,
+  DarkroomOpIds.crop,
+  DarkroomOpIds.backgroundExtract,
+  DarkroomOpIds.colorCalibrate,
+  DarkroomOpIds.chromaDenoise,
+  DarkroomOpIds.scnr,
+  DarkroomOpIds.denoise,
+  DarkroomOpIds.starReduce,
+  DarkroomOpIds.stretch,
+  DarkroomOpIds.saturation,
+  DarkroomOpIds.curves,
 ];
 
 /// What happened to one operation while the draft was composed.
@@ -572,7 +559,7 @@ class DawnDraftBuilder {
         );
         continue;
       }
-      if (opId == 'crop' &&
+      if (opId == DarkroomOpIds.crop &&
           darkroomCropIsIdentity(
             step['params'],
             width: master.width,
@@ -580,7 +567,7 @@ class DawnDraftBuilder {
           )) {
         notes.add(
           DawnDraftNote(
-            opId: 'crop',
+            opId: DarkroomOpIds.crop,
             outcome: 'omitted',
             reason: darkroomIdentityCropReason(master.width, master.height),
           ),
@@ -608,7 +595,7 @@ class DawnDraftBuilder {
     required List<DawnDraftNote> notes,
     required String renderId,
   }) async {
-    const opId = 'background_extract';
+    const opId = DarkroomOpIds.backgroundExtract;
     final unchanged = _DraftStage(steps: steps, movedThePrefix: false);
     if (steps.any((step) => step['opId'] == opId)) return unchanged;
     final omission = notes
@@ -616,12 +603,12 @@ class DawnDraftBuilder {
         .toList(growable: false);
     if (omission.isEmpty) return unchanged;
 
-    final candidate = <String, dynamic>{
-      'opId': opId,
-      'opVersion': 1,
-      'params': {'sampleSpacing': kBackgroundRetrySampleSpacing},
-      'enabled': true,
-    };
+    final candidate = DarkroomStep(
+      opId: opId,
+      opVersion: kDarkroomOpVersion,
+      params: const {'sampleSpacing': kBackgroundRetrySampleSpacing},
+      enabled: true,
+    ).toJson();
     final probed = _insertInDraftOrder(steps, candidate);
     final index = probed.indexWhere((step) => step['opId'] == opId);
 
@@ -713,7 +700,7 @@ class DawnDraftBuilder {
     required DawnPhotometry photometry,
     required String renderId,
   }) async {
-    const opId = 'color_calibrate';
+    const opId = DarkroomOpIds.colorCalibrate;
     final index = steps.indexWhere((step) => step['opId'] == opId);
     if (index < 0) return _DraftStage(steps: steps, movedThePrefix: false);
 
@@ -870,7 +857,7 @@ class DawnDraftBuilder {
     required String renderId,
     required List<String> causes,
   }) async {
-    const opId = 'stretch';
+    const opId = DarkroomOpIds.stretch;
     final index = steps.indexWhere((step) => step['opId'] == opId);
     if (index <= 0) {
       // No stretch, or nothing under it: there is no prefix to measure over.
@@ -880,7 +867,9 @@ class DawnDraftBuilder {
     // Measured below noise reduction when the draft has it: the black point is
     // placed a few noise sigmas under the sky, and the denoised sigma would
     // place it so close that the sky's large-scale mottle is lifted into view.
-    final denoise = steps.indexWhere((step) => step['opId'] == 'denoise');
+    final denoise = steps.indexWhere(
+      (step) => step['opId'] == DarkroomOpIds.denoise,
+    );
     final stopAfter = denoise > 0 && denoise < index ? denoise - 1 : index - 1;
 
     final DarkroomRenderedPreview preview;
