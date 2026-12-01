@@ -661,9 +661,11 @@ class DeliveryService {
 
   /// Whether an earlier delivery of the same artifacts journalled [file] for
   /// this destination, so this pass leaves it to that delivery: counted as
-  /// already delivered when it arrived, and as owed (awaiting the pull on a
-  /// peer) when the retry sweep still re-attempts it under the earlier job.
-  /// A file the earlier delivery gave up on is this pass's to send. When the
+  /// already delivered when these bytes arrived, and as owed (awaiting the
+  /// pull on a peer) when the retry sweep still re-attempts it under the
+  /// earlier job (the sweep reads the file as it is now). A file the earlier
+  /// delivery gave up on, or one whose bytes changed since it arrived, is this
+  /// pass's to send. When the
   /// journal cannot be read the file is not sent, as when the attempt cannot
   /// be recorded.
   Future<bool> _earlierDeliveryOwns({
@@ -695,9 +697,12 @@ class DeliveryService {
         return true;
       }
       switch (entry?.state) {
-        case DeliveryAttemptState.delivered:
+        case DeliveryAttemptState.delivered
+            when entry?.checksum == file.checksum:
           tally.alreadyDelivered++;
           return true;
+        case DeliveryAttemptState.delivered:
+          continue;
         case DeliveryAttemptState.retrying:
           if (destination.kind == ArtifactDestinationKind.peer) {
             tally.awaitingPull++;

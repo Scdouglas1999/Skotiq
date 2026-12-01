@@ -189,6 +189,121 @@ void main() {
       },
     );
 
+    test('a later delivery of the same build sends only what the earlier '
+        'one did not: not a file that arrived, not one the sweep still owes, '
+        'but one it gave up on, one never started, and one whose bytes '
+        'changed', () async {
+      final db = open();
+      addTearDown(db.close);
+      final first = await enqueueJob(db);
+      final second = await enqueueJob(db);
+      final targetId = await createWatchedFolder(db);
+      final transport = _ScriptedTransport(
+        kind: ArtifactDestinationKind.watchedFolder,
+      );
+      final service = DeliveryService(
+        targets: DeliveryTargetsDao(db),
+        journal: DeliveryJournalDao(db),
+        transportFactory: (_, __) => transport,
+      );
+      const names = ['arrived', 'changed', 'owed', 'given_up', 'unstarted'];
+      final earlier = await artifactSet(
+        jobId: first,
+        names: [for (final n in names) '$n.fits'],
+      );
+      await service.deliverJobArtifacts(earlier);
+      String path(String name) => p.join(source.path, '$name.fits');
+      await db.customStatement(
+        "UPDATE delivery_journal SET state = 'retrying' WHERE file_path = ?",
+        [path('owed')],
+      );
+      await db.customStatement(
+        "UPDATE delivery_journal SET state = 'failed' WHERE file_path = ?",
+        [path('given_up')],
+      );
+      await db.customStatement(
+        'DELETE FROM delivery_journal WHERE file_path = ?',
+        [path('unstarted')],
+      );
+      await File(path('changed')).writeAsString('rebuilt bytes');
+      transport.delivered.clear();
+
+      final again = await DeliveryArtifactSet.build(
+        jobId: second,
+        sources: {
+          ArtifactContent.linearMasters: [for (final n in names) path(n)],
+        },
+      );
+      final report = await service.deliverJobArtifacts(
+        DeliveryArtifactSet(
+          jobId: second,
+          artifacts: again.artifacts,
+          earlierJobIds: [first],
+        ),
+      );
+
+      expect(transport.delivered, [
+        path('changed'),
+        path('given_up'),
+        path('unstarted'),
+      ]);
+      expect(report.delivered, 3);
+      expect(report.alreadyDelivered, 1);
+      expect(report.arrived, 4);
+      expect(report.retrying, 1);
+      expect(
+        (await DeliveryJournalDao(
+          db,
+        ).listForJob(second)).map((e) => e.filePath),
+        [path('changed'), path('given_up'), path('unstarted')],
+      );
+      expect(
+        (await DeliveryJournalDao(db).getEntry(
+          targetId: targetId,
+          jobId: first,
+          filePath: path('owed'),
+        ))!.state,
+        DeliveryAttemptState.retrying,
+        reason: 'the sweep still re-attempts it under the earlier job',
+      );
+    });
+
+    test('on a peer, a file an earlier delivery published is not published '
+        'again: it waits for the pull', () async {
+      final db = open();
+      addTearDown(db.close);
+      final first = await enqueueJob(db);
+      final second = await enqueueJob(db);
+      await createWatchedFolder(
+        db,
+        name: 'office-pc',
+        kind: ArtifactDestinationKind.peer,
+      );
+      final transport = _ScriptedTransport(
+        kind: ArtifactDestinationKind.peer,
+        disposition: DeliveryDisposition.awaitingPull,
+      );
+      final service = DeliveryService(
+        targets: DeliveryTargetsDao(db),
+        journal: DeliveryJournalDao(db),
+        transportFactory: (_, __) => transport,
+      );
+      final earlier = await artifactSet(jobId: first);
+      await service.deliverJobArtifacts(earlier);
+      transport.delivered.clear();
+
+      final report = await service.deliverJobArtifacts(
+        DeliveryArtifactSet(
+          jobId: second,
+          artifacts: earlier.artifacts,
+          earlierJobIds: [first],
+        ),
+      );
+      expect(transport.delivered, isEmpty);
+      expect(report.awaitingPull, 1);
+      expect(await DeliveryJournalDao(db).listForJob(second), isEmpty);
+    });
+
     test('a destination that fails to open journals every file with the '
         'mechanism, and delivery still returns', () async {
       final db = open();
