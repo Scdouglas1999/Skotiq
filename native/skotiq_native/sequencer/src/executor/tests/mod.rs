@@ -7,6 +7,7 @@ mod carry_over_tests;
 mod center_contention_tests;
 mod checkpoint_writer_tests;
 mod depth_goal_tests;
+mod device_loss_tests;
 mod dome_shutter_tests;
 mod idle_decision_tests;
 mod loop_integration_tests;

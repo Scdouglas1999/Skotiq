@@ -22,6 +22,14 @@ mixin NoHostBackend implements SkotiqBackend, HostLocalBackend {
   @override
   Set<DeviceType> get nativeReconnectedDeviceTypes => const {};
 
+  // No host, no run: a lost or returned device has nothing to pause or resume.
+  @override
+  Future<DeviceLossOutcome> sequencerDeviceLost(String deviceType) async =>
+      (checkpointError: null, pauseError: null);
+
+  @override
+  Future<bool> sequencerDeviceBack(String deviceType) async => false;
+
   @override
   Uint8List autoStretchImage({
     required int width,

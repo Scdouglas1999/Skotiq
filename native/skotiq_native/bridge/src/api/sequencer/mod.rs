@@ -1,5 +1,6 @@
 use skotiq_sequencer::SequenceProgress;
 
+pub mod device_loss;
 pub mod event_bridge;
 pub mod event_translation;
 pub mod lifecycle;

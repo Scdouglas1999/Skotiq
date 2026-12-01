@@ -479,6 +479,14 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     await _post(SequencerApi.saveCheckpoint, body: {});
   }
 
+  // The host's run answers the loss of the host's own devices.
+  @override
+  Future<DeviceLossOutcome> sequencerDeviceLost(String deviceType) async =>
+      (checkpointError: null, pauseError: null);
+
+  @override
+  Future<bool> sequencerDeviceBack(String deviceType) async => false;
+
   @override
   Future<LocationSettings> getLocationFromInternet() async {
     final response = await _get(ProfileApi.getLocationFromInternet);

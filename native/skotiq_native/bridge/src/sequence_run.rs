@@ -36,14 +36,14 @@ pub(crate) async fn resume() -> Result<(), SkotiqError> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use crate::event::bus::EventPayload;
     use crate::event::sequencer::SequencerEvent;
     use crate::state::get_state;
 
     /// Load a long wait and start it, with the process's event bridges up as
     /// the host runs them.
-    async fn start_long_wait() {
+    pub(crate) async fn start_long_wait() {
         let mut sequence = skotiq_sequencer::SequenceDefinition::new("Long wait".to_string());
         sequence.nodes.push(skotiq_sequencer::NodeDefinition {
             id: "wait".to_string(),

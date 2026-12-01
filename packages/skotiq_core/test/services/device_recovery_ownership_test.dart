@@ -64,10 +64,9 @@ void main() {
     ).thenAnswer((_) => const Stream.empty());
     when(() => backend.nativeReconnectedDeviceTypes).thenReturn(nativeTypes);
     when(() => backend.connectDevice(any(), any())).thenAnswer((_) async {});
-    when(() => backend.saveCheckpoint()).thenAnswer((_) async {});
     when(
-      () => backend.sequencerPause(origin: any(named: 'origin')),
-    ).thenAnswer((_) async {});
+      () => backend.sequencerDeviceLost(any()),
+    ).thenAnswer((_) async => (checkpointError: null, pauseError: null));
     final container = ProviderContainer(
       overrides: [
         backendProvider.overrideWith(
@@ -102,12 +101,13 @@ void main() {
         nativeTypes: DeviceType.values.toSet(),
       );
       verifyNever(() => rig.backend.connectDevice(any(), any()));
-      // The run is still protected: the lost camera and mount each take a
-      // checkpoint and pause it.
-      verify(() => rig.backend.saveCheckpoint()).called(2);
-      verify(
-        () => rig.backend.sequencerPause(origin: any(named: 'origin')),
-      ).called(2);
+      // The run is still protected: every lost device is passed to it, and
+      // the run pauses for its camera and mount.
+      for (final type in DeviceType.values) {
+        verify(
+          () => rig.backend.sequencerDeviceLost(type.slot.wireNames.first),
+        ).called(1);
+      }
       final health = rig.container.read(deviceHeartbeatHealthProvider.notifier);
       for (final type in DeviceType.values) {
         expect(
@@ -121,8 +121,8 @@ void main() {
     });
   });
 
-  test('on a linked client the app reconnects nothing, takes no checkpoint '
-      'and pauses nothing', () {
+  test('on a linked client the app reconnects nothing and passes no lost '
+      'device to a run', () {
     fakeAsync((async) {
       final rig = loseEveryDevice(
         async,
@@ -130,10 +130,7 @@ void main() {
         hostDevices: _MockHostDevices(),
       );
       verifyNever(() => rig.backend.connectDevice(any(), any()));
-      verifyNever(() => rig.backend.saveCheckpoint());
-      verifyNever(
-        () => rig.backend.sequencerPause(origin: any(named: 'origin')),
-      );
+      verifyNever(() => rig.backend.sequencerDeviceLost(any()));
       rig.container.dispose();
       async.flushTimers();
     });

@@ -19,14 +19,6 @@ extension _DeviceServiceGuidingSequencerControls on DeviceService {
     guiderNotifier.setGuiding(false);
   }
 
-  Future<void> _pauseSequence({String? origin}) async {
-    await _backend.sequencerPause(origin: origin);
-  }
-
-  Future<void> _resumeSequence() async {
-    await _backend.sequencerResume();
-  }
-
   Future<void> _requestSequenceMeridianFlip() async {
     await _backend.sequencerRequestMeridianFlip();
   }

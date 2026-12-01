@@ -3,54 +3,38 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../backend/skotiq_backend.dart';
-import '../models/equipment/equipment_models.dart';
-import '../models/sequence/sequence_models.dart';
-import '../providers/equipment_provider.dart';
-import '../providers/profiles_provider.dart';
-import '../providers/sequence_provider.dart';
+import '../models/backend/backend_types.dart';
 import '../models/notification/notification_categories.dart'
     show NotificationCategory;
-import 'notification/notification_router.dart' show NotificationRouter;
-import '../models/backend/backend_types.dart';
+import '../providers/equipment/device_slots.dart' show DeviceTypeSlot;
 import '../providers/logging_service_provider.dart';
+import 'notification/notification_router.dart' show NotificationRouter;
 
 /// What the app does around a lost device. The reconnecting itself is the
-/// native heartbeat's (every device type on the imaging host); a linked
-/// client leaves its host's devices to the host.
+/// native heartbeat's (every device type on the imaging host), and what a
+/// lost device does to a run is the run's: this passes the device events on
+/// and tells the operator. A linked client leaves its host's devices to the
+/// host.
 ///
 /// Owns:
 ///   * the user-initiated-disconnect debounce, so the Disconnected a manual
 ///     disconnect causes is not read as a lost device,
 ///   * the "Reconnecting" indicator for a device the native side reconnects
 ///     (it publishes no event of its own for that),
-///   * the checkpoint and pause of a live run when its camera or mount is
-///     lost, and lifting that pause once both are back.
+///   * telling the operator when the checkpoint the run writes for a lost
+///     device was not saved.
 class DeviceReconnectCoordinator {
   DeviceReconnectCoordinator({
     required Ref ref,
     required SkotiqBackend backend,
     required bool hostOwnsRecovery,
-    required Future<void> Function() resumeSequence,
-    required Future<void> Function({String? origin}) pauseSequence,
     required void Function(String deviceId) surfaceReconnecting,
     NotificationRouter Function()? notices,
   }) : _ref = ref,
        _notices = notices,
        _backend = backend,
        _hostOwnsRecovery = hostOwnsRecovery,
-       _resumeSequence = resumeSequence,
-       _pauseSequence = pauseSequence,
-       _surfaceReconnecting = surfaceReconnecting {
-    // A pause this coordinator placed is its to lift only while it lasts: once
-    // the run leaves it (the operator resumed, stopped, or it ended), a later
-    // pause is someone else's.
-    ref.listen<SequenceExecutionState>(sequenceExecutionStateProvider, (
-      _,
-      next,
-    ) {
-      if (next != SequenceExecutionState.paused) _pausedForDeviceLoss = false;
-    });
-  }
+       _surfaceReconnecting = surfaceReconnecting;
 
   final Ref _ref;
   final SkotiqBackend _backend;
@@ -60,16 +44,9 @@ class DeviceReconnectCoordinator {
   final NotificationRouter Function()? _notices;
 
   /// On a companion the device events are the imaging host's, relayed. The
-  /// host already reconnects, checkpoints and pauses for its own devices, so
-  /// the companion must never send its own checkpoint or pause.
+  /// host's run already answers the loss of its own devices, so the companion
+  /// passes nothing on.
   final bool _hostOwnsRecovery;
-  final Future<void> Function() _resumeSequence;
-  final Future<void> Function({String? origin}) _pauseSequence;
-
-  /// The run is paused because this coordinator paused it for a lost camera
-  /// or mount. Only such a pause is lifted when the devices come back; a pause
-  /// the operator or the run's own recovery placed waits for the operator.
-  bool _pausedForDeviceLoss = false;
 
   /// Drives the per-device heartbeat-health indicator into "reconnecting"
   /// (`DeviceHeartbeatRouter.surfaceReconnecting`).
@@ -158,27 +135,31 @@ class DeviceReconnectCoordinator {
     );
   }
 
-  /// Handle disconnection of critical devices (camera, mount) during a live
-  /// run: snapshot a fresh checkpoint and pause the run. The reconnect path
-  /// lifts that pause via [_considerSequenceResume] once both critical devices
-  /// are back; a run already paused keeps its pause and is left to whoever
-  /// placed it.
-  Future<void> handleCriticalDeviceDisconnect(
-    String deviceType,
-    String deviceId,
-  ) async {
+  /// A [deviceType] device (its wire name) at [deviceId] was lost: the run
+  /// decides what that does to it (a run under way writes a checkpoint and
+  /// pauses for a lost camera or mount). A checkpoint that was not saved is
+  /// told to the operator.
+  Future<void> onDeviceDisconnected(String deviceType, String deviceId) async {
     if (_hostOwnsRecovery) return;
-    final sequenceState = _ref.read(sequenceExecutionStateProvider);
-    if (!sequenceState.isLive) return;
-
+    final DeviceLossOutcome outcome;
     try {
-      await _backend.saveCheckpoint();
+      outcome = await _backend.sequencerDeviceLost(deviceType);
     } catch (e) {
+      logSafely(
+        _ref,
+        (logger) => logger.warning(
+          'The run was not told $deviceType ($deviceId) was lost: $e',
+          source: 'DeviceReconnectCoordinator',
+        ),
+      );
+      return;
+    }
+    if (outcome.checkpointError case final error?) {
       logSafely(
         _ref,
         (logger) => logger.error(
           'Failed to save checkpoint after critical $deviceType disconnect '
-          '($deviceId): $e',
+          '($deviceId): $error',
           source: 'DeviceReconnectCoordinator',
         ),
       );
@@ -192,91 +173,40 @@ class DeviceReconnectCoordinator {
           severity: EventSeverity.error,
         );
       } on Object {
-        // Notification failure must not mask the hardware-protection pause.
+        // A notice that fails must not hide the pause that follows.
       }
     }
-
-    if (sequenceState == SequenceExecutionState.paused &&
-        !pauseReachesHeldRun(
-          sequenceState,
-          held: _ref.read(runHeldByActionProvider),
-        )) {
-      return;
-    }
-
-    try {
-      await _pauseSequence(origin: '$deviceType disconnected');
-      _pausedForDeviceLoss = true;
-    } catch (e) {
+    if (outcome.pauseError case final error?) {
       logSafely(
         _ref,
         (logger) => logger.warning(
           'Failed to pause sequence after critical $deviceType disconnect '
-          '($deviceId): $e',
+          '($deviceId): $error',
           source: 'DeviceReconnectCoordinator',
         ),
       );
     }
   }
 
-  /// After a reconnect, lift the pause this coordinator placed if and only if
-  /// every critical device listed in the active profile is back.
-  Future<void> _considerSequenceResume(DeviceType type) async {
-    if (type != DeviceType.camera && type != DeviceType.mount) {
-      return;
-    }
-
-    final sequenceState = _ref.read(sequenceExecutionStateProvider);
-    if (!_pausedForDeviceLoss ||
-        sequenceState != SequenceExecutionState.paused) {
-      return;
-    }
-
-    final activeProfile = _ref.read(activeEquipmentProfileProvider);
-    if (activeProfile == null) {
-      return;
-    }
-
-    bool allCriticalDevicesConnected = true;
-
-    if (activeProfile.cameraId != null && activeProfile.cameraId!.isNotEmpty) {
-      final cameraState = _ref.read(cameraStateProvider);
-      if (cameraState.connectionState != DeviceConnectionState.connected) {
-        allCriticalDevicesConnected = false;
-      }
-    }
-
-    if (activeProfile.mountId != null && activeProfile.mountId!.isNotEmpty) {
-      final mountState = _ref.read(mountStateProvider);
-      if (mountState.connectionState != DeviceConnectionState.connected) {
-        allCriticalDevicesConnected = false;
-      }
-    }
-
-    if (allCriticalDevicesConnected) {
-      try {
-        await _resumeSequence();
-        _pausedForDeviceLoss = false;
-      } catch (e) {
-        logSafely(
-          _ref,
-          (logger) => logger.warning(
-            'Failed to resume sequence after reconnecting ${type.displayName}: '
-            '$e',
-            source: 'DeviceReconnectCoordinator',
-          ),
-        );
-      }
-    }
-  }
-
-  /// Lift this coordinator's device-loss pause after an AUTHORITATIVE
-  /// device-connected event, whichever actor reconnected the device. Safe to
-  /// call for any device type: only camera/mount drive a resume, and resume
-  /// only fires once ALL critical devices are back (see
-  /// [_considerSequenceResume]).
+  /// A [type] device at [deviceId] is connected again, whichever actor
+  /// reconnected it: the run lifts the pause it placed for a lost camera or
+  /// mount once both are back.
   Future<void> onAuthoritativeDeviceConnected(
     DeviceType type,
     String deviceId,
-  ) => _considerSequenceResume(type);
+  ) async {
+    if (_hostOwnsRecovery) return;
+    try {
+      await _backend.sequencerDeviceBack(type.slot.wireNames.first);
+    } catch (e) {
+      logSafely(
+        _ref,
+        (logger) => logger.warning(
+          'Failed to resume sequence after reconnecting ${type.displayName}: '
+          '$e',
+          source: 'DeviceReconnectCoordinator',
+        ),
+      );
+    }
+  }
 }

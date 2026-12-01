@@ -419,6 +419,21 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
   }
 
   @override
+  Future<DeviceLossOutcome> sequencerDeviceLost(String deviceType) async {
+    final loss = await _native(
+      'sequencerDeviceLost',
+      () => bridge.apiSequencerDeviceLost(deviceType: deviceType),
+    );
+    return (checkpointError: loss.checkpointError, pauseError: loss.pauseError);
+  }
+
+  @override
+  Future<bool> sequencerDeviceBack(String deviceType) => _native(
+    'sequencerDeviceBack',
+    () => bridge.apiSequencerDeviceBack(deviceType: deviceType),
+  );
+
+  @override
   // Shared TLS-only lookup for GUI and headless location discovery.
   Future<LocationSettings> getLocationFromInternet() => IpGeolocation.fetch();
 }

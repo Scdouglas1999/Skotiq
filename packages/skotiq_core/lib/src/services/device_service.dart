@@ -314,8 +314,6 @@ class DeviceService {
       ref: _ref,
       backend: _backend,
       hostOwnsRecovery: hostDevices != null,
-      resumeSequence: resumeSequence,
-      pauseSequence: pauseSequence,
       surfaceReconnecting: (deviceId) =>
           _heartbeat.surfaceReconnecting(deviceId: deviceId),
       notices: notices,
@@ -680,9 +678,6 @@ class DeviceService {
       _trackInFlight(() => _setFilterWheelNames(names));
 
   Future<void> stopGuiding() => _stopGuiding();
-  Future<void> pauseSequence({String? origin}) =>
-      _pauseSequence(origin: origin);
-  Future<void> resumeSequence() => _resumeSequence();
 
   /// Ask the running sequence to flip at its next safe point. See
   /// [SequencerBackend.sequencerRequestMeridianFlip]; throws with the reason

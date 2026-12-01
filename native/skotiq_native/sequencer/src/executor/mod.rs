@@ -19,6 +19,7 @@
 mod checkpoint;
 mod checkpoint_writer;
 mod decision;
+mod device_loss;
 mod lifecycle;
 mod loading;
 mod recovery;
@@ -102,6 +103,7 @@ mod types;
 pub use crate::instructions::AssignedDevices;
 use crate::instructions::RunRig;
 use checkpoint_writer::{CheckpointSources, CheckpointWriter};
+pub use device_loss::DeviceLossOutcome;
 pub use lifecycle::{
     HoldEnd, ManualAction, ManualAdmission, ManualHold, ManualRefusal, RunCommandError,
     RunStopping, StopOrigin,

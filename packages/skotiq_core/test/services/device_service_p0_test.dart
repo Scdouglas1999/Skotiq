@@ -285,81 +285,43 @@ void main() {
     );
   });
 
-  group('critical disconnect checkpoints before pause', () {
-    test(
-      'running sequence saves checkpoint before pausing on camera disconnect',
-      () async {
-        const deviceId = TestFixtures.cameraId;
-        final callOrder = <String>[];
+  group('a lost device is passed to the run', () {
+    test('a camera or mount Disconnected reaches the run by its wire '
+        'name', () async {
+      container
+          .read(runRecordProvider.notifier)
+          .setLifecycle(SequenceExecutionState.running);
+      container.read(cameraStateProvider.notifier)
+        ..setAutoReconnect(false)
+        ..setConnecting(TestFixtures.cameraId, 'Test Camera')
+        ..setConnected();
+      container.read(mountStateProvider.notifier)
+        ..setAutoReconnect(false)
+        ..setConnecting(TestFixtures.mountId, 'Test Mount')
+        ..setConnected();
+      when(
+        () => mockBackend.sequencerDeviceLost(any()),
+      ).thenAnswer((_) async => (checkpointError: null, pauseError: null));
 
-        container
-            .read(runRecordProvider.notifier)
-            .setLifecycle(SequenceExecutionState.running);
-        container.read(cameraStateProvider.notifier)
-          ..setAutoReconnect(false)
-          ..setConnecting(deviceId, 'Test Camera')
-          ..setConnected();
-
-        when(() => mockBackend.saveCheckpoint()).thenAnswer((_) async {
-          callOrder.add('checkpoint');
-        });
-        when(
-          () => mockBackend.sequencerPause(origin: any(named: 'origin')),
-        ).thenAnswer((_) async {
-          callOrder.add('pause');
-        });
-
+      for (final (type, id) in [
+        ('camera', TestFixtures.cameraId),
+        ('mount', TestFixtures.mountId),
+      ]) {
         eventStreamController.add(
           SkotiqEvent(
             timestamp: DateTime.now().millisecondsSinceEpoch,
             severity: EventSeverity.warning,
             category: EventCategory.equipment,
             eventType: 'Disconnected',
-            data: {'device_type': 'camera', 'device_id': deviceId},
+            data: {'device_type': type, 'device_id': id},
           ),
         );
+      }
 
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
-        expect(callOrder, ['checkpoint', 'pause']);
-      },
-    );
-
-    test(
-      'paused sequence saves checkpoint without issuing another pause',
-      () async {
-        const deviceId = TestFixtures.mountId;
-
-        container
-            .read(runRecordProvider.notifier)
-            .setLifecycle(SequenceExecutionState.paused);
-        container.read(mountStateProvider.notifier)
-          ..setAutoReconnect(false)
-          ..setConnecting(deviceId, 'Test Mount')
-          ..setConnected();
-
-        when(() => mockBackend.saveCheckpoint()).thenAnswer((_) async {});
-        when(
-          () => mockBackend.sequencerPause(origin: any(named: 'origin')),
-        ).thenAnswer((_) async {});
-
-        eventStreamController.add(
-          SkotiqEvent(
-            timestamp: DateTime.now().millisecondsSinceEpoch,
-            severity: EventSeverity.warning,
-            category: EventCategory.equipment,
-            eventType: 'Disconnected',
-            data: {'device_type': 'mount', 'device_id': deviceId},
-          ),
-        );
-
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-
-        verify(() => mockBackend.saveCheckpoint()).called(1);
-        verifyNever(
-          () => mockBackend.sequencerPause(origin: any(named: 'origin')),
-        );
-      },
-    );
+      verify(() => mockBackend.sequencerDeviceLost('camera')).called(1);
+      verify(() => mockBackend.sequencerDeviceLost('mount')).called(1);
+    });
   });
 }

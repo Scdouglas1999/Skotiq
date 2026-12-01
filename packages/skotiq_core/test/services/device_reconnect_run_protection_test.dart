@@ -2,142 +2,130 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:skotiq_core/src/models/backend/backend_types.dart';
-import 'package:skotiq_core/src/models/equipment_profile_model.dart';
-import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
-import 'package:skotiq_core/src/providers/equipment_provider.dart';
-import 'package:skotiq_core/src/providers/profiles_provider.dart';
-import 'package:skotiq_core/src/providers/sequence/run_record.dart';
+import 'package:skotiq_core/src/models/notification/notification_categories.dart';
 import 'package:skotiq_core/src/services/device_reconnect_coordinator.dart';
+import 'package:skotiq_core/src/services/notification/notification_router.dart';
 
 import '../mocks/mock_backend.dart';
 
-/// What a lost camera does to the run, by the state the run is in: every live
-/// run gets a checkpoint, and the coordinator lifts only the pause it placed.
-void main() {
-  const cameraId = 'sim_camera_1';
-  late MockBackend backend;
-  late ProviderContainer container;
-  late DeviceReconnectCoordinator coordinator;
-  late List<String> calls;
+class _MockRouter extends Mock implements NotificationRouter {}
 
-  setUpAll(registerMocktailFallbackValues);
+/// A lost or returned device is passed to the run, which decides what it does
+/// to the run (native `executor::device_loss`); the coordinator tells the
+/// operator when the run's checkpoint was not saved.
+void main() {
+  late MockBackend backend;
+  late _MockRouter router;
+  late ProviderContainer container;
+
+  setUpAll(() {
+    registerMocktailFallbackValues();
+    registerFallbackValue(NotificationCategory.checkpointFailed);
+    registerFallbackValue(EventSeverity.info);
+  });
 
   setUp(() {
     backend = MockBackend();
+    router = _MockRouter();
     when(
-      () => backend.nativeReconnectedDeviceTypes,
-    ).thenReturn(DeviceType.values.toSet());
-    calls = [];
-    when(() => backend.saveCheckpoint()).thenAnswer((_) async {
-      calls.add('checkpoint');
-    });
-    container = ProviderContainer(
-      overrides: [
-        activeEquipmentProfileProvider.overrideWithValue(
-          const EquipmentProfileModel(id: 1, name: 'Rig', cameraId: cameraId),
-        ),
-      ],
-    );
-    final run = container.read(runRecordProvider.notifier);
-    coordinator = container.read(
-      Provider(
-        (ref) => DeviceReconnectCoordinator(
-          ref: ref,
-          backend: backend,
-          hostOwnsRecovery: false,
-          pauseSequence: ({origin}) async {
-            calls.add(origin == null ? 'pause' : 'pause: $origin');
-            run.setLifecycle(SequenceExecutionState.paused);
-          },
-          resumeSequence: () async {
-            calls.add('resume');
-            run.setLifecycle(SequenceExecutionState.running);
-          },
-          surfaceReconnecting: (deviceId) {},
-        ),
+      () => router.routeRendered(
+        category: any(named: 'category'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        severity: any(named: 'severity'),
       ),
-    );
+    ).thenReturn(const NotificationRouteOutcome.dispatched([]));
+    when(
+      () => backend.sequencerDeviceLost(any()),
+    ).thenAnswer((_) async => (checkpointError: null, pauseError: null));
+    when(
+      () => backend.sequencerDeviceBack(any()),
+    ).thenAnswer((_) async => true);
+    container = ProviderContainer();
   });
 
   tearDown(() => container.dispose());
 
-  void runIs(SequenceExecutionState state) =>
-      container.read(runRecordProvider.notifier).setLifecycle(state);
-
-  Future<void> cameraDropsAndComesBack() async {
-    final camera = container.read(cameraStateProvider.notifier);
-    camera.setDisconnected();
-    await coordinator.handleCriticalDeviceDisconnect('camera', cameraId);
-    camera.setConnecting(cameraId, 'Camera');
-    camera.setConnected();
-    await coordinator.onAuthoritativeDeviceConnected(
-      DeviceType.camera,
-      cameraId,
-    );
-  }
-
-  test('a running run is checkpointed, paused, and resumed when the camera '
-      'is back', () async {
-    runIs(SequenceExecutionState.running);
-    await cameraDropsAndComesBack();
-    expect(calls, ['checkpoint', 'pause: camera disconnected', 'resume']);
-  });
-
-  test('a run inside a recovery is checkpointed and paused too', () async {
-    runIs(SequenceExecutionState.recovering);
-    await cameraDropsAndComesBack();
-    expect(calls, ['checkpoint', 'pause: camera disconnected', 'resume']);
-  });
-
-  test('a run a manual action holds is paused under the device loss too, so '
-      'that pause outlives the hold', () async {
-    runIs(SequenceExecutionState.running);
-    runIs(SequenceExecutionState.paused);
-    container.read(runRecordProvider.notifier).setHeldByAction(true);
-    final camera = container.read(cameraStateProvider.notifier);
-    camera.setDisconnected();
-    await coordinator.handleCriticalDeviceDisconnect('camera', cameraId);
-    expect(calls, ['checkpoint', 'pause: camera disconnected']);
-  });
-
-  test('a run the operator paused is checkpointed and stays paused', () async {
-    runIs(SequenceExecutionState.running);
-    runIs(SequenceExecutionState.paused);
-    await cameraDropsAndComesBack();
-    expect(calls, ['checkpoint']);
-    expect(
-      container.read(runRecordProvider).lifecycle,
-      SequenceExecutionState.paused,
-    );
-  });
-
-  test('a pause the coordinator placed is not lifted after the operator '
-      'resumed and paused again', () async {
-    runIs(SequenceExecutionState.running);
-    final camera = container.read(cameraStateProvider.notifier);
-    camera.setDisconnected();
-    await coordinator.handleCriticalDeviceDisconnect('camera', cameraId);
-    runIs(SequenceExecutionState.running);
-    runIs(SequenceExecutionState.paused);
-    camera.setConnecting(cameraId, 'Camera');
-    camera.setConnected();
-    await coordinator.onAuthoritativeDeviceConnected(
-      DeviceType.camera,
-      cameraId,
-    );
-    expect(calls, ['checkpoint', 'pause: camera disconnected']);
-  });
-
-  test(
-    'a run restored from its checkpoint and not started is left alone',
-    () async {
-      runIs(SequenceExecutionState.idle);
-      await cameraDropsAndComesBack();
-      expect(calls, isEmpty);
-      expect(
-        container.read(runRecordProvider).lifecycle,
-        SequenceExecutionState.idle,
+  DeviceReconnectCoordinator coordinator({bool hostOwnsRecovery = false}) =>
+      container.read(
+        Provider(
+          (ref) => DeviceReconnectCoordinator(
+            ref: ref,
+            backend: backend,
+            hostOwnsRecovery: hostOwnsRecovery,
+            surfaceReconnecting: (_) {},
+            notices: () => router,
+          ),
+        ),
       );
-    },
-  );
+
+  test('a lost device is passed to the run by its wire name', () async {
+    await coordinator().onDeviceDisconnected('camera', 'sim_camera_1');
+    await coordinator().onDeviceDisconnected('focuser', 'sim_focuser_1');
+
+    verify(() => backend.sequencerDeviceLost('camera')).called(1);
+    verify(() => backend.sequencerDeviceLost('focuser')).called(1);
+    verifyNever(
+      () => router.routeRendered(
+        category: any(named: 'category'),
+        title: any(named: 'title'),
+        body: any(named: 'body'),
+        severity: any(named: 'severity'),
+      ),
+    );
+  });
+
+  test('a checkpoint the run could not save is told once', () async {
+    when(
+      () => backend.sequencerDeviceLost(any()),
+    ).thenAnswer((_) async => (checkpointError: 'disk full', pauseError: null));
+
+    await coordinator().onDeviceDisconnected('mount', 'sim_mount_1');
+
+    verify(
+      () => router.routeRendered(
+        category: NotificationCategory.checkpointFailed,
+        title: 'Checkpoint Failed',
+        body: 'Failed to save a sequence checkpoint after mount disconnected.',
+        severity: EventSeverity.error,
+      ),
+    ).called(1);
+  });
+
+  test('a returned device is passed to the run by its wire name', () async {
+    await coordinator().onAuthoritativeDeviceConnected(
+      DeviceType.filterWheel,
+      'sim_wheel_1',
+    );
+    await coordinator().onAuthoritativeDeviceConnected(
+      DeviceType.camera,
+      'sim_camera_1',
+    );
+
+    verify(() => backend.sequencerDeviceBack('filterwheel')).called(1);
+    verify(() => backend.sequencerDeviceBack('camera')).called(1);
+  });
+
+  test('a run whose resume fails is left as it is', () async {
+    when(
+      () => backend.sequencerDeviceBack(any()),
+    ).thenThrow(Exception('the mount is not where it says'));
+
+    await coordinator().onAuthoritativeDeviceConnected(
+      DeviceType.mount,
+      'sim_mount_1',
+    );
+  });
+
+  test('a linked client passes nothing to its own run', () async {
+    final linked = coordinator(hostOwnsRecovery: true);
+    await linked.onDeviceDisconnected('camera', 'sim_camera_1');
+    await linked.onAuthoritativeDeviceConnected(
+      DeviceType.camera,
+      'sim_camera_1',
+    );
+
+    verifyNever(() => backend.sequencerDeviceLost(any()));
+    verifyNever(() => backend.sequencerDeviceBack(any()));
+  });
 }
