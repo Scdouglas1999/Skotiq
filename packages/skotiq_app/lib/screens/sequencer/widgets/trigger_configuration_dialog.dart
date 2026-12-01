@@ -491,15 +491,11 @@ class _TriggerEditDialogState extends State<_TriggerEditDialog> {
 ///
 /// A fresh `TextEditingController(text: ...)` constructed inline in `build()`
 /// destroys the cursor position and drops characters during fast typing,
-/// because every rebuild swaps the controller and the framework treats the
-/// new instance as a clean slate. This widget owns the controller across
-/// rebuilds and only resynchronises `.text` from the externally-supplied
-/// `value` when (a) the field doesn't have focus, i.e. the user isn't
-/// actively editing, and (b) the new value actually differs from the parsed
-/// current text.
-///
-/// Modelled on `_NumberInput` in
-/// `packages/skotiq_app/lib/screens/sequencer/widgets/node_properties_panel.dart`.
+/// because every rebuild swaps the controller and the framework treats the new
+/// instance as a clean slate. This widget owns the controller across rebuilds
+/// and only resynchronises `.text` from the externally-supplied `value` when
+/// (a) the field doesn't have focus, i.e. the user isn't actively editing, and
+/// (b) the new value actually differs from the parsed current text.
 class _StableNumberField extends StatefulWidget {
   final double value;
   final String label;

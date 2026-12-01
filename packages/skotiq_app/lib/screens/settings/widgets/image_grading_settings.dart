@@ -4,7 +4,7 @@
 // executor's `RunConfig.default_quality_check` reads at sequence
 // start. The checks against the night (each frame against the recent
 // accepted frames of its target and filter) ship on; the absolute limits
-// ship off (owner, 2026-11-16). Each is independently nullable. The master toggle is the
+// ship off (owner rule). Each is independently nullable. The master toggle is the
 // safety valve: when false, grading is disabled regardless of the
 // individual thresholds.
 //
