@@ -118,9 +118,9 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
     super.dispose();
   }
 
-  void _selectSection(int index) {
-    if (index == ref.read(selectedImagingPanelProvider)) return;
-    ref.read(selectedImagingPanelProvider.notifier).state = index;
+  void _selectSection(ImagingSection section) {
+    if (section == ref.read(selectedImagingSectionProvider)) return;
+    ref.read(selectedImagingSectionProvider.notifier).state = section;
   }
 
   @override
@@ -134,7 +134,7 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
     ref.watch(cameraStateProvider.select((s) => s.isExposing));
 
     final colors = context.skotiqColors;
-    final selectedSection = ref.watch(selectedImagingPanelProvider);
+    final selectedSection = ref.watch(selectedImagingSectionProvider);
     // The kept light frames: what Session frames shows as kept (flats and
     // darks of the night are not session frames).
     final frameCount = ref.watch(
@@ -287,7 +287,11 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
   /// (430, less again with a keyboard up), and the 44 px section strip is 318
   /// px of buttons that cannot fold. The decision is made on this pane's OWN
   /// constraints so an embedded or remote layout reflows too.
-  Widget _liveView(SkotiqColors colors, int selectedSection, bool narrow) {
+  Widget _liveView(
+    SkotiqColors colors,
+    ImagingSection selectedSection,
+    bool narrow,
+  ) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final short = constraints.maxHeight.isFinite &&
@@ -317,7 +321,7 @@ class _ImagingScreenState extends ConsumerState<ImagingScreen> {
 
   Widget _liveViewFor(
     SkotiqColors colors,
-    int selectedSection,
+    ImagingSection selectedSection,
     bool narrow, {
     required bool short,
   }) {
@@ -546,8 +550,8 @@ class _ControlsSheet extends StatelessWidget {
   });
 
   final SkotiqColors colors;
-  final int selectedSection;
-  final ValueChanged<int> onSectionSelected;
+  final ImagingSection selectedSection;
+  final ValueChanged<ImagingSection> onSectionSelected;
   final bool isLooping;
   final bool isSingleCapture;
   final bool isSavingCapture;
@@ -603,17 +607,15 @@ class _ControlsSheet extends StatelessWidget {
                     ),
                     child: Row(
                       children: <Widget>[
-                        for (var i = 0;
-                            i < ImagingSidePanel.sections.length;
-                            i++)
+                        for (final section in ImagingSection.values)
                           Padding(
                             padding: const EdgeInsets.only(right: 2),
                             child: SkotiqChip(
-                              key: ImagingSidePanel.sections[i].buttonKey,
-                              label: ImagingSidePanel.sections[i].tooltip,
-                              icon: ImagingSidePanel.sections[i].icon,
-                              selected: i == selectedSection,
-                              onTap: () => onSectionSelected(i),
+                              key: section.strip.buttonKey,
+                              label: section.strip.tooltip,
+                              icon: section.strip.icon,
+                              selected: section == selectedSection,
+                              onTap: () => onSectionSelected(section),
                             ),
                           ),
                       ],

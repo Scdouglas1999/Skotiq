@@ -50,8 +50,8 @@ class AnnotationMiniChips extends ConsumerWidget {
             return GestureDetector(
               onTap: () {
                 ref.read(selectedAnnotationObjectProvider.notifier).state = obj;
-                ref.read(selectedImagingPanelProvider.notifier).state =
-                    ImagingSidePanel.annotationsSectionIndex;
+                ref.read(selectedImagingSectionProvider.notifier).state =
+                    ImagingSection.annotations;
               },
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

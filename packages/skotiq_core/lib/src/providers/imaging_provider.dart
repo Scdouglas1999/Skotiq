@@ -573,10 +573,6 @@ final slewCoordinatesProvider = StateProvider<SlewCoordinates>((ref) {
   return const SlewCoordinates();
 });
 
-/// Selected imaging panel index (persists across navigation)
-/// 0 = Capture, 1 = Focus, 2 = Mount, 3 = Guider
-final selectedImagingPanelProvider = StateProvider<int>((ref) => 0);
-
 /// File naming pattern derived from persisted settings; before they load, the
 /// settings a new install starts with.
 final namingPatternProvider = Provider<NamingPattern>((ref) {
