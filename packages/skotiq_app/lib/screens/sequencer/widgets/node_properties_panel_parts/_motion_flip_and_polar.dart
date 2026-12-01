@@ -17,7 +17,6 @@ class _MeridianFlipProperties extends ConsumerWidget {
           colors: colors,
           label: 'Trigger method',
           child: NodeDropdown<MeridianTriggerMethod>(
-            colors: colors,
             value: node.triggerMethod,
             items: MeridianTriggerMethod.values,
             labelBuilder: (m) {
@@ -222,7 +221,6 @@ class _MeridianFlipProperties extends ConsumerWidget {
           colors: colors,
           label: 'Failure action',
           child: NodeDropdown<FlipFailureAction>(
-            colors: colors,
             value: node.failureAction,
             items: FlipFailureAction.values,
             labelBuilder: (a) {
@@ -285,7 +283,6 @@ class _PolarAlignmentProperties extends ConsumerWidget {
           colors: colors,
           label: 'Hemisphere',
           child: NodeDropdown<bool>(
-            colors: colors,
             value: node.isNorth,
             items: const [true, false],
             labelBuilder: (v) => v ? 'Northern' : 'Southern',

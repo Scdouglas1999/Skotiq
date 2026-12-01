@@ -18,7 +18,6 @@ class _LoopProperties extends ConsumerWidget {
           colors: colors,
           label: 'Condition type',
           child: NodeDropdown<LoopConditionType>(
-            colors: colors,
             value: node.conditionType,
             items: LoopConditionType.values,
             labelBuilder: (t) {
@@ -285,7 +284,6 @@ class _WaitTimeProperties extends ConsumerWidget {
           colors: colors,
           label: 'Wait for',
           child: NodeDropdown<String>(
-            colors: colors,
             value: node.waitForTwilight != null ? 'twilight' : 'time',
             items: const ['time', 'twilight'],
             labelBuilder: (v) => v == 'time' ? 'Specific Time' : 'Twilight',
@@ -309,7 +307,6 @@ class _WaitTimeProperties extends ConsumerWidget {
             colors: colors,
             label: 'Twilight type',
             child: NodeDropdown<TwilightType>(
-              colors: colors,
               value: node.waitForTwilight!,
               items: TwilightType.values,
               labelBuilder: (t) {
@@ -394,7 +391,6 @@ class _ConditionalProperties extends ConsumerWidget {
           colors: colors,
           label: 'Condition type',
           child: NodeDropdown<ConditionalType>(
-            colors: colors,
             value: node.conditionType,
             items: ConditionalType.values,
             labelBuilder: (t) {
@@ -540,41 +536,18 @@ class _SafetyMonitorPicker extends ConsumerWidget {
     return NodePropertyField(
       colors: colors,
       label: 'Safety monitor',
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: colors.surfaceAlt,
-          borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-          border: Border.all(color: colors.border),
-        ),
-        child: DropdownButtonHideUnderline(
-          child: AccessibleDropdown<String>(
-            value: selectedKey,
-            isExpanded: true,
-            icon: Icon(
-              LucideIcons.chevronDown,
-              size: 16,
-              color: colors.textMuted,
-            ),
-            dropdownColor: colors.surface,
-            style: TextStyle(
-                fontSize: SkotiqTypography.fontSize13,
-                color: colors.textPrimary),
-            items: options
-                .map((o) => DropdownMenuItem(
-                      value: o.key,
-                      child: Text(o.label),
-                    ))
-                .toList(),
-            onChanged: (newKey) {
-              if (newKey == null) return;
-              _setMonitor(
-                ref,
-                newKey == _aggregatedSentinel ? null : newKey,
-              );
-            },
-          ),
-        ),
+      child: SkotiqDropdown(
+        value: selectedKey,
+        items: [for (final o in options) o.key],
+        itemLabels: [for (final o in options) o.label],
+        isExpanded: true,
+        onChanged: (newKey) {
+          if (newKey == null) return;
+          _setMonitor(
+            ref,
+            newKey == _aggregatedSentinel ? null : newKey,
+          );
+        },
       ),
     );
   }
@@ -663,7 +636,6 @@ class _RecoveryProperties extends ConsumerWidget {
               ? domeShutterTriggerHelp
               : null,
           child: NodeDropdown<TriggerType?>(
-            colors: colors,
             value: node.triggerType,
             items: const [null, ...TriggerType.values],
             labelBuilder: (t) {
@@ -722,7 +694,6 @@ class _RecoveryProperties extends ConsumerWidget {
           colors: colors,
           label: 'Recovery action',
           child: NodeDropdown<RecoveryActionType>(
-            colors: colors,
             value: node.recoveryAction,
             items: RecoveryActionType.values,
             labelBuilder: (a) {

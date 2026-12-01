@@ -105,48 +105,22 @@ class _FilterChangeProperties extends ConsumerWidget {
                         );
                   },
                 )
-              : Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  decoration: BoxDecoration(
-                    color: colors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(SkotiqTokens.radiusLg),
-                    border: Border.all(color: colors.border),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: AccessibleDropdown<({int index, String name})>(
-                      value: currentFilter,
-                      isExpanded: true,
-                      icon: Icon(
-                        LucideIcons.chevronDown,
-                        size: 16,
-                        color: colors.textMuted,
-                      ),
-                      dropdownColor: colors.surface,
-                      style: TextStyle(
-                        fontSize: SkotiqTypography.fontSize13,
-                        color: colors.textPrimary,
-                      ),
-                      items: filterOptions.map((filter) {
-                        return DropdownMenuItem(
-                          value: filter,
-                          child: Text(filter.name),
+              : SkotiqDropdown.of<({int index, String name})>(
+                  value: currentFilter,
+                  options: filterOptions,
+                  labelOf: (filter) => filter.name,
+                  isExpanded: true,
+                  onChanged: (newValue) {
+                    // The synthetic "not available" row is display-only.
+                    if (newValue.index == _kMissingFilterSentinel) return;
+                    // Set BOTH name and position for reliable filter changes
+                    ref.read(currentSequenceProvider.notifier).updateNode(
+                          node.copyWith(
+                            filterName: newValue.name,
+                            filterPosition: newValue.index,
+                          ),
                         );
-                      }).toList(),
-                      onChanged: (newValue) {
-                        if (newValue != null) {
-                          // The synthetic "not available" row is display-only.
-                          if (newValue.index == _kMissingFilterSentinel) return;
-                          // Set BOTH name and position for reliable filter changes
-                          ref.read(currentSequenceProvider.notifier).updateNode(
-                                node.copyWith(
-                                  filterName: newValue.name,
-                                  filterPosition: newValue.index,
-                                ),
-                              );
-                        }
-                      },
-                    ),
-                  ),
+                  },
                 ),
         ),
         if (missingFromList) ...[
@@ -368,7 +342,6 @@ class _NotificationProperties extends ConsumerWidget {
           colors: colors,
           label: 'Level',
           child: NodeDropdown<NotificationLevel>(
-            colors: colors,
             value: node.level,
             items: NotificationLevel.values,
             labelBuilder: (l) {

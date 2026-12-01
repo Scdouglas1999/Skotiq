@@ -300,7 +300,6 @@ class _AutofocusProperties extends ConsumerWidget {
           colors: colors,
           label: 'Method',
           child: NodeDropdown<AutofocusMethod>(
-            colors: colors,
             value: node.method,
             items: AutofocusMethod.values,
             labelBuilder: (m) {

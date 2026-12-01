@@ -586,7 +586,6 @@ class NodeToggleSwitch extends StatelessWidget {
 }
 
 class NodeDropdown<T> extends StatelessWidget {
-  final SkotiqColors colors;
   final T value;
   final List<T> items;
   final String Function(T) labelBuilder;
@@ -594,7 +593,6 @@ class NodeDropdown<T> extends StatelessWidget {
 
   const NodeDropdown({
     super.key,
-    required this.colors,
     required this.value,
     required this.items,
     required this.labelBuilder,
