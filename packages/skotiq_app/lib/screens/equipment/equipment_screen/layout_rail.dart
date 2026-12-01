@@ -385,7 +385,7 @@ class _ProfileMenuButtonState extends ConsumerState<_ProfileMenuButton> {
           SkotiqMenuChoice(
             _ProfileMenuAction.connectAll,
             'Connect all',
-            enabled: model?.hasAssignedDevices ?? false,
+            enabled: model != null && model.hasAssignedDevices,
           ),
           const SkotiqMenuChoice(
             _ProfileMenuAction.disconnectAll,
