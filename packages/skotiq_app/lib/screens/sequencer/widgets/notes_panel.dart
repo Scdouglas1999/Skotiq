@@ -166,15 +166,19 @@ class TargetNotesSection extends ConsumerWidget {
             ),
           ),
         const Spacer(),
-        TextButton.icon(
-          icon: const Icon(LucideIcons.plus, size: 14),
-          label: const Text('Add note'),
+        SkotiqButton(
+          label: 'Add note',
+          icon: LucideIcons.plus,
+          variant: ButtonVariant.ghost,
+          size: ButtonSize.small,
           onPressed: () => _openCreateDialog(context, ref),
         ),
         if (notes.length > 2)
-          TextButton(
+          SkotiqButton(
+            label: 'View all (${notes.length})',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => _openAllNotesDialog(context),
-            child: Text('View all (${notes.length})'),
           ),
       ],
     );

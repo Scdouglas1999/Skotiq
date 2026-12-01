@@ -81,10 +81,11 @@ class _GlobalNotesDialogState extends ConsumerState<GlobalNotesDialog> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(LucideIcons.x, color: colors.textMuted),
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
                     tooltip: 'Close',
+                    size: IconButtonSize.sm,
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),

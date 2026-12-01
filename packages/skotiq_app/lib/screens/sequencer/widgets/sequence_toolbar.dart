@@ -636,9 +636,11 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
                     ),
                   ),
                   actions: [
-                    TextButton(
+                    SkotiqButton(
+                      label: 'Done',
+                      variant: ButtonVariant.ghost,
+                      size: ButtonSize.small,
                       onPressed: () => Navigator.of(context).pop(),
-                      child: const Text('Done'),
                     ),
                   ],
                 ),

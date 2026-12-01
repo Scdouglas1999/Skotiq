@@ -433,13 +433,17 @@ class ImportSequenceFlow {
           ),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
           ),
-          FilledButton(
+          SkotiqButton(
+            label: 'Import anyway',
+            variant: ButtonVariant.primary,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Import anyway'),
           ),
         ],
       ),
@@ -711,13 +715,17 @@ class ImportSequenceFlow {
           ),
         ),
         actions: [
-          TextButton(
+          SkotiqButton(
+            label: 'Cancel',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
           ),
-          FilledButton(
+          SkotiqButton(
+            label: 'Force import',
+            variant: ButtonVariant.primary,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Force import'),
           ),
         ],
       ),

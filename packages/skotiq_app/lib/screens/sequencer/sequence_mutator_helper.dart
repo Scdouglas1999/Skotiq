@@ -265,9 +265,10 @@ class _ValidationDialogHeader extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            icon: Icon(LucideIcons.x, color: colors.textMuted, size: 18),
+          SkotiqIconButton(
+            icon: LucideIcons.x,
             tooltip: 'Close',
+            size: IconButtonSize.sm,
             onPressed: () => Navigator.of(context).pop(false),
           ),
         ],

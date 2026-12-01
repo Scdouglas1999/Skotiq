@@ -819,12 +819,10 @@ class _FilterPlanRowState extends State<_FilterPlanRow> {
           ),
           SizedBox(
             width: 32,
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              iconSize: 16,
-              icon: Icon(LucideIcons.trash2,
-                  color: widget.canRemove ? colors.textMuted : colors.border),
+            child: SkotiqIconButton(
+              icon: LucideIcons.trash2,
+              tooltip: 'Remove filter',
+              size: IconButtonSize.sm,
               onPressed: widget.canRemove ? widget.onRemove : null,
             ),
           ),

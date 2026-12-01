@@ -61,8 +61,8 @@ void main() {
     expect(dropdown.value, isNull);
     expect(dropdown.items!.map((item) => item.value), ['secondary-camera']);
 
-    final start = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Start secondary'),
+    final start = tester.widget<SkotiqButton>(
+      find.widgetWithText(SkotiqButton, 'Start secondary'),
     );
     expect(start.onPressed, isNull);
 
@@ -72,8 +72,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Start secondary'),
+          .widget<SkotiqButton>(
+            find.widgetWithText(SkotiqButton, 'Start secondary'),
           )
           .onPressed,
       isNotNull,
@@ -87,8 +87,8 @@ void main() {
     expect(find.text('Enter a number'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Start secondary'),
+          .widget<SkotiqButton>(
+            find.widgetWithText(SkotiqButton, 'Start secondary'),
           )
           .onPressed,
       isNull,

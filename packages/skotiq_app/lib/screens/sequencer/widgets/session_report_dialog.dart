@@ -800,9 +800,11 @@ class _AuxiliaryReportState extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(
+            SkotiqButton(
+              label: 'Retry',
+              variant: ButtonVariant.ghost,
+              size: ButtonSize.small,
               onPressed: onRetry,
-              child: const Text('Retry'),
             ),
         ],
       ),

@@ -865,10 +865,10 @@ class _FilterRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          IconButton(
-            icon: const Icon(LucideIcons.minus, size: 14),
-            visualDensity: VisualDensity.compact,
+          SkotiqIconButton(
+            icon: LucideIcons.minus,
             tooltip: 'Remove one frame',
+            size: IconButtonSize.sm,
             onPressed: () => onAdjust(-1),
           ),
           SizedBox(
@@ -880,10 +880,10 @@ class _FilterRow extends StatelessWidget {
                   SkotiqTypography.labelSm.copyWith(color: colors.textPrimary),
             ),
           ),
-          IconButton(
-            icon: const Icon(LucideIcons.plus, size: 14),
-            visualDensity: VisualDensity.compact,
+          SkotiqIconButton(
+            icon: LucideIcons.plus,
             tooltip: 'Add one frame',
+            size: IconButtonSize.sm,
             onPressed: () => onAdjust(1),
           ),
           const SizedBox(width: 6),

@@ -459,21 +459,17 @@ class _ExposureRichState extends ConsumerState<_ExposureProperties> {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton.icon(
+            child: SkotiqButton(
+              label: _isRunningTestExposure
+                  ? 'Running test exposure'
+                  : 'Run test exposure',
+              icon: LucideIcons.camera,
+              variant: ButtonVariant.secondary,
+              size: ButtonSize.small,
+              isLoading: _isRunningTestExposure,
               onPressed: _isRunningTestExposure
                   ? null
                   : () => _runTestExposure(profile),
-              icon: Icon(
-                _isRunningTestExposure
-                    ? LucideIcons.loader2
-                    : LucideIcons.camera,
-                size: 15,
-              ),
-              label: Text(
-                _isRunningTestExposure
-                    ? 'Running Test Exposure'
-                    : 'Run test exposure',
-              ),
             ),
           ),
 
@@ -679,20 +675,12 @@ class _ExposureRecommendationCard extends StatelessWidget {
                   ),
                 ),
               ),
-              TextButton.icon(
+              SkotiqButton(
+                label: 'Apply ${'${QuantityFormat.trimmed(recommended)}s'}',
+                icon: LucideIcons.check,
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
                 onPressed: differs ? onApply : null,
-                icon: Icon(
-                  LucideIcons.check,
-                  size: 13,
-                  color: differs ? colors.primary : colors.textMuted,
-                ),
-                label: Text(
-                  'Apply ${'${QuantityFormat.trimmed(recommended)}s'}',
-                  style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 12),
-                    color: differs ? colors.primary : colors.textMuted,
-                  ),
-                ),
               ),
             ],
           ),

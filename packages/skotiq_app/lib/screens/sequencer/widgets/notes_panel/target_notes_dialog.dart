@@ -145,10 +145,11 @@ class _TargetNotesDialogState extends ConsumerState<TargetNotesDialog> {
               ],
             ),
           ),
-          IconButton(
-            onPressed: () => Navigator.of(context).pop(),
-            icon: Icon(LucideIcons.x, color: colors.textMuted),
+          SkotiqIconButton(
+            icon: LucideIcons.x,
             tooltip: 'Close',
+            size: IconButtonSize.sm,
+            onPressed: () => Navigator.of(context).pop(),
           ),
         ],
       ),
@@ -206,9 +207,11 @@ class _TargetNotesDialogState extends ConsumerState<TargetNotesDialog> {
       ),
       child: Row(
         children: [
-          FilledButton.icon(
-            icon: const Icon(LucideIcons.plus, size: 16),
-            label: const Text('Add note'),
+          SkotiqButton(
+            label: 'Add note',
+            icon: LucideIcons.plus,
+            variant: ButtonVariant.primary,
+            size: ButtonSize.small,
             onPressed: () async {
               final created = await showDialog<JournalNote>(
                 context: context,
@@ -226,9 +229,11 @@ class _TargetNotesDialogState extends ConsumerState<TargetNotesDialog> {
             },
           ),
           const Spacer(),
-          TextButton(
+          SkotiqButton(
+            label: 'Close',
+            variant: ButtonVariant.ghost,
+            size: ButtonSize.small,
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
           ),
         ],
       ),

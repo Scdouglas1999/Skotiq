@@ -298,10 +298,11 @@ class _SmartNightDialogState extends ConsumerState<SmartNightDialog>
                           .copyWith(color: colors.textPrimary),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(LucideIcons.x),
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
                     tooltip: 'Close',
+                    size: IconButtonSize.sm,
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),

@@ -99,11 +99,12 @@ class _NoteEditorDialogState extends ConsumerState<NoteEditorDialog> {
                             color: colors.textMuted),
                       ),
                     ),
-                  IconButton(
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
+                    tooltip: 'Close',
+                    size: IconButtonSize.sm,
                     onPressed:
                         _saving ? null : () => Navigator.of(context).pop(),
-                    icon: Icon(LucideIcons.x, color: colors.textMuted),
-                    tooltip: 'Close',
                   ),
                 ],
               ),
@@ -181,21 +182,27 @@ class _NoteEditorDialogState extends ConsumerState<NoteEditorDialog> {
               child: Row(
                 children: [
                   if (isEditing)
-                    TextButton.icon(
-                      icon: const Icon(LucideIcons.trash2, size: 14),
-                      label: const Text('Delete'),
+                    SkotiqButton(
+                      label: 'Delete',
+                      icon: LucideIcons.trash2,
+                      variant: ButtonVariant.destructive,
+                      size: ButtonSize.small,
                       onPressed: _saving ? null : _delete,
                     ),
                   const Spacer(),
-                  TextButton(
+                  SkotiqButton(
+                    label: 'Cancel',
+                    variant: ButtonVariant.ghost,
+                    size: ButtonSize.small,
                     onPressed:
                         _saving ? null : () => Navigator.of(context).pop(),
-                    child: const Text('Cancel'),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton.icon(
-                    icon: const Icon(LucideIcons.save, size: 14),
-                    label: Text(isEditing ? 'Save changes' : 'Save note'),
+                  SkotiqButton(
+                    label: isEditing ? 'Save changes' : 'Save note',
+                    icon: LucideIcons.save,
+                    variant: ButtonVariant.primary,
+                    size: ButtonSize.small,
                     onPressed: _saving ? null : _save,
                   ),
                 ],

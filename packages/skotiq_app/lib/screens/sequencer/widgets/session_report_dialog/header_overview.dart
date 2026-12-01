@@ -37,16 +37,17 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        IconButton(
-          onPressed: onCopyMarkdown,
-          icon:
-              const Icon(LucideIcons.clipboardCopy, size: SkotiqTokens.iconSm),
+        SkotiqIconButton(
+          icon: LucideIcons.clipboardCopy,
           tooltip: 'Copy as Markdown',
+          size: IconButtonSize.sm,
+          onPressed: onCopyMarkdown,
         ),
-        IconButton(
-          onPressed: onExportTxt,
-          icon: const Icon(LucideIcons.fileText, size: SkotiqTokens.iconSm),
+        SkotiqIconButton(
+          icon: LucideIcons.fileText,
           tooltip: 'Export to .txt',
+          size: IconButtonSize.sm,
+          onPressed: onExportTxt,
         ),
       ],
     );

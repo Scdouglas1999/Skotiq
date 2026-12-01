@@ -304,13 +304,12 @@ class TargetGroupProperties extends ConsumerWidget {
                   ),
                 ),
                 if (node.startAfter != null)
-                  IconButton(
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
+                    tooltip: 'Clear',
+                    size: IconButtonSize.sm,
                     onPressed: () =>
                         _clearTimeConstraint(ref, clearStart: true),
-                    icon:
-                        Icon(LucideIcons.x, size: 14, color: colors.textMuted),
-                    tooltip: 'Clear',
-                    visualDensity: VisualDensity.compact,
                   ),
               ],
             ),
@@ -367,13 +366,12 @@ class TargetGroupProperties extends ConsumerWidget {
                   ),
                 ),
                 if (node.endBefore != null)
-                  IconButton(
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
+                    tooltip: 'Clear',
+                    size: IconButtonSize.sm,
                     onPressed: () =>
                         _clearTimeConstraint(ref, clearStart: false),
-                    icon:
-                        Icon(LucideIcons.x, size: 14, color: colors.textMuted),
-                    tooltip: 'Clear',
-                    visualDensity: VisualDensity.compact,
                   ),
               ],
             ),

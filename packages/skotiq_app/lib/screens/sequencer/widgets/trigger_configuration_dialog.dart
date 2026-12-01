@@ -251,16 +251,18 @@ class _TriggerConfigurationDialogState
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: const Icon(SkotiqIcons.edit),
-              onPressed: () => _editTrigger(index),
+            SkotiqIconButton(
+              icon: SkotiqIcons.edit,
               tooltip: 'Edit',
+              size: IconButtonSize.sm,
+              onPressed: () => _editTrigger(index),
             ),
-            IconButton(
-              icon: const Icon(SkotiqIcons.delete),
+            SkotiqIconButton(
+              icon: SkotiqIcons.delete,
+              tooltip: 'Delete',
+              size: IconButtonSize.sm,
               color: colors.error,
               onPressed: () => _removeTrigger(index),
-              tooltip: 'Delete',
             ),
           ],
         ),

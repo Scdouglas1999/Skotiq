@@ -63,9 +63,11 @@ class VariablePickerButton extends StatelessWidget {
         onPressed: () => _open(context),
       );
     }
-    return TextButton.icon(
-      icon: const Icon(Icons.code, size: 16),
-      label: const Text(r'${} Insert'),
+    return SkotiqButton(
+      label: r'${} Insert',
+      icon: Icons.code,
+      variant: ButtonVariant.ghost,
+      size: ButtonSize.small,
       onPressed: () => _open(context),
     );
   }
@@ -143,9 +145,10 @@ class _VariablePickerDialogState extends State<_VariablePickerDialog> {
           const SizedBox(width: 8),
           const Text('Insert variable'),
           const Spacer(),
-          IconButton(
+          SkotiqIconButton(
+            icon: Icons.close,
             tooltip: 'Close',
-            icon: const Icon(Icons.close, size: 18),
+            size: IconButtonSize.sm,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],
@@ -317,9 +320,10 @@ class _VariableRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 4),
-                IconButton(
+                SkotiqIconButton(
+                  icon: Icons.copy_outlined,
                   tooltip: 'Copy ${entry.placeholder}',
-                  icon: const Icon(Icons.copy_outlined, size: 14),
+                  size: IconButtonSize.sm,
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: entry.placeholder));
                   },

@@ -81,10 +81,10 @@ class _ParamsEditor extends StatelessWidget {
                             },
                           ),
                         ),
-                        IconButton(
-                          icon: Icon(LucideIcons.x,
-                              size: 14, color: colors.textMuted),
+                        SkotiqIconButton(
+                          icon: LucideIcons.x,
                           tooltip: 'Remove sub-trigger',
+                          size: IconButtonSize.sm,
                           onPressed: () {
                             final newList = List<TargetTrigger>.from(cs)
                               ..removeAt(e.key);
@@ -97,17 +97,16 @@ class _ParamsEditor extends StatelessWidget {
                     ),
                   ),
                 ),
-            TextButton.icon(
+            SkotiqButton(
+              label: 'Add sub-trigger',
+              icon: LucideIcons.plus,
+              variant: ButtonVariant.ghost,
+              size: ButtonSize.small,
               onPressed: () {
                 final newList = List<TargetTrigger>.from(cs)
                   ..add(const AltitudeAboveTrigger(35.0));
                 onChanged(isAnd ? AndTrigger(newList) : OrTrigger(newList));
               },
-              icon: Icon(LucideIcons.plus, size: 14, color: colors.primary),
-              label: Text('Add sub-trigger',
-                  style: TextStyle(
-                      fontSize: SkotiqTypography.fontSize12,
-                      color: colors.primary)),
             ),
           ],
         );

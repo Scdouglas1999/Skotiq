@@ -120,10 +120,11 @@ class NotesQuickPromptDialog extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: Icon(LucideIcons.x, color: colors.textMuted),
+                  SkotiqIconButton(
+                    icon: LucideIcons.x,
                     tooltip: 'Skip',
+                    size: IconButtonSize.sm,
+                    onPressed: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
@@ -135,9 +136,11 @@ class NotesQuickPromptDialog extends ConsumerWidget {
                     color: colors.textMuted),
               ),
               const SizedBox(height: 14),
-              FilledButton.icon(
-                icon: const Icon(LucideIcons.pencil, size: 14),
-                label: const Text('Write note'),
+              SkotiqButton(
+                label: 'Write note',
+                icon: LucideIcons.pencil,
+                variant: ButtonVariant.primary,
+                size: ButtonSize.small,
                 onPressed: () async {
                   Navigator.of(context).pop();
                   await showDialog<JournalNote>(
@@ -152,7 +155,10 @@ class NotesQuickPromptDialog extends ConsumerWidget {
                 },
               ),
               const SizedBox(height: 8),
-              TextButton(
+              SkotiqButton(
+                label: "Don't ask again",
+                variant: ButtonVariant.ghost,
+                size: ButtonSize.small,
                 onPressed: () async {
                   // "Don't ask again" disables the prompt for the
                   // current user globally; they can re-enable it from
@@ -160,7 +166,6 @@ class NotesQuickPromptDialog extends ConsumerWidget {
                   await ref.read(notesPromptToggleProvider)(false);
                   if (context.mounted) Navigator.of(context).pop();
                 },
-                child: const Text("Don't ask again"),
               ),
             ],
           ),
