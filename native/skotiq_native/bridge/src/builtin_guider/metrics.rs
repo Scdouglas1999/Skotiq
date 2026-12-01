@@ -8,8 +8,8 @@ use crate::builtin_guider::config::{
 use crate::builtin_guider::dither::abandon_dither;
 use crate::builtin_guider::loop_runner::resolve_devices;
 use crate::builtin_guider::state::{
-    guide_offset_arcsec, BuiltinGuiderState, DecDirection, GuideCalibration, GuideFrame,
-    GuideReferenceStar, GuideSnapshot, SettleSpec, RMS_HISTORY_LEN,
+    BuiltinGuiderState, DecDirection, GuideCalibration, GuideFrame, GuideReferenceStar,
+    GuideSnapshot, SettleSpec, RMS_HISTORY_LEN,
 };
 use crate::device_manager::get_device_manager;
 use crate::error::SkotiqError;
@@ -157,15 +157,15 @@ pub(crate) fn record_guide_offset(
     offset: Vec2,
     pixel_scale: f64,
 ) -> Result<(), SkotiqError> {
-    let offset_arcsec = guide_offset_arcsec(offset, pixel_scale).ok_or_else(|| {
-        SkotiqError::operation_failed(
+    if !pixel_scale.is_finite() || pixel_scale <= 0.0 {
+        return Err(SkotiqError::operation_failed(
             "Built-in guider has no valid guide-camera pixel scale".to_string(),
-        )
-    })?;
-    if !guard.dither_pending {
-        push_arcsec_sample(&mut guard.rms_samples_arcsec, offset_arcsec);
+        ));
     }
-    let (rms_ra, rms_dec, rms_total) = axis_rms(&guard.rms_samples_arcsec);
+    if !guard.dither_pending {
+        push_offset_sample(&mut guard.rms_samples_px, offset);
+    }
+    let (rms_ra, rms_dec, rms_total) = axis_rms(&guard.rms_samples_px);
     guard.last_status.rms_ra = rms_ra;
     guard.last_status.rms_dec = rms_dec;
     guard.last_status.rms_total = rms_total;
@@ -173,8 +173,8 @@ pub(crate) fn record_guide_offset(
     Ok(())
 }
 
-/// Append a per-axis arcsec error sample, capped to the rolling window.
-pub(crate) fn push_arcsec_sample(samples: &mut Vec<Vec2>, sample: Vec2) {
+/// Append a per-axis guide error sample, capped to the rolling window.
+pub(crate) fn push_offset_sample(samples: &mut Vec<Vec2>, sample: Vec2) {
     if !sample.x.is_finite() || !sample.y.is_finite() {
         return;
     }

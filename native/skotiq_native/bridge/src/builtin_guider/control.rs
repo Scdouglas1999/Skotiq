@@ -305,7 +305,7 @@ pub(crate) async fn stop_locked() -> Result<(), SkotiqError> {
         guard.rms_history.clear();
         // Carrying the previous session's samples into the next one would make
         // the first frames of a new session report the old target's guiding.
-        guard.rms_samples_arcsec.clear();
+        guard.rms_samples_px.clear();
         guard.last_status.rms_ra = 0.0;
         guard.last_status.rms_dec = 0.0;
         guard.last_status.rms_total = 0.0;

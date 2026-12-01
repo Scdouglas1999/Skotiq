@@ -146,13 +146,11 @@ class Phd2Status {
 
   final bool connected;
 
-  /// RMS error in RA (arcseconds)
+  /// Root mean square distance of the guide star from its lock position,
+  /// guide-camera pixels, per axis and total. [pixelScale] turns it into
+  /// arcseconds.
   final double rmsRa;
-
-  /// RMS error in Dec (arcseconds)
   final double rmsDec;
-
-  /// Total RMS error (arcseconds)
   final double rmsTotal;
 
   /// Signal-to-noise ratio of guide star

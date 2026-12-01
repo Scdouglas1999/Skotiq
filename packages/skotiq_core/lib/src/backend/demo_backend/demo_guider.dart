@@ -48,8 +48,8 @@ class DemoGuider {
 
   Phd2Status status() {
     final active = guiding;
-    final rmsRa = active ? _rmsRa * pixelScaleArcsec : 0.0;
-    final rmsDec = active ? _rmsDec * pixelScaleArcsec : 0.0;
+    final rmsRa = active ? _rmsRa : 0.0;
+    final rmsDec = active ? _rmsDec : 0.0;
     return Phd2Status(
       deviceId: connected ? DemoDeviceIds.guider : null,
       state: connected ? state : DemoGuiderState.stopped,

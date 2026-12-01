@@ -23,10 +23,10 @@ pub struct GuiderStatus {
     /// What the guider is doing. The app spells it as a word for the
     /// headless API: `test_fixtures/guider_state/words.json`.
     pub state: GuiderActivity,
-    /// Root mean square distance of the guide star from its lock position.
-    /// PHD2 reports pixels over the guiding session's last 100 steps; the
-    /// built-in guider reports arcseconds. The RMS PHD2 itself shows is
-    /// [`Guider::shown_rms`].
+    /// Root mean square distance of the guide star from its lock position,
+    /// in guide-camera pixels: PHD2's over the guiding session's last 100
+    /// steps, the built-in guider's over its recent window. The RMS PHD2
+    /// itself shows is [`Guider::shown_rms`].
     pub rms_ra: f64,
     pub rms_dec: f64,
     pub rms_total: f64,
@@ -414,14 +414,11 @@ impl Guider {
                     total: graph.total_px,
                 }
             }
-            Self::Builtin => {
-                let scale = status.pixel_scale?;
-                GuideRmsPx {
-                    ra: status.rms_ra / scale,
-                    dec: status.rms_dec / scale,
-                    total: status.rms_total / scale,
-                }
-            }
+            Self::Builtin => GuideRmsPx {
+                ra: status.rms_ra,
+                dec: status.rms_dec,
+                total: status.rms_total,
+            },
         };
         (shown.total.is_finite() && shown.total > 0.0).then_some(shown)
     }

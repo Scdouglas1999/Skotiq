@@ -35,17 +35,6 @@ pub(crate) fn binned_guide_pixel_scale(unbinned_pixel_scale: f64, binning: i32) 
     Some(unbinned_pixel_scale * f64::from(binning))
 }
 
-pub(crate) fn guide_offset_arcsec(offset_pixels: Vec2, pixel_scale_arcsec: f64) -> Option<Vec2> {
-    if !pixel_scale_arcsec.is_finite() || pixel_scale_arcsec <= 0.0 {
-        return None;
-    }
-
-    Some(Vec2 {
-        x: offset_pixels.x * pixel_scale_arcsec,
-        y: offset_pixels.y * pixel_scale_arcsec,
-    })
-}
-
 #[derive(Clone, Debug)]
 pub(crate) struct GuideReferenceStar {
     pub(crate) x: f64,
@@ -156,11 +145,10 @@ impl GuideSnapshot {
 pub struct BuiltinGuideStatus {
     pub connected: bool,
     pub state: GuiderActivity,
-    /// Current RA-axis guide error in arcseconds.
+    /// RMS guide error over the recent window, guide-camera pixels: RA axis,
+    /// Dec axis and total.
     pub rms_ra: f64,
-    /// Current Dec-axis guide error in arcseconds.
     pub rms_dec: f64,
-    /// Current total guide error in arcseconds.
     pub rms_total: f64,
     pub snr: f64,
     pub star_mass: f64,
@@ -298,14 +286,9 @@ pub(crate) struct BuiltinGuiderState {
     /// Recent per-frame total RMS (pixels), newest last, capped in length. Drives
     /// adaptive dither settle tolerance (poorer seeing -> looser settle).
     pub(crate) rms_history: Vec<f64>,
-    /// Recent per-axis guide errors in ARCSEC, newest last, capped in length.
-    ///
-    /// Backs the `rms_ra`/`rms_dec`/`rms_total` this guider reports. Those fields
-    /// live on a PHD2-shaped status struct that PHD2 fills with a genuine
-    /// root-mean-square, so they must be an RMS over this window too: the current
-    /// frame's absolute offset under the same "RMS Tot" label is a strictly
-    /// noisier statistic, and makes this guider look worse than PHD2 for free.
-    pub(crate) rms_samples_arcsec: Vec<Vec2>,
+    /// Recent per-axis guide errors in guide-camera pixels, newest last,
+    /// capped in length: the window behind the reported `rms_*`.
+    pub(crate) rms_samples_px: Vec<Vec2>,
     /// Native, unbinned guide-camera sampling in arcsec/pixel. Derived from the
     /// active profile focal length and the selected camera's physical pixel size.
     /// Kept separately so a live binning config change can update the reported
@@ -344,7 +327,7 @@ impl Default for BuiltinGuiderState {
             pulse_debt: PulseDebt::default(),
             dither_step: 0,
             rms_history: Vec::new(),
-            rms_samples_arcsec: Vec::new(),
+            rms_samples_px: Vec::new(),
             unbinned_pixel_scale: None,
             stop_flag: None,
             task: None,

@@ -46,12 +46,7 @@ mixin _DemoGuidingOps on _DemoRigCore {
     _after(delay, () {
       if (_guider.state != DemoGuiderState.settling) return;
       _guider.state = DemoGuiderState.guiding;
-      final status = _guider.status();
-      _emitGuiding(
-        bridge.GuidingEvent.settled(
-          rms: status.rmsTotal / DemoGuider.pixelScaleArcsec,
-        ),
-      );
+      _emitGuiding(bridge.GuidingEvent.settled(rms: _guider.status().rmsTotal));
     });
   }
 
