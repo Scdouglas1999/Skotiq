@@ -1,0 +1,30 @@
+{
+  "cases": {
+    "": false,
+    " Darks ": true,
+    "Blank": true,
+    "Blocked": true,
+    "Cap": true,
+    "Capella": false,
+    "Closed": true,
+    "DARK": true,
+    "Dark 2": false,
+    "Dark Sky": false,
+    "Ha": false,
+    "L": false,
+    "Lum": false,
+    "OPAQUE": true,
+    "dark": true,
+    "shutter": true
+  },
+  "names": [
+    "dark",
+    "darks",
+    "blank",
+    "opaque",
+    "closed",
+    "shutter",
+    "cap",
+    "blocked"
+  ]
+}

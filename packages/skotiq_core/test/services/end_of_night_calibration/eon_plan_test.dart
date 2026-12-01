@@ -5,6 +5,8 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/src/database/database.dart' as db;
 
+import '../../harness/fixture.dart';
+
 db.DbCapturedImage light(
   int id, {
   double exposure = 90,
@@ -137,6 +139,14 @@ void main() {
     test('does not mistake a filter for a blank', () {
       expect(findDarkSlot(const ['L', 'Dark Sky', 'Ha']), isNull);
       expect(findDarkSlot(null), isNull);
+    });
+
+    test('reads slot names as the sequencer does', () {
+      final pinned = fixture('wire_words/dark_slot_names.json') as Map;
+      expect(darkSlotNames, (pinned['names'] as List).toSet());
+      for (final MapEntry(:key, :value) in (pinned['cases'] as Map).entries) {
+        expect(findDarkSlot([key as String]) != null, value, reason: key);
+      }
     });
   });
 

@@ -185,16 +185,23 @@ async fn autofocus_on_the_dark_slot_moves_off_it_and_does_not_restore_it() {
     assert_eq!(ops.filter_position.load(Ordering::SeqCst), 1);
 }
 
+/// The names, and how sample slot names read, as the app's end-of-night
+/// calibration reads them (`eon_plan_test.dart` holds `findDarkSlot` to it).
 #[test]
 fn dark_slot_names_match_the_end_of_night_calibration() {
-    for name in [
-        "DARK", "dark", " Darks ", "Blank", "OPAQUE", "Closed", "shutter", "Cap", "Blocked",
-    ] {
-        assert!(is_dark_slot_name(name), "{name}");
-    }
-    for name in ["L", "Ha", "Dark Sky", "Lum", "", "Capella"] {
-        assert!(!is_dark_slot_name(name), "{name}");
-    }
+    let cases: serde_json::Map<String, serde_json::Value> = [
+        "DARK", "dark", " Darks ", "Blank", "OPAQUE", "Closed", "shutter", "Cap", "Blocked", "L",
+        "Ha", "Dark Sky", "Dark 2", "Lum", "", "Capella",
+    ]
+    .into_iter()
+    .map(|name| (name.to_string(), is_dark_slot_name(name).into()))
+    .collect();
+    skotiq_wire_fixtures::pin_json(
+        "wire_words/dark_slot_names.json",
+        &serde_json::json!({ "names": DARK_SLOT_NAMES, "cases": cases }),
+        "the dark slot names changed: regenerate with SKOTIQ_WRITE_FIXTURES=1 and update \
+         findDarkSlot in eon_plan.dart",
+    );
 }
 
 fn exposure_node(id: &str, frame_type: &str, filter: &str, index: Option<i32>) -> RuntimeNode {
