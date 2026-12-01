@@ -56,10 +56,7 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
 
   late final PlanetariumSearchController _search = PlanetariumSearchController(
     search: (query) => ref.read(objectSearchProvider.notifier).search(query),
-    clear: () {},
-    debounce: const Duration(milliseconds: 250),
-    clearsShortQuery: false,
-    parsesCoordinates: true,
+    clear: () => ref.read(objectSearchProvider.notifier).clear(),
   );
   bool _showFilters = false;
 
@@ -138,60 +135,15 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
                 constraints: BoxConstraints(maxHeight: maxOverlayHeight),
                 child: Consumer(
                   builder: (context, ref, child) {
-                    if (_search.coordinate != null) {
-                      final coord = _search.coordinate!;
-                      return Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SearchCategoryHeader(
-                            title: 'Coordinates',
-                            icon: SkotiqIcons.compass,
-                            colors: widget.colors,
-                          ),
-                          MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                ref
-                                    .read(flyToRequestProvider.notifier)
-                                    .flyTo(coord);
-                                _hideOverlay();
-                                _focusNode.unfocus();
-                              },
-                              child: ListTile(
-                                dense: true,
-                                leading: Container(
-                                  width: 32,
-                                  height: 32,
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: widget.colors.accent
-                                        .withValues(alpha: 0.2),
-                                    borderRadius: BorderRadius.circular(
-                                        SkotiqTokens.radiusXs),
-                                  ),
-                                  child: Icon(
-                                    SkotiqIcons.crosshair,
-                                    size: 16,
-                                    color: widget.colors.accent,
-                                  ),
-                                ),
-                                title: Text(
-                                  'Go to coordinates',
-                                  style: TextStyle(
-                                      color: widget.colors.textPrimary),
-                                ),
-                                subtitle: Text(
-                                  'RA ${CoordinateFormat.raCompact(coord.ra)}, Dec ${CoordinateFormat.decCompact(coord.dec)}',
-                                  style: TextStyle(
-                                      color: widget.colors.textMuted,
-                                      fontSize: SkotiqTypography.fontSize11),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                    final coord = _search.coordinate;
+                    if (coord != null) {
+                      return CoordinateSearchResult(
+                        coordinate: coord,
+                        colors: widget.colors,
+                        onTap: () {
+                          _hideOverlay();
+                          _focusNode.unfocus();
+                        },
                       );
                     }
 
@@ -708,6 +660,74 @@ class _SearchHeaderState extends ConsumerState<SearchHeader> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// A typed coordinate offered as a search result: tapping it flies the sky
+/// there, then [onTap] runs.
+class CoordinateSearchResult extends ConsumerWidget {
+  const CoordinateSearchResult({
+    super.key,
+    required this.coordinate,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final CelestialCoordinate coordinate;
+  final SkotiqColors colors;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SearchCategoryHeader(
+          title: 'Coordinates',
+          icon: SkotiqIcons.compass,
+          colors: colors,
+        ),
+        MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              ref.read(flyToRequestProvider.notifier).flyTo(coordinate);
+              onTap();
+            },
+            child: ListTile(
+              dense: true,
+              leading: Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: colors.accent.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(SkotiqTokens.radiusXs),
+                ),
+                child: Icon(
+                  SkotiqIcons.crosshair,
+                  size: 16,
+                  color: colors.accent,
+                ),
+              ),
+              title: Text(
+                'Go to coordinates',
+                style: TextStyle(color: colors.textPrimary),
+              ),
+              subtitle: Text(
+                'RA ${CoordinateFormat.raCompact(coordinate.ra)}, '
+                'Dec ${CoordinateFormat.decCompact(coordinate.dec)}',
+                style: TextStyle(
+                  color: colors.textMuted,
+                  fontSize: SkotiqTypography.fontSize11,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -23,22 +23,15 @@ CelestialCoordinate? parsePlanetariumSearchCoordinates(String input) {
 
 /// What the planetarium's search fields do with each edit: coordinates are
 /// offered as a place to go, two or more characters are searched once typing
-/// pauses for [debounce], and shorter text drops the previous results when
-/// [clearsShortQuery].
+/// pauses, and shorter text, which cannot be searched, drops the previous
+/// results instead of showing them under unrelated input.
 class PlanetariumSearchController {
-  PlanetariumSearchController({
-    required this.search,
-    required this.clear,
-    required this.debounce,
-    required this.clearsShortQuery,
-    required this.parsesCoordinates,
-  });
+  PlanetariumSearchController({required this.search, required this.clear});
+
+  static const debounce = Duration(milliseconds: 250);
 
   final void Function(String query) search;
   final void Function() clear;
-  final Duration debounce;
-  final bool clearsShortQuery;
-  final bool parsesCoordinates;
 
   Timer? _pending;
   CelestialCoordinate? _coordinate;
@@ -50,15 +43,14 @@ class PlanetariumSearchController {
   /// was sent.
   void textChanged(String text, {void Function()? onSearched}) {
     _pending?.cancel();
-    _coordinate =
-        parsesCoordinates ? parsePlanetariumSearchCoordinates(text) : null;
+    _coordinate = parsePlanetariumSearchCoordinates(text);
     if (_coordinate != null) return;
     if (text.length >= 2) {
       _pending = Timer(debounce, () {
         search(text);
         onSearched?.call();
       });
-    } else if (clearsShortQuery) {
+    } else {
       clear();
     }
   }

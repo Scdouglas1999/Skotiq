@@ -5,11 +5,15 @@ class MobileSearchSheet extends ConsumerStatefulWidget {
   final ScrollController scrollController;
   final ValueChanged<CelestialObject> onObjectSelected;
 
+  /// Runs after typed coordinates flew the sky there.
+  final VoidCallback onCoordinatesChosen;
+
   const MobileSearchSheet({
     super.key,
     required this.colors,
     required this.scrollController,
     required this.onObjectSelected,
+    required this.onCoordinatesChosen,
   });
 
   @override
@@ -20,12 +24,7 @@ class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
   final _searchController = TextEditingController();
   late final PlanetariumSearchController _search = PlanetariumSearchController(
     search: (query) => ref.read(objectSearchProvider.notifier).search(query),
-    // A one-character query cannot be searched. Drop the previous query's
-    // results instead of displaying them under unrelated input.
     clear: () => ref.read(objectSearchProvider.notifier).clear(),
-    debounce: const Duration(milliseconds: 300),
-    clearsShortQuery: true,
-    parsesCoordinates: false,
   );
 
   @override
@@ -106,6 +105,21 @@ class _MobileSearchSheetState extends ConsumerState<MobileSearchSheet> {
   Widget _buildResults(ObjectSearchState searchState) {
     if (_searchController.text.isEmpty) {
       return _buildQuickPicks();
+    }
+
+    final coordinate = _search.coordinate;
+    if (coordinate != null) {
+      return Align(
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: CoordinateSearchResult(
+            coordinate: coordinate,
+            colors: widget.colors,
+            onTap: widget.onCoordinatesChosen,
+          ),
+        ),
+      );
     }
 
     if (searchState.isSearching) {

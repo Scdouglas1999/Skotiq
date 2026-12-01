@@ -10,6 +10,7 @@ import 'package:skotiq_core/providers.dart';
 import '../../../tours/tour_target.dart';
 import '../planetarium_screen.dart';
 import 'planetarium_search_controller.dart';
+import 'search_header.dart';
 
 part 'mobile_widgets/view_and_slew_controls.dart';
 part 'mobile_widgets/search_sheet.dart';

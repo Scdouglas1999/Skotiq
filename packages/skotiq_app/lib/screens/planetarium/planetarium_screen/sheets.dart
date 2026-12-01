@@ -151,6 +151,7 @@ extension _PlanetariumScreenSheets on _PlanetariumScreenState {
               ref.read(skyViewStateProvider.notifier).lookAt(obj.coordinates);
               Navigator.of(context).pop();
             },
+            onCoordinatesChosen: () => Navigator.of(context).pop(),
           ),
         ),
       ),
