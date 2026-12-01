@@ -180,7 +180,6 @@ class LanUpdateReceiver {
 
     final reader = LanUpdateFrameReader(socket, idleTimeout: _idleTimeout);
     try {
-      // Authentication phase
       final authenticated = await _authenticateClient(
         reader,
         socket,
