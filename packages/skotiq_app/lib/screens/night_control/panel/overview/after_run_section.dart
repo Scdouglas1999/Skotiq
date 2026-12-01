@@ -1,6 +1,6 @@
 // "After the run" on Tonight's Overview: what a run that ended leaves to do.
 // Starting again is the header's Start; this is the rest: look at what was
-// taken, and put away what the run left on.
+// taken, take the dawn flats, and put away what the run left on.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -75,6 +75,7 @@ class NightAfterRunSection extends ConsumerWidget {
       onReview: sessionId == null
           ? null
           : () => context.push(AppRoutes.sessionReviewOfSession(sessionId)),
+      onFlats: () => context.push(AppRoute.flatWizard.path),
       onPark: after.mountUnparked ? () => open(NightPanelTab.mount) : null,
       onWarm: after.coolerOn ? () => open(NightPanelTab.camera) : null,
     );
@@ -88,11 +89,13 @@ class NightAfterRunView extends StatelessWidget {
   const NightAfterRunView({
     super.key,
     required this.onReview,
+    required this.onFlats,
     required this.onPark,
     required this.onWarm,
   });
 
   final VoidCallback? onReview;
+  final VoidCallback onFlats;
   final VoidCallback? onPark;
   final VoidCallback? onWarm;
 
@@ -110,6 +113,12 @@ class NightAfterRunView extends StatelessWidget {
               label: l10n.text('nightAfterRunReview'),
               onPressed: onReview,
               disabledReason: l10n.text('nightAfterRunNoSession'),
+            ),
+            NightPanelButtonSpec(
+              key: const ValueKey<String>('nightAfterRun.flats'),
+              label: l10n.text('nightAfterRunFlats'),
+              tooltip: l10n.text('nightAfterRunFlatsHint'),
+              onPressed: onFlats,
             ),
           ],
         ),

@@ -36,10 +36,22 @@ abstract final class ShellNavigation {
 
   /// Whether [destination] is where the operator is at [location]: the
   /// route there, a route nested below it, or a route it hosts on the rail
-  /// (the Flat wizard is a Darkroom tool).
+  /// (a pushed Stack result is a Darkroom surface).
   static bool hosts(AppRoute destination, String location) =>
       destination.contains(location) ||
       AppRoute.of(location)?.railHost == destination;
+
+  /// The location the rail and the phone bar read for [stack], the
+  /// locations on screen from the bottom up: the top one, unless it is a
+  /// setup tool opened over another screen, which leaves that screen lit.
+  static String railLocation(List<String> stack) {
+    final top = stack.last;
+    if (stack.length < 2 || AppRoute.of(top)?.opensOverOrigin != true) {
+      return top;
+    }
+    final origin = stack[stack.length - 2];
+    return AppRoute.of(origin)?.railHost == null ? top : origin;
+  }
 
   /// Index into [rail] of the destination that hosts [location], or -1 when
   /// none does.

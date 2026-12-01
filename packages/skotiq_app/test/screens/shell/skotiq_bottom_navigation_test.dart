@@ -70,11 +70,15 @@ void main() {
     // the bar silent on a screen it can reach.
     expect(await _selectedLabels(tester, '/settings'), ['More']);
     expect(await _selectedLabels(tester, '/settings/plate-solving'), ['More']);
-    // The rail's hosts hold on a phone too: the Flat wizard is a Darkroom
-    // tool and Polar alignment an Equipment one, both behind More.
-    expect(await _selectedLabels(tester, '/flat-wizard'), ['More']);
-    expect(await _selectedLabels(tester, '/polar-alignment'), ['More']);
+    // The rail's hosts hold on a phone too: a Stack result is a Darkroom
+    // surface, behind More.
     expect(await _selectedLabels(tester, '/stack-result?id=3'), ['More']);
+  });
+
+  testWidgets('a setup tool opened on its own lights Imaging', (tester) async {
+    final imaging = await _selectedLabels(tester, '/imaging');
+    expect(await _selectedLabels(tester, '/flat-wizard'), imaging);
+    expect(await _selectedLabels(tester, '/polar-alignment'), imaging);
   });
 
   testWidgets('a route nothing owns lights nothing', (tester) async {

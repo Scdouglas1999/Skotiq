@@ -16,6 +16,8 @@ import 'package:skotiq_app/screens/night_control/header/night_header_bar.dart';
 import 'package:skotiq_app/screens/night_control/night_control_contracts.dart';
 import 'package:skotiq_app/screens/night_control/night_control_layout.dart';
 import 'package:skotiq_app/screens/night_control/night_control_screen.dart';
+import 'package:skotiq_app/screens/night_control/data/session/setup_steps_provider.dart';
+import 'package:skotiq_app/screens/night_control/setup/night_setup_strip.dart';
 import 'package:skotiq_app/screens/night_control/panel/night_right_panel.dart';
 import 'package:skotiq_app/services/run_critical_alerts.dart';
 import 'package:skotiq_app/startup/always_on_services.dart';
@@ -88,6 +90,21 @@ void main() {
 
           expect(find.byType(NightHeaderBar), findsOneWidget);
           _expectWholeActionBar(tester, screen);
+
+          // The night's setup tools sit under the header, one click each.
+          final setup = find.byType(NightSetupStrip);
+          expect(setup, findsOneWidget);
+          expect(
+            tester.getRect(setup).top,
+            greaterThanOrEqualTo(
+              tester.getRect(find.byType(NightHeaderBar)).bottom,
+            ),
+          );
+          for (final step in NightSetupStepId.values) {
+            expect(find.byKey(ValueKey<String>('nightSetup.${step.name}')),
+                findsOneWidget,
+                reason: step.name);
+          }
 
           // The selected tab is the one on show.
           final panel = find.byType(NightRightPanel);

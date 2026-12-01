@@ -210,13 +210,16 @@ void main() {
     expect(find.text('After the run'), findsNothing);
   });
 
-  testWidgets('nothing left on: only the session is offered', (tester) async {
+  testWidgets('nothing left on: the session and the flats are offered',
+      (tester) async {
     var reviews = 0;
+    var flats = 0;
     await pumpPanel(
       tester,
       overrides: const [],
       child: NightAfterRunView(
         onReview: () => reviews++,
+        onFlats: () => flats++,
         onPark: null,
         onWarm: null,
       ),
@@ -225,6 +228,8 @@ void main() {
     expect(find.text('Warm camera…'), findsNothing);
     await tester.tap(find.text('Review session'));
     expect(reviews, 1);
+    await tester.tap(find.text('Take flats…'));
+    expect(flats, 1);
   });
 
   testWidgets('before a run the checklist replaces frame and session',

@@ -467,8 +467,8 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
     return PopScope(
       canPop: !_isCalculating,
       child: SkotiqDialog(
-        title: 'Calibrate flat exposures',
-        icon: SkotiqIcons.sun,
+        title: 'Flat exposures for this sequence',
+        icon: LucideIcons.calculator,
         width: 700,
         height: 600,
         scrollableBody: false,

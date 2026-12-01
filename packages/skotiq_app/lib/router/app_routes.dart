@@ -165,8 +165,9 @@ enum AppRoute {
     showsItself: {ShellOverlay.polarAlignmentRun},
   ),
 
-  /// A tool, not a place: reached from Darkroom > Calibration, Imaging's
-  /// calibration section and the palette.
+  /// A tool, not a place: reached from Tonight's setup strip and After the
+  /// run, Imaging's calibration section, Darkroom > Calibration and the
+  /// palette.
   flatWizard(
     '/flat-wizard',
     label: TranslatedLabel('navFlatWizard'),
@@ -348,10 +349,18 @@ enum AppRoute {
   AppRoute? get railHost => switch (this) {
         _ when group != null => this,
         imagingPreview => imaging,
-        polarAlignment => equipment,
-        flatWizard || stackResult => darkroom,
+        polarAlignment || flatWizard => imaging,
+        stackResult => darkroom,
         mosaicProjects || mosaicProject => planner,
         _ => null,
+      };
+
+  /// A setup tool opened over another screen. While it is open the rail
+  /// keeps lighting the screen it was opened from, the one closing it
+  /// returns to; opened on its own it lights its [railHost].
+  bool get opensOverOrigin => switch (this) {
+        polarAlignment || flatWizard => true,
+        _ => false,
       };
 
   /// Whether this path only forwards to another location.

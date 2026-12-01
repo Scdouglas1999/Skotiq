@@ -570,7 +570,8 @@ void main() {
       expect(site.route, '/settings?section=location');
     });
 
-    test('park before dawn off is stated, not hidden', () async {
+    test('park before dawn off is stated, with the way to turn it on',
+        () async {
       final h = await sessionHarness(
         overrides: _readyRig(
           settings: AppSettingsState(
@@ -582,10 +583,10 @@ void main() {
         ),
       );
       final items = await _checklist(h);
-      expect(
-        _item(items, ChecklistItemId.dawn).detail!.key,
-        'nightSessionCheckDawnOff',
-      );
+      final dawn = _item(items, ChecklistItemId.dawn);
+      expect(dawn.detail!.key, 'nightSessionCheckDawnOff');
+      expect(dawn.actionLabel?.key, 'nightSessionActionSettings');
+      expect(dawn.route, '/settings?section=sequencer');
     });
 
     test('no capture folder blocks the run', () async {
@@ -732,6 +733,8 @@ void main() {
       ]);
       expect(row.state, ChecklistItemState.attention);
       expect(row.detail!.key, 'nightSessionCheckMountParkedStays');
+      // Its fix is on the Mount tab.
+      expect(row.actionLabel?.key, 'nightSessionActionUnpark');
     });
 
     test('a disabled Unpark step does not count', () async {

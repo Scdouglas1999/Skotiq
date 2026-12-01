@@ -1,5 +1,41 @@
 part of '../flat_wizard_screen.dart';
 
+/// The way back to the screen the wizard was opened from; opened on its
+/// own, to Imaging. A run keeps going on its own once started, so leaving
+/// is never refused.
+class _BackButton extends StatelessWidget {
+  const _BackButton({required this.compact});
+
+  /// Icon only, where the header has no room for the label.
+  final bool compact;
+
+  void _leave(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(AppRoute.imaging.path);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (compact) {
+      return SkotiqIconButton(
+        icon: SkotiqIcons.arrowLeft,
+        tooltip: 'Back',
+        onPressed: () => _leave(context),
+      );
+    }
+    return SkotiqButton(
+      label: 'Back',
+      icon: SkotiqIcons.arrowLeft,
+      variant: ButtonVariant.ghost,
+      size: ButtonSize.small,
+      onPressed: () => _leave(context),
+    );
+  }
+}
+
 /// Where the flats are saved, as a ghost button that changes it.
 class _SaveFolderButton extends ConsumerWidget {
   const _SaveFolderButton({required this.compact});

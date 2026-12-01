@@ -64,11 +64,33 @@ void main() {
     });
 
     test(
-        'the Flat wizard is off the rail, in the palette, hosted by the '
-        'Darkroom', () {
-      expect(ShellNavigation.rail, isNot(contains(AppRoute.flatWizard)));
-      expect(AppRoute.flatWizard.palette, isTrue);
-      expect(AppRoute.flatWizard.railHost, AppRoute.darkroom);
+        'the setup tools are off the rail, in the palette, hosted by '
+        'Imaging', () {
+      for (final tool in [AppRoute.flatWizard, AppRoute.polarAlignment]) {
+        expect(ShellNavigation.rail, isNot(contains(tool)));
+        expect(tool.palette, isTrue);
+        expect(tool.railHost, AppRoute.imaging);
+      }
+    });
+
+    test('a setup tool opened over a screen leaves that screen lit', () {
+      expect(
+        ShellNavigation.railLocation(['/dashboard', '/polar-alignment']),
+        '/dashboard',
+      );
+      expect(
+        ShellNavigation.railLocation(['/darkroom', '/flat-wizard']),
+        '/darkroom',
+      );
+      // Opened on its own, or over a screen no rail item hosts, it lights
+      // its own host.
+      expect(ShellNavigation.railLocation(['/polar-alignment']),
+          '/polar-alignment');
+      expect(ShellNavigation.railLocation(['/settings', '/flat-wizard']),
+          '/flat-wizard');
+      // Any other pushed screen is where the operator is.
+      expect(ShellNavigation.railLocation(['/analytics', '/darkroom']),
+          '/darkroom');
     });
 
     test('the phone bar has four routed slots', () {
@@ -118,9 +140,9 @@ void main() {
       expect(ShellNavigation.railIndexFor('/mosaic/7'),
           railIndexOf(AppRoute.planner));
       expect(ShellNavigation.railIndexFor('/polar-alignment'),
-          railIndexOf(AppRoute.equipment));
+          railIndexOf(AppRoute.imaging));
       expect(ShellNavigation.railIndexFor('/flat-wizard'),
-          railIndexOf(AppRoute.darkroom));
+          railIndexOf(AppRoute.imaging));
     });
 
     // A lit rail item is the shell's strongest claim about where the operator

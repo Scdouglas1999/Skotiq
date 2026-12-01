@@ -547,10 +547,10 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
           // Every action below that ends up mutating the sequence tree must
           // respect canEditSequenceProvider. "Export Sequence File"
           // and "Slew to Target" are read-only/runtime operations and
-          // stay enabled. "Polar Alignment" navigates to another screen
-          // and is also not an edit. The disabled-button visual is
-          // already wired through _ToolbarIconButton / overflow popup
-          // when `onPressed == null`.
+          // stay enabled. "Polar alignment" and "Take flats" navigate to
+          // another screen and are not edits either. The disabled-button
+          // visual is already wired through _ToolbarIconButton / overflow
+          // popup when `onPressed == null`.
           final lockedTooltipSuffix =
               canEdit ? '' : ' (locked while sequence is running)';
           final actions = <_ToolbarAction>[
@@ -566,10 +566,11 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
               onPressed: canEdit ? openWizard : null,
             ),
             _ToolbarAction(
-              icon: LucideIcons.sun,
+              icon: LucideIcons.calculator,
               label: sequence == null
-                  ? 'Calibrate flat exposures (create or open a sequence first)'
-                  : 'Calibrate flat exposures$lockedTooltipSuffix',
+                  ? 'Set flat exposures for this sequence (create or open a '
+                      'sequence first)'
+                  : 'Set flat exposures for this sequence$lockedTooltipSuffix',
               onPressed: canEdit && sequence != null ? openFlatWizard : null,
             ),
             _ToolbarAction(
@@ -611,9 +612,14 @@ class _SequenceToolbarState extends ConsumerState<SequenceToolbar> {
             ),
             const _ToolbarAction.divider(),
             _ToolbarAction(
-              icon: LucideIcons.compass,
+              icon: AppRoute.polarAlignment.icon!,
               label: 'Polar alignment',
               onPressed: () => context.push(AppRoute.polarAlignment.path),
+            ),
+            _ToolbarAction(
+              icon: AppRoute.flatWizard.icon!,
+              label: 'Take flats',
+              onPressed: () => context.push(AppRoute.flatWizard.path),
             ),
             _ToolbarAction(
               icon: LucideIcons.crosshair,
