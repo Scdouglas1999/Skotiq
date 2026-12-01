@@ -17,7 +17,7 @@ import '../job_manager.dart';
 import '../request_context.dart';
 import '../response_helpers.dart';
 import '../validation.dart';
-import 'filesystem_handlers.dart';
+import '../allowed_roots.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
 
@@ -416,7 +416,7 @@ class ImagingHandlers implements RouteSource {
     }
 
     final filePath = requireString(payload, 'filePath');
-    final canonicalFilePath = await FileSystemHandlers(
+    final canonicalFilePath = await AllowedRoots(
       container,
     ).canonicalizeAllowedPath(filePath);
     if (canonicalFilePath == null) {
