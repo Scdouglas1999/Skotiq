@@ -675,19 +675,18 @@ class SequenceExecutor {
     _liveStacking.resetForRun();
     _frames.clearVerdicts();
 
-    // Replay Debug — stamp the active sequence_runs.id onto the
-    // Rust executor so every subsequent emitted DecisionEvent carries
-    // the FK. We push it before sequencerStart() so the first
-    // "Sequence started" lifecycle decision the executor emits already
-    // has the right run id. Failure to push is logged but does not
-    // abort the run — the replay log will simply have null run_ids
-    // for the affected rows, and our Dart-side `_persistReplayDecision`
-    // falls back to `currentRunIdProvider`.
+    // Stamped before sequencerStart() so the first lifecycle decision and
+    // the run's checkpoint carry the run's records. A failed push is logged
+    // and the run goes on: its replay rows fall back to
+    // `currentRunIdProvider`, and its checkpoint names no run.
     try {
-      await _backend.sequencerSetActiveSequenceRunId(runId);
+      await _backend.sequencerSetActiveSequenceRunId(
+        runId,
+        imagingSessionId: _ref.read(sessionStateProvider).dbSessionId,
+      );
     } catch (e) {
       _logger.warning(
-        'Failed to push active sequence_run_id to Rust executor: $e',
+        'Failed to push the run\'s records to the native executor: $e',
         source: 'SequenceExecutor',
       );
     }

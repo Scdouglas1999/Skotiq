@@ -75,17 +75,25 @@ impl ExecutorHandle {
         self.shared.decision_tx.clone()
     }
 
-    /// Stamp every subsequent decision with the supplied
-    /// `sequence_runs.id`. Called by the bridge once the Dart side has
-    /// inserted the row (a few ms after `start()`). Pass `None` to
-    /// clear the stamp (idle / between runs).
+    /// Stamp the app's records of the run about to start: every later
+    /// decision carries its `sequence_runs.id`, and the run's checkpoint
+    /// carries both ids. The app sets them before `start()` and clears them
+    /// (`RunRecords::default()`) once the run is over.
     ///
-    /// The stamp is only authoritative for events that don't already
-    /// carry a `sequence_run_id`; emitters that compose the event
-    /// themselves can override it.
-    pub fn set_active_sequence_run_id(&self, run_id: Option<i64>) {
-        let mut guard = self.shared.active_sequence_run_id.write();
-        *guard = run_id;
+    /// The run id is only authoritative for events that don't already carry
+    /// a `sequence_run_id`; emitters that compose the event themselves can
+    /// override it.
+    pub fn set_active_run(&self, records: crate::checkpoint::RunRecords) {
+        *self.shared.active_sequence_run_id.write() = records.sequence_run_id;
+        *self.shared.active_imaging_session_id.write() = records.imaging_session_id;
+    }
+
+    /// The app's records of the run in flight; both `None` between runs.
+    pub fn active_run(&self) -> crate::checkpoint::RunRecords {
+        crate::checkpoint::RunRecords {
+            sequence_run_id: *self.shared.active_sequence_run_id.read(),
+            imaging_session_id: *self.shared.active_imaging_session_id.read(),
+        }
     }
 
     /// Read the currently-active sequence_runs id. `None` between runs.

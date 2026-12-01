@@ -4112,7 +4112,7 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
 
     // The streaming writer saves at the start of the run, before any frame.
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
-    while executor.get_checkpoint_info().is_none() {
+    while executor.get_checkpoint_info().unwrap().is_none() {
         assert!(
             tokio::time::Instant::now() < deadline,
             "no streaming checkpoint"
@@ -4120,7 +4120,11 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
     assert_eq!(
-        executor.get_checkpoint_info().unwrap().completed_exposures,
+        executor
+            .get_checkpoint_info()
+            .unwrap()
+            .unwrap()
+            .completed_exposures,
         0
     );
 
@@ -4143,7 +4147,10 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
 
     let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {
-        let info = executor.get_checkpoint_info().expect("checkpoint kept");
+        let info = executor
+            .get_checkpoint_info()
+            .unwrap()
+            .expect("checkpoint kept");
         if info.ended.is_some() {
             assert_eq!(info.ended, Some(crate::checkpoint::RunEnd::Stopped));
             assert_eq!(info.completed_exposures, 7);
@@ -4157,6 +4164,63 @@ async fn a_stopped_run_checkpoint_says_stopped_with_its_final_counts() {
         );
         tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
+}
+
+/// The checkpoint names the app's records of the run it was saved from, as
+/// they stood when the run started: the app clears its stamp at the end of
+/// the run, and the run's last write still names them.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_runs_checkpoint_names_its_records_after_the_app_clears_them() {
+    let dir = std::env::temp_dir().join(format!("skotiq_run_records_ckpt_{}", std::process::id()));
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).expect("clear old checkpoint dir");
+    }
+    std::fs::create_dir_all(&dir).expect("checkpoint dir");
+    let ops = Arc::new(ScriptedDeviceOps::new());
+    let mut executor = super::SequenceExecutor::new();
+    executor.set_devices(crate::executor::AssignedDevices {
+        mount_id: Some("mount-1".to_string()),
+        ..Default::default()
+    });
+    executor.set_checkpoint_dir(&dir);
+    let records = crate::checkpoint::RunRecords {
+        sequence_run_id: Some(41),
+        imaging_session_id: Some(17),
+    };
+    executor.handle().set_active_run(records);
+    let mut executor = start_long_run(executor, ops).await;
+    wait_for_state(&executor, std::time::Duration::from_secs(5), |s| {
+        s == super::ExecutorState::Running
+    })
+    .await;
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(5);
+    while executor.get_checkpoint_info().unwrap().is_none() {
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "no streaming checkpoint"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+
+    executor
+        .handle()
+        .set_active_run(crate::checkpoint::RunRecords::default());
+    executor.stop().await.expect("stop");
+
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(10);
+    loop {
+        let info = executor.get_checkpoint_info().unwrap();
+        if let Some(info) = info.filter(|info| info.ended.is_some()) {
+            assert_eq!(info.records, records);
+            break;
+        }
+        assert!(
+            tokio::time::Instant::now() < deadline,
+            "the stopped run never recorded how it ended"
+        );
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    std::fs::remove_dir_all(&dir).expect("remove checkpoint dir");
 }
 
 /// A run that has a target and no observing site cannot work out how high the

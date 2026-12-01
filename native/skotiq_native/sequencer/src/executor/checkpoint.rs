@@ -33,6 +33,7 @@
 //!     executor-side bridge.
 
 use super::{CheckpointSources, CheckpointWriter, ExecutorState, RunRig, SequenceExecutor};
+use crate::checkpoint::RunRecords;
 use std::sync::Arc;
 
 impl SequenceExecutor {
@@ -65,14 +66,14 @@ impl SequenceExecutor {
             .unwrap_or(false)
     }
 
-    /// Info about the on-disk checkpoint (sequence name, save path,
-    /// completed-exposures count) for the recovery banner. `None` when
-    /// no manager is configured OR when the info fetch itself fails —
-    /// the UI treats both as "no checkpoint to offer".
-    pub fn get_checkpoint_info(&self) -> Option<crate::checkpoint::CheckpointInfo> {
-        self.checkpoint_manager
-            .as_ref()
-            .and_then(|m| m.get_checkpoint_info().ok().flatten())
+    /// Info about the on-disk checkpoint, `Ok(None)` when there is none or
+    /// no checkpoint directory is configured. A file that cannot be read is
+    /// an `Err`, so the app can say so instead of offering nothing.
+    pub fn get_checkpoint_info(&self) -> Result<Option<crate::checkpoint::CheckpointInfo>, String> {
+        match self.checkpoint_manager.as_ref() {
+            Some(manager) => manager.get_checkpoint_info(),
+            None => Ok(None),
+        }
     }
 
     /// Load the on-disk checkpoint, mirror its device / location /
@@ -166,6 +167,11 @@ impl SequenceExecutor {
                 budget_registry,
                 nodes,
                 resume,
+                // Without a prepared checkpoint there is no run to name.
+                records: match self.current_checkpoint.as_ref() {
+                    Some(prepared) => prepared.records(),
+                    None => RunRecords::default(),
+                },
             },
         )
         .save()

@@ -84,10 +84,17 @@ class _QuickStartCheckerState extends ConsumerState<QuickStartChecker> {
     }
   }
 
-  Future<CheckpointInfo?> _continuableCheckpoint(SkotiqBackend host) async {
+  /// The continuable run, or null when there is none or its checkpoint
+  /// cannot be read; every interrupted session is then listed.
+  Future<ContinuableRun?> _continuableRun(SkotiqBackend host) async {
     try {
-      return await host.getCheckpointInfo();
-    } catch (_) {
+      return await readContinuableRun(host);
+    } catch (e) {
+      ref.read(loggingServiceProvider).warning(
+            'Could not read the run checkpoint ($e); listing every '
+            'interrupted session',
+            source: 'QuickStart',
+          );
       return null;
     }
   }
@@ -122,7 +129,7 @@ class _QuickStartCheckerState extends ConsumerState<QuickStartChecker> {
       // prompt or History continues it, so it is not raised a second time.
       final incompleteSessions = withoutCheckpointedRun(
         await ref.read(incompleteSessionsProvider.future),
-        await _continuableCheckpoint(host.value),
+        await _continuableRun(host.value),
       );
 
       if (!mounted) return;
@@ -635,14 +642,15 @@ class _SnapshotRestore {
 bool sessionIsFinished(QuickStartContext context) =>
     context.totalFrames > 0 && context.completedFrames >= context.totalFrames;
 
-/// [sessions] without the session of the run [checkpoint] continues.
+/// [sessions] without the session of the continuable [run].
 @visibleForTesting
 List<SessionRecoveryInfo> withoutCheckpointedRun(
   List<SessionRecoveryInfo> sessions,
-  CheckpointInfo? checkpoint,
+  ContinuableRun? run,
 ) {
-  if (checkpoint == null || !checkpoint.canResume) return sessions;
+  final sessionId = run?.sessionId;
+  if (sessionId == null) return sessions;
   return sessions
-      .where((s) => s.sessionName != checkpoint.sequenceName)
+      .where((s) => s.sessionId != sessionId)
       .toList(growable: false);
 }

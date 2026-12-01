@@ -268,6 +268,54 @@ void main() {
     expect(loops.single.repeatCount, 3);
   });
 
+  testWidgets('suggested exposures that cannot be read are said on the step',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          inMemoryDatabaseOverride(),
+          appSettingsProvider.overrideWith(_AppSettingsNotifier.new),
+          equipmentProfilesProvider.overrideWith(
+            () => _ProfilesNotifier(
+              const EquipmentProfileModel(
+                id: 1,
+                name: 'Test Rig',
+                isActive: true,
+                filterNames: ['L', 'Ha'],
+              ),
+            ),
+          ),
+          smartNightExposureContextProvider.overrideWith(
+            (ref) async => throw StateError('host did not answer'),
+          ),
+        ],
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: QuickStartWizardDialog()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Target name'), 'M42');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Right ascension'), '5.5');
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Declination'), '-5.4');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(SkotiqButton, 'Next'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Could not read the suggested exposures'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('host did not answer'), findsOneWidget);
+
+    await settleProviderTeardown(tester);
+  });
+
   testWidgets('rejects impossible coordinates and accepts strict HMS/DMS',
       (tester) async {
     await tester.pumpWidget(

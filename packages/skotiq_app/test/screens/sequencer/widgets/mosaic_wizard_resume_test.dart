@@ -2,8 +2,8 @@
 // Mosaic Wizard Dialog.
 //
 // The dialog probes the backend for an interrupted mosaic on open. If
-// the active checkpoint's sequence name starts with "Mosaic " and is
-// resumable, a banner appears at the top of the dialog offering
+// the active checkpoint is resumable and its plan images mosaic panels,
+// a banner appears at the top of the dialog offering
 // "Restore" and "Start Over" buttons. This test pins:
 //
 //   * the banner appears when the backend reports a resumable mosaic,
@@ -39,6 +39,7 @@ CheckpointInfo _mosaicCheckpoint({
   double completedIntegrationSecs = 2400,
   bool canResume = true,
   int ageSeconds = 90,
+  CheckpointRunKind kind = CheckpointRunKind.mosaic,
 }) =>
     CheckpointInfo(
       sequenceName: sequenceName,
@@ -47,6 +48,7 @@ CheckpointInfo _mosaicCheckpoint({
       completedIntegrationSecs: completedIntegrationSecs,
       canResume: canResume,
       ageSeconds: ageSeconds,
+      kind: kind,
     );
 
 Future<void> _pumpMosaicWizard(
@@ -106,7 +108,7 @@ Future<void> _pumpMosaicWizard(
       ),
     ),
   );
-  // Let the async probe complete (hasCheckpoint + getCheckpointInfo).
+  // Let the async checkpoint read complete.
   await tester.pumpAndSettle();
 }
 
@@ -117,7 +119,6 @@ void main() {
     testWidgets('shows resume banner when backend reports interrupted mosaic',
         (tester) async {
       final backend = mockBackend();
-      when(() => backend.hasCheckpoint()).thenAnswer((_) async => true);
       when(() => backend.getCheckpointInfo())
           .thenAnswer((_) async => _mosaicCheckpoint());
 
@@ -142,9 +143,7 @@ void main() {
 
     testWidgets('hides banner when no checkpoint exists', (tester) async {
       final backend = mockBackend();
-      when(() => backend.hasCheckpoint()).thenAnswer((_) async => false);
-      // getCheckpointInfo must NOT be called when hasCheckpoint is
-      // false — the cheap probe gates the heavier call.
+      when(() => backend.getCheckpointInfo()).thenAnswer((_) async => null);
 
       await _pumpMosaicWizard(tester, backend: backend);
 
@@ -152,7 +151,6 @@ void main() {
         find.byKey(const ValueKey('mosaic_resume_banner')),
         findsNothing,
       );
-      verifyNever(() => backend.getCheckpointInfo());
     });
 
     testWidgets('hides banner when checkpoint is for a non-mosaic sequence',
@@ -162,10 +160,10 @@ void main() {
       // banner must NOT light up — otherwise the user would see two
       // competing resume affordances.
       final backend = mockBackend();
-      when(() => backend.hasCheckpoint()).thenAnswer((_) async => true);
       when(() => backend.getCheckpointInfo()).thenAnswer(
         (_) async => _mosaicCheckpoint(
           sequenceName: 'M31 Imaging Plan',
+          kind: CheckpointRunKind.sequence,
         ),
       );
 
@@ -179,12 +177,46 @@ void main() {
       );
     });
 
+    testWidgets('shows the banner for a mosaic saved under its own name',
+        (tester) async {
+      // A mosaic project or a framed mosaic carries its target's name, not
+      // the wizard's "Mosaic <RA> <Dec>".
+      final backend = mockBackend();
+      when(() => backend.getCheckpointInfo()).thenAnswer(
+        (_) async => _mosaicCheckpoint(sequenceName: 'M31 Mosaic'),
+      );
+
+      await _pumpMosaicWizard(tester, backend: backend);
+
+      expect(
+        find.byKey(const ValueKey('mosaic_resume_banner')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hides the banner for a plan that only has mosaic in its name',
+        (tester) async {
+      final backend = mockBackend();
+      when(() => backend.getCheckpointInfo()).thenAnswer(
+        (_) async => _mosaicCheckpoint(
+          sequenceName: 'Mosaic test run',
+          kind: CheckpointRunKind.sequence,
+        ),
+      );
+
+      await _pumpMosaicWizard(tester, backend: backend);
+
+      expect(
+        find.byKey(const ValueKey('mosaic_resume_banner')),
+        findsNothing,
+      );
+    });
+
     testWidgets('hides banner when checkpoint is not resumable',
         (tester) async {
       // A checkpoint left over from a completed run has canResume=false;
       // showing a resume affordance for it would be a lie.
       final backend = mockBackend();
-      when(() => backend.hasCheckpoint()).thenAnswer((_) async => true);
       when(() => backend.getCheckpointInfo()).thenAnswer(
         (_) async => _mosaicCheckpoint(canResume: false),
       );
@@ -201,7 +233,6 @@ void main() {
         (tester) async {
       final backend = mockBackend();
       final executor = _MockSequenceExecutor();
-      when(() => backend.hasCheckpoint()).thenAnswer((_) async => true);
       when(() => backend.getCheckpointInfo())
           .thenAnswer((_) async => _mosaicCheckpoint());
       when(executor.restoreFromCheckpoint).thenAnswer((_) async {});
@@ -224,7 +255,6 @@ void main() {
         'Start Over button invokes backend.discardCheckpoint and clears banner',
         (tester) async {
       final backend = mockBackend();
-      when(() => backend.hasCheckpoint()).thenAnswer((_) async => true);
       when(() => backend.getCheckpointInfo())
           .thenAnswer((_) async => _mosaicCheckpoint());
       when(() => backend.discardCheckpoint()).thenAnswer((_) async {});

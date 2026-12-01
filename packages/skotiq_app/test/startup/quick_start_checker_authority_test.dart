@@ -413,19 +413,32 @@ void main() {
             lastUpdated: DateTime(2026, 11, 1, 12),
           ),
         );
-    final sessions = [session(1, 'Smart Night'), session(2, 'Old plan')];
-    final checkpoint = CheckpointInfo(
-      sequenceName: 'Smart Night',
-      timestamp: DateTime.utc(2026, 11, 1, 17),
-      completedExposures: 1,
-      completedIntegrationSecs: 30,
-      canResume: true,
-      ageSeconds: 60,
-    );
+    ContinuableRun run({int? sessionId}) => ContinuableRun(
+          CheckpointInfo(
+            sequenceName: 'Smart Night',
+            timestamp: DateTime.utc(2026, 11, 1, 17),
+            completedExposures: 1,
+            completedIntegrationSecs: 30,
+            canResume: true,
+            ageSeconds: 60,
+            sequenceRunId: 9,
+            imagingSessionId: sessionId,
+          ),
+        );
+    // Two interrupted nights of the same plan: only the one the checkpoint
+    // continues is left to the checkpoint.
+    final sessions = [
+      session(1, 'Smart Night'),
+      session(2, 'Smart Night'),
+      session(3, 'Old plan'),
+    ];
     expect(
-      withoutCheckpointedRun(sessions, checkpoint).map((s) => s.sessionId),
-      [2],
+      withoutCheckpointedRun(sessions, run(sessionId: 2))
+          .map((s) => s.sessionId),
+      [1, 3],
     );
+    // A checkpoint that names no session hides none.
+    expect(withoutCheckpointedRun(sessions, run()), sessions);
     expect(withoutCheckpointedRun(sessions, null), sessions);
   });
 }

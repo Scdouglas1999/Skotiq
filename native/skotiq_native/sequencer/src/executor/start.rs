@@ -208,6 +208,7 @@ impl SequenceExecutor {
                     budget_registry: budget_registry.clone(),
                     nodes: nodes.clone(),
                     resume: resume.clone(),
+                    records: self.handle().active_run(),
                 },
             ))),
             _ => None,

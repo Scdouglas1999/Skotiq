@@ -580,6 +580,9 @@ typedef struct wire_cst_checkpoint_info_api {
   bool can_resume;
   int64_t age_seconds;
   struct wire_cst_list_prim_u_8_strict *ended;
+  int64_t *sequence_run_id;
+  int64_t *imaging_session_id;
+  struct wire_cst_list_prim_u_8_strict *kind;
   struct wire_cst_list_record_string_u_32 *frames_done_by_step;
   struct wire_cst_list_record_string_map_string_u_32_none *filter_frames_done_by_step;
 } wire_cst_checkpoint_info_api;
@@ -3428,7 +3431,8 @@ void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_save_checkpoint(int64_t port_);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id(int64_t port_,
-                                                                                                                int64_t *sequence_run_id);
+                                                                                                                int64_t *sequence_run_id,
+                                                                                                                int64_t *imaging_session_id);
 
 void frbgen_skotiq_bridge_wire__crate__api__sequencer__lifecycle__api_sequencer_set_checkpoint_dir(int64_t port_,
                                                                                                    struct wire_cst_list_prim_u_8_strict *path);

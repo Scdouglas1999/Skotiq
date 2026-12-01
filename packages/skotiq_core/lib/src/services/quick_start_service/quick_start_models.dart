@@ -263,15 +263,12 @@ class QuickStartContext {
     this.stoppedByOperator = false,
   });
 
-  /// Decorate this historical context with the backend's current checkpoint.
-  /// A name match is the strongest identity available in the checkpoint wire
-  /// model; mismatches remain load-only quick starts.
-  QuickStartContext withCheckpointInfo(CheckpointInfo? checkpoint) {
-    final matches =
-        checkpoint != null &&
-        checkpoint.canResume &&
-        sequenceName != null &&
-        checkpoint.sequenceName.trim() == sequenceName!.trim();
+  /// This context with the progress of the run the host's checkpoint
+  /// continues, when that run is this context's; otherwise a load-only
+  /// quick start.
+  QuickStartContext withContinuableRun(ContinuableRun? run) {
+    final checkpoint = run?.checkpoint;
+    final matches = checkpoint != null && run!.sessionId == sessionId;
     return QuickStartContext(
       sessionId: sessionId,
       sessionName: sessionName,

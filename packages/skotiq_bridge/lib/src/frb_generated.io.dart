@@ -5009,6 +5009,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.can_resume = cst_encode_bool(apiObj.canResume);
     wireObj.age_seconds = cst_encode_i_64(apiObj.ageSeconds);
     wireObj.ended = cst_encode_opt_String(apiObj.ended);
+    wireObj.sequence_run_id = cst_encode_opt_box_autoadd_i_64(
+      apiObj.sequenceRunId,
+    );
+    wireObj.imaging_session_id = cst_encode_opt_box_autoadd_i_64(
+      apiObj.imagingSessionId,
+    );
+    wireObj.kind = cst_encode_String(apiObj.kind);
     wireObj.frames_done_by_step = cst_encode_Map_String_u_32_None(
       apiObj.framesDoneByStep,
     );
@@ -15631,22 +15638,32 @@ class RustLibWire implements BaseWire {
   wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id(
     int port_,
     ffi.Pointer<ffi.Int64> sequence_run_id,
+    ffi.Pointer<ffi.Int64> imaging_session_id,
   ) {
     return _wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id(
       port_,
       sequence_run_id,
+      imaging_session_id,
     );
   }
 
   late final _wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_idPtr =
       _lookup<
-        ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Pointer<ffi.Int64>)>
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<ffi.Int64>,
+            ffi.Pointer<ffi.Int64>,
+          )
+        >
       >(
         'frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id',
       );
   late final _wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id =
       _wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_idPtr
-          .asFunction<void Function(int, ffi.Pointer<ffi.Int64>)>();
+          .asFunction<
+            void Function(int, ffi.Pointer<ffi.Int64>, ffi.Pointer<ffi.Int64>)
+          >();
 
   void wire__crate__api__sequencer__lifecycle__api_sequencer_set_checkpoint_dir(
     int port_,
@@ -20101,6 +20118,12 @@ final class wire_cst_checkpoint_info_api extends ffi.Struct {
   external int age_seconds;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> ended;
+
+  external ffi.Pointer<ffi.Int64> sequence_run_id;
+
+  external ffi.Pointer<ffi.Int64> imaging_session_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> kind;
 
   external ffi.Pointer<wire_cst_list_record_string_u_32> frames_done_by_step;
 

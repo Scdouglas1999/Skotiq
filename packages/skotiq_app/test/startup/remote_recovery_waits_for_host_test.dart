@@ -18,9 +18,9 @@ class _Offline extends DisconnectedBackend {
   int checkpointCalls = 0;
 
   @override
-  Future<bool> hasCheckpoint() {
+  Future<CheckpointInfo?> getCheckpointInfo() {
     checkpointCalls++;
-    return Future<bool>.value(false);
+    return Future<CheckpointInfo?>.value();
   }
 }
 

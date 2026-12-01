@@ -147,12 +147,14 @@ abstract class SequencerBackend implements BackendRole, AdaptiveSwapBackend {
   /// If null or empty, images will NOT be saved to disk.
   Future<void> sequencerSetSavePath(String? path);
 
-  /// Replay Debug — stamp the active `sequence_runs.id` on the
-  /// Rust executor so every subsequent emitted DecisionEvent carries
-  /// it as `sequence_run_id`. Called immediately after the Dart side
-  /// inserts the run row. Pass `null` (e.g. at run end / reset) to
-  /// clear the slot.
-  Future<void> sequencerSetActiveSequenceRunId(int? sequenceRunId);
+  /// Stamp the run's records on the native executor: every later
+  /// DecisionEvent carries [sequenceRunId], and the run's checkpoint carries
+  /// both ids. Called right after the run row is inserted; `null` clears the
+  /// stamp at run end.
+  Future<void> sequencerSetActiveSequenceRunId(
+    int? sequenceRunId, {
+    int? imagingSessionId,
+  });
 
   /// Stage per-target / per-filter carry-over integration so
   /// the next `sequencerStart()` seeds the IntegrationBudget tracker

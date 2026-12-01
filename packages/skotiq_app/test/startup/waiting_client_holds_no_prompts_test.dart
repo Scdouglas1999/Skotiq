@@ -27,9 +27,9 @@ class _Offline extends DisconnectedBackend {
   int checkpointCalls = 0;
 
   @override
-  Future<bool> hasCheckpoint() {
+  Future<CheckpointInfo?> getCheckpointInfo() {
     checkpointCalls++;
-    return Future<bool>.value(false);
+    return Future<CheckpointInfo?>.value();
   }
 }
 
@@ -257,7 +257,8 @@ void main() {
       final link = StreamController<BackendConnectionState>.broadcast();
       addTearDown(link.close);
       when(() => host.connectionStateStream).thenAnswer((_) => link.stream);
-      when(() => host.hasCheckpoint()).thenAnswer((_) async => false);
+      final checkpoint = await host.getCheckpointInfo();
+      when(() => host.getCheckpointInfo()).thenAnswer((_) async => null);
       await mountOnHost(tester, host, role: role);
       expect(find.text('Host NGC 891'), findsNothing);
 
@@ -268,7 +269,7 @@ void main() {
       // The shell rebuilds while the link is down.
       tester.element(find.byType(AppShell)).markNeedsBuild();
       await tester.pump();
-      when(() => host.hasCheckpoint()).thenAnswer((_) async => true);
+      when(() => host.getCheckpointInfo()).thenAnswer((_) async => checkpoint);
       when(() => host.connectionState)
           .thenReturn(BackendConnectionState.connected);
       link.add(BackendConnectionState.connected);

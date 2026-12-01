@@ -213,6 +213,25 @@ class SequencerRunVitals {
 }
 
 /// Checkpoint information for crash recovery
+/// What a checkpointed plan images.
+enum CheckpointRunKind {
+  sequence('sequence'),
+
+  /// A target of the plan is a mosaic panel.
+  mosaic('mosaic');
+
+  const CheckpointRunKind(this.wireName);
+
+  final String wireName;
+
+  /// The kind named [wire]; a plain sequence for a name this build does not
+  /// know or a host that does not send one.
+  static CheckpointRunKind fromWire(String? wire) => switch (wire) {
+    'mosaic' => mosaic,
+    _ => sequence,
+  };
+}
+
 class CheckpointInfo {
   final String sequenceName;
 
@@ -243,6 +262,17 @@ class CheckpointInfo {
   /// then filter name. A step that finished all its filters has no entry.
   final Map<String, Map<String, int>> filterFramesDoneByStep;
 
+  /// The `sequence_runs` row of the run the checkpoint was saved from. Null
+  /// for a checkpoint written before it was recorded.
+  final int? sequenceRunId;
+
+  /// The `imaging_sessions` row that run filed its frames in. Null for a
+  /// checkpoint written before it was recorded.
+  final int? imagingSessionId;
+
+  /// What the checkpointed plan images, read from the plan.
+  final CheckpointRunKind kind;
+
   const CheckpointInfo({
     required this.sequenceName,
     required this.timestamp,
@@ -253,6 +283,9 @@ class CheckpointInfo {
     this.ended,
     this.framesDoneByStep = const {},
     this.filterFramesDoneByStep = const {},
+    this.sequenceRunId,
+    this.imagingSessionId,
+    this.kind = CheckpointRunKind.sequence,
   });
 
   /// Whether the app died under the run: the only run that was interrupted.
@@ -284,6 +317,9 @@ class CheckpointInfo {
               filter as String: (frames as num).toInt(),
           },
       },
+      sequenceRunId: json['sequenceRunId'] as int?,
+      imagingSessionId: json['imagingSessionId'] as int?,
+      kind: CheckpointRunKind.fromWire(json['kind'] as String?),
     );
   }
 
@@ -297,6 +333,9 @@ class CheckpointInfo {
     if (ended != null) 'ended': ended,
     'framesDoneByStep': framesDoneByStep,
     'filterFramesDoneByStep': filterFramesDoneByStep,
+    if (sequenceRunId != null) 'sequenceRunId': sequenceRunId,
+    if (imagingSessionId != null) 'imagingSessionId': imagingSessionId,
+    'kind': kind.wireName,
   };
 
   String get ageString {

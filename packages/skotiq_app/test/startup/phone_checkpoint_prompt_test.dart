@@ -197,7 +197,7 @@ void main() {
 
     // Back on the link the phone asks the host again, and the run it has
     // restored is not offered.
-    verify(() => host.hasCheckpoint()).called(greaterThan(0));
+    verify(() => host.getCheckpointInfo()).called(greaterThan(0));
     expect(find.text('Recover sequence?'), findsNothing);
     expect(executor.calls, ['restore']);
     verifyNever(() => host.discardCheckpoint());

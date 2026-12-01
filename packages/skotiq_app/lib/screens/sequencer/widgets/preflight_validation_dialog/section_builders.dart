@@ -193,6 +193,14 @@ extension _PreFlightSectionBuilders on _PreFlightValidationDialogState {
             _buildPreviousRunDiffBanner(colors, _previousRunDiff!),
             const SizedBox(height: SkotiqTokens.spaceMd),
           ],
+          if (_previousRunDiffError case final error?) ...[
+            CouldNotReadNote(
+              what: 'the last completed run',
+              error: error,
+              consequence: 'Changes since it are not shown.',
+            ),
+            const SizedBox(height: SkotiqTokens.spaceMd),
+          ],
 
           if (_startError case final error?) ...[
             SkotiqBanner(

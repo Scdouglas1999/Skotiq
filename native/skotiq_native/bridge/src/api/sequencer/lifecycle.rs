@@ -323,6 +323,13 @@ pub struct CheckpointInfoApi {
     /// How the run ended ("stopped", "failed", "ended_early"); `None` when the
     /// app died under it, which is the only interrupted run.
     pub ended: Option<String>,
+    /// The app's `sequence_runs` row of the run the checkpoint was saved
+    /// from; `None` for a checkpoint written before it was recorded.
+    pub sequence_run_id: Option<i64>,
+    /// The app's `imaging_sessions` row that run filed its frames in.
+    pub imaging_session_id: Option<i64>,
+    /// What the plan images: "sequence" or "mosaic".
+    pub kind: String,
     /// Frames each Take Exposures step of the plan already has, by node id;
     /// empty for a checkpoint written before it was recorded.
     pub frames_done_by_step: std::collections::HashMap<String, u32>,
@@ -346,22 +353,27 @@ pub fn api_sequencer_has_checkpoint() -> bool {
     executor.has_recoverable_checkpoint()
 }
 
-/// Get info about the current checkpoint
-pub fn api_sequencer_get_checkpoint_info() -> Option<CheckpointInfoApi> {
+/// Get info about the current checkpoint. `Ok(None)` when there is none; an
+/// `Err` when the file cannot be read.
+pub fn api_sequencer_get_checkpoint_info() -> Result<Option<CheckpointInfoApi>, SkotiqError> {
     let executor = skotiq_sequencer::get_executor().blocking_read();
-    executor
+    let info = executor
         .get_checkpoint_info()
-        .map(|info| CheckpointInfoApi {
-            sequence_name: info.sequence_name,
-            timestamp: info.timestamp.to_rfc3339(),
-            completed_exposures: info.completed_exposures,
-            completed_integration_secs: info.completed_integration_secs,
-            can_resume: info.can_resume,
-            age_seconds: info.age_seconds,
-            ended: info.ended.map(|end| end.as_str().to_string()),
-            frames_done_by_step: info.frames_done_by_step,
-            filter_frames_done_by_step: info.filter_frames_done_by_step,
-        })
+        .map_err(SkotiqError::operation_failed)?;
+    Ok(info.map(|info| CheckpointInfoApi {
+        sequence_name: info.sequence_name,
+        timestamp: info.timestamp.to_rfc3339(),
+        completed_exposures: info.completed_exposures,
+        completed_integration_secs: info.completed_integration_secs,
+        can_resume: info.can_resume,
+        age_seconds: info.age_seconds,
+        ended: info.ended.map(|end| end.as_str().to_string()),
+        sequence_run_id: info.records.sequence_run_id,
+        imaging_session_id: info.records.imaging_session_id,
+        kind: info.kind.as_str().to_string(),
+        frames_done_by_step: info.frames_done_by_step,
+        filter_frames_done_by_step: info.filter_frames_done_by_step,
+    }))
 }
 
 /// Resume sequence from checkpoint

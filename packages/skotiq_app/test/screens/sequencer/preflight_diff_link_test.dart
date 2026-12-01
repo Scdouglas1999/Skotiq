@@ -53,7 +53,9 @@ class _FakeDiffService implements SequenceDiffService {
 }
 
 class _FakeSequenceRepository implements SequenceRepository {
-  _FakeSequenceRepository(this.sequence, {this.snapshotJson});
+  _FakeSequenceRepository(this.sequence, {this.snapshotJson, this.readError});
+
+  final Object? readError;
 
   final Sequence sequence;
 
@@ -65,6 +67,7 @@ class _FakeSequenceRepository implements SequenceRepository {
 
   @override
   Future<SequenceRunDiffContext> loadRunDiffContext(int runId) async {
+    if (readError case final error?) throw error;
     final json = snapshotJson ??
         jsonEncode(SequenceFileService().sequenceToMap(sequence));
     return SequenceRunDiffContext(
@@ -212,6 +215,49 @@ void main() {
           '(either "All checks passed" or "Ready with warnings" depending '
           'on the live PreSessionSimulator).',
     );
+  });
+
+  testWidgets('a last run that cannot be read is said, not skipped',
+      (tester) async {
+    final container = ProviderContainer(overrides: [
+      inMemoryDatabaseOverride(),
+      currentSequenceProvider.overrideWith(
+        (ref) => _SeedingNotifier(ref, _sequence(databaseId: 42)),
+      ),
+      sequenceRunsForSequenceProvider.overrideWith(
+        (ref, sequenceId) => Stream.value([
+          SequenceRun(
+            id: 7,
+            sequenceId: 42,
+            sequenceName: 'Test',
+            startedAt: DateTime.utc(2026, 1, 1),
+            endedAt: DateTime.utc(2026, 1, 1, 1),
+            status: 'completed',
+            statsJson: '{}',
+          ),
+        ]),
+      ),
+      sequenceRepositoryProvider.overrideWithValue(
+        _FakeSequenceRepository(
+          _sequence(databaseId: 42),
+          readError: StateError('database is locked'),
+        ),
+      ),
+      sequenceValidatorProvider
+          .overrideWith((ref) => _FakeValidator(_emptyResult())),
+      appSettingsProvider.overrideWith(() => _FakeAppSettingsNotifier()),
+    ]);
+    addTearDown(container.dispose);
+
+    await tester
+        .pumpWidget(_wrap(container, const PreFlightValidationDialog()));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Could not read the last completed run'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('database is locked'), findsOneWidget);
   });
 
   testWidgets(

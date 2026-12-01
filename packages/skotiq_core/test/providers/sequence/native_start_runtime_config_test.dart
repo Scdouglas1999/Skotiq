@@ -137,7 +137,10 @@ void main() {
     ).thenAnswer((_) => const Stream.empty());
     when(() => backend.sequencerStart()).thenAnswer((_) async {});
     when(
-      () => backend.sequencerSetActiveSequenceRunId(any()),
+      () => backend.sequencerSetActiveSequenceRunId(
+        any(),
+        imagingSessionId: any(named: 'imagingSessionId'),
+      ),
     ).thenAnswer((_) async {});
     when(() => backend.sequencerApplyRunConfig(any())).thenAnswer((inv) async {
       pushedConfigs.add(

@@ -156,11 +156,15 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
   }
 
   @override
-  Future<void> sequencerSetActiveSequenceRunId(int? sequenceRunId) async {
+  Future<void> sequencerSetActiveSequenceRunId(
+    int? sequenceRunId, {
+    int? imagingSessionId,
+  }) async {
     await _native(
       'sequencerSetActiveSequenceRunId',
       () => bridge.apiSequencerSetActiveSequenceRunId(
         sequenceRunId: sequenceRunId,
+        imagingSessionId: imagingSessionId,
       ),
     );
   }
@@ -347,6 +351,9 @@ mixin _FfiSequencerRecoveryOperations on _FfiBackendBase {
       ended: info.ended,
       framesDoneByStep: info.framesDoneByStep,
       filterFramesDoneByStep: info.filterFramesDoneByStep,
+      sequenceRunId: info.sequenceRunId?.toInt(),
+      imagingSessionId: info.imagingSessionId?.toInt(),
+      kind: CheckpointRunKind.fromWire(info.kind),
     );
   }
 

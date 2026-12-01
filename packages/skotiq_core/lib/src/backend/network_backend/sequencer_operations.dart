@@ -254,12 +254,16 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   }
 
   @override
-  Future<void> sequencerSetActiveSequenceRunId(int? sequenceRunId) async {
-    // Replay Debug — POST through the standard sequencer
-    // sub-API; the network backend just forwards primitives.
+  Future<void> sequencerSetActiveSequenceRunId(
+    int? sequenceRunId, {
+    int? imagingSessionId,
+  }) async {
     await _post(
       SequencerApi.setActiveSequenceRunId,
-      body: {'sequence_run_id': sequenceRunId},
+      body: {
+        'sequence_run_id': sequenceRunId,
+        'imaging_session_id': imagingSessionId,
+      },
     );
   }
 

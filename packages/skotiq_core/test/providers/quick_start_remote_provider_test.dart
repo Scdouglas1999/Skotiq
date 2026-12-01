@@ -68,6 +68,7 @@ _MockNetworkBackend _host(List<Map<String, dynamic>> sessions) {
       completedIntegrationSecs: 4200,
       canResume: true,
       ageSeconds: 30,
+      imagingSessionId: 7,
     ),
   );
   return backend;

@@ -167,6 +167,55 @@ pub struct SessionCheckpoint {
     /// interrupted. Older checkpoints load as `None`.
     #[serde(default)]
     pub ended: Option<RunEnd>,
+    /// The app's `sequence_runs` row for the run this checkpoint was saved
+    /// from. `None` in checkpoints written before it was recorded.
+    #[serde(default)]
+    pub sequence_run_id: Option<i64>,
+    /// The app's `imaging_sessions` row that run filed its frames in.
+    #[serde(default)]
+    pub imaging_session_id: Option<i64>,
+}
+
+/// The app's database rows for one run: the `sequence_runs` row History
+/// lists it under and the `imaging_sessions` row its frames are filed in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RunRecords {
+    pub sequence_run_id: Option<i64>,
+    pub imaging_session_id: Option<i64>,
+}
+
+/// What a checkpointed plan images, read from the plan itself.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunKind {
+    #[default]
+    Sequence,
+    /// A target of the plan is a mosaic panel.
+    Mosaic,
+}
+
+impl RunKind {
+    pub fn of(sequence: &SequenceDefinition) -> Self {
+        let has_panel = sequence.nodes.iter().any(|node| match &node.node_type {
+            crate::NodeType::TargetHeader(config) | crate::NodeType::TargetGroup(config) => {
+                config.mosaic_panel.is_some()
+            }
+            _ => false,
+        });
+        if has_panel {
+            RunKind::Mosaic
+        } else {
+            RunKind::Sequence
+        }
+    }
+
+    /// The wire name, as serialized.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RunKind::Sequence => "sequence",
+            RunKind::Mosaic => "mosaic",
+        }
+    }
 }
 
 /// How a run that kept its checkpoint ended (see [`SessionCheckpoint::ended`]).
@@ -229,7 +278,21 @@ impl SessionCheckpoint {
             exposure_frames_taken: HashMap::new(),
             exposure_frames_done: HashMap::new(),
             loop_integration_secs: None,
+            sequence_run_id: None,
+            imaging_session_id: None,
         }
+    }
+
+    pub fn records(&self) -> RunRecords {
+        RunRecords {
+            sequence_run_id: self.sequence_run_id,
+            imaging_session_id: self.imaging_session_id,
+        }
+    }
+
+    pub fn set_records(&mut self, records: RunRecords) {
+        self.sequence_run_id = records.sequence_run_id;
+        self.imaging_session_id = records.imaging_session_id;
     }
 
     /// Insert or replace a wizard checkpoint slot.
@@ -535,6 +598,8 @@ impl CheckpointManager {
                 can_resume: checkpoint.can_resume(),
                 age_seconds: checkpoint.age_seconds(),
                 ended: checkpoint.ended,
+                records: checkpoint.records(),
+                kind: RunKind::of(&checkpoint.sequence),
                 frames_done_by_step: checkpoint.exposure_frames_done,
                 filter_frames_done_by_step: checkpoint
                     .smart_exposure_states
@@ -688,6 +753,10 @@ pub struct CheckpointInfo {
     /// How the run ended; `None` when the app died under it (interrupted).
     #[serde(default)]
     pub ended: Option<RunEnd>,
+    #[serde(default)]
+    pub records: RunRecords,
+    #[serde(default)]
+    pub kind: RunKind,
     /// Frames each Take Exposures step of the plan has taken, by node id.
     #[serde(default)]
     pub frames_done_by_step: HashMap<NodeId, u32>,
@@ -1330,5 +1399,99 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    fn resumable(name: &str) -> SessionCheckpoint {
+        let mut checkpoint = SessionCheckpoint::new(SequenceDefinition::new(name.to_string()));
+        checkpoint.sequence.root_node_id = Some("root".to_string());
+        checkpoint.is_active = true;
+        checkpoint.executor_state = ExecutorState::Running;
+        checkpoint
+    }
+
+    #[test]
+    fn checkpoint_info_names_the_runs_records() {
+        let dir = test_dir("info_records");
+        let manager = CheckpointManager::new(&dir);
+        let mut checkpoint = resumable("Night");
+        checkpoint.set_records(RunRecords {
+            sequence_run_id: Some(41),
+            imaging_session_id: Some(17),
+        });
+        manager.save(&checkpoint).unwrap();
+
+        let info = manager.get_checkpoint_info().unwrap().unwrap();
+        assert_eq!(info.records.sequence_run_id, Some(41));
+        assert_eq!(info.records.imaging_session_id, Some(17));
+
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
+    }
+
+    #[test]
+    fn a_checkpoint_without_records_reads_with_none() {
+        let dir = test_dir("info_records_legacy");
+        let manager = CheckpointManager::new(&dir);
+        let mut json = serde_json::to_value(resumable("Before records")).unwrap();
+        let map = json.as_object_mut().unwrap();
+        map.remove("sequence_run_id");
+        map.remove("imaging_session_id");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(manager.checkpoint_path(), json.to_string()).unwrap();
+
+        let info = manager.get_checkpoint_info().unwrap().unwrap();
+        assert!(info.can_resume);
+        assert_eq!(info.records, RunRecords::default());
+
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
+    }
+
+    #[test]
+    fn the_kind_is_mosaic_when_a_target_is_a_mosaic_panel() {
+        let dir = test_dir("info_kind");
+        let manager = CheckpointManager::new(&dir);
+        let mut checkpoint = resumable("M31 project");
+        checkpoint.sequence.nodes.push(crate::NodeDefinition {
+            id: "panel-1".to_string(),
+            name: "Panel 1".to_string(),
+            node_type: crate::NodeType::TargetHeader(crate::TargetHeaderConfig {
+                mosaic_panel: Some(crate::MosaicPanelInfo {
+                    mosaic_name: "M31 project".to_string(),
+                    panel_index: 0,
+                    total_panels: 4,
+                    row: 0,
+                    column: 0,
+                }),
+                ..crate::TargetHeaderConfig::default()
+            }),
+            enabled: true,
+            children: Vec::new(),
+        });
+        manager.save(&checkpoint).unwrap();
+        assert_eq!(
+            manager.get_checkpoint_info().unwrap().unwrap().kind,
+            RunKind::Mosaic
+        );
+
+        let plain = resumable("Mosaic 5.59h -5.4°");
+        manager.save(&plain).unwrap();
+        assert_eq!(
+            manager.get_checkpoint_info().unwrap().unwrap().kind,
+            RunKind::Sequence,
+            "the plan decides the kind, not its name"
+        );
+
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
+    }
+
+    #[test]
+    fn an_unreadable_checkpoint_is_an_error_not_nothing() {
+        let dir = test_dir("info_unreadable");
+        let manager = CheckpointManager::new(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(manager.checkpoint_path(), "{not valid json").unwrap();
+
+        assert!(manager.get_checkpoint_info().is_err());
+
+        fs::remove_dir_all(&dir).expect("remove checkpoint dir");
     }
 }

@@ -4,17 +4,10 @@ part of '../mosaic_wizard_dialog.dart';
 extension _MosaicWizardLogic on _MosaicWizardDialogState {
   Future<void> _probeForInterruptedMosaic() async {
     try {
-      final backend = ref.read(sequencerBackendProvider);
-      final hasCheckpoint = await backend.hasCheckpoint();
+      final run = await readContinuableRun(ref.read(sequencerBackendProvider));
       if (host.isStale) return;
-      if (!hasCheckpoint) return;
-      final info = await backend.getCheckpointInfo();
-      if (host.isStale) return;
-      final isMosaic = info != null &&
-          info.canResume &&
-          info.sequenceName.startsWith('Mosaic ');
-      if (isMosaic) {
-        setState(() => _resumableMosaicCheckpoint = info);
+      if (run != null && run.kind == CheckpointRunKind.mosaic) {
+        setState(() => _resumableMosaicCheckpoint = run.checkpoint);
       }
     } catch (e) {
       if (mounted && host.isCurrent) {

@@ -1,17 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../backend/skotiq_backend.dart';
-import '../models/backend/backend_types.dart';
+import '../models/sequence/continuable_run.dart';
 import '../services/quick_start_service.dart';
 import '../utils/logging_service.dart';
 import 'backend_provider.dart';
 import 'database_provider.dart';
 import 'host_role.dart';
+import 'sequence/continuable_run_provider.dart' show readContinuableRun;
 import 'session_provider.dart' show sequenceCheckpointsDaoProvider;
 
-Future<CheckpointInfo?> _safeCheckpointInfo(SkotiqBackend backend) async {
+Future<ContinuableRun?> _safeContinuableRun(SkotiqBackend backend) async {
   try {
-    return await backend.getCheckpointInfo();
+    return await readContinuableRun(backend);
   } catch (error, stackTrace) {
     Log.warning(
       'QuickStartService: checkpoint availability check failed: $error',
@@ -50,6 +51,5 @@ final quickStartContextProvider = FutureProvider<QuickStartContext?>((
     now: DateTime.now(),
   );
   if (context == null) return null;
-  final checkpoint = await _safeCheckpointInfo(backend);
-  return context.withCheckpointInfo(checkpoint);
+  return context.withContinuableRun(await _safeContinuableRun(backend));
 });

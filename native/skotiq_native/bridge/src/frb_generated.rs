@@ -5250,10 +5250,9 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_get_checkpoint_info_imp
         },
         move || {
             move |context| {
-                transform_result_dco::<_, _, ()>((move || {
-                    let output_ok = Result::<_, ()>::Ok(
-                        crate::api::sequencer::lifecycle::api_sequencer_get_checkpoint_info(),
-                    )?;
+                transform_result_dco::<_, _, crate::error::SkotiqError>((move || {
+                    let output_ok =
+                        crate::api::sequencer::lifecycle::api_sequencer_get_checkpoint_info()?;
                     Ok(output_ok)
                 })())
             }
@@ -5647,10 +5646,11 @@ fn wire__crate__api__sequencer__lifecycle__api_sequencer_save_checkpoint_impl(
 fn wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     sequence_run_id: impl CstDecode<Option<i64>>,
+    imaging_session_id: impl CstDecode<Option<i64>>,
 ) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_sequencer_set_active_sequence_run_id", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { let api_sequence_run_id = sequence_run_id.cst_decode(); move |context| async move {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec,_,_,_>(flutter_rust_bridge::for_generated::TaskInfo{ debug_name: "api_sequencer_set_active_sequence_run_id", port: Some(port_), mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal }, move || { let api_sequence_run_id = sequence_run_id.cst_decode();let api_imaging_session_id = imaging_session_id.cst_decode(); move |context| async move {
                     transform_result_dco::<_, _, crate::error::SkotiqError>((move || async move {
-                         let output_ok = crate::api::sequencer::runtime_config::api_sequencer_set_active_sequence_run_id(api_sequence_run_id).await?;   Ok(output_ok)
+                         let output_ok = crate::api::sequencer::runtime_config::api_sequencer_set_active_sequence_run_id(api_sequence_run_id, api_imaging_session_id).await?;   Ok(output_ok)
                     })().await)
                 } })
 }
@@ -9015,6 +9015,9 @@ impl SseDecode for crate::api::sequencer::lifecycle::CheckpointInfoApi {
         let mut var_canResume = <bool>::sse_decode(deserializer);
         let mut var_ageSeconds = <i64>::sse_decode(deserializer);
         let mut var_ended = <Option<String>>::sse_decode(deserializer);
+        let mut var_sequenceRunId = <Option<i64>>::sse_decode(deserializer);
+        let mut var_imagingSessionId = <Option<i64>>::sse_decode(deserializer);
+        let mut var_kind = <String>::sse_decode(deserializer);
         let mut var_framesDoneByStep =
             <std::collections::HashMap<String, u32>>::sse_decode(deserializer);
         let mut var_filterFramesDoneByStep = <std::collections::HashMap<
@@ -9029,6 +9032,9 @@ impl SseDecode for crate::api::sequencer::lifecycle::CheckpointInfoApi {
             can_resume: var_canResume,
             age_seconds: var_ageSeconds,
             ended: var_ended,
+            sequence_run_id: var_sequenceRunId,
+            imaging_session_id: var_imagingSessionId,
+            kind: var_kind,
             frames_done_by_step: var_framesDoneByStep,
             filter_frames_done_by_step: var_filterFramesDoneByStep,
         };
@@ -14989,6 +14995,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::sequencer::lifecycle::Checkpo
             self.can_resume.into_into_dart().into_dart(),
             self.age_seconds.into_into_dart().into_dart(),
             self.ended.into_into_dart().into_dart(),
+            self.sequence_run_id.into_into_dart().into_dart(),
+            self.imaging_session_id.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
             self.frames_done_by_step.into_into_dart().into_dart(),
             self.filter_frames_done_by_step.into_into_dart().into_dart(),
         ]
@@ -19829,6 +19838,9 @@ impl SseEncode for crate::api::sequencer::lifecycle::CheckpointInfoApi {
         <bool>::sse_encode(self.can_resume, serializer);
         <i64>::sse_encode(self.age_seconds, serializer);
         <Option<String>>::sse_encode(self.ended, serializer);
+        <Option<i64>>::sse_encode(self.sequence_run_id, serializer);
+        <Option<i64>>::sse_encode(self.imaging_session_id, serializer);
+        <String>::sse_encode(self.kind, serializer);
         <std::collections::HashMap<String, u32>>::sse_encode(self.frames_done_by_step, serializer);
         <std::collections::HashMap<String, std::collections::HashMap<String, u32>>>::sse_encode(
             self.filter_frames_done_by_step,
@@ -24949,6 +24961,9 @@ mod io {
                 can_resume: self.can_resume.cst_decode(),
                 age_seconds: self.age_seconds.cst_decode(),
                 ended: self.ended.cst_decode(),
+                sequence_run_id: self.sequence_run_id.cst_decode(),
+                imaging_session_id: self.imaging_session_id.cst_decode(),
+                kind: self.kind.cst_decode(),
                 frames_done_by_step: self.frames_done_by_step.cst_decode(),
                 filter_frames_done_by_step: self.filter_frames_done_by_step.cst_decode(),
             }
@@ -28533,6 +28548,9 @@ mod io {
                 can_resume: Default::default(),
                 age_seconds: Default::default(),
                 ended: core::ptr::null_mut(),
+                sequence_run_id: core::ptr::null_mut(),
+                imaging_session_id: core::ptr::null_mut(),
+                kind: core::ptr::null_mut(),
                 frames_done_by_step: core::ptr::null_mut(),
                 filter_frames_done_by_step: core::ptr::null_mut(),
             }
@@ -32256,10 +32274,12 @@ mod io {
     pub extern "C" fn frbgen_skotiq_bridge_wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id(
         port_: i64,
         sequence_run_id: *mut i64,
+        imaging_session_id: *mut i64,
     ) {
         wire__crate__api__sequencer__runtime_config__api_sequencer_set_active_sequence_run_id_impl(
             port_,
             sequence_run_id,
+            imaging_session_id,
         )
     }
 
@@ -34492,6 +34512,9 @@ mod io {
         can_resume: bool,
         age_seconds: i64,
         ended: *mut wire_cst_list_prim_u_8_strict,
+        sequence_run_id: *mut i64,
+        imaging_session_id: *mut i64,
+        kind: *mut wire_cst_list_prim_u_8_strict,
         frames_done_by_step: *mut wire_cst_list_record_string_u_32,
         filter_frames_done_by_step: *mut wire_cst_list_record_string_map_string_u_32_none,
     }

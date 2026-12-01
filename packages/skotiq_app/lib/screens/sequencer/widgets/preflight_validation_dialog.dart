@@ -15,6 +15,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../services/sequence_action_service.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../../../widgets/could_not_read_note.dart';
 import '../../../widgets/gated_action.dart';
 import '../../../services/mount_command_service.dart';
 import 'sequence_diff_dialog.dart';
@@ -126,6 +127,10 @@ class _PreFlightValidationDialogState
   /// "View N changes" link.
   SequenceDiffResult? _previousRunDiff;
 
+  /// Why the last completed run could not be compared; the dialog says so
+  /// and Start is not blocked.
+  Object? _previousRunDiffError;
+
   @override
   void initState() {
     super.initState();
@@ -224,9 +229,7 @@ class _PreFlightValidationDialogState
   /// just lets the operator review what's changed since the last
   /// known-good run.
   ///
-  /// We swallow errors quietly: a missing repository, missing DAO, or
-  /// stale node-id mapping should not block the user from starting the
-  /// sequence. The link simply won't appear in those cases.
+  /// A failure is shown as a note and does not block Start.
   Future<void> _computePreviousRunDiff() async {
     try {
       final sequence = ref.read(currentSequenceProvider);
@@ -274,9 +277,9 @@ class _PreFlightValidationDialogState
       if (result.isEmpty) return;
       if (!mounted) return;
       setState(() => _previousRunDiff = result);
-    } catch (_) {
-      // Quietly skip — pre-flight is not the place to bubble up
-      // diff-resolution errors. The link just won't appear.
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _previousRunDiffError = e);
     }
   }
 
