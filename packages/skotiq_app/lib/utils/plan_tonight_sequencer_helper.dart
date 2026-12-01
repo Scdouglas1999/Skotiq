@@ -10,39 +10,6 @@ import 'held_future.dart';
 import 'open_in_editor.dart';
 import 'snackbar_helper.dart';
 
-Future<SingleTargetSequenceResult> buildPlanTonightTargetSequence({
-  required WidgetRef ref,
-  required TargetSuggestion target,
-  required SessionOptimizationPlan plan,
-  bool includeSessionPreamble = false,
-  AutoBuildOptions? options,
-}) async {
-  return _buildPlanTonightTargetSequenceCore(
-    ref: ref,
-    target: target,
-    includeSessionPreamble: includeSessionPreamble,
-    options: options,
-  );
-}
-
-/// Build a multi-filter sequence from a target suggestion without an optimizer
-/// plan (planetarium / annotation paths). Uses default Smart Night budget and
-/// tonight's dark window.
-Future<SingleTargetSequenceResult>
-    buildPlanTonightTargetSequenceFromSuggestion({
-  required WidgetRef ref,
-  required TargetSuggestion target,
-  bool includeSessionPreamble = false,
-  AutoBuildOptions? options,
-}) async {
-  return _buildPlanTonightTargetSequenceCore(
-    ref: ref,
-    target: target,
-    includeSessionPreamble: includeSessionPreamble,
-    options: options,
-  );
-}
-
 /// Build a multi-filter sequence from the currently framed target.
 ///
 /// This is the Framing screen counterpart to
@@ -80,10 +47,12 @@ Future<SingleTargetSequenceResult> buildPlanTonightTargetSequenceFromFraming({
   return _withFramingRotation(result, rotationDegrees);
 }
 
-Future<SingleTargetSequenceResult> _buildPlanTonightTargetSequenceCore({
+/// Build a multi-filter sequence for [target] in tonight's dark window with
+/// the Smart Night budget, or with the reviewed recipe in [options].
+Future<SingleTargetSequenceResult>
+    buildPlanTonightTargetSequenceFromSuggestion({
   required WidgetRef ref,
   required TargetSuggestion target,
-  double? integrationBudgetHours,
   bool includeSessionPreamble = false,
   AutoBuildOptions? options,
 }) async {
@@ -145,8 +114,8 @@ Future<SingleTargetSequenceResult> _buildPlanTonightTargetSequenceCore({
     throw const SmartNightBuildException('Tonight’s imaging window has ended.');
   }
   final fillWindow = options != null && options.end != AutoBuildEnd.integration;
-  integrationBudgetHours = options == null
-      ? integrationBudgetHours
+  final integrationBudgetHours = options == null
+      ? null
       : (fillWindow
           ? fillWindowBudgetHours(
               start: start,
