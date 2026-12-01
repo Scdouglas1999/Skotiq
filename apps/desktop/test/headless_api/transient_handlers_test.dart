@@ -12,6 +12,12 @@ import 'package:shelf/shelf.dart';
 
 import 'handler_test_helpers.dart';
 
+class _BrokenKeyring implements SecureKeyValueStore {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      Future<Never>.error(StateError('keyring locked'));
+}
+
 class _BotScience extends ScienceSettingsNotifier {
   @override
   Future<ScienceSettings> build() async =>
@@ -65,7 +71,6 @@ void main() {
       final hostHandlers = TransientHandlers(host);
 
       Future<Object?> tnsReady() async {
-        host.invalidate(tnsCredentialsReadyProvider);
         final response = await hostHandlers.handleGetSettings(
           Request('GET', Uri.parse('http://localhost/api/transients/settings')),
         );
@@ -75,6 +80,30 @@ void main() {
       expect(await tnsReady(), isFalse);
       await secrets.write(SecretField.tnsApiKey, 'key');
       expect(await tnsReady(), isTrue);
+    });
+
+    test('get settings answers when the keyring cannot be read', () async {
+      final host = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          secretsStoreProvider.overrideWithValue(
+            SecretsStore(_BrokenKeyring()),
+          ),
+          scienceSettingsProvider.overrideWith(_BotScience.new),
+        ],
+      );
+      addTearDown(host.dispose);
+
+      final response = await translateHandlerErrors(
+        TransientHandlers(host).handleGetSettings(
+          Request('GET', Uri.parse('http://localhost/api/transients/settings')),
+        ),
+      );
+
+      expect(response.statusCode, HttpStatus.ok);
+      final body = jsonDecode(await response.readAsString()) as Map;
+      expect(body['tnsReady'], isFalse);
+      expect(body['settings'], isA<Map>());
     });
 
     test(
