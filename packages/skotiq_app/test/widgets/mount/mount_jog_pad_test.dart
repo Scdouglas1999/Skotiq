@@ -547,6 +547,92 @@ void main() {
     expect(backend.moveAxisCalls.first.rateIndex, 2);
   });
 
+  // The native LX200/OnStep, iOptron and Sky-Watcher drivers move only at
+  // a rate selected for that start, so every start carries its index, and
+  // the watchdog's stop reaches the axis with rate 0 and no index.
+  group('native serial mount rates', () {
+    const sidereal = kSiderealDegPerSec;
+    final natives = <String, MountCapabilities>{
+      'OnStep': const MountCapabilities(
+        canMoveAxis: true,
+        moveRates: [
+          MountMoveRate(
+              label: 'Centering',
+              minDegS: 8 * sidereal,
+              maxDegS: 8 * sidereal,
+              index: 0),
+          MountMoveRate(
+              label: 'Find',
+              minDegS: 20 * sidereal,
+              maxDegS: 20 * sidereal,
+              index: 1),
+          MountMoveRate(label: 'Slew', index: 2),
+        ],
+      ),
+      'Meade': const MountCapabilities(
+        canMoveAxis: true,
+        moveRates: [
+          MountMoveRate(label: 'Guide', index: 0),
+          MountMoveRate(label: 'Center', index: 1),
+          MountMoveRate(label: 'Move', index: 2),
+          MountMoveRate(label: 'Slew', index: 3),
+        ],
+      ),
+      'iOptron': MountCapabilities(
+        canMoveAxis: true,
+        moveRates: [
+          for (final (i, m) in [1, 2, 8, 16, 64, 128, 256, 512].indexed)
+            MountMoveRate(
+                label: 'Rate ${i + 1}',
+                minDegS: m * sidereal,
+                maxDegS: m * sidereal,
+                index: i),
+          const MountMoveRate(label: 'Max', index: 8),
+        ],
+      ),
+      'Sky-Watcher': const MountCapabilities(
+        canMoveAxis: true,
+        moveRates: [MountMoveRate(minDegS: 0, maxDegS: 128 * sidereal)],
+      ),
+    };
+    for (final MapEntry(key: name, value: capabilities) in natives.entries) {
+      testWidgets('$name: each start names its rate and the watchdog stops',
+          (tester) async {
+        final backend = await _pump(tester, capabilities);
+        final named = capabilities.moveRates.first.index != null;
+
+        for (var press = 0; press < 2; press++) {
+          final gesture =
+              await tester.startGesture(tester.getCenter(_eastButton));
+          await tester.pump(const Duration(milliseconds: 50));
+          await gesture.up();
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        final starts = [
+          for (final call in backend.moveAxisCalls)
+            if (call.rate != 0) call
+        ];
+        expect(starts, hasLength(2));
+        for (final start in starts) {
+          expect(start.rateIndex, named ? isNotNull : isNull);
+          expect(start.axis, 0);
+          expect(start.rate, greaterThan(0));
+        }
+        backend.moveAxisCalls.clear();
+
+        final held = await tester.startGesture(tester.getCenter(_eastButton));
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.pump(kMountJogMaxHold + const Duration(seconds: 1));
+        await tester.pump();
+        expect(backend.moveAxisCalls.last.axis, 0);
+        expect(backend.moveAxisCalls.last.rate, 0.0);
+        expect(backend.moveAxisCalls.last.rateIndex, isNull);
+        await held.up();
+        await tester.pump(const Duration(milliseconds: 50));
+      });
+    }
+  });
+
   testWidgets('a driver that reports no rates says the steps are standard',
       (tester) async {
     await _pump(tester, const MountCapabilities(canMoveAxis: true));
