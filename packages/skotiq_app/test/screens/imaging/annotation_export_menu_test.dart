@@ -44,10 +44,10 @@ Future<void> _drain(WidgetTester tester) async {
 }
 
 Finder get _exportButton =>
-    find.byWidgetPredicate((w) => w is PopupMenuButton<AnnotationExportFormat>);
+    find.byWidgetPredicate((w) => w is SkotiqMenuButton<AnnotationExportFormat>);
 
-PopupMenuButton<AnnotationExportFormat> _menu(WidgetTester tester) =>
-    tester.widget<PopupMenuButton<AnnotationExportFormat>>(_exportButton);
+SkotiqMenuButton<AnnotationExportFormat> _menu(WidgetTester tester) =>
+    tester.widget<SkotiqMenuButton<AnnotationExportFormat>>(_exportButton);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -96,7 +96,7 @@ void main() {
     );
     await _drain(tester);
 
-    expect(_menu(tester).enabled, isFalse);
+    expect(_menu(tester).onSelected, isNull);
     expect(_menu(tester).tooltip, contains('until a frame is plate-solved'));
   });
 
@@ -123,7 +123,7 @@ void main() {
         _annotation(const [_cluster]);
     await _drain(tester);
 
-    expect(_menu(tester).enabled, isTrue);
+    expect(_menu(tester).onSelected, isNotNull);
     expect(_menu(tester).tooltip, 'Export annotations');
     await tester.tap(_exportButton);
     await _drain(tester);
@@ -164,6 +164,6 @@ void main() {
 
     expect(find.textContaining('Could not save the DS9 region file'),
         findsOneWidget);
-    expect(_menu(tester).enabled, isTrue);
+    expect(_menu(tester).onSelected, isNotNull);
   });
 }

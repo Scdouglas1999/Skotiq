@@ -160,10 +160,10 @@ void main() {
 
     expect(find.textContaining('Saved presets unavailable:'), findsOneWidget);
     expect(find.text('Deep Field'), findsOneWidget);
-    final saveItem = tester.widget<PopupMenuItem<String>>(
+    final saveItem = tester.widget<PopupMenuItem<(String,)>>(
       find.ancestor(
         of: find.text('Save as Preset'),
-        matching: find.byType(PopupMenuItem<String>),
+        matching: find.byType(PopupMenuItem<(String,)>),
       ),
     );
     expect(saveItem.enabled, isFalse);

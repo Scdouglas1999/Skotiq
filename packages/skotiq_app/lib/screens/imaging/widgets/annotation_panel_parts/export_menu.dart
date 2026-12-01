@@ -98,57 +98,33 @@ class _AnnotationExportMenuState extends ConsumerState<_AnnotationExportMenu> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = widget.colors;
     if (_exporting) {
-      return Padding(
-        padding: const EdgeInsets.all(SkotiqTokens.spaceXs),
-        child: SkotiqSpinner(size: 14, color: colors.primary),
+      return _annotationHeaderAction(
+        icon: LucideIcons.fileOutput,
+        tooltip: 'Exporting annotations',
+        busy: true,
+        onPressed: null,
+        colors: widget.colors,
       );
     }
     final blocker = annotationExportBlocker(widget.annotation, widget.objects);
-    return PopupMenuButton<AnnotationExportFormat>(
+    return SkotiqMenuButton<AnnotationExportFormat>(
       tooltip: blocker ?? 'Export annotations',
-      color: colors.surfaceElevated,
-      surfaceTintColor: Colors.transparent,
-      elevation: 0,
-      shape: _annotationMenuShape(colors),
-      enabled: blocker == null,
-      onSelected: (format) => unawaited(_export(format)),
-      itemBuilder: (context) => [
+      icon: LucideIcons.fileOutput,
+      size: IconButtonSize.sm,
+      onSelected:
+          blocker == null ? (format) => unawaited(_export(format)) : null,
+      entries: [
         for (final format in AnnotationExportFormat.values)
-          PopupMenuItem(
-            value: format,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  switch (format) {
-                    AnnotationExportFormat.csv => LucideIcons.fileSpreadsheet,
-                    AnnotationExportFormat.ds9Region => SkotiqIcons.map,
-                  },
-                  size: 14,
-                  color: colors.textPrimary,
-                ),
-                const SizedBox(width: SkotiqTokens.spaceSm),
-                Text(
-                  format.menuLabel,
-                  style: SkotiqTypography.caption
-                      .copyWith(color: colors.textPrimary),
-                ),
-              ],
-            ),
+          SkotiqMenuChoice(
+            format,
+            format.menuLabel,
+            icon: switch (format) {
+              AnnotationExportFormat.csv => LucideIcons.fileSpreadsheet,
+              AnnotationExportFormat.ds9Region => SkotiqIcons.map,
+            },
           ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.all(SkotiqTokens.spaceXs),
-        child: Icon(
-          LucideIcons.fileOutput,
-          size: 14,
-          color: blocker == null
-              ? colors.textMuted
-              : colors.textMuted.withValues(alpha: 0.3),
-        ),
-      ),
     );
   }
 }
