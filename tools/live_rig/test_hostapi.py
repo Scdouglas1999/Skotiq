@@ -24,6 +24,7 @@ PYTHON_CLIENTS = [
     ROOT / 'scripts' / 'verify_linux_package.py',
 ]
 SHELL_CLIENTS = sorted((TOOLS / 'harness' / 'd1_sim_night').glob('*.sh'))
+INSTALL_SH = ROOT / 'packaging' / 'appliance' / 'systemd' / 'install.sh'
 
 
 def info_route_path():
@@ -160,6 +161,17 @@ class ToolRoutesTest(unittest.TestCase):
             if shell_paths(text):
                 self.assertIn('hostapi.sh', text, path.name)
                 self.assertNotIn(fake_host.RELEASE_HEADER, text, path.name)
+
+
+class InstallHintTest(unittest.TestCase):
+    def test_the_install_hint_is_answered_without_a_token_or_release(self):
+        hints = re.findall(r'curl http://127\.0\.0\.1:[^/]*(/api/[^\s"]+)', INSTALL_SH.read_text())
+        self.assertTrue(hints)
+        with fake_host.fake_host() as host:
+            for path in hints:
+                done = subprocess.run(['curl', '-sf', host.base + path],
+                                      capture_output=True, text=True, timeout=30)
+                self.assertEqual(done.returncode, 0, '%s: %s' % (path, host.refused))
 
 
 if __name__ == '__main__':

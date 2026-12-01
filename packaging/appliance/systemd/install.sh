@@ -176,4 +176,4 @@ echo
 echo "Done. Useful commands:"
 echo "  journalctl -fu $UNIT_NAME        # live logs (pairing codes print here)"
 echo "  sudo systemctl restart $UNIT_NAME"
-echo "  curl http://127.0.0.1:\${SKOTIQ_PORT:-8080}/api/status"
+echo "  curl http://127.0.0.1:\${SKOTIQ_PORT:-8080}/api/info    # answers once the server is up"

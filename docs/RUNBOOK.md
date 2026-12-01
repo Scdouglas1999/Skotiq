@@ -715,10 +715,11 @@ checklist:
    `version`, `authMode`, `bindMode`.
 2. `Invoke-WebRequest http://localhost:8080/api/self-test` without a header
    returns 401 (when auth is required).
-3. The same request **with** the bearer header returns 200 and a JSON body
-   that includes `storagePaths`, `database`, and `server.bindMode`.
+3. The same request **with** the bearer header and `x-skotiq-version: <the
+   version from step 1>` returns 200 and a JSON body that includes
+   `storagePaths`, `database`, and `server.bindMode`.
 4. From a second LAN device:
-   `curl -H "Authorization: Bearer $TOKEN" http://<host>:8080/api/self-test`
+   `curl -H "Authorization: Bearer $TOKEN" -H "x-skotiq-version: $VERSION" http://<host>:8080/api/self-test`
    returns 200.
 5. Mobile client lists the server in auto-discovery within ~5 s of launch.
 
