@@ -51,7 +51,7 @@ fn frame_line(frame: ImageData) -> String {
 }
 
 /// Every camera operation once, in the order a night uses them.
-async fn drive(refuse: &'static [&'static str]) -> Trace {
+async fn drive(refuse: &'static [&'static str]) -> Vec<String> {
     let trace: Trace = Default::default();
     macro_rules! op {
         ($name:expr, $call:expr) => {{
@@ -107,11 +107,14 @@ async fn drive(refuse: &'static [&'static str]) -> Trace {
     });
     op!("set_cooler off", camera.set_cooler(false, None));
     op!("disconnect", camera.disconnect());
-    trace
+    // Dropping the camera ends its STA pump, which disconnects the driver once
+    // more from the pump thread at a moment of its own: the trace ends here.
+    let recorded = trace.lock().expect("lock trace").clone();
+    recorded
 }
 
-fn check(name: &str, golden: &str, trace: &Trace) {
-    let recorded = trace.lock().expect("lock trace").join("\n") + "\n";
+fn check(name: &str, golden: &str, trace: &[String]) {
+    let recorded = trace.join("\n") + "\n";
     if std::env::var("SKOTIQ_CAMERA_TRACE").as_deref() == Ok("update") {
         let path = format!(
             "{}/src/device_manager/tests/golden/{name}",

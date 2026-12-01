@@ -917,13 +917,12 @@ async fn saved_frames_reach_only_the_goals_for_their_filter() {
     service.notify_frame_saved(&path(&night.frames[1]));
     // A calibration frame saved by the sequencer never becomes a job.
     super::notify_frame_saved(&path(&night.dark), "Dark");
-    for _ in 0..200 {
-        if service.stats().processed >= 1 {
-            break;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
-    }
-    assert_eq!(service.stats().processed, 1);
+    // The one worker takes jobs in order, so a replay queued behind the frame
+    // answers only after the frame is done, however long the frame waits for
+    // the CPU and the rayon pool the other tests in this process share.
+    service.replay("lum").await.unwrap();
+    // Only the frame and the replay reached this service's queue.
+    assert_eq!(service.stats().queued, 2);
     assert_eq!(service.store().get("lum").unwrap().evidence.len(), 1);
     assert_eq!(service.store().get("ha").unwrap().evidence.len(), 0);
     assert_eq!(service.store().get("off").unwrap().evidence.len(), 0);

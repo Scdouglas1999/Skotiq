@@ -497,3 +497,28 @@ async fn with_no_catalog_saved_the_sky_reads_the_detected_catalog() {
         "the detected catalog beside ASTAP should back the simulated sky"
     );
 }
+
+/// With no ASTAP and no catalog configured, a test's simulated sky reads no
+/// catalog, not the one installed on the machine running the tests.
+#[tokio::test]
+async fn with_nothing_configured_the_sky_reads_no_installed_catalog() {
+    let _serialized = crate::simulator::sim_singleton_test_lock().lock().await;
+
+    crate::solver::preference::open_for_tests();
+    let previous = crate::solver::preference::load().expect("read plate-solver preference");
+    crate::solver::preference::save(&crate::solver::preference::PlateSolverPreference {
+        astap_path: String::new(),
+        catalog_path: String::new(),
+        ..previous.clone()
+    })
+    .expect("save plate-solver preference");
+
+    let index = crate::simulator::sky::configured_index();
+    crate::solver::preference::save(&previous).expect("restore plate-solver preference");
+
+    assert!(
+        index.is_none(),
+        "a test indexed an installed catalog with {} area files",
+        index.map_or(0, |index| index.area_count())
+    );
+}
