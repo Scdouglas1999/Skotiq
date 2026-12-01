@@ -630,18 +630,17 @@ class _GuiderIdleCard extends ConsumerWidget {
   /// machine first when its socket is closed (the PHD2 launcher).
   void _open(WidgetRef ref, SkotiqLocalizations l10n) {
     final notifications = ref.read(uiNotificationProvider.notifier);
-    final controller = ref.read(phd2ControllerProvider);
-    unawaited(() async {
-      try {
-        final settings = await ref.read(appSettingsProvider.future);
-        await controller.connect(settings.phd2Host, settings.phd2Port);
-      } catch (error) {
+    unawaited(
+      ref
+          .read(phd2ControllerProvider)
+          .connectFromSettings()
+          .catchError((Object error) {
         notifications.showError(
           l10n.text('nightCtrGuideOpenFailed',
               params: {'detail': userFacingError(error)}),
         );
-      }
-    }());
+      }),
+    );
   }
 }
 

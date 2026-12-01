@@ -522,6 +522,13 @@ class Phd2Controller {
     // owned upstream so there is exactly one recovery decision-maker.
   }
 
+  /// Connects to the PHD2 the saved settings name. On this computer that
+  /// starts PHD2 first when its socket is closed.
+  Future<void> connectFromSettings() async {
+    final settings = await ref.read(appSettingsProvider.future);
+    await connect(settings.phd2Host, settings.phd2Port);
+  }
+
   Future<void> connect(String host, int port) {
     final existing = _connectOperation;
     if (existing != null) return existing;
