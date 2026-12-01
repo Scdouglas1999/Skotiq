@@ -89,19 +89,14 @@ class _AutofocusProgressPanelState
                                 ),
                               ),
                             )
-                          : VCurveChart(
-                              density: VCurveChartDensity.compact,
-                              series: <VCurveSeries>[
-                                VCurveSeries(
-                                  points: sweep.vcurvePoints.toChartSamples(),
-                                  color: widget.colors.primary,
-                                  vertexPosition: sweep.vcurvePoints
-                                      .reduce((a, b) => a.hfr < b.hfr ? a : b)
-                                      .position,
-                                  vertexColor: widget.colors.success,
-                                ),
-                              ],
-                              focusRange: focusRange.toChartRange(),
+                          : Padding(
+                              padding: const EdgeInsets.all(
+                                SkotiqTokens.spaceXs,
+                              ),
+                              child: _sweepChart(
+                                sweep.vcurvePoints,
+                                focusRange,
+                              ),
                             ),
                     ),
                   ),
@@ -202,6 +197,26 @@ class _AutofocusProgressPanelState
         });
       }
     }
+  }
+
+  /// The sweep so far, its lowest-HFR sample ringed. That sample is the best
+  /// reading yet, not a fitted optimum, and the chart's description says so.
+  Widget _sweepChart(List<VCurvePoint> points, FocusRange focusRange) {
+    final lowest = points.reduce((a, b) => a.hfr < b.hfr ? a : b);
+    return VCurveChart(
+      density: VCurveChartDensity.compact,
+      semanticsLabel: 'Focus curve, ${points.length} points, lowest HFR '
+          '${lowest.hfr.toStringAsFixed(2)} at ${lowest.position}',
+      series: <VCurveSeries>[
+        VCurveSeries(
+          points: points.toChartSamples(),
+          color: widget.colors.primary,
+          vertexPosition: lowest.position,
+          vertexColor: widget.colors.success,
+        ),
+      ],
+      focusRange: focusRange.toChartRange(),
+    );
   }
 
   Widget _buildHeader(int? currentPoint, int? totalPoints) {
