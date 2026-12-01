@@ -252,7 +252,7 @@ class HasCheckpointAnswer {
 
   factory HasCheckpointAnswer.fromJson(Map<String, dynamic> json) =>
       HasCheckpointAnswer(
-        hasCheckpoint: json['hasCheckpoint'] as bool? ?? false,
+        hasCheckpoint: requiredBool(json, 'hasCheckpoint', 'has checkpoint'),
       );
 }
 
