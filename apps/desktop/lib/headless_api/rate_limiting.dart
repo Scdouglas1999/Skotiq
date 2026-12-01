@@ -4,6 +4,8 @@ library;
 
 import 'package:skotiq_remote_protocol/wire.dart';
 
+import 'bounded_window.dart';
+
 const Duration endpointRateLimitWindow = Duration(minutes: 1);
 
 class RateLimitDecision {
@@ -83,18 +85,15 @@ class TokenBucketRateLimiter {
   final Map<ApiBucket, TokenBucketConfig> _configByClass;
   final DateTime Function() _now;
   final int maxBuckets;
-
-  // Linked-map preserves insertion order, which we use as a poor-man's LRU:
-  // every touch removes-and-reinserts the entry so the front of the map is
-  // the coldest bucket we'll evict next.
-  final _buckets = <String, _TokenBucketState>{};
+  final RecencyBoundedMap<String, _TokenBucketState> _buckets;
 
   TokenBucketRateLimiter({
     Map<ApiBucket, TokenBucketConfig>? configByClass,
     DateTime Function()? now,
     this.maxBuckets = 8192,
   }) : _configByClass = configByClass ?? defaultTokenBucketConfigs,
-       _now = now ?? DateTime.now;
+       _now = now ?? DateTime.now,
+       _buckets = RecencyBoundedMap(maxEntries: maxBuckets);
 
   /// Look up the configuration for a class. Returns the default config if
   /// the caller-supplied map omitted it (defensive — every class should
@@ -143,9 +142,7 @@ class TokenBucketRateLimiter {
       final retryMicros = refillRate > 0
           ? (deficit / refillRate).ceil()
           : config.refillPeriod.inMicroseconds;
-      // Re-insert at the back of the LRU.
       _buckets[key] = state;
-      _evictIfOverCapacity();
       final retrySeconds = (retryMicros / 1000000).ceil();
       return RateLimitDecision(
         allowed: false,
@@ -157,19 +154,12 @@ class TokenBucketRateLimiter {
 
     state.tokens -= 1.0;
     _buckets[key] = state;
-    _evictIfOverCapacity();
     return RateLimitDecision(
       allowed: true,
       maxRequests: config.capacity,
       retryAfterSeconds: 0,
       bucket: bucketName,
     );
-  }
-
-  void _evictIfOverCapacity() {
-    while (_buckets.length > maxBuckets) {
-      _buckets.remove(_buckets.keys.first);
-    }
   }
 
   /// Test helper: drop all state.
@@ -209,15 +199,13 @@ const int defaultEndpointRateLimiterMaxEntries = 8192;
 class EndpointRateLimiter {
   final DateTime Function() _now;
   final int maxEntries;
-
-  // Insertion order doubles as the LRU order: every touch removes and
-  // reinserts, so the front of the map is the coldest key.
-  final _requestsByKey = <String, List<DateTime>>{};
+  final RecencyBoundedMap<String, SlidingWindow> _requestsByKey;
 
   EndpointRateLimiter({
     DateTime Function()? now,
     this.maxEntries = defaultEndpointRateLimiterMaxEntries,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now,
+       _requestsByKey = RecencyBoundedMap(maxEntries: maxEntries);
 
   RateLimitDecision check({
     required String clientKey,
@@ -236,13 +224,15 @@ class EndpointRateLimiter {
 
     final now = _now();
     final key = '$clientKey ${method.toUpperCase()} $path';
-    final cutoff = now.subtract(endpointRateLimitWindow);
-    final requests = _requestsByKey.remove(key) ?? <DateTime>[];
-    requests.removeWhere((timestamp) => !timestamp.isAfter(cutoff));
+    final requests =
+        _requestsByKey.remove(key) ??
+        SlidingWindow(endpointRateLimitWindow, countsEventAtEdge: false);
+    requests.prune(now);
 
-    if (requests.length >= maxRequests) {
-      final oldest = requests.first;
-      final retryAfter = oldest.add(endpointRateLimitWindow).difference(now);
+    if (requests.count >= maxRequests) {
+      final retryAfter = requests.oldest
+          .add(endpointRateLimitWindow)
+          .difference(now);
       _retain(key, requests);
       return RateLimitDecision(
         allowed: false,
@@ -260,15 +250,11 @@ class EndpointRateLimiter {
     );
   }
 
-  /// Reinsert at the back of the LRU, then trim. A key whose window has
-  /// fully expired carries no state worth holding, so it is dropped outright
-  /// rather than waiting its turn to be evicted.
-  void _retain(String key, List<DateTime> requests) {
+  /// A key whose window has fully expired carries no state worth holding, so
+  /// it is dropped rather than waiting its turn to be evicted.
+  void _retain(String key, SlidingWindow requests) {
     if (requests.isEmpty) return;
     _requestsByKey[key] = requests;
-    while (_requestsByKey.length > maxEntries) {
-      _requestsByKey.remove(_requestsByKey.keys.first);
-    }
   }
 
   void clear() {

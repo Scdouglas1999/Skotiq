@@ -4,7 +4,6 @@
 // ignore_for_file: avoid_print
 
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -42,6 +41,7 @@ import 'headless_api/job_manager.dart';
 import 'headless_api/request_context.dart' as ctx;
 import 'headless_api/response_helpers.dart';
 import 'headless_api/body_limits.dart';
+import 'headless_api/bounded_window.dart';
 import 'headless_api/rate_limiting.dart';
 import 'headless_api/session_ownership.dart';
 import 'headless_api/validation.dart';
@@ -272,7 +272,8 @@ class HeadlessApiServer {
   // request linearly scans this map in [_scopeForToken]. The mint routes are
   // rate-limited (see `_rateLimitedPairingPaths`); the cap is the backstop,
   // and its ceiling is far above any realistic paired-device count.
-  final BoundedTokenGrantMap _pairedSessionTokens = BoundedTokenGrantMap();
+  final RecencyBoundedMap<String, HeadlessAuthGrant> _pairedSessionTokens =
+      RecencyBoundedMap(maxEntries: 1024);
 
   /// Pending while `start()` is still loading [_pairedSessionTokens] from the
   /// pairing database, null once it has finished. Requests wait on it (see
@@ -736,48 +737,4 @@ class _RequestBodyLimitResult {
       receivedBytes: receivedBytes,
     );
   }
-}
-
-/// Insertion-ordered map of paired-session bearer tokens to their granted
-/// [ApiScope] that evicts the least-recently-written entry once it
-/// exceeds [maxEntries].
-///
-/// Pairing and one-tap LAN claim mint long-lived session tokens into this map,
-/// and [HeadlessApiServer._scopeForToken] scans it in constant time on every
-/// authenticated request that isn't a configured static token. Without a
-/// ceiling a LAN flood (or a multi-year appliance) grows it without bound. Re-writing an existing key refreshes its recency (remove-then-insert)
-/// so an actively re-paired token survives eviction longest; otherwise the
-/// oldest entry is dropped. [maxEntries] defaults far above any realistic
-/// paired-device count, so it is a backstop rather than a routine eviction
-/// path — the per-endpoint rate limit on the pairing routes is the first line
-/// of defence.
-class BoundedTokenGrantMap extends MapBase<String, HeadlessAuthGrant> {
-  BoundedTokenGrantMap({this.maxEntries = 1024})
-    : assert(maxEntries > 0, 'maxEntries must be positive');
-
-  final int maxEntries;
-  final Map<String, HeadlessAuthGrant> _entries = <String, HeadlessAuthGrant>{};
-
-  @override
-  HeadlessAuthGrant? operator [](Object? key) => _entries[key];
-
-  @override
-  void operator []=(String key, HeadlessAuthGrant value) {
-    // remove-then-insert so the most-recently-written key moves to the tail of
-    // the insertion order and is therefore evicted last.
-    _entries.remove(key);
-    _entries[key] = value;
-    while (_entries.length > maxEntries) {
-      _entries.remove(_entries.keys.first);
-    }
-  }
-
-  @override
-  HeadlessAuthGrant? remove(Object? key) => _entries.remove(key);
-
-  @override
-  void clear() => _entries.clear();
-
-  @override
-  Iterable<String> get keys => _entries.keys;
 }

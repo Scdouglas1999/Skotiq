@@ -5,7 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_desktop/headless_api/auth_policy.dart';
 import 'package:skotiq_desktop/headless_api/rate_limiting.dart';
-import 'package:skotiq_desktop/headless_api_server.dart';
+import 'package:skotiq_desktop/headless_api/bounded_window.dart';
 
 import '../support/route_policy.dart';
 
@@ -59,10 +59,10 @@ void main() {
     });
   });
 
-  group('BoundedTokenGrantMap', () {
+  group('paired-session token map', () {
     final control = HeadlessAuthGrant.fromCoarse(ApiScope.control);
     test('evicts the least-recently-written entry past the cap', () {
-      final map = BoundedTokenGrantMap(maxEntries: 3);
+      final map = RecencyBoundedMap<String, HeadlessAuthGrant>(maxEntries: 3);
       map['a'] = control;
       map['b'] = control;
       map['c'] = control;
@@ -76,7 +76,7 @@ void main() {
     });
 
     test('re-writing a key refreshes its recency so it survives eviction', () {
-      final map = BoundedTokenGrantMap(maxEntries: 3);
+      final map = RecencyBoundedMap<String, HeadlessAuthGrant>(maxEntries: 3);
       map['a'] = control;
       map['b'] = control;
       map['c'] = control;
@@ -93,7 +93,7 @@ void main() {
     });
 
     test('stays bounded under a flood of distinct tokens', () {
-      final map = BoundedTokenGrantMap(maxEntries: 8);
+      final map = RecencyBoundedMap<String, HeadlessAuthGrant>(maxEntries: 8);
       for (var i = 0; i < 10000; i++) {
         map['token-$i'] = control;
         expect(map.length, lessThanOrEqualTo(8));
