@@ -165,6 +165,41 @@ test('a pixel scale that is not a positive number leaves the RMS in pixels', () 
   }
 });
 
+// The guide graph plots the guide steps' raPx/decPx. Its scale label is in
+// the same unit as the RMS rows beside it.
+function guideGraphLabels(guidingStatus) {
+  const texts = [];
+  const ctx = {
+    fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {},
+    fillText(text) { texts.push(text); },
+  };
+  const canvas = { width: 200, height: 100, getContext: () => ctx };
+  build(
+    ['document', 'state', 'themeColor', 'skotiqGuideDistanceText'],
+    [fn('drawGuideGraph')],
+    'drawGuideGraph',
+  )(
+    { getElementById: () => canvas },
+    {
+      guidingStatus,
+      guideHistory: { ra: [0.5, -1.0, 2.5], dec: [0.2, 0.1, -0.4] },
+      maxGuidePoints: 3,
+    },
+    () => '#000',
+    // eslint-disable-next-line no-new-func
+    new Function(CLIENT + ';return skotiqGuideDistanceText;')(),
+  )();
+  return texts;
+}
+
+test('the guide graph scale is labeled in the unit of its data', () => {
+  assert.deepEqual(guideGraphLabels({ connected: true, pixelScale: null }),
+    ['+3.00 px', '-3.00 px']);
+  assert.deepEqual(guideGraphLabels({ connected: true, pixelScale: 2 }),
+    ['+6.00″', '-6.00″']);
+  assert.deepEqual(guideGraphLabels(null), ['+3.00 px', '-3.00 px']);
+});
+
 test('the RA row reads the key the server sends', () => {
   const source = fn('renderGuidingPanel');
   assert.match(source, /g\.rmsRa\b/);

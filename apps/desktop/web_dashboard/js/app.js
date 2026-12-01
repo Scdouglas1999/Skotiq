@@ -4287,7 +4287,8 @@
     const decData = state.guideHistory.dec;
     if (raData.length < 2) return;
 
-    let maxVal = 2; // minimum scale of 2 arcsec
+    // The steps are guide-camera pixels; the scale is at least 2 px.
+    let maxVal = 2;
     for (let i = 0; i < raData.length; i++) {
       maxVal = Math.max(maxVal, Math.abs(raData[i]), Math.abs(decData[i]));
     }
@@ -4319,8 +4320,10 @@
 
     ctx.fillStyle = themeColor('--color-text-muted');
     ctx.font = '10px sans-serif';
-    ctx.fillText('+' + maxVal.toFixed(1) + '"', 4, 12);
-    ctx.fillText('-' + maxVal.toFixed(1) + '"', 4, h - 4);
+    const g = state.guidingStatus;
+    const scale = skotiqGuideDistanceText(maxVal, g && g.pixelScale);
+    ctx.fillText('+' + scale, 4, 12);
+    ctx.fillText('-' + scale, 4, h - 4);
   }
 
   // =========================================================================
