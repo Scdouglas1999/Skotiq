@@ -9,7 +9,9 @@ import 'package:skotiq_app/screens/analytics/widgets/frame_detail_dialog.dart';
 import 'package:skotiq_core/backend.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
-import 'package:skotiq_core/services.dart' show imagingRecordsProvider;
+import 'package:skotiq_core/providers.dart' show forensicsServiceProvider;
+import 'package:skotiq_core/services.dart'
+    show ForensicsService, imagingRecordsProvider;
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../harness/mock_database.dart' show inMemoryDatabaseOverride;
@@ -62,10 +64,20 @@ class _Records extends Mock implements ImagingRecords {
       id == image?.id ? image : null;
 }
 
+class _Forensics extends Mock implements ForensicsService {
+  final FrameForensicsRecord? record;
+  _Forensics(this.record);
+
+  @override
+  Future<FrameForensicsRecord?> loadForCapturedImage(int id) async =>
+      id == record?.capturedImageId ? record : null;
+}
+
 Future<void> _pump(
   WidgetTester tester,
-  FrameDetailDialog dialog, {
+  Widget dialog, {
   DbCapturedImage? stored,
+  FrameForensicsRecord? forensic,
 }) async {
   tester.view.physicalSize = const Size(900, 1400);
   tester.view.devicePixelRatio = 1.0;
@@ -75,6 +87,7 @@ Future<void> _pump(
     overrides: [
       inMemoryDatabaseOverride(),
       imagingRecordsProvider.overrideWith((ref) => _Records(stored)),
+      forensicsServiceProvider.overrideWithValue(_Forensics(forensic)),
     ],
     child: MaterialApp(
       theme: SkotiqTheme.dark,
@@ -123,5 +136,52 @@ void main() {
 
     expect(find.textContaining('Rejected', findRichText: true), findsOneWidget);
     expect(find.text('Restore frame'), findsOneWidget);
+  });
+
+  testWidgets(
+      'a rejected frame opened from the Analytics rail says why the grader '
+      'rejected it', (tester) async {
+    await _pump(tester, FrameDetailDialog(image: _frame()),
+        forensic: _record());
+
+    expect(find.text('Why did this fail?'), findsOneWidget);
+    expect(find.text('Cloud passage'), findsOneWidget);
+    expect(
+      find.text('Sky brightness dropped 0.70 mag in last 60s'),
+      findsOneWidget,
+    );
+    expect(find.text('Restore frame'), findsOneWidget);
+  });
+
+  Widget opener(int imageId) => Builder(
+        builder: (context) => TextButton(
+          onPressed: () =>
+              FrameDetailDialog.showForFrame(context, imageId: imageId),
+          child: const Text('open'),
+        ),
+      );
+
+  testWidgets(
+      'a frame with no forensic record opens on its captured row, not a dead '
+      'end', (tester) async {
+    await _pump(tester, opener(7), stored: _frame());
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(FrameDetailDialog), findsOneWidget);
+    expect(find.text('m31_L_0007.fits'), findsOneWidget);
+    expect(find.text('Restore frame'), findsOneWidget);
+    expect(find.text('No forensic record'), findsNothing);
+  });
+
+  testWidgets('a frame this machine has no record of says so', (tester) async {
+    await _pump(tester, opener(99));
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.byType(FrameDetailDialog), findsNothing);
+    expect(find.text('Frame not found'), findsOneWidget);
   });
 }

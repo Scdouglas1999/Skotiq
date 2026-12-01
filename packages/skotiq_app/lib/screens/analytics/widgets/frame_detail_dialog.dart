@@ -72,8 +72,8 @@ class FrameDetailDialog extends ConsumerStatefulWidget {
     this.calibration,
   }) : assert(image != null || record != null);
 
-  /// Opens the inspector for captured image [imageId] from its forensic
-  /// record.
+  /// Opens the inspector for captured image [imageId]: its row and its
+  /// forensic record, whichever this machine has.
   static Future<void> showForFrame(
     BuildContext context, {
     required int imageId,
@@ -82,12 +82,15 @@ class FrameDetailDialog extends ConsumerStatefulWidget {
     final record = await container
         .read(forensicsServiceProvider)
         .loadForCapturedImage(imageId);
+    final image = record == null
+        ? await container.read(imagingRecordsProvider).getImageById(imageId)
+        : null;
     if (!context.mounted) return;
-    if (record == null) {
+    if (record == null && image == null) {
       await showDialog<void>(
         context: context,
         builder: (ctx) => SkotiqDialog(
-          title: 'No forensic record',
+          title: 'Frame not found',
           width: 480,
           actions: [
             SkotiqButton(
@@ -97,7 +100,7 @@ class FrameDetailDialog extends ConsumerStatefulWidget {
             ),
           ],
           child: Text(
-            'No frame-forensics record is linked to captured image $imageId.',
+            'Captured image $imageId has no frame record or forensic record.',
           ),
         ),
       );
@@ -105,7 +108,7 @@ class FrameDetailDialog extends ConsumerStatefulWidget {
     }
     await showDialog<bool>(
       context: context,
-      builder: (_) => FrameDetailDialog(record: record),
+      builder: (_) => FrameDetailDialog(image: image, record: record),
     );
   }
 
@@ -128,8 +131,25 @@ class _FrameDetailDialogState extends ConsumerState<FrameDetailDialog> {
     final image = widget.image;
     if (image != null) {
       _showImage(image);
+      if (_record == null) _lookUpRecord(image.id);
     } else if (_record?.capturedImageId case final id?) {
       _lookUpImage(id);
+    }
+  }
+
+  Future<void> _lookUpRecord(int imageId) async {
+    try {
+      final record = await ref
+          .read(forensicsServiceProvider)
+          .loadForCapturedImage(imageId);
+      if (!mounted || record == null) return;
+      setState(() => _record = record);
+    } catch (error) {
+      ref.read(loggingServiceProvider).warning(
+            'Frame inspector could not read the forensic record of captured '
+            'image $imageId: ${userFacingError(error)}',
+            source: 'FrameDetailDialog',
+          );
     }
   }
 
