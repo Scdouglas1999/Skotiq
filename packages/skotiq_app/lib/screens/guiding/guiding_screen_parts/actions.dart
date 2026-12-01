@@ -62,27 +62,6 @@ mixin _GuidingActions on ConsumerState<GuidingScreen>, _GuidingStateFields {
           ? stats.loopFrameCount.toString()
           : stats.frameCount.toString();
 
-  /// The chip tone for a guider state (05 §10: status colours mean status).
-  ChipTone _getStateTone(Phd2State state) {
-    switch (state) {
-      // Settling follows every dither while the guider is guiding: it is
-      // not an alarm, and primary is this app's red.
-      case Phd2State.guiding:
-      case Phd2State.settling:
-        return ChipTone.success;
-      case Phd2State.looping:
-      case Phd2State.calibrating:
-      case Phd2State.unknown:
-      case Phd2State.paused:
-        return ChipTone.warning;
-      case Phd2State.lostLock:
-        return ChipTone.error;
-      case Phd2State.stopped:
-      case Phd2State.selected:
-        return ChipTone.neutral;
-    }
-  }
-
   String? _selectedGuiderId() => ref.watch(selectedGuiderIdProvider);
 
   GuiderKind _selectedGuiderKind() => ref.watch(guiderKindProvider);

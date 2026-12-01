@@ -175,7 +175,7 @@ class _GuidingScreenState extends ConsumerState<GuidingScreen>
       if (!(narrow && phd2State == Phd2State.stopped))
         SkotiqChip(
           label: context.l10n.text(guiderStateLabel(phd2State).$1),
-          tone: _getStateTone(phd2State),
+          tone: guiderStateChipTone(phd2State),
           dot: true,
         ),
       if (narrow)
