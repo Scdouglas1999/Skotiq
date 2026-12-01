@@ -290,4 +290,45 @@ void main() {
           findsOneWidget);
     },
   );
+
+  testWidgets('the flat panel is used only when picked', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(900, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final container = ProviderContainer(
+      overrides: [
+        inMemoryDatabaseOverride(),
+        cameraStateProvider.overrideWith(_ConnectedCameraNotifier.new),
+        profileFiltersProvider.overrideWithValue(const []),
+        flatPanelAvailableProvider.overrideWithValue(true),
+      ],
+    );
+    addTearDown(container.dispose);
+    container
+        .read(currentSequenceProvider.notifier)
+        .createSequence(name: 'Panel flats');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: SkotiqTheme.dark,
+          home: const Scaffold(body: FlatWizardDialog()),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    ChoiceChip chip(String label) =>
+        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label));
+    expect(chip('Light already on').selected, isTrue);
+    expect(chip('Flat panel').selected, isFalse);
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Flat panel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Flat panel'));
+    await tester.pump();
+
+    expect(chip('Flat panel').selected, isTrue);
+    expect(find.textContaining('Closes the cover'), findsOneWidget);
+  });
 }

@@ -32,6 +32,10 @@ class _FlatCalibrationSnapshot {
   final double minExposure;
   final double maxExposure;
 
+  /// The flats were lit by the flat panel, which the added steps drive too.
+  final bool usePanel;
+  final bool leaveCoverClosed;
+
   const _FlatCalibrationSnapshot({
     required this.sequenceId,
     required this.cameraId,
@@ -43,6 +47,8 @@ class _FlatCalibrationSnapshot {
     required this.targetAdu,
     required this.minExposure,
     required this.maxExposure,
+    required this.usePanel,
+    required this.leaveCoverClosed,
   });
 }
 
@@ -50,6 +56,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
   int _currentStep = 0;
   double _targetPercent = 50;
   int _framesPerFilter = 25;
+  bool _usePanel = false;
   final Set<String> _selectedFilters = {_kDefaultManualFilter};
   late final TextEditingController _minExposureController;
   late final TextEditingController _maxExposureController;
@@ -161,6 +168,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
         _wheelFingerprint(wheel) == snapshot.wheelFingerprint &&
         _sameSelectedFilters(snapshot.filters) &&
         _targetPercent == snapshot.targetPercent &&
+        _usePanel == snapshot.usePanel &&
         minExposure == snapshot.minExposure &&
         maxExposure == snapshot.maxExposure;
   }
@@ -292,6 +300,9 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
         targetAdu: config.targetAduFor(_targetPercent),
         minExposure: minExposure,
         maxExposure: maxExposure,
+        usePanel: _usePanel,
+        leaveCoverClosed:
+            ref.read(flatWizardProvider).globalSettings.leaveCoverClosed,
       );
 
       final wheelConnected =
@@ -321,10 +332,12 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
               if (!_isActiveRun(generation, token) || token.isCancelled) {
                 return;
               }
+              final brightness = progress.brightness;
               setState(() {
                 _calculationStatus = '${snapshot.filters[index]} (${index + 1}/'
                     '${snapshot.filters.length}): iteration '
                     '${progress.iteration}: '
+                    '${brightness == null ? '' : 'brightness $brightness, '}'
                     '${QuantityFormat.exposure(progress.exposure, space: false)}, '
                     'ADU ${progress.adu.toStringAsFixed(0)}';
               });
@@ -340,6 +353,12 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
                           'limits.'}';
                 }
               });
+            },
+            usePanel: snapshot.usePanel,
+            onPanel: (view) {
+              final activity = view.activity;
+              if (activity == null || !_isActiveRun(generation, token)) return;
+              setState(() => _calculationStatus = '${view.name}: $activity');
             },
           );
       if (!_isActiveRun(generation, token)) return;
@@ -361,10 +380,18 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
             _errorMessage = 'The sequence or equipment configuration changed '
                 'during calibration. Recalculate with the current setup.';
           });
-        case FlatSearchStop.finished ||
-              FlatSearchStop.canceled ||
-              FlatSearchStop.halted:
+        case FlatSearchStop.halted:
+          final error = outcome.error;
+          if (error != null) setState(() => _errorMessage = error);
+        case FlatSearchStop.finished || FlatSearchStop.canceled:
           break;
+      }
+      final panelProblem = outcome.panelProblem;
+      if (panelProblem != null) {
+        setState(() {
+          _errorMessage =
+              [_errorMessage, 'Flat panel: $panelProblem'].nonNulls.join(' ');
+        });
       }
 
       if (!_isActiveRun(generation, token)) return;
@@ -435,6 +462,8 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
           gain: snapshot.captureConfig.gain,
           offset: snapshot.captureConfig.offset,
           onlySuccessful: true,
+          panel: snapshot.usePanel,
+          leaveCoverClosed: snapshot.leaveCoverClosed,
         );
 
     if (nodes.isEmpty) {
@@ -539,6 +568,8 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
                 children: [
                   _buildTargetAduSlider(colors),
                   const SizedBox(height: 24),
+                  _buildLightSelector(colors),
+                  const SizedBox(height: 24),
                   _buildFilterSelector(colors),
                   const SizedBox(height: 24),
                   _buildFramesPerFilterControl(colors),
@@ -633,6 +664,12 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
                       'Frames per filter:',
                       '$_framesPerFilter',
                     ),
+                    _buildReviewRow(
+                      'Light:',
+                      _snapshot?.usePanel == true
+                          ? 'Flat panel, driven by the added steps'
+                          : 'Light already on',
+                    ),
                     const SizedBox(height: 8),
                     const Text(
                       'Calibrated filters',
@@ -645,6 +682,7 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
                         _results[filter]?.success == true
                             ? '${QuantityFormat.exposure(_results[filter]!.exposure, space: false)} '
                                 '× $_framesPerFilter'
+                                '${_results[filter]!.panelBrightness == null ? '' : ' at brightness ${_results[filter]!.panelBrightness}'}'
                             : 'Not calculated',
                       ),
                   ],
@@ -794,6 +832,67 @@ class _FlatWizardDialogState extends ConsumerState<FlatWizardDialog> {
                 ),
               ],
             ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLightSelector(SkotiqColors colors) {
+    final panelAvailable = ref.watch(flatPanelAvailableProvider);
+    final (panelExposure, leaveCoverClosed) = ref.watch(
+      flatWizardProvider.select(
+        (s) =>
+            (s.globalSettings.panelExposure, s.globalSettings.leaveCoverClosed),
+      ),
+    );
+    if (_usePanel && !panelAvailable && !_isCalculating) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _isCalculating || !_usePanel) return;
+        _changeCalibrationInput(() => _usePanel = false);
+      });
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Light'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('Light already on'),
+              selected: !_usePanel,
+              onSelected: _isCalculating
+                  ? null
+                  : (_) => _changeCalibrationInput(() => _usePanel = false),
+            ),
+            ChoiceChip(
+              label: const Text('Flat panel'),
+              selected: _usePanel,
+              onSelected: _isCalculating || !panelAvailable
+                  ? null
+                  : (_) => _changeCalibrationInput(() => _usePanel = true),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          _usePanel
+              ? 'Closes the cover and tunes the panel brightness at '
+                  '${QuantityFormat.exposure(panelExposure)}, then turns the '
+                  'light off and '
+                  '${leaveCoverClosed ? 'leaves the cover closed' : 'opens the cover'}. '
+                  'The added steps drive the panel the same way. Panel '
+                  'exposure and cover follow the Flat Wizard.'
+              : panelAvailable
+                  ? 'A light you have already turned on. The panel is not '
+                      'touched.'
+                  : 'A light you have already turned on. Connect a flat panel '
+                      'to let the tool drive it.',
+          style: TextStyle(
+            fontSize: SkotiqTypography.fontSize11,
+            color: colors.textMuted,
           ),
         ),
       ],
