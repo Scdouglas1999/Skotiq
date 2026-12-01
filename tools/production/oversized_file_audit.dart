@@ -37,13 +37,13 @@ const _excludedFileHeaderFragments = [
 ];
 
 const _prioritySplitReasons = {
+  'apps/desktop/lib/headless_api_server.dart':
+      'Auth, socket sessions, handler wiring, lifecycle and event fan-out are part files of one class sharing its private state; only the HTTP middleware is its own object.',
   'packages/skotiq_remote_protocol/lib/src/web_server.dart':
       'WebRTC server routing, API helpers, and dashboard docs are concentrated in one backend file.',
 };
 
 const _modularizedSourceFamilyReasons = {
-  'apps/desktop/lib/headless_api_server.dart':
-      'One class written across part files (auth, HTTP and rate-limit middleware, socket sessions, handler wiring, lifecycle, event forwarding) that share its private state; not yet split into separate objects.',
   'packages/skotiq_core/lib/src/backend/network_backend.dart':
       'Facade delegates transport, event tracking, endpoint domains, and wire models to focused modules.',
   'packages/skotiq_core/lib/src/backend/ffi_backend.dart':
