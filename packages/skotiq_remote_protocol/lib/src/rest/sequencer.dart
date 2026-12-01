@@ -1,0 +1,304 @@
+/// Bodies of the `/api/sequencer/*` routes (`SequencerApi`) made of plain
+/// numbers and words. The host reads request bodies with its own request
+/// validation; clients encode them here and decode the answers with the
+/// `fromJson` readers.
+library;
+
+import '../wire/json_fields.dart';
+
+/// `POST /api/sequencer/skip-to-node`.
+class SkipToNodeRequest {
+  const SkipToNodeRequest({required this.nodeId});
+
+  final String nodeId;
+
+  Map<String, Object?> toJson() => {'nodeId': nodeId};
+}
+
+/// `POST /api/sequencer/plugin-node-finished`: a plugin node's outcome.
+class PluginNodeFinishedRequest {
+  const PluginNodeFinishedRequest({
+    required this.nodeId,
+    required this.requestId,
+    required this.success,
+    this.message,
+    this.structuredDetailJson,
+  });
+
+  final String nodeId;
+  final String requestId;
+  final bool success;
+  final String? message;
+  final String? structuredDetailJson;
+
+  Map<String, Object?> toJson() => {
+    'nodeId': nodeId,
+    'requestId': requestId,
+    'success': success,
+    'message': ?message,
+    'structuredDetailJson': ?structuredDetailJson,
+  };
+}
+
+/// `POST /api/sequencer/load`: the sequence as executor JSON.
+class SequenceLoadRequest {
+  const SequenceLoadRequest({required this.json});
+
+  final String json;
+
+  Map<String, Object?> toJson() => {'json': json};
+}
+
+/// `POST /api/sequencer/devices`: the devices a run drives. A null id
+/// leaves that role empty.
+class SequencerDevicesRequest {
+  const SequencerDevicesRequest({
+    this.cameraId,
+    this.mountId,
+    this.focuserId,
+    this.filterwheelId,
+    this.rotatorId,
+    this.filterNames,
+  });
+
+  final String? cameraId;
+  final String? mountId;
+  final String? focuserId;
+  final String? filterwheelId;
+  final String? rotatorId;
+  final List<String>? filterNames;
+
+  Map<String, Object?> toJson() => {
+    'cameraId': cameraId,
+    'mountId': mountId,
+    'focuserId': focuserId,
+    'filterwheelId': filterwheelId,
+    'rotatorId': rotatorId,
+    'filterNames': filterNames,
+  };
+}
+
+/// A host folder: `POST /api/sequencer/save-path` (null clears it) and
+/// `POST /api/sequencer/checkpoint/dir`.
+class SequencerPathRequest {
+  const SequencerPathRequest({required this.path});
+
+  final String? path;
+
+  Map<String, Object?> toJson() => {'path': path};
+}
+
+/// `POST /api/sequencer/active-sequence-run-id`.
+class ActiveSequenceRunRequest {
+  const ActiveSequenceRunRequest({this.sequenceRunId, this.imagingSessionId});
+
+  final int? sequenceRunId;
+  final int? imagingSessionId;
+
+  Map<String, Object?> toJson() => {
+    'sequence_run_id': sequenceRunId,
+    'imaging_session_id': imagingSessionId,
+  };
+}
+
+/// `POST /api/sequencer/update-pending-integration-carry-over`: seconds
+/// already integrated, by target and filter.
+class IntegrationCarryOverRequest {
+  const IntegrationCarryOverRequest({required this.carryOver});
+
+  final Map<String, Map<String, double>> carryOver;
+
+  Map<String, Object?> toJson() => {'carry_over': carryOver};
+}
+
+/// `POST /api/sequencer/update-cloud-motion`: the cloud-motion analyzer's
+/// reading. A null field is one the analyzer has no value for.
+class CloudMotionUpdate {
+  const CloudMotionUpdate({
+    this.currentCoverPercent,
+    this.predictedArrivalMinutes,
+    this.predictedOpeningMinutes,
+    this.predictedOpeningDurationSecs,
+    this.predictedClearSkyAlt,
+    this.predictedClearSkyAz,
+  });
+
+  final double? currentCoverPercent;
+  final double? predictedArrivalMinutes;
+  final double? predictedOpeningMinutes;
+  final double? predictedOpeningDurationSecs;
+  final double? predictedClearSkyAlt;
+  final double? predictedClearSkyAz;
+
+  Map<String, Object?> toJson() => {
+    'currentCoverPercent': currentCoverPercent,
+    'predictedArrivalMinutes': predictedArrivalMinutes,
+    'predictedOpeningMinutes': predictedOpeningMinutes,
+    'predictedOpeningDurationSecs': predictedOpeningDurationSecs,
+    'predictedClearSkyAlt': predictedClearSkyAlt,
+    'predictedClearSkyAz': predictedClearSkyAz,
+  };
+}
+
+/// `GET /api/sequencer/cloud-motion`: the analyzer's reading as the
+/// executor's JSON text, or null before the first one.
+class CloudMotionAnswer {
+  const CloudMotionAnswer({required this.cloudMotion});
+
+  final String? cloudMotion;
+
+  Map<String, Object?> toJson() => {'cloud_motion': cloudMotion};
+
+  factory CloudMotionAnswer.fromJson(Map<String, dynamic> json) {
+    const row = 'cloud motion';
+    if (!json.containsKey('cloud_motion')) {
+      throw const FormatException('$row is missing cloud_motion');
+    }
+    return CloudMotionAnswer(
+      cloudMotion: optionalString(json, 'cloud_motion', row, allowEmpty: true),
+    );
+  }
+}
+
+/// `POST /api/sequencer/update-weather-verdict`. A null [unsafeOverride]
+/// leaves the verdict to the host's own weather.
+class WeatherVerdictUpdate {
+  const WeatherVerdictUpdate({this.unsafeOverride, required this.advisory});
+
+  final bool? unsafeOverride;
+  final bool advisory;
+
+  Map<String, Object?> toJson() => {
+    'unsafeOverride': unsafeOverride,
+    'advisory': advisory,
+  };
+}
+
+/// `POST /api/sequencer/weather-operator-clear`: the operator vouches for
+/// the sky for [durationSecs].
+class WeatherOperatorClearRequest {
+  const WeatherOperatorClearRequest({
+    required this.durationSecs,
+    required this.reason,
+  });
+
+  final int durationSecs;
+  final String reason;
+
+  Map<String, Object?> toJson() => {
+    'durationSecs': durationSecs,
+    'reason': reason,
+  };
+}
+
+/// `POST /api/sequencer/update-sky-brightness`: magnitudes per square
+/// arcsecond, or null when there is no reading.
+class SkyBrightnessUpdate {
+  const SkyBrightnessUpdate({required this.mag});
+
+  final double? mag;
+
+  Map<String, Object?> toJson() => {'mag': mag};
+}
+
+/// `GET /api/sequencer/recovery/current`: the recovery in progress as the
+/// executor's JSON text, or null when none is.
+class RecoveryContextAnswer {
+  const RecoveryContextAnswer({required this.context});
+
+  final String? context;
+
+  Map<String, Object?> toJson() => {'context': context};
+
+  factory RecoveryContextAnswer.fromJson(Map<String, dynamic> json) =>
+      RecoveryContextAnswer(
+        context: optionalString(
+          json,
+          'context',
+          'recovery context',
+          allowEmpty: true,
+        ),
+      );
+}
+
+/// `GET /api/sequencer/recovery/history`: the executor's JSON array text.
+class RecoveryHistoryAnswer {
+  const RecoveryHistoryAnswer({required this.history});
+
+  final String history;
+
+  Map<String, Object?> toJson() => {'history': history};
+
+  factory RecoveryHistoryAnswer.fromJson(Map<String, dynamic> json) =>
+      RecoveryHistoryAnswer(
+        history:
+            optionalString(
+              json,
+              'history',
+              'recovery history',
+              allowEmpty: true,
+            ) ??
+            '[]',
+      );
+}
+
+/// `GET /api/sequencer/checkpoint/has`: whether the host holds a checkpoint.
+class HasCheckpointAnswer {
+  const HasCheckpointAnswer({required this.hasCheckpoint});
+
+  final bool hasCheckpoint;
+
+  Map<String, Object?> toJson() => {'hasCheckpoint': hasCheckpoint};
+
+  factory HasCheckpointAnswer.fromJson(Map<String, dynamic> json) =>
+      HasCheckpointAnswer(
+        hasCheckpoint: json['hasCheckpoint'] as bool? ?? false,
+      );
+}
+
+/// `POST /api/sequencer/meridian-flip`: a manual flip with the steps the
+/// operator chose.
+class MeridianFlipRequest {
+  const MeridianFlipRequest({
+    required this.mountId,
+    this.cameraId,
+    this.focuserId,
+    this.coverCalibratorId,
+    required this.targetName,
+    required this.targetRaHours,
+    required this.targetDecDegrees,
+    required this.pauseGuiding,
+    required this.autoCenter,
+    required this.refocusAfter,
+    required this.resumeGuiding,
+    required this.settleTimeSecs,
+  });
+
+  final String mountId;
+  final String? cameraId;
+  final String? focuserId;
+  final String? coverCalibratorId;
+  final String targetName;
+  final double targetRaHours;
+  final double targetDecDegrees;
+  final bool pauseGuiding;
+  final bool autoCenter;
+  final bool refocusAfter;
+  final bool resumeGuiding;
+  final double settleTimeSecs;
+
+  Map<String, Object?> toJson() => {
+    'mountId': mountId,
+    'cameraId': ?cameraId,
+    'focuserId': ?focuserId,
+    'coverCalibratorId': ?coverCalibratorId,
+    'targetName': targetName,
+    'targetRaHours': targetRaHours,
+    'targetDecDegrees': targetDecDegrees,
+    'pauseGuiding': pauseGuiding,
+    'autoCenter': autoCenter,
+    'refocusAfter': refocusAfter,
+    'resumeGuiding': resumeGuiding,
+    'settleTimeSecs': settleTimeSecs,
+  };
+}

@@ -185,7 +185,10 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   Future<void> sequencerSkipToNode(String nodeId) async {
     // Forwarded to the remote host's sequencer.skip-to-node
     // endpoint. Server side maps to api_sequencer_skip_to_node.
-    await _post(SequencerApi.skipToNode, body: {'nodeId': nodeId});
+    await _post(
+      SequencerApi.skipToNode,
+      body: SkipToNodeRequest(nodeId: nodeId).toJson(),
+    );
   }
 
   @override
@@ -196,22 +199,15 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     String? message,
     String? structuredDetailJson,
   }) async {
-    // Forwarded to the remote host's plugin-node-finished
-    // endpoint. Server side maps to `api_sequencer_plugin_node_finished`.
-    // The remote backend will likely need to dispatch the plugin on the
-    // host side too — does not yet wire the remote dispatch path
-    // (that lands with the remote-protocol pack); for now this
-    // is a faithful forwarder so the wire format is stable from day 1.
     await _post(
       SequencerApi.pluginNodeFinished,
-      body: {
-        'nodeId': nodeId,
-        'requestId': requestId,
-        'success': success,
-        if (message != null) 'message': message,
-        if (structuredDetailJson != null)
-          'structuredDetailJson': structuredDetailJson,
-      },
+      body: PluginNodeFinishedRequest(
+        nodeId: nodeId,
+        requestId: requestId,
+        success: success,
+        message: message,
+        structuredDetailJson: structuredDetailJson,
+      ).toJson(),
     );
   }
 
@@ -223,7 +219,10 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<void> sequencerLoadJson(String json) async {
-    await _post(SequencerApi.load, body: {'json': json});
+    await _post(
+      SequencerApi.load,
+      body: SequenceLoadRequest(json: json).toJson(),
+    );
   }
 
   @override
@@ -237,20 +236,23 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   }) async {
     await _post(
       SequencerApi.setDevices,
-      body: {
-        'cameraId': cameraId,
-        'mountId': mountId,
-        'focuserId': focuserId,
-        'filterwheelId': filterwheelId,
-        'rotatorId': rotatorId,
-        'filterNames': filterNames,
-      },
+      body: SequencerDevicesRequest(
+        cameraId: cameraId,
+        mountId: mountId,
+        focuserId: focuserId,
+        filterwheelId: filterwheelId,
+        rotatorId: rotatorId,
+        filterNames: filterNames,
+      ).toJson(),
     );
   }
 
   @override
   Future<void> sequencerSetSavePath(String? path) async {
-    await _post(SequencerApi.setSavePath, body: {'path': path});
+    await _post(
+      SequencerApi.setSavePath,
+      body: SequencerPathRequest(path: path).toJson(),
+    );
   }
 
   @override
@@ -260,10 +262,10 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   }) async {
     await _post(
       SequencerApi.setActiveSequenceRunId,
-      body: {
-        'sequence_run_id': sequenceRunId,
-        'imaging_session_id': imagingSessionId,
-      },
+      body: ActiveSequenceRunRequest(
+        sequenceRunId: sequenceRunId,
+        imagingSessionId: imagingSessionId,
+      ).toJson(),
     );
   }
 
@@ -271,12 +273,9 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   Future<void> sequencerUpdatePendingIntegrationCarryOver(
     Map<String, Map<String, double>> carryOver,
   ) async {
-    // Remote staging mirrors the FFI path. The headless API owns the
-    // deserialisation; an unrecognised endpoint on an older headless build is
-    // surfaced rather than swallowed.
     await _post(
       SequencerApi.updatePendingIntegrationCarryOver,
-      body: {'carry_over': carryOver},
+      body: IntegrationCarryOverRequest(carryOver: carryOver).toJson(),
     );
   }
 
@@ -293,14 +292,14 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     // executor sees the same analyzer reading the local controller has.
     await _post(
       SequencerApi.updateCloudMotion,
-      body: {
-        'currentCoverPercent': currentCoverPercent,
-        'predictedArrivalMinutes': predictedArrivalMinutes,
-        'predictedOpeningMinutes': predictedOpeningMinutes,
-        'predictedOpeningDurationSecs': predictedOpeningDurationSecs,
-        'predictedClearSkyAlt': predictedClearSkyAlt,
-        'predictedClearSkyAz': predictedClearSkyAz,
-      },
+      body: CloudMotionUpdate(
+        currentCoverPercent: currentCoverPercent,
+        predictedArrivalMinutes: predictedArrivalMinutes,
+        predictedOpeningMinutes: predictedOpeningMinutes,
+        predictedOpeningDurationSecs: predictedOpeningDurationSecs,
+        predictedClearSkyAlt: predictedClearSkyAlt,
+        predictedClearSkyAz: predictedClearSkyAz,
+      ).toJson(),
     );
   }
 
@@ -313,7 +312,10 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
     // the verdict this controller computed.
     await _post(
       SequencerApi.updateWeatherVerdict,
-      body: {'unsafeOverride': unsafeOverride, 'advisory': advisory},
+      body: WeatherVerdictUpdate(
+        unsafeOverride: unsafeOverride,
+        advisory: advisory,
+      ).toJson(),
     );
   }
 
@@ -324,24 +326,18 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   }) async {
     await _post(
       SequencerApi.weatherOperatorClear,
-      body: {'durationSecs': durationSecs, 'reason': reason},
+      body: WeatherOperatorClearRequest(
+        durationSecs: durationSecs,
+        reason: reason,
+      ).toJson(),
     );
   }
 
   @override
   Future<String?> sequencerGetCloudMotionJson() async {
-    final response = await _get(SequencerApi.getCloudMotion);
-    if (!response.containsKey('cloud_motion')) {
-      throw const FormatException(
-        'GET /api/sequencer/cloud-motion returned no `cloud_motion` field',
-      );
-    }
-    final value = response['cloud_motion'];
-    if (value == null || value is String) return value as String?;
-    throw FormatException(
-      'GET /api/sequencer/cloud-motion returned a non-string '
-      '`cloud_motion` field (${value.runtimeType})',
-    );
+    return CloudMotionAnswer.fromJson(
+      await _get(SequencerApi.getCloudMotion),
+    ).cloudMotion;
   }
 
   @override
@@ -372,12 +368,10 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<void> sequencerUpdateSkyBrightness({required double? mag}) async {
-    // Forwarded to the remote host so the remote rig's
-    // executor sees the same SkyBrightnessTracker reading the local
-    // controller has. Older headless servers may not implement the
-    // endpoint; we don't swallow errors here (the user explicitly
-    // pushed and would want to know).
-    await _post(SequencerApi.updateSkyBrightness, body: {'mag': mag});
+    await _post(
+      SequencerApi.updateSkyBrightness,
+      body: SkyBrightnessUpdate(mag: mag).toJson(),
+    );
   }
 
   @override
@@ -392,18 +386,16 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<String?> getCurrentRecoveryJson() async {
-    final response = await _get(SequencerApi.getCurrentRecovery);
-    // The server returns `{"context": null}` for an idle executor or
-    // `{"context": "<json>"}` while recovering.
-    final ctx = response['context'];
-    if (ctx == null) return null;
-    return ctx as String;
+    return RecoveryContextAnswer.fromJson(
+      await _get(SequencerApi.getCurrentRecovery),
+    ).context;
   }
 
   @override
   Future<String> getRecoveryHistoryJson() async {
-    final response = await _get(SequencerApi.getRecoveryHistory);
-    return (response['history'] as String?) ?? '[]';
+    return RecoveryHistoryAnswer.fromJson(
+      await _get(SequencerApi.getRecoveryHistory),
+    ).history;
   }
 
   @override
@@ -413,13 +405,17 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
 
   @override
   Future<void> sequencerSetCheckpointDir(String path) async {
-    await _post(SequencerApi.setCheckpointDir, body: {'path': path});
+    await _post(
+      SequencerApi.setCheckpointDir,
+      body: SequencerPathRequest(path: path).toJson(),
+    );
   }
 
   @override
   Future<bool> hasCheckpoint() async {
-    final response = await _get(SequencerApi.hasCheckpoint);
-    return response['hasCheckpoint'] as bool? ?? false;
+    return HasCheckpointAnswer.fromJson(
+      await _get(SequencerApi.hasCheckpoint),
+    ).hasCheckpoint;
   }
 
   @override
@@ -456,20 +452,20 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   }) async {
     await _post(
       SequencerApi.performMeridianFlip,
-      body: {
-        'mountId': mountId,
-        if (cameraId != null) 'cameraId': cameraId,
-        if (focuserId != null) 'focuserId': focuserId,
-        if (coverCalibratorId != null) 'coverCalibratorId': coverCalibratorId,
-        'targetName': targetName,
-        'targetRaHours': targetRaHours,
-        'targetDecDegrees': targetDecDegrees,
-        'pauseGuiding': pauseGuiding,
-        'autoCenter': autoCenter,
-        'refocusAfter': refocusAfter,
-        'resumeGuiding': resumeGuiding,
-        'settleTimeSecs': settleTimeSecs,
-      },
+      body: MeridianFlipRequest(
+        mountId: mountId,
+        cameraId: cameraId,
+        focuserId: focuserId,
+        coverCalibratorId: coverCalibratorId,
+        targetName: targetName,
+        targetRaHours: targetRaHours,
+        targetDecDegrees: targetDecDegrees,
+        pauseGuiding: pauseGuiding,
+        autoCenter: autoCenter,
+        refocusAfter: refocusAfter,
+        resumeGuiding: resumeGuiding,
+        settleTimeSecs: settleTimeSecs,
+      ).toJson(),
     );
   }
 

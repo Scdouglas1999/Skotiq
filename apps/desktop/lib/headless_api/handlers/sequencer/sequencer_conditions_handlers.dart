@@ -89,7 +89,7 @@ extension _SequencerConditions on SequencerHandlers {
   Future<Response> _handleSequencerGetCloudMotion(Request request) async {
     final backend = container.read(sequencerBackendProvider);
     final json = await backend.sequencerGetCloudMotionJson();
-    return jsonOk({'cloud_motion': json});
+    return jsonOk(CloudMotionAnswer(cloudMotion: json).toJson());
   }
 
   /// POST /api/sequencer/update-conditions-score.
