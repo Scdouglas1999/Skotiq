@@ -1448,8 +1448,6 @@ packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/actions_
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dialogs_and_settings.dart	_showRotatorSettingsDialog	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dialogs_and_settings.dart	_showCoverCalibratorSettingsDialog	literal_null_coalesce	1	V0121	final currentBrightness = capabilities.brightness ?? 0;
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/dialogs_and_settings.dart	_showRotatorSettingsDialog	literal_null_coalesce	1	V0121	canReverse = caps?.canReverse ?? false;
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/motion_dialogs.dart	_showRotateDialog	empty_catch	1	V0490	} catch (_) {
-packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/motion_dialogs.dart	_showRotateDialog	literal_null_coalesce	1	V0491	final rawMin = caps?.minAngleDeg ?? 0.0;
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/status_and_display.dart	_getMetrics	literal_null_coalesce	1	V0232	equipmentCoverCalibratorCapabilitiesProvider(state.deviceId ?? ''),
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/status_and_display.dart	_getMetrics	literal_null_coalesce	1	R9-091	ref.watch(equipmentDomeCapabilitiesProvider(state.deviceId ?? '')),
 packages/skotiq_app/lib/screens/equipment/widgets/connected_device_card/status_and_display.dart	_readoutWidth	literal_null_coalesce	1	V0232	final text = '${metric.value ?? kReadoutUnknown}${metric.unit ?? ''}';
@@ -1514,7 +1512,6 @@ packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_progress.dar
 packages/skotiq_app/lib/screens/imaging/widgets/depthlock/depthlock_selection.dart	-	literal_null_coalesce	1	V0764	(stack.referenceImagePath?.trim().isNotEmpty ?? false)
 packages/skotiq_app/lib/screens/imaging/widgets/focus_model_curve_card/actions.dart	initState	literal_null_coalesce	1	V0121	text: widget.initialPosition?.toString() ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/focus_model_curve_card/actions.dart	initState	literal_null_coalesce	1	V0121	text: widget.initialTemperature?.toStringAsFixed(2) ?? '',
-packages/skotiq_app/lib/screens/imaging/widgets/focus_panel.dart	_showGoToPositionDialog	literal_null_coalesce	1	V0002	initialPosition: focuserState.position ?? 0,
 packages/skotiq_app/lib/screens/imaging/widgets/focus_panel.dart	build	literal_null_coalesce	1	V0002	final currentPosition = focuserState.position ?? 0;
 packages/skotiq_app/lib/screens/imaging/widgets/imaging_hud.dart	build	literal_null_coalesce	1	R9-127	final raw = previewHistogram?.isRaw ?? false;
 packages/skotiq_app/lib/screens/imaging/widgets/imaging_view_prefs.dart	hydrate	literal_null_coalesce	1	V0898	if ((prefs.getBool(_crosshairKey) ?? false) != state.showCrosshair) {
@@ -1527,7 +1524,6 @@ packages/skotiq_app/lib/screens/imaging/widgets/live_stack_canvas.dart	_previewC
 packages/skotiq_app/lib/screens/imaging/widgets/panel_widgets.dart	build	literal_null_coalesce	1	V0002	value ?? '',
 packages/skotiq_app/lib/screens/imaging/widgets/preview_histogram_visibility.dart	_hydrate	literal_null_coalesce	1	V0804	state = prefs.getBool(previewHistogramVisiblePrefsKey) ?? false;
 packages/skotiq_app/lib/screens/imaging/widgets/rotator_panel.dart	_RotatorPanelState	literal_null_coalesce	1	V0002	_rotatorState.deviceId ?? '',
-packages/skotiq_app/lib/screens/imaging/widgets/rotator_panel.dart	_RotatorPanelState	literal_null_coalesce	1	V0002	final min = caps?.minAngleDeg ?? 0.0;
 packages/skotiq_app/lib/screens/imaging/widgets/rotator_panel.dart	_buildAngleDisplay	literal_null_coalesce	1	V0002	angle: angle ?? 0,
 packages/skotiq_app/lib/screens/imaging/widgets/rotator_panel.dart	build	literal_null_coalesce	1	V0002	equipmentRotatorCapabilitiesProvider(_rotatorState.deviceId ?? ''));
 packages/skotiq_app/lib/screens/imaging/widgets/rotator_panel.dart	build	literal_null_coalesce	1	V0002	final rawMin = caps?.minAngleDeg ?? 0.0;
@@ -2868,7 +2864,6 @@ packages/skotiq_core/lib/src/services/darkroom_registration_preview.dart	Darkroo
 packages/skotiq_core/lib/src/services/device_matching_service.dart	normalizeName	literal_null_coalesce	1	V0102	instanceStr = instanceMatch.group(0) ?? '';
 packages/skotiq_core/lib/src/services/device_service.dart	_appVersionForCalibrationRecord	empty_catch	1	V0028	} catch (_) {
 packages/skotiq_core/lib/src/services/device_service/autofocus_controls.dart	_cancelAutofocus	empty_catch	1	V0144	} catch (_) {
-packages/skotiq_core/lib/src/services/device_service/autofocus_controls.dart	_runAutofocus	literal_null_coalesce	1	V0144	final defaultAfName = appSettings?.afAutofocusFilterName.trim() ?? '';
 packages/skotiq_core/lib/src/services/device_service/connections/device_connections.dart	_attempt	empty_catch	1	U2-07	} catch (_) {
 packages/skotiq_core/lib/src/services/device_service/connections/device_connections.dart	_disconnect	empty_catch	1	U2-07	} catch (_) {
 packages/skotiq_core/lib/src/services/device_service/connections/environment.dart	_bringUpDome	empty_catch	1	V0443	} catch (_) {
