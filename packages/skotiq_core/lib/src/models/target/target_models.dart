@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show DsoType;
 
 enum TargetType {
   galaxy,
@@ -10,6 +11,55 @@ enum TargetType {
   comet,
   asteroid,
   other,
+}
+
+/// The target type a catalog object of [type] is.
+TargetType targetTypeForDso(DsoType type) {
+  switch (type) {
+    case DsoType.galaxy:
+    case DsoType.galaxyPair:
+    case DsoType.galaxyTriplet:
+    case DsoType.galaxyGroup:
+      return TargetType.galaxy;
+    case DsoType.nebula:
+    case DsoType.emissionNebula:
+    case DsoType.reflectionNebula:
+    case DsoType.planetaryNebula:
+    case DsoType.darkNebula:
+    case DsoType.hiiRegion:
+    case DsoType.supernova:
+      return TargetType.nebula;
+    case DsoType.openCluster:
+    case DsoType.globularCluster:
+    case DsoType.clusterWithNebulosity:
+    case DsoType.clusterWithEmissionNebula:
+    case DsoType.clusterWithReflectionNebula:
+    case DsoType.association:
+    case DsoType.starCloud:
+      return TargetType.cluster;
+    case DsoType.star:
+    case DsoType.doubleStar:
+    case DsoType.nova:
+      return TargetType.star;
+    default:
+      return TargetType.other;
+  }
+}
+
+/// The target type an object-type text ("Spiral galaxy", "Comet") names;
+/// null for no text.
+TargetType? targetTypeForObjectType(String? objectType) {
+  final normalized = objectType?.toLowerCase().trim();
+  if (normalized == null || normalized.isEmpty) return null;
+  if (normalized.contains('galaxy')) return TargetType.galaxy;
+  if (normalized.contains('nebula')) return TargetType.nebula;
+  if (normalized.contains('cluster')) return TargetType.cluster;
+  if (normalized.contains('star')) return TargetType.star;
+  if (normalized.contains('planet')) return TargetType.planet;
+  if (normalized.contains('moon')) return TargetType.moon;
+  if (normalized.contains('comet')) return TargetType.comet;
+  if (normalized.contains('asteroid')) return TargetType.asteroid;
+  return TargetType.other;
 }
 
 extension TargetTypeExtension on TargetType {

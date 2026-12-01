@@ -205,7 +205,7 @@ class FramingNotifier extends StateNotifier<FramingState> {
       catalogId: suggestion.catalogId,
       raHours: suggestion.raHours,
       decDegrees: suggestion.decDegrees,
-      type: _targetTypeFromSuggestion(suggestion.objectType),
+      type: targetTypeForObjectType(suggestion.objectType),
       objectType: suggestion.objectType,
       magnitude: suggestion.magnitude,
       sizeArcmin: suggestion.sizeArcmin,

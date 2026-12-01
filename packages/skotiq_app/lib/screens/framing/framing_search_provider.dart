@@ -188,36 +188,6 @@ class TargetSubmitOutcome {
 }
 
 FramingTarget framingTargetFromDso(DeepSkyObject dso) {
-  final TargetType targetType;
-  switch (dso.type) {
-    case DsoType.galaxy:
-    case DsoType.galaxyPair:
-    case DsoType.galaxyTriplet:
-    case DsoType.galaxyGroup:
-      targetType = TargetType.galaxy;
-    case DsoType.nebula:
-    case DsoType.emissionNebula:
-    case DsoType.reflectionNebula:
-    case DsoType.planetaryNebula:
-    case DsoType.darkNebula:
-    case DsoType.hiiRegion:
-    case DsoType.supernova:
-      targetType = TargetType.nebula;
-    case DsoType.openCluster:
-    case DsoType.globularCluster:
-    case DsoType.clusterWithNebulosity:
-    case DsoType.clusterWithEmissionNebula:
-    case DsoType.clusterWithReflectionNebula:
-    case DsoType.association:
-    case DsoType.starCloud:
-      targetType = TargetType.cluster;
-    case DsoType.star:
-    case DsoType.doubleStar:
-    case DsoType.nova:
-      targetType = TargetType.star;
-    default:
-      targetType = TargetType.other;
-  }
   return FramingTarget(
     name: dso.name,
     raHours: dso.coordinates.ra,
@@ -225,7 +195,7 @@ FramingTarget framingTargetFromDso(DeepSkyObject dso) {
     catalogId: dso.id,
     magnitude: dso.magnitude,
     sizeArcmin: dso.sizeArcMin,
-    type: targetType,
+    type: targetTypeForDso(dso.type),
     objectType: dso.type.displayName,
   );
 }
