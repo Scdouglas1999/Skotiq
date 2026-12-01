@@ -17,9 +17,11 @@ use skotiq_imaging::recipe::ops::channel_combine::ChannelCombineV1;
 use skotiq_imaging::recipe::ops::chroma_denoise::ChromaDenoiseV1;
 use skotiq_imaging::recipe::ops::color_calibrate::ColorCalibrateV1;
 use skotiq_imaging::recipe::ops::crop::{auto_rect, CropV1};
+use skotiq_imaging::recipe::ops::curves::CurvesV1;
 use skotiq_imaging::recipe::ops::denoise::DenoiseV1;
 use skotiq_imaging::recipe::ops::saturation::SaturationV1;
 use skotiq_imaging::recipe::ops::scnr::ScnrV1;
+use skotiq_imaging::recipe::ops::star_reduce::StarReduceV1;
 use skotiq_imaging::recipe::ops::stretch::{auto_params, StretchV1};
 use skotiq_imaging::recipe::{
     builtin_ops, default_params, example_params, render, DarkroomOp, MasterSource, OpContext,
@@ -117,6 +119,28 @@ pub(crate) fn ops_json() -> Result<Value, String> {
         ops.push(entry);
     }
     Ok(Value::Array(ops))
+}
+
+/// The order a first draft writes its operations in: geometry, then the
+/// background, then color, then noise, then the stretch and what follows it.
+/// Every linear-stage operation comes before the stretch. Each draft states
+/// it, so a step put back into a draft after it was composed (the dawn pass's
+/// background retry) takes its place from here.
+pub(crate) fn draft_step_order() -> Vec<&'static str> {
+    let order: [&dyn DarkroomOp; 11] = [
+        &ChannelCombineV1,
+        &CropV1,
+        &BackgroundExtractV1,
+        &ColorCalibrateV1,
+        &ChromaDenoiseV1,
+        &ScnrV1,
+        &DenoiseV1,
+        &StarReduceV1,
+        &StretchV1,
+        &SaturationV1,
+        &CurvesV1,
+    ];
+    order.iter().map(|op| op.id()).collect()
 }
 
 /// Longest edge the draft's linear prefix is measured at.
@@ -393,6 +417,7 @@ fn draft(
         "recipe": serde_json::to_value(&draft)
             .map_err(|e| format!("cannot encode the drafted recipe: {e}"))?,
         "notes": notes,
+        "stepOrder": draft_step_order(),
         "autoParams": {
             "cropRect": crop_params,
             "stretch": stretch_params,

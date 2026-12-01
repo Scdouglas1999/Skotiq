@@ -19,6 +19,7 @@ class DarkroomRegistryDraft {
   const DarkroomRegistryDraft._({
     required this.recipe,
     required this.steps,
+    required this.stepOrder,
     required List<_DraftNoteReply> notes,
   }) : _notes = notes;
 
@@ -32,6 +33,10 @@ class DarkroomRegistryDraft {
     return DarkroomRegistryDraft._(
       recipe: recipe is Map<String, dynamic> ? recipe : null,
       steps: steps is List ? steps : null,
+      stepOrder: switch (draft['stepOrder']) {
+        final List order => List.unmodifiable(order.whereType<String>()),
+        _ => const [],
+      },
       notes: _notesOf(draft['notes']),
     );
   }
@@ -42,6 +47,10 @@ class DarkroomRegistryDraft {
   /// The recipe's steps as the engine wrote them, or null when the recipe
   /// carries no step list.
   final List<Object?>? steps;
+
+  /// The order the engine writes a draft's operations in (`stepOrder`), by op
+  /// id; empty when the reply states none.
+  final List<String> stepOrder;
 
   final List<_DraftNoteReply> _notes;
 

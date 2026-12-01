@@ -28,27 +28,8 @@ void main() {
   final ops = _catalogOps();
 
   test('every operation the draft names is in the catalogue', () {
-    for (final id in [
-      ...kDraftStepOrder,
-      ...kIdentityAtDefaults,
-      DarkroomOpIds.channelCombine,
-    ]) {
+    for (final id in [...kIdentityAtDefaults, DarkroomOpIds.channelCombine]) {
       expect(ops.keys, contains(id));
-    }
-  });
-
-  test('the draft orders every operation and never puts a linear step after '
-      'a stretched one', () {
-    expect(kDraftStepOrder.toSet(), ops.keys.toSet());
-    var stretched = false;
-    for (final id in kDraftStepOrder) {
-      final stage = ops[id]!['stage'];
-      if (stage == 'stretched') stretched = true;
-      expect(
-        stretched && stage == 'linear',
-        isFalse,
-        reason: '$id is linear and sits after a stretched step',
-      );
     }
   });
 

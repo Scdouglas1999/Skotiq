@@ -139,26 +139,6 @@ int? _asPixels(Object? value) {
   return null;
 }
 
-/// The order a draft's steps are written in.
-///
-/// Every linear-stage operation precedes the stretch, because the engine's
-/// validation refuses a linear operation after a stretched one. A step
-/// re-inserted by a retry takes its place from this list rather than from
-/// wherever the retry happened to run.
-const List<String> kDraftStepOrder = [
-  DarkroomOpIds.channelCombine,
-  DarkroomOpIds.crop,
-  DarkroomOpIds.backgroundExtract,
-  DarkroomOpIds.colorCalibrate,
-  DarkroomOpIds.chromaDenoise,
-  DarkroomOpIds.scnr,
-  DarkroomOpIds.denoise,
-  DarkroomOpIds.starReduce,
-  DarkroomOpIds.stretch,
-  DarkroomOpIds.saturation,
-  DarkroomOpIds.curves,
-];
-
 /// A composed first draft: the steps, and the account of how they got there.
 class DawnDraft {
   /// The linear master these steps replay over.
@@ -410,6 +390,7 @@ class DawnDraftBuilder {
       master: master,
       recipeId: recipeId,
       steps: steps,
+      stepOrder: draft.stepOrder,
       notes: notes,
       renderId: renderId,
     );
@@ -534,12 +515,16 @@ class DawnDraftBuilder {
   /// count, which is the change that rescues it. The retry is probed at the
   /// same level the registry measured at, so a pass here means a pass there.
   ///
+  /// The step goes back at its place in the draft's own step order; a reply
+  /// that states none leaves no place for it, and the omission stands.
+  ///
   /// `movedThePrefix` is true only when the step was actually restored: the
   /// pixels under the stretch changed, and the stretch is measured again.
   Future<_DraftStage> _retryBackgroundExtract({
     required _DraftBase master,
     required String recipeId,
     required List<Map<String, dynamic>> steps,
+    required List<String> stepOrder,
     required List<RecipeDraftNote> notes,
     required String renderId,
   }) async {
@@ -549,7 +534,7 @@ class DawnDraftBuilder {
     final omission = notes
         .where((n) => n.opId == opId && n.outcome == 'omitted')
         .toList(growable: false);
-    if (omission.isEmpty) return unchanged;
+    if (omission.isEmpty || !stepOrder.contains(opId)) return unchanged;
 
     final candidate = DarkroomStep(
       opId: opId,
@@ -557,7 +542,7 @@ class DawnDraftBuilder {
       params: const {'sampleSpacing': kBackgroundRetrySampleSpacing},
       enabled: true,
     ).toJson();
-    final probed = _insertInDraftOrder(steps, candidate);
+    final probed = _insertInDraftOrder(steps, candidate, stepOrder);
     final index = probed.indexWhere((step) => step['opId'] == opId);
 
     final String? failure;
@@ -926,16 +911,17 @@ class DawnDraftBuilder {
         'states whether the operation ran';
   }
 
-  /// Insert [candidate] into [steps] at its place in [kDraftStepOrder].
+  /// Insert [candidate] into [steps] at its place in the draft's [order].
   static List<Map<String, dynamic>> _insertInDraftOrder(
     List<Map<String, dynamic>> steps,
     Map<String, dynamic> candidate,
+    List<String> order,
   ) {
-    final rank = kDraftStepOrder.indexOf(candidate['opId'] as String);
+    final rank = order.indexOf(candidate['opId'] as String);
     final out = List<Map<String, dynamic>>.from(steps);
     for (var i = 0; i < out.length; i++) {
       final other = out[i]['opId'];
-      final otherRank = other is String ? kDraftStepOrder.indexOf(other) : -1;
+      final otherRank = other is String ? order.indexOf(other) : -1;
       if (otherRank > rank) {
         out.insert(i, candidate);
         return out;

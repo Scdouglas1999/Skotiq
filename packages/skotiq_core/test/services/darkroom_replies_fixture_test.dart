@@ -19,6 +19,8 @@ void main() {
     expect(draft.recipe, recipe);
     expect(draft.steps, recipe['steps']);
     expect(draft.steps, isNotEmpty);
+    expect(draft.stepOrder, sample['stepOrder']);
+    expect(draft.stepOrder, isNotEmpty);
     final notes = (sample['notes'] as List).cast<Map<String, dynamic>>();
     final read = draft.notes(unstatedReason: 'unstated');
     expect(read.map((n) => n.opId), [for (final n in notes) n['opId']]);
