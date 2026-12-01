@@ -42,7 +42,7 @@ Three rules follow, in order of how much they save:
 1. **Read `tree`, not `shot`, to check state.** The accessibility tree is text and nearly free, and
    it answers most audit questions better than a picture does: what is on screen, what each control
    is called, whether it is on, off, disabled or missing. Screenshot when the question is about
-   *layout or rendering* — overlap, truncation, alignment, colour. Do not screenshot to find out
+   *layout or rendering* — overlap, truncation, alignment, color. Do not screenshot to find out
    whether a toggle flipped.
 2. **Capture liberally, `Read` selectively.** Taking a screenshot costs nothing; reading it into
    context is the expense. Capture as you go for evidence you can cite by path in your report, and
@@ -77,7 +77,7 @@ it is enabled or checked.
 Because `shot` crops to the window and downscales, image coordinates are no
 longer root coordinates — on this layout they are off by (160,150) and a factor
 of 1.25, so a `click-xy` with numbers read off a screenshot lands on a different
-control and the sweep reports that control's behaviour under the wrong name.
+control and the sweep reports that control's behavior under the wrong name.
 `shot` writes a `.coords.json` beside every capture and `click-img` applies it.
 `click-xy` remains correct for coordinates you got some other way.
 

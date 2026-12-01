@@ -22,7 +22,7 @@ Every decision in 03–06 follows from these. When a spec is silent, apply the r
 3. **Numbers are loud, labels are quiet.** A readout is a mono value in `readoutMd` (20 px, weight
    500, tabular) or `readoutLg` (28 px) with an 11 px uppercase label beneath it. The label never
    competes. Units are 60% size and muted, attached to the number. Unknown values are shown as an
-   em dash in muted colour and never as `---`.
+   em dash in muted color and never as `---`.
 
 4. **One of everything.** One primary button per page (in the header, the hero, or, when neither
    has one, the detail column) and one per dialog; side panels, lists and rows use secondary or
@@ -42,12 +42,12 @@ Every decision in 03–06 follows from these. When a spec is silent, apply the r
 - Generous page gutters (24 px) and tight component internals (8–12 px). Space outside, density
   inside.
 - A single accent, used for at most three things: the primary action, the selected state, links.
-  Everything else is grey or a status colour.
+  Everything else is gray or a status color.
 - Weight contrast instead of size contrast for most hierarchy: 600 for titles, 500 for controls and
   readouts, 400 for prose. Size jumps are reserved for the page hero and readouts.
 - Motion that confirms, never decorates: 120 ms hover, 160 ms state change, 220 ms panel
   open/close, all with the same ease-out curve. Nothing pulses except a live indicator dot.
-- Empty states that are short, centred, and end in one button.
+- Empty states that are short, centered, and end in one button.
 - Copy in sentence case, in the second person, with numbers in figures. "Connect your camera and
   mount", not "Critical devices".
 
@@ -57,7 +57,7 @@ Every decision in 03–06 follows from these. When a spec is silent, apply the r
 - Not gradients on controls. The only gradient in the app is the sky band on Tonight.
 - Not rounded-everything. Radii: 4 (chips), 6 (controls, fields, wells), 8 (panels, rail items),
   12 (dialogs, popovers). Nothing else.
-- Not a colour-coded rainbow. Status colours mean status. Filters (L/R/G/B/Ha/OIII/SII) may use the
+- Not a color-coded rainbow. Status colors mean status. Filters (L/R/G/B/Ha/OIII/SII) may use the
   chart palette in charts and thumbnails, never on chrome.
 
 ## Signature moments

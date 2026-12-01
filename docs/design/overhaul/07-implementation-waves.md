@@ -13,7 +13,7 @@ Branch naming: `feature/observatory-w0-tokens`, `…-w1-shell`, `…-w2-componen
    read the whole package to "get context"; the spec is the context.
 2. **Match the mockup, not your taste.** Open the PNG next to your screenshot. Sizes in the spec are
    logical pixels; the mockups are rendered at 1× so pixels = logical pixels.
-3. **Never invent a style.** If you need a colour, size, radius or duration that is not a token,
+3. **Never invent a style.** If you need a color, size, radius or duration that is not a token,
    stop and use the nearest token. If none fits, add the token to `design-tokens.json` FIRST, run
    `tools/check_tokens.py`, then mirror it into Dart (03 §0 map), then use it. The mockups obey
    the 4 px grid; the two derived exceptions are documented where they occur (rail item padding
@@ -23,7 +23,7 @@ Branch naming: `feature/observatory-w0-tokens`, `…-w1-shell`, `…-w2-componen
    `Color(0x…)`, `EdgeInsets.all(<odd number>)`, `Icons.*` are all forbidden in files you touch.
    `tools/production/ui_consistency_audit.dart` and `design_tokens_audit.dart` must report zero
    NEW findings for your files.
-5. **Do not change behaviour.** Providers, routes, controllers, the DB, the API: untouched. If a
+5. **Do not change behavior.** Providers, routes, controllers, the DB, the API: untouched. If a
    widget's constructor changes, update its callers; if a widget is deleted, its callers use the
    replacement named in 05/06.
 6. **Do not touch mobile-only code** (`apps/mobile/lib/screens/`) except through the shared shell.
@@ -58,7 +58,7 @@ python3 tools/ui_audit/drive_linux.py stop
 - Compare against the mockup PNG at the same window size (1600 × 900; the harness crops and
   downscales to 1280 wide, so compare proportions, not pixels).
 - Two traps from memory: the harness prefers the RELEASE bundle (build release), and a stale
-  bundle reproduces the old behaviour exactly (check the bundle mtime before concluding a change
+  bundle reproduces the old behavior exactly (check the bundle mtime before concluding a change
   "did not work").
 
 ## Wave 0 — Tokens (1 agent, ~1 day)
@@ -93,18 +93,18 @@ Done when:
 - [ ] `check_tokens.py` passes and its numbers match the comments in the Dart palettes.
 - [ ] `grep -rcE "(BorderRadius|Radius)\.circular\([0-9]" packages/skotiq_app/lib | awk -F: '{s+=$2} END {print s}'` prints 0 (from 110 + 29).
 - [ ] `design_tokens_sync_test.dart` passes.
-- [ ] No `Color(0x…)` in chrome; the data colours are listed below.
+- [ ] No `Color(0x…)` in chrome; the data colors are listed below.
       The original box asked for "≤ 40 (from 120)". Wave 0 surveyed every one: the real count is
-      177, none of them is a chrome colour standing in for a palette token, and the seven that
+      177, none of them is a chrome color standing in for a palette token, and the seven that
       equal a PRE-overhaul palette value are all data. Making any of them follow the theme would
-      turn a data colour into a chrome colour, which is worse than the literal, so the box is
+      turn a data color into a chrome color, which is worse than the literal, so the box is
       "no `Color(0x…)` outside painters, charts and imagery" — already true.
 
       | Literal | Was | Where | Why it stays |
       |---|---|---|---|
-      | `#B91C1C` ×3 | red-night `accent` | `analytics/widgets/project_tracking_panel_parts/_project_card.dart:374`, `planetarium/widgets/info_tab.dart:739`, `sequencer/widgets/sequence_timeline.dart:205` | the H-alpha entry in three filter-colour maps, beside L/R/G/B/OIII/SII. 02 allows the filter palette in charts and thumbnails |
+      | `#B91C1C` ×3 | red-night `accent` | `analytics/widgets/project_tracking_panel_parts/_project_card.dart:374`, `planetarium/widgets/info_tab.dart:739`, `sequencer/widgets/sequence_timeline.dart:205` | the H-alpha entry in three filter-color maps, beside L/R/G/B/OIII/SII. 02 allows the filter palette in charts and thumbnails |
       | `#DC2626` | red-night `primary` | `analytics/widgets/science_surface_explorer.dart:26` | the high endpoint of a diverging ramp, resolved before interpolation |
-      | `#5B9EC4`, `#3A9BC4` | dark `primary`, light `accent` | `equipment/dialogs/profile_editor_dialog.dart:183-184` | two of nine equipment-profile IDENTITY swatches. A profile's colour is the user's label for it, not the theme's |
+      | `#5B9EC4`, `#3A9BC4` | dark `primary`, light `accent` | `equipment/dialogs/profile_editor_dialog.dart:183-184` | two of nine equipment-profile IDENTITY swatches. A profile's color is the user's label for it, not the theme's |
       | `#EF5350` | red-night `error` | `imaging/widgets/custom_annotation_drawing.dart:814` | a fixed-palette annotation dialog that matches the image-overlay tool; deliberately theme-blind |
 
       The other ~170 are overlay painters, planetarium chrome, chart series, QR grounds, gradient
@@ -165,13 +165,13 @@ first; B waits for A's first commit).
 Done when:
 - [ ] Every component in 05 exists, is exported, has a gallery section and a golden.
 - [ ] `components.png` and the gallery golden match section for section (same components, same
-      sizes; colour identical; fonts identical). This comparison is made by a DIFFERENT agent (or
+      sizes; color identical; fonts identical). This comparison is made by a DIFFERENT agent (or
       the owner) than the one who regenerated the golden, with both images side by side, and the
       verdict is written in `reports/observatory/w2/golden-review.md`.
 - [ ] `flutter test packages/skotiq_ui` green, including new widget tests: `Readout(value:
       null)` renders "—"; `NightBand` positions the now marker at the right fraction; `Checklist`
       strikes done titles; `SidePanel` strip selection; underline indicator width equals label
-      width + 4; `SkotiqTooltip` hides on rebuild while hovered; every animation honours
+      width + 4; `SkotiqTooltip` hides on rebuild while hovered; every animation honors
       `MediaQuery.disableAnimations`.
 - [ ] Nothing in `skotiq_app` changed except compile fixes for renamed parameters.
 
@@ -202,7 +202,7 @@ Per-screen checklist (copy into the PR description and tick):
       goldens; mark as expected failures in the PR and list them).
 
 Definition of "matches the mockup": same elements in the same positions and the same reading
-order; sizes within ±2 px of the spec; colours identical (token); fonts identical. Content values
+order; sizes within ±2 px of the spec; colors identical (token); fonts identical. Content values
 will differ (simulator data); that is fine. Screens WITHOUT a mockup (Guiding, Weather,
 Analytics, Darkroom, Onboarding) are judged against their 06 text plus `components.png`: every
 element must be one of the sheet's components, laid out per 06.
@@ -251,7 +251,7 @@ agent, a route-only-screens agent and this docs pass. Every merge is recorded in
 
 | Wave | Merged at | What landed |
 |---|---|---|
-| 0 — tokens | `3a0e1cde0` | New palette (`primary` #6EB3EC, `well`, `startFill`/`onStart`, band colours, `AppearanceAccents`), the type scale, radius values, motion, opacity, the decoration factories, `check_tokens.py` + `design_tokens_sync_test.dart`, and the 139 raw radius literals in `skotiq_app` migrated to tokens |
+| 0 — tokens | `3a0e1cde0` | New palette (`primary` #6EB3EC, `well`, `startFill`/`onStart`, band colors, `AppearanceAccents`), the type scale, radius values, motion, opacity, the decoration factories, `check_tokens.py` + `design_tokens_sync_test.dart`, and the 139 raw radius literals in `skotiq_app` migrated to tokens |
 | 1 — shell | `685f07b5d` | 44 px top bar with the global command field, the command palette, the 64 px rail grouped Observe / Prepare / Review with Darkroom promoted, single-line rail items, 32 px instrument bar, `PageHeader`, the five-slot bottom nav + More sheet, and `contextual_tour_prompt.dart` deleted with its 13 call sites |
 | 2 — components | `4a6ab9920` | The whole kit in 05: Panel/PanelHead, the Readout family, underline tabs, SegmentedControl, buttons and icon buttons at the new heights, fields + FormRow, Toolbar, Banner, EmptyState, Dialog, Glass, SidePanel, list rows, Candidate, Checklist, NightBand — each with a gallery section and a Linux golden |
 | 3 — screens | `07b0f32e3` weather, `1aff434fa` plan, `827de2f27` settings, `5c14c7667` darkroom, `6b6ff4cce` guiding, `40b0aa67b` analytics, `ec7eb29c8` onboarding, `1d0dbf43a` imaging, `0c7ea6ec1` tonight, `544c0a704` equipment, `b87b839ce` + `1b8fd84ae` sequencer | Eleven screens onto the kit: PageHeader everywhere, underline tabs, panels and wells, readouts with `—`, tooltipped icon buttons, one banner per problem, the Tonight hero + night band + checklist, the Imaging edge-to-edge canvas with the glass HUD |
@@ -269,7 +269,7 @@ in `reports/observatory/merge-log.md` / `integration-3/`.
   spec); `link` as a getter rather than `linkOverride`; the deprecated opacity tokens left
   un-annotated, because annotating them emitted ~2 000 analyzer infos.
 - **Wave 0, the `Color(0x…)` box.** The stated goal ("≤ 40, from 120") was written from a wrong
-  count. The real count is 177 and none of them is a chrome colour standing in for a token; the
+  count. The real count is 177 and none of them is a chrome color standing in for a token; the
   seven that match a pre-overhaul palette value are all data (filter maps, a diverging-ramp
   endpoint, profile identity swatches, a fixed-palette annotation dialog). The box became "no
   `Color(0x…)` in chrome", which was already true. The table in wave 0 above lists them.
@@ -305,7 +305,7 @@ in `reports/observatory/merge-log.md` / `integration-3/`.
    - The planetarium, the charts (`SkotiqChartColors`) and image rendering are outside the
      overhaul's scope (README). The two planetarium overlays still print `--:--`.
    - `widgets/equipment_status_indicator.dart` still returns `'---'` in seven places (01-audit E4).
-   - The session-notes sentiment picker is three colour emoji, which no theme can retint
+   - The session-notes sentiment picker is three color emoji, which no theme can retint
      (01-audit E5, `sequencer/widgets/notes_panel/sentiment_and_prompt.dart:16`).
    - `first_light`, `science` and `transients` still use the deprecated `ScreenHeader` and its
      subtitle sentence (01-audit C2). They are route-only screens with no rail destination.

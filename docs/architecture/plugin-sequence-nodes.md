@@ -121,7 +121,7 @@ Riverpod providers:
 
 ## 3. Execution path (v2)
 
-Plugin nodes now run inside the **Rust** executor's behaviour-tree the
+Plugin nodes now run inside the **Rust** executor's behavior-tree the
 same way every native instruction does. The Rust side reaches a
 `NodeType::PluginNode`, fires a request event into Dart, blocks on a
 oneshot, and resumes Success / Failure once Dart replies with the

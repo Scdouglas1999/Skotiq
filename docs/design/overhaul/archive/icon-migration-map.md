@@ -3,7 +3,7 @@
 > **Archived 2026-09-09.** This map records the Material → Lucide pass on the 7.0.0
 > screens, including the handful of glyphs it deliberately kept as Material. It is history,
 > not guidance. Lucide via `SkotiqIcons` is the icon family; see
-> [`../05-components.md`](../05-components.md) for how icons are sized and coloured.
+> [`../05-components.md`](../05-components.md) for how icons are sized and colored.
 
 This is the canonical "Material icon → semantic icon" mapping for the
 per-directory migration of `packages/skotiq_app/lib/screens` onto the

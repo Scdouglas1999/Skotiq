@@ -95,7 +95,7 @@ layer that leaves the §3 perf spine untouched.
   HYG set no longer fills the view and the spatial index is on its cheap
   grid-cell path. Stars hand off at the HYG faint floor (`minMagnitude`) so the
   two tiers never double-draw, and deep stars flow through the *existing* star
-  paint path (identical style, magnitude/label settings honoured). Tooling:
+  paint path (identical style, magnitude/label settings honored). Tooling:
   `tools/catalog_prep/make_deep_star_tiles.py` (+ README) converts a public
   Tycho-2/Gaia CSV into the tile format, with a `--synthetic` mode that writes
   the deterministic test fixture (honest: no real catalog data is downloaded

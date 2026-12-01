@@ -72,14 +72,14 @@ approximately constant sky background.
 rectangles anchored in ICRS degrees with sides in arcseconds and a rotation
 (position angle of the height axis). Each is tiled with square apertures of
 side `scale_arcsec` (≥ 2″); incomplete edge strips are not measured; a
-region holds 16–256 apertures; fields are ≤ 1°, centres within ±85°
+region holds 16–256 apertures; fields are ≤ 1°, centers within ±85°
 declination. The background must be disjoint from the signal region and no
 farther than five summed circumscribed radii or 1°. The grid is fixed by the
 goal, not by any image.
 
 **Sampling.** Each aperture is the mean of a midpoint grid of bilinear
 samples of the calibrated frame, taken through the frame's own TAN solution;
-the aperture must span 4–64 native pixels. A sample whose four neighbours
+the aperture must span 4–64 native pixels. A sample whose four neighbors
 include a masked or non-finite pixel makes the whole aperture `None`.
 
 **Calibration.** `(light − dark) × median(flat) / flat` in signed f64 ADU.
@@ -301,14 +301,14 @@ Smart Exposure binding).
 
 ## Limitations and required on-sky validation
 
-- Synthetic validation establishes the estimator's behaviour under its own
+- Synthetic validation establishes the estimator's behavior under its own
   noise model. It does not establish that a real rig's calibration residuals
   are below the user's declared floor, that the mask catches every wing, or
   that the temporal-independence gates are sufficient. Use a real
   two-filter night with automation off first and compare the reported
   states, coverage and `last_issue` texts against what the frames look like.
 - The calibration floor the editor proposes (`api_depthlock_suggest_floor`)
-  is the masters' own pixel noise — the master dark's neighbour-difference
+  is the masters' own pixel noise — the master dark's neighbor-difference
   noise and the master flat's relative noise times the sky level — averaged
   over the aperture. It is a minimum, not a ceiling: spatially correlated
   residuals (a dust shadow that moved, a gradient the flat does not match)

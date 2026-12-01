@@ -342,7 +342,7 @@ The Insights panel uses a shared rule engine (see `science_insights_engine.dart`
 
 - **Pipeline last failure** — surfaces the most recent failed stage with the truncated error note.
 - **Plate solve health** — warns if no frames have solved or fewer than 50% solve.
-- **Transparency warming up** — tells you how many more calibrated frames are needed before transparency stabilises (default: 5 frames).
+- **Transparency warming up** — tells you how many more calibrated frames are needed before transparency stabilizes (default: 5 frames).
 - **Frame conditions** — high/low clipping, uniformity, SNR.
 - **Transparency value** — flags sub-75% sky transparency.
 - **Calibration quality** — flags high fit RMS and few catalog matches.
@@ -353,7 +353,7 @@ Sorted by severity: errors → warnings → info → success.
 
 ### Overlay Composer with Legends
 
-Each overlay chip now has an ⓘ icon (also accessible by long-press). Tapping it opens a dialog explaining what the colours mean, with a three-stop gradient swatch. The active quantitative overlay (Uniformity, Clip High, Clip Low) also renders its inline legend at the bottom of the composer.
+Each overlay chip now has an ⓘ icon (also accessible by long-press). Tapping it opens a dialog explaining what the colors mean, with a three-stop gradient swatch. The active quantitative overlay (Uniformity, Clip High, Clip Low) also renders its inline legend at the bottom of the composer.
 
 ### Per-Frame Science Badges
 

@@ -41,7 +41,7 @@ Confirm the actual log directory by reading the
 
 **Symptoms** (from user)
 - "App opens to splash and never advances."
-- "Window appears but stays grey/blank."
+- "Window appears but stays gray/blank."
 - "Clicked the icon, nothing happens, no error."
 - "Splash flashes then closes."
 
@@ -230,7 +230,7 @@ File an issue at https://github.com/Scdouglas1999/Skotiq/issues with:
 | ASTAP exits non-zero with "No star catalog" | Star catalog (D50, V17, H18) not installed in ASTAP's lookup dir |
 | ASTAP returns "No solution" but standalone manual run solves | Search radius (`searchRadius`) too small; RA/Dec hint wrong (mount sync drift); pixel scale hint off |
 | `Plate solve timed out` after `config.timeoutSeconds` | Image too large for solver; solver hanging on disk I/O; PC under heavy load |
-| Solver works on saved FITS, fails on live capture | Live image still being written when solve fires (race) — check that capture finalised before solve |
+| Solver works on saved FITS, fails on live capture | Live image still being written when solve fires (race) — check that capture finalized before solve |
 | `Error: <FileSystemException>` in log | Path with non-ASCII chars; ASTAP < 2020 cannot read those on Windows |
 
 **Fix**

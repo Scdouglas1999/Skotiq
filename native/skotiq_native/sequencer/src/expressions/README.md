@@ -2,9 +2,9 @@
 
 This module powers `${...}` template interpolation across the sequencer.
 
-## Where templates are honoured
+## Where templates are honored
 
-| Surface | Field | Behaviour |
+| Surface | Field | Behavior |
 | --- | --- | --- |
 | `RunScript` | `script_path`, every `arguments[i]` | Interpolated before the child process is spawned. Failures abort the node. |
 | `RunScript` | (env vars) | Every catalog variable is exported as `SKOTIQ_<UPPER_SNAKE>` to the child process. Missing data → variable simply not set. |

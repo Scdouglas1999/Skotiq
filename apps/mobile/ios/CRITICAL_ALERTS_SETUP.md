@@ -165,7 +165,7 @@ day-to-day development:
 - **Development on a physical device** before Apple grants the
   entitlement: builds still succeed, but Critical Alerts will not wake
   the device. The in-app banner (see `IosBackgroundBanner`) will show
-  the "not granted" copy. This is the correct behaviour to ship to
+  the "not granted" copy. This is the correct behavior to ship to
   TestFlight reviewers; do not paper over it.
 - **Development on a physical device** after Apple grants the
   entitlement: regenerate the development provisioning profile (step C2),

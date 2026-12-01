@@ -87,7 +87,7 @@ Full notes and the complete change inventory are in [the 8.0.0 release notes](re
   center frame stage with the latest frame and its measurements, an action bar
   (Snapshot, Loop, Autofocus, Solve & sync, Center), scaled charts for guiding
   and focus/temperature, the night's event log, a target/plan column with a
-  labelled altitude plot and per-filter progress, and a tabbed Overview /
+  labeled altitude plot and per-filter progress, and a tabbed Overview /
   Camera / Focus / Mount / Guide / Solve rail.
 - **Before-you-start checklist** on Tonight with live values: cooler state and
   set-point, filter and slot count, focuser position, park state, guider,
@@ -162,7 +162,7 @@ Full notes and the complete change inventory are in [the 8.0.0 release notes](re
 - **Drivers**: LX200-family gotos stop reading as slewing on arrival, never
   print "sixty seconds", and a refused sync fails; Sky-Watcher and iOptron get
   the same slewing/seconds fixes; INDI gotos and focuser moves return when the
-  driver answers and report refusals; a failed or cancelled INDI reconnect no
+  driver answers and report refusals; a failed or canceled INDI reconnect no
   longer strands the server; ZWO overlapping discoveries share one scan; the
   ZWO cooler reports the set-point the camera actually holds; a slow PHD2 is
   not reported disconnected.
@@ -280,8 +280,8 @@ in September. Full notes in `docs/release/v7.1.0.md`.
   now re-reads declination each step and solves alignment frames with a position
   hint from the mount rather than blind.
 - The app froze the first time a plate solve succeeded, because the annotation
-  code read an 896 MB galaxy catalogue line by line on the UI thread. Star
-  matching against the catalogue was also quadratic, and an image texture leaked.
+  code read an 896 MB galaxy catalog line by line on the UI thread. Star
+  matching against the catalog was also quadratic, and an image texture leaked.
 - When the guider failed, exposures carried on and the app then parked the mount
   with someone standing next to it. Exposures now stop, and parking after a
   failed recovery is opt-in.
@@ -309,7 +309,7 @@ in September. Full notes in `docs/release/v7.1.0.md`.
 
 - The default focuser backlash is now 0 rather than 350. The 350 was invented
   and was reaching both Settings and the autofocus API.
-- The catalogue prompt at startup is gone; the Tonight checklist handles it.
+- The catalog prompt at startup is gone; the Tonight checklist handles it.
 - The mount position poll no longer repaints the whole window.
 
 ## [7.0.0] — Darkroom (build 27, 2026-09-07)
@@ -332,7 +332,7 @@ legs); on-sky and Windows validation are owed. See `docs/release-notes.md`.
   always exists and never destroys anything.
 - **Dawn autopilot** — on sequence completion, calibrate, register and integrate
   accepted frames into per-filter linear masters, then compose and render a
-  first-draft recipe (gradient removal, denoise, colour calibration where the
+  first-draft recipe (gradient removal, denoise, color calibration where the
   data supports it, an auto-fitted stretch, an edge crop).
 - **Delivery engine** — watched folder (NAS included), SFTP over the system
   OpenSSH with key auth, or a paired desktop that pulls a signed manifest with
@@ -352,19 +352,19 @@ legs); on-sky and Windows validation are owed. See `docs/release-notes.md`.
 
 ### Changed
 
-- **Stacking normalisation follows PixInsight's default** (additive with
+- **Stacking normalization follows PixInsight's default** (additive with
   scaling). The 6.2.0 background-pair OLS fit erased stars; frame retention went
   from 0.08% to 100%. v1 accumulating-master sidecars are refused at
   `MASTER_STATE_VERSION 2` — **masters produced by 6.2.0 are void and must be
   re-integrated.**
-- **The behavioural audit register is at zero open findings** for the first
-  time: every silent-behaviour site fixed or documented with the mechanism that
+- **The behavioral audit register is at zero open findings** for the first
+  time: every silent-behavior site fixed or documented with the mechanism that
   makes it safe.
 - **Observer location is explicitly unknown** until you set one; the backend is
   told null rather than 0/0/0. Simulation mode's dead toggle is gone.
 - `SKOTIQ_DATA_DIR` is the root of everything Dart writes — one resolver,
   52 call sites.
-- Colour calibration is labelled for what it is: a Johnson B−V regression
+- Color calibration is labeled for what it is: a Johnson B−V regression
   against the shipped catalogs. It is not SPCC and refuses mono input loudly.
 - Catalog downloads: the three tiers were a placebo. One dataset, stated once,
   with HYG's real depth.
@@ -387,7 +387,7 @@ legs); on-sky and Windows validation are owed. See `docs/release-notes.md`.
   frames and 100% downtime, and it leaves the mount parked.
 - **Meridian handling** — the trigger reads the target's sky, not the mount's
   pointing; a parked or non-tracking mount does not arm the flip; preflight
-  warns when the flip would re-centre without a solver.
+  warns when the flip would re-center without a solver.
 - **Plate-solver verification is bounded and reaps a hung probe** — an ASTAP
   GUI build opens a window instead of exiting on `--help`. The CLI executable is
   now preferred wherever both are installed, and verification is no longer a
@@ -522,7 +522,7 @@ validation pass against real imaging hardware.
   shutdown coordinator, and a scriptable HTTP surface covering the desktop
   feature set.
 - **Windows ASCOM STA worker** so unattended ASCOM work no longer hangs on COM
-  apartment behaviour.
+  apartment behavior.
 - Signed OTA update machinery, dormant until keys are provisioned.
 - Run history gains an `interrupted` state for runs a dead process left behind,
   with a filter for it alongside `stopped` and `paused-stopped`.
@@ -682,7 +682,7 @@ code-only: `docs/release-evidence/4.1.0.md`.
 
 The headline release: run your whole rig from your phone like an ASIAIR — but
 with any gear, a real autopilot, a built-in planetarium, and a master that's
-finished, diagnosed, and labelled by morning. See
+finished, diagnosed, and labeled by morning. See
 `docs/4.0-activation-checklist.md` for the three external steps (iOS publish,
 cellular-push keys, on-sky tuning) that flip the gated bits live.
 
@@ -940,7 +940,7 @@ matrix.
   start from scratch. Everything below is opt-in and writes *sibling* files,
   never touching the master.
 - **Catalog-powered finishing (opt-in)** — plate-solve the master, then
-  **photometric colour calibration** and **auto-annotation** from the built-in
+  **photometric color calibration** and **auto-annotation** from the built-in
   HYG + OpenNGC catalogs (no external downloads), plus background extraction.
 - **Algorithm muscle wired end-to-end** — drizzle (+ Bayer), Richardson-Lucy
   deconvolution, star reduction, and SHO/HOO narrowband palette mixing.
@@ -973,7 +973,7 @@ matrix.
   master.** Lay out an N×M mosaic in the planner (panel grid, overlap, rotation)
   and commit it to a durable **mosaic project** (DB v45). Each panel becomes its
   own catalog target, so its subs are attributed and pooled **per panel** —
-  neighbours never cross-contaminate.
+  neighbors never cross-contaminate.
 - **Panels run under the full autopilot** — sequenced like any other target, under
   the same W1 daylight gate, fail-closed weather gate, and park-at-dawn safety as
   a single-target night.
@@ -1205,7 +1205,7 @@ winner clearly beats the current one.
   - Moon illumination cap and minimum moon separation.
   - Custom **horizon profile** (samples-based, separate from the legacy
     8-point compass mask) so tree-lines and roof obstructions are
-    honoured.
+    honored.
 - **Hysteresis-stable target selection**: a challenger only displaces
   the running target when its weighted score exceeds the current
   target's by the configured `hysteresisRatio` (default 1.20×).
@@ -1251,9 +1251,9 @@ shadows in the final integration.
   `temperatureBucketDecicelsius` (tenths of a degree) so a 1-degree
   rebuild interval is meaningful.
 - **Neighborhood-median repair** at capture time: defective pixels are
-  replaced by the median of their valid neighbours before the frame is
+  replaced by the median of their valid neighbors before the frame is
   written out, so lights are clean as they leave the camera and
-  downstream stacking sees no artefacts.
+  downstream stacking sees no artifacts.
 - The imaging-screen panel disables every control with an explanatory
   tooltip when the camera is disconnected, sensor dimensions are
   unknown, or no cooler telemetry has arrived yet — so the user gets a
@@ -1327,7 +1327,7 @@ likely to be coming from.
 - **Node mapping table** in the summary dialog (source type → Skotiq
   type → count) so the user sees exactly what's about to be imported
   before they commit.
-- **Force-import on unsupported override**: the default behaviour is to
+- **Force-import on unsupported override**: the default behavior is to
   raise a structured `UnsupportedNodeError` (with the offending node
   type) so the user can decide. Toggling "import anyway" preserves the
   raw scalar fields of the unsupported node and continues — no silent
@@ -1571,7 +1571,7 @@ Limitations / known follow-ups:
   contention (§1.1).
 - Sequencer HFR "median" is now a real sorted-array median (NaN- and
   zero-filtered) instead of the previous exponentially-weighted moving
-  average that was labelled "median" (§1.2).
+  average that was labeled "median" (§1.2).
 - `SessionCheckpoint` now persists the full `TriggerStateSnapshot`
   (`last_autofocus_frame`, `last_dither_frame`, `baseline_hfr`,
   `has_flipped_this_target`, `tracking_limit_detected_at`,
@@ -1586,13 +1586,13 @@ Limitations / known follow-ups:
   `instructions::execute_meridian_flip` is a thin wrapper. Pier-side
   fallback to RA/Dec comparison, tracking-restore on cancel, autofocus
   parameters from the user equipment profile, and plate-solve-failure
-  warning behaviour have all been backported into the executor (§1.6).
+  warning behavior have all been backported into the executor (§1.6).
 - `AutofocusConfig` user-facing struct now carries
   `backlash_compensation`, `outlier_rejection_sigma`,
   `use_temperature_prediction`, and `max_star_count_change`. Backlash
   no longer silently uses a hardcoded 50 steps regardless of user input
   (§1.7).
-- `MeridianFlipExecutor::wait_settle` honours executor cancellation.
+- `MeridianFlipExecutor::wait_settle` honors executor cancellation.
   Stop-during-settle returns immediately instead of waiting for settle
   completion (§1.17).
 - Streaming-checkpoint cadence is now a dedicated 30 s
@@ -1622,7 +1622,7 @@ Limitations / known follow-ups:
 
 ### Fixed
 
-#### Critical (data integrity, hardware risk, deceptive behaviour)
+#### Critical (data integrity, hardware risk, deceptive behavior)
 - Internal plate solver no longer returns the commanded RA/Dec / FITS-
   header coordinates verbatim and labels the result `success: true`.
   `solve_internal` has been removed from the public solve path. ASTAP
@@ -1649,7 +1649,7 @@ Limitations / known follow-ups:
   3-file backup could not restore files added or modified outside that
   set.
 - `cleanup_staging` now deletes `staging_dir` itself, not its parent.
-  The previous behaviour wiped `backup/`, `pending_install.json`, and any
+  The previous behavior wiped `backup/`, `pending_install.json`, and any
   future-staged update in one shot.
 - `device_id.rs` `valid_vendors` allow-list is now generated from a
   single registry (`SUPPORTED_NATIVE_VENDORS` in `native/src/lib.rs`).
@@ -1664,7 +1664,7 @@ Limitations / known follow-ups:
   no longer have a channel dimension silently dropped (§5.3).
 - Sequencer HFR "median" now sorts and picks the true median.
   Previously the `((a+b)/2 + c)/2 + d)/2` shape was an exponentially-
-  weighted moving average labelled "median"; HFR-degraded triggers
+  weighted moving average labeled "median"; HFR-degraded triggers
   fired on single bad frames (§1.2).
 - Session-checkpoint resume no longer loses trigger state. A target
   that already flipped no longer flips a second time after resume.
@@ -1832,7 +1832,7 @@ Limitations / known follow-ups:
 - Foreground-service notification text now includes
   `($percent%)`; the previous `_percentComplete` field was masked by
   `// ignore_for_file: unused_field` (§3.9).
-- WebRTC discovery `Timer.periodic(2s)` is now tracked and cancelled
+- WebRTC discovery `Timer.periodic(2s)` is now tracked and canceled
   on `stop()` / `socket.close()`. The previous unbounded timer leaked
   one per `startBroadcasting` call (§3.11).
 - WebRTC discovery uses distinct fixed server port + ephemeral client

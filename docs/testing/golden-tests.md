@@ -19,7 +19,7 @@ baselines.
    output directory through `goldensDir()` (and `screenshotsDir()` for the
    `assets/screenshots/` set), which points at the committed directory only
    when `SKOTIQ_CAPTURE_ASSETS=1` is set and at a throwaway temp directory
-   otherwise. The render, rasterise, encode, write and assert steps run
+   otherwise. The render, rasterize, encode, write and assert steps run
    identically either way, so the tests keep proving a real non-empty image was
    produced while a plain `flutter test` leaves the working tree clean. Before
    this gate existed, running the suite rewrote 12 files under
@@ -44,11 +44,11 @@ baselines.
      `hips_tile_mosaic.png` and `framing_hips_projection_registration.png` were
      captured in the same commit (`f038169f0`) as
      `framing_hips_layer_wiring.png`, and both still compare **byte-exact** on
-     Linux today. These tests rasterise painters and themed widgets under the
+     Linux today. These tests rasterize painters and themed widgets under the
      bundled test font, not the host's font stack, so there is no font hinting
      to differ.
    - **The planetarium perceptual gate is genuinely host-sensitive**: it
-     rasterises through the GPU path, where the driver and rasteriser really do
+     rasterizes through the GPU path, where the driver and rasterizer really do
      differ across operating systems.
 
    An earlier revision of this document asserted that all pixel-diff baselines
@@ -74,7 +74,7 @@ three months and were written off as host drift. They were not:
 - **Neither Linux render was blank or transparent.** Both produced full,
   correctly-composed frames - opaque throughout, with the dominant background
   occupying an identical pixel count to the baseline's.
-- **The baselines encode a retired colour token.** Their page background is
+- **The baselines encode a retired color token.** Their page background is
   `#0A0C0F`; the Linux renders' is `#0B0D12`. `284a95fd9 feat(ui): the
   Observatory token set` (2026-09-09) retired `#0A0C0F` for `#0B0D12`, and
   `packages/skotiq_ui/test/dark_contrast_test.dart` documents that exact

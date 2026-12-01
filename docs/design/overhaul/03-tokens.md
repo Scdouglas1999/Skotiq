@@ -3,7 +3,7 @@
 `design-tokens.json` is the source of truth. This file explains each value and gives the EXACT
 Dart edit for every token so an implementing agent never has to interpret. Run
 `python3 docs/design/overhaul/tools/check_tokens.py` after any change to the JSON; it fails the
-build if any text or status colour drops below WCAG AA 4.5:1 on any surface.
+build if any text or status color drops below WCAG AA 4.5:1 on any surface.
 
 All Dart paths are under `packages/skotiq_ui/lib/src/`.
 
@@ -40,7 +40,7 @@ key name.
 | `opacity.*` | `SkotiqTokens.opacity*` | see §5.1 |
 | `elevation.*` | `SkotiqDecorations.popover/dialog/glass` | shadows live in the factories, no token |
 
-## 1. Colour
+## 1. Color
 
 ### 1.1 Dark palette (default)
 
@@ -99,7 +99,7 @@ panels do not. See `SkotiqDecorations.panel` in §5.
 
 Unchanged except: `well: #0F0404`, `borderHighlight: #3A1A1A`, `primary: #EF3B3B` (was #DC2626,
 4.29:1 under dark ink → 5.29), `accent: #FF5A5A` (hover lightens; was #B91C1C, 3.20:1), `error:
-#EF5252` (was #EF5350, which was off the red axis by 3 in blue). Every colour keeps G == B —
+#EF5252` (was #EF5350, which was off the red axis by 3 in blue). Every color keeps G == B —
 including `brandWarm: #FF9A9A`, a pale red folded onto the axis, ΔE00 18.34 from warning.
 
 ### 1.4 Custom accent
@@ -139,7 +139,7 @@ swatch for TEXT uses only (`SkotiqColors.primary` stays the chosen fill; add
    six surfaces including `well`; create `test/dark_contrast_test.dart` with the same floors; create
    `test/design_tokens_sync_test.dart` that parses `docs/design/overhaul/design-tokens.json` and
    asserts every palette value equals the Dart constant via the §0 map (so JSON and Dart cannot
-   drift), and asserts G == B for every red-night colour including bands.
+   drift), and asserts G == B for every red-night color including bands.
 
 ## 2. Typography
 
@@ -265,7 +265,7 @@ Sluggish/Shimmer/Pulse`. Change the VALUES; keep the names so call sites compile
 
 | Token | New ms | Was | Use |
 |---|---|---|---|
-| `durationMicro` | 80 | 100 | icon colour on hover |
+| `durationMicro` | 80 | 100 | icon color on hover |
 | `durationFast` | 120 | 100 | hover fills |
 | `durationQuick` | 160 | 150 | alias of Normal |
 | `durationNormal` | 160 | 200 | selected state, switch, chip |
@@ -337,7 +337,7 @@ their only legitimate successors are `popover` and `dialog`.
 ## 6. Icons
 
 Lucide, unchanged. Sizes: 18 in rail and page-title, 15–16 in buttons and panel heads, 13 in chips
-and instrument pills, 28 in empty states. Colour at rest `textMuted` (in panel heads, fields) or
+and instrument pills, 28 in empty states. Color at rest `textMuted` (in panel heads, fields) or
 `textSecondary` (rail, toolbar); on hover `textPrimary`; selected `primary`. Never `Icons.*`.
 The equipment-profile icon is `LucideIcons.aperture` (there is no telescope glyph in the bundled
 Lucide 0.257). No emoji anywhere in chrome.

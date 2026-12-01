@@ -63,7 +63,7 @@ TCP byte: [PHD2 2.6.14 event server source](https://github.com/OpenPHDGuiding/ph
   that event makes the UI delete the client and would undo the recovery.
   Failed recovery still reports disconnection.
 - Stop-guiding returns success only after PHD2 reports `Stopped`. A stop
-  acknowledgement followed by capture continuing past its grace period is an
+  acknowledgment followed by capture continuing past its grace period is an
   error, so a flip cannot treat it as permission to slew.
 - Timeout diagnostics identify the method, request id, bytes accepted by the
   local writer and incoming line count during the wait. Recovery is logged.
@@ -82,7 +82,7 @@ Additional tests cover socket EOF, bounded retries, disabled reconnect,
 explicit disconnect, no replay of an uncertain dither, isolation of old settle
 waiters, application errors, and responses fragmented across a read timeout.
 Bridge tests exercise recovery through the public stop-guiding API, require
-capture to finish after its acknowledgement, and check that recovery does not
+capture to finish after its acknowledgment, and check that recovery does not
 emit a disconnect that would trigger UI teardown. A separate test reproduces
 an acknowledged stop that never finishes; the original bridge incorrectly
 returned success.

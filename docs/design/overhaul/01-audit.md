@@ -9,9 +9,9 @@ understand what a change is fixing, then work from 03–07.
 
 ## What is already good (keep, do not "improve")
 
-- **Palette discipline.** Every text/status colour clears WCAG AA on every surface, in all three
+- **Palette discipline.** Every text/status color clears WCAG AA on every surface, in all three
   themes, and the reasoning is documented in `skotiq_colors.dart`. Red night is a real
-  wavelength constraint (G == B on every colour), not a tint. The overhaul keeps this and adds a
+  wavelength constraint (G == B on every color), not a tint. The overhaul keeps this and adds a
   checker (`tools/check_tokens.py`).
 - **Type choices.** Hanken Grotesk + Spline Sans Mono, bundled offline. Right fonts, wrong scale.
 - **Icons.** Lucide everywhere (3,189 uses vs 34 stray Material icons). Keep Lucide.
@@ -59,16 +59,16 @@ stays painted (F4) and a deleted file (E1); those cite the test or the commit in
 | A3 | Sequencer stacks three header layers before content: tab bar (48 px) + "Sequence Builder / Assemble the instructions tonight's run executes." title block (70 px) + 20-icon toolbar (48 px). Content starts 166 px down, 23% of a 720 px viewport. The title repeats the selected tab. | `audit/10_sequencer.png` | **Resolved.** One 56 px `PageHeader` (title + underline tabs + actions); the canvas bar tiers its own content by width instead of adding a row. `integration-3/a24.png`; `final/dark-sequencer-1600.png` |
 | A4 | Imaging stacks an info banner (40 px) + viewer toolbar + capture bar + status bar. The image, which is the point of the screen, gets ~65% of the height. | `audit/21b_imaging_image.png` | **Resolved.** Edge-to-edge canvas under a single 44 px toolbar, readouts in the glass HUD, no info banner. `integration-3/a17.png`, `a18.png`; `final/dark-imaging-1600.png` |
 | A5 | Narrow window (< 768 px) stacks the status bar ON TOP of the bottom nav: 110 px of bottom chrome on a 900 px window. | `audit/42_narrow_imaging.png` | **Resolved.** `statusBarHeightCompact` deleted; below 768 px the bottom nav is the only bottom chrome and the 28 px strip lives inside the page header. `integration-3/n01.png` (700 × 900); `final/dark-imaging-700.png` |
-| A6 | Title bar wastes its centre; the wordmark, four icon buttons and window controls are all it holds. | every screenshot | **Resolved.** The centre is the command field. `integration-3/p00.png` (the field filtered to "weath"); `final/dark-tonight-1600.png` |
+| A6 | Title bar wastes its center; the wordmark, four icon buttons and window controls are all it holds. | every screenshot | **Resolved.** The center is the command field. `integration-3/p00.png` (the field filtered to "weath"); `final/dark-tonight-1600.png` |
 
 ### B. Surfaces: everything is a bordered box, so nothing has hierarchy (S1)
 
 | # | Finding | Evidence | Resolved |
 |---|---|---|---|
-| B1 | Boxes inside boxes inside boxes. Dashboard Guiding card → bordered chart well → bordered "No guide data" inset. Frame card → bordered "Waiting for first frame" bar → bordered empty area. Three 1 px borders of the same colour at three depths. | `audit/19_dashboard_connected.png` | **Resolved.** Nesting is capped at panel → well, and the well carries no border. `integration-3/p_tonight_connected.png`; `final/dark-tonight-1600.png` |
+| B1 | Boxes inside boxes inside boxes. Dashboard Guiding card → bordered chart well → bordered "No guide data" inset. Frame card → bordered "Waiting for first frame" bar → bordered empty area. Three 1 px borders of the same color at three depths. | `audit/19_dashboard_connected.png` | **Resolved.** Nesting is capped at panel → well, and the well carries no border. `integration-3/p_tonight_connected.png`; `final/dark-tonight-1600.png` |
 | B2 | Every panel, card, chip, tab, field and toolbar button uses the same 1 px `border` (#2E353F). The eye cannot tell a container from a control. | all | **Partially.** On the eleven wave-3 screens `border` is a divider token and containers separate by tone (dark panels carry a 4% ring, light panels a hairline) — `integration-3/a14.png`, `l05.png`. Surfaces still on the old bordered kit at the time of that drive: the pre-flight and profile-editor dialogs (`integration-3/g_preflight.png`, `g_profile.png`) and Settings › Catalogs (`k01.png`, `k05.png`). `final/dark-equipment-1600.png`, `final/light-equipment-1600.png` |
 | B3 | Equipment device cards have a full green border (status), an amber inset warning box, a stat row AND a button row. Four competing emphases per card; the same amber "session only" paragraph is repeated on all three cards. | `audit/18_equipment_connected.png` | **Resolved.** A device is a panel with a status dot, readouts, at most two actions plus an overflow menu, and the session-only note as one chip. `integration-3/a16.png`; `final/dark-equipment-1600.png` |
-| B4 | Cards with `Card`-style padding around a single line of text ("No runs yet — your first night will appear here.") | `audit/03_dashboard.png` | **Resolved.** One `EmptyState` pattern: centred, short, one button, no card around it. `integration-3/an1.png`; `final/dark-weather-1600.png` |
+| B4 | Cards with `Card`-style padding around a single line of text ("No runs yet — your first night will appear here.") | `audit/03_dashboard.png` | **Resolved.** One `EmptyState` pattern: centered, short, one button, no card around it. `integration-3/an1.png`; `final/dark-weather-1600.png` |
 
 ### C. Type: one size, one weight (S1)
 
@@ -97,7 +97,7 @@ stays painted (F4) and a deleted file (E1); those cite the test or the commit in
 | E2 | One missing catalog produces FOUR nags: Catalog Setup dialog at launch, info banner across Imaging, an in-image warning box, and a modal ("Annotation Catalogs Required") on the first snapshot. Plus a card on Plan. | `audit/02_after_skip.png`, `audit/21_imaging_snapshot.png` | **Resolved.** The launch-time Catalog Setup modal is retired; a missing catalog is one `EmptyState` on Plan, one banner on Imaging, and one checklist row. `integration-3/a01.png`; `final/dark-plan-1600.png` |
 | E3 | Two competing prompts at first launch: the Catalog Setup dialog AND the Dashboard Tour toast, simultaneously. | `audit/02_after_skip.png` | **Resolved.** Nothing competes at first launch: onboarding, then the checklist. `integration-3/a01.png`; `final/dark-onboarding-1600.png`, `final/dark-tonight-1600.png` |
 | E4 | `---` / `--:--` placeholders for every unavailable value (Temp, Focus, HFR, RMS, Moonrise, LST). Eleven dashes on the idle Dashboard. | `audit/03_dashboard.png` | **Partially.** Tonight, the instrument bar and Imaging render `—`. Two holdouts: the top bar's equipment menu still returns `'---'` (`widgets/equipment_status_indicator.dart:241,385,395,405,414,424,436`) and the planetarium overlays return `'--:--'` (`planetarium/widgets/top_overlay.dart:165`, `.../mobile_widgets/top_overlay.dart:100`) — the planetarium is outside the overhaul's scope. `integration-3/a06.png`; `final/dark-tonight-1600.png` **Routed to the wave-4 screens sweep; may close before the final set is captured.** |
-| E5 | An emoji (🔭) as the equipment-profile icon, in a Lucide-icon app. | `audit/15_equipment_manual.png` | **Partially.** The equipment-profile icon is a Lucide glyph. One colour emoji is left in chrome: the session-notes sentiment picker (`sequencer/widgets/notes_panel/sentiment_and_prompt.dart:16`, `😊 😐 😞`), which no theme can retint and which paints in full colour under red night. `integration-3/a14.png`; `final/dark-equipment-1600.png` **Routed to the wave-4 screens sweep; may close before the final set is captured.** |
+| E5 | An emoji (🔭) as the equipment-profile icon, in a Lucide-icon app. | `audit/15_equipment_manual.png` | **Partially.** The equipment-profile icon is a Lucide glyph. One color emoji is left in chrome: the session-notes sentiment picker (`sequencer/widgets/notes_panel/sentiment_and_prompt.dart:16`, `😊 😐 😞`), which no theme can retint and which paints in full color under red night. `integration-3/a14.png`; `final/dark-equipment-1600.png` **Routed to the wave-4 screens sweep; may close before the final set is captured.** |
 
 ### F. Layout defects (S3, fix during the overhaul)
 
@@ -107,16 +107,16 @@ stays painted (F4) and a deleted file (E1); those cite the test or the commit in
 | F2 | The Discovery panel OVERLAYS the device cards (Focuser card is cut at its button row). | `audit/17b.png`, `audit/18_equipment_connected.png` | **Resolved.** Discovery is a drawer that pushes the device grid instead of covering it. `integration-3/a15.png`, `c14.png`; `final/dark-equipment-1600.png` |
 | F3 | Sequence name truncates in its own header ("Mono LRGB M51 (…") while 40% of the bar is empty. | `audit/31_seq_loaded.png` | **Resolved.** The canvas bar drops to a shorter tier before anything ellipsizes. `integration-3/a24.png`; `final/dark-sequencer-1600.png` |
 | F4 | Collapsed-rail hover tooltip ("Dashboard / Overview & status") stays painted after the pointer leaves. | `audit/40_red_dashboard.png` | **Resolved.** `SkotiqTooltip` hides on rebuild while hovered; pinned by `packages/skotiq_ui/test/skotiq_tooltip_rebuild_test.dart`. `final/redNight-tonight-1600.png` |
-| F5 | Onboarding uses ~30% of a 1600×900 canvas; the rest is an empty bordered card. | `audit/01_first.png` | **Resolved.** Onboarding is a centred, content-sized column with a rail-style step list, not a card in an empty canvas. `final/dark-onboarding-1600.png` |
+| F5 | Onboarding uses ~30% of a 1600×900 canvas; the rest is an empty bordered card. | `audit/01_first.png` | **Resolved.** Onboarding is a centered, content-sized column with a rail-style step list, not a card in an empty canvas. `final/dark-onboarding-1600.png` |
 | F6 | Light theme "Start" button: light green fill on a green-tinted bar, low contrast. | `audit/34_light_dashboard.png` | **Resolved.** The Start button has its own pair — light `startFill` #1E7A47 with white ink at 5.34:1 (`skotiq_colors.dart:199`). `integration-3/l03.png`; `final/light-tonight-1600.png` |
 
-### G. Colour (S2)
+### G. Color (S2)
 
 | # | Finding | Resolved |
 |---|---|---|
-| G1 | The accent (#5B9EC4) is desaturated enough that selection, primary buttons and info text all read as "greyish blue". Nothing on screen is allowed to be confident. | **Resolved.** `primary` is #6EB3EC (was #5B9EC4). `integration-3/p_tonight_connected.png`; `final/dark-tonight-1600.png` |
+| G1 | The accent (#5B9EC4) is desaturated enough that selection, primary buttons and info text all read as "grayish blue". Nothing on screen is allowed to be confident. | **Resolved.** `primary` is #6EB3EC (was #5B9EC4). `integration-3/p_tonight_connected.png`; `final/dark-tonight-1600.png` |
 | G2 | Status green is used as a whole-card border (Equipment), which is louder than the status itself. | **Resolved.** Status is a dot and a chip; the panel keeps its neutral tone. `integration-3/a16.png`; `final/dark-equipment-1600.png` |
-| G3 | Light theme is competent but flat: white cards with grey borders on grey. Same border-everywhere problem as dark. | **Resolved.** Light gets the same tonal ladder, borders only where white-on-off-white has no tone to work with. `integration-3/l03.png`, `l05.png`; `final/light-tonight-1600.png` |
+| G3 | Light theme is competent but flat: white cards with gray borders on gray. Same border-everywhere problem as dark. | **Resolved.** Light gets the same tonal ladder, borders only where white-on-off-white has no tone to work with. `integration-3/l03.png`, `l05.png`; `final/light-tonight-1600.png` |
 | G4 | textSecondary (#9AA3AD) and textMuted (#9099A6) are nearly identical, so the three-level text ladder collapses to two. | **Resolved.** `textSecondary` #B3BAC5 and `textMuted` #8E97A4 are three steps apart from `textPrimary` #EDEFF3. `integration-3/p_tonight_connected.png`; `final/dark-tonight-1600.png` |
 
 ## What the overhaul changes, in one paragraph

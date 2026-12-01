@@ -67,7 +67,7 @@ Paths are relative to `packages/`. Key: **OK** = exists, **PARTIAL** = exists wi
 | Guiding RA/Dec chart | `guideGraphProvider` (`stats_and_graph.dart:377`) holds **400 samples in pixels**. RMS in arcsec comes from `guiderStateProvider` and `guideStatsProvider` (l.61) | PARTIAL: the axis must say "px" because PHD2's pixel scale isn't exposed |
 | Dither markers on the guiding chart | Not tagged in the graph data. Could be matched by timestamp to sequencer dither events | PARTIAL |
 | Temperature · focus chart | Per-frame `sensorTemp`, `focuserPosition` and `focuserTemp` in captured_images rows | OK, one point per frame |
-| Ambient temperature series | `weatherStateProvider` has the current value only | MISSING (use focuser temperature, labelled honestly, or add a sampler) |
+| Ambient temperature series | `weatherStateProvider` has the current value only | MISSING (use focuser temperature, labeled honestly, or add a sampler) |
 
 ### Right panel: Overview tab
 | Element | Source | Status |
@@ -192,7 +192,7 @@ Paths are relative to `packages/`. Key: **OK** = exists, **PARTIAL** = exists wi
 - Panel tabs expose `selected` and a button role; arrow keys move between them.
 - Disabled actions carry their reason in the tooltip and the semantics hint.
 - Stop is `HoldToConfirmButton`.
-- Jog buttons are labelled North / South / East / West / Stop all motion. Keyboard activation sends one pulse, never an unreleased MoveAxis.
+- Jog buttons are labeled North / South / East / West / Stop all motion. Keyboard activation sends one pulse, never an unreleased MoveAxis.
 - Focus order: header → left → center action bar → panel.
 - Lay out cleanly at 1.3× text scale.
 
@@ -226,7 +226,7 @@ Waves: **P0** first → **P1a, P1b, P2, P3** in parallel → **P4, P5, P6, P7** 
 **Depends on:** P0.
 
 ### P1b: frame, session and environment data (`nc/data/session/`)
-**Files:** `session_frames_provider.dart` (DB rows for the active session; remote-aware like `recentSessionFramesProvider`), `session_series_provider.dart` (HFR / stars / sensor temp / focuser position / focuser temp series, autofocus / dither / reject markers from `eventHistoryProvider`), `last_frame_metrics_provider.dart` (stats plus deltas against the medians; null delta when unavailable), `session_stats_provider.dart`, `equipment_summary_provider.dart`, `conditions_provider.dart` (device first; forecast cloud cover labelled "forecast"; nothing at all when there is no source), `night_log_provider.dart`, `before_you_start_provider.dart` (merges readiness, devices, disk projection, weather source and the configured dawn policy; folds in the setup steps from `tonight_checklist_panel.dart`), `guide_series_provider.dart` (pixel series, RMS, dither marks).
+**Files:** `session_frames_provider.dart` (DB rows for the active session; remote-aware like `recentSessionFramesProvider`), `session_series_provider.dart` (HFR / stars / sensor temp / focuser position / focuser temp series, autofocus / dither / reject markers from `eventHistoryProvider`), `last_frame_metrics_provider.dart` (stats plus deltas against the medians; null delta when unavailable), `session_stats_provider.dart`, `equipment_summary_provider.dart`, `conditions_provider.dart` (device first; forecast cloud cover labeled "forecast"; nothing at all when there is no source), `night_log_provider.dart`, `before_you_start_provider.dart` (merges readiness, devices, disk projection, weather source and the configured dawn policy; folds in the setup steps from `tonight_checklist_panel.dart`), `guide_series_provider.dart` (pixel series, RMS, dither marks).
 **Optional core change, owned only by P1b:** add a 12 h downsampled buffer to `temperatureHistoryProvider` in `skotiq_core/lib/src/providers/imaging_provider.dart`. If skipped, the UI labels the graph "last 10 min".
 **Tests:** a seeded in-memory DB (`test/harness/mock_database.dart`). Cover: medians, missing FWHM → null delta, rejected frames flagged, no weather device → "no source" state, guide series units are px.
 **Depends on:** P0.
@@ -316,7 +316,7 @@ Waves: **P0** first → **P1a, P1b, P2, P3** in parallel → **P4, P5, P6, P7** 
 - **N2:** an in-run "request flip now" command into the meridian trigger. Until then "Flip now" is disabled during runs.
 - **N3:** per-point star count in autofocus progress events.
 - **N4:** PHD2 pixel scale, to label the guide chart in arcseconds.
-- **N5:** optionally, a native "abort current frame and pause". Cancelling a sequencer exposure from Dart (`imagingService.cancelExposure`) has not been checked against the executor's failure and recovery handling, so the default is to wait for the frame to finish.
+- **N5:** optionally, a native "abort current frame and pause". Canceling a sequencer exposure from Dart (`imagingService.cancelExposure`) has not been checked against the executor's failure and recovery handling, so the default is to wait for the frame to finish.
 
 **Manual actions during a run.** All of them go through `RunPauseGuard` (P2): resume only what this controller paused; on failure leave the run paused and visible, and never stop it. Slews (center) must stop and restart guiding, or the resumed run images with guiding lost. Filter changes and capture-setting edits are disabled during a run, because the running sequence owns them and `canEditSequenceProvider` is false.
 
@@ -329,9 +329,9 @@ Waves: **P0** first → **P1a, P1b, P2, P3** in parallel → **P4, P5, P6, P7** 
 
 **Data honesty: what the UI shows instead of a made-up number:**
 - Seeing, power, USB bandwidth, star HFD: leave the field out.
-- No weather device: Conditions header reads "no weather source". Show forecast cloud cover only labelled "forecast".
+- No weather device: Conditions header reads "no weather source". Show forecast cloud cover only labeled "forecast".
 - Night-median deltas: no delta when the metric isn't in the DB.
-- Ambient series: use focuser temperature labelled as such, or nothing.
+- Ambient series: use focuser temperature labeled as such, or nothing.
 - Cooler history: "last 10 min" unless P1b extends the buffer.
 - Planned times and timeline windows: prefix with "≈" (estimator output).
 - Actual step times: show only when session events exist; otherwise show the planned time.

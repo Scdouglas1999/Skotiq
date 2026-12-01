@@ -11,7 +11,7 @@ shipping a single sub off anyone's disk (**Constellation**).
 
 All three rest on one new piece of math — the **keystone**: a HEALPix-tiled,
 SIP-aware, *additive* WCS sky accumulator. It is the multi-night
-`IntegratedMaster` (`master_accumulation.rs`) generalised from a single fixed
+`IntegratedMaster` (`master_accumulation.rs`) generalized from a single fixed
 pixel grid to the whole celestial sphere, and made *mergeable* so two people's
 running sums combine by addition.
 
@@ -30,7 +30,7 @@ file. Where the two ever disagree, the contracts file wins.
 **weighted mean** decomposes into running sums (`sum_w`, `sum_wx`, `sum_wx2`,
 `sum_w2`, `coverage`, `rejected`) that are **exactly additive across disjoint
 batches**. Folding night-2 into night-1 is bit-for-bit identical to integrating
-both at once, and the state serialises to a resumable sidecar (`NSM1`). That is
+both at once, and the state serializes to a resumable sidecar (`NSM1`). That is
 *precisely* the algebra a federated co-add wants: if my sums and your sums live
 on the same grid, `merged = mine + yours` is the correct deeper stack, computed
 without re-reading a single sub.
@@ -52,21 +52,21 @@ reference (`gnomonic_projection.dart`). A `SipWcs` value carries the CD matrix +
 forward (A/B) and inverse (AP/BP) SIP terms (row-major `i*(order+1)+j`, matching
 `PlateSolveResult`). It exposes `world_to_pixel` / `pixel_to_world` that apply
 SIP (Newton-iteration inverse fallback when AP/BP are absent, exactly as the Dart
-code does). This is the generalisation of `mosaic_stitch.rs::WcsProjection` from
+code does). This is the generalization of `mosaic_stitch.rs::WcsProjection` from
 CD-only to CD+SIP, and it is the projection both the stitcher and the atlas use.
 
 **`native/skotiq_native/imaging/src/sky_atlas.rs`** — the keystone proper:
 
 - **Tile addressing** (HEALPix NESTED, a chosen base `order`/`nside`): map a sky
   cone or a frame footprint to the set of tile ids it covers, and give each tile
-  a deterministic local TAN `SipWcs` (centre = tile centre, fixed pixel scale,
+  a deterministic local TAN `SipWcs` (center = tile center, fixed pixel scale,
   no distortion — the canonical grid every contributor reprojects *onto*). The
   HiPS/HEALPix addressing math already exists in Dart
   (`framing_hips_projection.dart`) as a reference; this is its Rust twin.
 - **`SkyTileAccumulator`** — the per-tile additive state. Structurally the
   `PerPixelAccumulator` from `master_accumulation.rs` (the six running vectors)
   plus a frozen `NormalizationReference` and the tile's `SipWcs`. Same
-  serialisation discipline as the master (magic + version + JSON header + packed
+  serialization discipline as the master (magic + version + JSON header + packed
   payload), magic `"SKT1"`.
 - **Reproject-and-fold** — given a frame (`ImageData` + its solved `SipWcs` +
   scalar weight + exposure), for each output tile pixel: world ← tile WCS; pixel
@@ -103,7 +103,7 @@ already ships.
 A pan/zoom all-sky view that fills in as you image. Each region you've shot is a
 real, integrated tile (not a survey download); zoom in and you see *your* depth.
 A **time-scrub** slider replays the atlas as it grew — drag back to "three
-sessions ago" and the tile re-finalises from only the folds up to that date.
+sessions ago" and the tile re-finalizes from only the folds up to that date.
 Coverage and depth are first-class: a heat overlay shows integration time per
 tile so you can see your own "deep field" forming and find the holes.
 
@@ -192,7 +192,7 @@ existing Night Narrator as celebrate-severity discovery cards.
    subtraction). Each candidate carries position (→ RA/Dec via the tile WCS),
    residual flux, an estimated delta-mag against the template, SNR, and a
    classification hint (point-source brightening vs. moving streak vs. dipole
-   artefact).
+   artifact).
 3. Cross-match candidates against known sources: the planetarium catalogs
    (`CelestialSpatialIndex.queryCone`) for "is this a known star/DSO", the
    photometric standards (`photometric_catalog_service.coneSearch`, APASS) for a
