@@ -44,6 +44,15 @@ enum StackingApi implements ApiEndpoint {
       resource: ApiResource.system,
     ),
   ),
+  saveMaster(
+    ApiRoute.post('/api/stacking/masters', resource: ApiResource.system),
+  ),
+  masterFile(
+    ApiRoute.get(
+      '/api/stacking/masters/<masterId>/file',
+      resource: ApiResource.system,
+    ),
+  ),
   savedResults(
     ApiRoute.get('/api/stacking/results', resource: ApiResource.system),
   ),

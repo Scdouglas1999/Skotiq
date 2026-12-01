@@ -241,6 +241,7 @@ export 'src/services/dark_library_coverage_service.dart';
 export 'src/services/live_stacking_service.dart';
 export 'src/services/live_stack_darkroom_promotion.dart';
 export 'src/services/live_stack_master_library.dart';
+export 'src/services/live_stack_master_saver.dart';
 // Broadcast endpoint for EAA / outreach live-stack viewing.
 export 'src/services/live_stacking_broadcast_service.dart';
 // Stack-and-Share Loop (components C6/C8): orchestrator + share/export service.

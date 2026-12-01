@@ -6,6 +6,7 @@ import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart';
 
 import '../response_helpers.dart';
@@ -46,6 +47,8 @@ class StackingHandlers implements RouteSource {
     StackingApi.preview: handlePreview,
     StackingApi.previewFilter: (Request request, String key) =>
         handlePreview(request, _requiredSlot(key)),
+    StackingApi.saveMaster: handleSaveMaster,
+    StackingApi.masterFile: handleMasterFile,
     StackingApi.savedResults: handleSavedResults,
     StackingApi.savedResultPreview: handleSavedResultPreview,
     StackingApi.savedResult: handleSavedResult,
@@ -381,6 +384,82 @@ class StackingHandlers implements RouteSource {
   /// Host filesystem paths are deliberately omitted. Clients receive only
   /// provenance and a truthful `previewAvailable` flag, then fetch pixels from
   /// the authenticated preview endpoint below.
+  /// POST `/api/stacking/masters` — body `{filterKey?}`. Writes the stack of
+  /// that slot (the active one without a key) as a FITS master into this
+  /// host's live-master folder and registers it in the master library. The
+  /// path is the host's own choice; a client copies the file through
+  /// [handleMasterFile].
+  Future<Response> handleSaveMaster(Request request) async {
+    final body = await readJsonObject(request);
+    final raw = body['filterKey'];
+    final filterKey = raw == null
+        ? null
+        : _requiredSlot(requireString(body, 'filterKey'));
+    final stats = await _service.getStats(filterKey: filterKey);
+    if (stats.stackedFrameCount <= 0) {
+      throw HandlerFailure(
+        code: 'stack_empty',
+        message: 'The live stack has no frames to save.',
+        statusCode: 409,
+      );
+    }
+    final name = _service.masterFileName(
+      frames: stats.stackedFrameCount,
+      filterKey: filterKey,
+      at: DateTime.now(),
+    );
+    final folder = await container.read(liveStackMastersDirProvider.future);
+    await Directory(folder).create(recursive: true);
+    final state = _stackState;
+    final sourceFramePath =
+        (filterKey != null
+            ? state.filterStacks[filterKey]?.referenceImagePath
+            : null) ??
+        state.referenceImagePath;
+    final library = await container
+        .read(liveStackMasterLibraryProvider)
+        .save(
+          p.join(folder, name),
+          sourceFramePath: sourceFramePath,
+          filterKey: filterKey,
+        );
+    final masterId = library.masterId;
+    if (masterId == null) {
+      throw HandlerFailure(
+        code: 'stack_master_not_registered',
+        message: 'The master was written but not added to the library.',
+      );
+    }
+    return jsonOk({
+      'masterId': masterId,
+      'fileName': p.basename(library.saved.filePath),
+      'stackedFrameCount': library.saved.stackedFrameCount,
+      'totalIntegrationSecs': library.saved.totalIntegrationSecs,
+    });
+  }
+
+  /// GET `/api/stacking/masters/<masterId>/file` — the FITS file of a master
+  /// in this host's library.
+  Future<Response> handleMasterFile(Request request, String masterId) async {
+    final id = requirePathInt(masterId, 'masterId', positive: true);
+    final master = await container
+        .read(integratedMastersDaoProvider)
+        .getById(id);
+    final path = master?.masterFitsPath;
+    if (path == null || !await File(path).exists()) {
+      return jsonError(
+        code: 'stack_master_not_found',
+        message: 'No master file for id $id.',
+        statusCode: 404,
+      );
+    }
+    return fileDownloadResponse(
+      request,
+      File(path),
+      etagKey: 'integrated-master-$id',
+    );
+  }
+
   Future<Response> handleSavedResults(Request request) async {
     final limit =
         optionalQueryInt(

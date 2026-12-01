@@ -2,6 +2,23 @@ part of '../network_backend.dart';
 
 /// The live stack a linked imaging host builds from the frames it captures.
 mixin HostLiveStack on NetworkBackendTransport {
+  /// Have the host write the stack of [filterKey] (the active slot when
+  /// null) as a FITS master in its master library. Returns the host's
+  /// `{masterId, fileName, stackedFrameCount, totalIntegrationSecs}`.
+  Future<Map<String, dynamic>> stackingSaveMaster({String? filterKey}) => _post(
+    StackingApi.saveMaster,
+    body: {'filterKey': ?explicitLiveStackFilterKey(filterKey)},
+    maxAttempts: 1,
+  );
+
+  /// Copy the FITS file of the host's master [masterId] to [localPath].
+  Future<void> stackingDownloadMaster(int masterId, String localPath) =>
+      _downloadToFile(
+        StackingApi.masterFile,
+        localPath,
+        path: {'masterId': masterId},
+      );
+
   /// Add a host-side frame to the running stack and return the refreshed
   /// result (dimensions + stats + stacked pixels).
   Future<LiveStackingResult> stackingAddFrame(String imagePath) async {

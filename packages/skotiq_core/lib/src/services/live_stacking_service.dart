@@ -66,9 +66,9 @@ abstract interface class LiveStackingService {
   /// Stop live stacking and release its resources.
   Future<void> stop({String? filterKey});
 
-  /// The file name a saved master is offered under: `.fits` where the stack
-  /// accumulates in this process, `.png` on a linked client, which can write
-  /// only the render ([saveMaster] refuses a FITS name there).
+  /// The file name a saved master is offered under: `.fits`. On a linked
+  /// client the host writes that master and the client copies it
+  /// (`LiveStackMasterSaver`); this service there writes only the render.
   String masterFileName({
     required int frames,
     String? filterKey,
@@ -416,7 +416,7 @@ class LinkedLiveStackingService implements LiveStackingService {
     frames: frames,
     filterKey: filterKey,
     at: at,
-    extension: 'png',
+    extension: 'fits',
   );
 
   /// The FITS master is written by the host's stacker, so this client
