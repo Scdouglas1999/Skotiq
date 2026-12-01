@@ -262,7 +262,7 @@ MountJogRate defaultMountJogRate(List<MountJogRate> rates) {
   if (choices.isEmpty) return rates.first;
   for (final rate in choices) {
     final label = rate.label.toLowerCase();
-    if (label.startsWith('center') || label.startsWith('centre')) return rate;
+    if (label.startsWith('center')) return rate;
   }
   MountJogRate? centering;
   for (final rate in choices) {
