@@ -127,7 +127,6 @@ Closed statuses: `done`, `accepted_modeled_approximation`, `explicit_unsupported
 | V0142 | accepted_modeled_approximation | app-team | reason: UI default for an optional focus-model field; the actual mutation path emits a typed event with the user's explicit value. |
 | V0143 | accepted_modeled_approximation | app-team | reason: Empty catch on the status poll keeps the last snapshot through a transient failure (commented inline); '??' is a UI-only default for an optional update field. |
 | V0144 | accepted_modeled_approximation | core-team | reason: catch resets `_isAutofocusRunning = false` so a failed autofocus control call returns the service to idle rather than wedging the run state; the failure surfaces via the autofocus event stream. |
-| V0145 | accepted_modeled_approximation | core-team | reason: `(s['name'] as String?) ?? ''` default when parsing a switch-device payload Map; an unnamed channel renders with an empty label rather than throwing. Transport default. |
 | V0148 | accepted_modeled_approximation | mobile | reason: Transport defaults ('??') for optional mDNS/pairing discovery payload fields, plus a commented best-effort discovery teardown; values feed read-only UI. |
 | V0150 | accepted_modeled_approximation | app-team | reason: UI default ('??') for an optional on-ramp ladder-progress field; the rung renders a stable state when the source is absent. |
 | V0151 | accepted_modeled_approximation | app-team | reason: UI default ('??') for an optional sequence-library list field. |

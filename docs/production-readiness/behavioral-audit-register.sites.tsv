@@ -2354,7 +2354,6 @@ packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSetting
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	autoFocusOnFilterChange: json['autoFocusOnFilterChange'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	backlashCompensation: (json['backlashCompensation'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	blindSolve: json['blindSolve'] as bool? ?? false,
-packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	discordWebhook: json['discordWebhook'] as String? ?? '',
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	ditherRaOnly: json['ditherRaOnly'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	effectiveHorizonDeg: (json['effectiveHorizonDeg'] as num?)?.toDouble() ?? 0.0,
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	elevation: (json['elevation'] as num?)?.toDouble() ?? 0.0,
@@ -2370,8 +2369,6 @@ packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSetting
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	observer: json['observer'] as String? ?? '',
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	observerName: json['observerName'] as String? ?? '',
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	phd2Path: json['phd2Path'] as String? ?? '',
-packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	pushoverKey: json['pushoverKey'] as String? ?? '',
-packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	pushoverUser: json['pushoverUser'] as String? ?? '',
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	recoveryStopTrackingDuringRecovery: json['recoveryStopTrackingDuringRecovery'] as bool? ?? false,
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	sequencesPath: json['sequencesPath'] as String? ?? '',
 packages/skotiq_core/lib/src/models/settings/app_settings_wire.g.dart	AppSettings.fromJson	literal_null_coalesce	1	V0014	skippedUpdateVersion: json['skippedUpdateVersion'] as String? ?? '',
@@ -2613,25 +2610,6 @@ packages/skotiq_core/lib/src/providers/session_replay_provider.dart	fetchFrames	
 packages/skotiq_core/lib/src/providers/settings_sections/app_settings_notifier.dart	_writeRemoteSettings	empty_catch	1	V0222	} catch (_) {
 packages/skotiq_core/lib/src/providers/settings_sections/app_settings_notifier.dart	_trackPendingRemoteWrite	literal_null_coalesce	1	V0222	_pendingRemoteKeys[key] = (_pendingRemoteKeys[key] ?? 0) + 1;
 packages/skotiq_core/lib/src/providers/settings_sections/autofocus.dart	updateFocuserBacklashCalibrationSettings	literal_null_coalesce	1	V0814	final stored = _currentValueOrNull?.focuserBacklashCalibrationJson ?? '';
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	(json['integrationSecondsAdded'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	DateTime.tryParse(json['foldedAt'] as String? ?? '') ??
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	contributor: json['contributor'] as String? ?? '',
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	framesAdded: (json['framesAdded'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	id: (json['id'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	label: json['label'] as String? ?? '',
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	rejected: (json['rejected'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	weightAdded: (json['weightAdded'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasRegionFromWireJson	literal_null_coalesce	1	V0190	DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasRegionFromWireJson	literal_null_coalesce	1	V0190	integrationSeconds: (json['integrationSeconds'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyAtlasRegionFromWireJson	literal_null_coalesce	1	V0190	tileCount: (json['tileCount'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	(json['swarmOverlayIntegrationSeconds'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	centerDecDeg: (json['centerDecDeg'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	centerRaDeg: (json['centerRaDeg'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	coverageMean: (json['coverageMean'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	id: (json['id'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	integrationSeconds: (json['integrationSeconds'] as num?)?.toDouble() ?? 0.0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	swarmOverlayFrames: (json['swarmOverlayFrames'] as num?)?.toInt() ?? 0,
-packages/skotiq_core/lib/src/providers/sky_atlas_provider.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	totalFrames: (json['totalFrames'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/providers/snippet_file_service_provider.dart	-	empty_catch	1	V0111	} catch (_) {
 packages/skotiq_core/lib/src/providers/snippet_file_service_provider.dart	-	literal_null_coalesce	1	V0111	defaultDir = settings?.sequencesPath ?? '';
 packages/skotiq_core/lib/src/providers/suggestion_filter_provider.dart	_matchesObjectTypes	literal_null_coalesce	1	V0019	final raw = (s.objectType ?? '').toLowerCase();
@@ -3112,6 +3090,25 @@ packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_service.dart	mergeSwar
 packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_service.dart	mergeSwarmDelta	literal_null_coalesce	1	V0175	final contributors = (result['contributorsAfter'] as num?)?.toInt() ?? 0;
 packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_service.dart	mergeSwarmDelta	literal_null_coalesce	1	V0175	final overlayFrames = (result['totalFramesAfter'] as num?)?.toInt() ?? 0;
 packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_service/atlas_models.dart	read	literal_null_coalesce	1	V0387	int read(String key) => (json[key] as num?)?.toInt() ?? 0;
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	(json['integrationSecondsAdded'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	DateTime.tryParse(json['foldedAt'] as String? ?? '') ??
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	contributor: json['contributor'] as String? ?? '',
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	framesAdded: (json['framesAdded'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	id: (json['id'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	label: json['label'] as String? ?? '',
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	rejected: (json['rejected'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasFoldRowFromWireJson	literal_null_coalesce	1	V0190	weightAdded: (json['weightAdded'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasRegionFromWireJson	literal_null_coalesce	1	V0190	DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasRegionFromWireJson	literal_null_coalesce	1	V0190	integrationSeconds: (json['integrationSeconds'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyAtlasRegionFromWireJson	literal_null_coalesce	1	V0190	tileCount: (json['tileCount'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	(json['swarmOverlayIntegrationSeconds'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	centerDecDeg: (json['centerDecDeg'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	centerRaDeg: (json['centerRaDeg'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	coverageMean: (json['coverageMean'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	id: (json['id'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	integrationSeconds: (json['integrationSeconds'] as num?)?.toDouble() ?? 0.0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	swarmOverlayFrames: (json['swarmOverlayFrames'] as num?)?.toInt() ?? 0,
+packages/skotiq_core/lib/src/services/sky_atlas/sky_atlas_wire.dart	skyTileRowFromWireJson	literal_null_coalesce	1	V0190	totalFrames: (json['totalFrames'] as num?)?.toInt() ?? 0,
 packages/skotiq_core/lib/src/services/smart_night/dark_library_coverage.dart	missing	literal_null_coalesce	1	V0102	gain: profile.defaultGain ?? 0,
 packages/skotiq_core/lib/src/services/smart_night/dark_library_coverage.dart	missing	literal_null_coalesce	1	V0102	offset: profile.defaultOffset ?? 0,
 packages/skotiq_core/lib/src/services/smart_night/exposure_calculator.dart	FilterExposureSpec.fromName	literal_null_coalesce	1	V0102	final name = rawName?.trim() ?? '';
@@ -3154,11 +3151,6 @@ packages/skotiq_core/lib/src/services/snippet_file_service.dart	_bodyToSnippet	l
 packages/skotiq_core/lib/src/services/stack_and_share_service.dart	run	literal_null_coalesce	1	V0121	(rejectionReasons['not accepted by the stacker'] ?? 0) + 1;
 packages/skotiq_core/lib/src/services/stack_and_share_service.dart	run	literal_null_coalesce	1	V0121	rejectionReasons[reason] = (rejectionReasons[reason] ?? 0) + 1;
 packages/skotiq_core/lib/src/services/stack_light_selector.dart	_select	literal_null_coalesce	1	V0121	perFilterCounts[filterBucket] = (perFilterCounts[filterBucket] ?? 0) + 1;
-packages/skotiq_core/lib/src/services/switch_channel_service.dart	_refreshChannelsRemote	guessed_numeric_fallback	1	V0145	: ((s['maxValue'] as num?)?.toDouble() ?? 1.0);
-packages/skotiq_core/lib/src/services/switch_channel_service.dart	_refreshChannelsRemote	literal_null_coalesce	1	V0145	: ((s['minValue'] as num?)?.toDouble() ?? 0.0);
-packages/skotiq_core/lib/src/services/switch_channel_service.dart	_refreshChannelsRemote	literal_null_coalesce	1	V0145	booleanChannel ? 1.0 : ((s['step'] as num?)?.toDouble() ?? 0.0),
-packages/skotiq_core/lib/src/services/switch_channel_service.dart	_refreshChannelsRemote	literal_null_coalesce	1	V0145	descriptions.add((s['description'] as String?) ?? '');
-packages/skotiq_core/lib/src/services/switch_channel_service.dart	_refreshChannelsRemote	literal_null_coalesce	1	V0145	names.add((s['name'] as String?) ?? '');
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	pushNow	comment_best_effort	1	V0121	// Best-effort: a stale bundle the server refuses to delete must
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	pushNow	empty_catch	1	V0121	} catch (_) {
 packages/skotiq_core/lib/src/services/sync/sync_service.dart	listRemoteBundles	literal_null_coalesce	1	V0121	sizeBytes: e.sizeBytes ?? 0,
