@@ -96,8 +96,8 @@ class ActiveSequenceRunRequest {
   final int? imagingSessionId;
 
   Map<String, Object?> toJson() => {
-    'sequence_run_id': sequenceRunId,
-    'imaging_session_id': imagingSessionId,
+    'sequenceRunId': sequenceRunId,
+    'imagingSessionId': imagingSessionId,
   };
 }
 
@@ -108,7 +108,7 @@ class IntegrationCarryOverRequest {
 
   final Map<String, Map<String, double>> carryOver;
 
-  Map<String, Object?> toJson() => {'carry_over': carryOver};
+  Map<String, Object?> toJson() => {'carryOver': carryOver};
 }
 
 /// `POST /api/sequencer/update-cloud-motion`: the cloud-motion analyzer's
@@ -147,15 +147,15 @@ class CloudMotionAnswer {
 
   final String? cloudMotion;
 
-  Map<String, Object?> toJson() => {'cloud_motion': cloudMotion};
+  Map<String, Object?> toJson() => {'cloudMotion': cloudMotion};
 
   factory CloudMotionAnswer.fromJson(Map<String, dynamic> json) {
     const row = 'cloud motion';
-    if (!json.containsKey('cloud_motion')) {
-      throw const FormatException('$row is missing cloud_motion');
+    if (!json.containsKey('cloudMotion')) {
+      throw const FormatException('$row is missing cloudMotion');
     }
     return CloudMotionAnswer(
-      cloudMotion: optionalString(json, 'cloud_motion', row, allowEmpty: true),
+      cloudMotion: optionalString(json, 'cloudMotion', row, allowEmpty: true),
     );
   }
 }

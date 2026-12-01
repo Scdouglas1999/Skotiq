@@ -11,7 +11,7 @@ void main() {
     );
     expect(() => CloudMotionAnswer.fromJson({}), throwsFormatException);
     expect(
-      () => CloudMotionAnswer.fromJson({'cloud_motion': 3}),
+      () => CloudMotionAnswer.fromJson({'cloudMotion': 3}),
       throwsFormatException,
     );
   });

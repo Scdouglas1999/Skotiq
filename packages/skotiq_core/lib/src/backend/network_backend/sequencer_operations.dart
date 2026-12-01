@@ -351,18 +351,13 @@ mixin _NetworkBackendSequencerOperations on NetworkBackendTransport {
   @override
   Future<AdaptiveSwapSnapshot?> sequencerGetAdaptiveSwapSnapshot() async {
     final response = await _get(SequencerApi.getAdaptiveSwap);
-    final value = response['adaptive_swap'];
+    final value = response['adaptiveSwap'];
     if (value == null) return null;
-    if (value is String) return AdaptiveSwapSnapshot.decodeSnapshotJson(value);
     if (value is Map<String, dynamic>) {
       return AdaptiveSwapSnapshot.fromJson(value);
     }
-    if (value is Map) {
-      return AdaptiveSwapSnapshot.fromJson(Map<String, dynamic>.from(value));
-    }
-    throw StateError(
-      'Malformed adaptive_swap response: expected object, string, or null; '
-      'got ${value.runtimeType}',
+    throw FormatException(
+      'adaptive swap answer.adaptiveSwap must be an object or null',
     );
   }
 

@@ -119,11 +119,11 @@ void main() {
         handlers.handleSequencerUpdatePendingIntegrationCarryOver,
         '/api/sequencer/update-pending-integration-carry-over',
         {
-          'carry_over': {
+          'carryOver': {
             'M31': {'L': 'lots'},
           },
         },
-        'carry_over.M31.L',
+        'carryOver.M31.L',
       );
     });
   });

@@ -112,7 +112,7 @@ extension _SequencerConfig on SequencerHandlers {
     final payload = await readJsonObject(request);
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerSetActiveSequenceRunId(
-      optionalInt(payload, 'sequence_run_id'),
+      optionalInt(payload, 'sequenceRunId'),
     );
     return jsonOk({'status': 'ok'});
   }
@@ -124,7 +124,7 @@ extension _SequencerConfig on SequencerHandlers {
     final payload = await readJsonObject(request);
     final backend = container.read(sequencerBackendProvider);
     await backend.sequencerUpdatePendingIntegrationCarryOver(
-      optionalNestedDoubleMap(payload, 'carry_over'),
+      optionalNestedDoubleMap(payload, 'carryOver'),
     );
     return jsonOk({'status': 'ok'});
   }
