@@ -16,8 +16,7 @@ class _RejectEverythingSettings extends ScienceSettingsNotifier {
   @override
   Future<ScienceSettings> build() async => ScienceSettings(
         frameGradeRulesJson:
-            const FrameGradeRules(maxGuidingRmsTotalArcsec: 0.24)
-                .toJsonString(),
+            const FrameGradeRules(maxGuidingRmsTotalPx: 0.24).toJsonString(),
       );
 }
 
@@ -93,7 +92,7 @@ void main() {
           reason: '$name is clipped by the action bar');
       expect(rect.top, greaterThanOrEqualTo(0.0));
     }
-    expect(find.textContaining('Guiding 0.60" > 0.24"'), findsNWidgets(2));
+    expect(find.textContaining('Guiding 0.60 px > 0.24 px'), findsNWidgets(2));
 
     // And the list carries its own scrollbar, so a longer list announces that
     // there is more below.

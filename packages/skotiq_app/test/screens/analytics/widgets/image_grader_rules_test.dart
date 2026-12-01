@@ -67,7 +67,7 @@ void main() {
   });
 
   test('guiding RMS rule rejects loose guiding only', () {
-    const rules = FrameGradeRules(maxGuidingRmsTotalArcsec: 1.0);
+    const rules = FrameGradeRules(maxGuidingRmsTotalPx: 1.0);
     expect(rules.gradeFrame(_frame(guidingRmsTotal: 0.6)), isNull);
     expect(
       rules.gradeFrame(_frame(guidingRmsTotal: 1.6)),

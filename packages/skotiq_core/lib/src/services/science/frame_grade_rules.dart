@@ -13,14 +13,17 @@ class FrameGradeRules {
   final double? maxFwhm;
   final double? maxEccentricity;
   final int? minStars;
-  final double? maxGuidingRmsTotalArcsec;
+
+  /// Largest total guide RMS a frame may have, guide-camera pixels: the unit
+  /// `captured_images.guiding_rms_total` is recorded in.
+  final double? maxGuidingRmsTotalPx;
 
   const FrameGradeRules({
     this.maxHfr,
     this.maxFwhm,
     this.maxEccentricity,
     this.minStars,
-    this.maxGuidingRmsTotalArcsec,
+    this.maxGuidingRmsTotalPx,
   });
 
   /// Conservative defaults used when auto-grading is enabled but the user has
@@ -28,7 +31,7 @@ class FrameGradeRules {
   static const conservativeDefaults = FrameGradeRules(
     maxHfr: 3.2,
     minStars: 25,
-    maxGuidingRmsTotalArcsec: 1.2,
+    maxGuidingRmsTotalPx: 1.2,
   );
 
   bool get isEmpty =>
@@ -36,7 +39,7 @@ class FrameGradeRules {
       maxFwhm == null &&
       maxEccentricity == null &&
       minStars == null &&
-      maxGuidingRmsTotalArcsec == null;
+      maxGuidingRmsTotalPx == null;
 
   /// Whether any rule is active. Convenience inverse of [isEmpty] so callers
   /// (e.g. the live per-sub badge) can cheaply skip grading work entirely when
@@ -61,7 +64,7 @@ class FrameGradeRules {
     bool clearEccentricity = false,
     int? minStars,
     bool clearStars = false,
-    double? maxGuidingRmsTotalArcsec,
+    double? maxGuidingRmsTotalPx,
     bool clearGuiding = false,
   }) {
     return FrameGradeRules(
@@ -71,9 +74,9 @@ class FrameGradeRules {
           ? null
           : (maxEccentricity ?? this.maxEccentricity),
       minStars: clearStars ? null : (minStars ?? this.minStars),
-      maxGuidingRmsTotalArcsec: clearGuiding
+      maxGuidingRmsTotalPx: clearGuiding
           ? null
-          : (maxGuidingRmsTotalArcsec ?? this.maxGuidingRmsTotalArcsec),
+          : (maxGuidingRmsTotalPx ?? this.maxGuidingRmsTotalPx),
     );
   }
 
@@ -134,11 +137,11 @@ class FrameGradeRules {
         img.starCount! < minStars!) {
       reasons.add('Stars ${img.starCount} < $minStars');
     }
-    if (maxGuidingRmsTotalArcsec != null &&
+    if (maxGuidingRmsTotalPx != null &&
         img.guidingRmsTotal != null &&
-        img.guidingRmsTotal! > maxGuidingRmsTotalArcsec!) {
+        img.guidingRmsTotal! > maxGuidingRmsTotalPx!) {
       reasons.add(
-        'Guiding ${img.guidingRmsTotal!.toStringAsFixed(2)}" > ${maxGuidingRmsTotalArcsec!.toStringAsFixed(2)}"',
+        'Guiding ${img.guidingRmsTotal!.toStringAsFixed(2)} px > ${maxGuidingRmsTotalPx!.toStringAsFixed(2)} px',
       );
     }
     return reasons.isEmpty ? null : 'Auto-grade: ${reasons.join('; ')}';
@@ -192,11 +195,11 @@ class FrameGradeRules {
         stats.starCount! < minStars!) {
       reasons.add('Stars ${stats.starCount} < $minStars');
     }
-    if (maxGuidingRmsTotalArcsec != null &&
+    if (maxGuidingRmsTotalPx != null &&
         guidingRmsTotal != null &&
-        guidingRmsTotal > maxGuidingRmsTotalArcsec!) {
+        guidingRmsTotal > maxGuidingRmsTotalPx!) {
       reasons.add(
-        'Guiding ${guidingRmsTotal.toStringAsFixed(2)}" > ${maxGuidingRmsTotalArcsec!.toStringAsFixed(2)}"',
+        'Guiding ${guidingRmsTotal.toStringAsFixed(2)} px > ${maxGuidingRmsTotalPx!.toStringAsFixed(2)} px',
       );
     }
     return reasons.isEmpty ? null : 'Auto-grade: ${reasons.join('; ')}';
@@ -207,8 +210,10 @@ class FrameGradeRules {
     if (maxFwhm != null) 'maxFwhm': maxFwhm,
     if (maxEccentricity != null) 'maxEccentricity': maxEccentricity,
     if (minStars != null) 'minStars': minStars,
-    if (maxGuidingRmsTotalArcsec != null)
-      'maxGuidingRmsTotalArcsec': maxGuidingRmsTotalArcsec,
+    // The stored key names arcseconds; the value has always been compared
+    // with the pixel column.
+    if (maxGuidingRmsTotalPx != null)
+      'maxGuidingRmsTotalArcsec': maxGuidingRmsTotalPx,
   };
 
   static FrameGradeRules? fromJsonString(String? raw) {
@@ -220,7 +225,7 @@ class FrameGradeRules {
         maxFwhm: (map['maxFwhm'] as num?)?.toDouble(),
         maxEccentricity: (map['maxEccentricity'] as num?)?.toDouble(),
         minStars: (map['minStars'] as num?)?.toInt(),
-        maxGuidingRmsTotalArcsec: (map['maxGuidingRmsTotalArcsec'] as num?)
+        maxGuidingRmsTotalPx: (map['maxGuidingRmsTotalArcsec'] as num?)
             ?.toDouble(),
       );
     } catch (_) {
@@ -260,7 +265,7 @@ class FrameGradeRules {
     return FrameGradeRules(
       maxHfr: p75d(hfrs),
       minStars: p25i(stars),
-      maxGuidingRmsTotalArcsec: p75d(gd),
+      maxGuidingRmsTotalPx: p75d(gd),
     );
   }
 }

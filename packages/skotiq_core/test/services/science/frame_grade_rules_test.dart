@@ -98,7 +98,7 @@ void main() {
       maxFwhm: 4.0,
       maxEccentricity: 0.6,
       minStars: 50,
-      maxGuidingRmsTotalArcsec: 1.0,
+      maxGuidingRmsTotalPx: 1.0,
     );
 
     test('(a) all metrics within thresholds returns null', () {
@@ -136,7 +136,7 @@ void main() {
       expect(reason, contains('Stars 20 < 50'));
     });
 
-    test('(d) guiding over threshold returns the arcsec reason', () {
+    test('(d) guiding over threshold returns the pixel reason', () {
       const stats = ImageStats(hfr: 2.0, fwhm: 3.0, starCount: 120);
       final reason = rules.gradeStats(
         stats,
@@ -145,9 +145,8 @@ void main() {
       );
       expect(reason, isNotNull);
       expect(reason, contains('Guiding'));
-      // The arcsec format mirrors gradeFrame: `1.50" > 1.00"`.
-      expect(reason, contains('1.50"'));
-      expect(reason, contains('1.00"'));
+      // The format mirrors gradeFrame: `1.50 px > 1.00 px`.
+      expect(reason, contains('1.50 px > 1.00 px'));
     });
 
     test('(e) eccentricity arg over maxEccentricity returns an '
@@ -317,5 +316,13 @@ void main() {
       expect(const FrameGradeRules(maxHfr: 3.0).hasActiveRules, isTrue);
       expect(FrameGradeRules.conservativeDefaults.hasActiveRules, isTrue);
     });
+  });
+
+  test('saved rules keep their guide RMS limit, in pixels', () {
+    final rules = FrameGradeRules.fromJsonString(
+      '{"maxGuidingRmsTotalArcsec":0.8}',
+    )!;
+    expect(rules.maxGuidingRmsTotalPx, 0.8);
+    expect(rules.toJson(), {'maxGuidingRmsTotalArcsec': 0.8});
   });
 }
