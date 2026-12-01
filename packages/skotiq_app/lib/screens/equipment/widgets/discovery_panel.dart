@@ -13,7 +13,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 import '../device_connection_mixin.dart';
 import '../../../utils/device_type_ui.dart';
 import '../../../utils/snackbar_helper.dart';
-import '../dialogs/fujifilm_disclaimer_dialog.dart';
+import '../../../widgets/fujifilm_disclaimer_dialog.dart';
 import '../profile_actions.dart';
 import 'package:skotiq_core/utils.dart' show AsyncScope;
 

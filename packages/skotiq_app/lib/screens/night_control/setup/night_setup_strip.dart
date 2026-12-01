@@ -13,7 +13,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../localization/skotiq_localizations.dart';
 import '../../../router/app_routes.dart';
-import '../../equipment/utils/connect_all_action.dart';
+import '../../../services/connect_all_action.dart';
 import '../data/session/setup_steps_provider.dart';
 import '../night_control_contracts.dart';
 

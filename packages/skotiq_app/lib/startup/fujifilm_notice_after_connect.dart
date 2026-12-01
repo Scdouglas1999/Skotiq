@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 
-import '../screens/equipment/dialogs/fujifilm_disclaimer_dialog.dart';
+import '../widgets/fujifilm_disclaimer_dialog.dart';
 import '../utils/startup_surface_queue.dart';
 import 'app_ui_context.dart';
 

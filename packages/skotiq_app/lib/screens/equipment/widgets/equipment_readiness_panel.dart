@@ -7,7 +7,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
 import '../../../router/app_routes.dart';
-import '../utils/connect_all_action.dart';
+import '../../../services/connect_all_action.dart';
 import 'equipment_blocker_row.dart';
 
 /// Caution items the operator dismissed from the panel. Not persisted, so an

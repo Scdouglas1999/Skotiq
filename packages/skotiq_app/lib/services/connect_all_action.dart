@@ -4,9 +4,9 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
-import '../../../localization/skotiq_localizations.dart';
-import '../../../utils/snackbar_helper.dart';
-import '../dialogs/fujifilm_disclaimer_dialog.dart';
+import '../localization/skotiq_localizations.dart';
+import '../utils/snackbar_helper.dart';
+import '../widgets/fujifilm_disclaimer_dialog.dart';
 import 'connect_all_summary.dart';
 
 /// Connects every device [profile] names and reports the outcome as a

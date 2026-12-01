@@ -16,7 +16,7 @@ import 'package:skotiq_core/providers.dart'
         liveBroadcastProvider,
         weatherSafetyProvider;
 
-import '../../../equipment/utils/connect_all_action.dart';
+import '../../../../services/connect_all_action.dart';
 
 import '../../../../services/run_control/run_control.dart';
 import '../../data/plan/scheduler_provider.dart';
