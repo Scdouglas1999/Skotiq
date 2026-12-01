@@ -191,9 +191,7 @@ class RunFrameRecorder {
       }
     }
     final rms = event.guideRmsTotal;
-    if (rms != null && (event.guideRmsSamples ?? 1) > 0) {
-      session.recordFrameGuidingRms(rms);
-    }
+    if (rms != null) session.recordFrameGuidingRms(rms);
 
     // Captured before the await: the update outlives the handler.
     final logger = _logger;
@@ -227,6 +225,8 @@ class RunFrameRecorder {
         await dao.applyFrameAssessment(
           row.id,
           background: event.backgroundAdu,
+          guidingRmsRa: event.guideRmsRa,
+          guidingRmsDec: event.guideRmsDec,
           guidingRmsTotal: rms,
           pierSide: event.pierSide,
           exclusionReason: exclusion,

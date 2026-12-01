@@ -3,7 +3,6 @@
 
 use super::classify::SolveOutcome;
 use crate::device_ops::{ImageData, SharedDeviceOps};
-use std::time::{Duration, Instant};
 
 /// What a saved frame measured.
 #[derive(Debug, Clone, PartialEq)]
@@ -177,21 +176,6 @@ pub fn sky_background(data: &[u16]) -> Option<f64> {
     Some(f64::from(*median))
 }
 
-/// The guide RMS over the last `window`: the root mean square of the guider's
-/// total-RMS samples in it, and how many there were.
-pub fn guide_rms_over(history: &[(Instant, f64)], window: Duration) -> (Option<f64>, u32) {
-    let samples: Vec<f64> = history
-        .iter()
-        .filter(|(at, rms)| at.elapsed() <= window && rms.is_finite())
-        .map(|(_, rms)| *rms)
-        .collect();
-    if samples.is_empty() {
-        return (None, 0);
-    }
-    let mean_square = samples.iter().map(|r| r * r).sum::<f64>() / samples.len() as f64;
-    (Some(mean_square.sqrt()), samples.len() as u32)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -222,17 +206,6 @@ mod tests {
         let frame = load_frame(path.to_str().unwrap()).unwrap();
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(frame.metadata.exposure_time, 90.0);
-    }
-
-    #[test]
-    fn guide_rms_covers_only_the_window() {
-        let now = Instant::now();
-        let old = now - Duration::from_secs(400);
-        let history = vec![(old, 9.0), (now, 0.6), (now, 0.8)];
-        let (rms, n) = guide_rms_over(&history, Duration::from_secs(130));
-        assert_eq!(n, 2);
-        assert!((rms.unwrap() - 0.5f64.sqrt()).abs() < 1e-9);
-        assert_eq!(guide_rms_over(&[], Duration::from_secs(10)), (None, 0));
     }
 
     struct NoSolverOps {

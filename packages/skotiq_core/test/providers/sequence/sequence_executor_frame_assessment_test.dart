@@ -205,8 +205,9 @@ void main() {
             'solved_rotation_deg': 12.5,
             'solved_pixel_scale': 1.12,
             'offset_arcmin': 0.4,
+            'guide_rms_ra': 0.5,
+            'guide_rms_dec': 0.6,
             'guide_rms_total': (n++).isEven ? 0.8 : 1.2,
-            'guide_rms_samples': 40,
             'background_adu': 812.0,
             'star_count': obstructed ? 120 : 900,
             'altitude_deg': 64.0,
@@ -260,10 +261,14 @@ void main() {
     expect(keptRow.solvedDec, closeTo(42.349, 1e-9));
     expect(keptRow.solvedPixelScale, closeTo(1.12, 1e-9));
     expect(keptRow.background, closeTo(812, 1e-9));
+    // The row records the guide RMS the frame's header states, per axis
+    // and total, in pixels.
     expect(
       keptRow.guidingRmsTotal,
       anyOf(closeTo(0.8, 1e-9), closeTo(1.2, 1e-9)),
     );
+    expect(keptRow.guidingRmsRa, closeTo(0.5, 1e-9));
+    expect(keptRow.guidingRmsDec, closeTo(0.6, 1e-9));
   });
 
   test('an exclusion of a graded reject keeps its grader reason and moves no '

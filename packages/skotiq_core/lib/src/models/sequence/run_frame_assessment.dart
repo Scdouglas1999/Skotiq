@@ -45,7 +45,7 @@ FrameExclusionKind? frameExclusionKindOf(String? rejectionReason) {
 }
 
 /// The native frame watch's verdict on one saved frame: where it solved, how
-/// far from the target, the guide RMS during the exposure, the sky level, and
+/// far from the target, the guide RMS the guider showed, the sky level, and
 /// whether it must stop counting.
 class FrameAssessment {
   const FrameAssessment({
@@ -62,8 +62,9 @@ class FrameAssessment {
     this.solvedRotationDeg,
     this.solvedPixelScale,
     this.offsetArcmin,
+    this.guideRmsRa,
+    this.guideRmsDec,
     this.guideRmsTotal,
-    this.guideRmsSamples,
     this.backgroundAdu,
     this.starCount,
     this.altitudeDeg,
@@ -88,8 +89,9 @@ class FrameAssessment {
       solvedRotationDeg: wireOptDouble(json, 'solved_rotation_deg'),
       solvedPixelScale: wireOptDouble(json, 'solved_pixel_scale'),
       offsetArcmin: wireOptDouble(json, 'offset_arcmin'),
+      guideRmsRa: wireOptDouble(json, 'guide_rms_ra'),
+      guideRmsDec: wireOptDouble(json, 'guide_rms_dec'),
       guideRmsTotal: wireOptDouble(json, 'guide_rms_total'),
-      guideRmsSamples: wireOptInt(json, 'guide_rms_samples'),
       backgroundAdu: wireOptDouble(json, 'background_adu'),
       starCount: wireOptInt(json, 'star_count'),
       altitudeDeg: wireOptDouble(json, 'altitude_deg'),
@@ -123,10 +125,11 @@ class FrameAssessment {
   /// Distance of the solved center from the target.
   final double? offsetArcmin;
 
-  /// RMS of the guider's total-RMS samples over the exposure, in the
-  /// guider's units.
+  /// The guide RMS the guider showed when the frame was saved (PHD2's
+  /// graph rule), guide-camera pixels, per axis and total.
+  final double? guideRmsRa;
+  final double? guideRmsDec;
   final double? guideRmsTotal;
-  final int? guideRmsSamples;
   final double? backgroundAdu;
   final int? starCount;
   final double? altitudeDeg;

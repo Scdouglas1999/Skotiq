@@ -53,6 +53,8 @@ struct Harness {
     target_id: Option<String>,
     /// Where the mount reports it pointed for each frame (RA, Dec degrees).
     mount_pointing: Option<(f64, f64)>,
+    /// The guide RMS the guider showed as each frame was saved.
+    guide_rms: Option<crate::GuideRmsPx>,
 }
 
 impl Harness {
@@ -135,6 +137,7 @@ impl Harness {
             ops,
             target_id: None,
             mount_pointing: None,
+            guide_rms: None,
         }
     }
 
@@ -158,6 +161,7 @@ impl Harness {
             bin_y: 1,
             frame_type: "Light".to_string(),
             target_id: self.target_id.clone(),
+            guide_rms: self.guide_rms,
             ..Default::default()
         };
         let path = format!("row-{}.fits", row.id);
@@ -535,6 +539,39 @@ async fn drift_from_first_frame_runs_centering_to_that_reference() {
     assert!(warnings(&log)
         .iter()
         .any(|w| w.contains("from the first frame (limit 0.5 arcmin)")));
+}
+
+/// A frame's guide RMS is the one the guider showed as it was saved (the
+/// RMS its header states, by PHD2's rule), not a second statistic of the
+/// run's lock-distance samples.
+#[tokio::test(start_paused = true)]
+async fn a_frame_reports_the_guide_rms_its_header_states() {
+    let first = rows().remove(0);
+    let mut h = Harness::with_plan_and_rows(plan(), vec![first.clone()]).await;
+    h.guide_rms = Some(crate::GuideRmsPx {
+        ra: 0.3,
+        dec: 0.4,
+        total: 0.5,
+    });
+    h.dispatcher
+        .rig
+        .trigger_state
+        .write()
+        .await
+        .update_guiding_rms(9.0, Some(1.5));
+    let mut log = Vec::new();
+    h.save(&first).await;
+    assert!(h
+        .tick_until_reported(&format!("row-{}.fits", first.id), &mut log)
+        .await
+        .is_none());
+    let frame = log
+        .iter()
+        .find_map(assessed)
+        .expect("the frame is reported");
+    assert_eq!(frame.guide_rms_ra, Some(0.3));
+    assert_eq!(frame.guide_rms_dec, Some(0.4));
+    assert_eq!(frame.guide_rms_total, Some(0.5));
 }
 
 /// Owner rule: a setting edited during a run applies from its next step. The

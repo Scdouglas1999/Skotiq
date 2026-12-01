@@ -126,8 +126,8 @@ pub struct FrameObservation {
     /// The frame's shorter side on the sky.
     pub field_short_side_arcmin: Option<f64>,
     pub background_adu: Option<f64>,
-    pub guide_rms: Option<f64>,
-    pub guide_rms_samples: u32,
+    /// The guide RMS the guider showed when the frame was saved, pixels.
+    pub guide_rms: Option<crate::GuideRmsPx>,
     /// Guiding failed at this pointing: the guide star was lost, the run was
     /// imaging unguided, or guide-star recovery kept failing here. Counts as
     /// corroboration of an obstruction.

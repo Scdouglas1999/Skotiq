@@ -270,7 +270,6 @@ fn observation(row: &Row, reason: Option<RejectReason>) -> FrameObservation {
         field_short_side_arcmin: Some(FIELD_SHORT_SIDE_ARCMIN),
         background_adu: None,
         guide_rms: None,
-        guide_rms_samples: 0,
         guiding_lost: false,
         mount_not_tracking: false,
     }
@@ -466,7 +465,6 @@ fn cloud_over_a_rising_target_is_reported_and_imaging_carries_on() {
         field_short_side_arcmin: Some(46.0),
         background_adu: None,
         guide_rms: None,
-        guide_rms_samples: 0,
         guiding_lost: true,
         mount_not_tracking: false,
     };
@@ -579,7 +577,6 @@ fn a_long_pause_starts_a_new_run_of_collapsed_frames() {
         field_short_side_arcmin: None,
         background_adu: None,
         guide_rms: None,
-        guide_rms_samples: 0,
         guiding_lost: false,
         mount_not_tracking: false,
     };
@@ -630,7 +627,6 @@ fn an_obstruction_that_would_end_the_night_is_confirmed_twice() {
             field_short_side_arcmin: None,
             background_adu: None,
             guide_rms: None,
-            guide_rms_samples: 0,
             guiding_lost: false,
             mount_not_tracking: false,
         };
@@ -781,7 +777,6 @@ fn a_frame_rejected_as_trailed_reads_as_trailed_though_its_stars_measure_round()
         field_short_side_arcmin: Some(FIELD_SHORT_SIDE_ARCMIN),
         background_adu: None,
         guide_rms: None,
-        guide_rms_samples: 0,
         guiding_lost: false,
         mount_not_tracking: false,
     };
