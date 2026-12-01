@@ -453,6 +453,30 @@ void main() {
       expect(find.text('42.4" · 20:14'), findsOneWidget);
     });
 
+    testWidgets(
+        'opening it again before the run leaves it to fold when the run '
+        'starts', (tester) async {
+      final (_, container) = await pump(tester);
+      final toggle = find.byKey(const ValueKey<String>('nightSetup.toggle'));
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(find.text('42.4" · 20:14'), findsNothing);
+      await tester.tap(toggle);
+      await tester.pump();
+      expect(find.text('42.4" · 20:14'), findsOneWidget);
+      expect(container.read(nightSetupStripChoiceProvider), isNull);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('tonight.setupStrip'), isNull);
+
+      container.updateOverrides([
+        nightSetupStepsProvider.overrideWithValue(steps),
+        nightRunPhaseProvider.overrideWithValue(NightRunPhase.running),
+        nightSetupNightProvider.overrideWithValue(DateTime(2026, 11, 30)),
+      ]);
+      await tester.pump();
+      expect(find.text('42.4" · 20:14'), findsNothing);
+    });
+
     testWidgets('a narrow window scrolls the tools instead of crushing them',
         (tester) async {
       await pump(tester, width: 700);

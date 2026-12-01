@@ -97,6 +97,7 @@ class NightSetupStrip extends ConsumerWidget {
           ref.read(nightSetupStripChoiceProvider.notifier).choose(
                 night: ref.read(nightSetupNightProvider),
                 collapsed: !collapsed,
+                byDefault: ref.read(nightSetupCollapsedByDefaultProvider),
               ),
         );
 

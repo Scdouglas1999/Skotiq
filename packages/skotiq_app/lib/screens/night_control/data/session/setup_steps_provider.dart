@@ -445,12 +445,24 @@ class NightSetupStripChoiceNotifier
     return (night: night, collapsed: parts[1] == 'collapsed');
   }
 
-  Future<void> choose(
-      {required DateTime night, required bool collapsed}) async {
+  /// Folds or opens the strip for [night]. A choice that matches what the
+  /// run phase would show anyway ([byDefault]) is no choice: it is cleared,
+  /// so the strip keeps following the run (opening it again before a run
+  /// does not keep it open through the run).
+  Future<void> choose({
+    required DateTime night,
+    required bool collapsed,
+    required bool byDefault,
+  }) async {
     _chosen = true;
-    state = (night: night, collapsed: collapsed);
+    final keep = collapsed != byDefault;
+    state = keep ? (night: night, collapsed: collapsed) : null;
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (!keep) {
+        await prefs.remove(_choiceKey);
+        return;
+      }
       final day = '${night.year.toString().padLeft(4, '0')}-'
           '${night.month.toString().padLeft(2, '0')}-'
           '${night.day.toString().padLeft(2, '0')}';
@@ -475,12 +487,17 @@ final nightSetupNightProvider = Provider<DateTime>(
 );
 
 /// Whether the strip shows as one line: the operator's choice for tonight
-/// when there is one, otherwise folded from the moment a run starts.
+/// when there is one, otherwise [nightSetupCollapsedByDefaultProvider].
 final nightSetupCollapsedProvider = Provider<bool>((ref) {
   final choice = ref.watch(nightSetupStripChoiceProvider);
   if (choice != null && choice.night == ref.watch(nightSetupNightProvider)) {
     return choice.collapsed;
   }
+  return ref.watch(nightSetupCollapsedByDefaultProvider);
+});
+
+/// Folded from the moment a run starts; open while the night is set up.
+final nightSetupCollapsedByDefaultProvider = Provider<bool>((ref) {
   return switch (ref.watch(nightRunPhaseProvider)) {
     NightRunPhase.notSetUp ||
     NightRunPhase.ready ||
