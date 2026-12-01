@@ -499,7 +499,7 @@ class FocuserController {
   /// cumulative addition, preventing drift over multiple filter changes.
   ///
   /// Per-filter autofocus config `focusOffset` values from AppSettings take
-  /// precedence over the general filter offset provider values.
+  /// precedence over the general filter-offset table.
   Future<void> _applyFilterFocusOffset(
     String filterName, {
     bool rethrowOnFailure = false,

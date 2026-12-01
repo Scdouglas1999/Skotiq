@@ -10,14 +10,14 @@ import 'device_service/device_ports.dart';
 ///
 /// Every dispatch is wrapped in a fail-soft try/catch: the heartbeat
 /// indicator is strictly cosmetic relative to the connection and error
-/// events that share the same EventBus, and a mid-disposal provider read
-/// must not propagate up the device-event router.
+/// events that share the same EventBus, and a write during disposal must not
+/// propagate up the device-event router.
 class DeviceHeartbeatRouter {
   DeviceHeartbeatRouter({required HeartbeatPorts ports}) : _ports = ports;
 
   final HeartbeatPorts _ports;
 
-  /// Apply a `HeartbeatStarted` event to the provider.
+  /// Apply a `HeartbeatStarted` event to the device's heartbeat health.
   void onHeartbeatStarted(String deviceId) {
     if (deviceId.isEmpty) return;
     _safeApply(
@@ -26,7 +26,7 @@ class DeviceHeartbeatRouter {
     );
   }
 
-  /// Apply a `HeartbeatStatusChanged` event to the provider.
+  /// Apply a `HeartbeatStatusChanged` event to the device's heartbeat health.
   void onStatusChanged({
     required String deviceId,
     required HeartbeatStatus status,
@@ -45,7 +45,7 @@ class DeviceHeartbeatRouter {
     );
   }
 
-  /// Apply a `HeartbeatReconnecting` event to the provider.
+  /// Apply a `HeartbeatReconnecting` event to the device's heartbeat health.
   void onReconnecting({
     required String deviceId,
     required int attempt,
@@ -62,7 +62,7 @@ class DeviceHeartbeatRouter {
     );
   }
 
-  /// Apply a `HeartbeatReconnected` event to the provider.
+  /// Apply a `HeartbeatReconnected` event to the device's heartbeat health.
   void onReconnected({required String deviceId, required int afterAttempts}) {
     if (deviceId.isEmpty) return;
     _safeApply(
@@ -92,8 +92,7 @@ class DeviceHeartbeatRouter {
   }
 
   /// Clear the heartbeat-health entry for [deviceId] so its per-card
-  /// indicator falls back to the gray "unknown" baseline. Called from
-  /// `HeartbeatStopped` and from the Disconnected event handler.
+  /// indicator falls back to the gray "unknown" baseline.
   void clearDevice(String deviceId) {
     if (deviceId.isEmpty) return;
     try {

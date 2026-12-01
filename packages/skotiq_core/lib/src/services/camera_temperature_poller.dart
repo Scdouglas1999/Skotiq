@@ -13,8 +13,7 @@ import 'device_service/device_ports.dart';
 const double _atTargetToleranceC = 1.0;
 
 /// Polls a connected camera's sensor temperature and cooler power on a
-/// fixed cadence, pushing values into [cameraStateProvider] and
-/// [temperatureHistoryProvider].
+/// fixed cadence, writing them to the camera's state and temperature history.
 ///
 /// Separate from `DeviceService` so the polling lifecycle is owned by a
 /// dedicated collaborator. The poller is started by
@@ -73,8 +72,6 @@ class CameraTemperaturePoller {
     _connectedCameraId = deviceId;
     final generation = ++_generation;
     _timer?.cancel();
-    // Begin responsive (active cadence) until the first reading reports the
-    // cooler state; thereafter [_pollThenReschedule] adapts the cadence.
     _coolerActive = true;
     // Poll immediately so the UI does not wait one tick for the first sample,
     // then schedule the next tick at the cadence matching the cooler state.
@@ -119,8 +116,7 @@ class CameraTemperaturePoller {
     _connectedCameraId = null;
   }
 
-  /// Dispose the poller. Currently identical to [stop]; kept distinct so
-  /// owners can call it from their own `dispose` hook unambiguously.
+  /// Stop polling for good.
   void dispose() {
     stop();
   }
@@ -177,14 +173,8 @@ class CameraTemperaturePoller {
           coolerPower: power,
         );
 
-        // Publish a live cooling snapshot derived from this reading. We only
-        // do this inside the `temp != null` branch: with no live sensor value
-        // we have nothing to report and must not fabricate a "cooling" state
-        // (errors-are-a-feature — a silent default would mask a stalled or
-        // disconnected cooler). The target temperature comes from the status
-        // when the driver reports one; otherwise we fall back to the
-        // user-configured setpoint held in camera state so the UI can still
-        // show what the camera is being asked to reach.
+        // With no sensor value there is no cooling state to show. The target
+        // is the driver's when it reports one, else the configured set-point.
         final effectiveTarget = targetTemp ?? _ports.camera.targetTemp;
         final coolerPower = power ?? 0.0;
         // Cooler power is duty cycle, not the on/off authority. A regulated
