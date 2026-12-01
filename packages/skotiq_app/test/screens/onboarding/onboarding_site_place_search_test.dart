@@ -47,10 +47,10 @@ void main() {
         .tap(find.text('Cherry Springs State Park, Pennsylvania · 701 m'));
     await tester.pumpAndSettle();
 
-    final settings = handle.container.read(appSettingsProvider).value!;
-    expect(settings.latitude, closeTo(41.6626, 1e-6));
-    expect(settings.longitude, closeTo(-77.8236, 1e-6));
-    expect(settings.elevation, 701);
+    final site = handle.container.read(onboardingDraftProvider).siteOver(null)!;
+    expect(site.latitude, closeTo(41.6626, 1e-6));
+    expect(site.longitude, closeTo(-77.8236, 1e-6));
+    expect(site.elevation, 701);
   });
 
   testWidgets('a name that matches nothing says so in place', (tester) async {

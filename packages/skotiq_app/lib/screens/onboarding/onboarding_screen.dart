@@ -454,11 +454,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       case OnboardingStep.site:
         // Optional in the sense that a blank site is allowed — every
         // location-driven surface handles "not set". A *rejected* coordinate is
-        // not: advancing past a red out-of-range error would leave whatever
-        // partial value was already committed on record as the observing site.
-        // The step publishes its own blocking reason because the in-progress
-        // field text never reaches the draft or settings.
-        return ref.read(onboardingSiteEntryErrorProvider);
+        // not.
+        return draft.siteEntry?.blockingReason;
       case OnboardingStep.summary:
         if ((draft.profileName ?? '').trim().isEmpty) {
           return 'Give your profile a name.';
@@ -485,10 +482,6 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final colors = SkotiqColors.of(context);
     final draft = ref.watch(onboardingDraftProvider);
     final notifier = ref.watch(onboardingDraftProvider.notifier);
-    // The site step's blocking reason lives outside the draft (the in-progress
-    // field text never reaches it), so watch it too - otherwise a corrected
-    // coordinate would leave the site step's notice stranded on screen.
-    ref.watch(onboardingSiteEntryErrorProvider);
 
     return PopScope(
       canPop: false,

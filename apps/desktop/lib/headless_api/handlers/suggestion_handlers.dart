@@ -1,16 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:skotiq_core/backend.dart';
-import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart' show withCatalogObjectTypes;
-import 'package:skotiq_core/settings.dart';
 import 'package:shelf/shelf.dart';
 
 import '../response_helpers.dart';
+import 'host_site.dart';
 import '../validation.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
-import 'package:skotiq_astro/skotiq_astro.dart' show siteLocationIsSet;
 import '../route_table.dart';
 
 class SuggestionHandlers implements RouteSource {
@@ -127,13 +125,10 @@ class SuggestionHandlers implements RouteSource {
 
     final database = container.read(databaseProvider);
 
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        "error": "No location configured. Set location in settings first.",
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final rows = await database.targetsDao.getAllTargets();
     if (rows.isEmpty) {
@@ -262,11 +257,10 @@ class SuggestionHandlers implements RouteSource {
       return jsonNotFound({"error": "Target not found: $targetId"});
     }
 
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({"error": "No location configured"});
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final sessions = await database.sessionsDao.getSessionsForTarget(tid);
 

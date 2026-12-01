@@ -1,13 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_astro/skotiq_astro.dart';
 import 'package:shelf/shelf.dart';
 
 import '../response_helpers.dart';
+import 'host_site.dart';
 import '../validation.dart';
 import 'package:skotiq_remote_protocol/wire.dart';
 import '../route_table.dart';
@@ -206,8 +205,6 @@ class SchedulerHandlers implements RouteSource {
   /// GET /api/scheduler/altitude?ra=X&dec=Y&time=Z
   /// Calculate altitude of object at given time (or now if no time)
   Future<Response> handleCalculateAltitude(Request request) async {
-    final database = container.read(databaseProvider);
-
     final raParam = request.url.queryParameters['ra'];
     final decParam = request.url.queryParameters['dec'];
     final timeParam = request.url.queryParameters['time'];
@@ -242,14 +239,10 @@ class SchedulerHandlers implements RouteSource {
       time = _now();
     }
 
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        'error':
-            'No observer location configured. Set location in settings first.',
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final raDeg = raHours * 15.0; // Convert RA hours to degrees
     final (altitude, azimuth) = AstronomyCalculations.objectAltAz(
@@ -291,8 +284,6 @@ class SchedulerHandlers implements RouteSource {
   /// GET /api/scheduler/transit-time?ra=X&dec=Y
   /// Get transit time for object tonight
   Future<Response> handleCalculateTransitTime(Request request) async {
-    final database = container.read(databaseProvider);
-
     final raParam = request.url.queryParameters['ra'];
     final decParam = request.url.queryParameters['dec'];
 
@@ -308,14 +299,10 @@ class SchedulerHandlers implements RouteSource {
       return jsonBadRequest({'error': 'Invalid ra or dec values'});
     }
 
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        'error':
-            'No observer location configured. Set location in settings first.',
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final raDeg = raHours * 15.0;
     final visibility = AstronomyCalculations.calculateObjectVisibility(
@@ -363,16 +350,10 @@ class SchedulerHandlers implements RouteSource {
     final minAltitude =
         optionalQueryDouble(query, 'minAltitude', min: -90, max: 90) ?? 0.0;
 
-    final database = container.read(databaseProvider);
-
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        'error':
-            'No observer location configured. Set location in settings first.',
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final raDeg = raHours * 15.0;
     final visibility = AstronomyCalculations.calculateObjectVisibility(
@@ -464,16 +445,10 @@ class SchedulerHandlers implements RouteSource {
       optionalQueryDouble(query, 'minAltitude', min: -90, max: 90),
     );
 
-    final database = container.read(databaseProvider);
-
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        'error':
-            'No observer location configured. Set location in settings first.',
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final raDeg = raHours * 15.0;
     final visibility = _visibilityAgainst(
@@ -549,14 +524,10 @@ class SchedulerHandlers implements RouteSource {
     final strategyStr = optionalString(payload, 'strategy') ?? 'transitTime';
     final floor = _floorFor(optionalDouble(payload, 'minAltitude'));
 
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        'error':
-            'No observer location configured. Set location in settings first.',
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final targets = <dynamic>[];
     for (final id in targetIds) {
@@ -740,16 +711,10 @@ class SchedulerHandlers implements RouteSource {
   /// GET /api/scheduler/twilight-times
   /// Get astronomical, nautical, civil twilight times for tonight
   Future<Response> handleGetTwilightTimes(Request request) async {
-    final database = container.read(databaseProvider);
-
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        'error':
-            'No observer location configured. Set location in settings first.',
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final dateParam = request.url.queryParameters['date'];
     final NightDate night;
@@ -800,16 +765,10 @@ class SchedulerHandlers implements RouteSource {
   /// GET /api/scheduler/moon-info
   /// Get moon phase, rise/set, illumination
   Future<Response> handleGetMoonInfo(Request request) async {
-    final database = container.read(databaseProvider);
-
-    final latitude = await database.settingsDao.read(AppSettingDefs.latitude);
-    final longitude = await database.settingsDao.read(AppSettingDefs.longitude);
-    if (!siteLocationIsSet(latitude, longitude)) {
-      return jsonBadRequest({
-        'error':
-            'No observer location configured. Set location in settings first.',
-      });
-    }
+    final site = await hostSite(container);
+    if (site == null) return noHostSite();
+    final latitude = site.latitude;
+    final longitude = site.longitude;
 
     final dateParam = request.url.queryParameters['date'];
     DateTime date;

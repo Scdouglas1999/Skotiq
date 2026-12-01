@@ -106,9 +106,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('must be between'), findsNothing);
-    expect(handle.container.read(onboardingSiteEntryErrorProvider), isNull);
-    final settings = handle.container.read(appSettingsProvider).value!;
-    expect(settings.latitude, closeTo(40.7128, 0.0001));
-    expect(settings.longitude, closeTo(-74.0061, 0.0001));
+    final draft = handle.container.read(onboardingDraftProvider);
+    expect(draft.siteEntry?.blockingReason, isNull);
+    final site = draft.siteOver(null)!;
+    expect(site.latitude, closeTo(40.7128, 0.0001));
+    expect(site.longitude, closeTo(-74.0061, 0.0001));
   });
 }

@@ -5,27 +5,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:skotiq_core/errors.dart';
+import 'package:skotiq_core/models.dart' show ObserverLocation;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/services.dart';
-import 'package:skotiq_astro/skotiq_astro.dart' show roundSiteEstimate;
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show SiteEntry, roundSiteEstimate, siteFieldText;
 
 import '../../../services/site_detection.dart';
-import '../../../utils/site_angle.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../widgets/geolocation_consent.dart';
 import '../../../widgets/site/place_search.dart';
-
-/// Why the observing-site step will not let the wizard advance, or null when the
-/// current entry is acceptable.
-///
-/// The step owns the in-progress field text, so the wizard shell cannot
-/// re-derive validity from the onboarding draft or from persisted settings — a
-/// rejected coordinate never reaches either. The shell reads this before Next
-/// and "Skip this step" advance, which is what stops an out-of-range entry from
-/// being waved through with its red error still on screen.
-final onboardingSiteEntryErrorProvider = StateProvider<String?>((ref) => null);
+import '../../../widgets/site/site_editor.dart';
 
 const Key onboardingSiteLatitudeKey = Key('onboarding.site.latitude');
 const Key onboardingSiteLongitudeKey = Key('onboarding.site.longitude');
@@ -47,26 +39,19 @@ final onboardingApproximateLocationProvider =
 /// With no site on record every location-driven surface falls back to its
 /// "your location is not set" state.
 ///
-/// Unlike the device steps this writes straight through to app settings via
-/// [appSettingsProvider] rather than the onboarding draft: the coordinates are
-/// global observer settings, not per-profile. The step is optional — a user
-/// setting up indoors during the day can skip it and be nudged from the
-/// next-steps screen.
+/// The entry goes into the onboarding draft like every other step's answer,
+/// and reaches app settings when the profile is saved. The wizard checks the
+/// draft's entry before Next and "Skip this step" advance, so an out-of-range
+/// coordinate is not waved through with its red error still on screen. The
+/// step is optional: a user setting up indoors during the day can skip it and
+/// be nudged from the next-steps screen.
 ///
-/// Two rules keep a site the user never chose out of the database:
-///
-///  * **An unusable entry reverts to what the step started with.** Typing "100"
-///    transits the in-range prefixes "1" and "10", so persisting each keystroke
-///    would put 10°N on record. Whenever the pair is incomplete or out of range
-///    the step puts back the coordinates it was seeded with — synchronously, so
-///    Next cannot arrive before the commit — and a typo can neither invent a
-///    site nor destroy the one already saved.
-///  * **An IP estimate is a suggestion, never a default.** It is offered as a
-///    labelled starting point the user accepts explicitly, never written to
-///    settings behind their back; `location_sync_service.dart` owns why. The
-///    explicit "Use my current location" path is different: the operator asked
-///    for a fix, consented to the outbound request, and is told when the
-///    answer came from the internet rather than a receiver.
+/// **An IP estimate is a suggestion, never a default.** It is offered as a
+/// labelled starting point the user accepts explicitly, never written behind
+/// their back; `location_sync_service.dart` owns why. The explicit "Use my
+/// current location" path is different: the operator asked for a fix,
+/// consented to the outbound request, and is told when the answer came from
+/// the internet rather than a receiver.
 class OnboardingSiteStep extends ConsumerStatefulWidget {
   const OnboardingSiteStep({super.key});
 
@@ -78,22 +63,15 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   final _latController = TextEditingController();
   final _lonController = TextEditingController();
   final _elevController = TextEditingController();
-  final _placeSearch = PlaceSearch();
+  late final _editor = SiteEditorController(target: _DraftSiteTarget(this));
 
   String? _latError;
   String? _lonError;
   String? _elevError;
 
-  /// The site as it stood when the step was entered. An entry that is not a
-  /// usable coordinate pair restores these rather than leaving a partially typed
-  /// value on record.
-  double _baselineLat = 0.0;
-  double _baselineLon = 0.0;
-
   /// Guards the one-time controller seed from persisted settings. Re-seeding on
   /// every rebuild would fight the user's in-progress typing.
   bool _seeded = false;
-  bool _locating = false;
 
   /// IP-derived starting point, offered only when there is no site on record.
   (double, double, String?)? _ipEstimate;
@@ -105,44 +83,55 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   bool _ipLookupStarted = false;
   bool _ipLookupRunning = false;
 
-  /// Set when a lookup ran and the precise Wi-Fi tier was skipped because the
-  /// radio is off — the one failure the operator can fix from here, so the
-  /// offer only appears once we know it applies.
-  bool _wifiRadioOffersPrecision = false;
+  @override
+  void initState() {
+    super.initState();
+    _editor.addListener(_onEditorChanged);
+  }
+
+  void _onEditorChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void dispose() {
     _latController.dispose();
     _lonController.dispose();
     _elevController.dispose();
-    _placeSearch.dispose();
+    _editor.dispose();
     super.dispose();
   }
 
-  /// Prefill the fields from persisted settings, but only when the user has an
-  /// actual site on record. lat/lon both at 0.0 is the "null island" default,
-  /// not a real Gulf-of-Guinea observatory, so we leave the fields blank there
-  /// to prompt real entry rather than seeding a misleading 0/0.
+  SiteEntry get _entry => SiteEntry(
+        latitude: _latController.text,
+        longitude: _lonController.text,
+        elevation: _elevController.text,
+      );
+
+  /// Prefill the fields from the draft's entry, or else from the site on
+  /// record. lat/lon both at 0.0 is the "null island" default, not a real
+  /// Gulf-of-Guinea observatory, so the fields stay blank there to prompt real
+  /// entry rather than seeding a misleading 0/0.
   void _seedFrom(AppSettingsState settings) {
     if (_seeded) return;
     _seeded = true;
-    final hasSite = settings.hasObserverLocation;
-    _baselineLat = settings.latitude;
-    _baselineLon = settings.longitude;
-    if (hasSite) {
-      _latController.text = _trimNumber(settings.latitude);
-      _lonController.text = _trimNumber(settings.longitude);
+    final typed = ref.read(onboardingDraftProvider).siteEntry;
+    if (typed != null) {
+      _latController.text = typed.latitude;
+      _lonController.text = typed.longitude;
+      _elevController.text = typed.elevation;
+      _latError = typed.latitudeError;
+      _lonError = typed.longitudeError;
+      _elevError = typed.elevationError;
+      return;
+    }
+    if (settings.hasObserverLocation) {
+      _latController.text = siteFieldText(settings.latitude);
+      _lonController.text = siteFieldText(settings.longitude);
     }
     if (settings.elevation != 0.0) {
       _elevController.text = settings.elevation.toStringAsFixed(0);
     }
-    // Re-publish the blocking reason for the seeded text. The provider outlives
-    // this widget, so a stale reason left by an earlier visit would otherwise
-    // block Next until the user happened to touch a field. Seeded values are
-    // always valid, so this normally clears it.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _publishBlockingReason();
-    });
     // Deliberately NO lookup here. Skotiq is routinely installed on
     // isolated observatory networks, so arriving on this step makes no outbound
     // request: the offer waits for an explicit [_lookUpIpEstimate].
@@ -155,11 +144,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   /// banner directly above the fields reading "No site on record yet", and
   /// still offering to estimate one, after "Use my current location" filled
   /// them in.
-  bool get _siteEntered =>
-      _validateLatitude(_latController.text.trim()) == null &&
-      _validateLongitude(_lonController.text.trim()) == null &&
-      _latController.text.trim().isNotEmpty &&
-      _lonController.text.trim().isNotEmpty;
+  bool get _siteEntered => _entry.hasSite;
 
   /// Fetch an approximate position to *offer*, once the operator has asked for
   /// it and agreed to the request. Failure is silent: a first run with no
@@ -194,7 +179,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   Future<void> _applyIpEstimate() async {
     final detected = _detectedEstimate;
     if (detected != null) {
-      final stored = await acceptEstimatedSite(context, ref, detected);
+      final stored = await _editor.accept(context, ref, detected);
       if (stored == null || !mounted) return;
       setState(() {
         _detectedEstimate = null;
@@ -206,141 +191,44 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
     final estimate = _ipEstimate;
     if (estimate == null) return;
     final (lat, lon, _) = estimate;
-    _latController.text = _trimNumber(roundSiteEstimate(lat));
-    _lonController.text = _trimNumber(roundSiteEstimate(lon));
+    _latController.text = siteFieldText(roundSiteEstimate(lat));
+    _lonController.text = siteFieldText(roundSiteEstimate(lon));
     _onFieldChanged();
   }
 
   /// Put a searched place in the fields, the same way typing it would.
   void _applyPlace(PlaceSearchHit hit) {
-    _latController.text = _trimNumber(roundSiteEstimate(hit.latitude));
-    _lonController.text = _trimNumber(roundSiteEstimate(hit.longitude));
+    _latController.text = siteFieldText(roundSiteEstimate(hit.latitude));
+    _lonController.text = siteFieldText(roundSiteEstimate(hit.longitude));
     final elevation = hit.elevation;
     _elevController.text =
         elevation == null ? '' : elevation.round().toString();
-    _placeSearch.clear();
+    _editor.placeSearch.clear();
     _onFieldChanged();
   }
 
-  static String? _validateLatitude(String raw) {
-    if (raw.isEmpty || parseSiteLatitude(raw) != null) return null;
-    return 'Latitude must be between -90 and 90: decimal degrees (40.71) or '
-        'degrees, minutes, seconds (40 42 36 N).';
-  }
-
-  static String? _validateLongitude(String raw) {
-    if (raw.isEmpty || parseSiteLongitude(raw) != null) return null;
-    return 'Longitude must be between -180 and 180: decimal degrees (-74.01) '
-        'or degrees, minutes, seconds (74 0 36 W).';
-  }
-
-  static String? _validateElevation(String raw) {
-    if (raw.isEmpty) return null;
-    final value = double.tryParse(raw);
-    if (value == null || value < -500 || value > 10000) {
-      return 'Elevation must be between -500 and 10000 m.';
-    }
-    return null;
-  }
-
   /// Validate every field on each keystroke so the inline error is immediate,
-  /// publish the shell's blocking reason, then reconcile settings.
+  /// and put the entry in the draft.
   void _onFieldChanged() {
+    final entry = _entry;
     setState(() {
-      _latError = _validateLatitude(_latController.text.trim());
-      _lonError = _validateLongitude(_lonController.text.trim());
-      _elevError = _validateElevation(_elevController.text.trim());
+      _latError = entry.latitudeError;
+      _lonError = entry.longitudeError;
+      _elevError = entry.elevationError;
     });
-    _publishBlockingReason();
-    unawaited(_commitIfValid());
-  }
-
-  void _publishBlockingReason() {
-    final latRaw = _latController.text.trim();
-    final lonRaw = _lonController.text.trim();
-    final halfASite = latRaw.isEmpty != lonRaw.isEmpty
-        ? 'Enter both latitude and longitude, or clear both to skip this step.'
-        : null;
-    final reason = _latError ?? _lonError ?? _elevError ?? halfASite;
-    ref.read(onboardingSiteEntryErrorProvider.notifier).state = reason;
-  }
-
-  /// Reconcile persisted settings with what is currently in the fields.
-  ///
-  /// Exactly three outcomes, evaluated against the *whole* field text rather
-  /// than the keystroke that arrived:
-  ///
-  ///  * a valid, complete pair → persist it;
-  ///  * both fields cleared → persist the unset 0/0 sentinel, so the database
-  ///    agrees with the blank fields on screen instead of keeping a coordinate
-  ///    the user just deleted;
-  ///  * anything else (out of range, unparseable, or only one of the pair) →
-  ///    restore the baseline. This is what keeps a rejected "100" from leaving
-  ///    its in-range prefix "10" on record, and equally keeps a typo from
-  ///    destroying a site that was already saved.
-  Future<void> _commitIfValid() async {
-    if (!mounted) return;
-    final latRaw = _latController.text.trim();
-    final lonRaw = _lonController.text.trim();
-    final elevRaw = _elevController.text.trim();
-
-    final double latitude;
-    final double longitude;
-    final entryIsUsable = _validateLatitude(latRaw) == null &&
-        _validateLongitude(lonRaw) == null &&
-        latRaw.isNotEmpty &&
-        lonRaw.isNotEmpty;
-    if (entryIsUsable) {
-      latitude = parseSiteLatitude(latRaw)!;
-      longitude = parseSiteLongitude(lonRaw)!;
-    } else if (latRaw.isEmpty && lonRaw.isEmpty) {
-      latitude = 0.0;
-      longitude = 0.0;
-    } else {
-      latitude = _baselineLat;
-      longitude = _baselineLon;
-    }
-
-    final elevation = _validateElevation(elevRaw) != null || elevRaw.isEmpty
-        ? null
-        : double.parse(elevRaw);
-
-    final current = ref.read(appSettingsProvider).valueOrNull;
-    if (current != null &&
-        current.latitude == latitude &&
-        current.longitude == longitude &&
-        (elevation == null || current.elevation == elevation)) {
-      return;
-    }
-    await ref.read(appSettingsProvider.notifier).updateLocation(
-          latitude: latitude,
-          longitude: longitude,
-          elevation: elevation,
-        );
-  }
-
-  /// Render a coordinate without a trailing ".0" so a whole-degree site does
-  /// not display as "45.0".
-  static String _trimNumber(double value) {
-    if (value == value.roundToDouble()) return value.toStringAsFixed(0);
-    return value.toString();
+    unawaited(ref.read(onboardingDraftProvider.notifier).setSiteEntry(entry));
   }
 
   /// "Use my current location": [detectSite], then the fields show what was
   /// stored.
   Future<void> _useDeviceLocation({bool mayEnableWifiRadio = false}) async {
-    if (_locating) return;
     try {
-      final detection = await detectSite(
+      final detection = await _editor.detect(
         context,
         ref,
         mayEnableWifiRadio: mayEnableWifiRadio,
-        onLookingUp: () => setState(() => _locating = true),
       );
       if (detection == null || !mounted) return;
-      setState(
-        () => _wifiRadioOffersPrecision = detection.attempt.canRetryWithWifi,
-      );
       switch (detection) {
         case SiteNotFound(:final attempt):
           context.showWarningSnackBar(
@@ -363,8 +251,6 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
         context.showErrorSnackBar(
             'Could not read device location: ${userFacingError(error)}');
       }
-    } finally {
-      if (mounted) setState(() => _locating = false);
     }
   }
 
@@ -372,20 +258,15 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
   /// from.
   void _showStored(SiteDetected detection) {
     final fix = detection.fix;
-    _latController.text = _trimNumber(detection.latitude);
-    _lonController.text = _trimNumber(detection.longitude);
+    _latController.text = siteFieldText(detection.latitude);
+    _lonController.text = siteFieldText(detection.longitude);
     final measured = detection.measuredElevation;
     if (measured != null) {
-      _elevController.text = _trimNumber(measured);
+      _elevController.text = siteFieldText(measured);
     } else if (!detection.keptElevation) {
       _elevController.clear();
     }
-    setState(() {
-      _latError = null;
-      _lonError = null;
-      if (!detection.keptElevation) _elevError = null;
-    });
-    _publishBlockingReason();
+    _onFieldChanged();
     context.showSuccessSnackBar(
       'Coordinates set to ${detection.where}. ${fix.explanation}'
       '${measured != null ? ' Elevation ${measured.toStringAsFixed(0)} m '
@@ -407,7 +288,8 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
       return SkotiqBanner(
         icon: LucideIcons.globe,
         title: 'Approximate location from your IP address.',
-        message: '${_trimNumber(estimate.$1)}°, ${_trimNumber(estimate.$2)}°'
+        message:
+            '${siteFieldText(estimate.$1)}°, ${siteFieldText(estimate.$2)}°'
             '${estimate.$3 != null ? ': ${estimate.$3}' : ''}. '
             'This is where your internet provider appears to be, not where '
             'your telescope is, so it can be tens of kilometers out. Use it '
@@ -493,13 +375,14 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
                       label: 'Use my current location',
                       variant: ButtonVariant.secondary,
                       size: ButtonSize.small,
-                      isLoading: _locating,
-                      onPressed: _locating ? null : () => _useDeviceLocation(),
+                      isLoading: _editor.locating,
+                      onPressed:
+                          _editor.locating ? null : () => _useDeviceLocation(),
                     ),
                   ),
                 ],
               ),
-              if (_wifiRadioOffersPrecision) ...[
+              if (_editor.wifiRadioOffersPrecision) ...[
                 const SizedBox(height: SkotiqTokens.spaceMd),
                 SkotiqBanner(
                   icon: LucideIcons.wifi,
@@ -512,8 +395,8 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
                     label: 'Scan',
                     variant: ButtonVariant.secondary,
                     size: ButtonSize.small,
-                    isLoading: _locating,
-                    onPressed: _locating
+                    isLoading: _editor.locating,
+                    onPressed: _editor.locating
                         ? null
                         : () => unawaited(
                               _useDeviceLocation(mayEnableWifiRadio: true),
@@ -531,7 +414,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
               FormRow(
                 label: 'Search place',
                 help: 'Town or observatory by name',
-                child: PlaceSearchInput(search: _placeSearch),
+                child: PlaceSearchInput(search: _editor.placeSearch),
               ),
               // Under the field, in the form's control column.
               LayoutBuilder(
@@ -544,7 +427,7 @@ class _OnboardingSiteStepState extends ConsumerState<OnboardingSiteStep> {
                         FormRow.columnGap,
                   ),
                   child: PlaceSearchResults(
-                    search: _placeSearch,
+                    search: _editor.placeSearch,
                     onPicked: _applyPlace,
                   ),
                 ),
@@ -648,5 +531,42 @@ class _CoordinateField extends StatelessWidget {
         onChanged: (_) => onChanged(),
       ),
     );
+  }
+}
+
+/// The step's fields, and through them the draft, as a [SiteTarget].
+class _DraftSiteTarget implements SiteTarget {
+  _DraftSiteTarget(this._step);
+
+  final _OnboardingSiteStepState _step;
+
+  @override
+  Future<ObserverLocation?> stored() async {
+    final site = _step._entry.site;
+    if (site == null) return null;
+    return ObserverLocation(
+      latitude: site.latitude,
+      longitude: site.longitude,
+      elevation: site.elevation,
+    );
+  }
+
+  @override
+  Future<void> store({
+    double? latitude,
+    double? longitude,
+    double? elevation,
+  }) async {
+    if (!_step.mounted) return;
+    if (latitude != null) _step._latController.text = siteFieldText(latitude);
+    if (longitude != null) {
+      _step._lonController.text = siteFieldText(longitude);
+    }
+    if (elevation != null) {
+      // 0 m is the app's "not set", shown as a blank field.
+      _step._elevController.text =
+          elevation == 0.0 ? '' : siteFieldText(elevation);
+    }
+    _step._onFieldChanged();
   }
 }

@@ -148,49 +148,4 @@ void main() {
       expect(updated.language, 'en'); // Preserved
     });
   });
-
-  group('AppSettingsExtension', () {
-    test('effectiveLatitude returns location.latitude when available', () {
-      const settings = AppSettings(
-        location: ObserverLocation(
-          latitude: 45.5,
-          longitude: -122.6,
-          elevation: 100.0,
-        ),
-        latitude: 0.0, // Direct field should be ignored
-      );
-
-      expect(settings.effectiveLatitude, 45.5);
-    });
-
-    test('effectiveLatitude falls back to latitude field', () {
-      const settings = AppSettings(latitude: 45.5);
-
-      expect(settings.effectiveLatitude, 45.5);
-    });
-
-    test('effectiveLongitude returns location.longitude when available', () {
-      const settings = AppSettings(
-        location: ObserverLocation(
-          latitude: 45.5,
-          longitude: -122.6,
-          elevation: 100.0,
-        ),
-      );
-
-      expect(settings.effectiveLongitude, -122.6);
-    });
-
-    test('effectiveElevation returns location.elevation when available', () {
-      const settings = AppSettings(
-        location: ObserverLocation(
-          latitude: 45.5,
-          longitude: -122.6,
-          elevation: 100.0,
-        ),
-      );
-
-      expect(settings.effectiveElevation, 100.0);
-    });
-  });
 }

@@ -377,8 +377,8 @@ final List<AlwaysOnService> alwaysOnServices = [
   AlwaysOnService(
     'location sync',
     locationSyncProvider,
-    // A daemon's linked clients read the site from the native store, so it
-    // must follow the stored settings there too.
+    // The native sequencer and mounts read the site from the native store,
+    // on a daemon too; the sync itself runs only where the rig is.
     _everyRole,
     "the host's native site following the site in Settings",
   ),

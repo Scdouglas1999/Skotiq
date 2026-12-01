@@ -9,6 +9,7 @@ import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
 
 import '../widgets/geolocation_consent.dart';
+import '../widgets/site/site_editor.dart' show SiteTarget;
 import 'package:skotiq_core/utils.dart' show AsyncScope;
 
 /// Resolves this machine's position through the positioning tiers: the
@@ -98,8 +99,8 @@ final class SiteDetected extends SiteDetection {
 
 /// One click from "where am I" to a stored site: asks before anything leaves
 /// the machine (once per session, naming each tier that will run), looks the
-/// position up, and stores a precise fix. A coarse one comes back as a
-/// [SiteEstimated] for the operator to accept.
+/// position up, and stores a precise fix in [target]. A coarse one comes back
+/// as a [SiteEstimated] for the operator to accept.
 ///
 /// A stored elevation stays only with a fix inside [sameSiteRadiusKm] of the
 /// stored site, or when no site is stored yet (it is then what the operator
@@ -114,6 +115,7 @@ final class SiteDetected extends SiteDetection {
 Future<SiteDetection?> detectSite(
   BuildContext context,
   WidgetRef ref, {
+  required SiteTarget target,
   bool mayEnableWifiRadio = false,
   VoidCallback? onLookingUp,
 }) async {
@@ -150,18 +152,19 @@ Future<SiteDetection?> detectSite(
   if (!fix.isPrecise) {
     return SiteEstimated(attempt, latitude: latitude, longitude: longitude);
   }
-  return _store(ref, attempt, latitude, longitude, host);
+  return _store(target, attempt, latitude, longitude, host);
 }
 
-/// Store [estimate] as the observing site, which the operator accepted.
-/// Returns null when the host changed meanwhile.
+/// Store [estimate] in [target]; the operator accepted it. Returns null when
+/// the host changed meanwhile.
 Future<SiteDetected?> acceptEstimatedSite(
   BuildContext context,
   WidgetRef ref,
-  SiteEstimated estimate,
-) =>
+  SiteEstimated estimate, {
+  required SiteTarget target,
+}) =>
     _store(
-      ref,
+      target,
       estimate.attempt,
       estimate.latitude,
       estimate.longitude,
@@ -169,7 +172,7 @@ Future<SiteDetected?> acceptEstimatedSite(
     );
 
 Future<SiteDetected?> _store(
-  WidgetRef ref,
+  SiteTarget target,
   PositioningAttempt attempt,
   double latitude,
   double longitude,
@@ -177,18 +180,18 @@ Future<SiteDetected?> _store(
 ) async {
   // Read now, not when the button was drawn: the elevation can be edited
   // while the consent dialog is up.
-  final stored = await ref.read(appSettingsProvider.future);
+  final stored = await target.stored();
   if (host.isStale) return null;
   final measured = siteElevationFromFix(attempt.fix);
   final keptElevation = measured == null &&
-      (!stored.hasObserverLocation ||
+      (stored == null ||
           _kmBetween(stored.latitude, stored.longitude, latitude, longitude) <=
               sameSiteRadiusKm);
-  await ref.read(appSettingsProvider.notifier).updateLocation(
-        latitude: latitude,
-        longitude: longitude,
-        elevation: measured ?? (keptElevation ? null : 0),
-      );
+  await target.store(
+    latitude: latitude,
+    longitude: longitude,
+    elevation: measured ?? (keptElevation ? null : 0),
+  );
   if (host.isStale) return null;
   return SiteDetected(
     attempt,

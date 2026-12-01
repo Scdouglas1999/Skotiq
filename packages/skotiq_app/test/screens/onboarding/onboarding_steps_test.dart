@@ -310,6 +310,12 @@ void main() {
       return container;
     }
 
+    ObserverLocation? draftSite(ProviderContainer container) =>
+        container.read(onboardingDraftProvider).siteOver(null);
+
+    String? blockingReason(ProviderContainer container) =>
+        container.read(onboardingDraftProvider).siteEntry?.blockingReason;
+
     /// Ask for the IP estimate and accept the consent dialog. The step no
     /// longer fires the lookup by itself, so every suggestion-card assertion
     /// goes through here.
@@ -321,8 +327,8 @@ void main() {
     }
 
     testWidgets(
-        'renders coordinate fields and persists a valid coordinate pair',
-        (tester) async {
+        'renders coordinate fields and puts a valid coordinate pair in the '
+        'draft', (tester) async {
       final db = _newDb();
       addTearDown(db.close);
       final container = await pumpSiteStep(tester, db);
@@ -335,10 +341,27 @@ void main() {
       await tester.enterText(_siteInput(onboardingSiteLongitudeKey), '-74.01');
       await tester.pumpAndSettle();
 
+      expect(draftSite(container)!.latitude, closeTo(40.71, 0.001));
+      expect(draftSite(container)!.longitude, closeTo(-74.01, 0.001));
+      expect(blockingReason(container), isNull);
+    });
+
+    // The site is the wizard's answer like every other step's: it reaches
+    // settings when the profile is saved, not while it is being typed.
+    testWidgets('a typed site stays in the draft until the profile is saved',
+        (tester) async {
+      final db = _newDb();
+      addTearDown(db.close);
+      final container = await pumpSiteStep(tester, db);
+
+      await tester.enterText(_siteInput(onboardingSiteLatitudeKey), '40.71');
+      await tester.enterText(_siteInput(onboardingSiteLongitudeKey), '-74.01');
+      await tester.pumpAndSettle();
+
       final settings = await container.read(appSettingsProvider.future);
-      expect(settings.latitude, closeTo(40.71, 0.001));
-      expect(settings.longitude, closeTo(-74.01, 0.001));
-      expect(container.read(onboardingSiteEntryErrorProvider), isNull);
+      expect(settings.latitude, 0.0);
+      expect(settings.longitude, 0.0);
+      expect(draftSite(container)!.latitude, closeTo(40.71, 0.001));
     });
 
     // Typing an out-of-range latitude transits the in-range prefixes "1" and
@@ -363,14 +386,13 @@ void main() {
         find.textContaining('Latitude must be between -90 and 90'),
         findsOneWidget,
       );
-      final settings = await container.read(appSettingsProvider.future);
-      expect(settings.latitude, 0.0,
-          reason: 'no prefix of a rejected latitude may reach settings');
+      expect(draftSite(container), isNull,
+          reason: 'no prefix of a rejected latitude may stand as the site');
     });
 
-    // The step publishes a blocking reason the shell reads: returning null
+    // The shell reads the draft's blocking reason: returning null
     // unconditionally lets Next advance with the red error still on screen.
-    testWidgets('out-of-range entry publishes a blocking reason for the shell',
+    testWidgets('out-of-range entry gives the shell a blocking reason',
         (tester) async {
       final db = _newDb();
       addTearDown(db.close);
@@ -380,15 +402,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        container.read(onboardingSiteEntryErrorProvider),
+        blockingReason(container),
         startsWith('Longitude must be between -180 and 180'),
       );
 
-      // Correcting it clears the block and persists.
+      // Correcting it clears the block.
       await tester.enterText(_siteInput(onboardingSiteLatitudeKey), '40.71');
       await tester.enterText(_siteInput(onboardingSiteLongitudeKey), '-74.01');
       await tester.pumpAndSettle();
-      expect(container.read(onboardingSiteEntryErrorProvider), isNull);
+      expect(blockingReason(container), isNull);
     });
 
     // A latitude on its own would pair with longitude 0 and place the site on
@@ -403,31 +425,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        container.read(onboardingSiteEntryErrorProvider),
+        blockingReason(container),
         'Enter both latitude and longitude, or clear both to skip this step.',
       );
-      final settings = await container.read(appSettingsProvider.future);
-      expect(settings.latitude, 0.0);
-      expect(settings.longitude, 0.0);
+      expect(draftSite(container), isNull);
     });
 
-    // The flip side of the revert rule: an out-of-range edit must restore the
-    // site the step opened with rather than wiping it.
-    testWidgets('rejected edit restores an already-saved site', (tester) async {
+    // A typo must not destroy the site already on record: a blocked entry
+    // is never stored.
+    testWidgets('a rejected edit leaves the saved site alone', (tester) async {
       final db = _newDb();
       addTearDown(db.close);
-      final container = await pumpSiteStep(tester, db);
+      final container = await pumpSiteStep(
+        tester,
+        db,
+        seed: (latitude: 45.5, longitude: -73.6, elevation: 0),
+      );
 
-      await tester.enterText(_siteInput(onboardingSiteLatitudeKey), '45.5');
-      await tester.enterText(_siteInput(onboardingSiteLongitudeKey), '-73.6');
-      await tester.pumpAndSettle();
-      expect((await container.read(appSettingsProvider.future)).latitude,
-          closeTo(45.5, 0.001));
-
-      // Re-enter the step so 45.5/-73.6 becomes the baseline, then break it.
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpAndSettle();
-      final reopened = await pumpSiteStep(tester, db);
       await tester.enterText(_siteInput(onboardingSiteLatitudeKey), '999');
       await tester.pumpAndSettle();
 
@@ -435,7 +449,8 @@ void main() {
         find.textContaining('Latitude must be between -90 and 90'),
         findsOneWidget,
       );
-      final settings = await reopened.read(appSettingsProvider.future);
+      expect(blockingReason(container), isNotNull);
+      final settings = await container.read(appSettingsProvider.future);
       expect(settings.latitude, closeTo(45.5, 0.001),
           reason: 'a typo must not destroy the site already on record');
       expect(settings.longitude, closeTo(-73.6, 0.001));
@@ -450,17 +465,16 @@ void main() {
       await tester.enterText(_siteInput(onboardingSiteLatitudeKey), '40.71');
       await tester.enterText(_siteInput(onboardingSiteLongitudeKey), '-74.01');
       await tester.pumpAndSettle();
-      expect((await container.read(appSettingsProvider.future)).latitude,
-          closeTo(40.71, 0.001));
+      expect(draftSite(container)!.latitude, closeTo(40.71, 0.001));
 
       await tester.enterText(_siteInput(onboardingSiteLatitudeKey), '');
       await tester.enterText(_siteInput(onboardingSiteLongitudeKey), '');
       await tester.pumpAndSettle();
 
-      final settings = await container.read(appSettingsProvider.future);
-      expect(settings.latitude, 0.0);
-      expect(settings.longitude, 0.0);
-      expect(container.read(onboardingSiteEntryErrorProvider), isNull);
+      expect(draftSite(container), isNull);
+      expect(
+          container.read(onboardingDraftProvider).siteEntry!.isCleared, isTrue);
+      expect(blockingReason(container), isNull);
     });
 
     // First launch must not persist an IP-geolocation estimate as the observing
@@ -483,17 +497,14 @@ void main() {
       expect(
           find.textContaining('not where your telescope is'), findsOneWidget);
 
-      var settings = await container.read(appSettingsProvider.future);
-      expect(settings.latitude, 0.0,
-          reason: 'an unconfirmed estimate must not reach settings');
-      expect(settings.longitude, 0.0);
+      expect(draftSite(container), isNull,
+          reason: 'an unconfirmed estimate must not stand as the site');
 
       await tester.tap(find.text('Use this'));
       await tester.pumpAndSettle();
 
-      settings = await container.read(appSettingsProvider.future);
-      expect(settings.latitude, closeTo(35.1983, 0.0001));
-      expect(settings.longitude, closeTo(-111.6513, 0.0001));
+      expect(draftSite(container)!.latitude, closeTo(35.1983, 0.0001));
+      expect(draftSite(container)!.longitude, closeTo(-111.6513, 0.0001));
     });
 
     testWidgets('no suggestion is shown when the lookup fails offline',
@@ -630,10 +641,10 @@ void main() {
 
       await tester.tap(find.widgetWithText(SkotiqButton, 'Use this'));
       await tester.pumpAndSettle();
-      final settings = await container.read(appSettingsProvider.future);
-      expect(settings.latitude, closeTo(35.1983, 0.0001));
+      final site = draftSite(container)!;
+      expect(site.latitude, closeTo(35.1983, 0.0001));
       expect(
-        settings.elevation,
+        site.elevation,
         0.0,
         reason: 'a Pennsylvania fix kept the Seattle elevation',
       );

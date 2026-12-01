@@ -25,6 +25,8 @@ class _FixedSettings extends AppSettingsNotifier {
 
   @override
   Future<AppSettingsState> build() async => _fixed;
+
+  void show(AppSettingsState next) => state = AsyncData(next);
 }
 
 /// Records every site the sync hands the backend, null included.
@@ -44,6 +46,9 @@ class _RecordingBackend implements ProfileSettingsBackend {
 
 class _MockNetworkBackend extends Mock implements NetworkBackend {}
 
+/// A stand-in for this machine's own (native) backend.
+class _RigHereBackend extends Mock implements SkotiqBackend {}
+
 class _FixedBackendNotifier extends BackendNotifier {
   _FixedBackendNotifier(super.ref, SkotiqBackend backend) : super() {
     state = backend;
@@ -53,16 +58,16 @@ class _FixedBackendNotifier extends BackendNotifier {
 Future<List<ObserverLocation?>> _backendPushesFor(
   AppSettingsState settings, {
   SkotiqBackend? activeBackend,
+  AppSettingsState? then,
 }) async {
   final backend = _RecordingBackend();
   final container = ProviderContainer(
     overrides: [
       appSettingsProvider.overrideWith(() => _FixedSettings(settings)),
       profileSettingsBackendProvider.overrideWithValue(backend),
-      if (activeBackend != null)
-        backendProvider.overrideWith(
-          (ref) => _FixedBackendNotifier(ref, activeBackend),
-        ),
+      backendProvider.overrideWith(
+        (ref) => _FixedBackendNotifier(ref, activeBackend ?? _RigHereBackend()),
+      ),
     ],
   );
   addTearDown(container.dispose);
@@ -74,6 +79,12 @@ Future<List<ObserverLocation?>> _backendPushesFor(
   // The push is scheduled in a microtask; drain a few event-loop turns.
   for (var i = 0; i < 5; i++) {
     await Future<void>.delayed(Duration.zero);
+  }
+  if (then != null) {
+    (container.read(appSettingsProvider.notifier) as _FixedSettings).show(then);
+    for (var i = 0; i < 5; i++) {
+      await Future<void>.delayed(Duration.zero);
+    }
   }
   return backend.pushes;
 }
@@ -140,5 +151,37 @@ void main() {
     );
 
     expect(pushes, isEmpty);
+  });
+
+  test('a client with no imaging host has no native site to tell', () async {
+    final pushes = await _backendPushesFor(
+      const AppSettingsState(latitude: 39.9719, longitude: -75.3576),
+      activeBackend: DisconnectedBackend(),
+    );
+
+    expect(pushes, isEmpty);
+  });
+
+  test('a settings write that leaves the site alone pushes nothing', () async {
+    const site = AppSettingsState(latitude: 42.3601, longitude: -71.0589);
+
+    final pushes = await _backendPushesFor(
+      site,
+      then: site.copyWith(bortleClass: 3),
+    );
+
+    expect(pushes, hasLength(1), reason: 'only the initial-value push');
+  });
+
+  test('a site edit is pushed', () async {
+    const site = AppSettingsState(latitude: 42.3601, longitude: -71.0589);
+
+    final pushes = await _backendPushesFor(
+      site,
+      then: site.copyWith(elevation: 43),
+    );
+
+    expect(pushes, hasLength(2));
+    expect(pushes.last?.elevation, 43);
   });
 }

@@ -59,16 +59,14 @@ class _OnboardingSummaryStepState extends ConsumerState<OnboardingSummaryStep> {
 
     final imageScale = draft.imageScaleArcsecPerPixel;
 
-    // The observing site lives in app settings (not the draft) because it is a
-    // global observer setting. lat/lon both 0.0 is the "null island" default,
-    // which we surface as "—" rather than a bogus 0/0 coordinate.
-    final settings = ref.watch(appSettingsProvider).valueOrNull;
-    final siteSet = settings != null && settings.hasObserverLocation;
-    final siteValue = siteSet
-        ? '${settings.latitude.toStringAsFixed(4)}°, '
-            '${settings.longitude.toStringAsFixed(4)}°'
+    final site = draft.siteOver(
+      ref.watch(appSettingsProvider).valueOrNull?.observerSite,
+    );
+    final siteValue = site != null
+        ? '${site.latitude.toStringAsFixed(4)}°, '
+            '${site.longitude.toStringAsFixed(4)}°'
             // An elevation of 0 is the unset default, as on the site step.
-            '${settings.elevation != 0.0 ? ' · ${settings.elevation.toStringAsFixed(0)} m' : ''}'
+            '${site.elevation != 0.0 ? ' · ${site.elevation.toStringAsFixed(0)} m' : ''}'
         : null;
 
     return SingleChildScrollView(

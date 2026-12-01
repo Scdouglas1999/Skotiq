@@ -13,13 +13,15 @@ import 'package:skotiq_core/settings.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 import 'package:skotiq_core/services.dart';
 import 'package:skotiq_core/utils.dart' show DeviceTraits;
+import 'package:skotiq_astro/skotiq_astro.dart'
+    show SiteEntry, parseSiteLatitude, parseSiteLongitude;
 
 import '../../../utils/confirm_dialog.dart';
-import '../../../utils/site_angle.dart';
 import '../../../utils/snackbar_helper.dart';
 import '../../../services/site_detection.dart';
 import '../../../widgets/geolocation_consent.dart';
 import '../../../widgets/site/place_search.dart';
+import '../../../widgets/site/site_editor.dart';
 import '../../../tours/tour_target.dart';
 import 'learned_obstructions_section.dart';
 import 'settings_widgets.dart';
@@ -57,18 +59,11 @@ class LocationSettingsPage extends ConsumerStatefulWidget {
 }
 
 class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
-  final _placeSearch = PlaceSearch();
+  late final _editor = SiteEditorController(target: SettingsSiteTarget(ref));
   final Map<String, TextEditingController> _horizonControllers = {};
   bool _isImportingHorizon = false;
   int _horizonImportGeneration = 0;
   bool _legacyTimezoneMigrated = false;
-  bool _detecting = false;
-
-  /// Set when a detect ran and the precise Wi-Fi tier was skipped because the
-  /// radio is off. It is the one failure the operator can fix from this page,
-  /// so the offer to fix it only appears once we know it applies — a row
-  /// advertising Wi-Fi on a machine with no wireless card would be noise.
-  bool _wifiRadioOffersPrecision = false;
 
   final _googleKeyController = TextEditingController();
   final _googleKeyFocus = FocusNode();
@@ -77,7 +72,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
   @override
   void initState() {
     super.initState();
-    _placeSearch.addListener(_onPlaceSearchChanged);
+    _editor.addListener(_onEditorChanged);
+    _editor.placeSearch.addListener(_onEditorChanged);
     for (final dir in horizonDirections) {
       _horizonControllers[dir] = TextEditingController();
     }
@@ -93,7 +89,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
 
   @override
   void dispose() {
-    _placeSearch.dispose();
+    _editor.dispose();
     _googleKeyController.dispose();
     _googleKeyFocus.dispose();
     for (final c in _horizonControllers.values) {
@@ -161,8 +157,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
             label: 'Detect',
             variant: ButtonVariant.secondary,
             size: ButtonSize.small,
-            isLoading: _detecting,
-            onPressed: _detecting ? null : () => _detectLocation(),
+            isLoading: _editor.locating,
+            onPressed: _editor.locating ? null : () => _detectLocation(),
           ),
         );
 
@@ -213,19 +209,19 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                   trailing: SettingsControlBox(
                     width: 240,
                     narrowWidth: 180,
-                    child: PlaceSearchInput(search: _placeSearch),
+                    child: PlaceSearchInput(search: _editor.placeSearch),
                   ),
                   controlFlex: 2,
                 ),
                 // Only while there is something to show: the section draws a
                 // hairline between children, so an empty one doubled it.
-                if (_placeSearch.hasOutcome)
+                if (_editor.placeSearch.hasOutcome)
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: SkotiqTokens.spaceLg,
                     ),
                     child: PlaceSearchResults(
-                      search: _placeSearch,
+                      search: _editor.placeSearch,
                       onPicked: _applyPlace,
                     ),
                   ),
@@ -259,11 +255,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                     max: 90,
                     decimals: 6,
                     parse: parseSiteLatitude,
-                    onChanged: (value) async {
-                      await ref
-                          .read(appSettingsProvider.notifier)
-                          .setLatitude(value);
-                    },
+                    onChanged: (value) => _editor.target.store(latitude: value),
                   ),
                 ),
                 SettingRow(
@@ -279,11 +271,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                     max: 180,
                     decimals: 6,
                     parse: parseSiteLongitude,
-                    onChanged: (value) async {
-                      await ref
-                          .read(appSettingsProvider.notifier)
-                          .setLongitude(value);
-                    },
+                    onChanged: (value) =>
+                        _editor.target.store(longitude: value),
                   ),
                 ),
                 SettingRow(
@@ -294,14 +283,11 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                     authoritativeValue: settings.elevation,
                     authorityKey: authority,
                     suffix: 'm',
-                    min: -500,
-                    max: 10000,
+                    min: SiteEntry.minElevationM,
+                    max: SiteEntry.maxElevationM,
                     decimals: 0,
-                    onChanged: (value) async {
-                      await ref
-                          .read(appSettingsProvider.notifier)
-                          .setElevation(value);
-                    },
+                    onChanged: (value) =>
+                        _editor.target.store(elevation: value),
                   ),
                 ),
                 // Only a remote session HAS a server to read from: over a local
@@ -335,13 +321,11 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                           }
 
                           if (location != null) {
-                            await ref
-                                .read(appSettingsProvider.notifier)
-                                .updateLocation(
-                                  latitude: location.latitude,
-                                  longitude: location.longitude,
-                                  elevation: location.elevation,
-                                );
+                            await _editor.target.store(
+                              latitude: location.latitude,
+                              longitude: location.longitude,
+                              elevation: location.elevation,
+                            );
                             if (context.mounted) {
                               context.showSuccessSnackBar(
                                   'Location read from the imaging host');
@@ -362,7 +346,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                     ),
                   ),
                 if (!onPhone) detectRow,
-                if (_wifiRadioOffersPrecision)
+                if (_editor.wifiRadioOffersPrecision)
                   SettingRow(
                     title: 'Turn Wi-Fi on for a precise fix',
                     subtitle: 'Wi-Fi is switched off, so the precise scan was '
@@ -372,8 +356,8 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
                       label: 'Scan',
                       variant: ButtonVariant.secondary,
                       size: ButtonSize.small,
-                      isLoading: _detecting,
-                      onPressed: _detecting
+                      isLoading: _editor.locating,
+                      onPressed: _editor.locating
                           ? null
                           : () => _detectLocation(mayEnableWifiRadio: true),
                     ),
@@ -597,18 +581,18 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
     );
   }
 
-  void _onPlaceSearchChanged() {
+  void _onEditorChanged() {
     if (mounted) setState(() {});
   }
 
   Future<void> _applyPlace(PlaceSearchHit hit) async {
-    await ref.read(appSettingsProvider.notifier).updateLocation(
-          latitude: hit.latitude,
-          longitude: hit.longitude,
-          elevation: hit.elevation ?? 0.0,
-        );
+    await _editor.target.store(
+      latitude: hit.latitude,
+      longitude: hit.longitude,
+      elevation: hit.elevation ?? 0.0,
+    );
     if (!mounted) return;
-    _placeSearch.clear();
+    _editor.placeSearch.clear();
     final elev = hit.elevation;
     context.showSuccessSnackBar(
       elev == null
@@ -641,18 +625,13 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
 
   /// Detect location, with consent: see [detectSite] for its rules.
   Future<void> _detectLocation({bool mayEnableWifiRadio = false}) async {
-    if (_detecting) return;
     try {
-      final detection = await detectSite(
+      final detection = await _editor.detect(
         context,
         ref,
         mayEnableWifiRadio: mayEnableWifiRadio,
-        onLookingUp: () => setState(() => _detecting = true),
       );
       if (detection == null || !mounted) return;
-      setState(
-        () => _wifiRadioOffersPrecision = detection.attempt.canRetryWithWifi,
-      );
       switch (detection) {
         case SiteNotFound(:final attempt):
           context.showWarningSnackBar(
@@ -660,8 +639,6 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
             'coordinates.',
           );
         case SiteEstimated():
-          // The lookup is over; the question is the operator's now.
-          setState(() => _detecting = false);
           await _offerEstimate(detection);
         case SiteDetected():
           final elevation = ref.read(appSettingsProvider).value?.elevation ?? 0;
@@ -684,8 +661,6 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
         context.showErrorSnackBar(
             'Could not detect a location: ${userFacingError(e)}');
       }
-    } finally {
-      if (mounted) setState(() => _detecting = false);
     }
   }
 
@@ -702,7 +677,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
       confirmLabel: 'Use this location',
     );
     if (!accepted || !mounted) return;
-    final stored = await acceptEstimatedSite(context, ref, estimate);
+    final stored = await _editor.accept(context, ref, estimate);
     if (stored == null || !mounted) return;
     context.showSuccessSnackBar(
       'Coordinates set to ${stored.where}. '
