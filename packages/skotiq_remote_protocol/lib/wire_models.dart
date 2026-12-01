@@ -3,6 +3,7 @@
 /// Dart. Also exported by `wire.dart`.
 library;
 
+export 'src/rest/guiding.dart';
 export 'src/rest/push.dart';
 export 'src/wire/models/calibration.dart';
 export 'src/wire/models/host_files.dart';

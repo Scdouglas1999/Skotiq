@@ -8,15 +8,9 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
   }) async {
     final response = await _get(
       GuidingApi.phd2IsRunning,
-      query: {'host': host, 'port': port},
+      query: Phd2Endpoint(host: host, port: port).toJson(),
     );
-    final running = response['running'];
-    if (running is! bool) {
-      throw const FormatException(
-        'GET /api/phd2/running returned no boolean `running` field',
-      );
-    }
-    return running;
+    return Phd2Running.fromJson(response).running;
   }
 
   @override
@@ -26,32 +20,22 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
   }) async {
     final response = await _get(
       GuidingApi.phd2Probe,
-      query: {'host': host, 'port': port},
+      query: Phd2Endpoint(host: host, port: port).toJson(),
     );
     return Phd2ProbeResult.fromJson(response);
   }
 
   @override
   Future<void> phd2Connect({String host = 'localhost', int port = 4400}) async {
-    await _post(GuidingApi.phd2Connect, body: {'host': host, 'port': port});
+    await _post(
+      GuidingApi.phd2Connect,
+      body: Phd2Endpoint(host: host, port: port).toJson(),
+    );
   }
 
   @override
   Future<void> phd2Disconnect() async {
     await _post(GuidingApi.phd2Disconnect);
-  }
-
-  /// Decode a star-image JSON envelope. `base64Decode` already yields a
-  /// `Uint8List`, so no extra copy is needed.
-  Phd2StarImage _starImageFromJson(Map<String, dynamic> response) {
-    return Phd2StarImage(
-      frame: response['frame'] as int,
-      width: response['width'] as int,
-      height: response['height'] as int,
-      starX: (response['starX'] as num).toDouble(),
-      starY: (response['starY'] as num).toDouble(),
-      pixels: base64Decode(response['pixels'] as String),
-    );
   }
 
   @override
@@ -60,11 +44,7 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
       GuidingApi.phd2GetAlgoParamNames,
       query: {'axis': axis},
     );
-    // The server (handlePhd2GetAlgoParamNames) emits the list under the key
-    // 'names' (alongside 'axis'); decoding 'params' here always yielded null and
-    // threw on cast. Match the actual response envelope so the names decode.
-    final names = response['names'] as List<dynamic>;
-    return names.map((e) => e as String).toList();
+    return Phd2AlgoParamNames.fromJson(response).names;
   }
 
   @override
@@ -76,7 +56,7 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
       GuidingApi.phd2GetAlgoParam,
       query: {'axis': axis, 'name': name},
     );
-    return (response['value'] as num).toDouble();
+    return Phd2AlgoParamValue.fromJson(response).value;
   }
 
   @override
@@ -87,29 +67,21 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
   }) async {
     await _post(
       GuidingApi.phd2SetAlgoParam,
-      body: {'axis': axis, 'name': name, 'value': value},
+      body: Phd2AlgoParamValue(axis: axis, name: name, value: value).toJson(),
     );
   }
 
   @override
   Future<void> phd2ClearCalibration({String which = 'both'}) async {
-    await _post(GuidingApi.phd2ClearCalibration, body: {'which': which});
+    await _post(
+      GuidingApi.phd2ClearCalibration,
+      body: Phd2ClearCalibrationRequest(which: which).toJson(),
+    );
   }
 
   @override
   Future<void> phd2FlipCalibration() async {
     await _post(GuidingApi.phd2FlipCalibration, body: {});
-  }
-
-  Phd2CalibrationData _calibrationFromJson(Map<String, dynamic> response) {
-    final isCalibrated = response['isCalibrated'] as bool;
-    return Phd2CalibrationData(
-      isCalibrated: isCalibrated,
-      rotationAngle: (response['raAngle'] as num?)?.toDouble(),
-      raRate: (response['raRate'] as num?)?.toDouble(),
-      decRate: (response['decRate'] as num?)?.toDouble(),
-      calibratedAt: isCalibrated ? DateTime.now() : null,
-    );
   }
 
   @override
@@ -120,11 +92,11 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
   }) async {
     await _post(
       GuidingApi.guiderStartGuiding,
-      body: {
-        'settlePixels': settlePixels,
-        'settleTime': settleTime,
-        'settleTimeout': settleTimeout,
-      },
+      body: GuideSettleRequest(
+        pixels: settlePixels,
+        time: settleTime,
+        timeout: settleTimeout,
+      ).toJson(),
     );
   }
 
@@ -143,13 +115,15 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
   }) async {
     await _post(
       GuidingApi.guiderDither,
-      body: {
-        'amount': amount,
-        'raOnly': raOnly,
-        'settlePixels': settlePixels,
-        'settleTime': settleTime,
-        'settleTimeout': settleTimeout,
-      },
+      body: GuideDitherRequest(
+        amount: amount,
+        raOnly: raOnly,
+        settle: GuideSettleRequest(
+          pixels: settlePixels,
+          time: settleTime,
+          timeout: settleTimeout,
+        ),
+      ).toJson(),
     );
   }
 
@@ -160,16 +134,18 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
 
   @override
   Future<void> guiderSetPaused(bool paused) async {
-    await _post(GuidingApi.guiderSetPaused, body: {'paused': paused});
+    await _post(
+      GuidingApi.guiderSetPaused,
+      body: GuidePauseRequest(paused: paused).toJson(),
+    );
   }
 
   @override
   Future<(double, double)> guiderFindStar() async {
-    final response = await _post(GuidingApi.guiderFindStar, body: {});
-    return (
-      (response['x'] as num).toDouble(),
-      (response['y'] as num).toDouble(),
+    final star = GuidePixel.fromJson(
+      await _post(GuidingApi.guiderFindStar, body: {}),
     );
+    return (star.x, star.y);
   }
 
   @override
@@ -180,17 +156,16 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
   }) async {
     await _post(
       GuidingApi.guiderSetLockPosition,
-      body: {'x': x, 'y': y, 'exact': exact},
+      body: GuideLockRequest(x: x, y: y, exact: exact).toJson(),
     );
   }
 
   @override
   Future<(double, double)> guiderGetLockPosition() async {
-    final response = await _get(GuidingApi.guiderGetLockPosition);
-    return (
-      (response['x'] as num).toDouble(),
-      (response['y'] as num).toDouble(),
+    final lock = GuidePixel.fromJson(
+      await _get(GuidingApi.guiderGetLockPosition),
     );
+    return (lock.x, lock.y);
   }
 
   @override
@@ -204,7 +179,7 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
       GuidingApi.guiderGetStarImage,
       query: {'size': size},
     );
-    return _starImageFromJson(response);
+    return phd2StarImageFromWire(response);
   }
 
   @override
@@ -213,8 +188,12 @@ mixin _NetworkBackendGuidingOperations on NetworkBackendTransport {
 
   @override
   Future<Phd2CalibrationData> guiderGetCalibration() async {
-    final response = await _get(GuidingApi.guiderGetCalibration);
-    return _calibrationFromJson(response);
+    final calibration = phd2CalibrationFromWire(
+      await _get(GuidingApi.guiderGetCalibration),
+    );
+    return calibration.copyWith(
+      calibratedAt: calibration.isCalibrated ? DateTime.now() : null,
+    );
   }
 
   @override
