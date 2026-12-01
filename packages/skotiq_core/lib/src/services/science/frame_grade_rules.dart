@@ -16,6 +16,7 @@ class FrameGradeRules {
   final double? maxFwhm;
   final double? maxEccentricity;
   final int? minStars;
+
   /// Largest total guide RMS a frame may have, guide-camera pixels: the unit
   /// `captured_images.guiding_rms_total` is recorded in. Stored under its
   /// old key.
