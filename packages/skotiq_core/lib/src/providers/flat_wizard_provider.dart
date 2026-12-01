@@ -126,11 +126,10 @@ FlatLightSource resolveFlatLightSource(
 final flatWizardSnapshotProvider = Provider<FlatRunSnapshot>((ref) {
   final state = ref.watch(flatWizardProvider);
   final output = ref.watch(flatRunOutputProvider);
-  final image = state.lastImageData;
   return FlatRunSnapshot(
     state: state,
     busy: ref.read(flatWizardProvider.notifier).isBusy,
-    previewKey: image is CapturedImageResult ? image.timestamp : null,
+    previewKey: state.lastImageData?.timestamp,
     output: output.filters,
   );
 });

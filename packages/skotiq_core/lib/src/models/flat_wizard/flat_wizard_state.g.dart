@@ -125,7 +125,7 @@ _FlatWizardState _$FlatWizardStateFromJson(
       $enumDecodeNullable(_$TwilightModeEnumMap, json['twilightMode']) ??
       TwilightMode.dusk,
   lastImagePath: json['lastImagePath'] as String?,
-  lastImageData: const RuntimeOnlyValueConverter().fromJson(
+  lastImageData: const RuntimeOnlyImageConverter().fromJson(
     json['lastImageData'],
   ),
   errorMessage: json['errorMessage'] as String?,
@@ -158,7 +158,7 @@ Map<String, dynamic> _$FlatWizardStateToJson(_FlatWizardState instance) =>
       'skyAduRate': instance.skyAduRate,
       'twilightMode': _$TwilightModeEnumMap[instance.twilightMode]!,
       'lastImagePath': instance.lastImagePath,
-      'lastImageData': const RuntimeOnlyValueConverter().toJson(
+      'lastImageData': const RuntimeOnlyImageConverter().toJson(
         instance.lastImageData,
       ),
       'errorMessage': instance.errorMessage,
