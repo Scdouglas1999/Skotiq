@@ -110,6 +110,7 @@ class NightControlLayout extends StatefulWidget {
     required this.center,
     required this.panel,
     this.notices,
+    this.setup,
     this.planFirst = false,
   });
 
@@ -130,6 +131,9 @@ class NightControlLayout extends StatefulWidget {
   /// header in the column modes; under it in the single column, where the
   /// header is the phone's top bar.
   final Widget? notices;
+
+  /// The night's setup tools, full width under the header in every mode.
+  final Widget? setup;
 
   /// In the single column, put the plan and the readiness panel above the
   /// frame: before a run they are what the operator came to see.
@@ -283,6 +287,7 @@ class _NightControlLayoutState extends State<NightControlLayout> {
             child: _slot(widget.header),
           ),
         ),
+        if (widget.setup case final setup?) _slot(setup),
         Expanded(
           child: Stack(
             children: <Widget>[
@@ -406,6 +411,7 @@ class _NightControlLayoutState extends State<NightControlLayout> {
             child: _slot(widget.header),
           ),
           if (widget.notices case final notices?) notices,
+          if (widget.setup case final setup?) _slot(setup),
           if (widget.planFirst) ...<Widget>[
             planSlot,
             panelSlot,
