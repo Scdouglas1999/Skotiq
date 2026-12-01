@@ -12,6 +12,7 @@ const test = require('node:test');
 require('./load_wire_errors');
 require('./load_run_state');
 const { ROUTES_SOURCE } = require('./load_routes');
+require('./load_settings_keys');
 const vm = require('node:vm');
 
 const { makeDocument } = require('./dom_shim');

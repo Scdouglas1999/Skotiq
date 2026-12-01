@@ -111,10 +111,10 @@ Map<String, String> _sectionWidgets(String catalogSource, String idsSource) {
     }
   }
   final result = <String, String>{};
-  // Each arm spans from `SettingsSectionId.<member> => SettingsSectionDef(` to
-  // the `build:` line that names its widget, which is always the last field.
+  // Each arm spans from `SettingsSectionId.<member> => page(` to the `build:`
+  // line that names its widget, which is always the last field.
   final defs = RegExp(
-    r'SettingsSectionId\.([a-zA-Z0-9]+)\s*=>\s*SettingsSectionDef\((.*?)build:\s*\(context\)\s*=>\s*(?:const\s+)?([A-Za-z0-9_]+)',
+    r'SettingsSectionId\.([a-zA-Z0-9]+)\s*=>\s*page\((.*?)build:\s*\(context\)\s*=>\s*(?:const\s+)?([A-Za-z0-9_]+)',
     dotAll: true,
   );
   for (final m in defs.allMatches(catalogSource)) {

@@ -193,10 +193,9 @@ class AppSettingsState {
   /// `en` or `es`.
   final String language;
   final String accentColor;
-  /// `Small`, `Medium` or `Large`.
+  /// A `FontSize` token.
   final String fontSize;
-  /// `Auto`, `Small (0.8x)`, `Normal (1.0x)`, `Large (1.2x)` or
-  /// `Extra Large (1.4x)`.
+  /// A `UiScale` token.
   final String uiScale;
   final bool sidebarCollapsed;
   /// Run the demo rig: simulated equipment inside the phone app, used while
@@ -245,7 +244,9 @@ class AppSettingsState {
   final bool? sequencerToolboxCollapsed;
   /// Whether the sequencer's right properties panel is collapsed.
   final bool? sequencerPropertiesCollapsed;
-  /// Whether the snippet palette is visible in the sequencer.
+  /// Once meant to keep the snippet palette open. The palette is a toolbox
+  /// tab now (`sequencerToolboxTab`); nothing reads this, and the row is kept
+  /// so stored settings load as they did.
   final bool? sequencerSnippetPaletteVisible;
   /// Active toolbox tab id within the sequencer toolbox panel.
   final String? sequencerToolboxTab;

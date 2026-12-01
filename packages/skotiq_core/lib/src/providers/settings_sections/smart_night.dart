@@ -47,20 +47,6 @@ extension SmartNightSettingsSection on AppSettingsNotifier {
     await _set(AppSettingDefs.smartNightMaxSessionHours, clamped);
   }
 
-  /// Default autofocus cadence (frames). Clamped to [1, 9999] for the
-  /// same reasons as the standard autofocus interval knob.
-  Future<void> setSmartNightDefaultAfCadenceFrames(int value) =>
-      _set(AppSettingDefs.smartNightDefaultAfCadenceFrames, value);
-
-  /// Default integration budget per target (minutes). Clamped to one
-  /// full day at the upper end — anyone asking for >24 h per target is
-  /// either testing limits or mis-entering hours as minutes.
-  Future<void> setSmartNightDefaultIntegrationBudgetMinsPerTarget(int value) =>
-      _set(
-        AppSettingDefs.smartNightDefaultIntegrationBudgetMinsPerTarget,
-        value,
-      );
-
   /// Whether the wizard appends end-of-session flats when the active
   /// profile has a cover calibrator.
   Future<void> setSmartNightIncludeFlatsAtEnd(bool value) =>
@@ -69,12 +55,6 @@ extension SmartNightSettingsSection on AppSettingsNotifier {
   /// Whether the wizard wraps multi-target plans in a TargetSchedulerNode.
   Future<void> setSmartNightUseSchedulerForMultiTarget(bool value) =>
       _set(AppSettingDefs.smartNightUseSchedulerForMultiTarget, value);
-
-  /// Minimum target count before the wizard auto-picks scheduler mode.
-  /// Clamped to [2, 20] — below 2 the toggle is meaningless, above 20
-  /// no one is running that many targets in one night.
-  Future<void> setSmartNightSchedulerTargetThreshold(int value) =>
-      _set(AppSettingDefs.smartNightSchedulerTargetThreshold, value);
 
   /// Default Smart Night filter set: `auto` (each target its own) or a
   /// snake_case [SmartNightStrategy] name (`auto_lrgb`, `mono_lrgb`,
@@ -89,11 +69,6 @@ extension SmartNightSettingsSection on AppSettingsNotifier {
     }
     await _set(AppSettingDefs.smartNightDefaultStrategy, value);
   }
-
-  /// Days after which a polar alignment is "stale" enough for the Smart
-  /// Night wizard to prepend an alignment node. Clamped to [1, 365].
-  Future<void> setSmartNightPolarAlignmentStaleAfterDays(int value) =>
-      _set(AppSettingDefs.smartNightPolarAlignmentStaleAfterDays, value);
 
   /// Smart Night sub-exposure floor in seconds. Clamped to [1, 3600].
   Future<void> setSmartNightSubExposureFloorSecs(double value) =>

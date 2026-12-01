@@ -351,10 +351,9 @@ class AppSettings {
   /// `en` or `es`.
   final String language;
   final String accentColor;
-  /// `Small`, `Medium` or `Large`.
+  /// A `FontSize` token.
   final String fontSize;
-  /// `Auto`, `Small (0.8x)`, `Normal (1.0x)`, `Large (1.2x)` or
-  /// `Extra Large (1.4x)`.
+  /// A `UiScale` token.
   final String uiScale;
   final double latitude;
   final double longitude;

@@ -6,9 +6,9 @@
 /// (the `///` lines above the entry become the field's documentation), and
 /// the stored row, the install seed, the host/client wire value and, with a
 /// `runConfig` path, its place in the executor's run configuration all follow
-/// from it. A setting a linked client can change also needs a field of the
-/// same wire name on the wire model (`models/settings/app_settings.dart`); a
-/// test fails if one is missing.
+/// from it, and so do its field on the host/client settings document
+/// (`models/settings/app_settings_wire.g.dart`) and its key name in the
+/// browser dashboard's `js/settings-keys.js`.
 library;
 
 import 'package:skotiq_remote_protocol/wire.dart' show kDefaultHeadlessPort;
@@ -64,7 +64,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     seeded: true,
   ),
 
-  /// `Small`, `Medium` or `Large`.
+  /// A `FontSize` token.
   TextSetting(
     'fontSize',
     'font_size',
@@ -73,8 +73,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     seeded: true,
   ),
 
-  /// `Auto`, `Small (0.8x)`, `Normal (1.0x)`, `Large (1.2x)` or
-  /// `Extra Large (1.4x)`.
+  /// A `UiScale` token.
   TextSetting(
     'uiScale',
     'ui_scale',
@@ -205,10 +204,19 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'autoFocusEveryMinutes',
     'auto_focus_every_minutes',
     60,
+    inputMin: 0,
+    inputMax: 240,
     seeded: true,
   ),
   BoolSetting('ditherEnabled', 'dither_enabled', true, seeded: true),
-  IntSetting('ditherEveryFrames', 'dither_every_frames', 3, seeded: true),
+  IntSetting(
+    'ditherEveryFrames',
+    'dither_every_frames',
+    3,
+    inputMin: 1,
+    inputMax: 20,
+    seeded: true,
+  ),
 
   /// Times a failed camera exposure is retried before it counts as a failure
   /// (0 = one attempt). Only faults that can clear are retried.
@@ -242,18 +250,14 @@ const List<Setting<Object?>> kAppSettingsTable = [
     SafetyFailMode.values,
     seeded: true,
   ),
-  // Sequencer editor layout — cross-restart UI persistence.
-  //
-  // All nullable: `null` = "no stored preference, use the responsive
-  // default". The sequencer screen seeds its in-session StateProviders from
-  // these on first read and writes back through the matching setters on
-  // change, so a dragged panel / collapsed toolbox / chosen tab survives an
-  // app restart.
+  // The sequencer editor's layout, restored at the next launch. Null is no
+  // stored choice: the screen's own default.
   /// Whether the sequencer's left toolbox panel is collapsed.
   OptionalBoolSetting(
     'sequencerToolboxCollapsed',
     'sequencer.toolbox_collapsed',
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Whether the sequencer's right properties panel is collapsed.
@@ -261,9 +265,12 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencerPropertiesCollapsed',
     'sequencer.properties_collapsed',
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
-  /// Whether the snippet palette is visible in the sequencer.
+  /// Once meant to keep the snippet palette open. The palette is a toolbox
+  /// tab now (`sequencerToolboxTab`); nothing reads this, and the row is kept
+  /// so stored settings load as they did.
   OptionalBoolSetting(
     'sequencerSnippetPaletteVisible',
     'sequencer.snippet_palette_visible',
@@ -275,6 +282,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencerToolboxTab',
     'sequencer.toolbox_tab',
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Active editor tab index in the sequencer.
@@ -283,6 +291,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencer.active_tab',
     null,
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Persisted width (px) of the sequencer's left panel after a drag.
@@ -291,6 +300,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencer.left_panel_width',
     null,
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// Persisted width (px) of the sequencer's right panel after a drag.
@@ -299,6 +309,7 @@ const List<Setting<Object?>> kAppSettingsTable = [
     'sequencer.right_panel_width',
     null,
     sync: SettingSync.thisComputer,
+    clientKeepsOwn: true,
   ),
 
   /// The label of the native plate-solver preference's choice.
@@ -325,11 +336,20 @@ const List<Setting<Object?>> kAppSettingsTable = [
     adminOnly: AdminOnly.hostProgram,
     heldNatively: true,
   ),
-  IntSetting('plateSolveTimeout', 'plate_solve_timeout', 60, seeded: true),
+  IntSetting(
+    'plateSolveTimeout',
+    'plate_solve_timeout',
+    60,
+    inputMin: 10,
+    inputMax: 300,
+    seeded: true,
+  ),
   DoubleSetting(
     'plateSolveSearchRadius',
     'plate_solve_search_radius',
     30.0,
+    inputMin: 1,
+    inputMax: 180,
     seeded: true,
   ),
   BoolSetting('blindSolve', 'blind_solve', false, seeded: true),

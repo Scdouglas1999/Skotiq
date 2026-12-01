@@ -52,12 +52,6 @@ extension AdaptiveExposureSettingsSection on AppSettingsNotifier {
   Future<void> setAdaptiveExposureTargetSnr(double value) =>
       _set(AppSettingDefs.adaptiveExposureTargetSnr, value);
 
-  /// Reference sky brightness in mag/arcsec² that the nominal duration
-  /// was calibrated for. Bigger = darker; a dark site is 21.5+, an
-  /// urban backyard is 18-19.
-  Future<void> setAdaptiveExposureReferenceMag(double value) =>
-      _set(AppSettingDefs.adaptiveExposureReferenceMag, value);
-
   /// Persist the global clamp as one validated unit so an intermediate save
   /// can never leave the executor with min > max.
   Future<void> setAdaptiveExposureBounds({

@@ -33,6 +33,7 @@ import '../../../utils/confirm_dialog.dart';
 import '../../connection/work_locally.dart' show canWorkLocally;
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../settings_authority.dart';
 
 class ReplayDebugSettings extends ConsumerStatefulWidget {
   const ReplayDebugSettings({
@@ -76,7 +77,7 @@ class _ReplayDebugSettingsState extends ConsumerState<ReplayDebugSettings> {
   @override
   Widget build(BuildContext context) {
     final colors = SkotiqColors.of(context);
-    final isRemote = ref.watch(isRemoteModeProvider);
+    final isRemote = ref.watch(settingsAuthorityProvider).isLinked;
     final enabledAsync = ref.watch(replayDebugEnabledProvider);
     final retentionAsync = ref.watch(replayDebugRetentionDaysProvider);
 
@@ -319,7 +320,7 @@ class _DemoRigSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider).valueOrNull;
     if (settings == null) return const SizedBox.shrink();
-    final linked = ref.watch(backendProvider).hostPlace.isLinked;
+    final linked = ref.watch(settingsAuthorityProvider).isLinked;
     final l10n = context.l10n;
     return SettingsSection(
       title: l10n.text('settingsTesting'),

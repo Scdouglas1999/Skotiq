@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/database/database.dart';
 import 'package:skotiq_core/src/providers/database_provider.dart';
+import 'package:skotiq_core/settings.dart' show AppSettingDefs;
 import 'package:skotiq_core/src/providers/settings_provider.dart';
 
 void main() {
@@ -22,7 +23,7 @@ void main() {
     await container.read(appSettingsProvider.future);
     await container
         .read(appSettingsProvider.notifier)
-        .setPolarAlignmentMaxAgeDays(0);
+        .set(AppSettingDefs.polarAlignmentMaxAgeDays, 0);
 
     expect(
       container.read(appSettingsProvider).value!.polarAlignmentMaxAgeDays,

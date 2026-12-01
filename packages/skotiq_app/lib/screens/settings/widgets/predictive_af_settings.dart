@@ -23,6 +23,7 @@ import 'package:skotiq_ui/skotiq_ui.dart';
 
 import 'settings_widgets.dart';
 import '../../../utils/snackbar_helper.dart';
+import '../settings_authority.dart';
 
 /// Settings page: "Autofocus → Predictive". Surfaces the auto-learn toggle,
 /// the confidence thresholds, the drift-detection knobs, and a viewer that
@@ -87,7 +88,7 @@ class _PredictiveAfSettingsPageState
   void _attachDriftListener() {
     final revision = ++_driftRevision;
     _driftSub?.cancel();
-    if (ref.read(isRemoteModeProvider)) {
+    if (ref.read(settingsAuthorityProvider).isLinked) {
       _driftSub = null;
       return;
     }

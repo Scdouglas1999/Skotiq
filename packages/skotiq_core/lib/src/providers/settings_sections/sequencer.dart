@@ -47,42 +47,6 @@ extension SequencerSettingsSection on AppSettingsNotifier {
   Future<void> setUseFilterFocusOffsets(bool value) =>
       _set(AppSettingDefs.useFilterFocusOffsets, value);
 
-  Future<void> setAutoFocusEveryMinutes(int value) =>
-      _set(AppSettingDefs.autoFocusEveryMinutes, value);
-
   Future<void> setDitherEnabled(bool value) =>
       _set(AppSettingDefs.ditherEnabled, value);
-
-  Future<void> setDitherEveryFrames(int value) =>
-      _set(AppSettingDefs.ditherEveryFrames, value);
-
-  Future<void> setCameraRetries(int value) =>
-      _set(AppSettingDefs.cameraRetries, value);
-
-  Future<void> setFilterWheelRetries(int value) =>
-      _set(AppSettingDefs.filterWheelRetries, value);
-
-  // Sequencer editor layout — cross-restart UI persistence. The sequencer
-  // screen seeds its in-session StateProviders from these on first read and
-  // writes back through these setters on change.
-  Future<void> setSequencerToolboxCollapsed(bool value) =>
-      _set(AppSettingDefs.sequencerToolboxCollapsed, value);
-
-  Future<void> setSequencerPropertiesCollapsed(bool value) =>
-      _set(AppSettingDefs.sequencerPropertiesCollapsed, value);
-
-  Future<void> setSequencerSnippetPaletteVisible(bool value) =>
-      _set(AppSettingDefs.sequencerSnippetPaletteVisible, value);
-
-  Future<void> setSequencerToolboxTab(String value) =>
-      _set(AppSettingDefs.sequencerToolboxTab, value);
-
-  Future<void> setSequencerActiveTab(int value) =>
-      _set(AppSettingDefs.sequencerActiveTab, value);
-
-  Future<void> setSequencerLeftPanelWidth(double value) =>
-      _set(AppSettingDefs.sequencerLeftPanelWidth, value);
-
-  Future<void> setSequencerRightPanelWidth(double value) =>
-      _set(AppSettingDefs.sequencerRightPanelWidth, value);
 }

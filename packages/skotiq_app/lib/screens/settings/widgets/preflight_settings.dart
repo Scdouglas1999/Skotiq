@@ -112,17 +112,12 @@ class _PreflightSettingsState extends ConsumerState<PreflightSettings> {
                   title: 'Polar alignment max age',
                   subtitle:
                       'Sequence pre-flight flags the polar alignment if the last recorded run is older than this. Set to 0 to disable the check.',
-                  trailing: SettingsNumberInput(
-                    authoritativeValue:
-                        settings.polarAlignmentMaxAgeDays.toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.polarAlignmentMaxAgeDays,
+                    settings: settings,
                     authorityKey: authority,
                     suffix: 'days',
-                    min: 0,
                     max: 90,
-                    decimals: 0,
-                    onChanged: (value) async {
-                      await notifier.setPolarAlignmentMaxAgeDays(value.toInt());
-                    },
                   ),
                 ),
               ],

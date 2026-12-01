@@ -417,7 +417,10 @@ class SettingsNumberInput extends StatelessWidget {
   final double max;
   final int decimals;
 
-  final FutureOr<void> Function(double) onChanged;
+  final FutureOr<void> Function(double)? onChanged;
+
+  /// The table setting this row edits, for [SettingsNumberInput.of].
+  final Setting<num>? setting;
 
   final double? width;
   final bool flexible;
@@ -435,15 +438,58 @@ class SettingsNumberInput extends StatelessWidget {
     required this.min,
     required this.max,
     required this.decimals,
-    required this.onChanged,
+    required FutureOr<void> Function(double) this.onChanged,
     this.width,
     this.flexible = false,
     this.parse,
-  })  : assert(min <= max),
+  })  : setting = null,
+        assert(min <= max),
         assert(decimals >= 0);
 
-  @override
-  Widget build(BuildContext context) {
+  /// The row of [setting], an [IntSetting] or a [DoubleSetting] of the
+  /// settings table: its value in [settings], the bounds the table holds a
+  /// new value to, and the write through [AppSettingsNotifier.set]. [min] and
+  /// [max] narrow the table's bounds where this row offers less.
+  SettingsNumberInput.of(
+    Setting<num> this.setting, {
+    super.key,
+    required AppSettingsState settings,
+    this.authorityKey,
+    this.suffix = '',
+    this.decimals = 0,
+    double? min,
+    double? max,
+    this.width,
+    this.flexible = false,
+  })  : controller = null,
+        authoritativeValue = settings.valueOf(setting).toDouble(),
+        onChanged = null,
+        parse = null,
+        min = min ?? _inputBounds(setting).min,
+        max = max ?? _inputBounds(setting).max,
+        assert(decimals >= 0);
+
+  static ({double min, double max}) _inputBounds(Setting<num> setting) {
+    final (lo, hi) = switch (setting) {
+      IntSetting(:final inputMin, :final min, :final inputMax, :final max) => (
+          (inputMin ?? min)?.toDouble(),
+          (inputMax ?? max)?.toDouble(),
+        ),
+      DoubleSetting(:final inputMin, :final min, :final inputMax, :final max) =>
+        (inputMin ?? min, inputMax ?? max),
+      _ => throw ArgumentError.value(
+          setting.field,
+          'setting',
+          'is not a number setting',
+        ),
+    };
+    if (lo == null || hi == null) {
+      throw ArgumentError.value(setting.field, 'setting', 'has no bounds');
+    }
+    return (min: lo, max: hi);
+  }
+
+  Widget _field(FutureOr<void> Function(double) write) {
     return SettingsValueField<double>(
       codec: NumberCodec(
         min: min,
@@ -456,11 +502,27 @@ class SettingsNumberInput extends StatelessWidget {
       hasValue: authoritativeValue != null,
       controller: controller,
       authorityKey: authorityKey,
-      onChanged: onChanged,
+      onChanged: write,
       width: width,
       defaultWidth: 120,
       defaultNarrowWidth: 100,
       flexible: flexible,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bound = setting;
+    if (bound == null) return _field(onChanged!);
+    return Consumer(
+      builder: (context, ref, _) => _field((value) {
+        final settings = ref.read(appSettingsProvider.notifier);
+        return switch (bound) {
+          IntSetting() => settings.set(bound, value.toInt()),
+          DoubleSetting() => settings.set(bound, value),
+          _ => throw StateError('${bound.field} is not a number setting'),
+        };
+      }),
     );
   }
 }

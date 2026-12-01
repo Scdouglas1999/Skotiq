@@ -42,7 +42,7 @@ class _HomeAssistantSectionState extends ConsumerState<_HomeAssistantSection> {
 
   @override
   Widget build(BuildContext context) {
-    if (ref.watch(isRemoteClientProvider)) {
+    if (ref.watch(settingsAuthorityProvider).isClient) {
       return const _RemoteHomeAssistantSection();
     }
     final cfgAsync = ref.watch(homeAssistantConfigProvider);

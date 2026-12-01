@@ -85,17 +85,11 @@ class _AdaptiveConditionsSettingsState
                   title: 'Score floor',
                   subtitle:
                       'When the live conditions score falls below this 0-100 floor, the scheduler can swap to a better target.',
-                  trailing: SettingsNumberInput(
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.adaptiveSwapDefaultThreshold,
                     key: const ValueKey('adaptiveSwapThresholdInput'),
-                    authoritativeValue: settings.adaptiveSwapDefaultThreshold,
+                    settings: settings,
                     authorityKey: authority,
-                    suffix: '',
-                    min: 0,
-                    max: 100,
-                    decimals: 0,
-                    onChanged: (value) async {
-                      await notifier.setAdaptiveSwapDefaultThreshold(value);
-                    },
                   ),
                   stackWhenNarrow: true,
                 ),
@@ -103,19 +97,12 @@ class _AdaptiveConditionsSettingsState
                   title: 'Swap hysteresis',
                   subtitle:
                       'Minimum seconds between adaptive target swaps. Range 0-3600.',
-                  trailing: SettingsNumberInput(
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.adaptiveSwapDefaultHysteresisSecs,
                     key: const ValueKey('adaptiveSwapHysteresisInput'),
-                    authoritativeValue:
-                        settings.adaptiveSwapDefaultHysteresisSecs,
+                    settings: settings,
                     authorityKey: authority,
                     suffix: 's',
-                    min: 0,
-                    max: 3600,
-                    decimals: 0,
-                    onChanged: (value) async {
-                      await notifier
-                          .setAdaptiveSwapDefaultHysteresisSecs(value);
-                    },
                   ),
                   stackWhenNarrow: true,
                 ),

@@ -7,6 +7,7 @@ import 'package:skotiq_core/errors.dart';
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import 'package:skotiq_core/settings.dart' show StoreSettings;
 import 'package:path/path.dart' as p;
 
 part 'session_review_controller_parts/_models.dart';
@@ -44,9 +45,6 @@ class SessionReviewController extends StateNotifier<SessionReviewState> {
   /// Live integration-progress subscription bound from the post-session seam's
   /// `IntegrationProgress` event stream; cancelled in [dispose].
   StreamSubscription<({String phase, double fraction})>? _progressSub;
-
-  /// App-settings key for the integration settings the panel saves as default.
-  static const String kDefaultSettingsKey = 'post_session.default_settings';
 
   ImagesDao get _images => _ref.read(imagesDaoProvider);
   IntegratedMastersDao get _mastersDao =>
@@ -103,8 +101,9 @@ class SessionReviewController extends StateNotifier<SessionReviewState> {
   }
 
   Future<IntegrationSettings> _loadDefaultSettings() async {
-    final raw =
-        await _ref.read(settingsDaoProvider).getSetting(kDefaultSettingsKey);
+    final raw = await _ref
+        .read(settingsDaoProvider)
+        .read(StoreSettings.postSessionDefaultSettings);
     return IntegrationSettings.fromJsonStringOrDefault(raw);
   }
 
@@ -125,9 +124,10 @@ class SessionReviewController extends StateNotifier<SessionReviewState> {
   }) async {
     state = state.copyWith(settings: settings);
     if (persistAsDefault) {
-      await _ref
-          .read(settingsDaoProvider)
-          .setSetting(kDefaultSettingsKey, settings.toJsonString());
+      await _ref.read(settingsDaoProvider).write(
+            StoreSettings.postSessionDefaultSettings,
+            settings.toJsonString(),
+          );
     }
   }
 

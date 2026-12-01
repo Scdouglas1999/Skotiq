@@ -25,6 +25,7 @@ import '../../../widgets/site/site_editor.dart';
 import '../../../tours/tour_target.dart';
 import 'learned_obstructions_section.dart';
 import 'settings_widgets.dart';
+import '../settings_authority.dart';
 
 part 'location_settings_parts/_timezone_data.dart';
 
@@ -120,7 +121,7 @@ class _LocationSettingsState extends ConsumerState<LocationSettingsPage> {
       ),
       data: (settings) {
         final authority = ref.watch(backendProvider);
-        final isRemoteMode = ref.watch(isRemoteModeProvider);
+        final isRemoteMode = ref.watch(settingsAuthorityProvider).isLinked;
         // A phone is the device that stands at the rig and has a GPS, so its
         // Detect is the quickest way to a site and says so.
         final onPhone = DeviceTraits.current.touchOs;

@@ -1,39 +1,64 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skotiq_core/database.dart';
+import 'package:skotiq_core/providers.dart';
+import 'package:skotiq_core/settings.dart' show StoreSettings;
 import 'package:skotiq_core/utils.dart';
+import 'package:skotiq_planetarium/skotiq_planetarium.dart';
 
-/// SharedPreferences key under which the planetarium FOV framing presets are
-/// persisted as a JSON string ([FovPresetsState.toJsonString]).
-const String fovPresetsPrefsKey = 'planetarium.fovPresets';
+/// SharedPreferences key the presets were kept under before they moved to
+/// [StoreSettings.planetariumFovPresets]. Read once, when the setting has no
+/// row, and removed once carried.
+const String fovPresetsPreferencesKey = 'planetarium.fovPresets';
 
-/// Bridges the planetarium's in-memory [fovPresetsProvider] to durable storage.
+/// Keeps the planetarium's [fovPresetsProvider] in
+/// [StoreSettings.planetariumFovPresets].
 ///
-/// The planetarium package is deliberately platform-dependency-free (no
-/// `shared_preferences`), so it cannot persist its own state. This app-layer
-/// provider closes that gap:
-///
-///  1. on first read it hydrates the provider from SharedPreferences;
-///  2. it listens for any change to the preset collection and writes the new
-///     JSON back, debounced to the microtask queue so a burst of edits (e.g. a
-///     drag that streams many updates) collapses into one write per frame.
+/// The planetarium package has no storage of its own. On first read this
+/// hydrates the provider from the setting; a preset added before that read
+/// finishes is kept after the saved ones. After that every change to the
+/// preset collection is written back, deferred to a microtask so a burst of
+/// edits (a drag) is one write.
 ///
 /// Watch this provider once high in the planetarium screen tree to activate it.
 final fovPresetsSyncProvider = Provider<void>((ref) {
+  final dao = ref.watch(settingsDaoProvider);
   var hydrated = false;
   var disposed = false;
   String? lastWritten;
   ref.onDispose(() => disposed = true);
 
+  Future<void> persist(FovPresetsState state) async {
+    // Don't overwrite storage with the empty default before hydration has had
+    // a chance to load the user's saved presets.
+    if (!hydrated || disposed) return;
+    final json = state.toJsonString();
+    if (json == lastWritten) return;
+    lastWritten = json;
+    try {
+      await dao.write(StoreSettings.planetariumFovPresets, json);
+    } catch (e, st) {
+      Log.warning(
+        'Failed to persist FOV presets: $e',
+        source: 'FovPresetsSync',
+        error: e,
+        stackTrace: st,
+      );
+    }
+  }
+
   Future<void> hydrate() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
+      final stored = await _storedPresets(dao);
       if (disposed) return;
-      final stored = prefs.getString(fovPresetsPrefsKey);
       if (stored != null && stored.isNotEmpty) {
-        ref.read(fovPresetsProvider.notifier).hydrate(stored);
+        final merged = _withEarlyEdits(
+          FovPresetsState.fromJsonString(stored),
+          ref.read(fovPresetsProvider),
+        ).toJsonString();
+        ref.read(fovPresetsProvider.notifier).hydrate(merged);
         lastWritten = stored;
       }
     } catch (e, st) {
@@ -46,27 +71,7 @@ final fovPresetsSyncProvider = Provider<void>((ref) {
     } finally {
       if (!disposed) hydrated = true;
     }
-  }
-
-  Future<void> persist(FovPresetsState state) async {
-    // Don't overwrite storage with the empty default before hydration has had
-    // a chance to load the user's saved presets.
-    if (!hydrated || disposed) return;
-    final json = state.toJsonString();
-    if (json == lastWritten) return;
-    lastWritten = json;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      if (disposed) return;
-      await prefs.setString(fovPresetsPrefsKey, json);
-    } catch (e, st) {
-      Log.warning(
-        'Failed to persist FOV presets: $e',
-        source: 'FovPresetsSync',
-        error: e,
-        stackTrace: st,
-      );
-    }
+    if (!disposed) await persist(ref.read(fovPresetsProvider));
   }
 
   ref.listen<FovPresetsState>(fovPresetsProvider, (previous, next) {
@@ -77,3 +82,34 @@ final fovPresetsSyncProvider = Provider<void>((ref) {
 
   Future.microtask(hydrate);
 });
+
+/// The stored presets document, carrying it from SharedPreferences into the
+/// setting first when the setting has no row yet.
+Future<String?> _storedPresets(SettingsDao dao) async {
+  const setting = StoreSettings.planetariumFovPresets;
+  final row = (await dao.readRows([setting]))[setting.key];
+  if (row != null) return row;
+  final preferences = await SharedPreferences.getInstance();
+  final carried = preferences.getString(fovPresetsPreferencesKey);
+  if (carried == null || carried.isEmpty) return null;
+  await dao.write(setting, carried);
+  await preferences.remove(fovPresetsPreferencesKey);
+  return carried;
+}
+
+/// [saved] with the presets [early] holds that [saved] does not, after the
+/// saved ones. Before hydration the collection starts empty, so those are
+/// presets the operator added meanwhile; the one made active then stays
+/// active.
+FovPresetsState _withEarlyEdits(FovPresetsState saved, FovPresetsState early) {
+  final savedIds = {for (final preset in saved.presets) preset.id};
+  final added = [
+    for (final preset in early.presets)
+      if (!savedIds.contains(preset.id)) preset,
+  ];
+  if (added.isEmpty) return saved;
+  return FovPresetsState(
+    presets: [...saved.presets, ...added],
+    activeId: early.activeId ?? saved.activeId,
+  );
+}

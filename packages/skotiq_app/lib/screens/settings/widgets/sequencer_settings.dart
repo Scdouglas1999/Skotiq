@@ -507,18 +507,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                       'Session warnings. A camera that reports it is '
                       'disconnected goes to reconnect recovery instead. '
                       '0 tries once.',
-                  trailing: SettingsNumberInput(
-                    suffix: 'retries',
-                    authoritativeValue: settings.cameraRetries.toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.cameraRetries,
+                    settings: settings,
                     authorityKey: authority,
-                    min: 0,
-                    max: kMaxDeviceRetries.toDouble(),
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setCameraRetries(value.toInt());
-                    },
+                    suffix: 'retries',
                   ),
                 ),
                 SettingRow(
@@ -526,18 +519,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   subtitle: 'Times a failed filter change, or one where the '
                       'wheel never reaches the filter, is tried again before '
                       'the run treats it as a failure. 0 tries once.',
-                  trailing: SettingsNumberInput(
-                    suffix: 'retries',
-                    authoritativeValue: settings.filterWheelRetries.toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.filterWheelRetries,
+                    settings: settings,
                     authorityKey: authority,
-                    min: 0,
-                    max: kMaxDeviceRetries.toDouble(),
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setFilterWheelRetries(value.toInt());
-                    },
+                    suffix: 'retries',
                   ),
                 ),
               ],
@@ -561,19 +547,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                 SettingRow(
                   title: 'Auto focus interval',
                   subtitle: 'Run auto focus periodically',
-                  trailing: SettingsNumberInput(
-                    authoritativeValue:
-                        settings.autoFocusEveryMinutes.toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.autoFocusEveryMinutes,
+                    settings: settings,
                     authorityKey: authority,
                     suffix: 'min',
-                    min: 0,
-                    max: 240,
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setAutoFocusEveryMinutes(value.toInt());
-                    },
                   ),
                 ),
                 // Frames-based AutofocusInterval cadence: the right number
@@ -620,18 +598,11 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                 SettingRow(
                   title: 'Dither every',
                   subtitle: 'Number of frames between dithers',
-                  trailing: SettingsNumberInput(
-                    authoritativeValue: settings.ditherEveryFrames.toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.ditherEveryFrames,
+                    settings: settings,
                     authorityKey: authority,
                     suffix: 'frames',
-                    min: 1,
-                    max: 20,
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setDitherEveryFrames(value.toInt());
-                    },
                   ),
                 ),
               ],
@@ -678,41 +649,23 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   title: 'Autofocus cadence (frames)',
                   subtitle: 'How many exposures between autofocus runs '
                       'when the wizard picks frame-based cadence.',
-                  trailing: SettingsNumberInput(
-                    authoritativeValue:
-                        settings.smartNightDefaultAfCadenceFrames.toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.smartNightDefaultAfCadenceFrames,
+                    settings: settings,
                     authorityKey: authority,
                     suffix: 'frames',
-                    min: 1,
-                    max: 9999,
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setSmartNightDefaultAfCadenceFrames(value.toInt());
-                    },
                   ),
                 ),
                 SettingRow(
                   title: 'Integration budget per target',
                   subtitle:
                       'Default per-target imaging budget the wizard uses.',
-                  trailing: SettingsNumberInput(
-                    authoritativeValue: settings
-                        .smartNightDefaultIntegrationBudgetMinsPerTarget
-                        .toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs
+                        .smartNightDefaultIntegrationBudgetMinsPerTarget,
+                    settings: settings,
                     authorityKey: authority,
                     suffix: 'min',
-                    min: 1,
-                    max: 24 * 60,
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setSmartNightDefaultIntegrationBudgetMinsPerTarget(
-                            value.toInt(),
-                          );
-                    },
                   ),
                 ),
                 SettingRow(
@@ -745,41 +698,21 @@ class _SequencerSettingsState extends ConsumerState<SequencerSettings> {
                   title: 'Scheduler threshold (targets)',
                   subtitle: 'Use the scheduler when target count reaches this '
                       'number; otherwise chain them linearly.',
-                  trailing: SettingsNumberInput(
-                    authoritativeValue:
-                        settings.smartNightSchedulerTargetThreshold.toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.smartNightSchedulerTargetThreshold,
+                    settings: settings,
                     authorityKey: authority,
-                    suffix: '',
-                    min: 2,
-                    max: 20,
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setSmartNightSchedulerTargetThreshold(value.toInt());
-                    },
                   ),
                 ),
                 SettingRow(
                   title: 'Polar alignment stale after',
                   subtitle: 'If the last polar alignment is older than '
                       'this, the wizard prepends a fresh alignment node.',
-                  trailing: SettingsNumberInput(
-                    authoritativeValue: settings
-                        .smartNightPolarAlignmentStaleAfterDays
-                        .toDouble(),
+                  trailing: SettingsNumberInput.of(
+                    AppSettingDefs.smartNightPolarAlignmentStaleAfterDays,
+                    settings: settings,
                     authorityKey: authority,
                     suffix: 'days',
-                    min: 1,
-                    max: 365,
-                    decimals: 0,
-                    onChanged: (value) {
-                      return ref
-                          .read(appSettingsProvider.notifier)
-                          .setSmartNightPolarAlignmentStaleAfterDays(
-                            value.toInt(),
-                          );
-                    },
                   ),
                 ),
               ],

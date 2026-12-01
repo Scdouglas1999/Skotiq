@@ -8,7 +8,7 @@ class _TransportsSection extends ConsumerWidget {
     // A linked client edits Discord and Pushover above, through the settings
     // the host keeps them in step with, and the MQTT broker with Home
     // Assistant.
-    if (ref.watch(isRemoteClientProvider)) {
+    if (ref.watch(settingsAuthorityProvider).isClient) {
       return const Column(
         children: [
           _EmailTransportSection(),

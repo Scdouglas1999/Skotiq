@@ -99,6 +99,15 @@ abstract final class StoreSettings {
     sync: SettingSync.thisComputer,
   );
 
+  /// The planetarium's FOV framing presets, as the planetarium's
+  /// `FovPresetsState` JSON document.
+  static const planetariumFovPresets = TextSetting(
+    'planetariumFovPresets',
+    'planetarium.fov_presets',
+    '',
+    sync: SettingSync.thisComputer,
+  );
+
   /// The target last open in Framing, restored at the next launch.
   static const lastFramedTarget = OptionalTextSetting(
     'lastFramedTarget',
@@ -223,6 +232,15 @@ abstract final class StoreSettings {
 
   // Rig settings kept by the feature that uses them. A linked client reads
   // and writes the host's rows.
+
+  /// The integration settings Session review saves as its default, as an
+  /// `IntegrationSettings` JSON document.
+  static const postSessionDefaultSettings = TextSetting(
+    'postSessionDefaultSettings',
+    'post_session.default_settings',
+    '',
+    sync: SettingSync.hostStore,
+  );
 
   // What a new sequence node starts from.
 
@@ -1055,6 +1073,7 @@ abstract final class StoreSettings {
     annotationMarkerStyle,
     annotationPresets,
     polarAlignmentScreen,
+    planetariumFovPresets,
     lastFramedTarget,
     sequencerDensity,
     sequenceOverview,
@@ -1067,6 +1086,7 @@ abstract final class StoreSettings {
     constellationDisplayName,
     constellationPublicKey,
     constellationPrivacy,
+    postSessionDefaultSettings,
     sequencerAutofocusStepSize,
     sequencerAutofocusStepsOut,
     sequencerAutofocusExposure,
