@@ -301,7 +301,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'settingsConnection': 'Connection',
     'settingsEquipmentProfiles': 'Equipment profiles',
     // Settings sidebar GROUP headers. Distinct from the structural
-    // `kGroupTitles` identifiers, which must stay English.
+    // `SettingsGroupId` identifiers, which must stay English.
     'settingsSearchHint': 'Search settings…',
     // Page-header action on Settings; opens the Backup section (06 §Settings).
     'settingsBackup': 'Backup',
@@ -641,7 +641,7 @@ final Map<String, Map<String, String>> _localizedValues = {
     'statusNoSwitch': 'No switch',
     'statusNoCoverCalibrator': 'No flat panel',
     'statusFilterWheel': 'Filter wheel',
-    // Not `sequenceStopping` — that one carries an ellipsis and this pill
+    // Not `stopping` — that one carries an ellipsis and this pill
     // does not.
     'statusSequenceStopping': 'Stopping',
     'statusSequenceCompleted': 'Completed',
