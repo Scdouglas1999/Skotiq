@@ -166,11 +166,13 @@ void main() {
     expect(tester.widget<SkotiqButton>(detect).isLoading, isFalse);
     expect(tester.widget<SkotiqButton>(detect).onPressed, isNotNull);
     expect(find.textContaining('Location detection timed out'), findsOneWidget);
-    expect(container.read(appSettingsProvider).value!.latitude, 0);
+    expect(container.read(onboardingDraftProvider).siteOver(null)?.latitude,
+        isNull);
 
     pending.complete(_philadelphia);
     await tester.pumpAndSettle();
-    expect(container.read(appSettingsProvider).value!.latitude, 0,
+    expect(container.read(onboardingDraftProvider).siteOver(null)?.latitude,
+        isNull,
         reason: 'a timed-out lookup cannot write its late result');
   });
 
@@ -190,7 +192,8 @@ void main() {
     await tester.pumpAndSettle();
     await acceptEstimate(tester);
 
-    expect(container.read(appSettingsProvider).valueOrNull?.latitude, 39.9527);
+    expect(container.read(onboardingDraftProvider).siteOver(null)?.latitude,
+        39.9527);
     expect(find.textContaining('No site on record yet'), findsNothing);
     expect(find.text('Estimate from IP'), findsNothing);
   });
@@ -331,7 +334,7 @@ void main() {
     await acceptEstimate(tester);
 
     expect(
-      container.read(appSettingsProvider).valueOrNull?.latitude,
+      container.read(onboardingDraftProvider).siteOver(null)?.latitude,
       39.9527,
     );
     expect(
@@ -424,7 +427,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      container.read(appSettingsProvider).valueOrNull?.latitude,
+      container.read(onboardingDraftProvider).siteOver(null)?.latitude,
       39.9527,
     );
     expect(

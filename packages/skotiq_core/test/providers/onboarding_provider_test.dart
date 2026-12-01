@@ -10,6 +10,7 @@ import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/src/services/hardware_presets/built_in_camera_presets.dart';
 import 'package:skotiq_core/settings.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show SiteEntry;
 import 'package:skotiq_core/src/models/equipment_profile.dart'
     as remote_profile;
 import 'package:skotiq_core/src/models/settings/app_settings.dart'
@@ -243,6 +244,86 @@ void main() {
     // Draft blob is still present (not wiped until finishNextSteps).
     final draftRow = await settingsDao.getSetting('equipment_onboarding_draft');
     expect(draftRow, isNotNull);
+  });
+
+  group('the site typed at the site step', () {
+    Future<OnboardingNotifier> walkTo(SiteEntry? entry) async {
+      final notifier = container.read(onboardingDraftProvider.notifier);
+      await notifier.loaded;
+      await notifier.toggleDriver(DriverType.native);
+      await notifier.setCamera(id: 'native:zwo:0', name: 'ASI294MC Pro');
+      await notifier.setMount(id: 'ascom:EQMOD', name: 'EQ6-R');
+      if (entry != null) await notifier.setSiteEntry(entry);
+      return notifier;
+    }
+
+    Future<void> seedSite(double lat, double lon, double elev) =>
+        container.read(settingsDaoProvider).writeAll([
+          AppSettingDefs.latitude.to(lat),
+          AppSettingDefs.longitude.to(lon),
+          AppSettingDefs.elevation.to(elev),
+        ]);
+
+    test('is stored when the profile is saved', () async {
+      final notifier = await walkTo(
+        const SiteEntry(
+          latitude: '40 42 36 N',
+          longitude: '-74.01',
+          elevation: '120',
+        ),
+      );
+      await notifier.complete();
+
+      final dao = container.read(settingsDaoProvider);
+      expect(await dao.read(AppSettingDefs.latitude), closeTo(40.71, 1e-6));
+      expect(await dao.read(AppSettingDefs.longitude), -74.01);
+      expect(await dao.read(AppSettingDefs.elevation), 120);
+    });
+
+    test(
+      'leaves the site on record alone when the step was not edited',
+      () async {
+        await seedSite(45.5, -73.6, 30);
+        final notifier = await walkTo(null);
+        await notifier.complete();
+
+        final dao = container.read(settingsDaoProvider);
+        expect(await dao.read(AppSettingDefs.latitude), 45.5);
+        expect(await dao.read(AppSettingDefs.elevation), 30);
+      },
+    );
+
+    test('clears the site when both coordinates were cleared', () async {
+      await seedSite(45.5, -73.6, 30);
+      final notifier = await walkTo(const SiteEntry());
+      await notifier.complete();
+
+      final dao = container.read(settingsDaoProvider);
+      expect(await dao.read(AppSettingDefs.latitude), 0);
+      expect(await dao.read(AppSettingDefs.longitude), 0);
+    });
+
+    test('a blocked entry is not stored', () async {
+      await seedSite(45.5, -73.6, 30);
+      final notifier = await walkTo(
+        const SiteEntry(latitude: '999', longitude: '10'),
+      );
+      await notifier.complete();
+
+      final dao = container.read(settingsDaoProvider);
+      expect(await dao.read(AppSettingDefs.latitude), 45.5);
+    });
+
+    test('survives a restart in the draft', () {
+      const draft = OnboardingDraft(
+        siteEntry: SiteEntry(latitude: '40.71', longitude: '', elevation: ''),
+      );
+      final restored = OnboardingDraft.fromJsonStringOrEmpty(
+        draft.toJsonString(),
+      );
+      expect(restored.siteEntry, draft.siteEntry);
+      expect(OnboardingDraft.fromJsonStringOrEmpty('{}').siteEntry, isNull);
+    });
   });
 
   test(

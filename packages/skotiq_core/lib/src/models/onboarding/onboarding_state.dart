@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../backend/device_types.dart';
+import '../settings/app_settings_values.dart' show ObserverLocation;
 import 'package:skotiq_astro/skotiq_astro.dart';
 
 /// Steps of the equipment-onboarding wizard in display order.
@@ -30,8 +31,8 @@ enum OnboardingStep {
   /// setting up indoors can skip it and be nudged from the next-steps screen —
   /// but skipping leaves every location-driven surface (Tonight, planner
   /// visibility, meridian-flip timing, weather radar) in its "location not set"
-  /// state. Persists straight to app settings, not the onboarding draft, since
-  /// the coordinates are global observer settings rather than per-profile.
+  /// state. The site is a global observer setting, not part of the profile;
+  /// the draft carries it until the profile is saved.
   site,
   summary,
 
@@ -182,6 +183,10 @@ class OnboardingDraft {
   /// laptop being set up at a dark site has no internet.
   final bool downloadSkyCatalogs;
 
+  /// The observing site as typed at the site step, or null while the step has
+  /// not been edited (the site on record then stands).
+  final SiteEntry? siteEntry;
+
   const OnboardingDraft({
     this.currentStep = OnboardingStep.welcome,
     this.selectedDrivers = const {},
@@ -215,6 +220,7 @@ class OnboardingDraft {
     this.defaultCoolingTempC,
     this.coolOnConnect = false,
     this.downloadSkyCatalogs = false,
+    this.siteEntry,
   });
 
   OnboardingDraft copyWith({
@@ -250,6 +256,7 @@ class OnboardingDraft {
     double? defaultCoolingTempC,
     bool? coolOnConnect,
     bool? downloadSkyCatalogs,
+    SiteEntry? siteEntry,
     bool clearCamera = false,
     bool clearMount = false,
     bool clearFocuser = false,
@@ -322,6 +329,7 @@ class OnboardingDraft {
           ? false
           : (coolOnConnect ?? this.coolOnConnect),
       downloadSkyCatalogs: downloadSkyCatalogs ?? this.downloadSkyCatalogs,
+      siteEntry: siteEntry ?? this.siteEntry,
     );
   }
 
@@ -331,8 +339,8 @@ class OnboardingDraft {
   /// is a claim about the rig being built and must be backed by a value, so a
   /// step the user reached and skipped does not tick.
   ///
-  /// [siteConfigured] is supplied by the caller: the observing site is a
-  /// global observer setting persisted to app settings, not to this draft.
+  /// [siteConfigured] is supplied by the caller from [siteOver]: the site on
+  /// record counts until the site step is edited.
   ///
   /// [OnboardingStep.welcome] and [OnboardingStep.nextSteps] carry no captured
   /// value — reading them IS the step — so passing them counts as done.
@@ -368,6 +376,25 @@ class OnboardingDraft {
       case OnboardingStep.summary:
         return (profileName ?? '').trim().isNotEmpty;
     }
+  }
+
+  /// The site the wizard leaves on record: the site step's entry once it was
+  /// edited, otherwise [stored]. Null when there is none.
+  ObserverLocation? siteOver(ObserverLocation? stored) {
+    final entry = siteEntry;
+    if (entry == null) return stored;
+    final latitude = entry.latitudeDeg;
+    final longitude = entry.longitudeDeg;
+    if (latitude == null ||
+        longitude == null ||
+        !siteLocationIsSet(latitude, longitude)) {
+      return null;
+    }
+    return ObserverLocation(
+      latitude: latitude,
+      longitude: longitude,
+      elevation: entry.elevationM ?? 0.0,
+    );
   }
 
   /// True when the chosen guider is the built-in one, which guides with a
@@ -425,6 +452,11 @@ class OnboardingDraft {
     'defaultCoolingTempC': defaultCoolingTempC,
     'coolOnConnect': coolOnConnect,
     'downloadSkyCatalogs': downloadSkyCatalogs,
+    if (siteEntry case final site?) ...{
+      'siteLatitude': site.latitude,
+      'siteLongitude': site.longitude,
+      'siteElevation': site.elevation,
+    },
   };
 
   /// Deserialize a draft. Returns the default draft on parse failure so a
@@ -491,6 +523,13 @@ class OnboardingDraft {
       defaultCoolingTempC: (json['defaultCoolingTempC'] as num?)?.toDouble(),
       coolOnConnect: json['coolOnConnect'] as bool? ?? false,
       downloadSkyCatalogs: json['downloadSkyCatalogs'] as bool? ?? false,
+      siteEntry: json['siteLatitude'] is String
+          ? SiteEntry(
+              latitude: json['siteLatitude'] as String,
+              longitude: json['siteLongitude'] as String? ?? '',
+              elevation: json['siteElevation'] as String? ?? '',
+            )
+          : null,
     );
   }
 
@@ -545,7 +584,8 @@ class OnboardingDraft {
         other.defaultBinY == defaultBinY &&
         other.defaultCoolingTempC == defaultCoolingTempC &&
         other.coolOnConnect == coolOnConnect &&
-        other.downloadSkyCatalogs == downloadSkyCatalogs;
+        other.downloadSkyCatalogs == downloadSkyCatalogs &&
+        other.siteEntry == siteEntry;
   }
 
   @override
@@ -577,6 +617,7 @@ class OnboardingDraft {
       defaultCoolingTempC,
       coolOnConnect,
       downloadSkyCatalogs,
+      siteEntry,
     ),
   );
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/hardware_presets/hardware_preset_models.dart';
 import '../models/onboarding/onboarding_state.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show SiteEntry;
 import '../database/database.dart'
     show
         kSimGuideCameraId,
@@ -382,6 +383,12 @@ class OnboardingNotifier extends StateNotifier<OnboardingDraft> {
     await _persistDraft();
   }
 
+  /// The observing site as typed at the site step.
+  Future<void> setSiteEntry(SiteEntry entry) async {
+    state = state.copyWith(siteEntry: entry);
+    await _persistDraft();
+  }
+
   Future<void> setProfileName(String name) async {
     state = state.copyWith(profileName: name);
     await _persistDraft();
@@ -482,6 +489,8 @@ class OnboardingNotifier extends StateNotifier<OnboardingDraft> {
     await _ref.read(equipmentProfilesProvider.notifier).setActiveProfile(id);
     requireAuthority('activating the equipment profile');
 
+    await _persistSite(draft);
+    requireAuthority('saving the observing site');
     await _persistAppSettings(draft, backend, requireAuthority);
 
     // Note: marking the tutorial complete, wiping the draft blob, and flipping
@@ -489,6 +498,23 @@ class OnboardingNotifier extends StateNotifier<OnboardingDraft> {
     // exists, but onboarding is not "done" until the user leaves the terminal
     // next-steps screen.
     return id;
+  }
+
+  /// Store the site typed at the site step. A blank elevation is 0 m, the
+  /// app's "not set"; clearing both coordinates clears the site. An untouched
+  /// step leaves the site on record alone.
+  Future<void> _persistSite(OnboardingDraft draft) async {
+    final entry = draft.siteEntry;
+    if (entry == null || entry.blockingReason != null) return;
+    if (!entry.hasSite && !entry.isCleared) return;
+    await _ref.read(appSettingsProvider.future);
+    await _ref
+        .read(appSettingsProvider.notifier)
+        .updateLocation(
+          latitude: entry.latitudeDeg ?? 0.0,
+          longitude: entry.longitudeDeg ?? 0.0,
+          elevation: entry.elevationM ?? 0.0,
+        );
   }
 
   /// Push the app-level answers the wizard collected into app settings.

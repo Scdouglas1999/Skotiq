@@ -24,6 +24,7 @@ import 'package:skotiq_app/screens/onboarding/onboarding_screen.dart';
 import 'package:skotiq_app/screens/onboarding/steps/site_step.dart';
 import 'package:skotiq_core/database.dart';
 import 'package:skotiq_core/models.dart';
+import 'package:skotiq_astro/skotiq_astro.dart' show SiteEntry;
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_ui/skotiq_ui.dart';
 
@@ -154,13 +155,12 @@ void main() {
     (
       'site',
       OnboardingStep.site,
-      // The site step publishes its own blocking reason through this provider
-      // (an out-of-range coordinate the user typed). Setting it directly is the
-      // contract the wizard shell consumes; producing it from field text is the
-      // site step's own test.
+      // An out-of-range coordinate in the draft blocks the step; producing
+      // it from field text is the site step's own test.
       (t, c) async {
-        c.read(onboardingSiteEntryErrorProvider.notifier).state =
-            'Latitude must be between -90 and 90.';
+        await c
+            .read(onboardingDraftProvider.notifier)
+            .setSiteEntry(const SiteEntry(latitude: '100', longitude: '10'));
       },
     ),
     (

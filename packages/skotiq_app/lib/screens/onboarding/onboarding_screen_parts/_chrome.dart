@@ -316,11 +316,10 @@ class _StepRail extends ConsumerWidget {
     final colors = SkotiqColors.of(context);
     final currentIdx = currentStep.order;
 
-    // The observing site is a global observer setting, so it is the only step
-    // whose value lives outside the draft. Null island (0,0) is the "not set"
-    // sentinel, exactly as the Review screen reads it.
-    final settings = ref.watch(appSettingsProvider).valueOrNull;
-    final siteConfigured = settings != null && settings.hasObserverLocation;
+    final siteConfigured = draft.siteOver(
+          ref.watch(appSettingsProvider).valueOrNull?.observerSite,
+        ) !=
+        null;
 
     return SizedBox(
       width: width,
