@@ -135,21 +135,8 @@ class Phd2AlgoParamNames {
     const row = 'phd2 algo param names';
     return Phd2AlgoParamNames(
       axis: requiredString(json, 'axis', row),
-      names: _names(json, row),
+      names: [...requiredStringList(json, 'names', row, allowEmpty: true)],
     );
-  }
-
-  static List<String> _names(Map<String, dynamic> json, String row) {
-    final value = json['names'];
-    if (value is! List) {
-      throw FormatException('$row.names must be a string array');
-    }
-    return [
-      for (var index = 0; index < value.length; index++)
-        value[index] is String
-            ? value[index] as String
-            : throw FormatException('$row.names[$index] must be a string'),
-    ];
   }
 }
 

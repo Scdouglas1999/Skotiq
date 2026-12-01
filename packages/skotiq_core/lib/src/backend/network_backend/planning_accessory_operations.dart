@@ -26,17 +26,20 @@ mixin _NetworkBackendPlanningAccessoryOperations on NetworkBackendTransport {
 
   @override
   Future<void> domeOpenShutter(String deviceId) async {
-    await _post(DomeApi.open, body: {'deviceId': deviceId});
+    await _post(DomeApi.open, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
   Future<void> domeCloseShutter(String deviceId) async {
-    await _post(DomeApi.close, body: {'deviceId': deviceId});
+    await _post(DomeApi.close, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
   Future<void> domeSlewToAzimuth(String deviceId, double azimuth) async {
-    await _post(DomeApi.slew, body: {'deviceId': deviceId, 'azimuth': azimuth});
+    await _post(
+      DomeApi.slew,
+      body: DomeSlewRequest(deviceId: deviceId, azimuth: azimuth).toJson(),
+    );
   }
 
   /// Enable/disable dome-mount sync (slaving)
@@ -44,23 +47,23 @@ mixin _NetworkBackendPlanningAccessoryOperations on NetworkBackendTransport {
   Future<void> domeSetSlaved(String deviceId, bool slaved) async {
     await _post(
       DomeApi.domeSync,
-      body: {'deviceId': deviceId, 'enable': slaved},
+      body: DomeSyncRequest(deviceId: deviceId, enable: slaved).toJson(),
     );
   }
 
   @override
   Future<void> domePark(String deviceId) async {
-    await _post(DomeApi.park, body: {'deviceId': deviceId});
+    await _post(DomeApi.park, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
   Future<void> domeFindHome(String deviceId) async {
-    await _post(DomeApi.home, body: {'deviceId': deviceId});
+    await _post(DomeApi.home, body: DeviceCommand(deviceId).toJson());
   }
 
   @override
   Future<void> domeAbortSlew(String deviceId) async {
-    await _post(DomeApi.halt, body: {'deviceId': deviceId});
+    await _post(DomeApi.halt, body: DeviceCommand(deviceId).toJson());
   }
 
   /// Typed dome telemetry for the equipment card's live readouts. Fails

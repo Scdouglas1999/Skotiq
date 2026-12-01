@@ -1,4 +1,5 @@
-import 'package:skotiq_remote_protocol/wire.dart' show ApiErrorCodes;
+import 'package:skotiq_remote_protocol/wire.dart'
+    show ApiErrorCodes, MountSlewRequest;
 
 /// What the guider did when a mount move this app started asked it to stop.
 ///
@@ -28,7 +29,7 @@ enum GuiderForMove {
   static const responseKey = 'guider';
 
   /// The request key that lets a GoTo go ahead with the guider not answering.
-  static const silentOkKey = 'guiderSilentOk';
+  static const silentOkKey = MountSlewRequest.guiderSilentOkKey;
 
   static GuiderForMove fromResponse(Map<String, dynamic> response) {
     final wire = response[responseKey];

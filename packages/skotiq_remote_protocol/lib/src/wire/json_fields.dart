@@ -65,8 +65,9 @@ bool requiredBool(Map<String, dynamic> json, String key, String context) {
 List<String> requiredStringList(
   Map<String, dynamic> json,
   String key,
-  String context,
-) {
+  String context, {
+  bool allowEmpty = false,
+}) {
   final value = json[key];
   if (value is! List) {
     throw FormatException('$context.$key must be a string array');
@@ -74,7 +75,7 @@ List<String> requiredStringList(
   final result = <String>[];
   for (var index = 0; index < value.length; index++) {
     final item = value[index];
-    if (item is! String || item.trim().isEmpty) {
+    if (item is! String || (!allowEmpty && item.trim().isEmpty)) {
       throw FormatException('$context.$key[$index] must be a non-empty string');
     }
     result.add(item);
