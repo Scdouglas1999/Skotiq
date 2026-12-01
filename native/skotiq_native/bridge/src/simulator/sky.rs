@@ -382,7 +382,19 @@ pub fn index_for(dir: &Path) -> Option<Arc<SkyIndex>> {
 pub fn configured_index() -> Option<Arc<SkyIndex>> {
     let pref = crate::solver::preference::load().ok()?;
     let dir = if pref.catalog_path.is_empty() {
-        skotiq_platesolve::detect_astap_catalog(None, None)?.path
+        let detected = skotiq_platesolve::detect_astap_catalog(None, None)?.path;
+        // Tests see only a catalog beside an ASTAP they configured, never the
+        // machine's own install: indexing a full database (D80 is 1.3 GB)
+        // occupies the rayon pool every test in the binary shares for tens of
+        // seconds.
+        #[cfg(test)]
+        if !Path::new(&pref.astap_path)
+            .parent()
+            .is_some_and(|beside| !beside.as_os_str().is_empty() && detected.starts_with(beside))
+        {
+            return None;
+        }
+        detected
     } else {
         PathBuf::from(&pref.catalog_path)
     };
