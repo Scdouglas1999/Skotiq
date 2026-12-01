@@ -3,8 +3,6 @@
 const Map<String, Set<String>> kKnownCatalogMisses = {
   // A folder picker title, a backup error, and a linked host's backup state.
   'files-storage': {
-    // Merged section bands are not search targets.
-    'File paths',
     'Select backup folder',
     'Last error',
     'Kept by the imaging computer',
@@ -50,9 +48,6 @@ const Map<String, Set<String>> kKnownCatalogMisses = {
   // Shown only with a filter wheel connected.
   'autofocus': {
     'Designated autofocus filter',
-    // Merged section bands are not search targets.
-    'Predictive autofocus',
-    'Focus model',
   },
 
   // A redirect card heading.
