@@ -1,7 +1,7 @@
 part of '../planner_screen.dart';
 
 /// The two facts the page header carries about tonight: the moon's
-/// illumination and the astronomical-dark window.
+/// illumination and the window the night is planned in.
 ///
 /// Both are measured FROM the observing site, so with no site there is nothing
 /// to state and the chips are absent — the tab body's one `EmptyState` is then
@@ -21,9 +21,7 @@ class _PlanNightChips extends ConsumerWidget {
     }
 
     final clock = ref.watch(clockProvider);
-    final twilight = ref.watch(tonightDarkWindowProvider)?.twilight;
-    final dusk = twilight?.astronomicalDusk;
-    final dawn = twilight?.astronomicalDawn;
+    final night = ref.watch(tonightDarkWindowProvider);
     final illumination = ref.watch(tonightMoonIlluminationProvider);
     final l10n = context.l10n;
 
@@ -40,11 +38,14 @@ class _PlanNightChips extends ConsumerWidget {
         const SizedBox(width: SkotiqTokens.spaceSm),
         SkotiqChip(
           icon: LucideIcons.clock,
-          label: dusk == null || dawn == null
+          label: night == null
               ? l10n.text('plannerChipDarkNone')
               : l10n.text(
                   'plannerChipDark',
-                  params: {'start': clock.hm(dusk), 'end': clock.hm(dawn)},
+                  params: {
+                    'start': clock.hm(night.start),
+                    'end': clock.hm(night.end),
+                  },
                 ),
         ),
       ],

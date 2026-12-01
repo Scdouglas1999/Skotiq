@@ -14,8 +14,8 @@ class _TonightWindow {
     this.end,
   });
 
-  /// The night in progress or coming: sunset, astronomical dusk and dawn,
-  /// sunrise.
+  /// The night in progress or coming: sunset, the planning window
+  /// ([tonightDarkWindowProvider]) and sunrise.
   final DateTime sunset;
   final DateTime dusk;
   final DateTime dawn;
@@ -25,7 +25,7 @@ class _TonightWindow {
   final List<double> altitudes;
 
   /// The first and last moment of the longest stretch above the floor in
-  /// astronomical dark ([AltitudeFloor.windowAbove]); null when the target
+  /// the planning window ([AltitudeFloor.windowAbove]); null when the target
   /// never clears it tonight.
   final DateTime? start;
   final DateTime? end;
@@ -47,23 +47,18 @@ class _TonightWindow {
 /// ten minutes of a sixteen-hour night.
 const int _kWindowSamples = 96;
 
-/// Tonight's window for every saved target, by target id. Empty when no
-/// observing site is set or the sun does not reach astronomical darkness.
+/// Tonight's window for every saved target, by target id. Empty with no
+/// observing site set, or under midnight sun.
 final _tonightWindowsProvider =
     Provider.autoDispose<Map<int, _TonightWindow>>((ref) {
   final location = ref.watch(appObserverLocationProvider);
+  final night = ref.watch(tonightDarkWindowProvider);
   final targets = ref.watch(allDbTargetsProvider).valueOrNull;
-  if (location == null || targets == null) return const {};
-  final night = AstronomyCalculations.nightAt(
-    now: ref.watch(clockProvider).instant,
-    latitudeDeg: location.latitude,
-    longitudeDeg: location.longitude,
-  );
-  final dusk = night.astronomicalDusk;
-  final dawn = night.astronomicalDawn;
-  if (dusk == null || dawn == null || !dawn.isAfter(dusk)) return const {};
-  final sunset = night.sunset ?? dusk;
-  final sunrise = night.sunrise ?? dawn;
+  if (location == null || night == null || targets == null) return const {};
+  final dusk = night.start;
+  final dawn = night.end;
+  final sunset = night.twilight.sunset ?? dusk;
+  final sunrise = night.twilight.sunrise ?? dawn;
   // The floor is the site's rule; this only asks it.
   final floor = ref.watch(altitudeFloorProvider);
   final step = sunrise.difference(sunset) ~/ (_kWindowSamples - 1);
