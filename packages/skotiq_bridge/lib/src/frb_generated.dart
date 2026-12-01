@@ -11159,8 +11159,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiSchedulerTarget dco_decode_api_scheduler_target(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return ApiSchedulerTarget(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -11170,7 +11170,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       startAfterUnixSecs: dco_decode_opt_box_autoadd_i_64(arr[5]),
       endBeforeUnixSecs: dco_decode_opt_box_autoadd_i_64(arr[6]),
       priority: dco_decode_i_32(arr[7]),
+      floor: dco_decode_list_api_floor_sample(arr[8]),
+      minMoonSeparationDeg: dco_decode_opt_box_autoadd_f_64(arr[9]),
     );
+  }
+
+  @protected
+  ApiScoreSkip dco_decode_api_score_skip(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ApiScoreSkip.values[raw as int];
   }
 
   @protected
@@ -11222,8 +11230,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ApiTargetScoreNow dco_decode_api_target_score_now(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 16)
+      throw Exception('unexpected arr length: expect 16 but see ${arr.length}');
     return ApiTargetScoreNow(
       targetId: dco_decode_String(arr[0]),
       totalScore: dco_decode_f_64(arr[1]),
@@ -11238,6 +11246,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       moonDistanceDeg: dco_decode_f_64(arr[10]),
       runnable: dco_decode_bool(arr[11]),
       skipReason: dco_decode_opt_String(arr[12]),
+      skip: dco_decode_opt_box_autoadd_api_score_skip(arr[13]),
+      hoursUntilBelowFloor: dco_decode_opt_box_autoadd_f_64(arr[14]),
+      moonIlluminationPercent: dco_decode_f_64(arr[15]),
     );
   }
 
@@ -11395,6 +11406,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_api_reference_geometry(raw);
+  }
+
+  @protected
+  ApiScoreSkip dco_decode_box_autoadd_api_score_skip(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_api_score_skip(raw);
   }
 
   @protected
@@ -13614,6 +13631,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ApiScoreSkip? dco_decode_opt_box_autoadd_api_score_skip(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_api_score_skip(raw);
+  }
+
+  @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_bool(raw);
@@ -15641,6 +15664,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_startAfterUnixSecs = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_endBeforeUnixSecs = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_priority = sse_decode_i_32(deserializer);
+    var var_floor = sse_decode_list_api_floor_sample(deserializer);
+    var var_minMoonSeparationDeg = sse_decode_opt_box_autoadd_f_64(
+      deserializer,
+    );
     return ApiSchedulerTarget(
       id: var_id,
       name: var_name,
@@ -15650,7 +15677,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       startAfterUnixSecs: var_startAfterUnixSecs,
       endBeforeUnixSecs: var_endBeforeUnixSecs,
       priority: var_priority,
+      floor: var_floor,
+      minMoonSeparationDeg: var_minMoonSeparationDeg,
     );
+  }
+
+  @protected
+  ApiScoreSkip sse_decode_api_score_skip(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ApiScoreSkip.values[inner];
   }
 
   @protected
@@ -15728,6 +15764,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_moonDistanceDeg = sse_decode_f_64(deserializer);
     var var_runnable = sse_decode_bool(deserializer);
     var var_skipReason = sse_decode_opt_String(deserializer);
+    var var_skip = sse_decode_opt_box_autoadd_api_score_skip(deserializer);
+    var var_hoursUntilBelowFloor = sse_decode_opt_box_autoadd_f_64(
+      deserializer,
+    );
+    var var_moonIlluminationPercent = sse_decode_f_64(deserializer);
     return ApiTargetScoreNow(
       targetId: var_targetId,
       totalScore: var_totalScore,
@@ -15742,6 +15783,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       moonDistanceDeg: var_moonDistanceDeg,
       runnable: var_runnable,
       skipReason: var_skipReason,
+      skip: var_skip,
+      hoursUntilBelowFloor: var_hoursUntilBelowFloor,
+      moonIlluminationPercent: var_moonIlluminationPercent,
     );
   }
 
@@ -15937,6 +15981,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_api_reference_geometry(deserializer));
+  }
+
+  @protected
+  ApiScoreSkip sse_decode_box_autoadd_api_score_skip(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_api_score_skip(deserializer));
   }
 
   @protected
@@ -18965,6 +19017,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ApiScoreSkip? sse_decode_opt_box_autoadd_api_score_skip(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_api_score_skip(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -20744,6 +20809,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int cst_encode_api_score_skip(ApiScoreSkip raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_i_32(raw.index);
+  }
+
+  @protected
   int cst_encode_autofocus_method(AutofocusMethod raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_i_32(raw.index);
@@ -21502,6 +21573,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_64(self.startAfterUnixSecs, serializer);
     sse_encode_opt_box_autoadd_i_64(self.endBeforeUnixSecs, serializer);
     sse_encode_i_32(self.priority, serializer);
+    sse_encode_list_api_floor_sample(self.floor, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.minMoonSeparationDeg, serializer);
+  }
+
+  @protected
+  void sse_encode_api_score_skip(ApiScoreSkip self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected
@@ -21562,6 +21641,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.moonDistanceDeg, serializer);
     sse_encode_bool(self.runnable, serializer);
     sse_encode_opt_String(self.skipReason, serializer);
+    sse_encode_opt_box_autoadd_api_score_skip(self.skip, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.hoursUntilBelowFloor, serializer);
+    sse_encode_f_64(self.moonIlluminationPercent, serializer);
   }
 
   @protected
@@ -21734,6 +21816,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_api_reference_geometry(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_api_score_skip(
+    ApiScoreSkip self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_api_score_skip(self, serializer);
   }
 
   @protected
@@ -24324,6 +24415,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_api_reference_geometry(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_api_score_skip(
+    ApiScoreSkip? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_api_score_skip(self, serializer);
     }
   }
 

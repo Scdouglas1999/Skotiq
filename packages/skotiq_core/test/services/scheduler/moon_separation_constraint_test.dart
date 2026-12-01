@@ -1,10 +1,7 @@
-// The scheduler's per-target moon avoidance has to gate on SEPARATION.
-//
-// Before this, the only moon constraint the wizard could build was
-// `moonIlluminationMax`, which is the wrong axis on its own: it rejects a
-// target 150 degrees away from a 90% moon (harmless) and accepts one 10
-// degrees from a 40% moon (ruined). Separation is what NINA and SGP gate on,
-// and the rest of this app already speaks it.
+// A target's Moon-separation constraint holds it while the Moon is up, at
+// least 10 % lit and nearer than the constraint allows: the same gate the
+// TargetScheduler step applies, from the same scorer. Separation is what
+// NINA and SGP gate on.
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:skotiq_core/src/models/scheduler/integration_goal.dart';
@@ -12,6 +9,7 @@ import 'package:skotiq_core/src/models/scheduler/scheduler_decision.dart';
 import 'package:skotiq_core/src/models/scheduler/target_constraint.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _NullSink implements SchedulerSequenceSink {
   @override
@@ -34,7 +32,12 @@ const _site = SchedulerSite(
   localOffset: Duration(hours: -5),
 );
 
-DateTime _fixedNow() => DateTime.utc(2026, 5, 11, 4, 0);
+/// 2026-01-26 02:00 UTC: the Moon stands 42 degrees up, 49 % lit, at RA
+/// 2.06 h / Dec +17.2.
+final _moonUp = DateTime.utc(2026, 1, 26, 2);
+
+/// 2026-05-11 04:00 UTC: the Moon is 31 degrees below the horizon, 37 % lit.
+final _moonDown = DateTime.utc(2026, 5, 11, 4);
 
 SchedulerCandidate _candidate({
   required int id,
@@ -59,13 +62,16 @@ SchedulerCandidate _candidate({
 }
 
 Future<Map<int, TargetScore>> _scoreAll(
-  List<SchedulerCandidate> candidates,
-) async {
+  List<SchedulerCandidate> candidates, {
+  DateTime? at,
+}) async {
+  final now = at ?? _moonUp;
   final engine = SchedulerEngine(
+    scorer: skyScorer,
     site: _site,
     sequenceSink: _NullSink(),
     candidateLoader: () async => candidates,
-    clock: _fixedNow,
+    clock: () => now,
   );
   await engine.start();
   final decision = engine.lastDecision!;
@@ -77,14 +83,14 @@ Future<Map<int, TargetScore>> _scoreAll(
 }
 
 void main() {
-  // At 2026-05-11 04:00 UTC the Meeus ephemeris the engine uses puts the moon
-  // at RA 22.70 h, Dec -13.76, 30% lit. A target at RA 14 h / Dec +30 is 131.7
-  // degrees away from it and 79.5 degrees above the horizon for this site, so
-  // altitude can never be what rejects it — only the separation gate can.
-  const highRaHours = 14.0;
-  const highDec = 30.0;
-  const moonRaHours = 22.70;
-  const moonDec = -13.76;
+  // A target at RA 9 h / Dec +45 stands 50 degrees up, 88 degrees from the
+  // Moon, at the first instant, and 34 degrees up, 140 degrees from the
+  // Moon, at the second, so altitude never rejects it: only the separation
+  // gate can.
+  const highRaHours = 9.0;
+  const highDec = 45.0;
+  const moonRaHours = 2.06;
+  const moonDec = 17.16;
 
   SchedulerCandidate withMinSeparation({
     required double raHours,
@@ -112,12 +118,12 @@ void main() {
       s.rejectionReasons.any((r) => r.contains('moon separation'));
 
   test('a target closer than the minimum separation is rejected', () async {
-    // 131.7 degrees of separation, gate at 150.
+    // 88 degrees of separation, gate at 100.
     final scores = await _scoreAll([
       withMinSeparation(
         raHours: highRaHours,
         decDegrees: highDec,
-        minDeg: 150.0,
+        minDeg: 100.0,
       ),
     ]);
 
@@ -128,8 +134,25 @@ void main() {
       isTrue,
       reason: 'reasons were ${score.rejectionReasons}',
     );
-    // Nothing else rejected it: this target is 79 degrees up.
+    // Nothing else rejected it: this target is 50 degrees up.
     expect(score.rejectionReasons.length, 1);
+  });
+
+  test('a Moon below the horizon holds no target', () async {
+    // 140 degrees of separation from a set Moon, gate at 150.
+    final scores = await _scoreAll([
+      withMinSeparation(
+        raHours: highRaHours,
+        decDegrees: highDec,
+        minDeg: 150.0,
+      ),
+    ], at: _moonDown);
+
+    expect(
+      scores[1]!.hardConstraintFailed,
+      isFalse,
+      reason: 'reasons were ${scores[1]!.rejectionReasons}',
+    );
   });
 
   test(

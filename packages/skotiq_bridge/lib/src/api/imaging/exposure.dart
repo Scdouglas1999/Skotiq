@@ -8,7 +8,7 @@ import '../../error.dart';
 import '../../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `camera_start_exposure_configured_opt`, `camera_start_exposure_opt`, `classify_exposure_failure`
+// These functions are ignored because they are not marked as `pub`: `camera_start_exposure_configured_opt`, `classify_exposure_failure`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
 
 /// Start an exposure without collapsing omitted controls to zero and with the

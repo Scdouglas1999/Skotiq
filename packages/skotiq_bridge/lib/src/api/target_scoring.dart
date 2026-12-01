@@ -7,12 +7,13 @@ import '../error.dart';
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `instant`, `profile`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `instant`, `profile`, `scored`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// Rank a TargetScheduler step's targets at `now_unix_ms` exactly as the step
 /// does when it decides: runnable first, then by score, then by priority.
-/// `floor` is the step's own horizon when it has one, else the site's floor.
+/// `floor` is the step's own horizon when it has one, else the site's floor;
+/// a target with a floor of its own is held to that one.
 List<ApiTargetScoreNow> apiRankSchedulerTargets({
   required double latitudeDeg,
   required double longitudeDeg,
@@ -244,6 +245,13 @@ class ApiSchedulerTarget {
   final PlatformInt64? endBeforeUnixSecs;
   final int priority;
 
+  /// This target's floor by azimuth; empty holds it to the request's floor.
+  final List<ApiFloorSample> floor;
+
+  /// A target nearer than this to an up, lit Moon cannot run; `None` takes
+  /// the weights' gate.
+  final double? minMoonSeparationDeg;
+
   const ApiSchedulerTarget({
     required this.id,
     required this.name,
@@ -253,6 +261,8 @@ class ApiSchedulerTarget {
     this.startAfterUnixSecs,
     this.endBeforeUnixSecs,
     required this.priority,
+    required this.floor,
+    this.minMoonSeparationDeg,
   });
 
   @override
@@ -264,7 +274,9 @@ class ApiSchedulerTarget {
       minAltitudeDeg.hashCode ^
       startAfterUnixSecs.hashCode ^
       endBeforeUnixSecs.hashCode ^
-      priority.hashCode;
+      priority.hashCode ^
+      floor.hashCode ^
+      minMoonSeparationDeg.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -278,7 +290,19 @@ class ApiSchedulerTarget {
           minAltitudeDeg == other.minAltitudeDeg &&
           startAfterUnixSecs == other.startAfterUnixSecs &&
           endBeforeUnixSecs == other.endBeforeUnixSecs &&
-          priority == other.priority;
+          priority == other.priority &&
+          floor == other.floor &&
+          minMoonSeparationDeg == other.minMoonSeparationDeg;
+}
+
+/// The hard gate that keeps a target from running now.
+enum ApiScoreSkip {
+  completed,
+  notStarted,
+  ended,
+  belowTargetMinimum,
+  belowFloor,
+  nearMoon,
 }
 
 /// The weight of each scoring axis.
@@ -340,6 +364,14 @@ class ApiTargetScoreNow {
 
   /// Why the target cannot run now (`None` when it can).
   final String? skipReason;
+  final ApiScoreSkip? skip;
+
+  /// Hours until the target sinks below its floor; `None` when it stays
+  /// above it for the next 24 hours.
+  final double? hoursUntilBelowFloor;
+
+  /// The Moon's illuminated percentage at the scoring instant.
+  final double moonIlluminationPercent;
 
   const ApiTargetScoreNow({
     required this.targetId,
@@ -355,6 +387,9 @@ class ApiTargetScoreNow {
     required this.moonDistanceDeg,
     required this.runnable,
     this.skipReason,
+    this.skip,
+    this.hoursUntilBelowFloor,
+    required this.moonIlluminationPercent,
   });
 
   @override
@@ -371,7 +406,10 @@ class ApiTargetScoreNow {
       airmass.hashCode ^
       moonDistanceDeg.hashCode ^
       runnable.hashCode ^
-      skipReason.hashCode;
+      skipReason.hashCode ^
+      skip.hashCode ^
+      hoursUntilBelowFloor.hashCode ^
+      moonIlluminationPercent.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -390,5 +428,8 @@ class ApiTargetScoreNow {
           airmass == other.airmass &&
           moonDistanceDeg == other.moonDistanceDeg &&
           runnable == other.runnable &&
-          skipReason == other.skipReason;
+          skipReason == other.skipReason &&
+          skip == other.skip &&
+          hoursUntilBelowFloor == other.hoursUntilBelowFloor &&
+          moonIlluminationPercent == other.moonIlluminationPercent;
 }

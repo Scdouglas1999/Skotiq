@@ -41,6 +41,7 @@ extension _SchedulerEngineEvaluation on SchedulerEngine {
   }) async {
     final now = _clock();
     final loadedCandidates = candidates ?? await _candidateLoader();
+    final sky = await _skyAt(loadedCandidates, now);
 
     // Ask the executor whether the run we dispatched is still ours BEFORE
     // scoring against `_status.currentTargetId` — that field is the last thing
@@ -62,6 +63,7 @@ extension _SchedulerEngineEvaluation on SchedulerEngine {
     // same _evaluate without ever touching them.
     final outcome = _evaluate(
       candidates: loadedCandidates,
+      sky: sky,
       now: now,
       currentTargetId: _status.currentTargetId,
       reason: reason,
@@ -168,6 +170,7 @@ extension _SchedulerEngineEvaluation on SchedulerEngine {
   /// human-facing preview is the autopilot's decision by construction.
   _EvaluationOutcome _evaluate({
     required List<SchedulerCandidate> candidates,
+    required Map<int, _CandidateSky> sky,
     required DateTime now,
     required int? currentTargetId,
     required String reason,
@@ -195,7 +198,7 @@ extension _SchedulerEngineEvaluation on SchedulerEngine {
     // when multiple overlap) wins regardless of hysteresis.
     final scheduledWindowHits = <int>{};
     for (final c in candidates) {
-      scored.add(_scoreCandidate(c, now));
+      scored.add(_scoreCandidate(c, sky[c.targetId]!, now));
       if (_hasActiveScheduledWindow(c, now)) {
         scheduledWindowHits.add(c.targetId);
       }

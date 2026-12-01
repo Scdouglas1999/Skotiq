@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/scheduler/scheduler_status.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _ExecutorSink implements SchedulerSequenceSink, SchedulerRunOwnership {
   final List<Sequence> dispatched = [];
@@ -103,6 +104,7 @@ void main() {
     test('the engine pauses instead of re-dispatching', () async {
       final sink = _ExecutorSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],
@@ -139,6 +141,7 @@ void main() {
     test('ticks keep dispatching nothing until the operator resumes', () async {
       final sink = _ExecutorSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],
@@ -166,6 +169,7 @@ void main() {
     test('resume hands the night back to the autopilot', () async {
       final sink = _ExecutorSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],
@@ -198,6 +202,7 @@ void main() {
     test('a run that FAILED still re-dispatches', () async {
       final sink = _ExecutorSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],
@@ -224,6 +229,7 @@ void main() {
     test('a Start after the pause clears the operator-stop flag', () async {
       final sink = _ExecutorSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],

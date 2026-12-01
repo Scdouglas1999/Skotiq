@@ -11,6 +11,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
+use super::{AltitudeFloor, FloorTarget};
 use crate::scheduling::astronomy::{
     airmass, calculate_object_visibility, object_alt_az, ObjectVisibility,
 };
@@ -96,6 +97,12 @@ pub struct TargetInput {
     /// Pre-existing completion flag. The scheduler does not pick a completed
     /// target even if it would otherwise score highest.
     pub completed: bool,
+    /// This target's own floor by azimuth; `None` holds it to the observer's
+    /// [`ObserverContext::horizon`].
+    pub floor: Option<HorizonProfile>,
+    /// This target's own moon gate; `None` takes
+    /// [`ScoringWeights::min_moon_separation_deg`].
+    pub min_moon_separation_deg: Option<f64>,
 }
 
 /// Observer state for one scheduling decision.
@@ -302,8 +309,21 @@ pub struct TargetScore {
     pub runnable: bool,
     /// Reason the target was filtered out (`None` when `runnable == true`).
     pub skip_reason: Option<String>,
+    /// Which gate filtered it out (`None` when `runnable == true`).
+    pub skip: Option<SkipCause>,
     /// Carried through so the dashboard can order ties by priority.
     pub priority: i32,
+}
+
+/// The hard gate that makes a target unrunnable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SkipCause {
+    Completed,
+    NotStarted,
+    Ended,
+    BelowTargetMinimum,
+    BelowFloor,
+    NearMoon,
 }
 
 /// Score one target at `observer.now`.
@@ -312,19 +332,22 @@ pub fn score_target(
     observer: &ObserverContext,
     weights: &ScoringWeights,
 ) -> TargetScore {
-    // Current position
+    // The target's J2000 place, carried to the date: the sky the site sees
+    // and the Moon's ephemeris are of date.
+    let (ra_hours, dec_deg) =
+        crate::meridian::target_of_date(target.ra_deg / 15.0, target.dec_deg, observer.now);
+    let ra_deg = ra_hours * 15.0;
     let (alt, az) = object_alt_az(
-        target.ra_deg,
-        target.dec_deg,
+        ra_deg,
+        dec_deg,
         &observer.now,
         observer.latitude_deg,
         observer.longitude_deg,
     );
 
-    // Rise / transit / set
     let visibility = calculate_object_visibility(
-        target.ra_deg,
-        target.dec_deg,
+        ra_deg,
+        dec_deg,
         &observer.now,
         observer.latitude_deg,
         observer.longitude_deg,
@@ -334,9 +357,7 @@ pub fn score_target(
     let am = airmass(alt);
 
     let moon_dist = match observer.moon {
-        Some((moon_ra, moon_dec)) => {
-            angular_separation(target.ra_deg, target.dec_deg, moon_ra, moon_dec)
-        }
+        Some((moon_ra, moon_dec)) => angular_separation(ra_deg, dec_deg, moon_ra, moon_dec),
         None => 180.0,
     };
 
@@ -354,80 +375,9 @@ pub fn score_target(
         airmass_score,
     );
 
-    // Hard runnable filters.
-    let now_ts = observer.now.timestamp();
-    let mut runnable = true;
-    let mut skip_reason = None;
-    if target.completed {
-        runnable = false;
-        skip_reason = Some("already completed".to_string());
-    } else if let Some(after) = target.start_after {
-        if now_ts < after {
-            runnable = false;
-            skip_reason = Some(format!(
-                "start_after not reached ({}s remaining)",
-                after - now_ts
-            ));
-        }
-    }
-    if runnable {
-        if let Some(before) = target.end_before {
-            if now_ts >= before {
-                runnable = false;
-                skip_reason = Some("end_before passed".to_string());
-            }
-        }
-    }
-    if runnable {
-        if let Some(min_alt) = target.min_altitude {
-            if alt < min_alt {
-                runnable = false;
-                skip_reason = Some(format!(
-                    "altitude {alt:.1}° below per-target floor {min_alt:.1}°"
-                ));
-            }
-        }
-    }
-    // A target that clears its own floor can still be behind a tree or roof
-    // at its current azimuth.
-    if runnable {
-        if let Some(horizon) = observer.horizon.as_ref() {
-            let horizon_min = horizon.min_altitude_at(az);
-            if alt < horizon_min {
-                runnable = false;
-                skip_reason = Some(format!(
-                    "altitude {alt:.1}° below the altitude floor ({horizon_min:.1}° at azimuth {az:.0}°)"
-                ));
-            }
-        }
-    }
-    // Hard moon-avoidance gate. Only avoid a moon that is actually above the
-    // horizon AND bright enough to matter — a set or near-new moon needs no
-    // avoidance, so the gate stays out of the way on dark nights.
-    if runnable {
-        if let (Some(min_sep), Some((moon_ra, moon_dec))) =
-            (weights.min_moon_separation_deg, observer.moon)
-        {
-            const MOON_AVOID_MIN_ILLUM: f64 = 10.0;
-            let (moon_alt, _) = object_alt_az(
-                moon_ra,
-                moon_dec,
-                &observer.now,
-                observer.latitude_deg,
-                observer.longitude_deg,
-            );
-            if moon_alt > 0.0
-                && observer.moon_illumination >= MOON_AVOID_MIN_ILLUM
-                && moon_dist < min_sep
-            {
-                runnable = false;
-                skip_reason = Some(format!(
-                    "within {moon_dist:.0}° of the moon (gate {min_sep:.0}°; moon {moon_alt:.0}° alt, {:.0}% illum)",
-                    observer.moon_illumination
-                ));
-            }
-        }
-    }
+    let skip = skip_gate(target, observer, weights, alt, az, moon_dist);
+    let skip_reason = skip.as_ref().map(|(_, reason)| reason.clone());
+    let skip = skip.map(|(cause, _)| cause);
 
     TargetScore {
         target_id: target.id.clone(),
@@ -442,10 +392,102 @@ pub fn score_target(
         current_azimuth_deg: az,
         current_airmass: am,
         moon_distance_deg: moon_dist,
-        runnable,
+        runnable: skip.is_none(),
         skip_reason,
+        skip,
         priority: target.priority,
     }
+}
+
+/// The first hard gate `target` fails at `observer.now`, with its reason.
+fn skip_gate(
+    target: &TargetInput,
+    observer: &ObserverContext,
+    weights: &ScoringWeights,
+    alt: f64,
+    az: f64,
+    moon_dist: f64,
+) -> Option<(SkipCause, String)> {
+    let now_ts = observer.now.timestamp();
+    if target.completed {
+        return Some((SkipCause::Completed, "already completed".to_string()));
+    }
+    if let Some(after) = target.start_after {
+        if now_ts < after {
+            return Some((
+                SkipCause::NotStarted,
+                format!("start_after not reached ({}s remaining)", after - now_ts),
+            ));
+        }
+    }
+    if let Some(before) = target.end_before {
+        if now_ts >= before {
+            return Some((SkipCause::Ended, "end_before passed".to_string()));
+        }
+    }
+    if let Some(min_alt) = target.min_altitude {
+        if alt < min_alt {
+            return Some((
+                SkipCause::BelowTargetMinimum,
+                format!("altitude {alt:.1}° below per-target floor {min_alt:.1}°"),
+            ));
+        }
+    }
+    // A target that clears its own minimum can still be behind a tree or roof
+    // at its current azimuth.
+    if let Some(floor) = target.floor.as_ref().or(observer.horizon.as_ref()) {
+        let floor_deg = floor.min_altitude_at(az);
+        if alt < floor_deg {
+            return Some((
+                SkipCause::BelowFloor,
+                format!(
+                    "altitude {alt:.1}° below the altitude floor ({floor_deg:.1}° at azimuth {az:.0}°)"
+                ),
+            ));
+        }
+    }
+    // A set or near-new Moon needs no avoidance.
+    let min_sep = target
+        .min_moon_separation_deg
+        .or(weights.min_moon_separation_deg)?;
+    let (moon_ra, moon_dec) = observer.moon?;
+    const MOON_AVOID_MIN_ILLUM: f64 = 10.0;
+    let (moon_alt, _) = object_alt_az(
+        moon_ra,
+        moon_dec,
+        &observer.now,
+        observer.latitude_deg,
+        observer.longitude_deg,
+    );
+    (moon_alt > 0.0 && observer.moon_illumination >= MOON_AVOID_MIN_ILLUM && moon_dist < min_sep)
+        .then(|| {
+            (
+                SkipCause::NearMoon,
+                format!(
+                    "within {moon_dist:.0}° of the moon (gate {min_sep:.0}°; moon {moon_alt:.0}° alt, {:.0}% illum)",
+                    observer.moon_illumination
+                ),
+            )
+        })
+}
+
+/// Hours from `observer.now` until `target` sinks below its floor in the
+/// direction it then stands: 0 when it already is below, `None` when it stays
+/// above for the next 24 hours. With no floor it is held to the horizon.
+pub fn hours_until_below_floor(target: &TargetInput, observer: &ObserverContext) -> Option<f64> {
+    let floor = target
+        .floor
+        .clone()
+        .or_else(|| observer.horizon.clone())
+        .map_or_else(|| AltitudeFloor::flat(0.0), AltitudeFloor::new);
+    let at = FloorTarget {
+        ra_hours: target.ra_deg / 15.0,
+        dec_degrees: target.dec_deg,
+        latitude_deg: observer.latitude_deg,
+        longitude_deg: observer.longitude_deg,
+    };
+    let sets = floor.sets_below(&at, observer.now, observer.now + chrono::Duration::days(1))?;
+    Some((sets - observer.now).num_seconds() as f64 / 3600.0)
 }
 
 /// Score many targets and return them sorted: runnable first, then by total
@@ -688,6 +730,8 @@ mod tests {
             end_before: None,
             priority: 0,
             completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
         };
         let observer = |moon: Option<(f64, f64)>, illum: f64| ObserverContext {
             latitude_deg: 40.0,
@@ -764,6 +808,8 @@ mod tests {
             end_before: None,
             priority: 0,
             completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
         };
         // A target near the sun → currently below horizon → unrunnable
         let sun_neighbour = TargetInput {
@@ -776,6 +822,8 @@ mod tests {
             end_before: None,
             priority: 5,
             completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
         };
         let best = pick_best(&[sun_neighbour, m42.clone()], &observer, &weights, 30.0)
             .expect("expected a runnable target");
@@ -814,6 +862,8 @@ mod tests {
             end_before: None,
             priority: 0,
             completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
         };
         assert!(pick_best(&[m42], &observer, &weights, 50.0).is_none());
     }
@@ -841,6 +891,8 @@ mod tests {
             end_before: None,
             priority: 0,
             completed: true,
+            floor: None,
+            min_moon_separation_deg: None,
         };
         let scored = score_target(&m42, &observer, &weights);
         assert!(!scored.runnable);
@@ -937,6 +989,8 @@ mod tests {
             end_before: None,
             priority: 0,
             completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
         };
         let base = |horizon: Option<HorizonProfile>| ObserverContext {
             latitude_deg: 40.0,
@@ -974,5 +1028,34 @@ mod tests {
         let clear = HorizonProfile::flat((alt - 5.0).max(0.0));
         let open = score_target(&m42, &base(Some(clear)), &weights);
         assert!(open.runnable, "M42 above the horizon must stay runnable");
+    }
+
+    /// Polaris's J2000 place is 26 years from 2026's: at 2026-01-15 09:00
+    /// UTC from 45N 93W, Meeus's rigorous precession (21.2-21.4) and his
+    /// sidereal time (12.4), computed apart from this crate, put it at
+    /// 44.779° altitude. Its J2000 place taken as of date stands at 44.641°.
+    #[test]
+    fn a_target_stands_where_its_place_of_date_puts_it() {
+        let polaris = TargetInput {
+            id: "p".into(),
+            name: "Polaris".into(),
+            ra_deg: 37.9545,
+            dec_deg: 89.2641,
+            min_altitude: None,
+            start_after: None,
+            end_before: None,
+            priority: 0,
+            completed: false,
+            floor: None,
+            min_moon_separation_deg: None,
+        };
+        let now = Utc.with_ymd_and_hms(2026, 1, 15, 9, 0, 0).unwrap();
+        let observer = ObserverContext::at_site(45.0, -93.0, now, None);
+        let score = score_target(&polaris, &observer, &ScoringWeights::default());
+        assert!(
+            (score.current_altitude_deg - 44.779).abs() < 0.02,
+            "altitude {}",
+            score.current_altitude_deg
+        );
     }
 }

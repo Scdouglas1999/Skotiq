@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/scheduler/integration_goal.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _NullSink implements SchedulerSequenceSink {
   @override
@@ -59,6 +60,7 @@ void main() {
   test('a goal the wheel has under a longer name is scheduled, one it lacks '
       'is not', () async {
     final engine = SchedulerEngine(
+      scorer: skyScorer,
       site: _site,
       sequenceSink: _NullSink(),
       candidateLoader: () async => [_candidate(1, 'Ha'), _candidate(2, 'OIII')],
@@ -78,6 +80,7 @@ void main() {
 
   test('the plan built for it exposes the goal\'s frames', () {
     final engine = SchedulerEngine(
+      scorer: skyScorer,
       site: _site,
       sequenceSink: _NullSink(),
       candidateLoader: () async => const [],
@@ -117,6 +120,7 @@ void main() {
 
     SchedulerEngine engine() {
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: _NullSink(),
         candidateLoader: () async => const [],

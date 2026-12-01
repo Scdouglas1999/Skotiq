@@ -17,6 +17,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skotiq_core/src/models/scheduler/scheduler_status.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _ExecutorSink implements SchedulerSequenceSink, SchedulerRunOwnership {
   final List<Sequence> dispatched = [];
@@ -131,6 +132,7 @@ void main() {
     test('the next eligible tick dispatches again after a run FAILS', () async {
       final sink = _ExecutorSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],
@@ -171,6 +173,7 @@ void main() {
         final sink = _ExecutorSink();
         var eligible = true;
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [
@@ -204,6 +207,7 @@ void main() {
       () async {
         final sink = _ExecutorSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [_candidate()],
@@ -233,6 +237,7 @@ void main() {
   group('SchedulerEngine: generated plan starts from a parked mount', () {
     test('the plan unparks before it slews', () {
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: _ExecutorSink(),
         clock: _night,
@@ -264,6 +269,7 @@ void main() {
       final sink = _ExecutorSink();
       var clock = _night();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],
@@ -285,6 +291,7 @@ void main() {
         final sink = _ExecutorSink();
         var clock = _night();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [_candidate()],
@@ -322,6 +329,7 @@ void main() {
       final sink = _ExecutorSink();
       var clock = _night();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [_candidate()],

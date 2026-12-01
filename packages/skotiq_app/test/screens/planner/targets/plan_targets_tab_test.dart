@@ -6,6 +6,7 @@ import 'package:skotiq_app/screens/planner/targets/plan_targets_tab.dart';
 import 'package:skotiq_app/services/run_dashboard_providers.dart';
 import 'package:skotiq_astro/format.dart';
 import 'package:skotiq_astro/skotiq_astro.dart' show AstronomyCalculations;
+import 'package:skotiq_core/backend.dart' show HostNotLinkedException;
 import 'package:skotiq_core/database.dart' as ndb;
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
@@ -267,6 +268,52 @@ void main() {
       await settleProviderTeardown(tester);
     });
   }
+
+  testWidgets(
+      'on a phone with no imaging host the autopilot line says the pick '
+      'is the host\'s, and the targets stay listed', (tester) async {
+    await _pump(
+      tester,
+      extra: [
+        launchRoleProvider.overrideWithValue(LaunchRole.mobile),
+        schedulerPreviewDecisionProvider.overrideWith(
+          (ref) => Future<SchedulerDecision>.error(
+            UnsupportedError('requires the native bridge'),
+          ),
+        ),
+      ],
+    );
+    expect(
+      find.text(
+        'Could not score the next target: ${const HostNotLinkedException()}',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('plan-target-row-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plan-target-row-2')), findsOneWidget);
+    await settleProviderTeardown(tester);
+  });
+
+  testWidgets('a host whose preview fails says why, in its own words',
+      (tester) async {
+    await _pump(
+      tester,
+      extra: [
+        schedulerPreviewDecisionProvider.overrideWith(
+          (ref) => Future<SchedulerDecision>.error(
+            StateError('the target list could not be read'),
+          ),
+        ),
+      ],
+    );
+    expect(
+      find.text(
+        'Could not score the next target: the target list could not be read',
+      ),
+      findsOneWidget,
+    );
+    await settleProviderTeardown(tester);
+  });
 
   testWidgets('choosing a group narrows the list and the autopilot to it',
       (tester) async {

@@ -6,9 +6,9 @@ use chrono::{DateTime, Utc};
 
 use crate::error::SkotiqError;
 use skotiq_sequencer::scheduling::{
-    score_targets, score_targets_for_night, AltitudeFloor, HorizonProfile, HorizonSample,
-    NightObserver, NightScore, NightTarget, ObserverContext, ScoringWeights, TargetInput,
-    TargetScore,
+    hours_until_below_floor, score_targets, score_targets_for_night, AltitudeFloor, HorizonProfile,
+    HorizonSample, NightObserver, NightScore, NightTarget, ObserverContext, ScoringWeights,
+    SkipCause, TargetInput, TargetScore,
 };
 
 /// The weight of each scoring axis.
@@ -41,6 +41,22 @@ pub struct ApiSchedulerTarget {
     pub start_after_unix_secs: Option<i64>,
     pub end_before_unix_secs: Option<i64>,
     pub priority: i32,
+    /// This target's floor by azimuth; empty holds it to the request's floor.
+    pub floor: Vec<ApiFloorSample>,
+    /// A target nearer than this to an up, lit Moon cannot run; `None` takes
+    /// the weights' gate.
+    pub min_moon_separation_deg: Option<f64>,
+}
+
+/// The hard gate that keeps a target from running now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ApiScoreSkip {
+    Completed,
+    NotStarted,
+    Ended,
+    BelowTargetMinimum,
+    BelowFloor,
+    NearMoon,
 }
 
 /// A target's score now, as the step ranks it.
@@ -60,6 +76,12 @@ pub struct ApiTargetScoreNow {
     pub runnable: bool,
     /// Why the target cannot run now (`None` when it can).
     pub skip_reason: Option<String>,
+    pub skip: Option<ApiScoreSkip>,
+    /// Hours until the target sinks below its floor; `None` when it stays
+    /// above it for the next 24 hours.
+    pub hours_until_below_floor: Option<f64>,
+    /// The Moon's illuminated percentage at the scoring instant.
+    pub moon_illumination_percent: f64,
 }
 
 /// The night being planned.
@@ -114,7 +136,8 @@ pub struct ApiNightScore {
 
 /// Rank a TargetScheduler step's targets at `now_unix_ms` exactly as the step
 /// does when it decides: runnable first, then by score, then by priority.
-/// `floor` is the step's own horizon when it has one, else the site's floor.
+/// `floor` is the step's own horizon when it has one, else the site's floor;
+/// a target with a floor of its own is held to that one.
 #[flutter_rust_bridge::frb(sync)]
 pub fn api_rank_scheduler_targets(
     latitude_deg: f64,
@@ -142,11 +165,19 @@ pub fn api_rank_scheduler_targets(
             end_before: t.end_before_unix_secs,
             priority: t.priority,
             completed: false,
+            floor: profile(t.floor),
+            min_moon_separation_deg: t.min_moon_separation_deg,
         })
         .collect();
     Ok(score_targets(&inputs, &observer, &weights.into())
         .into_iter()
-        .map(ApiTargetScoreNow::from)
+        .map(|score| {
+            let hours = inputs
+                .iter()
+                .find(|t| t.id == score.target_id)
+                .and_then(|t| hours_until_below_floor(t, &observer));
+            ApiTargetScoreNow::scored(score, hours, observer.moon_illumination)
+        })
         .collect())
 }
 
@@ -213,8 +244,12 @@ impl From<ApiScoringWeights> for ScoringWeights {
     }
 }
 
-impl From<TargetScore> for ApiTargetScoreNow {
-    fn from(s: TargetScore) -> Self {
+impl ApiTargetScoreNow {
+    fn scored(
+        s: TargetScore,
+        hours_until_below_floor: Option<f64>,
+        moon_illumination_percent: f64,
+    ) -> Self {
         Self {
             target_id: s.target_id,
             total_score: s.total_score,
@@ -229,6 +264,22 @@ impl From<TargetScore> for ApiTargetScoreNow {
             moon_distance_deg: s.moon_distance_deg,
             runnable: s.runnable,
             skip_reason: s.skip_reason,
+            skip: s.skip.map(ApiScoreSkip::from),
+            hours_until_below_floor,
+            moon_illumination_percent,
+        }
+    }
+}
+
+impl From<SkipCause> for ApiScoreSkip {
+    fn from(cause: SkipCause) -> Self {
+        match cause {
+            SkipCause::Completed => Self::Completed,
+            SkipCause::NotStarted => Self::NotStarted,
+            SkipCause::Ended => Self::Ended,
+            SkipCause::BelowTargetMinimum => Self::BelowTargetMinimum,
+            SkipCause::BelowFloor => Self::BelowFloor,
+            SkipCause::NearMoon => Self::NearMoon,
         }
     }
 }
@@ -283,6 +334,8 @@ mod tests {
             start_after_unix_secs: None,
             end_before_unix_secs: None,
             priority: 0,
+            floor: vec![],
+            min_moon_separation_deg: None,
         }
     }
 
@@ -307,6 +360,56 @@ mod tests {
             .skip_reason
             .as_deref()
             .is_some_and(|r| r.contains("altitude floor")));
+    }
+
+    #[test]
+    fn a_target_is_held_to_its_own_floor_and_says_which_gate_held_it() {
+        let mut walled = m42();
+        walled.id = "walled".into();
+        walled.floor = vec![ApiFloorSample {
+            azimuth_deg: 0.0,
+            altitude_deg: 80.0,
+        }];
+        let scores = api_rank_scheduler_targets(
+            40.0,
+            -74.0,
+            JAN_15_0600_MS,
+            vec![walled, m42()],
+            weights(),
+            vec![],
+        )
+        .unwrap();
+        let by_id = |id: &str| scores.iter().find(|s| s.target_id == id).unwrap();
+        assert!(by_id("m42").runnable);
+        assert_eq!(by_id("m42").skip, None);
+        assert!(!by_id("walled").runnable);
+        assert_eq!(by_id("walled").skip, Some(ApiScoreSkip::BelowFloor));
+        assert_eq!(by_id("walled").hours_until_below_floor, Some(0.0));
+    }
+
+    #[test]
+    fn the_time_left_above_the_floor_ends_when_the_target_sinks_below_it() {
+        let mut pole = m42();
+        pole.id = "pole".into();
+        pole.dec_degrees = 89.0;
+        let scores = api_rank_scheduler_targets(
+            40.0,
+            -74.0,
+            JAN_15_0600_MS,
+            vec![pole, m42()],
+            weights(),
+            vec![ApiFloorSample {
+                azimuth_deg: 0.0,
+                altitude_deg: 20.0,
+            }],
+        )
+        .unwrap();
+        let by_id = |id: &str| scores.iter().find(|s| s.target_id == id).unwrap();
+        assert_eq!(by_id("pole").hours_until_below_floor, None);
+        let left = by_id("m42").hours_until_below_floor.unwrap();
+        // M42 stands 3.1 h west of the meridian and reaches 20 deg at an hour
+        // angle of 3.87 h (cos H = (sin 20 - sin d sin 40) / (cos d cos 40)).
+        assert!((0.65..0.9).contains(&left), "{left}");
     }
 
     #[test]
@@ -378,6 +481,8 @@ mod tests {
                     end_before: None,
                     priority: 0,
                     completed: false,
+                    floor: None,
+                    min_moon_separation_deg: None,
                 })
                 .collect::<Vec<_>>(),
             &observer,

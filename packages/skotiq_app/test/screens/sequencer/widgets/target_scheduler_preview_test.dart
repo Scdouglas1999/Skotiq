@@ -13,6 +13,7 @@ import 'package:skotiq_bridge/skotiq_bridge.dart'
         ApiNightSky,
         ApiNightTarget,
         ApiSchedulerTarget,
+        ApiScoreSkip,
         ApiScoringWeights,
         ApiTargetScoreNow;
 import 'package:skotiq_core/backend.dart' show TargetScoring;
@@ -56,6 +57,9 @@ class _FloorRecordingScoring implements TargetScoring {
           skipReason: i == 0
               ? 'altitude 20.0° below the altitude floor (35.0° at azimuth 90°)'
               : null,
+          skip: i == 0 ? ApiScoreSkip.belowFloor : null,
+          hoursUntilBelowFloor: i == 0 ? 0 : 3,
+          moonIlluminationPercent: 40,
         ),
     ];
   }

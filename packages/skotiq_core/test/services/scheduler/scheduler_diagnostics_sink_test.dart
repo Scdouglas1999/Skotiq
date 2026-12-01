@@ -16,6 +16,7 @@ import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/utils/logging_service.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_log.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _ExecutorSink implements SchedulerSequenceSink, SchedulerRunOwnership {
   final List<Sequence> dispatched = [];
@@ -91,6 +92,7 @@ void main() {
     final records = <({SchedulerLogLevel level, String message})>[];
     final sink = _ExecutorSink();
     final engine = SchedulerEngine(
+      scorer: skyScorer,
       site: _site,
       sequenceSink: sink,
       candidateLoader: () async => [_candidate()],

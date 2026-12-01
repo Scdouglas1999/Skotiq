@@ -79,6 +79,9 @@ class FakeTargetScoring implements TargetScoring {
         moonDistanceDeg: 90,
         runnable: true,
         skipReason: null,
+        skip: null,
+        hoursUntilBelowFloor: null,
+        moonIlluminationPercent: 0,
       ),
   ];
 

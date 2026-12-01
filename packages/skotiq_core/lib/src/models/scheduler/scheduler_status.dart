@@ -114,11 +114,6 @@ class SchedulerConfig extends Equatable {
   /// (`AltitudeFloor`) and never re-derives its own number.
   final double minAltitudeDegrees;
 
-  /// Maximum moon separation penalty radius (degrees). Targets within this
-  /// many degrees of the moon get their separation factor reduced; outside
-  /// it the factor is 1.0. Weighted by moon illumination at evaluation time.
-  final double moonAvoidanceRadiusDegrees;
-
   /// Maximum Sun altitude (degrees) at which the engine will still image.
   /// A candidate is hard-rejected while the Sun is above this — preventing
   /// the scheduler from slewing and exposing in daylight or bright twilight,
@@ -136,7 +131,6 @@ class SchedulerConfig extends Equatable {
     // The product's one default minimum altitude; everything reads it
     // through `altitudeFloorProvider`.
     this.minAltitudeDegrees = 30.0,
-    this.moonAvoidanceRadiusDegrees = 60.0,
     // The native run's default as well (wire_words/run_defaults.json).
     this.maxSunAltitudeDegrees = -12.0,
     this.weights = SchedulerWeights.defaults,
@@ -148,7 +142,6 @@ class SchedulerConfig extends Equatable {
     Duration? tickInterval,
     double? hysteresisRatio,
     double? minAltitudeDegrees,
-    double? moonAvoidanceRadiusDegrees,
     double? maxSunAltitudeDegrees,
     SchedulerWeights? weights,
   }) {
@@ -156,8 +149,6 @@ class SchedulerConfig extends Equatable {
       tickInterval: tickInterval ?? this.tickInterval,
       hysteresisRatio: hysteresisRatio ?? this.hysteresisRatio,
       minAltitudeDegrees: minAltitudeDegrees ?? this.minAltitudeDegrees,
-      moonAvoidanceRadiusDegrees:
-          moonAvoidanceRadiusDegrees ?? this.moonAvoidanceRadiusDegrees,
       maxSunAltitudeDegrees:
           maxSunAltitudeDegrees ?? this.maxSunAltitudeDegrees,
       weights: weights ?? this.weights,
@@ -165,7 +156,7 @@ class SchedulerConfig extends Equatable {
   }
 
   /// Serialize the operator-tunable fields (weights, min altitude, hysteresis)
-  /// for durable storage. Fixed engine tuning (tick interval, moon/sun gates)
+  /// for durable storage. Fixed engine tuning (tick interval, Sun gate)
   /// is intentionally omitted so it always tracks the current engine defaults.
   Map<String, Object?> toStorageJson() => {
     'hysteresisRatio': hysteresisRatio,
@@ -193,7 +184,6 @@ class SchedulerConfig extends Equatable {
     tickInterval,
     hysteresisRatio,
     minAltitudeDegrees,
-    moonAvoidanceRadiusDegrees,
     maxSunAltitudeDegrees,
     weights,
   ];

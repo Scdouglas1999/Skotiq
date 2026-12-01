@@ -8,6 +8,7 @@
 import 'package:skotiq_core/models.dart';
 import 'package:skotiq_core/providers.dart';
 import 'package:skotiq_core/services.dart';
+import '../../../../skotiq_core/test/fakes/sky_target_scoring.dart';
 
 class FakeSchedulerSequenceSink implements SchedulerSequenceSink {
   @override
@@ -76,6 +77,7 @@ class FakeTargetConstraintService implements TargetConstraintService {
 
 SchedulerEngine buildTestSchedulerEngine() {
   return SchedulerEngine(
+    scorer: skyScorer,
     site: const SchedulerSite(
       latitudeDegrees: 40.0,
       longitudeDegrees: -75.0,
@@ -186,6 +188,7 @@ class _DummyEngine extends SchedulerEngine {
             localOffset: Duration.zero,
           ),
           sequenceSink: FakeSchedulerSequenceSink(),
+          scorer: skyScorer,
           candidateLoader: () async => const <SchedulerCandidate>[],
         );
 }

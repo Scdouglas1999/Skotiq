@@ -220,6 +220,16 @@ typedef struct wire_cst_plate_solver_preference {
   struct wire_cst_list_prim_u_8_strict *solver_choice;
 } wire_cst_plate_solver_preference;
 
+typedef struct wire_cst_api_floor_sample {
+  double azimuth_deg;
+  double altitude_deg;
+} wire_cst_api_floor_sample;
+
+typedef struct wire_cst_list_api_floor_sample {
+  struct wire_cst_api_floor_sample *ptr;
+  int32_t len;
+} wire_cst_list_api_floor_sample;
+
 typedef struct wire_cst_api_scheduler_target {
   struct wire_cst_list_prim_u_8_strict *id;
   struct wire_cst_list_prim_u_8_strict *name;
@@ -229,6 +239,8 @@ typedef struct wire_cst_api_scheduler_target {
   int64_t *start_after_unix_secs;
   int64_t *end_before_unix_secs;
   int32_t priority;
+  struct wire_cst_list_api_floor_sample *floor;
+  double *min_moon_separation_deg;
 } wire_cst_api_scheduler_target;
 
 typedef struct wire_cst_list_api_scheduler_target {
@@ -244,16 +256,6 @@ typedef struct wire_cst_api_scoring_weights {
   double airmass;
   double *min_moon_separation_deg;
 } wire_cst_api_scoring_weights;
-
-typedef struct wire_cst_api_floor_sample {
-  double azimuth_deg;
-  double altitude_deg;
-} wire_cst_api_floor_sample;
-
-typedef struct wire_cst_list_api_floor_sample {
-  struct wire_cst_api_floor_sample *ptr;
-  int32_t len;
-} wire_cst_list_api_floor_sample;
 
 typedef struct wire_cst_list_prim_i_32_loose {
   int32_t *ptr;
@@ -1821,6 +1823,9 @@ typedef struct wire_cst_api_target_score_now {
   double moon_distance_deg;
   bool runnable;
   struct wire_cst_list_prim_u_8_strict *skip_reason;
+  int32_t *skip;
+  double *hours_until_below_floor;
+  double moon_illumination_percent;
 } wire_cst_api_target_score_now;
 
 typedef struct wire_cst_list_api_target_score_now {
@@ -3689,6 +3694,8 @@ struct wire_cst_api_night_sky *frbgen_skotiq_bridge_cst_new_box_autoadd_api_nigh
 
 struct wire_cst_api_reference_geometry *frbgen_skotiq_bridge_cst_new_box_autoadd_api_reference_geometry(void);
 
+int32_t *frbgen_skotiq_bridge_cst_new_box_autoadd_api_score_skip(int32_t value);
+
 struct wire_cst_api_scoring_weights *frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights(void);
 
 struct wire_cst_assigned_devices *frbgen_skotiq_bridge_cst_new_box_autoadd_assigned_devices(void);
@@ -3881,6 +3888,7 @@ static int64_t dummy_method_to_enforce_bundling(void) {
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_live_stacking_config);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_night_sky);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_reference_geometry);
+    dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_score_skip);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_api_scoring_weights);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_assigned_devices);
     dummy_var ^= ((int64_t) (void*) frbgen_skotiq_bridge_cst_new_box_autoadd_autofocus_config_api);

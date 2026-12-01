@@ -20,10 +20,10 @@ final class AutopilotView {
     required this.decision,
     required SchedulerEngine engine,
     required SchedulerStartReadiness this.readiness,
+    this.error,
+    this.retry,
   }) : _config = null,
-       _engine = engine,
-       error = null,
-       retry = null;
+       _engine = engine;
 
   const AutopilotView.unavailable({this.error, this.retry})
     : status = null,
@@ -43,6 +43,8 @@ final class AutopilotView {
     return engine == null ? _config : engine.config;
   }
 
+  /// Why the autopilot cannot be read; with a [status], why its preview
+  /// could not be scored.
   final Object? error;
   final void Function()? retry;
 
@@ -84,17 +86,30 @@ final autopilotViewProvider = Provider.autoDispose<AutopilotView>((ref) {
   }
   final status = ref.watch(schedulerStatusProvider);
   final live = ref.watch(currentSchedulerDecisionProvider);
-  final preview = ref.watch(schedulerPreviewDecisionProvider).valueOrNull;
+  final previewAsync = ref.watch(schedulerPreviewDecisionProvider);
+  final preview = previewAsync.valueOrNull;
   // The always-on services start this too; watching it here keeps rescoring
   // on data changes running while the autopilot is on screen.
   ref.watch(schedulerAutoReevalProvider);
+  final decision = status.state == SchedulerState.idle
+      ? preview ?? live
+      : live ?? preview;
+  // A phone has no scorer of its own: the autopilot's pick is the imaging
+  // host's to make.
+  final previewError = decision != null || !previewAsync.hasError
+      ? null
+      : ref.watch(launchRoleProvider) == LaunchRole.mobile
+      ? const HostNotLinkedException()
+      : previewAsync.error;
   return AutopilotView._here(
     status: status,
-    decision: status.state == SchedulerState.idle
-        ? preview ?? live
-        : live ?? preview,
+    decision: decision,
     engine: engine,
     readiness: ref.watch(schedulerStartReadinessProvider),
+    error: previewError,
+    retry: previewError == null
+        ? null
+        : () => container.invalidate(schedulerPreviewDecisionProvider),
   );
 });
 

@@ -207,6 +207,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiSchedulerTarget dco_decode_api_scheduler_target(dynamic raw);
 
   @protected
+  ApiScoreSkip dco_decode_api_score_skip(dynamic raw);
+
+  @protected
   ApiScoringWeights dco_decode_api_scoring_weights(dynamic raw);
 
   @protected
@@ -275,6 +278,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ApiReferenceGeometry dco_decode_box_autoadd_api_reference_geometry(
     dynamic raw,
   );
+
+  @protected
+  ApiScoreSkip dco_decode_box_autoadd_api_score_skip(dynamic raw);
 
   @protected
   ApiScoringWeights dco_decode_box_autoadd_api_scoring_weights(dynamic raw);
@@ -822,6 +828,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ApiScoreSkip? dco_decode_opt_box_autoadd_api_score_skip(dynamic raw);
+
+  @protected
   bool? dco_decode_opt_box_autoadd_bool(dynamic raw);
 
   @protected
@@ -1242,6 +1251,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ApiScoreSkip sse_decode_api_score_skip(SseDeserializer deserializer);
+
+  @protected
   ApiScoringWeights sse_decode_api_scoring_weights(
     SseDeserializer deserializer,
   );
@@ -1330,6 +1342,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ApiReferenceGeometry sse_decode_box_autoadd_api_reference_geometry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ApiScoreSkip sse_decode_box_autoadd_api_score_skip(
     SseDeserializer deserializer,
   );
 
@@ -2017,6 +2034,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ApiScoreSkip? sse_decode_opt_box_autoadd_api_score_skip(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   bool? sse_decode_opt_box_autoadd_bool(SseDeserializer deserializer);
 
   @protected
@@ -2534,6 +2556,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ptr = wire.cst_new_box_autoadd_api_reference_geometry();
     cst_api_fill_to_wire_api_reference_geometry(raw, ptr.ref);
     return ptr;
+  }
+
+  @protected
+  ffi.Pointer<ffi.Int32> cst_encode_box_autoadd_api_score_skip(
+    ApiScoreSkip raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return wire.cst_new_box_autoadd_api_score_skip(
+      cst_encode_api_score_skip(raw),
+    );
   }
 
   @protected
@@ -3518,6 +3550,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<ffi.Int32> cst_encode_opt_box_autoadd_api_score_skip(
+    ApiScoreSkip? raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null
+        ? ffi.nullptr
+        : cst_encode_box_autoadd_api_score_skip(raw);
+  }
+
+  @protected
   ffi.Pointer<ffi.Bool> cst_encode_opt_box_autoadd_bool(bool? raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw == null ? ffi.nullptr : cst_encode_box_autoadd_bool(raw);
@@ -4227,6 +4269,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       apiObj.endBeforeUnixSecs,
     );
     wireObj.priority = cst_encode_i_32(apiObj.priority);
+    wireObj.floor = cst_encode_list_api_floor_sample(apiObj.floor);
+    wireObj.min_moon_separation_deg = cst_encode_opt_box_autoadd_f_64(
+      apiObj.minMoonSeparationDeg,
+    );
   }
 
   @protected
@@ -4287,6 +4333,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.moon_distance_deg = cst_encode_f_64(apiObj.moonDistanceDeg);
     wireObj.runnable = cst_encode_bool(apiObj.runnable);
     wireObj.skip_reason = cst_encode_opt_String(apiObj.skipReason);
+    wireObj.skip = cst_encode_opt_box_autoadd_api_score_skip(apiObj.skip);
+    wireObj.hours_until_below_floor = cst_encode_opt_box_autoadd_f_64(
+      apiObj.hoursUntilBelowFloor,
+    );
+    wireObj.moon_illumination_percent = cst_encode_f_64(
+      apiObj.moonIlluminationPercent,
+    );
   }
 
   @protected
@@ -7886,6 +7939,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  int cst_encode_api_score_skip(ApiScoreSkip raw);
+
+  @protected
   int cst_encode_autofocus_method(AutofocusMethod raw);
 
   @protected
@@ -8183,6 +8239,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_api_score_skip(ApiScoreSkip self, SseSerializer serializer);
+
+  @protected
   void sse_encode_api_scoring_weights(
     ApiScoringWeights self,
     SseSerializer serializer,
@@ -8296,6 +8355,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_api_reference_geometry(
     ApiReferenceGeometry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_api_score_skip(
+    ApiScoreSkip self,
     SseSerializer serializer,
   );
 
@@ -9190,6 +9255,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_api_reference_geometry(
     ApiReferenceGeometry? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_api_score_skip(
+    ApiScoreSkip? self,
     SseSerializer serializer,
   );
 
@@ -17539,6 +17610,18 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_api_reference_geometry> Function()
           >();
 
+  ffi.Pointer<ffi.Int32> cst_new_box_autoadd_api_score_skip(int value) {
+    return _cst_new_box_autoadd_api_score_skip(value);
+  }
+
+  late final _cst_new_box_autoadd_api_score_skipPtr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Int32> Function(ffi.Int32)>>(
+        'frbgen_skotiq_bridge_cst_new_box_autoadd_api_score_skip',
+      );
+  late final _cst_new_box_autoadd_api_score_skip =
+      _cst_new_box_autoadd_api_score_skipPtr
+          .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
+
   ffi.Pointer<wire_cst_api_scoring_weights>
   cst_new_box_autoadd_api_scoring_weights() {
     return _cst_new_box_autoadd_api_scoring_weights();
@@ -19121,6 +19204,21 @@ final class wire_cst_plate_solver_preference extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> solver_choice;
 }
 
+final class wire_cst_api_floor_sample extends ffi.Struct {
+  @ffi.Double()
+  external double azimuth_deg;
+
+  @ffi.Double()
+  external double altitude_deg;
+}
+
+final class wire_cst_list_api_floor_sample extends ffi.Struct {
+  external ffi.Pointer<wire_cst_api_floor_sample> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_api_scheduler_target extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
 
@@ -19140,6 +19238,10 @@ final class wire_cst_api_scheduler_target extends ffi.Struct {
 
   @ffi.Int32()
   external int priority;
+
+  external ffi.Pointer<wire_cst_list_api_floor_sample> floor;
+
+  external ffi.Pointer<ffi.Double> min_moon_separation_deg;
 }
 
 final class wire_cst_list_api_scheduler_target extends ffi.Struct {
@@ -19166,21 +19268,6 @@ final class wire_cst_api_scoring_weights extends ffi.Struct {
   external double airmass;
 
   external ffi.Pointer<ffi.Double> min_moon_separation_deg;
-}
-
-final class wire_cst_api_floor_sample extends ffi.Struct {
-  @ffi.Double()
-  external double azimuth_deg;
-
-  @ffi.Double()
-  external double altitude_deg;
-}
-
-final class wire_cst_list_api_floor_sample extends ffi.Struct {
-  external ffi.Pointer<wire_cst_api_floor_sample> ptr;
-
-  @ffi.Int32()
-  external int len;
 }
 
 final class wire_cst_list_prim_i_32_loose extends ffi.Struct {
@@ -21966,6 +22053,13 @@ final class wire_cst_api_target_score_now extends ffi.Struct {
   external bool runnable;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> skip_reason;
+
+  external ffi.Pointer<ffi.Int32> skip;
+
+  external ffi.Pointer<ffi.Double> hours_until_below_floor;
+
+  @ffi.Double()
+  external double moon_illumination_percent;
 }
 
 final class wire_cst_list_api_target_score_now extends ffi.Struct {

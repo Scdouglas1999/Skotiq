@@ -67,6 +67,7 @@ import '../../models/backend/backend_types.dart';
 import '../../settings/app_settings_state.g.dart';
 import '../end_of_night_calibration/eon_deferral_provider.dart';
 import '../live_stacking_broadcast_service_providers.dart';
+import '../constellation_provider.dart' show coImagingSessionServiceProvider;
 import '../logging_service_provider.dart';
 import '../sequence_file_service_provider.dart';
 import '../sequence_repository_provider.dart';
@@ -1016,7 +1017,11 @@ class SequenceExecutor {
     );
     _ref.read(shutdownWarmUpDeferredProvider.notifier).state = deferWarmUp;
     await _backend.sequencerLoadJson(
-      _serializer.sequenceToJson(sequence, deferShutdownWarmUp: deferWarmUp),
+      _serializer.sequenceToJson(
+        sequence,
+        deferShutdownWarmUp: deferWarmUp,
+        framedTargets: await _coImagingFramedTargets(sequence),
+      ),
     );
 
     // The runtime config is seeded before start, so the trigger monitor's
@@ -1034,6 +1039,46 @@ class SequenceExecutor {
 
     _lifecycle.markNativeLaunchAttempted();
     await _backend.sequencerStart();
+  }
+
+  /// Where this rig points for each target of [sequence] that a live
+  /// co-imaging session it is in covers: the center of its tile, so the rigs
+  /// tile the field. A mosaic panel keeps its own place, the mosaic being
+  /// its own tiling. A failed lookup sends the target as it is.
+  Future<Map<String, ({double raHours, double decDeg})>>
+  _coImagingFramedTargets(Sequence sequence) async {
+    final framing = _ref.read(coImagingSessionServiceProvider);
+    final framed = <String, ({double raHours, double decDeg})>{};
+    for (final target in sequence.targetHeaders) {
+      if (target.mosaicPanel != null) continue;
+      try {
+        final at = await framing.framedTarget(
+          raHours: target.raHours,
+          decDeg: target.decDegrees,
+        );
+        if (at == null) continue;
+        framed[target.id] = at;
+        _ref
+            .read(loggingServiceProvider)
+            .info(
+              'Co-imaging: ${target.targetName} is sent at this rig\'s tile '
+              '(${at.raHours.toStringAsFixed(4)}h, '
+              '${at.decDeg.toStringAsFixed(4)} deg) instead of its center '
+              '(${target.raHours.toStringAsFixed(4)}h, '
+              '${target.decDegrees.toStringAsFixed(4)} deg).',
+              source: 'SequenceExecutor',
+            );
+      } catch (e) {
+        _ref
+            .read(loggingServiceProvider)
+            .warning(
+              'Co-imaging tile lookup failed for ${target.targetName}; the '
+              'run points at its center: $e',
+              source: 'SequenceExecutor',
+            );
+      }
+    }
+    return framed;
   }
 
   /// Admissible starting states: idle, completed, failed (see

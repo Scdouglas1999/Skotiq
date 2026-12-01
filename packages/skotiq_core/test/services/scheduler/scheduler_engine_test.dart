@@ -15,6 +15,7 @@ import 'package:skotiq_core/src/models/scheduler/scheduler_status.dart';
 import 'package:skotiq_core/src/models/scheduler/target_constraint.dart';
 import 'package:skotiq_core/src/models/sequence/sequence_models.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 class _RecordingSink implements SchedulerSequenceSink {
   final List<Sequence> dispatched = [];
@@ -69,6 +70,17 @@ const _site = SchedulerSite(
 // RA ~20h is rising in the east.
 DateTime _fixedNow() => DateTime.utc(2026, 5, 11, 4, 0);
 
+/// Weights that let altitude alone decide between two targets on the
+/// meridian.
+const _altitudeLed = SchedulerConfig(
+  weights: SchedulerWeights(
+    altitude: 5,
+    meridian: 0,
+    moon: 0,
+    timeRemaining: 0,
+  ),
+);
+
 SchedulerCandidate _candidate({
   required int id,
   required String name,
@@ -103,6 +115,7 @@ void main() {
       () async {
         final sink = _RecordingSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => const <SchedulerCandidate>[],
@@ -146,6 +159,7 @@ void main() {
         _candidate(id: 3, name: 'Rising east', raHours: 20.0, decDegrees: 20.0),
       ];
       engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => candidates,
@@ -190,6 +204,7 @@ void main() {
           ),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -226,6 +241,7 @@ void main() {
           ),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -265,6 +281,7 @@ void main() {
         ),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => candidates,
@@ -289,6 +306,7 @@ void main() {
         _candidate(id: 20, name: 'Underfoot', raHours: 2.0, decDegrees: -85.0),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => candidates,
@@ -307,6 +325,7 @@ void main() {
   test('the moon factor quotes the lit fraction every screen uses', () async {
     final now = DateTime.utc(2026, 11, 4, 0, 48);
     final engine = SchedulerEngine(
+      scorer: skyScorer,
       site: const SchedulerSite(
         latitudeDegrees: 39.97,
         longitudeDegrees: -75.36,
@@ -345,6 +364,7 @@ void main() {
           _candidate(id: 200, name: 'B', raHours: 14.0, decDegrees: 32.0),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -367,11 +387,9 @@ void main() {
 
     test('switches when challenger exceeds hysteresis ratio', () async {
       final sink = _RecordingSink();
-      // The hysteresis ratio is 1.20. user-priority alone doesn't move
-      // total score by 20 % (its weight is 0.5 and the other weights sum
-      // to ~4.0), so we engineer a sharp altitude gap in phase 2 — a
-      // candidate near the meridian at high altitude trivially scores
-      // 1.5x a candidate that just barely clears the horizon.
+      // The hysteresis ratio is 1.20. With the altitude axis weighted
+      // heavily, a candidate near the zenith scores well over 1.2x one
+      // 40 degrees up.
       final candidatesPhase1 = <SchedulerCandidate>[
         // A: high in the south near the meridian -> wins phase 1.
         _candidate(id: 100, name: 'A', raHours: 14.0, decDegrees: 30.0),
@@ -386,11 +404,13 @@ void main() {
       ];
       var phase = 1;
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async =>
             phase == 1 ? candidatesPhase1 : candidatesPhase2,
         clock: _fixedNow,
+        config: _altitudeLed,
       );
       await engine.start();
       expect(
@@ -416,6 +436,7 @@ void main() {
       var preferB = false;
 
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => <SchedulerCandidate>[
@@ -496,6 +517,7 @@ void main() {
           ),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -530,6 +552,7 @@ void main() {
         createdAt: now,
       );
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [
@@ -598,6 +621,7 @@ void main() {
           ),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [
@@ -638,6 +662,7 @@ void main() {
           _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -678,6 +703,7 @@ void main() {
           _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -722,6 +748,7 @@ void main() {
       () async {
         final sink = _RecordingSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => <SchedulerCandidate>[neverEligible()],
@@ -750,6 +777,7 @@ void main() {
       final sink = _RecordingSink();
       var eligible = true;
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => <SchedulerCandidate>[
@@ -790,6 +818,7 @@ void main() {
           _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -824,6 +853,7 @@ void main() {
           _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -863,6 +893,7 @@ void main() {
       );
       var phase = 1;
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => <SchedulerCandidate>[
@@ -915,6 +946,7 @@ void main() {
       // a swap. A swap must use stopSequence/dispatch — never the park hook.
       var phase = 1;
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => phase == 1
@@ -937,6 +969,7 @@ void main() {
                 _candidate(id: 200, name: 'B', raHours: 14.0, decDegrees: 30.0),
               ],
         clock: _fixedNow,
+        config: _altitudeLed,
       );
       await engine.start();
       expect(engine.lastDecision!.chosenTargetId, 100);
@@ -966,6 +999,7 @@ void main() {
             ? DateTime.utc(2026, 5, 11, 4, 0) // night
             : DateTime.utc(2026, 5, 11, 17, 0); // dawn/day
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => <SchedulerCandidate>[
@@ -1002,6 +1036,7 @@ void main() {
         _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => candidates,
@@ -1026,6 +1061,7 @@ void main() {
         _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async {
@@ -1063,6 +1099,7 @@ void main() {
         _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async {
@@ -1086,6 +1123,7 @@ void main() {
         _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async {
@@ -1112,6 +1150,7 @@ void main() {
       () async {
         final sink = _RecordingSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => <SchedulerCandidate>[
@@ -1142,6 +1181,7 @@ void main() {
         _candidate(id: 1, name: 'A', raHours: 14.0, decDegrees: 30.0),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => candidates,
@@ -1199,6 +1239,7 @@ void main() {
         ],
       );
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [aPhase1, bPhase1],
@@ -1257,6 +1298,7 @@ void main() {
 
         var nowFn = () => DateTime.utc(2026, 5, 11, 4, 0); // inside window
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [
@@ -1339,6 +1381,7 @@ void main() {
           ],
         );
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [aCandidate, bCandidate],
@@ -1382,6 +1425,7 @@ void main() {
         ),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => candidates,
@@ -1431,6 +1475,7 @@ void main() {
           ),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -1494,6 +1539,7 @@ void main() {
         _candidate(id: 3, name: 'Rising east', raHours: 20.0, decDegrees: 20.0),
       ];
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => candidates,
@@ -1505,10 +1551,9 @@ void main() {
       // Independently reproduce the expected order using the public pure
       // scorer: score all, drop hard-failed, sort by totalScore desc.
       final expected =
-          candidates
-              .map((c) => engine.scoreCandidate(c, now))
-              .where((s) => !s.hardConstraintFailed)
-              .toList()
+          (await Future.wait(
+              candidates.map((c) => engine.scoreCandidate(c, now)),
+            )).where((s) => !s.hardConstraintFailed).toList()
             ..sort((a, b) => b.totalScore.compareTo(a.totalScore));
 
       expect(
@@ -1546,6 +1591,7 @@ void main() {
           ),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -1594,6 +1640,7 @@ void main() {
       final sink = _RecordingSink();
       var preferB = false;
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => <SchedulerCandidate>[
@@ -1655,6 +1702,7 @@ void main() {
           ),
         ];
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => candidates,
@@ -1690,6 +1738,7 @@ void main() {
       () async {
         final sink = _RecordingSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => [
@@ -1718,6 +1767,7 @@ void main() {
     test('engine.dispose() releases editor ownership', () async {
       final sink = _RecordingSink();
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => [
@@ -1744,6 +1794,7 @@ void main() {
       final sink = _ConfigurableSink();
       // Single clearly-eligible target near the meridian at night.
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => <SchedulerCandidate>[
@@ -1804,6 +1855,7 @@ void main() {
       () async {
         final sink = _ConfigurableSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => <SchedulerCandidate>[
@@ -1832,6 +1884,7 @@ void main() {
       () async {
         final sink = _ConfigurableSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => <SchedulerCandidate>[
@@ -1860,6 +1913,7 @@ void main() {
       () async {
         final sink = _ConfigurableSink();
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => <SchedulerCandidate>[
@@ -1906,6 +1960,7 @@ void main() {
       final sink = _RecordingSink();
       final now = DateTime.utc(2026, 5, 11, 4, 0);
       final engine = SchedulerEngine(
+        scorer: skyScorer,
         site: _site,
         sequenceSink: sink,
         candidateLoader: () async => <SchedulerCandidate>[
@@ -1951,6 +2006,7 @@ void main() {
         final sink = _RecordingSink();
         final now = DateTime.utc(2026, 5, 11, 4, 0);
         final engine = SchedulerEngine(
+          scorer: skyScorer,
           site: _site,
           sequenceSink: sink,
           candidateLoader: () async => <SchedulerCandidate>[

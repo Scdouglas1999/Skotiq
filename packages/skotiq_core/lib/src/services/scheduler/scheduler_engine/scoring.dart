@@ -1,16 +1,100 @@
 part of '../scheduler_engine.dart';
 
-extension _SchedulerEngineScoring on SchedulerEngine {
-  TargetScore _scoreCandidate(SchedulerCandidate c, DateTime now) {
-    final rejections = <SchedulerRejection>[];
+/// Where a candidate stands at the evaluation instant and how the target
+/// scorer rates its sky.
+final class _CandidateSky {
+  _CandidateSky(SchedulerTargetScore score)
+    : altitudeDeg = score.altitudeDeg,
+      azimuthDeg = score.azimuthDeg,
+      altitudeScore = score.altitudeScore,
+      transitProximityScore = score.transitProximityScore,
+      moonDistanceScore = score.moonDistanceScore,
+      moonSeparationDeg = score.moonDistanceDeg,
+      moonIlluminationPercent = score.moonIlluminationPercent,
+      hoursUntilBelowFloor = score.hoursUntilBelowFloor,
+      nearMoon = score.skip == ApiScoreSkip.nearMoon;
 
-    final (alt, az) = AstronomyCalculations.objectAltAz(
-      raDeg: c.raHours * 15.0,
-      decDeg: c.decDegrees,
-      dt: now,
+  final double altitudeDeg;
+  final double azimuthDeg;
+
+  /// The scorer's axes, 0..100.
+  final double altitudeScore;
+  final double transitProximityScore;
+  final double moonDistanceScore;
+
+  final double moonSeparationDeg;
+  final double moonIlluminationPercent;
+
+  /// Null when the target does not sink below its floor.
+  final double? hoursUntilBelowFloor;
+
+  /// The candidate's Moon-separation constraint holds it: the Moon is up,
+  /// lit and nearer than the constraint allows.
+  final bool nearMoon;
+}
+
+extension _SchedulerEngineScoring on SchedulerEngine {
+  /// The sky of every candidate at [now], by target id, from the target
+  /// scorer: each held to the site's floor with its step horizon and to its
+  /// Moon-separation constraint.
+  Future<Map<int, _CandidateSky>> _skyAt(
+    List<SchedulerCandidate> candidates,
+    DateTime now,
+  ) async {
+    if (candidates.isEmpty) return const {};
+    final floor = _floor;
+    final w = _config.weights;
+    final scores = await _scorer.rankSchedulerTargets(
       latitudeDeg: _site.latitudeDegrees,
       longitudeDeg: _site.longitudeDegrees,
+      now: now,
+      targets: [
+        for (final c in candidates)
+          SchedulerTarget(
+            id: '${c.targetId}',
+            name: c.name,
+            raHours: c.raHours,
+            decDegrees: c.decDegrees,
+            floor: floor.withTargetHorizon(_stepHorizonOf(c)).asSamples(),
+            minMoonSeparationDeg: _moonSeparationMinimumOf(c),
+          ),
+      ],
+      weights: ScoringWeights(
+        altitudeWeight: w.altitude,
+        moonDistanceWeight: w.moon,
+        transitProximityWeight: w.meridian,
+        darknessWeight: 0,
+        airmassWeight: 0,
+      ),
+      floor: floor.asSamples(),
     );
+    return {for (final s in scores) int.parse(s.target.id): _CandidateSky(s)};
+  }
+
+  /// The largest separation [c]'s enabled Moon constraints ask for.
+  double? _moonSeparationMinimumOf(SchedulerCandidate c) {
+    double? minimum;
+    for (final ct in c.constraints) {
+      final sep = ct.moonSeparationMinDeg;
+      if (!ct.enabled ||
+          ct.kind != TargetConstraintKind.moonSeparationMin ||
+          sep == null) {
+        continue;
+      }
+      if (minimum == null || sep > minimum) minimum = sep;
+    }
+    return minimum;
+  }
+
+  TargetScore _scoreCandidate(
+    SchedulerCandidate c,
+    _CandidateSky sky,
+    DateTime now,
+  ) {
+    final rejections = <SchedulerRejection>[];
+
+    final alt = sky.altitudeDeg;
+    final az = sky.azimuthDeg;
 
     // Hard constraint: the site's altitude floor in the target's direction.
     final floor = _floor;
@@ -111,7 +195,7 @@ extension _SchedulerEngineScoring on SchedulerEngine {
           }
           break;
         case TargetConstraintKind.moonIlluminationMax:
-          final moonLitPercent = AstronomyCalculations.moonIllumination(now);
+          final moonLitPercent = sky.moonIlluminationPercent;
           if (ct.moonIlluminationMax != null &&
               moonLitPercent / 100.0 > ct.moonIlluminationMax!) {
             rejections.add(
@@ -126,19 +210,15 @@ extension _SchedulerEngineScoring on SchedulerEngine {
         case TargetConstraintKind.moonSeparationMin:
           final minSep = ct.moonSeparationMinDeg;
           if (minSep != null) {
-            final sep = _moonSeparationDegrees(
-              raHours: c.raHours,
-              decDegrees: c.decDegrees,
-              now: now,
-            );
-            if (sep < minSep) {
+            final sep = sky.moonSeparationDeg;
+            if (sky.nearMoon && sep < minSep) {
               rejections.add(
                 SchedulerRejection(
                   kind: SchedulerRejectionKind.moonSeparation,
                   reason:
                       'moon separation ${sep.toStringAsFixed(0)}° below minimum '
                       '${minSep.toStringAsFixed(0)}° '
-                      '(moon ${AstronomyCalculations.moonIllumination(now).toStringAsFixed(0)}% lit)',
+                      '(moon ${sky.moonIlluminationPercent.toStringAsFixed(0)}% lit)',
                 ),
               );
             }
@@ -183,20 +263,10 @@ extension _SchedulerEngineScoring on SchedulerEngine {
 
     // Compute factors regardless so the UI can show them even on rejected
     // candidates. The target's floor is the site's with its step horizon.
-    final targetFloor = floor.withTargetHorizon(_stepHorizonOf(c));
-    final altitudeFactor = _altitudeFactor(alt, targetFloor.atAzimuth(az));
-    final meridianFactor = _meridianFactor(raHours: c.raHours, now: now);
-    final (moonFactor, moonDetail) = _moonFactor(
-      raHours: c.raHours,
-      decDegrees: c.decDegrees,
-      now: now,
-    );
-    final (timeFactor, timeDetail) = _timeRemainingFactor(
-      raHours: c.raHours,
-      decDegrees: c.decDegrees,
-      now: now,
-      floor: targetFloor,
-    );
+    final altitudeFactor = sky.altitudeScore / 100.0;
+    final meridianFactor = sky.transitProximityScore / 100.0;
+    final (moonFactor, moonDetail) = _moonFactor(sky);
+    final (timeFactor, timeDetail) = _timeRemainingFactor(sky);
     final filterFactor = _filterCoverageFactor(
       remainingByGoal,
       c.availableFilters,
@@ -267,33 +337,6 @@ extension _SchedulerEngineScoring on SchedulerEngine {
     );
   }
 
-  double _hourAngleHours(double raHours, DateTime now) =>
-      AstronomyCalculations.hourAngleHours(
-        raHours,
-        AstronomyCalculations.localSiderealTime(now, _site.longitudeDegrees),
-      );
-
-  /// Separation between a J2000 position and the Moon, both taken to the
-  /// equinox of [now].
-  double _moonSeparationDegrees({
-    required double raHours,
-    required double decDegrees,
-    required DateTime now,
-  }) {
-    final (moonRa, moonDec, _) = AstronomyCalculations.moonPosition(now);
-    final (ra, dec) = AstronomyCalculations.precessFromJ2000ToDate(
-      raDeg: raHours * 15.0,
-      decDeg: decDegrees,
-      dt: now,
-    );
-    return AstronomyCalculations.angularSeparation(
-      ra1Deg: ra,
-      dec1Deg: dec,
-      ra2Deg: moonRa,
-      dec2Deg: moonDec,
-    );
-  }
-
   /// The horizon [c]'s step gives it, when an enabled constraint names a
   /// loaded one.
   HorizonProfile? _stepHorizonOf(SchedulerCandidate c) {
@@ -314,89 +357,21 @@ extension _SchedulerEngineScoring on SchedulerEngine {
     minimumDeg: _config.minAltitudeDegrees,
   );
 
-  /// Altitude factor: 0 at the floor, 1 at 90°, sin² ramp between.
-  double _altitudeFactor(double altDeg, double minAlt) {
-    if (altDeg <= minAlt) return 0.0;
-    if (altDeg >= 90.0) return 1.0;
-    final normalized = (altDeg - minAlt) / (90.0 - minAlt);
-    final s = math.sin(normalized * math.pi / 2);
-    return s * s;
-  }
-
-  /// Meridian-proximity factor: 1 at the meridian, falling linearly to 0
-  /// when hour angle reaches ±6h.
-  double _meridianFactor({required double raHours, required DateTime now}) {
-    final absH = _hourAngleHours(raHours, now).abs();
-    if (absH >= 6.0) return 0.0;
-    return 1.0 - (absH / 6.0);
-  }
-
-  /// Moon factor: penalty for being close to the moon, weighted by lunar
-  /// illumination. Returns 1.0 when target is outside the avoidance
-  /// radius OR the moon is dark (illumination ~0).
-  (double, String) _moonFactor({
-    required double raHours,
-    required double decDegrees,
-    required DateTime now,
-  }) {
-    final sep = _moonSeparationDegrees(
-      raHours: raHours,
-      decDegrees: decDegrees,
-      now: now,
-    );
-    final moonLit = AstronomyCalculations.moonIllumination(now) / 100.0;
-    final radius = _config.moonAvoidanceRadiusDegrees;
-    if (sep >= radius) {
-      return (
-        1.0,
-        'sep ${sep.toStringAsFixed(0)}° ill ${(moonLit * 100).toStringAsFixed(0)}%',
-      );
-    }
-    final closeness = 1.0 - (sep / radius);
-    final penalty = closeness * moonLit;
-    final factor = (1.0 - penalty).clamp(0.0, 1.0);
-    return (
-      factor,
-      'sep ${sep.toStringAsFixed(0)}° ill ${(moonLit * 100).toStringAsFixed(0)}%',
-    );
-  }
+  /// Moon factor: the scorer's Moon-distance axis, with the separation and
+  /// the Moon's light as its detail.
+  (double, String) _moonFactor(_CandidateSky sky) => (
+    sky.moonDistanceScore / 100.0,
+    'sep ${sky.moonSeparationDeg.toStringAsFixed(0)}° '
+        'ill ${sky.moonIlluminationPercent.toStringAsFixed(0)}%',
+  );
 
   /// Time-remaining factor: how many hours the target stays above the
   /// engine's min altitude tonight, divided by 10 (saturating at 1.0).
   /// Targets with <30 minutes left score very low.
-  (double, String) _timeRemainingFactor({
-    required double raHours,
-    required double decDegrees,
-    required DateTime now,
-    required AltitudeFloor floor,
-  }) {
-    final endHorizon = _hoursUntilSettingBelowMin(
-      raHours: raHours,
-      decDegrees: decDegrees,
-      now: now,
-      floor: floor,
-    );
-    final hours = endHorizon.clamp(0.0, 10.0);
+  (double, String) _timeRemainingFactor(_CandidateSky sky) {
+    final hours = (sky.hoursUntilBelowFloor ?? 24.0).clamp(0.0, 10.0);
     final factor = hours / 10.0;
     return (factor, 'visible ${hours.toStringAsFixed(2)} h');
-  }
-
-  /// Hours from `now` until the target sinks below the floor in the
-  /// direction it is then in: 0 when already below, 24 when it does not sink.
-  double _hoursUntilSettingBelowMin({
-    required double raHours,
-    required double decDegrees,
-    required DateTime now,
-    required AltitudeFloor floor,
-  }) {
-    final left = floor.timeUntilBelow(
-      raDeg: raHours * 15.0,
-      decDeg: decDegrees,
-      now: now,
-      latitudeDeg: _site.latitudeDegrees,
-      longitudeDeg: _site.longitudeDegrees,
-    );
-    return left == null ? 24.0 : left.inSeconds / 3600.0;
   }
 
   /// Filter coverage factor: fraction of total goal frames still needed,

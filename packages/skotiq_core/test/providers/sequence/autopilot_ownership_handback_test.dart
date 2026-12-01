@@ -17,6 +17,7 @@ import 'package:skotiq_core/src/providers/sequence/rules/autopilot_rules.dart';
 import 'package:skotiq_core/src/providers/sequence/sequence_editor.dart';
 import 'package:skotiq_core/src/providers/sequence/sequence_validation.dart';
 import 'package:skotiq_core/src/services/scheduler/scheduler_engine.dart';
+import '../../fakes/sky_target_scoring.dart';
 
 final _refProvider = Provider<Ref>((ref) => ref);
 
@@ -62,6 +63,7 @@ void main() {
 
   setUp(() {
     engine = SchedulerEngine(
+      scorer: skyScorer,
       site: const SchedulerSite(
         latitudeDegrees: 40,
         longitudeDegrees: -75,
